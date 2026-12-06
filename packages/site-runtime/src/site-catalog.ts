@@ -5,8 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { makeUiBindings } from "@lionlang/ui";
-import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/vdom";
+import { makeUiBindings } from "@lionlang/ui/bindings";
+import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/html";
 
 export interface ArtifactSpec {
   readonly category: string;
@@ -30,6 +30,13 @@ export interface SiteNavLink {
   readonly label: string;
 }
 
+export interface SiteFooterOptions {
+  readonly basePrefix?: string;
+  readonly bottomHtml?: string;
+  readonly includePackages?: boolean;
+  readonly variant?: "blog" | "index";
+}
+
 export const GITHUB_REPO_URL = "https://github.com/andrueandersoncs/lion";
 
 export const GITHUB_ICON = "<svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z\"/></svg>";
@@ -39,11 +46,11 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [{ "category": "SMT Prici
 export const countUiPrimitives = (): number =>
   (Object.keys(makeUiBindings())).length;
 
-export const siteNavLinksFor = (page: "blog" | "changelog" | "docs" | "index" | "research", basePrefix?: string): readonly SiteNavLink[] => {
+export const siteNavLinksFor = (page: "blog" | "changelog" | "docs" | "improvement" | "index" | "research", basePrefix?: string): readonly SiteNavLink[] => {
   const root = basePrefix ?? "";
   const prefix = page === "index" ? "" : `${root}index.html`;
   const anchorLinks: SiteNavLink[] = [{ "href": `${prefix}#proof-apps`, "label": "Proof Apps" }, { "href": `${prefix}#agents`, "label": "For agents" }, { "href": `${prefix}#packages`, "label": "Packages" }];
-  return [{ "href": `${root}playground.html`, "label": "Studio" }, ...(anchorLinks), { "current": (page === "docs"), "href": `${root}docs.html`, "label": "Docs" }, { "href": `${root}artifacts/capability-atlas.html`, "label": "Capabilities" }, { "current": (page === "blog"), "href": `${root}blog.html`, "label": "Blog" }, { "current": (page === "research"), "href": `${root}research.html`, "label": "Research" }, { ...((page === "index" ? { "className": "nav-llms" } : {  })), "href": `${root}llms.txt`, "label": "llms.txt" }, { "current": (page === "changelog"), "href": `${root}changelog.html`, "label": "Changelog" }, { "className": "nav-github", "external": true, "href": GITHUB_REPO_URL, "label": "GitHub" }];
+  return [{ "href": `${root}playground.html`, "label": "Studio" }, ...(anchorLinks), { "current": (page === "docs"), "href": `${root}docs.html`, "label": "Docs" }, { "href": `${root}artifacts/capability-atlas.html`, "label": "Capabilities" }, { "current": (page === "blog"), "href": `${root}blog.html`, "label": "Blog" }, { "current": (page === "research"), "href": `${root}research.html`, "label": "Research" }, { "current": (page === "improvement"), "href": `${root}improvement.html`, "label": "Improvement" }, { ...((page === "index" ? { "className": "nav-llms" } : {  })), "href": `${root}llms.txt`, "label": "llms.txt" }, { "current": (page === "changelog"), "href": `${root}changelog.html`, "label": "Changelog" }, { "className": "nav-github", "external": true, "href": GITHUB_REPO_URL, "label": "GitHub" }];
 };
 
 const renderNavLinkHtml = (link: SiteNavLink, mobile: boolean): string => {
@@ -63,7 +70,7 @@ const renderNavLinkHtml = (link: SiteNavLink, mobile: boolean): string => {
 
 export const renderSiteNav = (options: {
   readonly basePrefix?: string;
-  readonly page: "blog" | "docs" | "index";
+  readonly page: "blog" | "docs" | "improvement" | "index";
   readonly scrolled?: boolean;
 }): string => {
   const root = options.basePrefix ?? "";
@@ -87,10 +94,24 @@ export const renderArtifactCatalogHtml = (artifacts: readonly ArtifactSpec[]): s
 export const expandSiteCatalogTokens = (html: string, artifacts: readonly ArtifactSpec[], uiPrimitiveCount: number): string => {
   let out = html;
   if (out.includes("{{ARTIFACT_CATALOG_HTML}}")) {
-    out = out.replaceAll("{{ARTIFACT_CATALOG_HTML}}", renderArtifactCatalogHtml(artifacts));
+    {
+      const catalogHtml = renderArtifactCatalogHtml(artifacts);
+      out = out.replaceAll("<p>{{ARTIFACT_CATALOG_HTML}}</p>", catalogHtml);
+      out = out.replaceAll("{{ARTIFACT_CATALOG_HTML}}", catalogHtml);
+    }
   }
   if (out.includes("{{UI_PRIMITIVE_COUNT}}")) {
     out = out.replaceAll("{{UI_PRIMITIVE_COUNT}}", String(uiPrimitiveCount));
   }
   return out;
+};
+
+/** Renders the canonical lionlang.dev footer chrome shared by index.html and blog pages. */
+export const renderSiteFooter = (options: SiteFooterOptions = {  }): string => {
+  const base = options.basePrefix ?? "";
+  const isIndex = (options.variant ?? "blog") === "index";
+  const resourcesHtml = isIndex ? `<a href="${base}playground.html">Lion Studio</a>\n            <a href="${base}artifacts/capability-atlas.html">Capabilities</a>\n            <a href="#proof-apps">Proof Apps</a>\n            <a href="${base}docs.html">Documentation</a>\n            <a href="${base}blog.html">Blog</a>\n            <a href="${base}improvement.html">Improvement</a>\n            <a href="${base}llms.txt">llms.txt</a>\n            <a href="${base}llms-full.txt">llms-full.txt</a>\n            <a href="${base}changelog.html">Changelog</a>` : `<a href="${base}playground.html">Lion Studio</a>\n            <a href="${base}docs.html">Documentation</a>\n            <a href="${base}blog.html">Blog</a>\n            <a href="${base}research.html">Research</a>\n            <a href="${base}improvement.html">Improvement</a>\n            <a href="${base}llms.txt">llms.txt</a>\n            <a href="${base}changelog.html">Changelog</a>`;
+  const packagesCol = options.includePackages === true ? `\n          <div class="footer-column">\n            <h4>Packages &amp; Skills</h4>\n            <a href="https://www.npmjs.com/package/@lionlang/core" target="_blank" rel="noopener">@lionlang/core</a>\n            <a href="https://www.npmjs.com/package/@lionlang/ui" target="_blank" rel="noopener">@lionlang/ui</a>\n            <a href="https://www.npmjs.com/package/@lionlang/cli" target="_blank" rel="noopener">@lionlang/cli</a>\n            <a href="https://www.npmjs.com/package/@lionlang/typesafe-ai" target="_blank" rel="noopener">@lionlang/typesafe-ai</a>\n            <a href="${GITHUB_REPO_URL}/tree/main/skills/lion-research" target="_blank" rel="noopener">lion-research skill</a>\n            <a href="${GITHUB_REPO_URL}/tree/main/skills/lion-reasoning" target="_blank" rel="noopener">lion-reasoning skill</a>\n          </div>` : "";
+  const bottomHtml = options.bottomHtml ?? "Released under the MIT License.";
+  return `<footer class="footer">\n      <div class="footer-content">\n        <div class="footer-logo">\n          <span class="logo-icon">Lion</span>\n          <p>Executable JSON. Verifiable logic.</p>\n        </div>\n        <div class="footer-links">\n          <div class="footer-column">\n            <h4>Resources</h4>\n            ${resourcesHtml}\n          </div>${packagesCol}\n          <div class="footer-column">\n            <h4>Community</h4>\n            <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a>\n            <a href="${GITHUB_REPO_URL}/issues" target="_blank" rel="noopener">Issues</a>\n            <a href="${GITHUB_REPO_URL}/pulls" target="_blank" rel="noopener">Contribute</a>\n          </div>\n        </div>\n      </div>\n      <div class="footer-bottom">\n        <p>${bottomHtml}</p>\n      </div>\n    </footer>`;
 };

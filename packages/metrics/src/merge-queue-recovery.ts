@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "
 import { dirname, join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { completeMergedWorkTask, enqueueMergeItem, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
+import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
 import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
 
 export interface MergeQueueBranchState {
@@ -43,6 +43,20 @@ export const normalizeBranchSlug = (branch: string): string => {
   const step2 = (step1.replace(/^reconcile-/, "")).replace(/-r\d+$/, "");
   const clean = (((step2.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "")).slice(0, 56);
   return clean.length > 0 ? clean : "branch";
+};
+
+/** Returns true iff branch is a research/auto/<date>-<slug> branch whose research/runs/<slug>/report.md is already landed on targetBranch. */
+export const isResearchRunCoveredOnTarget = (repoRoot: string, targetBranch: string, branch: string): boolean => {
+  if (!(branch.startsWith("research/auto/"))) {
+    return false;
+  }
+  const rawSlug = branch.slice(14);
+  const slug = rawSlug.replace(/^\d{8}-/, "");
+  if (slug.length === 0) {
+    return false;
+  }
+  const catRes = gitExec(repoRoot, ["cat-file", "-e", `${targetBranch}:research/runs/${slug}/report.md`]);
+  return catRes.ok;
 };
 
 /** Acquires a PID-fenced lockfile beside the shared queue store, automatically reclaiming locks left behind by dead processes. */
@@ -168,6 +182,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
     }
   }
   const itemUpdates = [] as { readonly baseSha: string; readonly branch: string; readonly epoch: number; readonly headSha: string; readonly id: string; readonly status: "merged" | "queued" | "rejected" }[];
+  const itemsToDismiss = [] as string[];
   const tasksToComplete = new Set<string>();
   const phantomTasksToReopen = [] as { readonly epoch: number; readonly taskId: string }[];
   for (const row of itemRows) {
@@ -183,7 +198,8 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
       }
       const bState = getState(br);
       const slug = normalizeBranchSlug(br);
-      const alreadyMerged = mergedBranches.has(br) || (bState.exists && bState.mergedIntoTarget) || ((st === "rejected") && mergedSlugs.has(slug));
+      const coveredResearch = isResearchRunCoveredOnTarget(repoRoot, targetBranch, br);
+      const alreadyMerged = mergedBranches.has(br) || (bState.exists && bState.mergedIntoTarget) || ((st === "rejected") && mergedSlugs.has(slug)) || coveredResearch;
       if (alreadyMerged) {
         {
           itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "merged" });
@@ -194,6 +210,19 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
           const tid = extractTaskIdFromMergeItem(id, br);
           if ((tid !== undefined) && (taskStatusById.get(tid) !== "done") && (taskStatusById.get(tid) !== undefined)) {
             tasksToComplete.add(tid);
+          }
+          continue;
+        }
+      }
+      if (!(bState.exists) && (st === "rejected")) {
+        {
+          const rejTid = extractTaskIdFromMergeItem(id, br);
+          const rejTaskSt = rejTid !== undefined ? taskStatusById.get(rejTid) : undefined;
+          if ((rejTaskSt === undefined) || (rejTaskSt === "done")) {
+            {
+              itemsToDismiss.push(id);
+              prunedPhantoms.push(id);
+            }
           }
           continue;
         }
@@ -240,10 +269,13 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
       }
     }
   }
-  if ((itemUpdates.length > 0) || (tasksToComplete.size > 0) || (phantomTasksToReopen.length > 0)) {
+  if ((itemUpdates.length > 0) || (itemsToDismiss.length > 0) || (tasksToComplete.size > 0) || (phantomTasksToReopen.length > 0)) {
     await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
   for (const upd of itemUpdates) {
     await enqueueMergeItem(h.session, upd);
+  }
+  for (const did of itemsToDismiss) {
+    await dismissMergeItem(h.session, did);
   }
   for (const tid of tasksToComplete) {
     await completeMergedWorkTask(h.session, tid);
@@ -500,3 +532,16 @@ export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newS
   }
   return;
 };
+
+/** Resolves a git ref to its full commit SHA using cleanGitEnv. */
+export const resolveGitSha = (repoRoot: string, ref: string): string => {
+  const res = gitExec(repoRoot, ["rev-parse", ref]);
+  if (!(res.ok)) {
+    throw new Error(`git rev-parse ${ref} failed: ${res.stderr}`);
+  }
+  return res.stdout;
+};
+
+/** Normalizes a rejected worker, research/auto, or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter. */
+export const buildReconcileSlug = (branch: string): string =>
+  normalizeBranchSlug(branch);

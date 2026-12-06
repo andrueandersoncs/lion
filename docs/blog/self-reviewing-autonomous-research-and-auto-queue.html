@@ -4,23 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fail-Closed Self-Reviewing Autonomous Research &amp; Deduplicated Auto-Queueing in Lion — Lion Blog</title>
-    <meta name="description" content="Lion's autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore &gt;= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.">
+    <meta name="description" content="Lion&#39;s autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore &gt;= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.">
     <meta name="theme-color" content="#09090b">
     <link rel="canonical" href="https://lionlang.dev/blog/self-reviewing-autonomous-research-and-auto-queue.html">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Lion">
     <meta property="og:url" content="https://lionlang.dev/blog/self-reviewing-autonomous-research-and-auto-queue.html">
     <meta property="og:title" content="Fail-Closed Self-Reviewing Autonomous Research &amp; Deduplicated Auto-Queueing in Lion">
-    <meta property="og:description" content="Lion's autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore &gt;= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.">
+    <meta property="og:description" content="Lion&#39;s autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore &gt;= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.">
     <meta property="article:published_time" content="2026-12-06">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Fail-Closed Self-Reviewing Autonomous Research &amp; Deduplicated Auto-Queueing in Lion">
-    <meta name="twitter:description" content="Lion's autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore &gt;= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.">
+    <meta name="twitter:description" content="Lion&#39;s autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore &gt;= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -86,12 +87,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/self-reviewing-autonomous-research-and-auto-queue.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -106,6 +107,7 @@
           <a href="../artifacts/capability-atlas.html">Capabilities</a>
           <a href="../blog.html" aria-current="page">Blog</a>
           <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../changelog.html">Changelog</a>
           <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
@@ -125,6 +127,7 @@
         <a href="../artifacts/capability-atlas.html">Capabilities</a>
         <a href="../blog.html" aria-current="page">Blog</a>
         <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../changelog.html">Changelog</a>
         <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
@@ -135,7 +138,7 @@
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">Fail-Closed Self-Reviewing Autonomous Research &amp; Deduplicated Auto-Queueing in Lion</h1>
-        <p class="blog-lead">Lion's autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore &gt;= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.</p>
+        <p class="blog-lead">Lion&#39;s autonomous research pipeline no longer stages runs for manual human review: every 12-gate run now passes a fail-closed independent self-review verdict (review.json with 5 required axes, depthScore &gt;= 70, and live work/task deduplication), immediately lands onto main, deletes its merged research/auto/* branch, and enqueues semantically deduplicated Stage-1 tasks automatically—with 0 @lionlang/core LOC and 112/112 formal + TLA+ proofs.</p>
         <div class="blog-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">mission-control</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">work-queue</span><span class="blog-tag">autonomy</span></div>
         <div class="blog-share-bar">
@@ -144,8 +147,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Previously, even when <code>research/charter.json</code> enabled <code>allowAutoMergeToMain: true</code> and <code>autoPromoteToQueue: true</code>, five structural gaps made autonomous research still look and behave like a manual staging queue: <code>--deep-review</code> defaulted off in <code>research-runner</code>, adversarial critique lacked a machine-checked verdict, merged <code>research/auto/*</code> branches were left behind and rendered under "Staged Research Branches", worktree-local <code>.cache/research-runs/</code> split run state across worktrees, and near-duplicate candidates could collide into duplicate <code>work/task</code> rows.</p>
-<p>We eliminated the entire manual-staging class at the root across Lion's declarative <code>@lionlang/metrics</code> specs and pure-Lion Mission Control UI (<code>0</code> lines added to <code>@lionlang/core</code>).</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Previously, even when <code>research/charter.json</code> enabled <code>allowAutoMergeToMain: true</code> and <code>autoPromoteToQueue: true</code>, five structural gaps made autonomous research still look and behave like a manual staging queue: <code>--deep-review</code> defaulted off in <code>research-runner</code>, adversarial critique lacked a machine-checked verdict, merged <code>research/auto/*</code> branches were left behind and rendered under "Staged Research Branches", worktree-local <code>.cache/research-runs/</code> split run state across worktrees, and near-duplicate candidates could collide into duplicate <code>work/task</code> rows.</p><p>We eliminated the entire manual-staging class at the root across Lion's declarative <code>@lionlang/metrics</code> specs and pure-Lion Mission Control UI (<code>0</code> lines added to <code>@lionlang/core</code>).</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Strictly in @lionlang/metrics specs &amp; pure-Lion ops UI</div></div>
 <div class="blog-metric"><div class="blog-metric-value">17/17 ok</div><div class="blog-metric-label">Kernel Theorems</div><div class="blog-metric-note">11 research-quality + 6 research-promote proofs</div></div>
@@ -153,20 +155,17 @@
 <div class="blog-metric"><div class="blog-metric-value">Blocked</div><div class="blog-metric-label">Duplicate Task Collisions</div><div class="blog-metric-note">Jaccard &gt;= 650 permille &amp; &gt;= 3 shared tokens</div></div>
 </div>
 <h2 id="1-fail-closed-structured-self-review-gate-review-json">1. Fail-Closed Structured Self-Review Gate (review.json)</h2>
-<p>Every autonomous research run now runs independent self-review by default (<code>--no-deep-review</code> to opt out, <code>--reviewer-model &lt;model&gt;</code> for cross-model critique). The reviewer inspects existing <code>work/task</code> rows via <code>summarizeQueueForSelfReview</code>, audits primary sources, host probes, non-trivial formal proofs, caveats, and queue overlap, and must emit <code>research/runs/&lt;slug&gt;/review.json</code>.</p>
-<p>The verified kernel <code>evaluateResearchSelfReviewVerdict</code> (<code>specs/metrics/research-quality-kernel.lion.json</code>) fails closed unless <code>verdict === "approved"</code>, all 5 <code>checkedAxes</code> pass, <code>blockingFindings.length === 0</code>, all 12 mechanical gates hold, and <code>depthScore &gt;= 70</code>. When review finds gaps, <code>selectResearchSelfReviewDecision</code> grants at most one bounded revision turn before saving WIP and blocking both merge and task promotion.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Every autonomous research run now runs independent self-review by default (<code>--no-deep-review</code> to opt out, <code>--reviewer-model &lt;model&gt;</code> for cross-model critique). The reviewer inspects existing <code>work/task</code> rows via <code>summarizeQueueForSelfReview</code>, audits primary sources, host probes, non-trivial formal proofs, caveats, and queue overlap, and must emit <code>research/runs/&lt;slug&gt;/review.json</code>.</p><p>The verified kernel <code>evaluateResearchSelfReviewVerdict</code> (<code>specs/metrics/research-quality-kernel.lion.json</code>) fails closed unless <code>verdict === "approved"</code>, all 5 <code>checkedAxes</code> pass, <code>blockingFindings.length === 0</code>, all 12 mechanical gates hold, and <code>depthScore &gt;= 70</code>. When review finds gaps, <code>selectResearchSelfReviewDecision</code> grants at most one bounded revision turn before saving WIP and blocking both merge and task promotion.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">SMT proof in formal-spec.lion.json: auto-landing without 12 gates + approved self-review + 0 blockers is UNSAT</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["define", "approved", ["and", ["=", "verdict", "approved"], ["=", "blocking_findings", 0], ["=", "gates_passed", 12], ["&gt;=", "depth_score", 70]]],
-  ["proof/smt", {
-    "formula": ["quote", ["and", ["number/greaterThanOrEqualTo", "gates_ok", 0], ["number/lessThanOrEqualTo", "gates_ok", 1], ["number/greaterThanOrEqualTo", "review_approved", 0], ["number/lessThanOrEqualTo", "review_approved", 1], ["number/greaterThanOrEqualTo", "zero_blockers", 0], ["number/lessThanOrEqualTo", "zero_blockers", 1], ["number/lessThanOrEqualTo", "auto_land", "gates_ok"], ["number/lessThanOrEqualTo", "auto_land", "review_approved"], ["number/lessThanOrEqualTo", "auto_land", "zero_blockers"], ["=", "auto_land", 1], ["=", "ready_sum", ["number/add", "gates_ok", "review_approved"]], ["number/lessThanOrEqualTo", ["number/add", "ready_sum", "zero_blockers"], 2]]],
-    "sorts": ["quote", { "auto_land": "int", "gates_ok": "int", "ready_sum": "int", "review_approved": "int", "zero_blockers": "int" }]
+  &quot;begin&quot;,
+  [&quot;define&quot;, &quot;approved&quot;, [&quot;and&quot;, [&quot;=&quot;, &quot;verdict&quot;, &quot;approved&quot;], [&quot;=&quot;, &quot;blocking_findings&quot;, 0], [&quot;=&quot;, &quot;gates_passed&quot;, 12], [&quot;&gt;=&quot;, &quot;depth_score&quot;, 70]]],
+  [&quot;proof/smt&quot;, {
+    &quot;formula&quot;: [&quot;quote&quot;, [&quot;and&quot;, [&quot;number/greaterThanOrEqualTo&quot;, &quot;gates_ok&quot;, 0], [&quot;number/lessThanOrEqualTo&quot;, &quot;gates_ok&quot;, 1], [&quot;number/greaterThanOrEqualTo&quot;, &quot;review_approved&quot;, 0], [&quot;number/lessThanOrEqualTo&quot;, &quot;review_approved&quot;, 1], [&quot;number/greaterThanOrEqualTo&quot;, &quot;zero_blockers&quot;, 0], [&quot;number/lessThanOrEqualTo&quot;, &quot;zero_blockers&quot;, 1], [&quot;number/lessThanOrEqualTo&quot;, &quot;auto_land&quot;, &quot;gates_ok&quot;], [&quot;number/lessThanOrEqualTo&quot;, &quot;auto_land&quot;, &quot;review_approved&quot;], [&quot;number/lessThanOrEqualTo&quot;, &quot;auto_land&quot;, &quot;zero_blockers&quot;], [&quot;=&quot;, &quot;auto_land&quot;, 1], [&quot;=&quot;, &quot;ready_sum&quot;, [&quot;number/add&quot;, &quot;gates_ok&quot;, &quot;review_approved&quot;]], [&quot;number/lessThanOrEqualTo&quot;, [&quot;number/add&quot;, &quot;ready_sum&quot;, &quot;zero_blockers&quot;], 2]]],
+    &quot;sorts&quot;: [&quot;quote&quot;, { &quot;auto_land&quot;: &quot;int&quot;, &quot;gates_ok&quot;: &quot;int&quot;, &quot;ready_sum&quot;: &quot;int&quot;, &quot;review_approved&quot;: &quot;int&quot;, &quot;zero_blockers&quot;: &quot;int&quot; }]
   }]
 ]</code></pre></div></div>
 <h2 id="2-semantic-queue-deduplication-immediate-landing-cross-worktree-state">2. Semantic Queue Deduplication, Immediate Landing &amp; Cross-Worktree State</h2>
-<p>- <strong>Semantic task deduplication (<code>computeJaccardPermille</code> &amp; <code>isSemanticallyDuplicateTask</code>):</strong> Before enqueuing a promoted <code>work/task</code>, <code>promoteRoadmapCandidatesToQueue</code> compares normalized domain tokens (stripping <code>Implement [run] id:</code> and <code>(see research/runs/...)</code> boilerplate) against existing open/claimed/done tasks and skips near-duplicates (<code>&gt;= 650</code> permille overlap and <code>&gt;= 3</code> shared tokens) as <code>skipped_duplicate</code>.</p>
-<p>- <strong>Immediate speculative merge + branch pruning (<code>finalizeLandedResearchBranch</code>):</strong> Passing runs enqueue into the speculative merge queue, drain immediately onto <code>main</code>, verify <code>git merge-base --is-ancestor</code>, safely delete the merged <code>research/auto/*</code> branch, and update both the shared run report (<code>&lt;git-common-dir&gt;/lion-research-runs/&lt;runId&gt;.json</code>) and <code>research/inbox.json</code> to <code>landed</code>.</p>
-<p>- <strong>Accurate Mission Control UI (<code>packages/metrics/ops/app.lion.json</code>):</strong> Removed stale <code>"auto-merge to main stays disabled"</code> and <code>"Staged Research Branches"</code> copy. Researchers now shows <code>3. Self-Review &amp; 12-Gate</code>, <code>4. Landed</code> / <code>4. Merging</code>, <code>Self-Review: approved (&lt;score&gt;/100)</code>, and <code>Auto-Promoted N tasks</code>; Merge shows only unmerged <code>ahead &gt; 0</code> branches under <code>In-Flight Research Branches</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>- <strong>Semantic task deduplication (<code>computeJaccardPermille</code> &amp; <code>isSemanticallyDuplicateTask</code>):</strong> Before enqueuing a promoted <code>work/task</code>, <code>promoteRoadmapCandidatesToQueue</code> compares normalized domain tokens (stripping <code>Implement [run] id:</code> and <code>(see research/runs/...)</code> boilerplate) against existing open/claimed/done tasks and skips near-duplicates (<code>&gt;= 650</code> permille overlap and <code>&gt;= 3</code> shared tokens) as <code>skipped_duplicate</code>.</p><p>- <strong>Immediate speculative merge + branch pruning (<code>finalizeLandedResearchBranch</code>):</strong> Passing runs enqueue into the speculative merge queue, drain immediately onto <code>main</code>, verify <code>git merge-base --is-ancestor</code>, safely delete the merged <code>research/auto/*</code> branch, and update both the shared run report (<code>&lt;git-common-dir&gt;/lion-research-runs/&lt;runId&gt;.json</code>) and <code>research/inbox.json</code> to <code>landed</code>.</p><p>- <strong>Accurate Mission Control UI (<code>packages/metrics/ops/app.lion.json</code>):</strong> Removed stale <code>"auto-merge to main stays disabled"</code> and <code>"Staged Research Branches"</code> copy. Researchers now shows <code>3. Self-Review &amp; 12-Gate</code>, <code>4. Landed</code> / <code>4. Merging</code>, <code>Self-Review: approved (&lt;score&gt;/100)</code>, and <code>Auto-Promoted N tasks</code>; Merge shows only unmerged <code>ahead &gt; 0</code> branches under <code>In-Flight Research Branches</code>.</p></div>
 <h2 id="caveats-tradeoffs">Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Single bounded revision pass:</strong> Self-review permits at most 1 revision attempt after initial critique to cap token spend; runs still failing depth or blocking axes save WIP and fail closed rather than looping indefinitely.</li>
@@ -186,7 +185,7 @@
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
@@ -199,6 +198,7 @@
             <a href="../docs.html">Documentation</a>
             <a href="../blog.html">Blog</a>
             <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
             <a href="../llms.txt">llms.txt</a>
             <a href="../changelog.html">Changelog</a>
           </div>

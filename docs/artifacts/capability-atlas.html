@@ -2075,6 +2075,35 @@ dialog.lion-ui-dialog:not([open]),
   border-radius: var(--lion-ui-radius-sm);
 }
 
+.lion-ui-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  line-height: var(--lion-ui-line-height-body);
+}
+
+.lion-ui-prose p {
+  margin: 0;
+}
+
+.lion-ui-prose-lead {
+  font-size: 1.08rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-prose-title {
+  margin: 0;
+  line-height: var(--lion-ui-line-height-heading);
+}
+
+.lion-ui-playground {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lion-ui-button,
   .lion-ui-toggle-track,
@@ -3908,7 +3937,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/metrics&quot;,
       0,
-      233,
+      245,
       &quot;Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release&quot;,
       &quot;#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy&quot;,
       [
@@ -3926,7 +3955,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/core&quot;,
       1,
-      154,
+      161,
       &quot;153/163 files spec-extracted above a 10-file TS host boundary: Lisp evaluator, exact math, schemas, Datalog±, Datomic, Lean prover, SAT/SMT/Opt, TLA+, Prolly/LSM/ObjectStore/CALM/Quorum, analysis/lint&quot;,
       &quot;#1 Scheme / Racket · #2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #4 Datomic / DataScript · #5 Lean 4 / Coq · #6 Z3 / CP-SAT / E-Graphs · #7 TLA+ / Apalache / TLAPS / TLC · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler&quot;,
       [
@@ -3949,7 +3978,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/ui&quot;,
       2,
-      29,
+      37,
       &quot;45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts&quot;,
       &quot;#10 Verified UI / Formal UX / Moldable IDE&quot;,
       [
@@ -4002,7 +4031,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/site-runtime&quot;,
       5,
-      21,
+      22,
       &quot;Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes &amp; speed budgets, llms.txt, sharded Research Viewer, live HEAD capability probes, artifact gallery&quot;,
       &quot;#14 Executable Docs / History / Agent Skills&quot;,
       [
@@ -4032,7 +4061,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/agent&quot;,
       7,
-      26,
+      28,
       &quot;JAZ declarative harness, recursive/parallel CoW subagents, BudgetPool, hooks, ATIF-v1.6 replay, metaOptimize, sentence grounding, AlexNot codelets/consolidation, SubQ Savant &amp; Fireworks AI SDK v7&quot;,
       &quot;#12 JAZ Harness / TypeSafe AI / AlexNot · #11 Superlogical Rex Terminal&quot;,
       [
@@ -4325,9 +4354,9 @@ body {
     [
       &quot;ref_section&quot;,
       &quot;stdlib&quot;,
-      &quot;All 207 Standard Library Functions (15 Namespaces)&quot;,
+      &quot;All 215 Standard Library Functions (15 Namespaces)&quot;,
       &quot;Verified from packages/core/src/modules/. Badges mark unsafe host I/O (excluded from safeStdlib) and join-semilattice aggregates usable inside recursion.&quot;,
-      209,
+      217,
       [
         &quot;quote&quot;,
         [
@@ -5664,6 +5693,59 @@ body {
               }
             ],
             &quot;name&quot;: &quot;Additional Stdlib Functions (2)&quot;
+          },
+          {
+            &quot;items&quot;: [
+              {
+                &quot;desc&quot;: &quot;Standard library function in aggregate/*&quot;,
+                &quot;name&quot;: &quot;aggregate/binnedHistogram&quot;,
+                &quot;searchText&quot;: &quot;aggregate/binnedhistogram standard library function in aggregate/*  additional stdlib functions (8)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Standard library function in aggregate/*&quot;,
+                &quot;name&quot;: &quot;aggregate/covar&quot;,
+                &quot;searchText&quot;: &quot;aggregate/covar standard library function in aggregate/*  additional stdlib functions (8)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Standard library function in aggregate/*&quot;,
+                &quot;name&quot;: &quot;aggregate/covarSample&quot;,
+                &quot;searchText&quot;: &quot;aggregate/covarsample standard library function in aggregate/*  additional stdlib functions (8)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Standard library function in aggregate/*&quot;,
+                &quot;name&quot;: &quot;aggregate/histogram&quot;,
+                &quot;searchText&quot;: &quot;aggregate/histogram standard library function in aggregate/*  additional stdlib functions (8)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Standard library function in aggregate/*&quot;,
+                &quot;name&quot;: &quot;aggregate/lttb&quot;,
+                &quot;searchText&quot;: &quot;aggregate/lttb standard library function in aggregate/*  additional stdlib functions (8)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Standard library function in aggregate/*&quot;,
+                &quot;name&quot;: &quot;aggregate/quantile&quot;,
+                &quot;searchText&quot;: &quot;aggregate/quantile standard library function in aggregate/*  additional stdlib functions (8)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Standard library function in aggregate/*&quot;,
+                &quot;name&quot;: &quot;aggregate/variance&quot;,
+                &quot;searchText&quot;: &quot;aggregate/variance standard library function in aggregate/*  additional stdlib functions (8)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Standard library function in aggregate/*&quot;,
+                &quot;name&quot;: &quot;aggregate/varianceSample&quot;,
+                &quot;searchText&quot;: &quot;aggregate/variancesample standard library function in aggregate/*  additional stdlib functions (8)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              }
+            ],
+            &quot;name&quot;: &quot;Additional Stdlib Functions (8)&quot;
           }
         ]
       ]
@@ -6113,9 +6195,9 @@ body {
     [
       &quot;ref_section&quot;,
       &quot;ui&quot;,
-      &quot;45 ui/* Primitives &amp; 10 Formal Craft Skills (@lionlang/ui)&quot;,
+      &quot;47 ui/* Primitives &amp; 10 Formal Craft Skills (@lionlang/ui)&quot;,
       &quot;Verified from packages/ui/src/types.ts and packages/ui/src/skills.ts.&quot;,
-      55,
+      57,
       [
         &quot;quote&quot;,
         [
@@ -6473,6 +6555,23 @@ body {
               }
             ],
             &quot;name&quot;: &quot;10 Composable Design-Craft Skills (BUILTIN_SKILLS)&quot;
+          },
+          {
+            &quot;items&quot;: [
+              {
+                &quot;desc&quot;: &quot;Registered @lionlang/ui primitive in UI_KINDS.&quot;,
+                &quot;name&quot;: &quot;ui/prose&quot;,
+                &quot;searchText&quot;: &quot;ui/prose registered @lionlang/ui primitive in ui_kinds.  additional ui primitives &amp; skills (2)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Registered @lionlang/ui primitive in UI_KINDS.&quot;,
+                &quot;name&quot;: &quot;ui/playground&quot;,
+                &quot;searchText&quot;: &quot;ui/playground registered @lionlang/ui primitive in ui_kinds.  additional ui primitives &amp; skills (2)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              }
+            ],
+            &quot;name&quot;: &quot;Additional UI Primitives &amp; Skills (2)&quot;
           }
         ]
       ]
@@ -6569,9 +6668,9 @@ body {
     [
       &quot;ref_section&quot;,
       &quot;policy&quot;,
-      &quot;44 Modular Policy Invariants + 69 Core Invariants&quot;,
+      &quot;50 Modular Policy Invariants + 69 Core Invariants&quot;,
       &quot;Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.&quot;,
-      44,
+      50,
       [
         &quot;quote&quot;,
         [
@@ -6898,6 +6997,47 @@ body {
               }
             ],
             &quot;name&quot;: &quot;Additional Policy Invariants (2)&quot;
+          },
+          {
+            &quot;items&quot;: [
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;docs-model-declarative-ui&quot;,
+                &quot;searchText&quot;: &quot;docs-model-declarative-ui auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;mutated-source-parse-errors&quot;,
+                &quot;searchText&quot;: &quot;mutated-source-parse-errors auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;spec-unused-imports-constants&quot;,
+                &quot;searchText&quot;: &quot;spec-unused-imports-constants auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;spec-unused-private-types&quot;,
+                &quot;searchText&quot;: &quot;spec-unused-private-types auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;spec-unused-symbols&quot;,
+                &quot;searchText&quot;: &quot;spec-unused-symbols auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;wal-relation-arity-evolution&quot;,
+                &quot;searchText&quot;: &quot;wal-relation-arity-evolution auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              }
+            ],
+            &quot;name&quot;: &quot;Additional Policy Invariants (6)&quot;
           }
         ]
       ]
@@ -7342,19 +7482,19 @@ body {
           &quot;=&quot;,
           [
             &quot;number/add&quot;,
-            130,
-            436
+            135,
+            461
           ],
-          566
+          596
         ],
         [
           &quot;=&quot;,
           [
             &quot;number/add&quot;,
-            154,
+            161,
             10
           ],
-          164
+          171
         ],
         [
           &quot;=&quot;,
@@ -8216,7 +8356,7 @@ body {
                     &quot;tone&quot;: &quot;accent&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;566 Specs · 661 Theorems&quot;,
+                    &quot;label&quot;: &quot;596 Specs · 745 Theorems&quot;,
                     &quot;tone&quot;: &quot;ok&quot;
                   },
                   {
@@ -8224,12 +8364,12 @@ body {
                     &quot;tone&quot;: &quot;muted&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;207 Stdlib · 34 CLI · 45 UI&quot;,
+                    &quot;label&quot;: &quot;215 Stdlib · 34 CLI · 47 UI&quot;,
                     &quot;tone&quot;: &quot;muted&quot;
                   }
                 ]
               ],
-              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 566 SPECS · 661 THEOREMS&quot;,
+              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 596 SPECS · 745 THEOREMS&quot;,
               &quot;subtitle&quot;: &quot;Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.&quot;,
               &quot;title&quot;: &quot;Lion Capability Atlas&quot;
             }
@@ -8259,7 +8399,7 @@ body {
             [
               &quot;ui/metric&quot;,
               {
-                &quot;caption&quot;: &quot;130 verified-kernel · 436 compiled-module&quot;,
+                &quot;caption&quot;: &quot;135 verified-kernel · 461 compiled-module&quot;,
                 &quot;label&quot;: &quot;Declarative Lion Specs&quot;,
                 &quot;tone&quot;: &quot;ok&quot;,
                 &quot;value&quot;: [
@@ -8273,7 +8413,7 @@ body {
               {
                 &quot;caption&quot;: &quot;29 special forms · 15 namespaces&quot;,
                 &quot;label&quot;: &quot;Stdlib Functions&quot;,
-                &quot;value&quot;: &quot;207&quot;
+                &quot;value&quot;: &quot;215&quot;
               }
             ],
             [
@@ -8282,7 +8422,7 @@ body {
                 &quot;caption&quot;: &quot;28 kernel cert kinds · 20 proof/* ops&quot;,
                 &quot;label&quot;: &quot;Reference Entries&quot;,
                 &quot;tone&quot;: &quot;accent&quot;,
-                &quot;value&quot;: &quot;438&quot;
+                &quot;value&quot;: &quot;454&quot;
               }
             ]
           ],
@@ -8316,7 +8456,7 @@ body {
                     &quot;label&quot;: &quot;Packages &amp; Specs&quot;
                   },
                   {
-                    &quot;badge&quot;: &quot;438&quot;,
+                    &quot;badge&quot;: &quot;454&quot;,
                     &quot;id&quot;: &quot;reference&quot;,
                     &quot;label&quot;: &quot;Complete Reference Index&quot;
                   },
@@ -9049,7 +9189,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;01&quot;,
-                        &quot;subtitle&quot;: &quot;566 declarative Lion specs (130 verified-kernel + 436 compiled-module) carrying 661 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
+                        &quot;subtitle&quot;: &quot;596 declarative Lion specs (135 verified-kernel + 461 compiled-module) carrying 745 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
                         &quot;title&quot;: &quot;Self-Hosted Spec Distribution by Package&quot;
                       },
                       [
@@ -9770,7 +9910,7 @@ body {
                         &quot;ui/section&quot;,
                         {
                           &quot;step&quot;: &quot;04&quot;,
-                          &quot;subtitle&quot;: &quot;154 of 164 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.&quot;,
+                          &quot;subtitle&quot;: &quot;161 of 171 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.&quot;,
                           &quot;title&quot;: &quot;Exact 10-File Core TS Host Boundary&quot;
                         },
                         [
@@ -9955,7 +10095,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;06&quot;,
-                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (130 + 436 = 566 specs, 154 + 10 = 164 core files, 9 + 20 = 29 special forms).&quot;,
+                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (135 + 461 = 596 specs, 161 + 10 = 171 core files, 9 + 20 = 29 special forms).&quot;,
                         &quot;title&quot;: &quot;Live Inventory Accounting Proof&quot;
                       },
                       [
@@ -11669,7 +11809,7 @@ body {
       "pkg_row",
       "@lionlang/metrics",
       0,
-      233,
+      245,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -11687,7 +11827,7 @@ body {
       "pkg_row",
       "@lionlang/core",
       1,
-      154,
+      161,
       "153/163 files spec-extracted above a 10-file TS host boundary: Lisp evaluator, exact math, schemas, Datalog±, Datomic, Lean prover, SAT/SMT/Opt, TLA+, Prolly/LSM/ObjectStore/CALM/Quorum, analysis/lint",
       "#1 Scheme / Racket · #2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #4 Datomic / DataScript · #5 Lean 4 / Coq · #6 Z3 / CP-SAT / E-Graphs · #7 TLA+ / Apalache / TLAPS / TLC · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler",
       [
@@ -11710,7 +11850,7 @@ body {
       "pkg_row",
       "@lionlang/ui",
       2,
-      29,
+      37,
       "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts",
       "#10 Verified UI / Formal UX / Moldable IDE",
       [
@@ -11763,7 +11903,7 @@ body {
       "pkg_row",
       "@lionlang/site-runtime",
       5,
-      21,
+      22,
       "Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes & speed budgets, llms.txt, sharded Research Viewer, live HEAD capability probes, artifact gallery",
       "#14 Executable Docs / History / Agent Skills",
       [
@@ -11793,7 +11933,7 @@ body {
       "pkg_row",
       "@lionlang/agent",
       7,
-      26,
+      28,
       "JAZ declarative harness, recursive/parallel CoW subagents, BudgetPool, hooks, ATIF-v1.6 replay, metaOptimize, sentence grounding, AlexNot codelets/consolidation, SubQ Savant & Fireworks AI SDK v7",
       "#12 JAZ Harness / TypeSafe AI / AlexNot · #11 Superlogical Rex Terminal",
       [
@@ -12086,9 +12226,9 @@ body {
     [
       "ref_section",
       "stdlib",
-      "All 207 Standard Library Functions (15 Namespaces)",
+      "All 215 Standard Library Functions (15 Namespaces)",
       "Verified from packages/core/src/modules/. Badges mark unsafe host I/O (excluded from safeStdlib) and join-semilattice aggregates usable inside recursion.",
-      209,
+      217,
       [
         "quote",
         [
@@ -13425,6 +13565,59 @@ body {
               }
             ],
             "name": "Additional Stdlib Functions (2)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/binnedHistogram",
+                "searchText": "aggregate/binnedhistogram standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/covar",
+                "searchText": "aggregate/covar standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/covarSample",
+                "searchText": "aggregate/covarsample standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/histogram",
+                "searchText": "aggregate/histogram standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/lttb",
+                "searchText": "aggregate/lttb standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/quantile",
+                "searchText": "aggregate/quantile standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/variance",
+                "searchText": "aggregate/variance standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              },
+              {
+                "desc": "Standard library function in aggregate/*",
+                "name": "aggregate/varianceSample",
+                "searchText": "aggregate/variancesample standard library function in aggregate/*  additional stdlib functions (8)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Stdlib Functions (8)"
           }
         ]
       ]
@@ -13874,9 +14067,9 @@ body {
     [
       "ref_section",
       "ui",
-      "45 ui/* Primitives & 10 Formal Craft Skills (@lionlang/ui)",
+      "47 ui/* Primitives & 10 Formal Craft Skills (@lionlang/ui)",
       "Verified from packages/ui/src/types.ts and packages/ui/src/skills.ts.",
-      55,
+      57,
       [
         "quote",
         [
@@ -14234,6 +14427,23 @@ body {
               }
             ],
             "name": "10 Composable Design-Craft Skills (BUILTIN_SKILLS)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
+                "name": "ui/prose",
+                "searchText": "ui/prose registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (2)",
+                "tag": ""
+              },
+              {
+                "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
+                "name": "ui/playground",
+                "searchText": "ui/playground registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (2)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional UI Primitives & Skills (2)"
           }
         ]
       ]
@@ -14330,9 +14540,9 @@ body {
     [
       "ref_section",
       "policy",
-      "44 Modular Policy Invariants + 69 Core Invariants",
+      "50 Modular Policy Invariants + 69 Core Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      44,
+      50,
       [
         "quote",
         [
@@ -14659,6 +14869,47 @@ body {
               }
             ],
             "name": "Additional Policy Invariants (2)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "docs-model-declarative-ui",
+                "searchText": "docs-model-declarative-ui auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "mutated-source-parse-errors",
+                "searchText": "mutated-source-parse-errors auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "spec-unused-imports-constants",
+                "searchText": "spec-unused-imports-constants auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "spec-unused-private-types",
+                "searchText": "spec-unused-private-types auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "spec-unused-symbols",
+                "searchText": "spec-unused-symbols auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "wal-relation-arity-evolution",
+                "searchText": "wal-relation-arity-evolution auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (6)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (6)"
           }
         ]
       ]
@@ -15103,19 +15354,19 @@ body {
           "=",
           [
             "number/add",
-            130,
-            436
+            135,
+            461
           ],
-          566
+          596
         ],
         [
           "=",
           [
             "number/add",
-            154,
+            161,
             10
           ],
-          164
+          171
         ],
         [
           "=",
@@ -15977,7 +16228,7 @@ body {
                     "tone": "accent"
                   },
                   {
-                    "label": "566 Specs · 661 Theorems",
+                    "label": "596 Specs · 745 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -15985,12 +16236,12 @@ body {
                     "tone": "muted"
                   },
                   {
-                    "label": "207 Stdlib · 34 CLI · 45 UI",
+                    "label": "215 Stdlib · 34 CLI · 47 UI",
                     "tone": "muted"
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 566 SPECS · 661 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 596 SPECS · 745 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -16020,7 +16271,7 @@ body {
             [
               "ui/metric",
               {
-                "caption": "130 verified-kernel · 436 compiled-module",
+                "caption": "135 verified-kernel · 461 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -16034,7 +16285,7 @@ body {
               {
                 "caption": "29 special forms · 15 namespaces",
                 "label": "Stdlib Functions",
-                "value": "207"
+                "value": "215"
               }
             ],
             [
@@ -16043,7 +16294,7 @@ body {
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "438"
+                "value": "454"
               }
             ]
           ],
@@ -16077,7 +16328,7 @@ body {
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "438",
+                    "badge": "454",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -16810,7 +17061,7 @@ body {
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "566 declarative Lion specs (130 verified-kernel + 436 compiled-module) carrying 661 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
+                        "subtitle": "596 declarative Lion specs (135 verified-kernel + 461 compiled-module) carrying 745 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -17531,7 +17782,7 @@ body {
                         "ui/section",
                         {
                           "step": "04",
-                          "subtitle": "154 of 164 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
+                          "subtitle": "161 of 171 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
                           "title": "Exact 10-File Core TS Host Boundary"
                         },
                         [
@@ -17716,7 +17967,7 @@ body {
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (130 + 436 = 566 specs, 154 + 10 = 164 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (135 + 461 = 596 specs, 161 + 10 = 171 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

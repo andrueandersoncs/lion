@@ -96,11 +96,11 @@
       "from": "./merge-queue-recovery.ts",
       "names": [
         "advanceTargetRefCas",
-        "findCheckedOutBranchWorktree",
+        "buildReconcileSlug",
         "loadExistingMergeItemsByBranch",
-        "normalizeBranchSlug",
         "reconcileMergedBranchesInDb",
         "recoverStaleMergeQueueItems",
+        "resolveGitSha",
         "tryAutoPushTargetBranch"
       ]
     },
@@ -133,9 +133,12 @@
       "from": "./regen.ts",
       "names": [
         "classifyConflicts",
+        "extractFailureDiagnostic",
+        "formatRegenFailedReason",
         "generatedPathsOf",
         "isGeneratedPath",
-        "resolveFrictionConflictsInRepo"
+        "resolveFrictionConflictsInRepo",
+        "shouldRunBatchRegen"
       ]
     },
     {
@@ -222,7 +225,7 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --changed && bun run docs && bun run history write"
+        "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write"
       ]
     },
     {
@@ -236,85 +239,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "resolveGitSha",
-      "doc": "Resolves a git ref to its full commit SHA using cleanGitEnv.",
-      "export": true,
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "ref",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "res",
-          [
-            "gitExec",
-            "repoRoot",
-            [
-              "array/make",
-              [
-                "quote",
-                "rev-parse"
-              ],
-              "ref"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              ".",
-              "res",
-              "ok"
-            ]
-          ],
-          [
-            "throw",
-            [
-              "new",
-              "Error",
-              [
-                "template",
-                [
-                  "quote",
-                  "git rev-parse "
-                ],
-                "ref",
-                [
-                  "quote",
-                  " failed: "
-                ],
-                [
-                  ".",
-                  "res",
-                  "stderr"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".",
-            "res",
-            "stdout"
-          ]
-        ]
-      ]
-    },
     {
       "name": "listBranchTouchedPaths",
       "doc": "Returns the relative repository paths modified by branch relative to targetBranch.",
@@ -696,23 +620,6 @@
         [
           "return"
         ]
-      ]
-    },
-    {
-      "name": "buildReconcileSlug",
-      "export": true,
-      "doc": "Normalizes a rejected worker, research/auto, or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter.",
-      "params": [
-        [
-          "branch",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "normalizeBranchSlug",
-        "branch"
       ]
     },
     {
@@ -2546,10 +2453,9 @@
                             ".\nRegeneration/validation failed with:\n"
                           ],
                           [
-                            ".call",
+                            "extractFailureDiagnostic",
                             "semMsg",
-                            "slice",
-                            -1500
+                            1500
                           ],
                           [
                             "quote",
@@ -3924,6 +3830,133 @@
         ],
         [
           "define",
+          "diffRes",
+          [
+            "if",
+            "isLionRepo",
+            [
+              "gitExec",
+              "wtDir",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "diff"
+                ],
+                [
+                  "quote",
+                  "--name-only"
+                ],
+                "baseSha",
+                [
+                  "quote",
+                  "HEAD"
+                ]
+              ]
+            ],
+            {
+              "ok": false,
+              "stderr": [
+                "quote",
+                ""
+              ],
+              "stdout": [
+                "quote",
+                ""
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "mergedChangedPaths",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".",
+                "diffRes",
+                "ok"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "diffRes",
+                    "stdout"
+                  ],
+                  "length"
+                ],
+                0
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "diffRes",
+                    "stdout"
+                  ],
+                  "split",
+                  [
+                    "quote",
+                    "\n"
+                  ]
+                ],
+                "map",
+                [
+                  "ts/fn",
+                  [
+                    [
+                      "l",
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "l",
+                    "trim"
+                  ]
+                ]
+              ],
+              "filter",
+              [
+                "ts/fn",
+                [
+                  [
+                    "l",
+                    "string"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "l",
+                    "length"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "string[]"
+            ]
+          ]
+        ],
+        [
+          "define",
           "effectiveRegenCmd",
           [
             "if",
@@ -3946,21 +3979,15 @@
             [
               "if",
               [
-                "and",
+                "shouldRunBatchRegen",
                 "isLionRepo",
+                "needsGeneratedRegen",
                 [
-                  "or",
-                  "needsGeneratedRegen",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "batch",
-                      "length"
-                    ],
-                    1
-                  ]
-                ]
+                  ".",
+                  "batch",
+                  "length"
+                ],
+                "mergedChangedPaths"
               ],
               "DEFAULT_MERGE_REGEN_CMD",
               [
@@ -4352,20 +4379,11 @@
                               "error"
                             ],
                             [
-                              "template",
+                              "formatRegenFailedReason",
                               [
-                                "quote",
-                                "regen-failed:"
-                              ],
-                              [
-                                ".call",
-                                [
-                                  ".",
-                                  "rRes",
-                                  "output"
-                                ],
-                                "slice",
-                                -400
+                                ".",
+                                "rRes",
+                                "output"
                               ]
                             ]
                           ],
@@ -4529,20 +4547,11 @@
                         "return",
                         {
                           "error": [
-                            "template",
+                            "formatRegenFailedReason",
                             [
-                              "quote",
-                              "regen-failed:"
-                            ],
-                            [
-                              ".call",
-                              [
-                                ".",
-                                "rRes2",
-                                "output"
-                              ],
-                              "slice",
-                              -400
+                              ".",
+                              "rRes2",
+                              "output"
                             ]
                           ],
                           "ok": false
@@ -4554,20 +4563,11 @@
                     "return",
                     {
                       "error": [
-                        "template",
+                        "formatRegenFailedReason",
                         [
-                          "quote",
-                          "regen-failed:"
-                        ],
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "rRes",
-                            "output"
-                          ],
-                          "slice",
-                          -400
+                          ".",
+                          "rRes",
+                          "output"
                         ]
                       ],
                       "ok": false
@@ -4751,14 +4751,12 @@
                         "validate-failed:"
                       ],
                       [
-                        ".call",
+                        "extractFailureDiagnostic",
                         [
                           ".",
                           "shRes",
                           "output"
-                        ],
-                        "slice",
-                        -400
+                        ]
                       ]
                     ],
                     "ok": false
@@ -10578,7 +10576,18 @@
       "from": "./merge-queue-recovery.ts",
       "names": [
         "advanceTargetRefCas",
-        "findCheckedOutBranchWorktree"
+        "buildReconcileSlug",
+        "findCheckedOutBranchWorktree",
+        "resolveGitSha"
+      ]
+    },
+    {
+      "from": "./regen.ts",
+      "names": [
+        "extractFailureDiagnostic",
+        "formatRegenFailedReason",
+        "isCapabilityAtlasTriggerPath",
+        "shouldRunBatchRegen"
       ]
     }
   ]

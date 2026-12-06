@@ -1,0 +1,1012 @@
+{
+  "module": "metrics-wal-schema-evolution",
+  "target": "packages/metrics/src/wal-schema-evolution.ts",
+  "tier": "compiled-module",
+  "description": "Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, and inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "isArrayLiteralExpression",
+        "isIdentifier",
+        "isNoSubstitutionTemplateLiteral",
+        "isNumericLiteral",
+        "isObjectLiteralExpression",
+        "isPrefixUnaryExpression",
+        "isPropertyAssignment",
+        "isStringLiteral",
+        "isVariableStatement",
+        "ScriptKind",
+        "ScriptTarget",
+        "SyntaxKind"
+      ],
+      "typeNames": ["Expression"]
+    },
+    {
+      "from": "./policy-ast-helpers.ts",
+      "names": ["propNameText", "unwrapExpr"]
+    },
+    {
+      "from": "./wal-schema-evolution-kernel.ts",
+      "names": [
+        "classifyRelationEvolution",
+        "isCompatibleArity",
+        "shouldAcceptFactAtom",
+        "shouldAcceptSchemaForm",
+        "UNKNOWN_PERSISTED_ARITY"
+      ]
+    }
+  ],
+  "interfaces": {
+    "SchemaArityMismatch": "{\n  readonly declaredArity: number;\n  readonly existingArity: number;\n  readonly name: string;\n}",
+    "PolicyRelationArityEntry": "{\n  readonly arity: number;\n  readonly file: string;\n  readonly name: string;\n}",
+    "PolicyRelationArityIssue": "{\n  readonly detail: string;\n  readonly subject: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "WAL_LOCKED_ONTOLOGY_FILES",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "policy/work-queue.json"],
+        ["quote", "policy/project-db.json"],
+        ["quote", "packages/agent/src/board-ontology.json"],
+        ["quote", "packages/metrics/src/message-rules.json"]
+      ]
+    },
+    {
+      "name": "WAL_INLINE_MCP_REPO_FILE",
+      "export": true,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "packages/metrics/src/mcp-repo.ts"]
+    },
+    {
+      "name": "WAL_INLINE_MCP_REPO_SCHEMAS",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "SESSION_MEMORY_PROGRAM"],
+        ["quote", "LEGACY_SUMMARY_SCHEMA"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "extractExistingRelationArities",
+      "export": true,
+      "doc": "Extracts a relation-name -> arity map from a LogicDatabase relations Map (using info.columns.length) or a ReadonlySet<string> (recording UNKNOWN_PERSISTED_ARITY = -1).",
+      "params": [["existingRelations", "ReadonlyMap<string, unknown> | ReadonlySet<string>"]],
+      "returns": "ReadonlyMap<string, number>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "arities", ["new", "Map<string, number>"]],
+        [
+          "if",
+          ["instanceof", "existingRelations", "Map"],
+          [
+            "block",
+            [
+              "for-of",
+              "entry",
+              [".call", "existingRelations", "entries"],
+              [
+                "block",
+                ["define", "name", ["index", "entry", 0]],
+                ["define", "info", ["index", "entry", 1]],
+                [
+                  "define",
+                  "cols",
+                  [
+                    "cond",
+                    [
+                      ["and", ["!=", "info", null], ["=", ["typeof", "info"], ["quote", "object"]]],
+                      [".", ["as", "info", "{ readonly columns?: unknown }"], "columns"]
+                    ],
+                    ["else", ["undefined"]]
+                  ]
+                ],
+                [
+                  "define",
+                  "arity",
+                  [
+                    "cond",
+                    [[".call", ["global", "Array"], "isArray", "cols"], [".", "cols", "length"]],
+                    ["else", "UNKNOWN_PERSISTED_ARITY"]
+                  ]
+                ],
+                [".call", "arities", "set", "name", "arity"]
+              ]
+            ],
+            ["return", "arities"]
+          ]
+        ],
+        [
+          "for-of",
+          "name",
+          [".call", "existingRelations", "keys"],
+          [".call", "arities", "set", ["as", "name", "string"], "UNKNOWN_PERSISTED_ARITY"]
+        ],
+        ["return", "arities"]
+      ]
+    },
+    {
+      "name": "collectMismatchesRecursive",
+      "export": false,
+      "params": [
+        ["existingArities", "ReadonlyMap<string, number>"],
+        ["node", "unknown"],
+        ["out", "Map<string, SchemaArityMismatch>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", "node"]], ["=", [".", "node", "length"], 0]],
+          ["return"]
+        ],
+        ["define", "head", ["index", "node", 0]],
+        [
+          "if",
+          ["=", "head", ["quote", "begin"]],
+          [
+            "block",
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "node", "length"],
+              ["collectMismatchesRecursive", "existingArities", ["index", "node", "i"], "out"]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", "head", ["quote", "relation"]],
+            ["=", ["typeof", ["index", "node", 1]], ["quote", "string"]],
+            [".call", ["global", "Array"], "isArray", ["index", "node", 2]]
+          ],
+          [
+            "block",
+            ["define", "name", ["as", ["index", "node", 1], "string"]],
+            ["define", "declaredArity", [".", ["as", ["index", "node", 2], "readonly unknown[]"], "length"]],
+            ["define", "existsInWal", [".call", "existingArities", "has", "name"]],
+            ["define", "existingArity", ["??", [".call", "existingArities", "get", "name"], "UNKNOWN_PERSISTED_ARITY"]],
+            [
+              "if",
+              [
+                "=",
+                ["classifyRelationEvolution", "existsInWal", "existingArity", "declaredArity"],
+                ["quote", "guard_arity_mismatch"]
+              ],
+              [
+                ".call",
+                "out",
+                "set",
+                "name",
+                {
+                  "declaredArity": "declaredArity",
+                  "existingArity": "existingArity",
+                  "name": "name"
+                }
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "detectSchemaArityMismatches",
+      "export": true,
+      "doc": "Detects every relation declared in schemaForms whose column count conflicts with an existing persisted relation in existingRelations.",
+      "params": [
+        ["existingRelations", "ReadonlyMap<string, unknown> | ReadonlySet<string>"],
+        ["schemaForms", "readonly unknown[]"]
+      ],
+      "returns": "readonly SchemaArityMismatch[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "existingArities", ["extractExistingRelationArities", "existingRelations"]],
+        ["define", "found", ["new", "Map<string, SchemaArityMismatch>"]],
+        [
+          "for-of",
+          "form",
+          "schemaForms",
+          ["collectMismatchesRecursive", "existingArities", "form", "found"]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [".call", ["global", "Array"], "from", [".call", "found", "values"]],
+            "sort",
+            ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hasIncompatibleRelationCall",
+      "export": true,
+      "doc": "Returns true iff node contains any non-quoted call [relName, ...args] whose predicate is persisted in existingArities with a different arity.",
+      "params": [
+        ["existingArities", "ReadonlyMap<string, number>"],
+        ["node", "unknown"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", "node"]], ["=", [".", "node", "length"], 0]],
+          ["return", false]
+        ],
+        ["define", "head", ["index", "node", 0]],
+        [
+          "if",
+          ["=", "head", ["quote", "quote"]],
+          ["return", false]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "head"], ["quote", "string"]],
+          [
+            "block",
+            ["define", "existingArity", [".call", "existingArities", "get", "head"]],
+            [
+              "if",
+              [
+                "and",
+                ["!=", "existingArity", ["undefined"]],
+                ["not", ["isCompatibleArity", "existingArity", ["number/subtract", [".", "node", "length"], 1]]]
+              ],
+              ["return", true]
+            ]
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "node", "length"],
+          [
+            "block",
+            [
+              "if",
+              ["and", ["=", "i", 0], ["=", ["typeof", "head"], ["quote", "string"]]],
+              ["continue"]
+            ],
+            [
+              "if",
+              ["hasIncompatibleRelationCall", "existingArities", ["index", "node", "i"]],
+              ["return", true]
+            ]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "filterAtomsWithArities",
+      "export": false,
+      "params": [
+        ["existingArities", "ReadonlyMap<string, number>"],
+        ["atoms", "readonly unknown[]"]
+      ],
+      "returns": "unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "kept", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "atom",
+          "atoms",
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                [".call", ["global", "Array"], "isArray", "atom"],
+                ["number/greaterThanOrEqualTo", [".", "atom", "length"], 1],
+                ["=", ["typeof", ["index", "atom", 0]], ["quote", "string"]]
+              ],
+              [
+                "block",
+                ["define", "pred", ["as", ["index", "atom", 0], "string"]],
+                ["define", "existingArity", [".call", "existingArities", "get", "pred"]],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["!=", "existingArity", ["undefined"]],
+                    ["not", ["shouldAcceptFactAtom", "existingArity", ["number/subtract", [".", "atom", "length"], 1]]]
+                  ],
+                  ["continue"]
+                ]
+              ]
+            ],
+            [".call", "kept", "push", "atom"]
+          ]
+        ],
+        ["return", "kept"]
+      ]
+    },
+    {
+      "name": "filterCompatibleFactAtoms",
+      "export": true,
+      "doc": "Filters candidate fact atoms so any atom whose predicate is already persisted in existingRelations with a different arity is skipped instead of crashing WAL commits with LogicError.",
+      "params": [
+        ["existingRelations", "ReadonlyMap<string, unknown> | ReadonlySet<string>"],
+        ["atoms", "readonly unknown[]"]
+      ],
+      "returns": "unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "filterAtomsWithArities",
+        ["extractExistingRelationArities", "existingRelations"],
+        "atoms"
+      ]
+    },
+    {
+      "name": "stripFormWithArities",
+      "export": false,
+      "params": [
+        ["existingArities", "ReadonlyMap<string, number>"],
+        ["form", "unknown"]
+      ],
+      "returns": "unknown | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", "form"]], ["=", [".", "form", "length"], 0]],
+          ["return", "form"]
+        ],
+        ["define", "head", ["index", "form", 0]],
+        [
+          "if",
+          [
+            "and",
+            ["=", "head", ["quote", "relation"]],
+            ["=", ["typeof", ["index", "form", 1]], ["quote", "string"]],
+            [".call", "existingArities", "has", ["as", ["index", "form", 1], "string"]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "begin"]],
+          [
+            "block",
+            ["define", "kept", ["as", ["array/make"], "unknown[]"]],
+            [
+              "for-of",
+              "item",
+              [".call", "form", "slice", 1],
+              [
+                "block",
+                ["define", "sub", ["stripFormWithArities", "existingArities", "item"]],
+                [
+                  "if",
+                  ["!=", "sub", ["undefined"]],
+                  [".call", "kept", "push", "sub"]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["=", [".", "kept", "length"], 0],
+              ["return", ["undefined"]]
+            ],
+            ["return", ["array/make", ["quote", "begin"], ["spread", "kept"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "fact"]],
+          [
+            "block",
+            ["define", "keptAtoms", ["filterAtomsWithArities", "existingArities", [".call", "form", "slice", 1]]],
+            [
+              "if",
+              ["=", [".", "keptAtoms", "length"], 0],
+              ["return", ["undefined"]]
+            ],
+            ["return", ["array/make", ["quote", "fact"], ["spread", "keptAtoms"]]]
+          ]
+        ],
+        [
+          "define",
+          "badCount",
+          [
+            "cond",
+            [["hasIncompatibleRelationCall", "existingArities", "form"], 1],
+            ["else", 0]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["shouldAcceptSchemaForm", "badCount"]],
+          ["return", ["undefined"]]
+        ],
+        ["return", "form"]
+      ]
+    },
+    {
+      "name": "stripDeclaredAndIncompatibleForms",
+      "export": true,
+      "doc": "Recursively strips already-declared (relation ...) forms and any rule, invariant, or fact atom whose arity conflicts with existingRelations while preserving brand-new relations and compatible rules/facts.",
+      "params": [
+        ["existingRelations", "ReadonlyMap<string, unknown> | ReadonlySet<string>"],
+        ["form", "unknown"]
+      ],
+      "returns": "unknown | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "stripFormWithArities",
+        ["extractExistingRelationArities", "existingRelations"],
+        "form"
+      ]
+    },
+    {
+      "name": "collectFileRelationDecls",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["relPath", "string"],
+        ["out", "PolicyRelationArityEntry[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", "node"]], ["=", [".", "node", "length"], 0]],
+          ["return"]
+        ],
+        ["define", "head", ["index", "node", 0]],
+        [
+          "if",
+          ["=", "head", ["quote", "begin"]],
+          [
+            "block",
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "node", "length"],
+              ["collectFileRelationDecls", ["index", "node", "i"], "relPath", "out"]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", "head", ["quote", "relation"]],
+            ["=", ["typeof", ["index", "node", 1]], ["quote", "string"]],
+            [".call", ["global", "Array"], "isArray", ["index", "node", 2]]
+          ],
+          [
+            ".call",
+            "out",
+            "push",
+            {
+              "arity": [".", ["as", ["index", "node", 2], "readonly unknown[]"], "length"],
+              "file": "relPath",
+              "name": ["as", ["index", "node", 1], "string"]
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectInternalArityIssues",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["relPath", "string"],
+        ["declaredArities", "ReadonlyMap<string, number>"],
+        ["out", "PolicyRelationArityIssue[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", "node"]], ["=", [".", "node", "length"], 0]],
+          ["return"]
+        ],
+        ["define", "head", ["index", "node", 0]],
+        [
+          "if",
+          ["=", "head", ["quote", "begin"]],
+          [
+            "block",
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "node", "length"],
+              ["collectInternalArityIssues", ["index", "node", "i"], "relPath", "declaredArities", "out"]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "relation"]],
+          ["return"]
+        ],
+        [
+          "if",
+          ["=", "head", ["quote", "fact"]],
+          [
+            "block",
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "node", "length"],
+              [
+                "block",
+                ["define", "atom", ["index", "node", "i"]],
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", ["global", "Array"], "isArray", "atom"],
+                    ["number/greaterThanOrEqualTo", [".", "atom", "length"], 1],
+                    ["=", ["typeof", ["index", "atom", 0]], ["quote", "string"]]
+                  ],
+                  [
+                    "block",
+                    ["define", "pred", ["as", ["index", "atom", 0], "string"]],
+                    ["define", "expected", [".call", "declaredArities", "get", "pred"]],
+                    ["define", "got", ["number/subtract", [".", "atom", "length"], 1]],
+                    [
+                      "if",
+                      [
+                        "and",
+                        ["!=", "expected", ["undefined"]],
+                        ["not", ["shouldAcceptFactAtom", "expected", "got"]]
+                      ],
+                      [
+                        ".call",
+                        "out",
+                        "push",
+                        {
+                          "detail": [
+                            "template",
+                            ["quote", "fact atom "],
+                            "pred",
+                            ["quote", " has arity "],
+                            ["ts/call", ["global", "String"], "got"],
+                            ["quote", " but declared arity is "],
+                            ["ts/call", ["global", "String"], "expected"]
+                          ],
+                          "subject": "relPath"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["hasIncompatibleRelationCall", "declaredArities", "node"],
+          [
+            ".call",
+            "out",
+            "push",
+            {
+              "detail": [
+                "template",
+                ["quote", ""],
+                ["ts/call", ["global", "String"], "head"],
+                ["quote", " form calls a WAL relation with mismatched arity"]
+              ],
+              "subject": "relPath"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evalStaticLionAst",
+      "export": false,
+      "params": [["expr", "Expression"]],
+      "returns": "{ readonly ok: boolean; readonly value: unknown }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cur", ["unwrapExpr", "expr"]],
+        [
+          "if",
+          ["or", ["isStringLiteral", "cur"], ["isNoSubstitutionTemplateLiteral", "cur"]],
+          ["return", { "ok": true, "value": [".", "cur", "text"] }]
+        ],
+        [
+          "if",
+          ["isNumericLiteral", "cur"],
+          ["return", { "ok": true, "value": ["ts/call", ["global", "Number"], [".", "cur", "text"]] }]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["isPrefixUnaryExpression", "cur"],
+            ["=", [".", "cur", "operator"], [".", "SyntaxKind", "MinusToken"]],
+            ["isNumericLiteral", [".", "cur", "operand"]]
+          ],
+          [
+            "return",
+            {
+              "ok": true,
+              "value": [
+                "number/subtract",
+                0,
+                ["ts/call", ["global", "Number"], [".", [".", "cur", "operand"], "text"]]
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "cur", "kind"], [".", "SyntaxKind", "TrueKeyword"]],
+          ["return", { "ok": true, "value": true }]
+        ],
+        [
+          "if",
+          ["=", [".", "cur", "kind"], [".", "SyntaxKind", "FalseKeyword"]],
+          ["return", { "ok": true, "value": false }]
+        ],
+        [
+          "if",
+          ["=", [".", "cur", "kind"], [".", "SyntaxKind", "NullKeyword"]],
+          ["return", { "ok": true, "value": null }]
+        ],
+        [
+          "if",
+          ["isArrayLiteralExpression", "cur"],
+          [
+            "block",
+            ["define", "items", ["as", ["array/make"], "unknown[]"]],
+            [
+              "for-of",
+              "el",
+              [".", "cur", "elements"],
+              [
+                "block",
+                ["define", "sub", ["evalStaticLionAst", "el"]],
+                [
+                  "if",
+                  ["not", [".", "sub", "ok"]],
+                  ["return", { "ok": false, "value": ["undefined"] }]
+                ],
+                [".call", "items", "push", [".", "sub", "value"]]
+              ]
+            ],
+            ["return", { "ok": true, "value": "items" }]
+          ]
+        ],
+        [
+          "if",
+          ["isObjectLiteralExpression", "cur"],
+          [
+            "block",
+            ["define", "pairs", ["as", ["array/make"], "[string, unknown][]"]],
+            [
+              "for-of",
+              "prop",
+              [".", "cur", "properties"],
+              [
+                "block",
+                [
+                  "if",
+                  ["not", ["isPropertyAssignment", "prop"]],
+                  ["return", { "ok": false, "value": ["undefined"] }]
+                ],
+                [
+                  "define",
+                  "key",
+                  [
+                    "cond",
+                    [["isNumericLiteral", [".", "prop", "name"]], [".", [".", "prop", "name"], "text"]],
+                    ["else", ["propNameText", [".", "prop", "name"]]]
+                  ]
+                ],
+                [
+                  "if",
+                  ["=", "key", ["undefined"]],
+                  ["return", { "ok": false, "value": ["undefined"] }]
+                ],
+                ["define", "sub", ["evalStaticLionAst", [".", "prop", "initializer"]]],
+                [
+                  "if",
+                  ["not", [".", "sub", "ok"]],
+                  ["return", { "ok": false, "value": ["undefined"] }]
+                ],
+                [".call", "pairs", "push", ["array/make", "key", [".", "sub", "value"]]]
+              ]
+            ],
+            ["return", { "ok": true, "value": [".call", ["global", "Object"], "fromEntries", "pairs"] }]
+          ]
+        ],
+        ["return", { "ok": false, "value": ["undefined"] }]
+      ]
+    },
+    {
+      "name": "collectInlineMcpRepoSchemas",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["parsedFiles", "{ readonly parsed: unknown; readonly relPath: string }[]"],
+        ["entries", "PolicyRelationArityEntry[]"],
+        ["internalIssues", "PolicyRelationArityIssue[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "fullPath", ["join", "repoRoot", "WAL_INLINE_MCP_REPO_FILE"]],
+        [
+          "if",
+          ["not", ["existsSync", "fullPath"]],
+          ["return"]
+        ],
+        ["define", "text", ["readFileSync", "fullPath", ["quote", "utf8"]]],
+        [
+          "define",
+          "sf",
+          [
+            "createSourceFile",
+            "WAL_INLINE_MCP_REPO_FILE",
+            "text",
+            [".", "ScriptTarget", "Latest"],
+            true,
+            [".", "ScriptKind", "TS"]
+          ]
+        ],
+        [
+          "for-of",
+          "stmt",
+          [".", "sf", "statements"],
+          [
+            "block",
+            [
+              "if",
+              ["not", ["isVariableStatement", "stmt"]],
+              ["continue"]
+            ],
+            [
+              "for-of",
+              "decl",
+              [".", [".", "stmt", "declarationList"], "declarations"],
+              [
+                "block",
+                [
+                  "if",
+                  ["not", ["isIdentifier", [".", "decl", "name"]]],
+                  ["continue"]
+                ],
+                ["define", "varName", [".", [".", "decl", "name"], "text"]],
+                [
+                  "if",
+                  ["not", [".call", "WAL_INLINE_MCP_REPO_SCHEMAS", "includes", "varName"]],
+                  ["continue"]
+                ],
+                [
+                  "if",
+                  ["=", [".", "decl", "initializer"], ["undefined"]],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "internalIssues",
+                      "push",
+                      {
+                        "detail": [
+                          "template",
+                          ["quote", "inline WAL schema "],
+                          "varName",
+                          ["quote", " is missing a static initializer"]
+                        ],
+                        "subject": "WAL_INLINE_MCP_REPO_FILE"
+                      }
+                    ],
+                    ["continue"]
+                  ]
+                ],
+                ["define", "parsed", ["evalStaticLionAst", [".", "decl", "initializer"]]],
+                [
+                  "if",
+                  ["or", ["not", [".", "parsed", "ok"]], ["not", [".call", ["global", "Array"], "isArray", [".", "parsed", "value"]]]],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "internalIssues",
+                      "push",
+                      {
+                        "detail": [
+                          "template",
+                          ["quote", "inline WAL schema "],
+                          "varName",
+                          ["quote", " must be a static Lion array literal"]
+                        ],
+                        "subject": "WAL_INLINE_MCP_REPO_FILE"
+                      }
+                    ],
+                    ["continue"]
+                  ]
+                ],
+                ["define", "arr", ["as", [".", "parsed", "value"], "readonly unknown[]"]],
+                [
+                  "define",
+                  "normalized",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        ["number/greaterThan", [".", "arr", "length"], 0],
+                        [".call", ["global", "Array"], "isArray", ["index", "arr", 0]]
+                      ],
+                      ["array/make", ["quote", "begin"], ["spread", "arr"]]
+                    ],
+                    ["else", "arr"]
+                  ]
+                ],
+                [".call", "parsedFiles", "push", { "parsed": "normalized", "relPath": "WAL_INLINE_MCP_REPO_FILE" }],
+                ["collectFileRelationDecls", "normalized", "WAL_INLINE_MCP_REPO_FILE", "entries"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "scanPolicyInvariantRelationArities",
+      "export": true,
+      "doc": "Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, and inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches.",
+      "params": [["repoRoot", "string"]],
+      "returns": "{ readonly entries: readonly PolicyRelationArityEntry[]; readonly internalIssues: readonly PolicyRelationArityIssue[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "relFiles", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          ["existsSync", ["join", "repoRoot", ["quote", "policy/repo-invariants.json"]]],
+          [".call", "relFiles", "push", ["quote", "policy/repo-invariants.json"]]
+        ],
+        ["define", "invDir", ["join", "repoRoot", ["quote", "policy/invariants"]]],
+        [
+          "if",
+          ["existsSync", "invDir"],
+          [
+            "block",
+            [
+              "define",
+              "names",
+              [
+                ".call",
+                [".call", ["readdirSync", "invDir"], "filter", ["lambda", ["f"], [".call", "f", "endsWith", ["quote", ".json"]]]],
+                "sort"
+              ]
+            ],
+            [
+              "for-of",
+              "name",
+              "names",
+              [".call", "relFiles", "push", ["template", ["quote", "policy/invariants/"], "name"]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "extraRel",
+          "WAL_LOCKED_ONTOLOGY_FILES",
+          [
+            "if",
+            ["existsSync", ["join", "repoRoot", "extraRel"]],
+            [".call", "relFiles", "push", "extraRel"]
+          ]
+        ],
+        ["define", "parsedFiles", ["as", ["array/make"], "{ readonly parsed: unknown; readonly relPath: string }[]"]],
+        ["define", "entries", ["as", ["array/make"], "PolicyRelationArityEntry[]"]],
+        ["define", "internalIssues", ["as", ["array/make"], "PolicyRelationArityIssue[]"]],
+        [
+          "for-of",
+          "relPath",
+          "relFiles",
+          [
+            "try",
+            [
+              "block",
+              ["define", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "repoRoot", "relPath"], ["quote", "utf8"]]]],
+              [".call", "parsedFiles", "push", { "parsed": "parsed", "relPath": "relPath" }],
+              ["collectFileRelationDecls", "parsed", "relPath", "entries"]
+            ],
+            "_err",
+            ["undefined"]
+          ]
+        ],
+        ["collectInlineMcpRepoSchemas", "repoRoot", "parsedFiles", "entries", "internalIssues"],
+        ["define", "aritiesByName", ["new", "Map<string, number>"]],
+        ["define", "conflictingNames", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            ["define", "prev", [".call", "aritiesByName", "get", [".", "entry", "name"]]],
+            [
+              "if",
+              ["=", "prev", ["undefined"]],
+              [".call", "aritiesByName", "set", [".", "entry", "name"], [".", "entry", "arity"]],
+              [
+                "if",
+                ["!=", "prev", [".", "entry", "arity"]],
+                [".call", "conflictingNames", "add", [".", "entry", "name"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "conflictName",
+          "conflictingNames",
+          [".call", "aritiesByName", "delete", "conflictName"]
+        ],
+        [
+          "for-of",
+          "item",
+          "parsedFiles",
+          ["collectInternalArityIssues", [".", "item", "parsed"], [".", "item", "relPath"], "aritiesByName", "internalIssues"]
+        ],
+        [
+          "return",
+          {
+            "entries": "entries",
+            "internalIssues": "internalIssues"
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

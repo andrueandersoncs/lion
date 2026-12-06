@@ -3,6 +3,11 @@
  * Discovers generated artifact paths from policy/generated-artifacts.json and regenerates repository outputs in canonical order.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] extractFailureDiagnostic extracts failing ✗ lines and indented witnesses while omitting trailing informational • lines (proved: true, proof/valid?: true)
+ * - [prove] extractFailureDiagnostic caps per-block witnesses at 2 so subsequent ✗ lines remain visible (proved: true, proof/valid?: true)
+ * - [prove] extractFailureDiagnostic falls back to trailing slice without ✗ lines and formatRegenFailedReason prefixes regen-failed: (proved: true, proof/valid?: true)
+ * - [prove] isCapabilityAtlasTriggerPath matches spec, manifest, invariant, CLI, core/ui, catalog, and atlas paths while rejecting unrelated files (proved: true, proof/valid?: true)
+ * - [prove] shouldRunBatchRegen triggers single-batch regen in Lion repos when spec counts or atlas inputs change, and stays false outside Lion repos or on unrelated single-batch diffs (proved: true, proof/valid?: true)
  */
 
 import { spawnSync } from "node:child_process";
@@ -188,5 +193,53 @@ export const resolveFrictionConflictsInRepo = (repoRoot: string, conflicted: rea
   }
   return { failed, "remaining": conflicted.filter(((file) => !(resolvedSet.has(file)))), resolved };
 };
+
+/** Extracts failing ✗ lines (plus up to 2 indented witness lines per ✗ block) from regen/validation output so trailing informational • lines never bury the root failure; falls back to the trailing maxChars slice when no ✗ lines appear. */
+export const extractFailureDiagnostic = (output: string, maxChars = 400): string => {
+  const limit = maxChars > 0 ? maxChars : 0;
+  const lines = (output).split("\n");
+  const scanned = (lines).reduce(((acc, raw) => {
+  const noCr = (raw).endsWith("\r") ? (raw).slice(0, ((raw).length - 1)) : raw;
+  const trimmed = (noCr).trim();
+  const hasText = (trimmed).length > 0;
+  const lineIndent = hasText ? (noCr).indexOf(trimmed) : 0;
+  const picked = (acc).picked;
+  const inFailure = (acc).inFailure;
+  const failIndent = (acc).indent;
+  const details = (acc).details;
+  const isFailLine = (trimmed).startsWith("✗");
+  const isDetailLine = inFailure && hasText && (lineIndent > failIndent) && !((trimmed).startsWith("•")) && !((trimmed).startsWith("✓"));
+  if (isFailLine) {
+    return { "details": 0, "inFailure": true, "indent": lineIndent, "picked": ((picked).length > 0 ? `${picked}${"\n"}${trimmed}` : trimmed) };
+  }
+  if (isDetailLine && (details < 2)) {
+    const detailText = (noCr).slice(0, (lineIndent + (trimmed).length));
+    return { "details": (details + 1), "inFailure": true, "indent": failIndent, "picked": `${picked}${"\n"}${detailText}` };
+  }
+  if (isDetailLine) {
+    return { details, "inFailure": true, "indent": failIndent, picked };
+  }
+  return { "details": 0, "inFailure": false, "indent": 0, picked };
+}), { "details": 0, "inFailure": false, "indent": 0, "picked": "" });
+  const extracted = (scanned).picked;
+  const outLen = (output).length;
+  const fallbackStart = outLen > limit ? (outLen - limit) : 0;
+  if ((extracted).length > 0) {
+    return (extracted).slice(0, limit);
+  }
+  return (output).slice(fallbackStart, outLen);
+};
+
+/** Formats a regen-failed merge-queue rejection reason, prioritizing failing ✗ lines over trailing informational lines. */
+export const formatRegenFailedReason = (output: string, maxChars = 400): string =>
+  `${"regen-failed:"}${extractFailureDiagnostic(output, maxChars)}`;
+
+/** Returns true when a changed repository path can alter live Capability Atlas counts or rendered artifacts (packages/examples/capability-atlas.json and docs/artifacts/capability-atlas.html). */
+export const isCapabilityAtlasTriggerPath = (path: string): boolean =>
+  ((path).startsWith("specs/") && (path).endsWith(".lion.json")) || (path === "policy/spec-targets.json") || ((path).startsWith("policy/invariants/") && (path).endsWith(".json")) || (path === "packages/cli/src/index.ts") || ((path).startsWith("packages/core/src/") && (path).endsWith(".ts")) || ((path).startsWith("packages/ui/src/") && (path).endsWith(".ts")) || (path === "packages/site-runtime/src/site-catalog.ts") || (path === "packages/examples/capability-atlas.json") || (path === "docs/artifacts/capability-atlas.html");
+
+/** Returns true when default single-batch merge-queue regen should run in a Lion repository: whenever generated conflicts were resolved, batchSize > 1, or any merged diff path can change Capability Atlas spec/theorem/inventory counts. */
+export const shouldRunBatchRegen = (isLionRepo: boolean, needsGeneratedRegen: boolean, batchSize: number, changedPaths: readonly string[]): boolean =>
+  isLionRepo && (needsGeneratedRegen || (batchSize > 1) || (changedPaths).some(((p) => isCapabilityAtlasTriggerPath(p))));
 
 export const resolveSemanticUnionConflictInRepo = resolveSemanticStageConflictInRepo;

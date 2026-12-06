@@ -94,6 +94,53 @@ describe("unsanitized-git-spawn modular policy invariant", () => {
       ).toEqual([
         { file: "packages/metrics/src/sample.ts", line: 1, safe: true },
       ]);
+
+      // Stage-6: raw process.env or { ...process.env, ... } leaks parent GIT_DIR/GIT_WORK_TREE and must fail closed
+      expect(gitSpawnEnvSafe(true, false, true, true)).toBe(false);
+      expect(gitSpawnEnvSafe(false, true, true, true)).toBe(false);
+      expect(gitSpawnEnvSafe(false, false, true, true)).toBe(true);
+
+      const rawEnvDynamic = `${callee}("git", ["status"], { cwd: ${cwdVar}, env: process.env });\n`;
+      expect(
+        auditGitSpawnsInSource(
+          "packages/metrics/src/tests/raw.test.ts",
+          rawEnvDynamic
+        )
+      ).toEqual([
+        {
+          file: "packages/metrics/src/tests/raw.test.ts",
+          line: 1,
+          safe: false,
+        },
+      ]);
+
+      const spreadEnvInit = `${callee}("git", ["${subcmd}", "-q"], { cwd: ${cwdVar}, env: { ...process.env, GIT_AUTHOR_NAME: "bot" } });\n`;
+      expect(
+        auditGitSpawnsInSource(
+          "packages/metrics/src/tests/spread.test.ts",
+          spreadEnvInit
+        )
+      ).toEqual([
+        {
+          file: "packages/metrics/src/tests/spread.test.ts",
+          line: 1,
+          safe: false,
+        },
+      ]);
+
+      const cleanSpreadInit = `${callee}("git", ["${subcmd}", "-q"], { cwd: ${cwdVar}, env: { ...cleanGitEnv(), GIT_AUTHOR_NAME: "bot" } });\n`;
+      expect(
+        auditGitSpawnsInSource(
+          "packages/metrics/src/tests/clean.test.ts",
+          cleanSpreadInit
+        )
+      ).toEqual([
+        {
+          file: "packages/metrics/src/tests/clean.test.ts",
+          line: 1,
+          safe: true,
+        },
+      ]);
     },
     { arbitrary: { runs: 30 } }
   );

@@ -14,9 +14,14 @@ import { Arbitrary, Effect, Schema } from "effect";
 import ts from "typescript";
 import {
   checkDocsModelViolations,
+  extractCoveredReleases,
   type RepoDocsOutput,
 } from "../docs-model.ts";
-import { loadBlogPosts } from "../render-blog.ts";
+import {
+  type BlogBlock,
+  loadBlogPosts,
+  renderBlogBlockHtml,
+} from "../render-blog.ts";
 import {
   renderUiNodeToHtml,
   renderUiNodeToMarkdown,
@@ -29,6 +34,227 @@ const SCHEMA_PROGRAM = JSON.parse(
 const RENDER_REPO_PROGRAM = JSON.parse(
   readFileSync(join(REPOSITORY, "docs-model/render-repo.json"), "utf8")
 ) as unknown;
+const BUILD_DOCS_SPEC = JSON.parse(
+  readFileSync(
+    join(REPOSITORY, "specs/site-runtime/build-docs.lion.json"),
+    "utf8"
+  )
+) as {
+  readonly constants?: readonly { readonly name: string }[];
+  readonly functions?: readonly {
+    readonly body: unknown;
+    readonly name: string;
+  }[];
+};
+const RENDER_BLOG_SPEC = JSON.parse(
+  readFileSync(
+    join(REPOSITORY, "specs/site-runtime/render-blog.lion.json"),
+    "utf8"
+  )
+) as {
+  readonly constants?: readonly {
+    readonly name: string;
+    readonly value?: unknown;
+  }[];
+  readonly functions?: readonly {
+    readonly body: unknown;
+    readonly name: string;
+  }[];
+  readonly types?: Readonly<Record<string, string>>;
+};
+const BLOG_BLOCK_KIND_RE = /\bkind:\s*"([^"]+)"/g;
+const BLOG_CALLOUT_TONE_LINE_RE = /\btone\?:\s*([^;]+);/;
+const QUOTED_STRING_LITERAL_RE = /"([^"]+)"/g;
+
+const extractSchemaAnyOf = (schemaName: string): readonly string[] => {
+  if (!Array.isArray(SCHEMA_PROGRAM)) {
+    return [];
+  }
+  const decl = SCHEMA_PROGRAM.find(
+    (stmt): stmt is unknown[] =>
+      Array.isArray(stmt) && stmt[0] === "schema" && stmt[1] === schemaName
+  );
+  if (!(decl && Array.isArray(decl[2]) && decl[2][0] === "schema/anyOf")) {
+    return [];
+  }
+  return decl[2]
+    .slice(1)
+    .filter((entry): entry is string => typeof entry === "string");
+};
+
+const extractSchemaBlockKinds = (): readonly string[] =>
+  extractSchemaAnyOf("BlockKind");
+
+const extractSchemaBlogBlockKinds = (): readonly string[] =>
+  extractSchemaAnyOf("BlogBlockKind");
+
+const extractSchemaBlogCalloutTones = (): readonly string[] =>
+  extractSchemaAnyOf("BlogCalloutTone");
+
+const extractSchemaBlogBlockBranchKeys = (kind: string): readonly string[] => {
+  if (!Array.isArray(SCHEMA_PROGRAM)) {
+    return [];
+  }
+  const decl = SCHEMA_PROGRAM.find(
+    (stmt): stmt is unknown[] =>
+      Array.isArray(stmt) && stmt[0] === "schema" && stmt[1] === "BlogBlock"
+  );
+  if (!(decl && Array.isArray(decl[2]) && decl[2][0] === "schema/anyOf")) {
+    return [];
+  }
+  const branch = decl[2]
+    .slice(1)
+    .find(
+      (entry): entry is Record<string, unknown> =>
+        entry !== null &&
+        typeof entry === "object" &&
+        "kind" in entry &&
+        (entry as { readonly kind?: unknown }).kind === kind
+    );
+  return branch ? Object.keys(branch) : [];
+};
+
+const extractRenderBlogTypeCalloutTones = (): readonly string[] => {
+  const def = RENDER_BLOG_SPEC.types?.BlogBlock ?? "";
+  const match = BLOG_CALLOUT_TONE_LINE_RE.exec(def);
+  if (!match?.[1]) {
+    return [];
+  }
+  return [...match[1].matchAll(QUOTED_STRING_LITERAL_RE)].map(
+    (m) => m[1] as string
+  );
+};
+
+const extractRenderBlogCssText = (): string => {
+  const entry = RENDER_BLOG_SPEC.constants?.find((c) => c.name === "BLOG_CSS");
+  if (
+    Array.isArray(entry?.value) &&
+    entry.value[0] === "quote" &&
+    typeof entry.value[1] === "string"
+  ) {
+    return entry.value[1];
+  }
+  return "";
+};
+
+const extractSchemaBlogBlockUnionKinds = (): readonly string[] => {
+  if (!Array.isArray(SCHEMA_PROGRAM)) {
+    return [];
+  }
+  const decl = SCHEMA_PROGRAM.find(
+    (stmt): stmt is unknown[] =>
+      Array.isArray(stmt) && stmt[0] === "schema" && stmt[1] === "BlogBlock"
+  );
+  if (!(decl && Array.isArray(decl[2]) && decl[2][0] === "schema/anyOf")) {
+    return [];
+  }
+  return decl[2]
+    .slice(1)
+    .map((branch) =>
+      branch !== null && typeof branch === "object" && "kind" in branch
+        ? (branch as { readonly kind?: unknown }).kind
+        : undefined
+    )
+    .filter((kind): kind is string => typeof kind === "string");
+};
+
+const buildValidBlogBlock = (
+  kind: string,
+  text: string,
+  multiLine: boolean
+): BlogBlock => {
+  switch (kind) {
+    case "heading":
+      return { kind: "heading", level: multiLine ? 3 : 2, text };
+    case "prose":
+      return { kind: "prose", text: multiLine ? [text, text] : text };
+    case "metrics":
+      return {
+        items: [{ label: text, note: text, value: "42" }],
+        kind: "metrics",
+      };
+    case "table":
+      return { columns: [text], kind: "table", rows: [[text]] };
+    case "code":
+      return { code: text, kind: "code", label: text, lang: "ts" };
+    case "callout":
+      return { kind: "callout", text, title: text, tone: "info" };
+    case "list":
+      return { items: [text], kind: "list", ordered: multiLine };
+    default:
+      throw new Error(`Unexpected BlogBlockKind: ${kind}`);
+  }
+};
+
+const extractRenderBlogTypeBlockKinds = (): readonly string[] => {
+  const def = RENDER_BLOG_SPEC.types?.BlogBlock ?? "";
+  return [...def.matchAll(BLOG_BLOCK_KIND_RE)].map((m) => m[1] as string);
+};
+
+const extractRenderBlogHandledKinds = (): readonly string[] => {
+  const fn = RENDER_BLOG_SPEC.functions?.find(
+    (entry) => entry.name === "renderBlogBlockHtml"
+  );
+  if (!(fn && Array.isArray(fn.body))) {
+    return [];
+  }
+  const kinds: string[] = [];
+  for (const stmt of fn.body) {
+    if (!Array.isArray(stmt) || stmt[0] !== "if") {
+      continue;
+    }
+    const cond = stmt[1];
+    if (
+      Array.isArray(cond) &&
+      cond[0] === "=" &&
+      Array.isArray(cond[1]) &&
+      cond[1][0] === "." &&
+      cond[1][1] === "block" &&
+      cond[1][2] === "kind" &&
+      Array.isArray(cond[2]) &&
+      cond[2][0] === "quote" &&
+      typeof cond[2][1] === "string"
+    ) {
+      kinds.push(cond[2][1]);
+    }
+  }
+  return kinds;
+};
+
+const extractExpandSingleBlockCases = (): readonly string[] => {
+  const fn = BUILD_DOCS_SPEC.functions?.find(
+    (entry) => entry.name === "expandSingleBlock"
+  );
+  if (!(fn && Array.isArray(fn.body))) {
+    return [];
+  }
+  const switchStmt = fn.body.find(
+    (stmt): stmt is unknown[] => Array.isArray(stmt) && stmt[0] === "switch"
+  );
+  if (!switchStmt) {
+    return [];
+  }
+  const cases: string[] = [];
+  for (const clause of switchStmt.slice(2)) {
+    if (!Array.isArray(clause) || clause[0] !== "case") {
+      continue;
+    }
+    const labels = clause[1];
+    if (!Array.isArray(labels)) {
+      continue;
+    }
+    for (const label of labels) {
+      if (
+        Array.isArray(label) &&
+        label[0] === "quote" &&
+        typeof label[1] === "string"
+      ) {
+        cases.push(label[1]);
+      }
+    }
+  }
+  return cases;
+};
 
 const OPTIONS = { arbitrary: { runs: 100 } };
 
@@ -64,6 +290,29 @@ const quadArb = element([
   "reference",
   "explanation",
 ] as const);
+
+const validBlockKindArb = element([
+  "example",
+  "code",
+  "ui",
+  "docs-map",
+] as const);
+
+const retiredOrInvalidBlockKindArb = Arbitrary.map(
+  Arbitrary.all([
+    element([
+      "html",
+      "heading",
+      "prose",
+      "markdown",
+      "text",
+      "invalid",
+    ] as const),
+    word,
+    int(1, 99),
+  ]),
+  ([kind, w, n]) => (kind === "invalid" ? `invalid-${w}-${n}` : kind)
+);
 
 const invalidQuadArb = Arbitrary.map(
   Arbitrary.all([word, int(1, 99)]),
@@ -167,6 +416,64 @@ describe("render-ui-html", () => {
     },
     OPTIONS
   );
+
+  it.prop(
+    "renders declarative ui/prose lists, ui/heading text, structured ui/table rows, and ui/kv entries cleanly to Markdown",
+    {
+      entryName: element(["number/add", "proof/valid?", "run"]),
+      ordered: element([true, false] as const),
+      title: word,
+    },
+    ({ entryName, ordered, title }) => {
+      const tree: UiNode = {
+        $ui: "prose",
+        children: [
+          {
+            $ui: "heading",
+            children: [],
+            props: { id: `h-${title}`, level: 2, text: `Section ${title}` },
+          },
+          {
+            $ui: "table",
+            children: [],
+            props: {
+              columns: ["Symbol", "Notes"],
+              inline: true,
+              rows: [
+                { cells: [`\`${entryName}\`\nalt`, "exact"], entry: entryName },
+              ],
+            },
+          },
+          {
+            $ui: "kv",
+            children: [],
+            props: {
+              inline: true,
+              items: [
+                {
+                  entry: entryName,
+                  label: `\`${entryName}\``,
+                  value: ["Para 1", "Para 2"],
+                },
+              ],
+              variant: "entries",
+            },
+          },
+        ],
+        props: {
+          items: [{ entry: entryName, text: "First item" }, "Second item"],
+          ordered,
+        },
+      };
+      const md = renderUiNodeToMarkdown(tree);
+      expect(md).toContain(`### Section ${title}`);
+      expect(md).toContain(ordered ? "1. First item" : "- First item");
+      expect(md).toContain(`| \`${entryName}\` / alt | exact |`);
+      expect(md).toContain(`#### \`${entryName}\``);
+      expect(md).toContain("Para 1\n\nPara 2");
+    },
+    OPTIONS
+  );
 });
 
 describe("docs-model Datalog invariants", () => {
@@ -212,8 +519,13 @@ describe("docs-model Datalog invariants", () => {
               "doc_block",
               ["quote", id],
               1,
-              "html",
-              ["quote", { html: "<p>Hello</p>" }],
+              "ui",
+              [
+                "quote",
+                {
+                  program: ["ui/prose", ["quote", { text: ["Hello"] }]],
+                },
+              ],
             ],
           ],
           stdlib,
@@ -261,6 +573,139 @@ describe("docs-model Datalog invariants", () => {
   );
 
   it.effect.prop(
+    "accepts active BlockKind variants and rejects retired html/heading/prose or unknown doc_block kinds",
+    {
+      badKind: retiredOrInvalidBlockKindArb,
+      id: Arbitrary.map(
+        Arbitrary.all([word, int(1, 999)]),
+        ([w, n]) => `${w}-${n}`
+      ),
+      quadrant: quadArb,
+      seq: int(1, 50),
+      validKind: validBlockKindArb,
+    },
+    ({ badKind, id, quadrant, seq, validKind }) =>
+      Effect.gen(function* () {
+        const database = yield* newSchemaDb();
+        yield* run(
+          [
+            "fact",
+            [
+              "doc_page",
+              ["quote", id],
+              ["quote", quadrant],
+              1,
+              "Title",
+              "Summary",
+            ],
+          ],
+          stdlib,
+          { database }
+        );
+        const rejected = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "doc_block",
+                ["quote", id],
+                seq,
+                ["quote", badKind],
+                ["quote", { html: "<p>legacy</p>" }],
+              ],
+            ],
+            stdlib,
+            { database }
+          )
+        );
+        expect(rejected._tag).toBe("Failure");
+
+        const accepted = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "doc_block",
+                ["quote", id],
+                seq,
+                ["quote", validKind],
+                ["quote", {}],
+              ],
+            ],
+            stdlib,
+            { database }
+          )
+        );
+        expect(accepted._tag).toBe("Success");
+      }),
+    OPTIONS
+  );
+
+  it.effect.prop(
+    "keeps build-docs expandSingleBlock switch cases aligned with active BlockKind schema without retired html/heading/prose branches",
+    {
+      id: word,
+      quadrant: quadArb,
+      seq: int(1, 50),
+    },
+    ({ id, quadrant, seq }) =>
+      Effect.gen(function* () {
+        const schemaBlockKinds = extractSchemaBlockKinds();
+        const cases = extractExpandSingleBlockCases();
+        expect(schemaBlockKinds.length).toBeGreaterThan(0);
+        expect([...cases].sort()).toEqual([...schemaBlockKinds].sort());
+        expect(schemaBlockKinds).not.toContain("html");
+        expect(schemaBlockKinds).not.toContain("heading");
+        expect(schemaBlockKinds).not.toContain("prose");
+        expect(cases).not.toContain("html");
+        expect(cases).not.toContain("heading");
+        expect(cases).not.toContain("prose");
+        expect(
+          BUILD_DOCS_SPEC.functions?.some((f) => f.name === "wrapPlainTables")
+        ).toBe(false);
+        expect(
+          BUILD_DOCS_SPEC.constants?.some((c) => c.name === "RAW_TABLE")
+        ).toBe(false);
+
+        const caseKind = cases[seq % cases.length] as string;
+        const database = yield* newSchemaDb();
+        yield* run(
+          [
+            "fact",
+            [
+              "doc_page",
+              ["quote", id],
+              ["quote", quadrant],
+              1,
+              "Title",
+              "Summary",
+            ],
+          ],
+          stdlib,
+          { database }
+        );
+        const exit = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "doc_block",
+                ["quote", id],
+                seq,
+                ["quote", caseKind],
+                ["quote", {}],
+              ],
+            ],
+            stdlib,
+            { database }
+          )
+        );
+        expect(exit._tag).toBe("Success");
+      }),
+    OPTIONS
+  );
+
+  it.effect.prop(
     "flags uncovered symbols and releases until example, reference, and release facts satisfy Datalog rules",
     {
       sym: symArb,
@@ -277,8 +722,13 @@ describe("docs-model Datalog invariants", () => {
               "doc_block",
               "ref-page",
               1,
-              "html",
-              ["quote", { html: "<p>Ref</p>" }],
+              "ui",
+              [
+                "quote",
+                {
+                  program: ["ui/prose", ["quote", { text: ["Ref"] }]],
+                },
+              ],
             ],
             ["code_symbol", "stdlib-fn", ["quote", sym]],
             ["doc_release", "@lionlang/core", ["quote", version]],
@@ -324,6 +774,71 @@ describe("docs-model Datalog invariants", () => {
         );
         expect(cleared).toHaveLength(0);
       }),
+    OPTIONS
+  );
+
+  it.prop(
+    "extractCoveredReleases reads declarative ui/* release metadata and ignores retired legacy raw html blocks",
+    {
+      cliVer: versionArb,
+      coreVer: versionArb,
+      useUi: Schema.Boolean,
+    },
+    ({ cliVer, coreVer, useUi }) => {
+      const releaseBlock = useUi
+        ? {
+            kind: "ui",
+            page_id: "releases",
+            payload: {
+              program: [
+                "ui/heading",
+                [
+                  "quote",
+                  {
+                    cliRelease: cliVer,
+                    level: 2,
+                    release: coreVer,
+                    text: `Release ${coreVer}`,
+                  },
+                ],
+              ],
+            },
+            seq: 1,
+          }
+        : {
+            kind: "html",
+            page_id: "releases",
+            payload: {
+              html: `<h2 data-release="${coreVer}" data-cli-release="${cliVer}">Release ${coreVer}</h2>`,
+            },
+            seq: 1,
+          };
+      const page = {
+        blocks: [
+          releaseBlock,
+          {
+            kind: "example",
+            page_id: "releases",
+            payload: { name: "demo", source: '["number/add", 1, 2]' },
+            seq: 2,
+          },
+        ],
+        id: "releases",
+        quadrant: "reference",
+        sort_order: 1,
+        summary: "Releases",
+        title: "Releases",
+      };
+      const covered = extractCoveredReleases(page);
+      if (useUi) {
+        expect(covered).toEqual([
+          ["@lionlang/core", coreVer],
+          ["@lionlang/cli", cliVer],
+        ]);
+      } else {
+        expect(covered).toEqual([]);
+      }
+    },
     OPTIONS
   );
 });
@@ -552,6 +1067,294 @@ describe("docs-model render-repo.json", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "keeps BlogBlockKind, discriminated BlogBlock schema, render-blog BlogBlock union, and renderBlogBlockHtml branches aligned while rejecting retired html, unknown kinds, smuggled html props, and missing payload fields",
+    {
+      badKind: Arbitrary.map(
+        Arbitrary.all([
+          element(["html", "raw", "iframe", "invalid"] as const),
+          word,
+          int(1, 99),
+        ]),
+        ([kind, w, n]) => (kind === "invalid" ? `invalid-${w}-${n}` : kind)
+      ),
+      multiLine: Schema.Boolean,
+      pick: int(0, 50),
+      slug: Arbitrary.map(
+        Arbitrary.all([word, int(1, 99)]),
+        ([w, n]) => `${w}-${n}`
+      ),
+      text: unsafeFragment,
+    },
+    ({ badKind, multiLine, pick, slug, text }) =>
+      Effect.gen(function* () {
+        const schemaKinds = extractSchemaBlogBlockKinds();
+        const unionKinds = extractSchemaBlogBlockUnionKinds();
+        const typeKinds = extractRenderBlogTypeBlockKinds();
+        const handledKinds = extractRenderBlogHandledKinds();
+        expect(schemaKinds.length).toBeGreaterThan(0);
+        expect([...unionKinds].sort()).toEqual([...schemaKinds].sort());
+        expect([...typeKinds].sort()).toEqual([...schemaKinds].sort());
+        expect([...handledKinds].sort()).toEqual([...schemaKinds].sort());
+        expect(schemaKinds).not.toContain("html");
+        expect(unionKinds).not.toContain("html");
+        expect(typeKinds).not.toContain("html");
+        expect(handledKinds).not.toContain("html");
+
+        const validKind = schemaKinds[pick % schemaKinds.length] as string;
+        const validBlock = buildValidBlogBlock(validKind, text, multiLine);
+
+        const dbAccepted = yield* newSchemaDb();
+        const includesKind = yield* run(
+          [
+            "schema/includes?",
+            "BlogBlock",
+            ["schema/open", { kind: "BlogBlockKind" }],
+          ],
+          stdlib,
+          { database: dbAccepted }
+        );
+        expect(includesKind).toBe(true);
+        const excludesHtml = yield* run(
+          ["schema/includes?", ["schema/open", { kind: "html" }], "BlogBlock"],
+          stdlib,
+          { database: dbAccepted }
+        );
+        expect(excludesHtml).toBe(false);
+
+        const accepted = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [validBlock]],
+              ],
+            ],
+            stdlib,
+            { database: dbAccepted }
+          )
+        );
+        expect(accepted._tag).toBe("Success");
+        const rendered = renderBlogBlockHtml(validBlock);
+        expect(rendered).not.toContain("<script>");
+        expect(rendered).not.toContain("<img ");
+
+        const dbRejected = yield* newSchemaDb();
+        const rejectedKind = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [validBlock, { html: text, kind: badKind }]],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejectedKind._tag).toBe("Failure");
+
+        const rejectedSmuggledHtml = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [{ ...validBlock, html: text }]],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejectedSmuggledHtml._tag).toBe("Failure");
+
+        const rejectedMissingFields = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [{ kind: validKind }]],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejectedMissingFields._tag).toBe("Failure");
+      }),
+    OPTIONS
+  );
+
+  it.effect.prop(
+    "keeps BlogCalloutTone schema, render-blog BlogBlock tone union, CSS modifiers, and code label schema aligned while rejecting retired tones and code caption",
+    {
+      badTone: Arbitrary.map(
+        Arbitrary.all([
+          element(["green", "note", "danger", "invalid"] as const),
+          word,
+          int(1, 99),
+        ]),
+        ([tone, w, n]) => (tone === "invalid" ? `invalid-${w}-${n}` : tone)
+      ),
+      omitTone: Schema.Boolean,
+      pickTone: int(0, 50),
+      slug: Arbitrary.map(
+        Arbitrary.all([word, int(1, 99)]),
+        ([w, n]) => `${w}-${n}`
+      ),
+      text: unsafeFragment,
+      title: unsafeFragment,
+    },
+    ({ badTone, omitTone, pickTone, slug, text, title }) =>
+      Effect.gen(function* () {
+        const schemaTones = extractSchemaBlogCalloutTones();
+        const typeTones = extractRenderBlogTypeCalloutTones();
+        const cssText = extractRenderBlogCssText();
+        const codeKeys = extractSchemaBlogBlockBranchKeys("code");
+
+        expect(schemaTones.length).toBeGreaterThan(0);
+        expect([...typeTones].sort()).toEqual([...schemaTones].sort());
+        expect(schemaTones).not.toContain("green");
+        expect(schemaTones).not.toContain("note");
+        expect(codeKeys).toContain("label");
+        expect(codeKeys).not.toContain("caption");
+        for (const tone of schemaTones) {
+          if (tone !== "amber") {
+            expect(cssText).toContain(`.blog-callout-${tone}`);
+          }
+        }
+
+        const chosenTone = omitTone
+          ? undefined
+          : (schemaTones[pickTone % schemaTones.length] as
+              | "amber"
+              | "emerald"
+              | "info"
+              | "warn");
+        const calloutBlock: BlogBlock =
+          chosenTone === undefined
+            ? { kind: "callout", text, title }
+            : { kind: "callout", text, title, tone: chosenTone };
+        const codeBlock: BlogBlock = {
+          code: text,
+          kind: "code",
+          label: title,
+          lang: "json",
+        };
+
+        const dbAccepted = yield* newSchemaDb();
+        const accepted = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [calloutBlock, codeBlock]],
+              ],
+            ],
+            stdlib,
+            { database: dbAccepted }
+          )
+        );
+        expect(accepted._tag).toBe("Success");
+
+        const expectedClass =
+          chosenTone === undefined || chosenTone === "amber"
+            ? "blog-callout"
+            : `blog-callout blog-callout-${chosenTone}`;
+        const calloutHtml = renderBlogBlockHtml(calloutBlock);
+        expect(calloutHtml).toContain(`<aside class="${expectedClass}">`);
+        expect(calloutHtml).not.toContain("<script>");
+        expect(calloutHtml).not.toContain("<img ");
+
+        const codeHtml = renderBlogBlockHtml(codeBlock);
+        expect(codeHtml).toContain('<div class="blog-code-label">');
+        expect(codeHtml).not.toContain("<script>");
+
+        const dbRejected = yield* newSchemaDb();
+        const rejectedTone = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [{ kind: "callout", text, title, tone: badTone }]],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejectedTone._tag).toBe("Failure");
+        expect(() =>
+          renderBlogBlockHtml({
+            kind: "callout",
+            text,
+            title,
+            tone: badTone,
+          } as unknown as BlogBlock)
+        ).toThrow(`Unsupported blog callout tone: ${badTone}`);
+
+        const rejectedCaption = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                [
+                  "quote",
+                  [{ caption: title, code: text, kind: "code", lang: "json" }],
+                ],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejectedCaption._tag).toBe("Failure");
+      }),
+    OPTIONS
+  );
 });
 
 const LION_PROGRAM_HEADS = new Set([
@@ -654,8 +1457,16 @@ describe("blog code snippets verification", () => {
           [];
         let jsonProgramsEvaluated = 0;
 
+        const allowedBlogKinds = new Set(extractSchemaBlogBlockKinds());
+        const allowedBlogTones = new Set(extractSchemaBlogCalloutTones());
         for (const post of posts) {
           for (const [idx, block] of post.blocks.entries()) {
+            expect(allowedBlogKinds.has(block.kind)).toBe(true);
+            expect(block.kind).not.toBe("html");
+            if (block.kind === "callout" && block.tone !== undefined) {
+              expect(allowedBlogTones.has(block.tone)).toBe(true);
+            }
+            expect(renderBlogBlockHtml(block).length).toBeGreaterThan(0);
             if (block.kind !== "code") {
               continue;
             }

@@ -5,15 +5,10 @@
   "description": "Pure HTML and Markdown renderer for UiNode trees in @lionlang/site-runtime.",
   "imports": [
     {
-      "from": "@lionlang/ui/lower-ui",
+      "from": "@lionlang/ui/ssr",
       "names": [
-        "lowerUiToVNode"
-      ]
-    },
-    {
-      "from": "@lionlang/ui/types",
-      "names": [
-        "isUiNode"
+        "isUiNode",
+        "renderUiToHtml"
       ],
       "typeNames": [
         "UiChild",
@@ -22,9 +17,9 @@
       ]
     },
     {
-      "from": "@lionlang/ui/vdom",
+      "from": "@lionlang/ui/proof-inspect",
       "names": [
-        "vnodeToHtml"
+        "summarizeProofStatus"
       ]
     }
   ],
@@ -195,232 +190,6 @@
       ]
     },
     {
-      "name": "proofStatusLabel",
-      "export": false,
-      "params": [
-        [
-          "data",
-          "unknown"
-        ]
-      ],
-      "returns": "{ readonly ok: boolean; readonly text: string }",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    "typeof",
-                    "data"
-                  ],
-                  [
-                    "quote",
-                    "object"
-                  ]
-                ]
-              ],
-              [
-                "=",
-                "data",
-                [
-                  "null"
-                ]
-              ]
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Array"
-              ],
-              "isArray",
-              "data"
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": false,
-              "text": [
-                "quote",
-                "unknown"
-              ]
-            }
-          ]
-        ],
-        [
-          "define",
-          "rec",
-          [
-            "as",
-            "data",
-            "Record<string, unknown>"
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "proved"
-                ],
-                true
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "holds"
-                ],
-                true
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "rec",
-                "refines"
-              ],
-              true
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": true,
-              "text": [
-                "quote",
-                "verified"
-              ]
-            }
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "rec",
-              "status"
-            ],
-            [
-              "quote",
-              "unsat"
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": true,
-              "text": [
-                "quote",
-                "unsat (verified)"
-              ]
-            }
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "proved"
-                ],
-                false
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "holds"
-                ],
-                false
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "rec",
-                "refines"
-              ],
-              false
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": false,
-              "text": [
-                "quote",
-                "refuted"
-              ]
-            }
-          ]
-        ],
-        [
-          "return",
-          {
-            "ok": true,
-            "text": [
-              "or",
-              [
-                "asText",
-                [
-                  "??",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "rec",
-                      "kind"
-                    ],
-                    [
-                      ".",
-                      "rec",
-                      "status"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "certificate"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "certificate"
-              ]
-            ]
-          }
-        ]
-      ]
-    },
-    {
       "name": "renderUiNodeToHtml",
       "export": true,
       "params": [
@@ -432,11 +201,8 @@
       "returns": "string",
       "runtimeOnly": true,
       "body": [
-        "vnodeToHtml",
-        [
-          "lowerUiToVNode",
-          "node"
-        ]
+        "renderUiToHtml",
+        "node"
       ]
     },
     {
@@ -677,12 +443,48 @@
                     "begin",
                     [
                       "define",
-                      "cells",
+                      "rawCells",
                       [
-                        ".call",
+                        "cond",
                         [
-                          "cond",
                           [
+                            ".call",
+                            [
+                              "global",
+                              "Array"
+                            ],
+                            "isArray",
+                            "row"
+                          ],
+                          "row"
+                        ],
+                        [
+                          [
+                            "and",
+                            [
+                              "and",
+                              [
+                                "=",
+                                [
+                                  "typeof",
+                                  "row"
+                                ],
+                                [
+                                  "quote",
+                                  "object"
+                                ]
+                              ],
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  "row",
+                                  [
+                                    "null"
+                                  ]
+                                ]
+                              ]
+                            ],
                             [
                               ".call",
                               [
@@ -690,18 +492,46 @@
                                 "Array"
                               ],
                               "isArray",
-                              "row"
-                            ],
-                            "row"
+                              [
+                                ".",
+                                [
+                                  "as",
+                                  "row",
+                                  "Record<string, unknown>"
+                                ],
+                                "cells"
+                              ]
+                            ]
                           ],
                           [
-                            "else",
+                            "as",
                             [
-                              "array/make",
-                              "row"
-                            ]
+                              ".",
+                              [
+                                "as",
+                                "row",
+                                "Record<string, unknown>"
+                              ],
+                              "cells"
+                            ],
+                            "readonly unknown[]"
                           ]
                         ],
+                        [
+                          "else",
+                          [
+                            "array/make",
+                            "row"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "cells",
+                      [
+                        ".call",
+                        "rawCells",
                         "map",
                         [
                           "lambda",
@@ -714,17 +544,45 @@
                           [
                             ".call",
                             [
-                              "asText",
-                              "c"
+                              ".call",
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "isUiNode",
+                                    "c"
+                                  ],
+                                  [
+                                    "renderUiNodeToMarkdown",
+                                    "c"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  [
+                                    "asText",
+                                    "c"
+                                  ]
+                                ]
+                              ],
+                              "replaceAll",
+                              [
+                                "quote",
+                                "|"
+                              ],
+                              [
+                                "quote",
+                                "\\|"
+                              ]
                             ],
                             "replaceAll",
                             [
                               "quote",
-                              "|"
+                              "\n"
                             ],
                             [
                               "quote",
-                              "\\|"
+                              " / "
                             ]
                           ]
                         ]
@@ -764,6 +622,448 @@
           [
             ".call",
             "lines",
+            "join",
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "renderKvValueMarkdown",
+      "export": false,
+      "params": [
+        [
+          "val",
+          "unknown"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "isUiNode",
+            "val"
+          ],
+          [
+            "return",
+            [
+              "renderUiNodeToMarkdown",
+              "val"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "val"
+          ],
+          [
+            "return",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  "val",
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "p",
+                        ""
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "isUiNode",
+                          "p"
+                        ],
+                        [
+                          "renderUiNodeToMarkdown",
+                          "p"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "asText",
+                          "p"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "filter",
+                [
+                  "global",
+                  "Boolean"
+                ]
+              ],
+              "join",
+              [
+                "quote",
+                "\n\n"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "asText",
+            "val"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "renderKvMarkdown",
+      "export": false,
+      "params": [
+        [
+          "props",
+          "UiProps"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "items",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                [
+                  ".",
+                  "props",
+                  "items"
+                ]
+              ],
+              [
+                "as",
+                [
+                  ".",
+                  "props",
+                  "items"
+                ],
+                "readonly Record<string, unknown>[]"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "items",
+              "map",
+              [
+                "lambda",
+                [
+                  [
+                    "item",
+                    ""
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "label",
+                    [
+                      "asText",
+                      [
+                        ".",
+                        "item",
+                        "label"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "val",
+                    [
+                      "renderKvValueMarkdown",
+                      [
+                        ".",
+                        "item",
+                        "value"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "cond",
+                      [
+                        "label",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "#### "
+                          ],
+                          "label",
+                          [
+                            "quote",
+                            "\n\n"
+                          ],
+                          "val"
+                        ]
+                      ],
+                      [
+                        "else",
+                        "val"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "join",
+            [
+              "quote",
+              "\n\n"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "renderProseItemsMarkdown",
+      "export": false,
+      "params": [
+        [
+          "props",
+          "UiProps"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "items",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                [
+                  ".",
+                  "props",
+                  "items"
+                ]
+              ],
+              [
+                ".",
+                "props",
+                "items"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "items",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ordered",
+          [
+            "=",
+            [
+              ".",
+              "props",
+              "ordered"
+            ],
+            true
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "items",
+              "map",
+              [
+                "lambda",
+                [
+                  [
+                    "item",
+                    ""
+                  ],
+                  [
+                    "idx",
+                    "number"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "prefix",
+                    [
+                      "cond",
+                      [
+                        "ordered",
+                        [
+                          "template",
+                          [
+                            "number/add",
+                            "idx",
+                            1
+                          ],
+                          [
+                            "quote",
+                            ". "
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "- "
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "body",
+                    [
+                      "cond",
+                      [
+                        [
+                          "isUiNode",
+                          "item"
+                        ],
+                        [
+                          "renderUiNodeToMarkdown",
+                          "item"
+                        ]
+                      ],
+                      [
+                        [
+                          "and",
+                          [
+                            "=",
+                            [
+                              "typeof",
+                              "item"
+                            ],
+                            [
+                              "quote",
+                              "object"
+                            ]
+                          ],
+                          [
+                            "not",
+                            [
+                              "=",
+                              "item",
+                              [
+                                "null"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "asText",
+                          [
+                            ".",
+                            [
+                              "as",
+                              "item",
+                              "Record<string, unknown>"
+                            ],
+                            "text"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "asText",
+                          "item"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "template",
+                      "prefix",
+                      "body"
+                    ]
+                  ]
+                ]
+              ]
+            ],
             "join",
             [
               "quote",
@@ -1087,7 +1387,7 @@
                 "define",
                 "status",
                 [
-                  "proofStatusLabel",
+                  "summarizeProofStatus",
                   [
                     ".",
                     "props",
@@ -1261,6 +1561,33 @@
                 ]
               ],
               [
+                "define",
+                "text",
+                [
+                  "or",
+                  "inner",
+                  [
+                    "or",
+                    [
+                      "asText",
+                      [
+                        ".",
+                        "props",
+                        "text"
+                      ]
+                    ],
+                    [
+                      "asText",
+                      [
+                        ".",
+                        "props",
+                        "title"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
                 "return",
                 [
                   "template",
@@ -1281,7 +1608,7 @@
                     "quote",
                     " "
                   ],
-                  "inner"
+                  "text"
                 ]
               ]
             ]
@@ -1381,6 +1708,247 @@
                     ")"
                   ]
                 ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "prose"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "title",
+                [
+                  "asText",
+                  [
+                    ".",
+                    "props",
+                    "title"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "lead",
+                [
+                  "asText",
+                  [
+                    ".",
+                    "props",
+                    "lead"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "rawText",
+                [
+                  ".",
+                  "props",
+                  "text"
+                ]
+              ],
+              [
+                "define",
+                "bodyText",
+                [
+                  "cond",
+                  [
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Array"
+                      ],
+                      "isArray",
+                      "rawText"
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "rawText",
+                        "map",
+                        "asText"
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        "\n\n"
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "asText",
+                      "rawText"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "itemsMd",
+                [
+                  "renderProseItemsMarkdown",
+                  "props"
+                ]
+              ],
+              [
+                "define",
+                "parts",
+                [
+                  ".call",
+                  [
+                    "array/make",
+                    [
+                      "cond",
+                      [
+                        "title",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "### "
+                          ],
+                          "title"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    "lead",
+                    "bodyText",
+                    "itemsMd",
+                    "inner"
+                  ],
+                  "filter",
+                  [
+                    "global",
+                    "Boolean"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  ".call",
+                  "parts",
+                  "join",
+                  [
+                    "quote",
+                    "\n\n"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "playground"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "src",
+                [
+                  "or",
+                  [
+                    "asText",
+                    [
+                      ".",
+                      "props",
+                      "source"
+                    ]
+                  ],
+                  "inner"
+                ]
+              ],
+              [
+                "define",
+                "res",
+                [
+                  "asText",
+                  [
+                    ".",
+                    "props",
+                    "result"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "cond",
+                  [
+                    "res",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "```json\n"
+                      ],
+                      "src",
+                      [
+                        "quote",
+                        "\n```\n\nResult:\n```\n"
+                      ],
+                      "res",
+                      [
+                        "quote",
+                        "\n```"
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "```json\n"
+                      ],
+                      "src",
+                      [
+                        "quote",
+                        "\n```"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "kv"
+              ]
+            ],
+            [
+              "return",
+              [
+                "renderKvMarkdown",
+                "props"
               ]
             ]
           ],

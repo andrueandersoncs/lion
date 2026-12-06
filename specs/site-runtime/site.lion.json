@@ -374,6 +374,17 @@
             "quote",
             "docs.js"
           ]
+        ],
+        "improvement.html": [
+          "array/make",
+          [
+            "quote",
+            "styles.css"
+          ],
+          [
+            "quote",
+            "script.js"
+          ]
         ]
       }
     }

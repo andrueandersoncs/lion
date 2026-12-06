@@ -1,0 +1,51 @@
+[
+  "begin",
+  [
+    "relation",
+    "spec_unused_import",
+    ["spec_ref", "detail"],
+    {
+      "certified": true,
+      "description": "Unused default, value, aliased, or type import declared in specs/**/*.lion.json and never referenced in the module spec",
+      "key": ["spec_ref", "detail"]
+    }
+  ],
+  [
+    "relation",
+    "spec_unused_private_constant",
+    ["spec_ref", "detail"],
+    {
+      "certified": true,
+      "description": "Unused private constant (export: false, not in exportNames, non-underscore-prefixed) declared in specs/**/*.lion.json and never referenced elsewhere in the module spec",
+      "key": ["spec_ref", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "spec-unused-import",
+      "remove unused import from {subject} ({detail}) and regenerate with `bun run extract --changed`"
+    ],
+    [
+      "policy_hint",
+      "spec-unused-private-constant",
+      "remove unused private constant from {subject} ({detail}) (or move top-level side effects to `statements` / prefix `_`) and regenerate with `bun run extract --changed`"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "spec-unused-import", "?spec_ref", "?detail"],
+    ["spec_unused_import", "?spec_ref", "?detail"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "spec-unused-private-constant",
+      "?spec_ref",
+      "?detail"
+    ],
+    ["spec_unused_private_constant", "?spec_ref", "?detail"]
+  ]
+]

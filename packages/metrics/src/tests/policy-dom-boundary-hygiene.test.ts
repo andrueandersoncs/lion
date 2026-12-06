@@ -1,3 +1,11 @@
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -7,7 +15,9 @@ import {
   auditNodeImportsForDomLeaks,
   classifyBrowserDomSpecifier,
   collectDomBoundaryHygieneAtoms,
+  DOM_FREE_UI_SUBPATH_FILES,
   domBoundaryHygieneExtension,
+  NODE_ONLY_PACKAGES,
 } from "../policy/dom-boundary-hygiene.ts";
 import { evaluateRepoPolicy } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
@@ -17,16 +27,21 @@ const DOM_SPECIFIERS = [
   "@lionlang/ui",
   "@lionlang/ui/dom",
   "@lionlang/ui/browser-runtime",
+  "@lionlang/ui/lower-ui",
   "@lionlang/ui/static-viewer.js",
   "@lionlang/repl",
   "../../ui/src/static-viewer.ts",
   "../../ui/src/dom.ts",
+  "../../ui/src/lower-ui.ts",
   "../../repl/src/app.ts",
 ] as const;
 
 const DOM_FREE_SPECIFIERS = [
   "@lionlang/ui/geometry-scene",
   "@lionlang/ui/artifact",
+  "@lionlang/ui/bindings",
+  "@lionlang/ui/session",
+  "@lionlang/ui/ssr",
   "@lionlang/ui/verify",
   "@lionlang/ui/compile",
   "../../ui/src/geometry-scene.ts",
@@ -45,6 +60,8 @@ const DOM_GLOBALS = [
 const domSpecArb = Arbitrary.schema(Schema.Literals(DOM_SPECIFIERS));
 const safeSpecArb = Arbitrary.schema(Schema.Literals(DOM_FREE_SPECIFIERS));
 const domGlobalArb = Arbitrary.schema(Schema.Literals(DOM_GLOBALS));
+const UI_SRC_PREFIX_RE = /^packages\/ui\/src\//;
+const TS_EXT_RE = /\.ts$/;
 
 describe("dom-boundary-hygiene modular policy invariant", () => {
   it.prop(
@@ -174,7 +191,114 @@ export const ${fnName} = (obj: { readonly ${domGlobal}: string }, ${domGlobal}: 
     { arbitrary: { runs: 3 } }
   );
 
+  it.prop(
+    "site-runtime is locked in NODE_ONLY_PACKAGES and collectDomBoundaryHygieneAtoms audits both top-level and src/ files",
+    {
+      badPkgSpec: Arbitrary.schema(
+        Schema.Literals([
+          "@lionlang/ui",
+          "@lionlang/ui/dom",
+          "@lionlang/ui/lower-ui",
+          "@lionlang/ui/browser-runtime",
+          "../ui/src/lower-ui.ts",
+        ] as const)
+      ),
+      safeSpec: safeSpecArb,
+      slug: identArb,
+    },
+    ({ badPkgSpec, safeSpec, slug }) => {
+      expect(NODE_ONLY_PACKAGES).toContain("site-runtime");
+      expect(DOM_FREE_UI_SUBPATH_FILES).toContain("packages/ui/src/session.ts");
+      expect(DOM_FREE_UI_SUBPATH_FILES).toContain("packages/ui/src/ssr.ts");
+
+      const fakeRepo = mkdtempSync(join(tmpdir(), "lion-dom-hygiene-"));
+      try {
+        const siteDir = join(fakeRepo, "packages/site-runtime");
+        mkdirSync(join(siteDir, "src"), { recursive: true });
+        const topFile = `packages/site-runtime/${slug}.ts`;
+        const srcFile = `packages/site-runtime/src/${slug}.ts`;
+        writeFileSync(
+          join(fakeRepo, topFile),
+          `import { x } from "${badPkgSpec}";\nexport const y = x;\n`,
+          "utf8"
+        );
+        writeFileSync(
+          join(fakeRepo, srcFile),
+          `import { z } from "${safeSpec}";\nexport const w = z;\n`,
+          "utf8"
+        );
+        const atoms = collectDomBoundaryHygieneAtoms(fakeRepo);
+        expect(atoms.length).toBe(1);
+        expect(atoms[0]).toEqual([
+          "node_imports_browser_dom_module",
+          ["quote", topFile],
+          ["quote", badPkgSpec],
+          ["quote", classifyBrowserDomSpecifier(topFile, badPkgSpec)],
+        ]);
+      } finally {
+        rmSync(fakeRepo, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 15 } }
+  );
+
   it("live repository passes dom-boundary-hygiene with zero violations", () => {
     expect(collectDomBoundaryHygieneAtoms(REPOSITORY)).toEqual([]);
   });
+
+  const renderedSpecsGuideline = readFileSync(
+    join(REPOSITORY, "guidelines/specs-and-extraction.md"),
+    "utf8"
+  );
+  const guidelinesOntologySource = readFileSync(
+    join(REPOSITORY, "docs-model/repo/guidelines.json"),
+    "utf8"
+  );
+
+  it.prop(
+    "guidelines/specs-and-extraction.md and docs-model/repo/guidelines.json dom-boundary-hygiene summary stays in sync with every NODE_ONLY_PACKAGES entry and DOM_FREE_UI_SUBPATH_FILES subpath",
+    {
+      pkgIdx: Arbitrary.schema(
+        Schema.Int.check(
+          Schema.isBetween({
+            maximum: NODE_ONLY_PACKAGES.length - 1,
+            minimum: 0,
+          })
+        )
+      ),
+      subpathIdx: Arbitrary.schema(
+        Schema.Int.check(
+          Schema.isBetween({
+            maximum: DOM_FREE_UI_SUBPATH_FILES.length - 1,
+            minimum: 0,
+          })
+        )
+      ),
+    },
+    ({ pkgIdx, subpathIdx }) => {
+      const pkg = NODE_ONLY_PACKAGES[pkgIdx];
+      const uiFile = DOM_FREE_UI_SUBPATH_FILES[subpathIdx];
+      expect(pkg).toBeDefined();
+      expect(uiFile).toBeDefined();
+      const subpath = `./${(uiFile ?? "").replace(UI_SRC_PREFIX_RE, "").replace(TS_EXT_RE, "")}`;
+      const summaryLine = renderedSpecsGuideline
+        .split("\n")
+        .find((line) =>
+          line.includes("policy/invariants/dom-boundary-hygiene.json")
+        );
+      expect(summaryLine).toBeDefined();
+      expect(summaryLine).toContain(`\`${pkg}\``);
+      expect(summaryLine).toContain(`\`${subpath}\``);
+
+      const ontologyLine = guidelinesOntologySource
+        .split("\n")
+        .find((line) =>
+          line.includes("policy/invariants/dom-boundary-hygiene.json")
+        );
+      expect(ontologyLine).toBeDefined();
+      expect(ontologyLine).toContain(`\`${pkg}\``);
+      expect(ontologyLine).toContain(`\`${subpath}\``);
+    },
+    { arbitrary: { runs: 60 } }
+  );
 });

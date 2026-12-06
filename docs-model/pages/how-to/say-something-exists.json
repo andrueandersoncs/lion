@@ -17,11 +17,50 @@
       "doc_block",
       "say-something-exists",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to say that something exists when nobody has said what it is, such as a mother for every person or a lead for every team, and how to work with the values Lion invents for it.</p>\n\n<h2>Write a rule that invents</h2>\n<p>List a variable of the head in <code>exists</code>. The head then holds for some value of it that nobody has given, and the rule invents that value, an unknown:</p>"
+          "name": "say-something-exists-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to say that something exists when nobody has said what it is, such as a mother for every person or a lead for every team, and how to work with the values Lion invents for it."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Write a rule that invents"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "List a variable of the head in `exists`. The head then holds for some value of it that nobody has given, and the rule invents that value, an unknown:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,18 +78,69 @@
           "name": "A rule that invents",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["fact", ["person", "ada"], ["person", "ben"], ["person", "cy"]],
-            ["fact", ["mother", "ada", "eve"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "person",
+                "cy"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "mother",
+                "ada",
+                "eve"
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
             [
               "query",
-              ["mother", "?child", "?mother"],
+              [
+                "mother",
+                "?child",
+                "?mother"
+              ],
               {
                 "order": "child"
               }
@@ -67,11 +157,23 @@
       "doc_block",
       "say-something-exists",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The rule invents only for an answer whose head does not hold already. Ada has a mother, so it invents nothing for her. Without <code>exists</code>, a head variable that the body never binds is an error, and the message suggests <code>exists</code>.</p>\n<p>Rules that invent wait until every rule that invents nothing has finished. Here the rule that reads birth records is written after the rule that invents, and still gives ben his mother first, so nothing is invented for him:</p>"
+          "name": "say-something-exists-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "The rule invents only for an answer whose head does not hold already. Ada has a mother, so it invents nothing for her. Without `exists`, a head variable that the body never binds is an error, and the message suggests `exists`.",
+                  "Rules that invent wait until every rule that invents nothing has finished. Here the rule that reads birth records is written after the rule that invents, and still gives ben his mother first, so nothing is invented for him:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -89,20 +191,89 @@
           "name": "Rules that know go first",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "birth", ["child", "mother", "year"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["fact", ["person", "ada"], ["person", "ben"]],
-            ["fact", ["birth", "ben", "fay", 1990]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "birth",
+              [
+                "child",
+                "mother",
+                "year"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "birth",
+                "ben",
+                "fay",
+                1990
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
-            ["rule", ["mother", "?c", "?m"], ["birth", "?c", "?m", "?_"]],
+            [
+              "rule",
+              [
+                "mother",
+                "?c",
+                "?m"
+              ],
+              [
+                "birth",
+                "?c",
+                "?m",
+                "?_"
+              ]
+            ],
             [
               "query",
-              ["mother", "?child", "?mother"],
+              [
+                "mother",
+                "?child",
+                "?mother"
+              ],
               {
                 "order": "child"
               }
@@ -119,11 +290,50 @@
       "doc_block",
       "say-something-exists",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>So the result never depends on the order rules or facts were added in.</p>\n\n<h2>Read an unknown</h2>\n<p>An unknown is written <code>[\"some\", \"?m\", [\"mother\", \"ben\", \"?m\"]]</code>: the value <code>?m</code> stands for in a row <code>[\"mother\", \"ben\", ?m]</code>. That form is ordinary Lion. Evaluating it gives the same unknown, so a program can write one to put it in a fact, look it up, or compare it:</p>"
+          "name": "say-something-exists-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "So the result never depends on the order rules or facts were added in."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Read an unknown"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An unknown is written `[\"some\", \"?m\", [\"mother\", \"ben\", \"?m\"]]`: the value `?m` stands for in a row `[\"mother\", \"ben\", ?m]`. That form is ordinary Lion. Evaluating it gives the same unknown, so a program can write one to put it in a fact, look it up, or compare it:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -141,37 +351,138 @@
           "name": "Unknowns are data",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["relation", "tall", ["name"]],
-            ["fact", ["person", "ada"], ["person", "ben"]],
-            ["fact", ["mother", "ada", "eve"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "relation",
+              "tall",
+              [
+                "name"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "mother",
+                "ada",
+                "eve"
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
-            ["fact", ["tall", ["some", "?m", ["mother", "ben", "?m"]]]],
+            [
+              "fact",
+              [
+                "tall",
+                [
+                  "some",
+                  "?m",
+                  [
+                    "mother",
+                    "ben",
+                    "?m"
+                  ]
+                ]
+              ]
+            ],
             {
               "ben's mother is it": [
                 "mother",
                 "ben",
-                ["some", "?m", ["mother", "ben", "?m"]]
+                [
+                  "some",
+                  "?m",
+                  [
+                    "mother",
+                    "ben",
+                    "?m"
+                  ]
+                ]
               ],
               "children of tall mothers": [
                 "find",
                 "?c",
-                ["and", ["mother", "?c", "?m"], ["tall", "?m"]]
+                [
+                  "and",
+                  [
+                    "mother",
+                    "?c",
+                    "?m"
+                  ],
+                  [
+                    "tall",
+                    "?m"
+                  ]
+                ]
               ],
               "is it eve": [
                 "=",
-                ["some", "?m", ["mother", "ben", "?m"]],
+                [
+                  "some",
+                  "?m",
+                  [
+                    "mother",
+                    "ben",
+                    "?m"
+                  ]
+                ],
                 "eve"
               ],
               "unknown?": [
                 "find",
-                ["array/make", "?c", ["value/unknown?", "?m"]],
-                ["mother", "?c", "?m"]
+                [
+                  "array/make",
+                  "?c",
+                  [
+                    "value/unknown?",
+                    "?m"
+                  ]
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
               ]
             }
           ],
@@ -186,11 +497,50 @@
       "doc_block",
       "say-something-exists",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>An unknown equals itself and nothing else, as a string does, and two unknowns are the same when they are written the same way. It sorts after every record. A function that needs a number or a string fails on one, as it does on any value of the wrong kind.</p>\n\n<h2>Keep only known answers</h2>\n<p><code>value/unknown?</code> is true for an unknown, so <code>[\"not\", [\"value/unknown?\", \"?m\"]]</code> keeps only the answers whose values were given. Lion stays closed-world: <code>not</code> holds for anything that is not known, so ben's unknown mother is not eve:</p>"
+          "name": "say-something-exists-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An unknown equals itself and nothing else, as a string does, and two unknowns are the same when they are written the same way. It sorts after every record. A function that needs a number or a string fails on one, as it does on any value of the wrong kind."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Keep only known answers"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`value/unknown?` is true for an unknown, so `[\"not\", [\"value/unknown?\", \"?m\"]]` keeps only the answers whose values were given. Lion stays closed-world: `not` holds for anything that is not known, so ben's unknown mother is not eve:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -208,28 +558,96 @@
           "name": "Known answers",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["fact", ["person", "ada"], ["person", "ben"]],
-            ["fact", ["mother", "ada", "eve"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "mother",
+                "ada",
+                "eve"
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
             {
               "known": [
                 "query",
                 [
                   "and",
-                  ["mother", "?child", "?m"],
-                  ["not", ["value/unknown?", "?m"]]
+                  [
+                    "mother",
+                    "?child",
+                    "?m"
+                  ],
+                  [
+                    "not",
+                    [
+                      "value/unknown?",
+                      "?m"
+                    ]
+                  ]
                 ]
               ],
               "not eve": [
                 "find",
                 "?child",
-                ["and", ["mother", "?child", "?m"], ["not", ["=", "?m", "eve"]]]
+                [
+                  "and",
+                  [
+                    "mother",
+                    "?child",
+                    "?m"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?m",
+                      "eve"
+                    ]
+                  ]
+                ]
               ]
             }
           ],
@@ -244,11 +662,22 @@
       "doc_block",
       "say-something-exists",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>That ben's unknown mother is not eve is an assumption: she may be. <a href=\"#form-why\"><code>why</code></a> marks what rests on one with <code>\"assumed\": true</code>, so it tells an answer that holds whatever an unknown is from one that only holds as far as is known. See <a href=\"#explain-results\">Explain a result</a>.</p>"
+          "name": "say-something-exists-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "That ben's unknown mother is not eve is an assumption: she may be. [`why`](#form-why) marks what rests on one with `\"assumed\": true`, so it tells an answer that holds whatever an unknown is from one that only holds as far as is known. See [Explain a result](#explain-results)."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -266,18 +695,75 @@
           "name": "What is assumed",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["fact", ["person", "ada"], ["person", "ben"]],
-            ["fact", ["mother", "ada", "eve"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "mother",
+                "ada",
+                "eve"
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
             {
-              "is ben's mother eve": ["why", ["mother", "ben", "eve"]],
-              "is ada's mother fay": ["why", ["mother", "ada", "fay"]]
+              "is ben's mother eve": [
+                "why",
+                [
+                  "mother",
+                  "ben",
+                  "eve"
+                ]
+              ],
+              "is ada's mother fay": [
+                "why",
+                [
+                  "mother",
+                  "ada",
+                  "fay"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"mother\", [\"child\", \"mother\"]],\n  [\"fact\", [\"person\", \"ada\"], [\"person\", \"ben\"]],\n  [\"fact\", [\"mother\", \"ada\", \"eve\"]],\n  [\"rule\", [\"exists\", [\"?m\"], [\"mother\", \"?c\", \"?m\"]], [\"person\", \"?c\"]],\n  {\"is ben's mother eve\": [\"why\", [\"mother\", \"ben\", \"eve\"]],\n   \"is ada's mother fay\": [\"why\", [\"mother\", \"ada\", \"fay\"]]}]"
@@ -291,11 +777,39 @@
       "doc_block",
       "say-something-exists",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Ask whether something exists</h2>\n<p><code>exists</code> is also a goal: it holds when its goal holds for some value of each variable it lists. Those variables are its own wherever it stands, so they never appear in an answer. It is a <a href=\"#logic-asking\">question</a>, so it works in plain code, in a query or rule, under <code>not</code>, and in a <code>find</code>:</p>"
+          "name": "say-something-exists-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Ask whether something exists"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`exists` is also a goal: it holds when its goal holds for some value of each variable it lists. Those variables are its own wherever it stands, so they never appear in an answer. It is a [question](#logic-asking), so it works in plain code, in a query or rule, under `not`, and in a `find`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -313,26 +827,86 @@
           "name": "exists as a goal",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["relation", "tall", ["name"]],
-            ["fact", ["person", "ada"], ["person", "ben"], ["person", "cy"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "relation",
+              "tall",
+              [
+                "name"
+              ]
+            ],
             [
               "fact",
-              ["mother", "ada", "eve"],
-              ["mother", "ben", "fay"],
-              ["tall", "eve"]
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "person",
+                "cy"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "mother",
+                "ada",
+                "eve"
+              ],
+              [
+                "mother",
+                "ben",
+                "fay"
+              ],
+              [
+                "tall",
+                "eve"
+              ]
             ],
             {
               "has a tall mother": [
                 "query",
                 [
                   "and",
-                  ["person", "?p"],
+                  [
+                    "person",
+                    "?p"
+                  ],
                   [
                     "exists",
-                    ["?m"],
-                    ["and", ["mother", "?p", "?m"], ["tall", "?m"]]
+                    [
+                      "?m"
+                    ],
+                    [
+                      "and",
+                      [
+                        "mother",
+                        "?p",
+                        "?m"
+                      ],
+                      [
+                        "tall",
+                        "?m"
+                      ]
+                    ]
                   ]
                 ]
               ],
@@ -341,14 +915,37 @@
                 "?p",
                 [
                   "and",
-                  ["person", "?p"],
-                  ["not", ["exists", ["?m"], ["mother", "?p", "?m"]]]
+                  [
+                    "person",
+                    "?p"
+                  ],
+                  [
+                    "not",
+                    [
+                      "exists",
+                      [
+                        "?m"
+                      ],
+                      [
+                        "mother",
+                        "?p",
+                        "?m"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               "anyone with a mother": [
                 "exists",
-                ["?c", "?m"],
-                ["mother", "?c", "?m"]
+                [
+                  "?c",
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
               ]
             }
           ],
@@ -363,11 +960,39 @@
       "doc_block",
       "say-something-exists",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Invent one value for several rows</h2>\n<p>A head can be an <code>and</code> of relation calls, which adds a row to each. Under <code>exists</code>, one unknown is in every row, and the goal of its <code>some</code> is the whole <code>and</code>. Here every team has a lead who is on the staff. The web team's lead already is, so nothing is invented for it:</p>"
+          "name": "say-something-exists-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Invent one value for several rows"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A head can be an `and` of relation calls, which adds a row to each. Under `exists`, one unknown is in every row, and the goal of its `some` is the whole `and`. Here every team has a lead who is on the staff. The web team's lead already is, so nothing is invented for it:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -385,29 +1010,96 @@
           "name": "One unknown in two rows",
           "program": [
             "begin",
-            ["relation", "team", ["name"]],
-            ["relation", "lead", ["team", "person"]],
-            ["relation", "staff", ["person"]],
-            ["fact", ["team", "web"], ["team", "data"]],
-            ["fact", ["lead", "web", "ana"], ["staff", "ana"]],
+            [
+              "relation",
+              "team",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "lead",
+              [
+                "team",
+                "person"
+              ]
+            ],
+            [
+              "relation",
+              "staff",
+              [
+                "person"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "team",
+                "web"
+              ],
+              [
+                "team",
+                "data"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "lead",
+                "web",
+                "ana"
+              ],
+              [
+                "staff",
+                "ana"
+              ]
+            ],
             [
               "rule",
               [
                 "exists",
-                ["?p"],
-                ["and", ["lead", "?t", "?p"], ["staff", "?p"]]
+                [
+                  "?p"
+                ],
+                [
+                  "and",
+                  [
+                    "lead",
+                    "?t",
+                    "?p"
+                  ],
+                  [
+                    "staff",
+                    "?p"
+                  ]
+                ]
               ],
-              ["team", "?t"]
+              [
+                "team",
+                "?t"
+              ]
             ],
             {
               "leads": [
                 "query",
-                ["lead", "?team", "?person"],
+                [
+                  "lead",
+                  "?team",
+                  "?person"
+                ],
                 {
                   "order": "team"
                 }
               ],
-              "staff": ["find", "?p", ["staff", "?p"]]
+              "staff": [
+                "find",
+                "?p",
+                [
+                  "staff",
+                  "?p"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"team\", [\"name\"]],\n  [\"relation\", \"lead\", [\"team\", \"person\"]],\n  [\"relation\", \"staff\", [\"person\"]],\n  [\"fact\", [\"team\", \"web\"], [\"team\", \"data\"]],\n  [\"fact\", [\"lead\", \"web\", \"ana\"], [\"staff\", \"ana\"]],\n  [\"rule\", [\"exists\", [\"?p\"], [\"and\", [\"lead\", \"?t\", \"?p\"], [\"staff\", \"?p\"]]], [\"team\", \"?t\"]],\n  {\"leads\": [\"query\", [\"lead\", \"?team\", \"?person\"], {\"order\": \"team\"}],\n   \"staff\": [\"find\", \"?p\", [\"staff\", \"?p\"]]}]"
@@ -421,11 +1113,22 @@
       "doc_block",
       "say-something-exists",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>With several variables, <code>exists</code> invents an unknown for each. The goal of each <code>some</code> mentions the others, which are its own too:</p>"
+          "name": "say-something-exists-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "With several variables, `exists` invents an unknown for each. The goal of each `some` mentions the others, which are its own too:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -443,15 +1146,58 @@
           "name": "Two unknowns",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "parents", ["child", "father", "mother"]],
-            ["fact", ["person", "ann"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "parents",
+              [
+                "child",
+                "father",
+                "mother"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ann"
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?f", "?m"], ["parents", "?c", "?f", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?f",
+                  "?m"
+                ],
+                [
+                  "parents",
+                  "?c",
+                  "?f",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
-            ["query", ["parents", "?child", "?father", "?mother"]]
+            [
+              "query",
+              [
+                "parents",
+                "?child",
+                "?father",
+                "?mother"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"parents\", [\"child\", \"father\", \"mother\"]],\n  [\"fact\", [\"person\", \"ann\"]],\n  [\"rule\", [\"exists\", [\"?f\", \"?m\"], [\"parents\", \"?c\", \"?f\", \"?m\"]], [\"person\", \"?c\"]],\n  [\"query\", [\"parents\", \"?child\", \"?father\", \"?mother\"]]]"
         }
@@ -464,11 +1210,39 @@
       "doc_block",
       "say-something-exists",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Make unknowns one with a key</h2>\n<p>A key says a relation has one row per key. When two rows have the same key and differ only where one holds an unknown that the relation's rules invented, the unknown takes the other row's value: a given value, or, when both are invented unknowns, the one that nests fewer unknowns, and of those the one that sorts first. Here every person has a mother and twins share one, so ben and cy get one unknown mother:</p>"
+          "name": "say-something-exists-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Make unknowns one with a key"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A key says a relation has one row per key. When two rows have the same key and differ only where one holds an unknown that the relation's rules invented, the unknown takes the other row's value: a given value, or, when both are invented unknowns, the one that nests fewer unknowns, and of those the one that sorts first. Here every person has a mother and twins share one, so ben and cy get one unknown mother:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -486,46 +1260,136 @@
           "name": "Twins share a mother",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "twin", ["a", "b"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "twin",
+              [
+                "a",
+                "b"
+              ]
+            ],
             [
               "relation",
               "mother",
-              ["child", "mother"],
+              [
+                "child",
+                "mother"
+              ],
               {
                 "key": "child"
               }
             ],
-            ["fact", ["person", "ben"], ["person", "cy"], ["person", "dee"]],
-            ["fact", ["twin", "ben", "cy"]],
             [
-              "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              "fact",
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "person",
+                "cy"
+              ],
+              [
+                "person",
+                "dee"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "twin",
+                "ben",
+                "cy"
+              ]
             ],
             [
               "rule",
-              ["mother", "?b", "?m"],
-              ["twin", "?a", "?b"],
-              ["mother", "?a", "?m"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
             [
               "rule",
-              ["mother", "?a", "?m"],
-              ["twin", "?a", "?b"],
-              ["mother", "?b", "?m"]
+              [
+                "mother",
+                "?b",
+                "?m"
+              ],
+              [
+                "twin",
+                "?a",
+                "?b"
+              ],
+              [
+                "mother",
+                "?a",
+                "?m"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "mother",
+                "?a",
+                "?m"
+              ],
+              [
+                "twin",
+                "?a",
+                "?b"
+              ],
+              [
+                "mother",
+                "?b",
+                "?m"
+              ]
             ],
             {
               "mothers": [
                 "query",
-                ["mother", "?child", "?mother"],
+                [
+                  "mother",
+                  "?child",
+                  "?mother"
+                ],
                 {
                   "order": "child"
                 }
               ],
               "why cy": [
                 "why",
-                ["mother", "cy", ["some", "?m", ["mother", "ben", "?m"]]]
+                [
+                  "mother",
+                  "cy",
+                  [
+                    "some",
+                    "?m",
+                    [
+                      "mother",
+                      "ben",
+                      "?m"
+                    ]
+                  ]
+                ]
               ]
             }
           ],
@@ -540,11 +1404,23 @@
       "doc_block",
       "say-something-exists",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Two different values that nobody invented, such as two given mothers, are still an error. An unknown that a fact holds is given, not invented, so a key never changes it.</p>\n<p>A key can also make an invented unknown equal to a value that was given. Here every person's mother is a woman, and the key says ada's one mother is fay, so the unknown woman the rule invents for ada is fay, and fay is a woman. <code>why</code> explains such a row by the rule that invented it, with a <code>same</code> premise that says what the key made its unknown equal to:</p>"
+          "name": "say-something-exists-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Two different values that nobody invented, such as two given mothers, are still an error. An unknown that a fact holds is given, not invented, so a key never changes it.",
+                  "A key can also make an invented unknown equal to a value that was given. Here every person's mother is a woman, and the key says ada's one mother is fay, so the unknown woman the rule invents for ada is fay, and fay is a woman. `why` explains such a row by the rule that invented it, with a `same` premise that says what the key made its unknown equal to:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -562,34 +1438,97 @@
           "name": "A key gives an unknown its value",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "woman", ["name"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "woman",
+              [
+                "name"
+              ]
+            ],
             [
               "relation",
               "mother",
-              ["child", "mother"],
+              [
+                "child",
+                "mother"
+              ],
               {
                 "key": "child"
               }
             ],
-            ["fact", ["person", "ada"], ["mother", "ada", "fay"]],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "mother",
+                "ada",
+                "fay"
+              ]
+            ],
             [
               "rule",
               [
                 "exists",
-                ["?m"],
-                ["and", ["mother", "?c", "?m"], ["woman", "?m"]]
+                [
+                  "?m"
+                ],
+                [
+                  "and",
+                  [
+                    "mother",
+                    "?c",
+                    "?m"
+                  ],
+                  [
+                    "woman",
+                    "?m"
+                  ]
+                ]
               ],
-              ["person", "?c"]
+              [
+                "person",
+                "?c"
+              ]
             ],
             {
               "mothers": [
                 "find",
-                ["array/make", "?c", "?m"],
-                ["mother", "?c", "?m"]
+                [
+                  "array/make",
+                  "?c",
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
               ],
-              "women": ["find", "?w", ["woman", "?w"]],
-              "why fay": ["why", ["woman", "fay"]]
+              "women": [
+                "find",
+                "?w",
+                [
+                  "woman",
+                  "?w"
+                ]
+              ],
+              "why fay": [
+                "why",
+                [
+                  "woman",
+                  "fay"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"woman\", [\"name\"]],\n  [\"relation\", \"mother\", [\"child\", \"mother\"], {\"key\": \"child\"}],\n  [\"fact\", [\"person\", \"ada\"], [\"mother\", \"ada\", \"fay\"]],\n  [\"rule\", [\"exists\", [\"?m\"], [\"and\", [\"mother\", \"?c\", \"?m\"], [\"woman\", \"?m\"]]], [\"person\", \"?c\"]],\n  {\"mothers\": [\"find\", [\"array/make\", \"?c\", \"?m\"], [\"mother\", \"?c\", \"?m\"]],\n   \"women\": [\"find\", \"?w\", [\"woman\", \"?w\"]],\n   \"why fay\": [\"why\", [\"woman\", \"fay\"]]}]"
@@ -603,11 +1542,39 @@
       "doc_block",
       "say-something-exists",
       21,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Say that two values are the same</h2>\n<p>A rule's head can be <code>[\"=\", a, b]</code>: an equality rule. Whenever its body holds, the two sides are one value. While the relations its body reads are derived, an unknown that a rule invented takes the value on the other side, as it does under a key. Here twins share a mother, and a registered mother is the one a person has:</p>"
+          "name": "say-something-exists-section-21",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Say that two values are the same"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A rule's head can be `[\"=\", a, b]`: an equality rule. Whenever its body holds, the two sides are one value. While the relations its body reads are derived, an unknown that a rule invented takes the value on the other side, as it does under a key. Here twins share a mother, and a registered mother is the one a person has:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -625,47 +1592,151 @@
           "name": "Equality rules",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "twin", ["a", "b"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["relation", "registered", ["child", "mother"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "twin",
+              [
+                "a",
+                "b"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "relation",
+              "registered",
+              [
+                "child",
+                "mother"
+              ]
+            ],
             [
               "fact",
-              ["person", "ben"],
-              ["person", "cy"],
-              ["person", "dee"],
-              ["twin", "ben", "cy"]
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "person",
+                "cy"
+              ],
+              [
+                "person",
+                "dee"
+              ],
+              [
+                "twin",
+                "ben",
+                "cy"
+              ]
             ],
-            ["fact", ["registered", "dee", "eve"]],
+            [
+              "fact",
+              [
+                "registered",
+                "dee",
+                "eve"
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
             [
               "rule",
-              ["=", "?m1", "?m2"],
-              ["twin", "?a", "?b"],
-              ["mother", "?a", "?m1"],
-              ["mother", "?b", "?m2"]
+              [
+                "=",
+                "?m1",
+                "?m2"
+              ],
+              [
+                "twin",
+                "?a",
+                "?b"
+              ],
+              [
+                "mother",
+                "?a",
+                "?m1"
+              ],
+              [
+                "mother",
+                "?b",
+                "?m2"
+              ]
             ],
             [
               "rule",
-              ["=", "?m", "?r"],
-              ["mother", "?c", "?m"],
-              ["registered", "?c", "?r"]
+              [
+                "=",
+                "?m",
+                "?r"
+              ],
+              [
+                "mother",
+                "?c",
+                "?m"
+              ],
+              [
+                "registered",
+                "?c",
+                "?r"
+              ]
             ],
             {
               "mothers": [
                 "query",
-                ["mother", "?child", "?mother"],
+                [
+                  "mother",
+                  "?child",
+                  "?mother"
+                ],
                 {
                   "order": "child"
                 }
               ],
               "why cy": [
                 "why",
-                ["mother", "cy", ["some", "?m", ["mother", "ben", "?m"]]]
+                [
+                  "mother",
+                  "cy",
+                  [
+                    "some",
+                    "?m",
+                    [
+                      "mother",
+                      "ben",
+                      "?m"
+                    ]
+                  ]
+                ]
               ]
             }
           ],
@@ -680,11 +1751,22 @@
       "doc_block",
       "say-something-exists",
       23,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>An equality rule also holds as the invariant it stands for, <code>[\"and\", goal, ..., [\"not\", [\"=\", a, b]]]</code>. A rule that does not hold is not added, and a change that leaves two different known values under it is refused, in an invariant's words. A body that reads only facts has no unknowns to make one, so there the rule is only that check:</p>"
+          "name": "say-something-exists-section-23",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "An equality rule also holds as the invariant it stands for, `[\"and\", goal, ..., [\"not\", [\"=\", a, b]]]`. A rule that does not hold is not added, and a change that leaves two different known values under it is refused, in an invariant's words. A body that reads only facts has no unknowns to make one, so there the rule is only that check:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -703,15 +1785,48 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "email", ["person", "address"]],
+            [
+              "relation",
+              "email",
+              [
+                "person",
+                "address"
+              ]
+            ],
             [
               "rule",
-              ["=", "?a", "?b"],
-              ["email", "?p", "?a"],
-              ["email", "?p", "?b"]
+              [
+                "=",
+                "?a",
+                "?b"
+              ],
+              [
+                "email",
+                "?p",
+                "?a"
+              ],
+              [
+                "email",
+                "?p",
+                "?b"
+              ]
             ],
-            ["fact", ["email", "ann", "a@x"]],
-            ["fact", ["email", "ann", "ann@y"]]
+            [
+              "fact",
+              [
+                "email",
+                "ann",
+                "a@x"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "email",
+                "ann",
+                "ann@y"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"email\", [\"person\", \"address\"]],\n  [\"rule\", [\"=\", \"?a\", \"?b\"], [\"email\", \"?p\", \"?a\"], [\"email\", \"?p\", \"?b\"]],\n  [\"fact\", [\"email\", \"ann\", \"a@x\"]],\n  [\"fact\", [\"email\", \"ann\", \"ann@y\"]]]"
         }
@@ -724,11 +1839,22 @@
       "doc_block",
       "say-something-exists",
       25,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Making an unknown one with a value changes every row that holds it, including rows of relations derived from those rows. So the relations of a rule that invents an unknown an equality rule can meet are derived together with every relation the equality rule reads, and the rule runs with them. An unknown can reach the rule through any number of relations between them. Here it reaches the rule through <code>listed</code>, which copies <code>mother</code>:</p>"
+          "name": "say-something-exists-section-25",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Making an unknown one with a value changes every row that holds it, including rows of relations derived from those rows. So the relations of a rule that invents an unknown an equality rule can meet are derived together with every relation the equality rule reads, and the rule runs with them. An unknown can reach the rule through any number of relations between them. Here it reaches the rule through `listed`, which copies `mother`:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -746,39 +1872,121 @@
           "name": "An equality rule over derived relations",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "birth", ["child", "mother"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["relation", "listed", ["child", "mother"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "birth",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "relation",
+              "listed",
+              [
+                "child",
+                "mother"
+              ]
+            ],
             [
               "fact",
-              ["person", "ben"],
-              ["person", "cy"],
-              ["birth", "ben", "fay"]
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "person",
+                "cy"
+              ],
+              [
+                "birth",
+                "ben",
+                "fay"
+              ]
             ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
-            ["rule", ["listed", "?c", "?m"], ["mother", "?c", "?m"]],
             [
               "rule",
-              ["=", "?m", "?n"],
-              ["listed", "?c", "?m"],
-              ["birth", "?c", "?n"]
+              [
+                "listed",
+                "?c",
+                "?m"
+              ],
+              [
+                "mother",
+                "?c",
+                "?m"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "=",
+                "?m",
+                "?n"
+              ],
+              [
+                "listed",
+                "?c",
+                "?m"
+              ],
+              [
+                "birth",
+                "?c",
+                "?n"
+              ]
             ],
             {
               "mothers": [
                 "query",
-                ["mother", "?child", "?mother"],
+                [
+                  "mother",
+                  "?child",
+                  "?mother"
+                ],
                 {
                   "order": "child"
                 }
               ],
               "listed": [
                 "query",
-                ["listed", "?child", "?mother"],
+                [
+                  "listed",
+                  "?child",
+                  "?mother"
+                ],
                 {
                   "order": "child"
                 }
@@ -796,11 +2004,22 @@
       "doc_block",
       "say-something-exists",
       27,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>When unknowns nest, the one kept is the one that nests fewer unknowns, and of those the one that sorts first. Here every person has a mother, cy's mother has a mother of her own, and two equality rules make all three one. Cy's grandmother is written <code>[\"some\", \"?g\", ...]</code>, so she sorts before both mothers, but she nests cy's mother, so a mother is kept: ben's, which sorts first of the two. Which equality rule comes first does not matter:</p>"
+          "name": "say-something-exists-section-27",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "When unknowns nest, the one kept is the one that nests fewer unknowns, and of those the one that sorts first. Here every person has a mother, cy's mother has a mother of her own, and two equality rules make all three one. Cy's grandmother is written `[\"some\", \"?g\", ...]`, so she sorts before both mothers, but she nests cy's mother, so a mother is kept: ben's, which sorts first of the two. Which equality rule comes first does not matter:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -818,36 +2037,125 @@
           "name": "Unknowns that nest, made one",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["relation", "grandmother", ["parent", "grandmother"]],
-            ["fact", ["person", "ben"], ["person", "cy"]],
             [
-              "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "relation",
+              "grandmother",
+              [
+                "parent",
+                "grandmother"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "person",
+                "cy"
+              ]
             ],
             [
               "rule",
-              ["exists", ["?g"], ["grandmother", "?p", "?g"]],
-              ["mother", "cy", "?p"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
             [
               "rule",
-              ["=", "?a", "?b"],
-              ["grandmother", "?_", "?a"],
-              ["mother", "ben", "?b"]
+              [
+                "exists",
+                [
+                  "?g"
+                ],
+                [
+                  "grandmother",
+                  "?p",
+                  "?g"
+                ]
+              ],
+              [
+                "mother",
+                "cy",
+                "?p"
+              ]
             ],
             [
               "rule",
-              ["=", "?a", "?b"],
-              ["mother", "ben", "?a"],
-              ["mother", "cy", "?b"],
-              ["grandmother", "?_", "?_"]
+              [
+                "=",
+                "?a",
+                "?b"
+              ],
+              [
+                "grandmother",
+                "?_",
+                "?a"
+              ],
+              [
+                "mother",
+                "ben",
+                "?b"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "=",
+                "?a",
+                "?b"
+              ],
+              [
+                "mother",
+                "ben",
+                "?a"
+              ],
+              [
+                "mother",
+                "cy",
+                "?b"
+              ],
+              [
+                "grandmother",
+                "?_",
+                "?_"
+              ]
             ],
             [
               "query",
-              ["mother", "?child", "?mother"],
+              [
+                "mother",
+                "?child",
+                "?mother"
+              ],
               {
                 "order": "child"
               }
@@ -864,11 +2172,22 @@
       "doc_block",
       "say-something-exists",
       29,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A question about those relations, such as a goal under <code>not</code>, would then go through recursion, so Lion refuses it when the rule is added, whatever the facts. Here whether ben's unknown mother is fay would decide whether ben is private, and that decides whether anything says she is fay:</p>"
+          "name": "say-something-exists-section-29",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A question about those relations, such as a goal under `not`, would then go through recursion, so Lion refuses it when the rule is added, whatever the facts. Here whether ben's unknown mother is fay would decide whether ben is private, and that decides whether anything says she is fay:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -887,33 +2206,116 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "birth", ["child", "mother"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["relation", "private", ["child"]],
-            ["relation", "listed", ["child", "mother"]],
             [
-              "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "birth",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "relation",
+              "private",
+              [
+                "child"
+              ]
+            ],
+            [
+              "relation",
+              "listed",
+              [
+                "child",
+                "mother"
+              ]
             ],
             [
               "rule",
-              ["private", "?c"],
-              ["mother", "?c", "?m"],
-              ["birth", "?c", "?m"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
             [
               "rule",
-              ["listed", "?c", "?m"],
-              ["mother", "?c", "?m"],
-              ["not", ["private", "?c"]]
+              [
+                "private",
+                "?c"
+              ],
+              [
+                "mother",
+                "?c",
+                "?m"
+              ],
+              [
+                "birth",
+                "?c",
+                "?m"
+              ]
             ],
             [
               "rule",
-              ["=", "?m", "?n"],
-              ["listed", "?c", "?m"],
-              ["birth", "?c", "?n"]
+              [
+                "listed",
+                "?c",
+                "?m"
+              ],
+              [
+                "mother",
+                "?c",
+                "?m"
+              ],
+              [
+                "not",
+                [
+                  "private",
+                  "?c"
+                ]
+              ]
+            ],
+            [
+              "rule",
+              [
+                "=",
+                "?m",
+                "?n"
+              ],
+              [
+                "listed",
+                "?c",
+                "?m"
+              ],
+              [
+                "birth",
+                "?c",
+                "?n"
+              ]
             ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"birth\", [\"child\", \"mother\"]],\n  [\"relation\", \"mother\", [\"child\", \"mother\"]],\n  [\"relation\", \"private\", [\"child\"]],\n  [\"relation\", \"listed\", [\"child\", \"mother\"]],\n  [\"rule\", [\"exists\", [\"?m\"], [\"mother\", \"?c\", \"?m\"]], [\"person\", \"?c\"]],\n  [\"rule\", [\"private\", \"?c\"], [\"mother\", \"?c\", \"?m\"], [\"birth\", \"?c\", \"?m\"]],\n  [\"rule\", [\"listed\", \"?c\", \"?m\"], [\"mother\", \"?c\", \"?m\"], [\"not\", [\"private\", \"?c\"]]],\n  [\"rule\", [\"=\", \"?m\", \"?n\"], [\"listed\", \"?c\", \"?m\"], [\"birth\", \"?c\", \"?n\"]]]"
@@ -927,11 +2329,50 @@
       "doc_block",
       "say-something-exists",
       31,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Lion follows each value through the columns of the rules, so a question beside the unknowns, about columns no invented value reaches, is allowed. An unknown that a fact holds is a stated value, and no equality rule changes it; the invariant reports such a pair.</p>\n\n<h2>State that something exists in a fact</h2>\n<p>A <code>fact</code> can hold <code>exists</code> too. It adds the row with an unknown in it, the very row a rule with that head would invent. A fact states rows, so it adds the row whether or not the head holds already. <code>why</code> and <code>retract</code> take <code>exists</code> the same way:</p>"
+          "name": "say-something-exists-section-31",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Lion follows each value through the columns of the rules, so a question beside the unknowns, about columns no invented value reaches, is allowed. An unknown that a fact holds is a stated value, and no equality rule changes it; the invariant reports such a pair."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "State that something exists in a fact"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A `fact` can hold `exists` too. It adds the row with an unknown in it, the very row a rule with that head would invent. A fact states rows, so it adds the row whether or not the head holds already. `why` and `retract` take `exists` the same way:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -949,11 +2390,51 @@
           "name": "A fact with exists",
           "program": [
             "begin",
-            ["relation", "mother", ["child", "mother"]],
-            ["fact", ["exists", ["?m"], ["mother", "ben", "?m"]]],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "ben",
+                  "?m"
+                ]
+              ]
+            ],
             {
-              "rows": ["query", ["mother", "?child", "?mother"]],
-              "why": ["why", ["exists", ["?m"], ["mother", "ben", "?m"]]]
+              "rows": [
+                "query",
+                [
+                  "mother",
+                  "?child",
+                  "?mother"
+                ]
+              ],
+              "why": [
+                "why",
+                [
+                  "exists",
+                  [
+                    "?m"
+                  ],
+                  [
+                    "mother",
+                    "ben",
+                    "?m"
+                  ]
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"mother\", [\"child\", \"mother\"]],\n  [\"fact\", [\"exists\", [\"?m\"], [\"mother\", \"ben\", \"?m\"]]],\n  {\"rows\": [\"query\", [\"mother\", \"?child\", \"?mother\"]],\n   \"why\": [\"why\", [\"exists\", [\"?m\"], [\"mother\", \"ben\", \"?m\"]]]}]"
@@ -967,11 +2448,50 @@
       "doc_block",
       "say-something-exists",
       33,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A snapshot writes an unknown as its <code>some</code> form, and a rule that invents with its <code>exists</code> head, so a saved database keeps both. See <a href=\"#save-and-load\">Save and load a logic database</a>.</p>\n\n<h2>Keep inventions finite</h2>\n<p>Rules that invent can recurse, as long as what they invent never flows back into inventing more. \"Every person has a mother\" with \"every mother is a person\" would invent mothers without end, so Lion refuses the rule that closes the loop. The message names the rule that would invent:</p>"
+          "name": "say-something-exists-section-33",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A snapshot writes an unknown as its `some` form, and a rule that invents with its `exists` head, so a saved database keeps both. See [Save and load a logic database](#save-and-load)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Keep inventions finite"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Rules that invent can recurse, as long as what they invent never flows back into inventing more. \"Every person has a mother\" with \"every mother is a person\" would invent mothers without end, so Lion refuses the rule that closes the loop. The message names the rule that would invent:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -990,14 +2510,51 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?p", "?m"]],
-              ["person", "?p"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?p",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?p"
+              ]
             ],
-            ["rule", ["person", "?m"], ["mother", "?p", "?m"]]
+            [
+              "rule",
+              [
+                "person",
+                "?m"
+              ],
+              [
+                "mother",
+                "?p",
+                "?m"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"mother\", [\"child\", \"mother\"]],\n  [\"rule\", [\"exists\", [\"?m\"], [\"mother\", \"?p\", \"?m\"]], [\"person\", \"?p\"]],\n  [\"rule\", [\"person\", \"?m\"], [\"mother\", \"?p\", \"?m\"]]]"
         }
@@ -1010,11 +2567,52 @@
       "doc_block",
       "say-something-exists",
       35,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Invent the value in a rule that does not recurse. A rule that invents also cannot aggregate. See <a href=\"#guarantee-termination\">Termination</a> for the rule.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-exists\"><code>exists</code></a> and <a href=\"#form-some\"><code>some</code></a> in the reference.</li>\n  <li><a href=\"#find-missing\">Find what is missing</a> asks for what has no match, where this guide says it exists.</li>\n  <li><a href=\"#logic-programming\">How Lion answers logic questions</a> explains how rules that invent fit Datalog.</li>\n</ul>"
+          "name": "say-something-exists-section-35",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Invent the value in a rule that does not recurse. A rule that invents also cannot aggregate. See [Termination](#guarantee-termination) for the rule."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[`exists`](#form-exists) and [`some`](#form-some) in the reference.",
+                    "[Find what is missing](#find-missing) asks for what has no match, where this guide says it exists.",
+                    "[How Lion answers logic questions](#logic-programming) explains how rules that invent fit Datalog."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

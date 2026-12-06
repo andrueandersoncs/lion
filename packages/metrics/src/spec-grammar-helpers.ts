@@ -37,7 +37,7 @@ export const bindingsFromDecl = (item: unknown): readonly string[] => {
   if (!(Array.isArray(item)) || (item.length < 2)) {
     return [];
   }
-  if ((item[0] === "define") || (item[0] === "let")) {
+  if ((item[0] === "define") || (item[0] === "let") || (item[0] === "let-decl")) {
     return extractBoundNames(item[1]);
   }
   if (((item[0] === "define-destr") || (item[0] === "let-destr")) && Array.isArray(item[2])) {
@@ -66,26 +66,26 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
   }
   if ((head === "begin") || (head === "block") || (head === "effect/gen")) {
     {
+      walkConstStatements(expr, 1, constSet, where, errors);
+      return;
+    }
+  }
+  if (head === "effect/gen-self") {
+    {
+      walkConstReassignments(expr[1], constSet, where, errors);
+      walkConstStatements(expr, 2, constSet, where, errors);
+      return;
+    }
+  }
+  if ((head === "define") || (head === "define-destr")) {
+    {
       const scoped = new Set<string>(constSet);
-      for (let i = 1; i < expr.length; i += 1) {
-        {
-          const st = expr[i];
-          walkConstReassignments(st, scoped, where, errors);
-          if (Array.isArray(st)) {
-            {
-              const sh = st[0];
-              if ((sh === "define") || (sh === "define-destr")) {
-                for (const bn of bindingsFromDecl(st)) {
-                  scoped.add(bn);
-                }
-              } else if ((sh === "let") || (sh === "let-decl") || (sh === "let-destr")) {
-                for (const bn of sh === "let-decl" ? extractBoundNames(st[1]) : bindingsFromDecl(st)) {
-                  scoped.delete(bn);
-                }
-              }
-            }
-          }
-        }
+      for (const bn of bindingsFromDecl(expr)) {
+        scoped.add(bn);
+      }
+      const valIdx = head === "define" ? 2 : 3;
+      if (expr.length > valIdx) {
+        walkConstReassignments(expr[valIdx], scoped, where, errors);
       }
       return;
     }
@@ -104,12 +104,26 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
   }
   if ((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn") || (head === "ts/gen")) {
     {
+      const rawParams = Array.isArray(expr[1]) ? (expr[1] as readonly unknown[]) : [];
+      walkCallableConstReassignments(rawParams, expr[2], constSet, where, errors);
+      return;
+    }
+  }
+  if (head === "for") {
+    {
+      walkConstReassignments(expr[1], constSet, where, errors);
       const scoped = new Set<string>(constSet);
-      const ps = Array.isArray(expr[1]) ? ((expr[1] as readonly unknown[])).flatMap(extractBoundNames) : [];
-      for (const p of ps) {
-        scoped.delete(p);
-      }
+      applyDeclToConstScope(expr[1], scoped);
       walkConstReassignments(expr[2], scoped, where, errors);
+      walkConstReassignments(expr[3], scoped, where, errors);
+      walkConstStatements(expr, 4, scoped, where, errors);
+      return;
+    }
+  }
+  if (head === "while") {
+    {
+      walkConstReassignments(expr[1], constSet, where, errors);
+      walkConstStatements(expr, 2, constSet, where, errors);
       return;
     }
   }
@@ -124,8 +138,26 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
       for (const bn of extractBoundNames(expr[1])) {
         scoped.delete(bn);
       }
-      for (let i = startIdx; i < expr.length; i += 1) {
-        walkConstReassignments(expr[i], scoped, where, errors);
+      walkConstStatements(expr, startIdx, scoped, where, errors);
+      return;
+    }
+  }
+  if (head === "cond") {
+    {
+      for (let i = 1; i < expr.length; i += 1) {
+        {
+          const branch = expr[i];
+          if (Array.isArray(branch) && (branch.length >= 2)) {
+            {
+              if (branch[0] !== "else") {
+                walkConstReassignments(branch[0], constSet, where, errors);
+              }
+              for (let j = 1; j < branch.length; j += 1) {
+                walkConstReassignments(branch[j], constSet, where, errors);
+              }
+            }
+          }
+        }
       }
       return;
     }
@@ -138,18 +170,87 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
         scoped.delete(bn);
       }
       walkConstReassignments(expr[3], scoped, where, errors);
+      if (expr.length >= 5) {
+        walkConstReassignments(expr[4], constSet, where, errors);
+      }
       return;
     }
   }
-  for (let i = 1; i < expr.length; i += 1) {
+  if (head === "switch") {
+    {
+      walkConstReassignments(expr[1], constSet, where, errors);
+      for (let i = 2; i < expr.length; i += 1) {
+        {
+          const clause = expr[i];
+          if (Array.isArray(clause) && (clause[0] === "case")) {
+            {
+              walkConstReassignments(clause[1], constSet, where, errors);
+              walkConstStatements(clause, 2, constSet, where, errors);
+            }
+          } else if (Array.isArray(clause) && (clause[0] === "default")) {
+            walkConstStatements(clause, 1, constSet, where, errors);
+          } else {
+            walkConstReassignments(clause, constSet, where, errors);
+          }
+        }
+      }
+      return;
+    }
+  }
+  const fallbackStart = (typeof head) === "string" ? 1 : 0;
+  for (let i = fallbackStart; i < expr.length; i += 1) {
     walkConstReassignments(expr[i], constSet, where, errors);
   }
 };
 
-/** Statically analyzes a Lion spec AST expression/block and reports any ["set!", name, ...] mutation targeting an immutable ["define", name, ...] binding before TypeScript emission. */
-export const findConstReassignments = (expr: unknown, where: string, initialConstNames: ReadonlySet<string> = new Set<string>()): readonly string[] => {
+export const applyDeclToConstScope = (st: unknown, scoped: Set<string>): void => {
+  if (!(Array.isArray(st))) {
+    return;
+  }
+  const sh = st[0];
+  if ((sh === "define") || (sh === "define-destr")) {
+    for (const bn of bindingsFromDecl(st)) {
+      scoped.add(bn);
+    }
+  } else if ((sh === "let") || (sh === "let-decl") || (sh === "let-destr")) {
+    for (const bn of bindingsFromDecl(st)) {
+      scoped.delete(bn);
+    }
+  }
+};
+
+const walkConstStatements = (items: readonly unknown[], start: number, constSet: ReadonlySet<string>, where: string, errors: string[]): void => {
+  const scoped = new Set<string>(constSet);
+  for (let i = start; i < items.length; i += 1) {
+    {
+      const st = items[i];
+      walkConstReassignments(st, scoped, where, errors);
+      applyDeclToConstScope(st, scoped);
+    }
+  }
+};
+
+const walkCallableConstReassignments = (params: readonly unknown[], body: unknown, constSet: ReadonlySet<string>, where: string, errors: string[]): void => {
+  const scoped = new Set<string>(constSet);
+  for (const p of params) {
+    if (Array.isArray(p) && (p.length >= 3) && (p[0] !== "destr")) {
+      walkConstReassignments(p[2], scoped, where, errors);
+    }
+    for (const bn of extractBoundNames(p)) {
+      scoped.delete(bn);
+    }
+  }
+  walkConstReassignments(body, scoped, where, errors);
+};
+
+/** Statically analyzes a Lion spec AST expression/block (and optional callable parameter default expressions) and reports any ["set!", name, ...] mutation targeting an immutable ["define", name, ...] or module const binding before TypeScript emission. */
+export const findConstReassignments = (expr: unknown, where: string, initialConstNames: ReadonlySet<string> = new Set<string>(), params: readonly unknown[] = []): readonly string[] => {
   const errors = [] as string[];
-  walkConstReassignments(expr, initialConstNames, where, errors);
+  if (params.length > 0) {
+    walkCallableConstReassignments(params, expr, initialConstNames, where, errors);
+  } else {
+    walkConstReassignments(expr, initialConstNames, where, errors);
+  }
   return errors;
 };
 
@@ -177,10 +278,10 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
     return;
   }
   const h = node[0];
-  if (((typeof h) === "string") && SKIP_SPEC_HEADS.has(h)) {
+  if ((((typeof h) === "string") && SKIP_SPEC_HEADS.has(h)) || (h === "let-decl") || (h === "map/new") || (h === "set/new") || (h === "weakmap/new")) {
     return;
   }
-  if ((h === ".") || (h === "?.") || (h === ".call") || (h === "ts/opt-mcall")) {
+  if ((h === ".") || (h === "?.") || (h === ".call") || (h === "ts/opt-mcall") || (h === "ts/call-t")) {
     {
       visit(node[1]);
       for (let i = 3; i < node.length; i += 1) {
@@ -196,7 +297,7 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
       return;
     }
   }
-  if ((h === "as") || (h === "ts/satisfies")) {
+  if ((h === "as") || (h === "ts/satisfies") || (h === "ts/inst")) {
     {
       visit(node[1]);
       return;
@@ -210,8 +311,26 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
       return;
     }
   }
-  if ((h === "define") || (h === "let") || (h === "set!") || (h === "lambda") || (h === "ts/async-lambda") || (h === "ts/fn") || (h === "ts/gen")) {
+  if ((h === "define") || (h === "let") || (h === "set!")) {
     {
+      visit(node[2]);
+      return;
+    }
+  }
+  if ((h === "define-destr") || (h === "let-destr")) {
+    {
+      visit(node[3]);
+      return;
+    }
+  }
+  if ((h === "lambda") || (h === "ts/async-lambda") || (h === "ts/fn") || (h === "ts/gen")) {
+    {
+      const rawParams = Array.isArray(node[1]) ? (node[1] as readonly unknown[]) : [];
+      for (const p of rawParams) {
+        if (Array.isArray(p) && (p.length >= 3) && (p[0] !== "destr")) {
+          visit(p[2]);
+        }
+      }
       visit(node[2]);
       return;
     }

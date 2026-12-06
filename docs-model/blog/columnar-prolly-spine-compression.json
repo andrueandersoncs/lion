@@ -1,0 +1,114 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "columnar-prolly-spine-compression",
+      "2026-12-06",
+      "27.8x Smaller Prolly & LsmSpine Blocks with Version-Tagged Columnar Compression",
+      "Lion's ObjectStoreBlockStore and LsmSpine now ship a version-tagged LCB2 column-transposed dictionary/RLE/delta + deflate-raw block codec that shrinks structured 5,000-row Prolly blocks 27.79x (96.4% smaller) while preserving exact SHA-256 content-addressing, v1 backward compatibility, and LazyProllySpine lazy paging.",
+      [
+        "quote",
+        ["storage", "prolly", "lsm-spine", "compression", "duckdb", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Every immutable Prolly SST leaf block written by `LsmSpine` or `snapshotDatabaseToProlly` used to serialize row-by-row UTF-8 JSON (`{\"k\":...,\"t\":[...],\"w\":1}`), repeating structural keys, relation names, customer IDs, timestamps, and constant Z-set weights on every single row.",
+              "Following our DuckDB deep research (`research/runs/duckdb/report.md`), Lion now ships **`columnarBlockCodec`** (`@lionlang/core/logic/columnar-block-codec`, re-exported from `@lionlang/core/logic/spine` and enabled by default in `ObjectStoreBlockStore`): a version-tagged **`LCB2`** column-transposed dictionary, RLE, and exact-integer delta + Web Standard `deflate-raw` codec — with zero Node-only imports, full v1 row-JSON backward compatibility, and dual SHA-256 integrity checks."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "5,000-Row Block Size",
+                "note": "1,167,218 B (v1 JSON) -> 41,995 B (v2 LCB2 + deflate-raw)",
+                "value": "27.79x smaller"
+              },
+              {
+                "label": "Columnar-Only Reduction",
+                "note": "1,167,218 B -> 353,460 B before deflate-raw",
+                "value": "3.30x smaller"
+              },
+              {
+                "label": "Row Gate & Non-Expansion",
+                "note": "Blocks < 64 rows or incompressible stay v1 UTF-8 JSON",
+                "value": ">= 64 rows"
+              },
+              {
+                "label": "Formal & TLA+ Verification",
+                "note": "spine-kernel (6 theorems) + columnar-block-codec (1) + 6 TLA+ checks",
+                "value": "100% proved"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. How LCB2 Transposes & Compresses Prolly Leaf Blocks"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "At the `ObjectStoreBlockStore` serialization boundary, `encodeProllyBlock` inspects each `ProllyNode` before writing to `blocks/<hash>.json`:",
+              "- **Tiny blocks (`< 64` rows) and internal B-tree nodes stay v1 UTF-8 JSON** (`shouldUseColumnarBlock`), avoiding compression CPU overhead on small chunks.",
+              "- **Structured leaf blocks (`>= 64` rows) transpose into columns** across three lossless modes: `spine` (`LsmSpine` `{ k, t, w }` rows with deduplicated keys when `k === entry.key`), `fact` (`snapshotDatabaseToProlly` / `LazyProllySpine` `[rel, ...tuple]` arrays), and generic `kv` fallback — factoring out shared sorted key prefixes (`kp`).",
+              "- **Adaptive per-column encoding**: each column automatically picks **RLE** (when `runCount * 2 <= rowCount`, e.g., constant weight `1` or sorted date/status runs), **exact safe-integer delta** (`deltaStepEncode`/`deltaStepDecode`, e.g., monotonic IDs/timestamps), **JSON-keyed dictionary** (when `distinctCount * 2 <= rowCount`, e.g., repeated customer IDs or exact wire rationals `[\"$lion/rat\", 1, 3]`), or **raw**.",
+              "- **Web Standard `deflate-raw` + strict non-expansion**: payloads compress via `CompressionStream(\"deflate-raw\")` (zero `node:*` imports, working across Node, Bun, Cloudflare Workers, and browsers) and are accepted ONLY when the framed v2 bytes are strictly smaller than v1 JSON (`shouldAcceptCompressedBytes`). High-entropy blocks fall back cleanly to v1."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Preserving Prolly Merkle Hashes, Dual SHA-256 Integrity & Lazy Paging"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Compression lives strictly below the logical `ProllyNode` content hash (`sha256Hex(JSON.stringify(node))`). Two databases with identical facts produce the **exact same Prolly Merkle root hash** whether backed by v1 JSON, v2 `LCB2`, or `MemoryBlockStore`.",
+              "Every v2 block carries a 38-byte binary header (`LCB2` magic + version `2` + compression flag + **32-byte raw SHA-256 digest of the encoded payload bytes**). On `ObjectStoreBlockStore.get(hash)`, Lion verifies the embedded payload digest **before** running `DecompressionStream(\"deflate-raw\")`, enforces bounded RLE/dictionary decoding against zip-bomb counts, and then verifies `sha256Hex(JSON.stringify(decodedNode)) === hash`. Single-byte corruption anywhere in the header, digest, or payload — or cross-hash block substitution — fails closed with `LogicError`.",
+              "`LazyProllySpine` and `loadDatabaseFromProlly` require zero changes: opening a checkpoint performs zero fact-block reads, and prefix lookups transparently fetch and decompress only the `O(log N + K)` matching Prolly blocks."
+            ]
+          },
+          {
+            "code": "import { Effect } from \"effect\";\nimport { MemoryObjectStore, ObjectStoreBlockStore } from \"@lionlang/core/logic/object-store\";\nimport { columnarBlockCodec, inspectProllyBlock, LsmSpine, saveSpineToObjectStore, v1BlockCodec } from \"@lionlang/core/logic/spine\";\n\n// Default ObjectStoreBlockStore uses columnarBlockCodec (>= 64 rows, deflate-raw, full v1 BWC)\nconst objStore = new MemoryObjectStore();\nconst blocks = new ObjectStoreBlockStore(objStore, \"blocks/\", { codec: columnarBlockCodec });\n\nconst spine = new LsmSpine(blocks, {\n  memtableLimit: 512,\n  prollyOptions: { minChunkEntries: 64, targetChunkEntries: 256 },\n});\n\n// Opt out to v1 row-JSON writes if needed (readers still decode both v1 and v2 seamlessly):\nconst legacyBlocks = new ObjectStoreBlockStore(objStore, \"legacy/\", { codec: v1BlockCodec });",
+            "kind": "code",
+            "label": "Using columnarBlockCodec with ObjectStoreBlockStore and LsmSpine",
+            "lang": "typescript"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Formal Proofs, TLA+ Model & Measured Core Delta"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "All codec gating and delta arithmetic lives in our verified kernel (`specs/spine-kernel.lion.json`, **6/6 universal `proof/prove` theorems** with `proof/valid? = true`) and compiled codec spec (`specs/columnar-block-codec.lion.json`, **1 theorem**). Our test suite (`packages/core/src/logic/tests/columnar-block-codec.test.ts`) pairs property-based tests (`it.effect.prop`) with a complete Lion TLA+ behavioral model: `proof/invariant` (non-expansion `stored <= raw` & `corrupt == 0`), `proof/bmc` (injected missing non-expansion gate caught at depth 1), `proof/liveness` with weak fairness `wf`, and `proof/refines` (concrete v1/v2 `ObjectStoreBlockStore` refines abstract logical `BlockStore`).",
+              "Measured `@lionlang/core` delta against `main`: `+647` code lines (`+1.5%`, max function complexity remains `14`), `0` new special forms, `0` new library functions, and `0` new error kinds."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "4. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Chunk sizing determines compression activation**: Prolly's default `targetChunkEntries = 32` keeps small leaves on v1 JSON (`< 64` rows) to protect point-lookup latency; analytical or bulk-spilled spines that want maximum compression should pass `prollyOptions: { minChunkEntries: 64, targetChunkEntries: 256 }`.",
+              "**Decompression CPU on cold cache misses**: Reading a cold v2 block pays `DecompressionStream(\"deflate-raw\")` + JSON parse cost once per block before `CachedBlockStore` caches the decoded `ProllyNode` in memory.",
+              "**Exactness & compatibility**: Delta encoding activates strictly on safe integers whose differences are safe integers; arbitrary-precision Lion rationals (`[\"$lion/rat\", n, d]`) compress cleanly via JSON-keyed dictionary/RLE without touching IEEE-754 floats."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

@@ -147,6 +147,42 @@
       ]
     },
     {
+      "name": "isRawProcessEnvExpr",
+      "export": false,
+      "params": [["node", "Node"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["isPropertyAccessExpression", "node"],
+            ["isIdentifier", [".", "node", "expression"]],
+            ["value/equals?", [".", [".", "node", "expression"], "text"], ["quote", "process"]],
+            ["value/equals?", [".", [".", "node", "name"], "text"], ["quote", "env"]]
+          ],
+          ["return", true]
+        ],
+        [
+          "if",
+          ["isObjectLiteralExpression", "node"],
+          [
+            "for-of",
+            "p",
+            [".", "node", "properties"],
+            [
+              "if",
+              ["and", ["isSpreadAssignment", "p"], ["isRawProcessEnvExpr", [".", "p", "expression"]]],
+              ["return", true]
+            ]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
       "name": "auditGitSpawnsInSource",
       "export": true,
       "doc": "Scans a TypeScript source string for git child-process spawns and reports whether each satisfies explicit env sanitization rules.",
@@ -232,6 +268,7 @@
                     ["define", "arg2", ["index", [".", "node", "arguments"], 2]],
                     ["let", "isDynamicCwd", false],
                     ["let", "hasEnv", false],
+                    ["let", "envSpreadsRawProcessEnv", false],
                     [
                       "if",
                       ["and", ["not", ["=", "arg2", ["undefined"]]], ["isObjectLiteralExpression", "arg2"]],
@@ -272,7 +309,15 @@
                                   ["else", ["quote", ""]]
                                 ]
                               ],
-                              ["if", ["value/equals?", "pName", ["quote", "env"]], ["assign", "hasEnv", "=", true]],
+                              [
+                                "if",
+                                ["value/equals?", "pName", ["quote", "env"]],
+                                [
+                                  "block",
+                                  ["assign", "hasEnv", "=", true],
+                                  ["if", ["isRawProcessEnvExpr", [".", "prop", "initializer"]], ["assign", "envSpreadsRawProcessEnv", "=", true]]
+                                ]
+                              ],
                               [
                                 "if",
                                 ["value/equals?", "pName", ["quote", "cwd"]],
@@ -293,7 +338,7 @@
                     ],
                     ["define", "pos", [".call", "sf", "getLineAndCharacterOfPosition", [".call", "node", "getStart", "sf"]]],
                     ["define", "line", ["number/add", [".", "pos", "line"], 1]],
-                    ["define", "safe", ["gitSpawnEnvSafe", "isDynamicCwd", "isRepoInit", "hasEnv"]],
+                    ["define", "safe", ["gitSpawnEnvSafe", "isDynamicCwd", "isRepoInit", "hasEnv", "envSpreadsRawProcessEnv"]],
                     [
                       "stmt",
                       [

@@ -17,11 +17,50 @@
       "doc_block",
       "sort-an-inbox",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>In this tutorial we will sort an inbox of orders that arrive as JSON. Some are well formed and some are not. We will say what an order must be, see exactly where a bad one goes wrong, and write rules that keep the good ones and take them apart. We will build on the logic forms from <a href=\"#family-tree\">Build a family tree</a>.</p>\n\n<h2>Step 1: Say what an order is</h2>\n<p>A schema says what a value must be, and anything can be one. Write the record we expect, with a schema in place of each value: a function such as <code>value/integer?</code> for a value it accepts, and <code>schema/anyOf</code> for a choice. <code>schema/fits?</code> asks whether a value fits:</p>"
+          "name": "sort-an-inbox-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "In this tutorial we will sort an inbox of orders that arrive as JSON. Some are well formed and some are not. We will say what an order must be, see exactly where a bad one goes wrong, and write rules that keep the good ones and take them apart. We will build on the logic forms from [Build a family tree](#family-tree)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 1: Say what an order is"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A schema says what a value must be, and anything can be one. Write the record we expect, with a schema in place of each value: a function such as `value/integer?` for a value it accepts, and `schema/anyOf` for a choice. `schema/fits?` asks whether a value fits:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -44,7 +83,11 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"],
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ],
                 "lines": [
                   "schema/arrayOf",
                   {
@@ -71,7 +114,11 @@
                 }
               ]
             ],
-            ["schema/fits?", "mail", "Order"]
+            [
+              "schema/fits?",
+              "mail",
+              "Order"
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"lines\": [\"schema/arrayOf\",\n       {\"sku\": \"value/string?\", \"qty\": \"value/integer?\"}]}],\n  [\"define\", \"mail\",\n    [\"quote\", {\"id\": 1, \"status\": \"open\", \"lines\": [{\"sku\": \"tea\", \"qty\": 2}]}]],\n  [\"schema/fits?\", \"mail\", \"Order\"]]"
         }
@@ -84,11 +131,50 @@
       "doc_block",
       "sort-an-inbox",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The order fits: it has the three keys, and each value fits the schema under its key.</p>\n\n<h2>Step 2: Find what is wrong</h2>\n<p>The next order in the mail is a mess. <code>schema/problems</code> lists every place where a value does not fit:</p>"
+          "name": "sort-an-inbox-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The order fits: it has the three keys, and each value fits the schema under its key."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 2: Find what is wrong"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The next order in the mail is a mess. `schema/problems` lists every place where a value does not fit:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -111,7 +197,11 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"],
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ],
                 "lines": [
                   "schema/arrayOf",
                   {
@@ -138,7 +228,11 @@
                 }
               ]
             ],
-            ["schema/problems", "mail", "Order"]
+            [
+              "schema/problems",
+              "mail",
+              "Order"
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"lines\": [\"schema/arrayOf\",\n       {\"sku\": \"value/string?\", \"qty\": \"value/integer?\"}]}],\n  [\"define\", \"mail\",\n    [\"quote\", {\"id\": \"2\", \"status\": \"opne\", \"lines\": [{\"sku\": \"tea\"}], \"gift\": true}]],\n  [\"schema/problems\", \"mail\", \"Order\"]]"
         }
@@ -151,11 +245,50 @@
       "doc_block",
       "sort-an-inbox",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>There are four. Each has the <code>path</code> to the part that is wrong. The <code>id</code> and the <code>status</code> have the wrong value, so they show what was <code>expected</code> and what was <code>found</code>. The first line has no <code>qty</code>, so it shows only what was expected. And <code>gift</code> is a key the schema does not name, so it shows only what was found: a record fits a record with the same keys.</p>\n\n<h2>Step 3: Give the schemas names</h2>\n<p><code>schema</code> declares a schema under a name, the way <code>relation</code> declares a relation. The name is then a predicate, and other schemas can use it. Let us also ask for more: a quantity must be above zero, which a lambda can say, and an order may have a note, which <code>schema/optional</code> allows:</p>"
+          "name": "sort-an-inbox-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "There are four. Each has the `path` to the part that is wrong. The `id` and the `status` have the wrong value, so they show what was `expected` and what was `found`. The first line has no `qty`, so it shows only what was expected. And `gift` is a key the schema does not name, so it shows only what was found: a record fits a record with the same keys."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 3: Give the schemas names"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`schema` declares a schema under a name, the way `relation` declares a relation. The name is then a predicate, and other schemas can use it. Let us also ask for more: a quantity must be above zero, which a lambda can say, and an order may have a note, which `schema/optional` allows:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -181,7 +314,17 @@
                 "qty": [
                   "schema/allOf",
                   "value/integer?",
-                  ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                  [
+                    "lambda",
+                    [
+                      "n"
+                    ],
+                    [
+                      "number/greaterThan",
+                      "n",
+                      0
+                    ]
+                  ]
                 ]
               }
             ],
@@ -190,9 +333,19 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"],
-                "lines": ["schema/arrayOf", "Line"],
-                "note": ["schema/optional", "value/string?"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ],
+                "lines": [
+                  "schema/arrayOf",
+                  "Line"
+                ],
+                "note": [
+                  "schema/optional",
+                  "value/string?"
+                ]
               }
             ],
             {
@@ -237,11 +390,50 @@
       "doc_block",
       "sort-an-inbox",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Change the <code>0</code> to a <code>3</code>, and the second order fits too.</p>\n\n<h2>Step 4: Keep the orders that fit</h2>\n<p>Now put the mail in a relation, one document per row. A relation call takes a schema for each column, so <code>[\"inbox\", \"Order\"]</code> would ask for the rows that are orders. We want more than that: the id and the status of each. A logic variable in a schema takes the value it meets, so a record with variables in it is a pattern. <code>schema/allOf</code> asks for both at once, and <code>schema/open</code> lets the pattern name only the keys it wants:</p>"
+          "name": "sort-an-inbox-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Change the `0` to a `3`, and the second order fits too."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 4: Keep the orders that fit"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Now put the mail in a relation, one document per row. A relation call takes a schema for each column, so `[\"inbox\", \"Order\"]` would ask for the rows that are orders. We want more than that: the id and the status of each. A logic variable in a schema takes the value it meets, so a record with variables in it is a pattern. `schema/allOf` asks for both at once, and `schema/open` lets the pattern name only the keys it wants:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -267,7 +459,17 @@
                 "qty": [
                   "schema/allOf",
                   "value/integer?",
-                  ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                  [
+                    "lambda",
+                    [
+                      "n"
+                    ],
+                    [
+                      "number/greaterThan",
+                      "n",
+                      0
+                    ]
+                  ]
                 ]
               }
             ],
@@ -276,15 +478,31 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"],
-                "lines": ["schema/arrayOf", "Line"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ],
+                "lines": [
+                  "schema/arrayOf",
+                  "Line"
+                ]
               }
             ],
-            ["relation", "inbox", ["doc"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
             [
               "relation",
               "order",
-              ["id", "status"],
+              [
+                "id",
+                "status"
+              ],
               {
                 "key": "id"
               }
@@ -341,7 +559,11 @@
             ],
             [
               "rule",
-              ["order", "?id", "?status"],
+              [
+                "order",
+                "?id",
+                "?status"
+              ],
               [
                 "inbox",
                 [
@@ -359,7 +581,11 @@
             ],
             [
               "query",
-              ["order", "?id", "?status"],
+              [
+                "order",
+                "?id",
+                "?status"
+              ],
               {
                 "order": "id"
               }
@@ -376,11 +602,50 @@
       "doc_block",
       "sort-an-inbox",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Orders 1 and 3 are kept. Order 2 says <code>\"opne\"</code>, so it is not an order, and the rule passes over it.</p>\n\n<h2>Step 5: Say why the rest was rejected</h2>\n<p>A document that was passed over should not vanish. <code>schema/problems</code> gives a list, and <code>in</code> turns a list into rows, so a second rule records each problem of each document:</p>"
+          "name": "sort-an-inbox-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Orders 1 and 3 are kept. Order 2 says `\"opne\"`, so it is not an order, and the rule passes over it."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 5: Say why the rest was rejected"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A document that was passed over should not vanish. `schema/problems` gives a list, and `in` turns a list into rows, so a second rule records each problem of each document:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -406,7 +671,17 @@
                 "qty": [
                   "schema/allOf",
                   "value/integer?",
-                  ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                  [
+                    "lambda",
+                    [
+                      "n"
+                    ],
+                    [
+                      "number/greaterThan",
+                      "n",
+                      0
+                    ]
+                  ]
                 ]
               }
             ],
@@ -415,12 +690,32 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"],
-                "lines": ["schema/arrayOf", "Line"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ],
+                "lines": [
+                  "schema/arrayOf",
+                  "Line"
+                ]
               }
             ],
-            ["relation", "inbox", ["doc"]],
-            ["relation", "rejected", ["id", "where"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
+            [
+              "relation",
+              "rejected",
+              [
+                "id",
+                "where"
+              ]
+            ],
             [
               "fact",
               [
@@ -473,8 +768,19 @@
             ],
             [
               "rule",
-              ["rejected", "?id", ["object/get", "?problem", "path"]],
-              ["inbox", "?doc"],
+              [
+                "rejected",
+                "?id",
+                [
+                  "object/get",
+                  "?problem",
+                  "path"
+                ]
+              ],
+              [
+                "inbox",
+                "?doc"
+              ],
               [
                 "schema/fits?",
                 "?doc",
@@ -485,11 +791,23 @@
                   }
                 ]
               ],
-              ["in", "?problem", ["schema/problems", "?doc", "Order"]]
+              [
+                "in",
+                "?problem",
+                [
+                  "schema/problems",
+                  "?doc",
+                  "Order"
+                ]
+              ]
             ],
             [
               "query",
-              ["rejected", "?id", "?where"],
+              [
+                "rejected",
+                "?id",
+                "?where"
+              ],
               {
                 "order": "id"
               }
@@ -506,11 +824,50 @@
       "doc_block",
       "sort-an-inbox",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Order 1 has no problems, so it has no rows. Here <code>schema/fits?</code> is a goal of its own: it checks a value that another goal bound, and binds <code>?id</code> from it.</p>\n\n<h2>Step 6: Take the lines apart</h2>\n<p>Each order holds a list of lines. The element of <code>in</code> can be a pattern too, so one goal takes the list out of the order and the next takes each line apart. With the lines as rows, an aggregate can total the units of each product:</p>"
+          "name": "sort-an-inbox-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Order 1 has no problems, so it has no rows. Here `schema/fits?` is a goal of its own: it checks a value that another goal bound, and binds `?id` from it."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 6: Take the lines apart"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Each order holds a list of lines. The element of `in` can be a pattern too, so one goal takes the list out of the order and the next takes each line apart. With the lines as rows, an aggregate can total the units of each product:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -536,7 +893,17 @@
                 "qty": [
                   "schema/allOf",
                   "value/integer?",
-                  ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                  [
+                    "lambda",
+                    [
+                      "n"
+                    ],
+                    [
+                      "number/greaterThan",
+                      "n",
+                      0
+                    ]
+                  ]
                 ]
               }
             ],
@@ -545,13 +912,41 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"],
-                "lines": ["schema/arrayOf", "Line"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ],
+                "lines": [
+                  "schema/arrayOf",
+                  "Line"
+                ]
               }
             ],
-            ["relation", "inbox", ["doc"]],
-            ["relation", "line", ["order", "sku", "qty"]],
-            ["relation", "units", ["sku", "total"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
+            [
+              "relation",
+              "line",
+              [
+                "order",
+                "sku",
+                "qty"
+              ]
+            ],
+            [
+              "relation",
+              "units",
+              [
+                "sku",
+                "total"
+              ]
+            ],
             [
               "fact",
               [
@@ -604,7 +999,12 @@
             ],
             [
               "rule",
-              ["line", "?order", "?sku", "?qty"],
+              [
+                "line",
+                "?order",
+                "?sku",
+                "?qty"
+              ],
               [
                 "inbox",
                 [
@@ -630,18 +1030,44 @@
             ],
             [
               "rule",
-              ["units", "?sku", ["aggregate/sum", "?qty"]],
-              ["line", "?order", "?sku", "?qty"]
+              [
+                "units",
+                "?sku",
+                [
+                  "aggregate/sum",
+                  "?qty"
+                ]
+              ],
+              [
+                "line",
+                "?order",
+                "?sku",
+                "?qty"
+              ]
             ],
             {
               "lines": [
                 "find",
-                ["array/make", "?order", "?sku", "?qty"],
-                ["line", "?order", "?sku", "?qty"]
+                [
+                  "array/make",
+                  "?order",
+                  "?sku",
+                  "?qty"
+                ],
+                [
+                  "line",
+                  "?order",
+                  "?sku",
+                  "?qty"
+                ]
               ],
               "units": [
                 "query",
-                ["units", "?sku", "?total"],
+                [
+                  "units",
+                  "?sku",
+                  "?total"
+                ],
                 {
                   "order": "sku"
                 }
@@ -659,11 +1085,39 @@
       "doc_block",
       "sort-an-inbox",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Step 7: Guard the shelf</h2>\n<p>The sorted orders live in a relation of their own. To make sure nothing else ever puts a bad row there, give the relation a schema. Every row, taken as a record of its columns, must then fit it, and a change that would add a row that does not is refused:</p>"
+          "name": "sort-an-inbox-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 7: Guard the shelf"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The sorted orders live in a relation of their own. To make sure nothing else ever puts a bad row there, give the relation a schema. Every row, taken as a record of its columns, must then fit it, and a change that would add a row that does not is refused:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -687,20 +1141,46 @@
               "Shelved",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ]
               }
             ],
             [
               "relation",
               "order",
-              ["id", "status"],
+              [
+                "id",
+                "status"
+              ],
               {
                 "key": "id",
                 "schema": "Shelved"
               }
             ],
-            ["fact", ["order", 1, "open"], ["order", 3, "shipped"]],
-            ["fact", ["order", 2, "opne"]]
+            [
+              "fact",
+              [
+                "order",
+                1,
+                "open"
+              ],
+              [
+                "order",
+                3,
+                "shipped"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                2,
+                "opne"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"schema\", \"Shelved\",\n    {\"id\": \"value/integer?\", \"status\": [\"schema/anyOf\", \"open\", \"shipped\"]}],\n  [\"relation\", \"order\", [\"id\", \"status\"], {\"key\": \"id\", \"schema\": \"Shelved\"}],\n  [\"fact\", [\"order\", 1, \"open\"], [\"order\", 3, \"shipped\"]],\n  [\"fact\", [\"order\", 2, \"opne\"]]]"
         }
@@ -713,11 +1193,51 @@
       "doc_block",
       "sort-an-inbox",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The message says which row does not fit, and where. Nothing changed: orders 1 and 3 are still on the shelf, and order 2 was not added.</p>\n\n<h2>What we built</h2>\n<p>We described an order with a schema, listed the problems of one that did not fit, named our schemas, kept the documents that fit with a rule, recorded why the others were rejected, took a list inside each order apart into rows, and guarded a relation with a schema.</p>\n<p>To use these features in your own project, see <a href=\"#check-data\">Check the shape of data</a> and <a href=\"#take-data-apart\">Take data apart</a>. For every rule in one place, read <a href=\"#schema-fitting\">What fits a schema</a> and <a href=\"#logic-patterns\">Patterns</a> in the reference. To understand why checking and taking apart are one thing, read <a href=\"#consistent-semantics\">One set of rules for every feature</a>.</p>"
+          "name": "sort-an-inbox-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The message says which row does not fit, and where. Nothing changed: orders 1 and 3 are still on the shelf, and order 2 was not added."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "What we built"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "We described an order with a schema, listed the problems of one that did not fit, named our schemas, kept the documents that fit with a rule, recorded why the others were rejected, took a list inside each order apart into rows, and guarded a relation with a schema.",
+                    "To use these features in your own project, see [Check the shape of data](#check-data) and [Take data apart](#take-data-apart). For every rule in one place, read [What fits a schema](#schema-fitting) and [Patterns](#logic-patterns) in the reference. To understand why checking and taking apart are one thing, read [One set of rules for every feature](#consistent-semantics)."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

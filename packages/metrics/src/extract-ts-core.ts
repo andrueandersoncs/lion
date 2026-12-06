@@ -444,9 +444,9 @@ const compileFnLike = (
       : "";
   const isFunc = kind === "fn-expr" || kind === "gen-expr";
   const nextEnv = buildFnEnv(params, env, extraLocals, isFunc);
-  const { returnType: _dropRet, ...rawEnv } = nextEnv;
+  const { returnType: _dropRet, returnAsNumber: _dropNum, ...rawEnv } = nextEnv;
   const bodyEnv: CompileEnv =
-    retTy === undefined ? nextEnv : { ...rawEnv, returnType: retTy };
+    retTy === undefined ? rawEnv : { ...rawEnv, returnType: retTy };
   const retAnn = retTy === undefined ? "" : `: ${retTy}`;
   return emitFnLikeBody(kind, tpStr, paramList, retAnn, args[1], bodyEnv);
 };
@@ -464,7 +464,8 @@ const compileBeginExpr = (
   if (args.length === 1) {
     return compileExpr(args[0], env);
   }
-  return `(() => {\n${emitBlockBody(args, env, "  ")}\n})()`;
+  const { returnType: _dropRet, returnAsNumber: _dropNum, ...beginEnv } = env;
+  return `(() => {\n${emitBlockBody(args, beginEnv, "  ")}\n})()`;
 };
 
 const compileArrayAt = (args: readonly unknown[], env: CompileEnv): string => {
@@ -946,8 +947,16 @@ const compileInteropCall = (
   switch (head) {
     case "as":
       return `(${compileExpr(args[0], env)} as ${String(args[1])})`;
-    case "??":
-      return `(${compileExpr(args[0], env)} ?? ${compileExpr(args[1], env)})`;
+    case "??": {
+      if (args.length < 2) {
+        throw new Error(`"??" takes at least 2 arguments, got ${args.length}`);
+      }
+      let acc = compileExpr(args[0], env);
+      for (let i = 1; i < args.length; i += 1) {
+        acc = `(${acc} ?? ${compileExpr(args[i], env)})`;
+      }
+      return acc;
+    }
     case "in-op":
       return `(${compileExpr(args[0], env)} in ${compileExpr(args[1], env)})`;
     case "instanceof":

@@ -451,6 +451,435 @@
           "sf",
           [
             "createSourceFile",
+            "fileName",
+            "source",
+            [
+              ".",
+              "ScriptTarget",
+              "Latest"
+            ],
+            false
+          ]
+        ],
+        [
+          "define",
+          "diags",
+          [
+            "??",
+            [
+              ".",
+              [
+                "as",
+                [
+                  "as",
+                  "sf",
+                  "unknown"
+                ],
+                "{ readonly parseDiagnostics?: readonly Diagnostic[] }"
+              ],
+              "parseDiagnostics"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "for-of",
+          "diag",
+          "diags",
+          [
+            "block",
+            [
+              "define",
+              "pos",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "diag",
+                      "start"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      ":"
+                    ],
+                    [
+                      "number/add",
+                      [
+                        ".",
+                        [
+                          ".call",
+                          "sf",
+                          "getLineAndCharacterOfPosition",
+                          [
+                            ".",
+                            "diag",
+                            "start"
+                          ]
+                        ],
+                        "line"
+                      ],
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "msg",
+              [
+                "flattenDiagnosticMessageText",
+                [
+                  ".",
+                  "diag",
+                  "messageText"
+                ],
+                [
+                  "quote",
+                  " "
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                "template",
+                "fileName",
+                "pos",
+                [
+                  "quote",
+                  ": "
+                ],
+                "msg"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
+      ],
+      "export": true,
+      "name": "collectMutatedParseDiagnostics",
+      "params": [
+        [
+          "source",
+          "string"
+        ],
+        [
+          "fileName",
+          "string",
+          [
+            "quote",
+            "mutated.ts"
+          ]
+        ]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "cache",
+          [
+            "new",
+            "Map<string, string | undefined>"
+          ]
+        ],
+        [
+          "define",
+          "errors",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "MutatedSourceParseError[]"
+          ]
+        ],
+        [
+          "for-of",
+          "mutation",
+          "mutations",
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "targetFiles",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "targetFiles",
+                    "has",
+                    [
+                      ".",
+                      "mutation",
+                      "file"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "TS_PARSEABLE_FILE_RE",
+                  "test",
+                  [
+                    ".",
+                    "mutation",
+                    "file"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "let",
+              "text",
+              [
+                ".call",
+                "cache",
+                "get",
+                [
+                  ".",
+                  "mutation",
+                  "file"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "cache",
+                  "has",
+                  [
+                    ".",
+                    "mutation",
+                    "file"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "text",
+                  [
+                    "readText",
+                    [
+                      ".",
+                      "mutation",
+                      "file"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "cache",
+                  "set",
+                  [
+                    ".",
+                    "mutation",
+                    "file"
+                  ],
+                  "text"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "text",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "broken",
+              [
+                "mutated",
+                "text",
+                "mutation"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "broken",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "diagnostics",
+              [
+                "collectMutatedParseDiagnostics",
+                "broken",
+                [
+                  ".",
+                  "mutation",
+                  "file"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "diagnostics",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "errors",
+                  "push",
+                  {
+                    "diagnostics": "diagnostics",
+                    "file": [
+                      ".",
+                      "mutation",
+                      "file"
+                    ],
+                    "name": [
+                      ".",
+                      "mutation",
+                      "name"
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "errors"
+        ]
+      ],
+      "export": true,
+      "name": "findMutatedSourceParseErrors",
+      "params": [
+        [
+          "mutations",
+          "readonly Mutation[]"
+        ],
+        [
+          "root",
+          "string"
+        ],
+        [
+          "targetFiles?",
+          "ReadonlySet<string>"
+        ],
+        [
+          "readText",
+          "(file: string) => string | undefined",
+          [
+            "defaultReadRepoFile",
+            "root"
+          ]
+        ]
+      ],
+      "returns": "MutatedSourceParseError[]",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "sf",
+          [
+            "createSourceFile",
             [
               "quote",
               "tok.ts"
@@ -1518,60 +1947,17 @@
     },
     {
       "body": [
-        "begin",
+        "number/greaterThan",
         [
-          "define",
-          "sf",
+          ".",
           [
-            "createSourceFile",
-            [
-              "quote",
-              "reanchor.ts"
-            ],
+            "collectMutatedParseDiagnostics",
             "source",
-            [
-              ".",
-              "ScriptTarget",
-              "Latest"
-            ],
-            true
-          ]
+            "fileName"
+          ],
+          "length"
         ],
-        [
-          "define",
-          "diags",
-          [
-            "??",
-            [
-              ".",
-              [
-                "as",
-                [
-                  "as",
-                  "sf",
-                  "unknown"
-                ],
-                "{ readonly parseDiagnostics?: readonly unknown[] }"
-              ],
-              "parseDiagnostics"
-            ],
-            [
-              "array/make"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "number/greaterThan",
-            [
-              ".",
-              "diags",
-              "length"
-            ],
-            0
-          ]
-        ]
+        0
       ],
       "export": false,
       "name": "hasSyntaxErrors",
@@ -1579,6 +1965,14 @@
         [
           "source",
           "string"
+        ],
+        [
+          "fileName",
+          "string",
+          [
+            "quote",
+            "reanchor.ts"
+          ]
         ]
       ],
       "returns": "boolean",
@@ -5205,6 +5599,7 @@
         "ScriptTarget",
         "SyntaxKind",
         "createSourceFile",
+        "flattenDiagnosticMessageText",
         "forEachChild",
         "isArrayLiteralExpression",
         "isCallExpression",
@@ -5216,6 +5611,7 @@
       "typeNames": [
         "ArrayLiteralExpression",
         "CallExpression",
+        "Diagnostic",
         "Expression",
         "Node",
         "ObjectLiteralExpression",
@@ -5226,6 +5622,7 @@
   "interfaces": {
     "Mutation": "{\n  /** The file to break, from the repository root. */\n  readonly file: string;\n  /** Text that occurs exactly once in the file. */\n  readonly find: string;\n  /** What the break does, as a sentence about Lion's behavior. */\n  readonly name: string;\n  /** The package whose tests to run, such as `metrics`; `core` when left out. */\n  readonly package?: string;\n  /** The text to put in its place. */\n  readonly replace: string;\n  /** Test files to run instead of the default ones, from that package. */\n  readonly tests?: readonly string[];\n}",
     "StaleMutationAnchor": "{\n  readonly file: string;\n  readonly matches: number;\n  readonly name: string;\n}",
+    "MutatedSourceParseError": "{\n  readonly diagnostics: readonly string[];\n  readonly file: string;\n  readonly name: string;\n}",
     "private:ReanchorToken": "{\n  readonly end: number;\n  readonly start: number;\n  readonly text: string;\n}",
     "RecoverableMutationAnchor": "{\n  readonly file: string;\n  readonly name: string;\n  readonly nextFind: string;\n  readonly previousFind: string;\n}",
     "ManualMutationAnchor": "{\n  readonly file: string;\n  readonly find: string;\n  readonly name: string;\n  readonly spec?: string;\n}",
@@ -5311,6 +5708,16 @@
         "regex",
         "[A-Za-z_$][A-Za-z0-9_$]{2,}",
         "g"
+      ]
+    },
+    {
+      "export": false,
+      "name": "TS_PARSEABLE_FILE_RE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\.(?:[cm]?ts|[cm]?js|tsx|jsx)$",
+        ""
       ]
     }
   ]

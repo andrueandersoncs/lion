@@ -8,7 +8,9 @@
 
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
-import { aggregator } from "@/logic/aggregates";
+import { aggregator, isMultiplicitySensitive } from "@/logic/aggregates";
+import { tryAsofRule } from "@/logic/asof-join";
+import { tryWindowTreeRule } from "@/logic/window-segment-tree";
 import { compilable, type CompiledRule, headsOf, isPlainRule, type Literal, makesValues, planLiterals } from "@/logic/compile";
 import { guarded } from "@/logic/magic";
 import { originalName } from "@/logic/magic-kernel";
@@ -120,6 +122,8 @@ export interface Support {
    * has the lowest level, so a row keeps a weight and no entry.
    */
   readonly flat: boolean;
+  /** True when a flat rule used a threshold-gated ASOF or Window Segment Tree fast path, so incremental followRows re-derives the stratum cleanly. */
+  fastAggregateUsed?: boolean;
   /** The candidates of each row that combines, by relation and head values. */
   readonly folds: Map<string, Fold>;
   /** The rows that ended, by relation. */
@@ -762,7 +766,7 @@ const combine = (run: Run, rule: CompiledRule, vars: Vars, by: number) =>
 
 /** The values some candidates give an aggregate, each as often as it is given. */
 const given = (kind: MergeKind, { values: counted }: Tally) => {
-  const repeats = (typeof kind) === "string" ? (["collect", "count", "mean", "median", "sum"]).includes(kind) : !(kind.aci);
+  const repeats = isMultiplicitySensitive(kind);
   const values: unknown[] = [];
   for (const [value, times] of counted.values()) {
     for (let left = repeats ? times : 1; left > 0; left -= 1) {
@@ -1534,6 +1538,79 @@ const isFlat = ({ members, rules }: Stratum) => {
   return rules.every(((rule) => !(((makesValues(rule) || (shared.has(rule.head) && (rule.aggregates.length > 0))) || rule.body.some(((literal) => (literal instanceof Atom) && members.has(literal.relation.name)))))));
 };
 
+/** Attempts threshold-gated partitioned sort-merge ASOF join or fanout-16 Window Segment Tree execution for a flat rule. Returns true if handled. */
+const tryFastRule = (run: Run, rule: CompiledRule): LogicEffect<boolean> => {
+  if (!(run.support.flat) || run.optimistic) {
+    return Effect.succeed(false);
+  }
+  const getRows = (name: string) => rowsOf(run.model, name);
+  const asofMatches = tryAsofRule(rule, getRows);
+  if (asofMatches !== undefined) {
+    {
+      run.support.fastAggregateUsed = true;
+      const sink = give(run, rule, 1);
+      return Effect.as(sink(asofMatches), true);
+    }
+  }
+  const winRows = tryWindowTreeRule(rule, getRows);
+  if (winRows !== undefined) {
+    {
+      run.support.fastAggregateUsed = true;
+      const relName = rule.head.relation.name;
+      for (const row of winRows) {
+        const problem = rowProblem(rule, row);
+        if (problem !== undefined) {
+          throw problem;
+        }
+        weigh(run, relName, row, valueKey(row), 0, 1);
+      }
+      return Effect.succeed(true);
+    }
+  }
+  return Effect.succeed(false);
+};
+
+/** Re-derives a stratum that used ASOF or Window Segment Tree fast paths and computes exact gained/lost tuple deltas for incremental maintenance and `assuming`. */
+const rederiveFastStratum = (model: Model, stratum: Stratum): LogicEffect<{
+  gained: Map<string, TupleSet>;
+  lost: Map<string, TupleSet>;
+}> =>
+  Effect.gen(function* () {
+  const before = new Map(([] as readonly (readonly [string, TupleSet])[]));
+  for (const name of stratum.members) {
+    const prev = model.relations.get(name) ?? new TupleSet();
+    before.set(name, prev.clone());
+    const facts = startingFacts(model, name);
+    model.relations.set(name, (facts === undefined ? new TupleSet() : facts.clone()));
+  }
+  yield* deriveRows(model, stratum);
+  const outGained = new Map(([] as readonly (readonly [string, TupleSet])[]));
+  const outLost = new Map(([] as readonly (readonly [string, TupleSet])[]));
+  for (const name of stratum.members) {
+    const prev = before.get(name) ?? new TupleSet();
+    const next = model.relations.get(name) ?? new TupleSet();
+    const g = new TupleSet();
+    const l = new TupleSet();
+    for (const t of next.values()) {
+      if (!(prev.has(t))) {
+        g.add(t);
+      }
+    }
+    for (const t of prev.values()) {
+      if (!(next.has(t))) {
+        l.add(t);
+      }
+    }
+    if (g.size > 0) {
+      outGained.set(name, g);
+    }
+    if (l.size > 0) {
+      outLost.set(name, l);
+    }
+  }
+  return { "gained": outGained, "lost": outLost };
+});
+
 /** Derives a group from nothing, on top of its facts: every answer of every rule is a candidate, and the levels are settled lowest first. Rows that break a key are kept, with why, as following a change keeps them. */
 export const deriveRows = (model: Model, stratum: Stratum, optimistic = false) =>
   Effect.gen(function* () {
@@ -1546,6 +1623,9 @@ export const deriveRows = (model: Model, stratum: Stratum, optimistic = false) =
     startFrom(run);
   }
   for (const rule of stratum.rules) {
+    if (yield* tryFastRule(run, rule)) {
+      continue;
+    }
     yield* each(model, rule.body, give(run, rule, 1), NO_VARS, readerOf(run, rule.body), optimistic);
   }
   yield* settle(run);
@@ -1673,6 +1753,9 @@ export const followRows = (model: Model, stratum: Stratum, gained: ReadonlyMap<s
   Effect.gen(function* () {
   const [first] = stratum.members;
   const support = model.support.get((first ?? "")) as Support;
+  if (support.fastAggregateUsed === true) {
+    return yield* rederiveFastStratum(model, stratum);
+  }
   const run = runOf(model, stratum, support);
   for (const key of regiven.size > 0 ? (support.chase?.values?.keys() ?? []) : []) {
     run.links.add(key);

@@ -27,7 +27,7 @@
     "case": "queue-cli-cross-process-write-lock",
     "program": [
       "begin",
-      ["define", "qc", ["repo/read", ["quote", "packages/metrics/src/queue-cli.ts"]]],
+      ["define", "qc", ["repo/read-closure", ["quote", "packages/metrics/src/queue-cli.ts"]]],
       [
         "cond",
         [

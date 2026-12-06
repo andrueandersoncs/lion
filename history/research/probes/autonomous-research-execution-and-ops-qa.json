@@ -7,7 +7,7 @@
       ["define", "qk", ["repo/files", "specs/metrics/research-quality-kernel.lion.json"]],
       ["define", "ex", ["repo/files", "specs/metrics/research-execute.lion.json"]],
       ["define", "prom", ["repo/read", "packages/metrics/src/research-promote.ts"]],
-      ["define", "srv", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "srv", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
       ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
       ["define", "tla", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
       [

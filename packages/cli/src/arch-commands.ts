@@ -235,7 +235,7 @@ export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel =
   const rawKind = (row).length >= 3 ? String(row[2]) : "package";
   const rawPres = (row).length >= 4 ? String(row[3]) : "observed";
   const kind = safeKind(rawKind, "package");
-  (nodeMap).set(nid, { ch, "group": prevGrp, "id": nid, kind, "label": String(row[1]), "presence": safePresence(rawPres), "subtitle": kind });
+  return (nodeMap).set(nid, { ch, "group": prevGrp, "id": nid, kind, "label": String(row[1]), "presence": safePresence(rawPres), "subtitle": kind });
 })() : ((edgeRels).has(rel) && ((row).length >= 2) ? (() => {
   const src = String(row[0]);
   const tgt = String(row[1]);
@@ -246,7 +246,7 @@ export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel =
   const eKey = `${src}->${tgt}`;
   const isBroken = (brokenKeys).has(eKey) || ((ch === "add") && (cycleNodes).has(src) && (cycleNodes).has(tgt));
   const kind = safeKind(rawKind, "call");
-  (edgeMap).set(eKey, { "broken": isBroken, ch, "from": src, kind, "label": kind, "presence": safePresence(rawPres), src, tgt, "to": tgt });
+  return (edgeMap).set(eKey, { "broken": isBroken, ch, "from": src, kind, "label": kind, "presence": safePresence(rawPres), src, tgt, "to": tgt });
 })() : addNode(String(row[0]), ch))));
       }
     }

@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { isPlainObject } from "@lionlang/core/logic/terms";
-import { classifyContractEdgePresence, classifyRefDiagnostic, type ContractEdgePresence, type ContractSpecKind, detectContractSpecKind, isPathContainedInRoot, isSafeLocalRefPath, type RefDiagnosticKind, shouldEmitRefFinding } from "./contract-ingest-kernel.ts";
+import { classifyContractEdgePresence, classifyRefDiagnostic, type ContractEdgePresence, type ContractSpecKind, detectContractSpecKind, isPathContainedInRoot, shouldEmitRefFinding } from "./contract-ingest-kernel.ts";
 import { parseYaml } from "./ossie.ts";
 
 export interface ContractIngestFinding {
@@ -235,9 +235,9 @@ export const ingestContractSpecDocument = (doc: unknown, sourceUri: string = "in
   const edges = [] as ContractEdgeRecord[];
   const schemas = {  } as Record<string, unknown>;
   const infoRec = isPlainObject(rec["info"]) ? (rec["info"] as Record<string, unknown>) : ({  } as Record<string, unknown>);
-  const svcId = String((infoRec["title"] ?? rec["name"]));
+  const svcId = String((((infoRec["title"] ?? rec["name"]) ?? rec["title"]) ?? sourceUri));
   const svcVer = String((infoRec["version"] ?? "1.0.0"));
-  const svcDomain = String((infoRec["x-domain"] ?? rec["namespace"]));
+  const svcDomain = String(((infoRec["x-domain"] ?? rec["namespace"]) ?? "default"));
   const svcOwner = String((infoRec["x-owner"] ?? "unassigned"));
   if (kind !== "unknown") {
     services.push({ "domain": svcDomain, "id": svcId, kind, "owner": svcOwner, "version": svcVer });

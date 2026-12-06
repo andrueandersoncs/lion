@@ -176,6 +176,11 @@
             "parametersJson": "{\"path\":\"string\",\"old-string\":\"string\",\"new-string\":\"string\"}"
           },
           {
+            "description": "Atomically apply multiple exact-match replacements to one workspace file (validates all edits before writing).",
+            "name": "multi-edit",
+            "parametersJson": "{\"path\":\"string\",\"edits\":\"{oldString:string,newString:string}[]\"}"
+          },
+          {
             "description": "Find files matching a glob pattern inside the confined workspace root.",
             "name": "glob-files",
             "parametersJson": "{\"pattern\":\"string\",\"path\":\"string|null\",\"maxResults\":\"int|null\"}"

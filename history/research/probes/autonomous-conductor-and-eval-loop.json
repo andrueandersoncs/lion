@@ -1,0 +1,121 @@
+[
+  {
+    "area": "metrics",
+    "case": "ops-single-conductor-lease-and-seed-fence-retry",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "srv", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
+      ["define", "mcp", ["repo/read", "packages/metrics/src/mcp-repo.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kern", ["quote", ["canAcquireConductorLease", "shouldRunConductorAutonomy", "take-conductor"]]],
+            ["repo/includes-tokens?", "srv", ["quote", ["tryAcquireOrRenewOpsConductor", "releaseOpsConductorLease", "take-conductor"]]],
+            ["repo/includes-tokens?", "mcp", ["quote", ["acquireSharedWriteLock", "isTransientWalFenceError"]]],
+            ["string/includes", "app", ["quote", "take-conductor"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "git-ref-aware-auto-ff-hot-reload",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "hr", ["repo/read", "packages/metrics/src/hot-reload.ts"]],
+      ["define", "srv", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
+      ["define", "wrk", ["repo/read-closure", "packages/metrics/src/worker-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "kern", ["quote", "shouldAutoFastForwardCheckout"]],
+            ["repo/includes-tokens?", "hr", ["quote", ["inspectCheckoutUpgradeState", "tryAutoFastForwardCheckout"]]],
+            ["string/includes", "srv", ["quote", "tryAutoFastForwardCheckout"]],
+            ["string/includes", "wrk", ["quote", "tryAutoFastForwardCheckout"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "worker-default-auto-push-and-rejected-hygiene",
+    "program": [
+      "begin",
+      ["define", "wrkEntry", ["repo/read", "packages/metrics/worker.ts"]],
+      ["define", "wrk", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "rec", ["repo/read", "packages/metrics/src/merge-queue-recovery.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "wrkEntry", ["quote", "no-auto-push"]],
+            ["repo/includes-tokens?", "wrk", ["quote", ["autoPush", "runGitSpeculativeMergeCycle"]]],
+            ["repo/includes-tokens?", "rec", ["quote", ["dismissMergeItem", "isResearchRunCoveredOnTarget"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-snapshot-git-cache-and-self-eval-loop",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "snap", ["repo/read", "packages/metrics/src/ops-snapshot.ts"]],
+      ["define", "srv", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kern", ["quote", ["shouldRunScheduledSelfEval", "detectEvalRegression", "run-self-eval"]]],
+            ["string/includes", "snap", ["quote", "BRANCH_OVERVIEW_CACHE"]],
+            ["repo/includes-tokens?", "srv", ["quote", ["runOpsSelfEvalCycle", "fix-eval-regression-"]]],
+            ["string/includes", "app", ["quote", "run-self-eval"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "autonomous-conductor-and-eval-loop-formal-proofs",
+    "program": [
+      "begin",
+      ["define", "fspec", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
+      ["define", "tla", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "fspec", ["quote", ["conductor_single_active_lease", "auto_ff_clean_main_guard", "self_eval_change_and_interval_guard", "eval_regression_tolerance_sound"]]],
+            ["repo/includes-tokens?", "tla", ["quote", ["ops_conductor_mutual_exclusion_safety", "ops_conductor_dual_active_bug_caught", "ops_conductor_failover_liveness", "git_ref_auto_ff_safety", "git_ref_dirty_ff_bug_caught", "self_eval_regression_loop_liveness"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

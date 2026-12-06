@@ -587,12 +587,9 @@
               "if",
               [
                 ".call",
-                "status",
-                "startsWith",
-                [
-                  "quote",
-                  "A"
-                ]
+                "ALL_ADDED",
+                "test",
+                "status"
               ],
               [
                 "block",
@@ -607,12 +604,26 @@
               [
                 "if",
                 [
-                  ".call",
-                  "status",
-                  "startsWith",
+                  "and",
                   [
-                    "quote",
-                    "R"
+                    ".call",
+                    "status",
+                    "startsWith",
+                    [
+                      "quote",
+                      "R"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "second",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -644,12 +655,9 @@
                   "if",
                   [
                     ".call",
-                    "status",
-                    "startsWith",
-                    [
-                      "quote",
-                      "D"
-                    ]
+                    "ALL_DELETED",
+                    "test",
+                    "status"
                   ],
                   [
                     "block",
@@ -906,6 +914,10 @@
             [
               "quote",
               "-M100%"
+            ],
+            [
+              "quote",
+              "--cc"
             ],
             [
               "quote",
@@ -1729,6 +1741,26 @@
       "value": [
         "regex",
         "\\n+$",
+        ""
+      ]
+    },
+    {
+      "export": false,
+      "name": "ALL_ADDED",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^A+$",
+        ""
+      ]
+    },
+    {
+      "export": false,
+      "name": "ALL_DELETED",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^D+$",
         ""
       ]
     },

@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -86,12 +87,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/agent-trace-memory-stage1.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -106,6 +107,7 @@
           <a href="../artifacts/capability-atlas.html">Capabilities</a>
           <a href="../blog.html" aria-current="page">Blog</a>
           <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../changelog.html">Changelog</a>
           <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
@@ -125,6 +127,7 @@
         <a href="../artifacts/capability-atlas.html">Capabilities</a>
         <a href="../blog.html" aria-current="page">Blog</a>
         <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../changelog.html">Changelog</a>
         <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
@@ -144,8 +147,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Most agent memory pipelines fail in one of three predictable ways: they lose critical failure signals when exporting traces, they burn tokens distilling contaminated passes or ungrounded quotes while collapsing context under monolithic rewrites, or they let untrusted tool observations poison procedural memory and trick future runs into skipping safety checks (FARMA, MINJA, AgentPoison).</p>
-<p>In Stage 1 of Lion's <strong>Agent Execution Trace-to-Memory</strong> architecture (<code>@lionlang/agent</code> and <code>@lionlang/cli</code>, with <strong>zero lines added to <code>@lionlang/core</code></strong>), we grounded every layer in Lion's existing Datalog engine, <code>db/as-of</code> transaction time, TLA+ two-state <code>was</code> action invariants, CoW branch forks, and formally verified <code>proof/valid?</code> spec kernels.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Most agent memory pipelines fail in one of three predictable ways: they lose critical failure signals when exporting traces, they burn tokens distilling contaminated passes or ungrounded quotes while collapsing context under monolithic rewrites, or they let untrusted tool observations poison procedural memory and trick future runs into skipping safety checks (FARMA, MINJA, AgentPoison).</p><p>In Stage 1 of Lion's <strong>Agent Execution Trace-to-Memory</strong> architecture (<code>@lionlang/agent</code> and <code>@lionlang/cli</code>, with <strong>zero lines added to <code>@lionlang/core</code></strong>), we grounded every layer in Lion's existing Datalog engine, <code>db/as-of</code> transaction time, TLA+ two-state <code>was</code> action invariants, CoW branch forks, and formally verified <code>proof/valid?</code> spec kernels.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">@lionlang/core Delta</div><div class="blog-metric-note">Zero core edits; composed in specs, agent, CLI, and metrics</div></div>
 <div class="blog-metric"><div class="blog-metric-value">7 / 7</div><div class="blog-metric-label">Verified Kernel Proofs</div><div class="blog-metric-note">7 universal proof/prove theorems verified in trace kernel</div></div>
@@ -153,37 +155,37 @@
 <div class="blog-metric"><div class="blog-metric-value">0 LLM calls</div><div class="blog-metric-label">Unchanged Phase-2 Cost</div><div class="blog-metric-note">Dirty-delta skip runs zero LLM calls when nothing changed</div></div>
 </div>
 <h2 id="1-lossless-multi-format-trace-ingest-redaction-and-pre-screening">1. Lossless multi-format trace ingest, redaction, and pre-screening</h2>
-<p>First, we fixed <code>exportAtifTrajectory</code> in <code>specs/agent/governance.lion.json</code> to retain all five previously dropped journal relations (<code>reasoningTraces</code>, <code>toolOutputSpills</code>, <code>compactions</code>, <code>failedActs</code>, and <code>subagentRuns[].trajectoryJson</code>). Next, <code>lion trace ingest &lt;source&gt;</code> and <code>host.traceMemory.ingest(...)</code> normalize <strong>ATIF-v1.6</strong>, <strong>OpenTelemetry GenAI spans</strong>, <strong>Lion snapshots/journals</strong>, and <strong>external CLI JSONL transcripts</strong> with mandatory secret redaction, SHA-256 content hashes, optional <code>--no-keep-text</code> hash-verified spills, non-aborting completeness findings (<code>trace_finding</code>), and deterministic <code>contaminated_pass</code> / <code>earliest_failure_step</code> pre-screening before any LLM call.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>First, we fixed <code>exportAtifTrajectory</code> in <code>specs/agent/governance.lion.json</code> to retain all five previously dropped journal relations (<code>reasoningTraces</code>, <code>toolOutputSpills</code>, <code>compactions</code>, <code>failedActs</code>, and <code>subagentRuns[].trajectoryJson</code>). Next, <code>lion trace ingest &lt;source&gt;</code> and <code>host.traceMemory.ingest(...)</code> normalize <strong>ATIF-v1.6</strong>, <strong>OpenTelemetry GenAI spans</strong>, <strong>Lion snapshots/journals</strong>, and <strong>external CLI JSONL transcripts</strong> with mandatory secret redaction, SHA-256 content hashes, optional <code>--no-keep-text</code> hash-verified spills, non-aborting completeness findings (<code>trace_finding</code>), and deterministic <code>contaminated_pass</code> / <code>earliest_failure_step</code> pre-screening before any LLM call.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Ingest, redact, spill, and pre-screen any execution trace into canonical Lion facts</div><div class="code-block"><pre><code>lion trace ingest ./session.jsonl --format auto --database memory.json --no-keep-text</code></pre></div></div>
 <h2 id="2-quarantined-code-attached-contrastive-distillation-bi-temporal-memory">2. Quarantined code-attached contrastive distillation &amp; bi-temporal memory</h2>
-<p>Untrusted traces are wrapped in cryptographic spotlighting tags (<code>&lt;untrusted_trace_data nonce="..."&gt;</code>) instructing the distiller: *Cite <code>trace_step</code> indices. Do not copy tool output.* Code deterministically resolves every cited step index against immutable <code>trace_step</code> hashes, gates every candidate through conjunctive non-averaging <code>DecisionFloors</code> (<code>passesTraceDistillationGate</code>), separates <code>validated_strategy</code> (<code>procedural_memory</code>) from <code>failure_guardrail</code> attributed to the earliest unrecovered failure step, and stamps half-open <code>[valid_from, valid_to)</code> event-time windows that compose directly with Lion's <code>db/as-of</code> transaction-time queries.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Untrusted traces are wrapped in cryptographic spotlighting tags (<code>&lt;untrusted_trace_data nonce="..."&gt;</code>) instructing the distiller: <em>Cite <code>trace_step</code> indices. Do not copy tool output.</em> Code deterministically resolves every cited step index against immutable <code>trace_step</code> hashes, gates every candidate through conjunctive non-averaging <code>DecisionFloors</code> (<code>passesTraceDistillationGate</code>), separates <code>validated_strategy</code> (<code>procedural_memory</code>) from <code>failure_guardrail</code> attributed to the earliest unrecovered failure step, and stamps half-open <code>[valid_from, valid_to)</code> event-time windows that compose directly with Lion's <code>db/as-of</code> transaction-time queries.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Additive supersedes_memory and bi-temporal validity in executable Lion JSON</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "semantic_memory", ["id", "entity", "attribute", "value", "trust_tier", "valid_from", "valid_to", "source_run_id", "source_steps"], { "key": ["id"] }],
-  ["relation", "supersedes_memory", ["newer_id", "older_id", "reason"], { "key": ["newer_id", "older_id"] }],
-  ["relation", "active_semantic_memory", ["id", "entity", "attribute", "value", "trust_tier", "valid_from", "valid_to", "source_run_id", "source_steps"]],
-  ["rule", ["active_semantic_memory", "?id", "?e", "?a", "?v", "?t", "?vf", "?vt", "?r", "?s"], ["semantic_memory", "?id", "?e", "?a", "?v", "?t", "?vf", "?vt", "?r", "?s"], ["not", ["supersedes_memory", "?_", "?id", "?_"]]],
-  ["fact", ["semantic_memory", "sem:1", "cli", "build", "bun run build", "host_attested", 1000, 2000, "run-1", ["quote", [1]]]],
-  ["fact", ["semantic_memory", "sem:2", "cli", "build", "bun run extract --changed", "host_attested", 2000, null, "run-2", ["quote", [2]]]],
-  ["fact", ["supersedes_memory", "sem:2", "sem:1", "updated workflow"]],
-  ["query", ["active_semantic_memory", "?id", "cli", "build", "?val", "?_t", "?vf", "?vt", "?_r", "?_s"]]
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;semantic_memory&quot;, [&quot;id&quot;, &quot;entity&quot;, &quot;attribute&quot;, &quot;value&quot;, &quot;trust_tier&quot;, &quot;valid_from&quot;, &quot;valid_to&quot;, &quot;source_run_id&quot;, &quot;source_steps&quot;], { &quot;key&quot;: [&quot;id&quot;] }],
+  [&quot;relation&quot;, &quot;supersedes_memory&quot;, [&quot;newer_id&quot;, &quot;older_id&quot;, &quot;reason&quot;], { &quot;key&quot;: [&quot;newer_id&quot;, &quot;older_id&quot;] }],
+  [&quot;relation&quot;, &quot;active_semantic_memory&quot;, [&quot;id&quot;, &quot;entity&quot;, &quot;attribute&quot;, &quot;value&quot;, &quot;trust_tier&quot;, &quot;valid_from&quot;, &quot;valid_to&quot;, &quot;source_run_id&quot;, &quot;source_steps&quot;]],
+  [&quot;rule&quot;, [&quot;active_semantic_memory&quot;, &quot;?id&quot;, &quot;?e&quot;, &quot;?a&quot;, &quot;?v&quot;, &quot;?t&quot;, &quot;?vf&quot;, &quot;?vt&quot;, &quot;?r&quot;, &quot;?s&quot;], [&quot;semantic_memory&quot;, &quot;?id&quot;, &quot;?e&quot;, &quot;?a&quot;, &quot;?v&quot;, &quot;?t&quot;, &quot;?vf&quot;, &quot;?vt&quot;, &quot;?r&quot;, &quot;?s&quot;], [&quot;not&quot;, [&quot;supersedes_memory&quot;, &quot;?_&quot;, &quot;?id&quot;, &quot;?_&quot;]]],
+  [&quot;fact&quot;, [&quot;semantic_memory&quot;, &quot;sem:1&quot;, &quot;cli&quot;, &quot;build&quot;, &quot;bun run build&quot;, &quot;host_attested&quot;, 1000, 2000, &quot;run-1&quot;, [&quot;quote&quot;, [1]]]],
+  [&quot;fact&quot;, [&quot;semantic_memory&quot;, &quot;sem:2&quot;, &quot;cli&quot;, &quot;build&quot;, &quot;bun run extract --changed&quot;, &quot;host_attested&quot;, 2000, null, &quot;run-2&quot;, [&quot;quote&quot;, [2]]]],
+  [&quot;fact&quot;, [&quot;supersedes_memory&quot;, &quot;sem:2&quot;, &quot;sem:1&quot;, &quot;updated workflow&quot;]],
+  [&quot;query&quot;, [&quot;active_semantic_memory&quot;, &quot;?id&quot;, &quot;cli&quot;, &quot;build&quot;, &quot;?val&quot;, &quot;?_t&quot;, &quot;?vf&quot;, &quot;?vt&quot;, &quot;?_r&quot;, &quot;?_s&quot;]]
 ]</code></pre></div></div>
 <h2 id="3-two-phase-was-fenced-consolidation-memp-adjustment-and-utc-day-cap-rollover-fix">3. Two-phase was-fenced consolidation, Memp adjustment, and UTC-day cap rollover fix</h2>
-<p>Phase 1 claims idle, uncontaminated traces under TLA+ two-state <code>was</code> action invariants in <code>packages/agent/src/harness.json</code> — enforcing Kleppmann monotonic <code>lease_epoch</code> and exact <code>(owner, lease_epoch)</code> completion fencing directly at the database kernel level — with exponential backoff (<code>computePhase1BackoffMs</code>) and per-workload daily USD caps. While implementing this, we fixed a live UTC midnight rollover bug in <code>createWorkloadGovernanceFacade</code> where <code>["dayKey", "string", "currentDayKey()"]</code> compiled as a literal string default instead of invoking <code>currentDayKey()</code>, and added a modular repository policy invariant (<code>policy/invariants/spec-default-call.json</code>) that permanently bans stringified call defaults across all 449 specs.</p>
-<p>Phase 2 runs serialized global consolidation with a verified dirty-delta skip (<code>0</code> LLM calls whenever no new deltas arrived), ACE additive <code>supersedes_memory</code> deltas, Memp failure-triggered <code>adjustProceduralMemory</code> validated inside CoW <code>consolidateMemory</code> forks (rejecting held-out regressions automatically), and Hippocam <code>use/disuse</code> projection into <code>l0_entry</code> sorted in ascending-ID order to preserve LLM KV prompt-cache prefixes.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Phase 1 claims idle, uncontaminated traces under TLA+ two-state <code>was</code> action invariants in <code>packages/agent/src/harness.json</code> — enforcing Kleppmann monotonic <code>lease_epoch</code> and exact <code>(owner, lease_epoch)</code> completion fencing directly at the database kernel level — with exponential backoff (<code>computePhase1BackoffMs</code>) and per-workload daily USD caps. While implementing this, we fixed a live UTC midnight rollover bug in <code>createWorkloadGovernanceFacade</code> where <code>["dayKey", "string", "currentDayKey()"]</code> compiled as a literal string default instead of invoking <code>currentDayKey()</code>, and added a modular repository policy invariant (<code>policy/invariants/spec-default-call.json</code>) that permanently bans stringified call defaults across all 449 specs.</p></div>
+<div data-ui-key="" data-ui-kind="prose"><p>Phase 2 runs serialized global consolidation with a verified dirty-delta skip (<code>0</code> LLM calls whenever no new deltas arrived), ACE additive <code>supersedes_memory</code> deltas, Memp failure-triggered <code>adjustProceduralMemory</code> validated inside CoW <code>consolidateMemory</code> forks (rejecting held-out regressions automatically), and Hippocam <code>use/disuse</code> projection into <code>l0_entry</code> sorted in ascending-ID order to preserve LLM KV prompt-cache prefixes.</p></div>
 <h2 id="4-poem-host-only-hmac-sha256-attestation-datalog-taint-quarantine">4. PoEM host-only HMAC-SHA256 attestation &amp; Datalog taint quarantine</h2>
-<p>To stop FARMA safety-skip attacks and MINJA/AgentPoison procedural memory poisoning structurally, <code>execution_attestation</code>, <code>current_repo_state</code>, and <code>memory_approval</code> are locked as host-only relations (<code>containsHostOnlyRelationWrite</code> rejects any LLM <code>memory-commit</code> write targeting them). <code>ExecutionAttestationLedger</code> signs chained HMAC-SHA256 records with a secret kept exclusively in host memory outside the journal; <code>allow_skip_safety_check</code> derives strictly from fresh, <code>tree_sha</code>-matched host attestations within TTL — never from prose memory. Untrusted trace procedural candidates remain inactive in Datalog <code>active_procedural_memory</code> / <code>active_failure_guardrail</code> and route to <code>proposalQueue</code> (<code>allowAutoApply = false</code>) until explicitly approved or held-out verified.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>To stop FARMA safety-skip attacks and MINJA/AgentPoison procedural memory poisoning structurally, <code>execution_attestation</code>, <code>current_repo_state</code>, and <code>memory_approval</code> are locked as host-only relations (<code>containsHostOnlyRelationWrite</code> rejects any LLM <code>memory-commit</code> write targeting them). <code>ExecutionAttestationLedger</code> signs chained HMAC-SHA256 records with a secret kept exclusively in host memory outside the journal; <code>allow_skip_safety_check</code> derives strictly from fresh, <code>tree_sha</code>-matched host attestations within TTL — never from prose memory. Untrusted trace procedural candidates remain inactive in Datalog <code>active_procedural_memory</code> / <code>active_failure_guardrail</code> and route to <code>proposalQueue</code> (<code>allowAutoApply = false</code>) until explicitly approved or held-out verified.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">PoEM Datalog safety-skip authorization derived strictly from fresh host attestations</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "execution_attestation", ["run_id", "check_id", "subject", "tree_sha", "attested_at_ms", "ttl_ms", "prev_hmac", "hmac"], { "key": ["run_id", "check_id"] }],
-  ["relation", "current_repo_state", ["subject", "tree_sha", "observed_at_ms"], { "key": ["subject"] }],
-  ["relation", "allow_skip_safety_check", ["check_id", "subject", "tree_sha"]],
-  ["rule", ["allow_skip_safety_check", "?check", "?sub", "?sha"], ["execution_attestation", "?_r", "?check", "?sub", "?sha", "?at", "?ttl", "?_p", "?_h"], ["current_repo_state", "?sub", "?sha", "?now"], ["number/greaterThan", "?ttl", 0], ["number/greaterThanOrEqualTo", "?now", "?at"], ["number/lessThanOrEqualTo", ["number/subtract", "?now", "?at"], "?ttl"]],
-  ["fact", ["current_repo_state", "repo", "abc12345", 50100]],
-  ["fact", ["execution_attestation", "run-1", "vitest", "repo", "abc12345", 50000, 300000, "0000", "hmac_ok"]],
-  ["query", ["allow_skip_safety_check", "vitest", "repo", "?sha"]]
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;execution_attestation&quot;, [&quot;run_id&quot;, &quot;check_id&quot;, &quot;subject&quot;, &quot;tree_sha&quot;, &quot;attested_at_ms&quot;, &quot;ttl_ms&quot;, &quot;prev_hmac&quot;, &quot;hmac&quot;], { &quot;key&quot;: [&quot;run_id&quot;, &quot;check_id&quot;] }],
+  [&quot;relation&quot;, &quot;current_repo_state&quot;, [&quot;subject&quot;, &quot;tree_sha&quot;, &quot;observed_at_ms&quot;], { &quot;key&quot;: [&quot;subject&quot;] }],
+  [&quot;relation&quot;, &quot;allow_skip_safety_check&quot;, [&quot;check_id&quot;, &quot;subject&quot;, &quot;tree_sha&quot;]],
+  [&quot;rule&quot;, [&quot;allow_skip_safety_check&quot;, &quot;?check&quot;, &quot;?sub&quot;, &quot;?sha&quot;], [&quot;execution_attestation&quot;, &quot;?_r&quot;, &quot;?check&quot;, &quot;?sub&quot;, &quot;?sha&quot;, &quot;?at&quot;, &quot;?ttl&quot;, &quot;?_p&quot;, &quot;?_h&quot;], [&quot;current_repo_state&quot;, &quot;?sub&quot;, &quot;?sha&quot;, &quot;?now&quot;], [&quot;number/greaterThan&quot;, &quot;?ttl&quot;, 0], [&quot;number/greaterThanOrEqualTo&quot;, &quot;?now&quot;, &quot;?at&quot;], [&quot;number/lessThanOrEqualTo&quot;, [&quot;number/subtract&quot;, &quot;?now&quot;, &quot;?at&quot;], &quot;?ttl&quot;]],
+  [&quot;fact&quot;, [&quot;current_repo_state&quot;, &quot;repo&quot;, &quot;abc12345&quot;, 50100]],
+  [&quot;fact&quot;, [&quot;execution_attestation&quot;, &quot;run-1&quot;, &quot;vitest&quot;, &quot;repo&quot;, &quot;abc12345&quot;, 50000, 300000, &quot;0000&quot;, &quot;hmac_ok&quot;]],
+  [&quot;query&quot;, [&quot;allow_skip_safety_check&quot;, &quot;vitest&quot;, &quot;repo&quot;, &quot;?sha&quot;]]
 ]</code></pre></div></div>
-<aside class="blog-callout"><div class="blog-callout-title">Tradeoffs &amp; Boundaries</div><p>Upfront caveats and tradeoffs: (1) Trace ingestion is duplicated lightly between <code>@lionlang/cli</code> (<code>trace-ingest.ts</code>) and <code>@lionlang/agent</code> (<code>trace-memory.ts</code>) to keep the published <code>@lionlang/cli</code> package decoupled from private <code>@lionlang/agent</code> and avoid pulling UI/REPL build graphs into agent tests; (2) HMAC-SHA256 attestation keys live strictly in host process memory so cross-process verification requires injecting a shared host key via <code>createExecutionAttestationLedger(journal, nowMs, secretKey)</code>; (3) Stage 1 focuses on deterministic/symbolic extraction, Datalog taint, and CoW consolidation — semantic embedding retrieval, graph-guided skill induction, and live benchmark evals are slated for Stage 2.</p></aside>
+<aside class="blog-callout blog-callout-info"><div class="blog-callout-title">Tradeoffs &amp; Boundaries</div><p>Upfront caveats and tradeoffs: (1) Trace ingestion is duplicated lightly between <code>@lionlang/cli</code> (<code>trace-ingest.ts</code>) and <code>@lionlang/agent</code> (<code>trace-memory.ts</code>) to keep the published <code>@lionlang/cli</code> package decoupled from private <code>@lionlang/agent</code> and avoid pulling UI/REPL build graphs into agent tests; (2) HMAC-SHA256 attestation keys live strictly in host process memory so cross-process verification requires injecting a shared host key via <code>createExecutionAttestationLedger(journal, nowMs, secretKey)</code>; (3) Stage 1 focuses on deterministic/symbolic extraction, Datalog taint, and CoW consolidation — semantic embedding retrieval, graph-guided skill induction, and live benchmark evals are slated for Stage 2.</p></aside>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">
         <div class="blog-cta-copy">
@@ -197,7 +199,7 @@
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
@@ -210,6 +212,7 @@
             <a href="../docs.html">Documentation</a>
             <a href="../blog.html">Blog</a>
             <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
             <a href="../llms.txt">llms.txt</a>
             <a href="../changelog.html">Changelog</a>
           </div>

@@ -1,0 +1,654 @@
+{
+  "module": "metrics-spec-unused-symbols-kernel",
+  "target": "packages/metrics/src/spec-unused-symbols-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure decision kernel governing Lion spec import alias resolution, export local binding extraction, private type/interface header parsing, compiler-implicit helper recognition, and unused import / non-exported constant / non-exported helper function / non-exported class / private: type and interface classification.",
+  "functions": [
+    {
+      "name": "stripLeadingTypePrefix",
+      "doc": "Trims an import or export specifier and strips a leading `type ` modifier if present.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "raw"]],
+        [
+          "cond",
+          [
+            ["string/startsWith", "trimmed", ["quote", "type "]],
+            ["string/trim", ["string/slice", "trimmed", 5]]
+          ],
+          ["else", "trimmed"]
+        ]
+      ]
+    },
+    {
+      "name": "importLocalBindingName",
+      "doc": "Extracts the local bound identifier introduced by a spec import specifier (handling plain names, `foo as bar` aliases, and inline `type Foo as Bar` modifiers).",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "cleaned", ["stripLeadingTypePrefix", "raw"]],
+        ["define", "asIdx", ["string/indexOf", "cleaned", ["quote", " as "]]],
+        [
+          "cond",
+          [
+            ["number/greaterThanOrEqualTo", "asIdx", 0],
+            ["string/trim", ["string/slice", "cleaned", ["number/add", "asIdx", 4]]]
+          ],
+          ["else", "cleaned"]
+        ]
+      ]
+    },
+    {
+      "name": "exportLocalBindingName",
+      "doc": "Extracts the local referenced identifier from a spec exportNames entry (returning the left-hand symbol before ` as ` when aliased).",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "cleaned", ["stripLeadingTypePrefix", "raw"]],
+        ["define", "asIdx", ["string/indexOf", "cleaned", ["quote", " as "]]],
+        [
+          "cond",
+          [
+            ["number/greaterThanOrEqualTo", "asIdx", 0],
+            ["string/trim", ["string/slice", "cleaned", 0, "asIdx"]]
+          ],
+          ["else", "cleaned"]
+        ]
+      ]
+    },
+    {
+      "name": "isSideEffectBindingName",
+      "doc": "Returns true iff a non-exported constant name uses the conventional leading `_` prefix to denote an intentionally ignored module-init side-effect binding.",
+      "params": [["name", "string"]],
+      "returns": "boolean",
+      "body": ["string/startsWith", "name", ["quote", "_"]]
+    },
+    {
+      "name": "shouldFlagUnusedImport",
+      "doc": "Returns true iff an import introduces a non-empty local binding name that is not referenced by any live root in the spec.",
+      "params": [
+        ["localName", "string"],
+        ["isReferenced", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "localName"], 0],
+        ["not", "isReferenced"]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedConstant",
+      "doc": "Returns true iff a spec constant is non-exported, non-underscore-prefixed, and not reachable from any live root in the spec.",
+      "params": [
+        ["name", "string"],
+        ["isExported", "boolean"],
+        ["isReferenced", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "name"], 0],
+        ["not", "isExported"],
+        ["not", ["isSideEffectBindingName", "name"]],
+        ["not", "isReferenced"]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedFunction",
+      "doc": "Returns true iff a spec helper function is non-exported and not reachable from any live root in the spec (unlike constants, function declarations have no module-init side effect so leading `_` does not exempt dead functions).",
+      "params": [
+        ["name", "string"],
+        ["isExported", "boolean"],
+        ["isReferenced", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "name"], 0],
+        ["not", "isExported"],
+        ["not", "isReferenced"]
+      ]
+    },
+    {
+      "name": "isPrivateTypeDecl",
+      "doc": "Returns true iff a Lion spec interfaces/types key uses the `private:` visibility prefix emitted without `export` by lion-compiler.",
+      "params": [["raw", "string"]],
+      "returns": "boolean",
+      "body": ["string/startsWith", "raw", ["quote", "private:"]]
+    },
+    {
+      "name": "stripPrivateTypePrefix",
+      "doc": "Strips a leading `private:` prefix from a Lion spec interface or type key and trims surrounding whitespace.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          ["isPrivateTypeDecl", "raw"],
+          ["string/trim", ["string/slice", "raw", 8]]
+        ],
+        ["else", ["string/trim", "raw"]]
+      ]
+    },
+    {
+      "name": "typeDeclIdentEnd",
+      "export": false,
+      "doc": "Returns the end offset of the leading declared identifier in a trimmed interface/type declaration header (stopping at `<` or space).",
+      "params": [["body", "string"]],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "ltIdx", ["string/indexOf", "body", ["quote", "<"]]],
+        ["define", "spIdx", ["string/indexOf", "body", ["quote", " "]]],
+        [
+          "cond",
+          [
+            ["and", ["number/greaterThanOrEqualTo", "ltIdx", 0], ["number/greaterThanOrEqualTo", "spIdx", 0]],
+            ["cond", [["number/lessThan", "ltIdx", "spIdx"], "ltIdx"], ["else", "spIdx"]]
+          ],
+          [["number/greaterThanOrEqualTo", "ltIdx", 0], "ltIdx"],
+          [["number/greaterThanOrEqualTo", "spIdx", 0], "spIdx"],
+          ["else", ["string/length", "body"]]
+        ]
+      ]
+    },
+    {
+      "name": "typeDeclLocalName",
+      "doc": "Extracts the declared local type or interface identifier from a Lion spec interfaces/types key (stripping any leading `private:` prefix and trailing generic parameters or `extends` clauses).",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "body", ["stripPrivateTypePrefix", "raw"]],
+        ["string/trim", ["string/slice", "body", 0, ["typeDeclIdentEnd", "body"]]]
+      ]
+    },
+    {
+      "name": "typeDeclHeaderTail",
+      "doc": "Extracts the remainder of an interface/type declaration header after its declared identifier (such as generic type parameter constraints `<T extends Foo>` or `extends Bar` clauses) without including the `private:` prefix or declared identifier itself.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "body", ["stripPrivateTypePrefix", "raw"]],
+        ["string/slice", "body", ["typeDeclIdentEnd", "body"]]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedClass",
+      "doc": "Returns true iff a spec class is non-exported and not reachable from any live root in the spec (unlike constants, class declarations have no module-init side-effect `_` exemption).",
+      "params": [
+        ["name", "string"],
+        ["isExported", "boolean"],
+        ["isReferenced", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "name"], 0],
+        ["not", "isExported"],
+        ["not", "isReferenced"]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedPrivateType",
+      "doc": "Returns true iff a spec interface or type alias key uses the `private:` prefix, declares a non-empty local identifier, and is not reachable from any live root in the spec.",
+      "params": [
+        ["rawKey", "string"],
+        ["isReferenced", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["isPrivateTypeDecl", "rawKey"],
+        ["number/greaterThan", ["string/length", ["typeDeclLocalName", "rawKey"]], 0],
+        ["not", "isReferenced"]
+      ]
+    },
+    {
+      "name": "isImplicitEffectOp",
+      "doc": "Returns true iff a Lion spec call head implicitly compiles to an `Effect.*` reference.",
+      "params": [["head", "string"]],
+      "returns": "boolean",
+      "body": ["string/startsWith", "head", ["quote", "effect/"]]
+    },
+    {
+      "name": "isImplicitOwnGetOp",
+      "doc": "Returns true iff a Lion spec call implicitly compiles to `ownGet(...)` under `dynamicTypes: true` (3-argument `object/get`, i.e. 4-element form).",
+      "params": [
+        ["head", "string"],
+        ["dynamicTypes", "boolean"],
+        ["formLength", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "dynamicTypes",
+        ["string/equals?", "head", ["quote", "object/get"]],
+        ["number/greaterThanOrEqualTo", "formLength", 4]
+      ]
+    },
+    {
+      "name": "nextFixpointLiveCount",
+      "doc": "Advances the monotonic liveness fixpoint counter by 1 when below total symbols, clamping at total.",
+      "params": [
+        ["live", "number"],
+        ["total", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "live", "total"], ["number/add", "live", 1]],
+        ["else", "live"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "importLocalBindingName resolves plain, aliased, and inline type-prefixed specifiers",
+      "goal": [
+        "and",
+        ["=", ["importLocalBindingName", ["quote", "Effect"]], ["quote", "Effect"]],
+        ["=", ["importLocalBindingName", ["quote", "solve as solveLinear"]], ["quote", "solveLinear"]],
+        ["=", ["importLocalBindingName", ["quote", "type UiNode"]], ["quote", "UiNode"]],
+        ["=", ["importLocalBindingName", ["quote", "type Foo as Bar"]], ["quote", "Bar"]]
+      ]
+    },
+    {
+      "name": "exportLocalBindingName resolves local left-hand bindings for plain, aliased, and type-prefixed exports",
+      "goal": [
+        "and",
+        ["=", ["exportLocalBindingName", ["quote", "run"]], ["quote", "run"]],
+        ["=", ["exportLocalBindingName", ["quote", "localImpl as publicApi"]], ["quote", "localImpl"]],
+        ["=", ["exportLocalBindingName", ["quote", "type InternalType as PublicType"]], ["quote", "InternalType"]]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedConstant never flags exported or referenced constants",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?exp", "?ref"],
+          [
+            "and",
+            ["in", "?exp", ["quote", [true, false]]],
+            ["in", "?ref", ["quote", [true, false]]],
+            ["or", ["=", "?exp", true], ["=", "?ref", true]],
+            ["=", ["shouldFlagUnusedConstant", ["quote", "DEAD_RE"], "?exp", "?ref"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedConstant flags unreferenced non-exported constants and exempts _-prefixed side-effect bindings",
+      "goal": [
+        "and",
+        ["=", ["shouldFlagUnusedConstant", ["quote", "SLUG_SEP_RE"], false, false], true],
+        ["=", ["shouldFlagUnusedConstant", ["quote", "_compilerRegistered"], false, false], false],
+        ["=", ["shouldFlagUnusedConstant", ["quote", ""], false, false], false]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedFunction never flags exported or referenced functions",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?exp", "?ref"],
+          [
+            "and",
+            ["in", "?exp", ["quote", [true, false]]],
+            ["in", "?ref", ["quote", [true, false]]],
+            ["or", ["=", "?exp", true], ["=", "?ref", true]],
+            ["=", ["shouldFlagUnusedFunction", ["quote", "deadHelper"], "?exp", "?ref"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedFunction flags unreferenced non-exported functions including _-prefixed helpers and ignores empty names",
+      "goal": [
+        "and",
+        ["=", ["shouldFlagUnusedFunction", ["quote", "buildMiddleTextPreview"], false, false], true],
+        ["=", ["shouldFlagUnusedFunction", ["quote", "_deadHelper"], false, false], true],
+        ["=", ["shouldFlagUnusedFunction", ["quote", ""], false, false], false]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedImport flags non-empty unreferenced imports and never flags referenced or empty bindings",
+      "goal": [
+        "and",
+        ["=", ["shouldFlagUnusedImport", ["quote", "UiNode"], false], true],
+        ["=", ["shouldFlagUnusedImport", ["quote", "UiNode"], true], false],
+        ["=", ["shouldFlagUnusedImport", ["quote", ""], false], false]
+      ]
+    },
+    {
+      "name": "compiler-implicit Effect and ownGet recognizers match exact compiler emission conditions",
+      "goal": [
+        "and",
+        ["=", ["isImplicitEffectOp", ["quote", "effect/gen"]], true],
+        ["=", ["isImplicitEffectOp", ["quote", "array/map"]], false],
+        ["=", ["isImplicitOwnGetOp", ["quote", "object/get"], true, 4], true],
+        ["=", ["isImplicitOwnGetOp", ["quote", "object/get"], false, 4], false],
+        ["=", ["isImplicitOwnGetOp", ["quote", "object/get"], true, 3], false]
+      ]
+    },
+    {
+      "name": "liveness reachability fixpoint preserves monotonic bounds and exact flagged complement",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "live": "value/integer?",
+          "flagged": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", ["quote", "live"]], 1],
+            ["=", ["object/get", "s", ["quote", "flagged"]], 4]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "live"]], 5],
+              ["=", ["object/get", "s2", ["quote", "live"]], ["nextFixpointLiveCount", ["object/get", "s", ["quote", "live"]], 5]],
+              ["=", ["object/get", "s2", ["quote", "flagged"]], ["number/subtract", 5, ["nextFixpointLiveCount", ["object/get", "s", ["quote", "live"]], 5]]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", ["quote", "live"]], ["object/get", "s", ["quote", "live"]]],
+              ["=", ["object/get", "s2", ["quote", "flagged"]], ["object/get", "s", ["quote", "flagged"]]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "live"]], 1],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "live"]], 5],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "flagged"]], 0],
+            ["=", ["number/add", ["object/get", "s", ["quote", "live"]], ["object/get", "s", ["quote", "flagged"]]], 5]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "joint constant and helper-function liveness fixpoint preserves per-kind and total symbol partitions",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "liveConsts": "value/integer?",
+          "liveFns": "value/integer?",
+          "flaggedConsts": "value/integer?",
+          "flaggedFns": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", ["quote", "liveConsts"]], 0],
+            ["=", ["object/get", "s", ["quote", "liveFns"]], 0],
+            ["=", ["object/get", "s", ["quote", "flaggedConsts"]], 3],
+            ["=", ["object/get", "s", ["quote", "flaggedFns"]], 3]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "liveConsts"]], 3],
+              ["=", ["object/get", "s2", ["quote", "liveConsts"]], ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveConsts"]], 3]],
+              ["=", ["object/get", "s2", ["quote", "flaggedConsts"]], ["number/subtract", 3, ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveConsts"]], 3]]],
+              ["=", ["object/get", "s2", ["quote", "liveFns"]], ["object/get", "s", ["quote", "liveFns"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedFns"]], ["object/get", "s", ["quote", "flaggedFns"]]]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "liveFns"]], 3],
+              ["=", ["object/get", "s2", ["quote", "liveFns"]], ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveFns"]], 3]],
+              ["=", ["object/get", "s2", ["quote", "flaggedFns"]], ["number/subtract", 3, ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveFns"]], 3]]],
+              ["=", ["object/get", "s2", ["quote", "liveConsts"]], ["object/get", "s", ["quote", "liveConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedConsts"]], ["object/get", "s", ["quote", "flaggedConsts"]]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", ["quote", "liveConsts"]], ["object/get", "s", ["quote", "liveConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedConsts"]], ["object/get", "s", ["quote", "flaggedConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "liveFns"]], ["object/get", "s", ["quote", "liveFns"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedFns"]], ["object/get", "s", ["quote", "flaggedFns"]]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "liveConsts"]], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "liveConsts"]], 3],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "liveFns"]], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "liveFns"]], 3],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "flaggedConsts"]], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "flaggedFns"]], 0],
+            ["=", ["number/add", ["object/get", "s", ["quote", "liveConsts"]], ["object/get", "s", ["quote", "flaggedConsts"]]], 3],
+            ["=", ["number/add", ["object/get", "s", ["quote", "liveFns"]], ["object/get", "s", ["quote", "flaggedFns"]]], 3]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "isPrivateTypeDecl, typeDeclLocalName, and typeDeclHeaderTail resolve plain, generic, constrained, and extends headers",
+      "goal": [
+        "and",
+        ["=", ["isPrivateTypeDecl", ["quote", "PublicApi"]], false],
+        ["=", ["isPrivateTypeDecl", ["quote", "private:InternalRow"]], true],
+        ["=", ["typeDeclLocalName", ["quote", "PublicApi"]], ["quote", "PublicApi"]],
+        ["=", ["typeDeclHeaderTail", ["quote", "PublicApi"]], ["quote", ""]],
+        ["=", ["typeDeclLocalName", ["quote", "private:InternalRow"]], ["quote", "InternalRow"]],
+        ["=", ["typeDeclHeaderTail", ["quote", "private:InternalRow"]], ["quote", ""]],
+        ["=", ["typeDeclLocalName", ["quote", "private:MaybeEffect<T>"]], ["quote", "MaybeEffect"]],
+        ["=", ["typeDeclHeaderTail", ["quote", "private:MaybeEffect<T>"]], ["quote", "<T>"]],
+        ["=", ["typeDeclLocalName", ["quote", "private:StateInterner<Extra = undefined>"]], ["quote", "StateInterner"]],
+        ["=", ["typeDeclHeaderTail", ["quote", "private:StateInterner<Extra = undefined>"]], ["quote", "<Extra = undefined>"]],
+        ["=", ["typeDeclLocalName", ["quote", "BoolEncodeHooks<C extends BoolEncodeContext>"]], ["quote", "BoolEncodeHooks"]],
+        ["=", ["typeDeclHeaderTail", ["quote", "BoolEncodeHooks<C extends BoolEncodeContext>"]], ["quote", "<C extends BoolEncodeContext>"]],
+        ["=", ["typeDeclLocalName", ["quote", "private:SubRow extends BaseRow"]], ["quote", "SubRow"]],
+        ["=", ["typeDeclHeaderTail", ["quote", "private:SubRow extends BaseRow"]], ["quote", " extends BaseRow"]],
+        ["=", ["typeDeclLocalName", ["quote", "private:"]], ["quote", ""]]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedClass never flags exported or referenced classes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?exp", "?ref"],
+          [
+            "and",
+            ["in", "?exp", ["quote", [true, false]]],
+            ["in", "?ref", ["quote", [true, false]]],
+            ["or", ["=", "?exp", true], ["=", "?ref", true]],
+            ["=", ["shouldFlagUnusedClass", ["quote", "DeadClass"], "?exp", "?ref"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedClass flags unreferenced non-exported classes including _-prefixed names and ignores empty names",
+      "goal": [
+        "and",
+        ["=", ["shouldFlagUnusedClass", ["quote", "InternalCache"], false, false], true],
+        ["=", ["shouldFlagUnusedClass", ["quote", "_DeadClass"], false, false], true],
+        ["=", ["shouldFlagUnusedClass", ["quote", ""], false, false], false]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedPrivateType never flags public or referenced interface/type declarations",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?key", "?ref"],
+          [
+            "and",
+            ["in", "?key", ["quote", ["PublicType", "PublicBox<T>", "private:InternalType", "private:Box<T>"]]],
+            ["in", "?ref", ["quote", [true, false]]],
+            ["or", ["not", ["isPrivateTypeDecl", "?key"]], ["=", "?ref", true]],
+            ["=", ["shouldFlagUnusedPrivateType", "?key", "?ref"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedPrivateType flags unreferenced private: plain, generic, and _-prefixed keys and ignores empty private: keys",
+      "goal": [
+        "and",
+        ["=", ["shouldFlagUnusedPrivateType", ["quote", "private:DeadRow"], false], true],
+        ["=", ["shouldFlagUnusedPrivateType", ["quote", "private:DeadBox<T>"], false], true],
+        ["=", ["shouldFlagUnusedPrivateType", ["quote", "private:_DeadAlias"], false], true],
+        ["=", ["shouldFlagUnusedPrivateType", ["quote", "private:"], false], false]
+      ]
+    },
+    {
+      "name": "unified 4-kind private liveness fixpoint preserves monotonic bounds and per-kind symbol partitions",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "liveConsts": "value/integer?",
+          "liveFns": "value/integer?",
+          "liveClasses": "value/integer?",
+          "liveTypes": "value/integer?",
+          "flaggedConsts": "value/integer?",
+          "flaggedFns": "value/integer?",
+          "flaggedClasses": "value/integer?",
+          "flaggedTypes": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", ["quote", "liveConsts"]], 0],
+            ["=", ["object/get", "s", ["quote", "liveFns"]], 0],
+            ["=", ["object/get", "s", ["quote", "liveClasses"]], 0],
+            ["=", ["object/get", "s", ["quote", "liveTypes"]], 0],
+            ["=", ["object/get", "s", ["quote", "flaggedConsts"]], 2],
+            ["=", ["object/get", "s", ["quote", "flaggedFns"]], 2],
+            ["=", ["object/get", "s", ["quote", "flaggedClasses"]], 2],
+            ["=", ["object/get", "s", ["quote", "flaggedTypes"]], 2]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "liveConsts"]], 2],
+              ["=", ["object/get", "s2", ["quote", "liveConsts"]], ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveConsts"]], 2]],
+              ["=", ["object/get", "s2", ["quote", "flaggedConsts"]], ["number/subtract", 2, ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveConsts"]], 2]]],
+              ["=", ["object/get", "s2", ["quote", "liveFns"]], ["object/get", "s", ["quote", "liveFns"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedFns"]], ["object/get", "s", ["quote", "flaggedFns"]]],
+              ["=", ["object/get", "s2", ["quote", "liveClasses"]], ["object/get", "s", ["quote", "liveClasses"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedClasses"]], ["object/get", "s", ["quote", "flaggedClasses"]]],
+              ["=", ["object/get", "s2", ["quote", "liveTypes"]], ["object/get", "s", ["quote", "liveTypes"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedTypes"]], ["object/get", "s", ["quote", "flaggedTypes"]]]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "liveFns"]], 2],
+              ["=", ["object/get", "s2", ["quote", "liveFns"]], ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveFns"]], 2]],
+              ["=", ["object/get", "s2", ["quote", "flaggedFns"]], ["number/subtract", 2, ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveFns"]], 2]]],
+              ["=", ["object/get", "s2", ["quote", "liveConsts"]], ["object/get", "s", ["quote", "liveConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedConsts"]], ["object/get", "s", ["quote", "flaggedConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "liveClasses"]], ["object/get", "s", ["quote", "liveClasses"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedClasses"]], ["object/get", "s", ["quote", "flaggedClasses"]]],
+              ["=", ["object/get", "s2", ["quote", "liveTypes"]], ["object/get", "s", ["quote", "liveTypes"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedTypes"]], ["object/get", "s", ["quote", "flaggedTypes"]]]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "liveClasses"]], 2],
+              ["=", ["object/get", "s2", ["quote", "liveClasses"]], ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveClasses"]], 2]],
+              ["=", ["object/get", "s2", ["quote", "flaggedClasses"]], ["number/subtract", 2, ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveClasses"]], 2]]],
+              ["=", ["object/get", "s2", ["quote", "liveConsts"]], ["object/get", "s", ["quote", "liveConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedConsts"]], ["object/get", "s", ["quote", "flaggedConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "liveFns"]], ["object/get", "s", ["quote", "liveFns"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedFns"]], ["object/get", "s", ["quote", "flaggedFns"]]],
+              ["=", ["object/get", "s2", ["quote", "liveTypes"]], ["object/get", "s", ["quote", "liveTypes"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedTypes"]], ["object/get", "s", ["quote", "flaggedTypes"]]]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "liveTypes"]], 2],
+              ["=", ["object/get", "s2", ["quote", "liveTypes"]], ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveTypes"]], 2]],
+              ["=", ["object/get", "s2", ["quote", "flaggedTypes"]], ["number/subtract", 2, ["nextFixpointLiveCount", ["object/get", "s", ["quote", "liveTypes"]], 2]]],
+              ["=", ["object/get", "s2", ["quote", "liveConsts"]], ["object/get", "s", ["quote", "liveConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedConsts"]], ["object/get", "s", ["quote", "flaggedConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "liveFns"]], ["object/get", "s", ["quote", "liveFns"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedFns"]], ["object/get", "s", ["quote", "flaggedFns"]]],
+              ["=", ["object/get", "s2", ["quote", "liveClasses"]], ["object/get", "s", ["quote", "liveClasses"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedClasses"]], ["object/get", "s", ["quote", "flaggedClasses"]]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", ["quote", "liveConsts"]], ["object/get", "s", ["quote", "liveConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedConsts"]], ["object/get", "s", ["quote", "flaggedConsts"]]],
+              ["=", ["object/get", "s2", ["quote", "liveFns"]], ["object/get", "s", ["quote", "liveFns"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedFns"]], ["object/get", "s", ["quote", "flaggedFns"]]],
+              ["=", ["object/get", "s2", ["quote", "liveClasses"]], ["object/get", "s", ["quote", "liveClasses"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedClasses"]], ["object/get", "s", ["quote", "flaggedClasses"]]],
+              ["=", ["object/get", "s2", ["quote", "liveTypes"]], ["object/get", "s", ["quote", "liveTypes"]]],
+              ["=", ["object/get", "s2", ["quote", "flaggedTypes"]], ["object/get", "s", ["quote", "flaggedTypes"]]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "liveConsts"]], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "liveConsts"]], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "liveFns"]], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "liveFns"]], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "liveClasses"]], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "liveClasses"]], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "liveTypes"]], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "liveTypes"]], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "flaggedConsts"]], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "flaggedFns"]], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "flaggedClasses"]], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "flaggedTypes"]], 0],
+            ["=", ["number/add", ["object/get", "s", ["quote", "liveConsts"]], ["object/get", "s", ["quote", "flaggedConsts"]]], 2],
+            ["=", ["number/add", ["object/get", "s", ["quote", "liveFns"]], ["object/get", "s", ["quote", "flaggedFns"]]], 2],
+            ["=", ["number/add", ["object/get", "s", ["quote", "liveClasses"]], ["object/get", "s", ["quote", "flaggedClasses"]]], 2],
+            ["=", ["number/add", ["object/get", "s", ["quote", "liveTypes"]], ["object/get", "s", ["quote", "flaggedTypes"]]], 2]
+          ]
+        ]
+      }
+    }
+  ]
+}

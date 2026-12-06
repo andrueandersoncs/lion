@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -86,12 +87,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/shrink-only-ratchet-baseline-and-invariant-floor.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -106,6 +107,7 @@
           <a href="../artifacts/capability-atlas.html">Capabilities</a>
           <a href="../blog.html" aria-current="page">Blog</a>
           <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../changelog.html">Changelog</a>
           <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
@@ -125,6 +127,7 @@
         <a href="../artifacts/capability-atlas.html">Capabilities</a>
         <a href="../blog.html" aria-current="page">Blog</a>
         <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../changelog.html">Changelog</a>
         <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
@@ -144,8 +147,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Our <code>PostHog/coherence</code> research audit uncovered two complementary gaps. Inside Lion itself, <code>62</code> hardcoded mutable policy ceilings and floors across <code>4</code> policy modules (<code>quality-ratchet.ts</code>, <code>outer-host-boundary.json</code>, <code>policy-modularity.ts</code>, <code>tooling-file-size-ceiling.ts</code>) could be widened in place — and verified rules inside <code>policy/invariants/*.json</code> could be silently deleted — without leaving an auditable decision trail. Meanwhile, auditing Coherence's own <code>readBoundaryBaseline</code> and <code>retract</code> code exposed two structural bypasses: checking only cardinality (<code>count &gt; lastCount</code>) on an overwritten baseline file allows key-swaps (refuted by Lion's solver with counterexample <code>{?retained: 0, ?removed: 1, ?added: 1}</code>), and retracting a baseline decision erases the ratchet history (caught by a 3-state <code>proof/bmc</code> trace).</p>
-<p>We closed the entire failure class permanently inside <code>@lionlang/metrics</code> and <code>policy/</code> (<code>0</code> <code>@lionlang/core</code> LOC): an 8-theorem <code>verified-kernel</code> (<code>specs/metrics/ratchet-floor-kernel.lion.json</code>), a 9-check Lion formal &amp; TLA+ model (<code>packages/metrics/ratchet-floor-tla.lion.json</code>), a spec-extracted SHA-256 ledger engine (<code>specs/metrics/ratchet-baseline-engine.lion.json</code>), compact append-only ledgers (<code>policy/ratchet-baseline.json</code> and <code>policy/invariant-floor.json</code>), Datalog enforcement inside <code>quality-ratchet</code>, and one-command snapshot &amp; retirement flags in <code>bun run policy</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Our <code>PostHog/coherence</code> research audit uncovered two complementary gaps. Inside Lion itself, <code>62</code> hardcoded mutable policy ceilings and floors across <code>4</code> policy modules (<code>quality-ratchet.ts</code>, <code>outer-host-boundary.json</code>, <code>policy-modularity.ts</code>, <code>tooling-file-size-ceiling.ts</code>) could be widened in place — and verified rules inside <code>policy/invariants/*.json</code> could be silently deleted — without leaving an auditable decision trail. Meanwhile, auditing Coherence's own <code>readBoundaryBaseline</code> and <code>retract</code> code exposed two structural bypasses: checking only cardinality (<code>count &gt; lastCount</code>) on an overwritten baseline file allows key-swaps (refuted by Lion's solver with counterexample <code>{?retained: 0, ?removed: 1, ?added: 1}</code>), and retracting a baseline decision erases the ratchet history (caught by a 3-state <code>proof/bmc</code> trace).</p><p>We closed the entire failure class permanently inside <code>@lionlang/metrics</code> and <code>policy/</code> (<code>0</code> <code>@lionlang/core</code> LOC): an 8-theorem <code>verified-kernel</code> (<code>specs/metrics/ratchet-floor-kernel.lion.json</code>), a 9-check Lion formal &amp; TLA+ model (<code>packages/metrics/ratchet-floor-tla.lion.json</code>), a spec-extracted SHA-256 ledger engine (<code>specs/metrics/ratchet-baseline-engine.lion.json</code>), compact append-only ledgers (<code>policy/ratchet-baseline.json</code> and <code>policy/invariant-floor.json</code>), Datalog enforcement inside <code>quality-ratchet</code>, and one-command snapshot &amp; retirement flags in <code>bun run policy</code>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Verified kernel, TLA+ model, engine, ledgers, and CLI live in @lionlang/metrics</div></div>
 <div class="blog-metric"><div class="blog-metric-value">8/8 proved</div><div class="blog-metric-label">Kernel Theorems</div><div class="blog-metric-note">specs/metrics/ratchet-floor-kernel.lion.json (proof/valid? = true)</div></div>
@@ -153,8 +155,7 @@
 <div class="blog-metric"><div class="blog-metric-value">62 ceilings / 98 rules</div><div class="blog-metric-label">Guarded Surface</div><div class="blog-metric-note">All 4 policy modules + policy/invariants/*.json</div></div>
 </div>
 <h2 id="1-true-set-inclusion-baselines-vs-cardinality-key-swaps">1. True Set-Inclusion Baselines vs Cardinality Key-Swaps</h2>
-<p>A shrink-only baseline that only checks <code>count &lt;= lastCount</code> on an overwritten file can be defeated by deleting one legacy debt item and introducing a brand-new debt item of equal or smaller count (<code>{retained: 0, removed: 1, added: 1}</code>). <code>policy/ratchet-baseline.json</code> stores immutable append-only key-set snapshots, each authenticated with a canonical 64-hex SHA-256 digest over <code>{ scope, keys }</code>, and <code>verifyShrinkOnlyBaselineLedger</code> intersects snapshots oldest-first ($B_{\text{eff}} = \bigcap_i B_i$).</p>
-<p>Every transition passes through the verified kernel <code>classifyBaselineTransition</code>: tampered hashes fail closed as <code>shrink-only-baseline-hash-mismatch</code>, any key-swap or new key outside the oldest-first intersection fails closed as <code>shrink-only-baseline-widened</code>, and any <code>retraction</code> entry is rejected (<code>shrink-only-baseline-retraction-blocked</code>) unless backed by a verified <code>history/notes/&lt;slug&gt;.json</code> override explicitly citing the retracted entry ID and every widened key.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>A shrink-only baseline that only checks <code>count &lt;= lastCount</code> on an overwritten file can be defeated by deleting one legacy debt item and introducing a brand-new debt item of equal or smaller count (<code>{retained: 0, removed: 1, added: 1}</code>). <code>policy/ratchet-baseline.json</code> stores immutable append-only key-set snapshots, each authenticated with a canonical 64-hex SHA-256 digest over <code>{ scope, keys }</code>, and <code>verifyShrinkOnlyBaselineLedger</code> intersects snapshots oldest-first ($B_{\text{eff}} = \bigcap_i B_i$).</p><p>Every transition passes through the verified kernel <code>classifyBaselineTransition</code>: tampered hashes fail closed as <code>shrink-only-baseline-hash-mismatch</code>, any key-swap or new key outside the oldest-first intersection fails closed as <code>shrink-only-baseline-widened</code>, and any <code>retraction</code> entry is rejected (<code>shrink-only-baseline-retraction-blocked</code>) unless backed by a verified <code>history/notes/&lt;slug&gt;.json</code> override explicitly citing the retracted entry ID and every widened key.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Operating the SHA-256 shrink-only baseline, invariant floor, and TLA+ model</div><div class="code-block terminal"><pre><code># Run full Lion repository policy including SHA-256 shrink-only baseline &amp; invariant floor
 bun run policy
 
@@ -163,13 +164,12 @@ bun run policy --ratchet-snapshot
 
 # Explicitly retire or adjust a ceiling/rule with a cited history/notes/ decision
 bun run policy --retire-floor ceiling:quality-ratchet:DUPLICATE_SPEC_EXPORT_CEILING \
-  --reason "Documented architectural pivot"
+  --reason &quot;Documented architectural pivot&quot;
 
 # Evaluate the 9-check formal &amp; TLA+ ratchet/floor behavioral model
 bun packages/cli/dist/bin.mjs packages/metrics/ratchet-floor-tla.lion.json</code></pre></div></div>
 <h2 id="2-invariant-floor-anti-demotion-with-zero-rename-friction">2. Invariant-Floor Anti-Demotion with Zero Rename Friction</h2>
-<p><code>policy/invariant-floor.json</code> locks an append-only SHA-256 chain covering all <code>62</code> mutable ceilings/floors across <code>quality-ratchet.ts</code> (<code>6</code>), <code>outer-host-boundary.json</code> (<code>44</code> across <code>11</code> packages), <code>policy-modularity.ts</code> (<code>2</code>), and <code>tooling-file-size-ceiling.ts</code> (<code>10</code>) plus all <code>98</code> verified <code>policy_violation</code> rules across <code>policy/invariants/*.json</code> (including the anti-demotion rules themselves).</p>
-<p>To eliminate refactor friction without weakening guarantees, <code>canAutoRecognizeRename</code> automatically accepts a renamed policy rule or ceiling constant when it preserves the exact non-empty <code>enforces</code> target (body predicate signature or relation target) without weakening its numeric threshold, and <code>isEffectiveCeilingTightenedOnRetirement</code> automatically recognizes retiring a grandfathered <code>&gt;1,000</code>-line legacy tooling file back to <code>DEFAULT_TOOLING_FILE_LINE_CEILING = 1000</code> as strict tightening.</p>
+<div data-ui-key="" data-ui-kind="prose"><p><code>policy/invariant-floor.json</code> locks an append-only SHA-256 chain covering all <code>62</code> mutable ceilings/floors across <code>quality-ratchet.ts</code> (<code>6</code>), <code>outer-host-boundary.json</code> (<code>44</code> across <code>11</code> packages), <code>policy-modularity.ts</code> (<code>2</code>), and <code>tooling-file-size-ceiling.ts</code> (<code>10</code>) plus all <code>98</code> verified <code>policy_violation</code> rules across <code>policy/invariants/*.json</code> (including the anti-demotion rules themselves).</p><p>To eliminate refactor friction without weakening guarantees, <code>canAutoRecognizeRename</code> automatically accepts a renamed policy rule or ceiling constant when it preserves the exact non-empty <code>enforces</code> target (body predicate signature or relation target) without weakening its numeric threshold, and <code>isEffectiveCeilingTightenedOnRetirement</code> automatically recognizes retiring a grandfathered <code>&gt;1,000</code>-line legacy tooling file back to <code>DEFAULT_TOOLING_FILE_LINE_CEILING = 1000</code> as strict tightening.</p></div>
 <h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Deleting ledgers fails closed</strong>: Removing <code>policy/ratchet-baseline.json</code> or <code>policy/invariant-floor.json</code> while <code>policy/invariants/quality-ratchet.json</code> exists immediately triggers a hash-mismatch policy failure.</li>
@@ -190,7 +190,7 @@ bun packages/cli/dist/bin.mjs packages/metrics/ratchet-floor-tla.lion.json</code
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
@@ -203,6 +203,7 @@ bun packages/cli/dist/bin.mjs packages/metrics/ratchet-floor-tla.lion.json</code
             <a href="../docs.html">Documentation</a>
             <a href="../blog.html">Blog</a>
             <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
             <a href="../llms.txt">llms.txt</a>
             <a href="../changelog.html">Changelog</a>
           </div>

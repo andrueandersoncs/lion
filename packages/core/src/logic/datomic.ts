@@ -15,7 +15,6 @@ import { discoverForeignKeys } from "@/logic/ontology";
 import { clampPullLimit, isReverseRefName, shouldRecursePull } from "@/logic/pull-kernel";
 import { applyDatomAdded, txInRange, visibleAsOf, visibleSince } from "@/logic/temporal-view-kernel";
 import { Atom, cartesianProductWarningMsg, isGroundValue, isPlainObject, type RelationInfo, show, termVariables, valueKey } from "@/logic/terms";
-import type { LionEnvironmentService } from "@/services/evaluation";
 
 export interface ClauseStats {
   readonly bindsIn: readonly string[];

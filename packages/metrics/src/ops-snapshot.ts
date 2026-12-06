@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
@@ -23,8 +23,10 @@ import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
+import { loadOpsEvalStatus, type OpsConductorStatus, type OpsSelfEvalStatus, readOpsConductorStatus } from "./ops-conductor.ts";
 
 export { isLocalPidAlive } from "./hot-reload.ts";
+export { readResearchExplorerHtml } from "./research-self-review.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
@@ -258,6 +260,7 @@ export interface OpsSnapshot {
   readonly budget: OpsResearchBudget;
   readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;
   readonly claimableCount: number;
+  readonly conductor?: OpsConductorStatus | undefined;
   readonly fleetState?: LiveFleetStateSnapshot | undefined;
   readonly frictionEvents: readonly OpsFrictionItem[];
   readonly frontier: OpsFrontierSummary;
@@ -272,6 +275,7 @@ export interface OpsSnapshot {
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
   readonly scoutLeads: readonly OpsScoutLeadItem[];
+  readonly selfEval?: OpsSelfEvalStatus | undefined;
   readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;
   readonly storePath: string;
   readonly tasks: readonly OpsTaskItem[];
@@ -282,6 +286,12 @@ export interface OpsSnapshot {
   readonly workBriefs?: readonly WorkBriefRow[] | undefined;
   readonly workerRuns: readonly OpsWorkerRunReport[];
 }
+
+export const OPS_BRANCH_CACHE_TTL_MS: number = 15_000;
+
+const GIT_DIR_INFO_CACHE: Map<string, { readonly commonDir: string; readonly gitDir: string }> = new Map<string, { readonly commonDir: string; readonly gitDir: string }>();
+
+const BRANCH_OVERVIEW_CACHE: Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }> = new Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }>();
 
 const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = undefined): readonly OpsWorkerRunReport[] => {
   const sharedDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
@@ -315,26 +325,6 @@ const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = 
     }
   }
   return out.slice(0, 25);
-};
-
-/** Reads a persisted research explorer HTML file from the shared cross-worktree lion-research-runs directory (falling back to legacy .cache/research-runs) after rejecting path traversal and whitespace. */
-export const readResearchExplorerHtml = (repoRoot: string, runIdParam: string, storePath: string | undefined = undefined): { readonly error?: string; readonly html?: string; readonly status: number } => {
-  const safeId = (runIdParam.length > 0) && !(runIdParam.includes("..")) && !(runIdParam.includes("/")) && !(runIdParam.includes("\\")) && !(runIdParam.includes(" "));
-  if (!(safeId)) {
-    return { "error": "Invalid research run id", "status": 400 };
-  }
-  const sharedDir = resolveSharedResearchRunsDir(repoRoot, storePath);
-  const legacyDir = join(repoRoot, ".cache/research-runs");
-  const expDirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
-  for (const d of expDirs) {
-    {
-      const expPath = join(d, `${runIdParam}.explorer.html`);
-      if (existsSync(expPath)) {
-        return { "html": readFileSync(expPath, "utf8"), "status": 200 };
-      }
-    }
-  }
-  return { "error": "Interactive explorer not found for run", "status": 404 };
 };
 
 const readResearchRunReports = (repoRoot: string, storePath: string | undefined = undefined): readonly OpsResearchRunReport[] => {
@@ -499,11 +489,45 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
   }
 };
 
-const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] = [], mergeItems: readonly OpsMergeItem[] = []): OpsBranchSummary => {
-  const res = gitExec(repoRoot, ["branch", "--format=%(refname:short)"]);
-  const researchBranches = [] as string[];
-  const workerBranches = [] as string[];
-  const workerBranchDetails = [] as OpsWorkerBranchDetail[];
+/** Clears the TTL + git-ref-invalidated Mission Control branch overview cache (used by tests and after explicit branch mutations). */
+export const clearOpsBranchCache = (): void => {
+  BRANCH_OVERVIEW_CACHE.clear();
+  GIT_DIR_INFO_CACHE.clear();
+};
+
+const readGitRefSignature = (repoRoot: string): string => {
+  let info: { readonly commonDir: string; readonly gitDir: string } | undefined = GIT_DIR_INFO_CACHE.get(repoRoot);
+  if (info === undefined) {
+    {
+      const gdRes = gitExec(repoRoot, ["rev-parse", "--absolute-git-dir"]);
+      const cdRes = gitExec(repoRoot, ["rev-parse", "--git-common-dir"]);
+      const gd = gdRes.ok && (gdRes.stdout.length > 0) ? gdRes.stdout : join(repoRoot, ".git");
+      const rawCd = cdRes.ok && (cdRes.stdout.length > 0) ? cdRes.stdout : gd;
+      const cd = rawCd.startsWith("/") ? rawCd : join(repoRoot, rawCd);
+      info = { "commonDir": cd, "gitDir": gd };
+      GIT_DIR_INFO_CACHE.set(repoRoot, info);
+    }
+  }
+  const paths = [join(info.gitDir, "HEAD"), join(info.commonDir, "packed-refs"), join(info.commonDir, "refs/heads"), join(info.commonDir, "refs/heads/main"), join(info.commonDir, "refs/heads/worker"), join(info.commonDir, "refs/heads/research/auto")];
+  const parts = [] as string[];
+  for (const p of paths) {
+    try {
+      {
+        const st = statSync(p);
+        parts.push(`${st.mtimeMs}:${st.size}`);
+        if (st.isFile() && (st.size <= 256)) {
+          parts.push((readFileSync(p, "utf8")).trim());
+        }
+      }
+    } catch (stErr) {
+      parts.push("-");
+    }
+  }
+  return parts.join("|");
+};
+
+/** Reads local research/auto/* and worker/* branches with ahead counts, memoized via BRANCH_OVERVIEW_CACHE (15s TTL + git ref/HEAD + task/merge status invalidation) to avoid repeated git scans on active SSE ticks. */
+export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] = [], mergeItems: readonly OpsMergeItem[] = []): OpsBranchSummary => {
   const activeBranches = new Set<string>();
   for (const t of tasks) {
     if ((t.leaseAgent !== undefined) && (t.status !== "done")) {
@@ -516,6 +540,16 @@ const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] = [], m
       queuedBranches.add(mi.branch);
     }
   }
+  const stateSig = `${readGitRefSignature(repoRoot)}##${((Array.from(activeBranches)).sort()).join(",")}##${((Array.from(queuedBranches)).sort()).join(",")}`;
+  const nowMs = Date.now();
+  const cached = BRANCH_OVERVIEW_CACHE.get(repoRoot);
+  if ((cached !== undefined) && (cached.refSig === stateSig) && (nowMs < cached.expiresAtMs)) {
+    return cached.summary;
+  }
+  const res = gitExec(repoRoot, ["branch", "--format=%(refname:short)"]);
+  const researchBranches = [] as string[];
+  const workerBranches = [] as string[];
+  const workerBranchDetails = [] as OpsWorkerBranchDetail[];
   if (res.ok) {
     for (const line of res.stdout.split("\n")) {
       {
@@ -542,7 +576,9 @@ const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] = [], m
       }
     }
   }
-  return { researchBranches, workerBranchDetails, workerBranches };
+  const summary = { researchBranches, workerBranchDetails, workerBranches };
+  BRANCH_OVERVIEW_CACHE.set(repoRoot, { "expiresAtMs": (nowMs + OPS_BRANCH_CACHE_TTL_MS), "refSig": stateSig, summary });
+  return summary;
 };
 
 const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
@@ -950,5 +986,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot, resolvedStore), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot };
+  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot, resolvedStore), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore) };
 };

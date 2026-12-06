@@ -6,28 +6,58 @@
  * A page here is a model: headings at places down a document that can scroll
  * so far, moved the way a browser moves it.
  */
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { slugifyHeading, vnodeToHtml } from "@lionlang/ui/html";
+import {
+  parseInlineProse,
+  renderUiToHtml,
+  type UiNode,
+} from "@lionlang/ui/ssr";
 import { Arbitrary, Effect, Schema } from "effect";
 import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
 import { evaluateSource } from "../evaluate.ts";
 import {
   BLOG_SITE_ORIGIN,
+  type BlogBlock,
   type BlogPost,
+  renderBlogBlockHtml,
   renderBlogFiles,
   renderBlogIndexHtml,
   renderBlogPostHtml,
 } from "../render-blog.ts";
+import {
+  canonicalQuestionKey,
+  extractNoteOrder,
+  formatQuestionLabel,
+  IMPROVEMENT_SITE_ORIGIN,
+  type ImprovementRecord,
+  isBetterMetricValue,
+  loadImprovementRecord,
+  renderImprovementHtml,
+} from "../render-improvement.ts";
 import { renderIndexHtml } from "../render-index.ts";
+import { renderUiNodeToHtml } from "../render-ui-html.ts";
 import {
   ARTIFACT_SPECS,
   countUiPrimitives,
   expandSiteCatalogTokens,
+  renderSiteFooter,
   renderSiteNav,
   siteNavLinksFor,
 } from "../site-catalog.ts";
 
 const OPTIONS = { arbitrary: { runs: 300 } };
 const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>/;
+const SPEC_IDENT_RE = /[A-Za-z_][A-Za-z0-9_]*/g;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -345,7 +375,13 @@ describe("the unified site navigation and generated landing page", () => {
         expect(html).toContain(`playground.html#preset=${block.id}`);
       }
 
-      for (const page of ["blog", "docs", "changelog", "research"] as const) {
+      for (const page of [
+        "blog",
+        "docs",
+        "changelog",
+        "improvement",
+        "research",
+      ] as const) {
         const navLinks = siteNavLinksFor(page);
         expect(navLinks.some((l) => l.href === "playground.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "docs.html")).toBe(true);
@@ -354,6 +390,13 @@ describe("the unified site navigation and generated landing page", () => {
         ).toBe(true);
         expect(navLinks.some((l) => l.href === "blog.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "research.html")).toBe(true);
+        expect(
+          navLinks.some(
+            (l) =>
+              l.href === "improvement.html" &&
+              Boolean(l.current) === (page === "improvement")
+          )
+        ).toBe(true);
         expect(navLinks.some((l) => l.href === "llms.txt")).toBe(true);
         expect(navLinks.some((l) => l.href === "changelog.html")).toBe(true);
         for (const link of navLinks) {
@@ -369,9 +412,21 @@ describe("the unified site navigation and generated landing page", () => {
         nestedNav.some((l) => l.href === "../blog.html" && l.current)
       ).toBe(true);
       expect(nestedNav.some((l) => l.href === "../docs.html")).toBe(true);
+      expect(nestedNav.some((l) => l.href === "../improvement.html")).toBe(
+        true
+      );
       expect(
         nestedNav.some((l) => l.href === "../artifacts/capability-atlas.html")
       ).toBe(true);
+      expect(renderSiteNav({ page: "improvement", scrolled: true })).toContain(
+        'href="improvement.html" aria-current="page"'
+      );
+      expect(renderSiteFooter({ variant: "index" })).toContain(
+        'href="improvement.html"'
+      );
+      expect(
+        renderSiteFooter({ basePrefix: "../", variant: "blog" })
+      ).toContain('href="../improvement.html"');
       expect(
         ARTIFACT_SPECS.some(
           (a) =>
@@ -493,4 +548,649 @@ describe("blog renderer", () => {
     },
     { arbitrary: { runs: 60 } }
   );
+
+  const renderBlogSpec = JSON.parse(
+    readFileSync(
+      resolve(
+        import.meta.dirname,
+        "../../../../specs/site-runtime/render-blog.lion.json"
+      ),
+      "utf8"
+    )
+  ) as {
+    readonly constants?: readonly {
+      readonly export?: boolean;
+      readonly name: string;
+      readonly value?: unknown;
+    }[];
+    readonly functions?: readonly unknown[];
+    readonly imports?: readonly {
+      readonly from: string;
+      readonly names?: readonly string[];
+      readonly typeNames?: readonly string[];
+    }[];
+    readonly interfaces?: Readonly<Record<string, string>>;
+    readonly types?: { readonly BlogBlock?: string };
+  };
+  const retiredOrUnknownKindArb = Arbitrary.map(
+    Arbitrary.all([
+      Arbitrary.schema(
+        Schema.Literals(["html", "raw", "iframe", "script", "invalid"])
+      ),
+      int(1, 99),
+    ]),
+    ([kind, n]) => (kind === "invalid" ? `unknown-${n}` : kind)
+  );
+
+  it.prop(
+    "retires the raw html BlogBlock variant from render-blog spec and rejects retired or unknown block kinds at runtime instead of emitting unescaped markup",
+    {
+      htmlPayload: unsafeArb,
+      retiredKind: retiredOrUnknownKindArb,
+      slug: slugArb,
+    },
+    ({ htmlPayload, retiredKind, slug }) => {
+      const blockType = renderBlogSpec.types?.BlogBlock ?? "";
+      expect(blockType).not.toContain('kind: "html"');
+      for (const activeKind of [
+        "heading",
+        "prose",
+        "metrics",
+        "table",
+        "code",
+        "callout",
+        "list",
+      ] as const) {
+        expect(blockType).toContain(`kind: "${activeKind}"`);
+      }
+
+      const retiredBlock = {
+        html: htmlPayload,
+        kind: retiredKind,
+      } as unknown as BlogBlock;
+      expect(() => renderBlogBlockHtml(retiredBlock)).toThrow(
+        `Unsupported blog block kind: ${retiredKind}`
+      );
+      expect(() =>
+        renderBlogPostHtml({
+          blocks: [
+            { kind: "prose", text: "Verified structured content" },
+            retiredBlock,
+          ],
+          date: "2026-12-06",
+          slug,
+          summary: "Structured blog summary",
+          tags: ["blog"],
+          title: "Structured blog post",
+        })
+      ).toThrow(`Unsupported blog block kind: ${retiredKind}`);
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  const validToneArb = Arbitrary.schema(
+    Schema.Literals(["default", "amber", "emerald", "info", "warn"])
+  );
+  const badToneArb = Arbitrary.map(
+    Arbitrary.all([
+      Arbitrary.schema(Schema.Literals(["green", "note", "danger", "invalid"])),
+      int(1, 99),
+    ]),
+    ([tone, n]) => (tone === "invalid" ? `unknown-${n}` : tone)
+  );
+
+  it.prop(
+    "renders every supported callout tone with its exact CSS class and rejects retired or unknown callout tones at runtime",
+    {
+      badTone: badToneArb,
+      body: unsafeArb,
+      slug: slugArb,
+      title: unsafeArb,
+      toneChoice: validToneArb,
+    },
+    ({ badTone, body, slug, title, toneChoice }) => {
+      const tone = toneChoice === "default" ? undefined : toneChoice;
+      const validCallout: BlogBlock =
+        tone === undefined
+          ? { kind: "callout", text: body, title }
+          : { kind: "callout", text: body, title, tone };
+      const expectedClass =
+        tone === undefined || tone === "amber"
+          ? "blog-callout"
+          : `blog-callout blog-callout-${tone}`;
+
+      const blockHtml = renderBlogBlockHtml(validCallout);
+      expect(blockHtml).toContain(`<aside class="${expectedClass}">`);
+      expect(blockHtml).not.toContain("<script>alert(1)</script>");
+      expect(blockHtml).not.toContain('"><img src=x');
+
+      const postHtml = renderBlogPostHtml({
+        blocks: [validCallout],
+        date: "2026-12-06",
+        slug,
+        summary: "Callout tone alignment check",
+        tags: ["blog"],
+        title: "Callout tone check",
+      });
+      expect(postHtml).toContain(`<aside class="${expectedClass}">`);
+      if (tone !== undefined && tone !== "amber") {
+        expect(postHtml).toContain(`.blog-callout-${tone}`);
+      }
+
+      const invalidCallout = {
+        kind: "callout",
+        text: body,
+        title,
+        tone: badTone,
+      } as unknown as BlogBlock;
+      expect(() => renderBlogBlockHtml(invalidCallout)).toThrow(
+        `Unsupported blog callout tone: ${badTone}`
+      );
+      expect(() =>
+        renderBlogPostHtml({
+          blocks: [invalidCallout],
+          date: "2026-12-06",
+          slug,
+          summary: "Invalid callout tone check",
+          tags: ["blog"],
+          title: "Invalid callout tone check",
+        })
+      ).toThrow(`Unsupported blog callout tone: ${badTone}`);
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  const declaredBlogSymbols = [
+    ...(renderBlogSpec.imports ?? []).flatMap((imp) => [
+      ...(imp.names ?? []),
+      ...(imp.typeNames ?? []),
+    ]),
+    ...(renderBlogSpec.constants ?? [])
+      .filter((c) => !c.export)
+      .map((c) => c.name),
+  ];
+  const referencedBlogIdentifiers = new Set(
+    JSON.stringify({
+      constants: (renderBlogSpec.constants ?? []).map((c) => c.value),
+      functions: renderBlogSpec.functions ?? [],
+      interfaces: renderBlogSpec.interfaces ?? {},
+      types: renderBlogSpec.types ?? {},
+    }).match(SPEC_IDENT_RE) ?? []
+  );
+  const headingTextArb = Arbitrary.map(
+    Arbitrary.all([
+      Arbitrary.schema(
+        Schema.Literals([
+          "Verified Extraction",
+          "TLA+ & SMT Proofs",
+          "Benchmarks: 2026-12",
+          "UI/HTML — DOM-Free",
+        ])
+      ),
+      int(0, 99),
+    ]),
+    ([prefix, n]) => `${prefix} ${n}`
+  );
+  const headingLevelArb = Arbitrary.schema(Schema.Literals([2, 3]));
+
+  it.prop(
+    "keeps every import and private constant in render-blog spec referenced and delegates heading slugs to slugifyHeading",
+    {
+      headingLevel: headingLevelArb,
+      headingText: headingTextArb,
+      symbolIndex: int(0, Math.max(0, declaredBlogSymbols.length - 1)),
+    },
+    ({ headingLevel, headingText, symbolIndex }) => {
+      expect(declaredBlogSymbols.length).toBeGreaterThan(0);
+      const symbol = declaredBlogSymbols[symbolIndex];
+      expect(symbol).toBeDefined();
+      expect(referencedBlogIdentifiers.has(symbol ?? "")).toBe(true);
+
+      const html = renderBlogBlockHtml({
+        kind: "heading",
+        level: headingLevel,
+        text: headingText,
+      });
+      const expectedSlug = slugifyHeading(headingText);
+      expect(html).toContain(`<h${headingLevel} id="${expectedSlug}">`);
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  const inlineTokenArb = Arbitrary.schema(
+    Schema.Literals(["alpha", "number/add", "proof/valid?", "a*b", "a]b"])
+  );
+  const inlineTailArb = Arbitrary.schema(
+    Schema.Literals(["ui/prose", "parseInlineProse", "vnodeToHtml", "ok"])
+  );
+  const safeHrefArb = Arbitrary.schema(
+    Schema.Literals([
+      "#section",
+      "../docs.html",
+      "https://lionlang.dev/docs.html",
+    ])
+  );
+  const unsafeHrefArb = Arbitrary.schema(
+    Schema.Literals([
+      "javascript:alert(1)",
+      "JAVASCRIPT:void(0)",
+      "data:text/html,<script>alert(1)</script>",
+      "vbscript:msgbox(1)",
+    ])
+  );
+  const keyLabelArb = Arbitrary.schema(
+    Schema.Literals(["Ctrl", "Cmd", "Enter", "Esc"])
+  );
+  const inlineBlockKindArb = Arbitrary.schema(
+    Schema.Literals(["heading", "metrics", "table", "callout", "list"])
+  );
+
+  it.prop(
+    "delegates blog heading, metric note, table cell, callout, and list inline formatting to @lionlang/ui parseInlineProse + vnodeToHtml with CommonMark multi-backtick code spans and safe links",
+    {
+      badHref: unsafeHrefArb,
+      blockKind: inlineBlockKindArb,
+      headingLevel: headingLevelArb,
+      innerToken: inlineTokenArb,
+      keyLabel: keyLabelArb,
+      ordered: Arbitrary.schema(Schema.Boolean),
+      safeHref: safeHrefArb,
+      tailToken: inlineTailArb,
+      xss: unsafeArb,
+    },
+    ({
+      badHref,
+      blockKind,
+      headingLevel,
+      innerToken,
+      keyLabel,
+      ordered,
+      safeHref,
+      tailToken,
+      xss,
+    }) => {
+      const constantNames = new Set(
+        (renderBlogSpec.constants ?? []).map((c) => c.name)
+      );
+      expect(constantNames.has("INLINE_CODE_RE")).toBe(false);
+      expect(constantNames.has("INLINE_BOLD_RE")).toBe(false);
+      expect(constantNames.has("INLINE_ITALIC_RE")).toBe(false);
+
+      const rawInline = `Double \`\` \`${innerToken}\` \`\` and \`\`**\`${innerToken}\`**\`\` before \`${tailToken}\`, **\`${innerToken}\`**, [[${keyLabel}]], [docs](${safeHref}), [evil](${badHref}), and ${xss}`;
+      const expectedInlineHtml = parseInlineProse(rawInline)
+        .map(vnodeToHtml)
+        .join("");
+
+      const blocksByKind: Record<
+        "heading" | "metrics" | "table" | "callout" | "list",
+        BlogBlock
+      > = {
+        callout: { kind: "callout", text: rawInline, title: "Inline Parity" },
+        heading: { kind: "heading", level: headingLevel, text: rawInline },
+        list: { items: [rawInline], kind: "list", ordered },
+        metrics: {
+          items: [{ label: "Check", note: rawInline, value: "100%" }],
+          kind: "metrics",
+        },
+        table: { columns: ["Detail"], kind: "table", rows: [[rawInline]] },
+      };
+      const block = blocksByKind[blockKind];
+
+      const html = renderBlogBlockHtml(block);
+      expect(html).toContain(expectedInlineHtml);
+      expect(html).toContain(`<code>\`${innerToken}\`</code>`);
+      expect(html).toContain(`<code>**\`${innerToken}\`**</code>`);
+      expect(html).toContain(`<code>${tailToken}</code>`);
+      expect(html).toContain(`<strong><code>${innerToken}</code></strong>`);
+      expect(html).toContain(`<kbd>${keyLabel}</kbd>`);
+      expect(html).toContain(`href="${safeHref}"`);
+      if (safeHref.startsWith("https://")) {
+        expect(html).toContain('rel="noopener" target="_blank"');
+      }
+      expect(html).toContain('<a href="#">evil</a>');
+      expect(html).not.toContain("javascript:");
+      expect(html).not.toContain("JAVASCRIPT:");
+      expect(html).not.toContain("data:text/html");
+      expect(html).not.toContain("vbscript:");
+      expect(html).not.toContain("<script>alert(1)</script>");
+      expect(html).not.toContain('"><img src=x');
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  const ssrMigratedModuleArb = Arbitrary.schema(
+    Schema.Literals(["render-blog", "render-index", "render-ui-html"])
+  );
+  const ssrUiKindArb = Arbitrary.schema(
+    Schema.Literals(["prose", "metric", "link", "heading"])
+  );
+
+  it.prop(
+    "migrates render-blog, render-index, and render-ui-html from @lionlang/ui/lower-ui to DOM-free @lionlang/ui/ssr renderUiToHtml with exact HTML parity",
+    {
+      label: inlineTokenArb,
+      moduleName: ssrMigratedModuleArb,
+      safeHref: safeHrefArb,
+      tail: inlineTailArb,
+      uiKind: ssrUiKindArb,
+    },
+    ({ label, moduleName, safeHref, tail, uiKind }) => {
+      const repoRoot = resolve(import.meta.dirname, "../../../..");
+      const specText = readFileSync(
+        join(repoRoot, `specs/site-runtime/${moduleName}.lion.json`),
+        "utf8"
+      );
+      const tsText = readFileSync(
+        join(repoRoot, `packages/site-runtime/src/${moduleName}.ts`),
+        "utf8"
+      );
+
+      expect(specText).toContain('"@lionlang/ui/ssr"');
+      expect(specText).toContain('"renderUiToHtml"');
+      expect(specText).not.toContain("@lionlang/ui/lower-ui");
+      expect(specText).not.toContain("lowerUiToVNode");
+
+      expect(tsText).toContain("@lionlang/ui/ssr");
+      expect(tsText).toContain("renderUiToHtml");
+      expect(tsText).not.toContain("@lionlang/ui/lower-ui");
+      expect(tsText).not.toContain("lowerUiToVNode");
+
+      const paragraphs = [`Inspect \`${label}\` with **${tail}**`];
+      expect(renderBlogBlockHtml({ kind: "prose", text: paragraphs })).toBe(
+        renderUiToHtml(
+          {
+            $ui: "prose",
+            children: [],
+            props: { inline: true, text: paragraphs },
+          },
+          { unstyled: true }
+        )
+      );
+
+      const nodeByKind: Record<typeof uiKind, UiNode> = {
+        heading: {
+          $ui: "heading",
+          children: [],
+          props: { level: 3, text: label },
+        },
+        link: {
+          $ui: "link",
+          children: [label],
+          props: { className: "studio-chip", href: safeHref },
+        },
+        metric: {
+          $ui: "metric",
+          children: [],
+          props: { label, value: tail },
+        },
+        prose: {
+          $ui: "prose",
+          children: [],
+          props: { inline: true, text: paragraphs },
+        },
+      };
+      const sampleNode = nodeByKind[uiKind];
+      expect(renderUiNodeToHtml(sampleNode)).toBe(renderUiToHtml(sampleNode));
+
+      const flagship = ARTIFACT_SPECS.find((a) => a.group === "flagship");
+      expect(flagship).toBeDefined();
+      if (flagship) {
+        const indexHtml = renderIndexHtml({
+          artifacts: [flagship],
+          packageVersions: {
+            cli: "0.14.0",
+            core: "0.14.0",
+            typesafeAi: "0.14.0",
+            ui: "0.14.0",
+          },
+          uiPrimitiveCount: 47,
+        });
+        expect(indexHtml).toContain(
+          renderUiToHtml(
+            {
+              $ui: "link",
+              children: ["Open in Studio →"],
+              props: {
+                className: "package-link",
+                href: `playground.html#preset=${flagship.id}`,
+              },
+            },
+            { unstyled: true }
+          )
+        );
+      }
+    },
+    { arbitrary: { runs: 60 } }
+  );
+});
+
+describe("improvement record loader and DOM-free SSR renderer", () => {
+  const unsafeArb = Arbitrary.schema(
+    Schema.Literals([
+      "<script>alert(1)</script>",
+      '"><img src=x onerror=alert(1)>',
+      "capability passed & <latency>",
+      "proof/prove & exact rationals",
+    ])
+  );
+  const directionArb = Arbitrary.schema(Schema.Literals(["higher", "lower"]));
+
+  it.prop(
+    "escapes untrusted strings, renders SEO/OpenGraph/Twitter metadata with zero inline JS, and marks improvement.html current in nav",
+    {
+      better: directionArb,
+      label: unsafeArb,
+      statement: unsafeArb,
+      tries: unsafeArb,
+      valA: int(-100, 500),
+      valB: int(-100, 500),
+      version: Arbitrary.map(int(100, 9999), (n) => `v${n}`),
+    },
+    ({ better, label, statement, tries, valA, valB, version }) => {
+      expect(isBetterMetricValue("higher", valA, valA)).toBe(false);
+      expect(isBetterMetricValue("lower", valA, valA)).toBe(false);
+      expect(isBetterMetricValue("higher", valA, valB)).toBe(valA > valB);
+      expect(isBetterMetricValue("lower", valA, valB)).toBe(valA < valB);
+
+      expect(canonicalQuestionKey({ a: label, b: tries })).toBe(
+        canonicalQuestionKey({ b: tries, a: label })
+      );
+      expect(formatQuestionLabel({ a: label, b: tries })).toContain(label);
+
+      const bestVal = isBetterMetricValue(better, valB, valA) ? valB : valA;
+      const record: ImprovementRecord = {
+        beliefs: [
+          {
+            id: "b-1",
+            noteFile: "02-belief.json",
+            predictsCount: 3,
+            statement,
+            tries,
+          },
+        ],
+        directions: [
+          {
+            addresses: ["p-1"],
+            beliefCount: 1,
+            id: tries,
+            needsCount: 0,
+            noteFile: "01-frame.json",
+            observationNotes: 1,
+            patience: 2,
+            statement,
+          },
+        ],
+        notes: [
+          {
+            beliefCount: 1,
+            directionCount: 1,
+            file: "02-run.json",
+            highlights: [statement],
+            id: "02-run",
+            kinds: ["beliefs", "observations"],
+            observationCount: 2,
+            order: 2,
+            problemCount: 1,
+            scoreCount: 1,
+            title: label,
+            tries: [tries],
+          },
+        ],
+        problems: [
+          {
+            id: "p-1",
+            noteFile: "01-frame.json",
+            questionLabel: label,
+            statement,
+            targetValue: String(valA),
+          },
+        ],
+        scores: [
+          {
+            bestSource: "run-2",
+            bestValue: bestVal,
+            better,
+            firstSource: "run-1",
+            firstValue: valA,
+            key: canonicalQuestionKey({ metric: label }),
+            label,
+            latestSource: "run-2",
+            latestValue: valB,
+            observationCount: 2,
+            requiresCount: 5,
+          },
+        ],
+        totalObservations: 2,
+      };
+
+      const html = renderImprovementHtml(record, version);
+      const canonical = `${IMPROVEMENT_SITE_ORIGIN}/improvement.html`;
+
+      expect(html).not.toContain("<script>alert(1)</script>");
+      expect(html).not.toContain('"><img src=x');
+      expect(html).not.toMatch(INLINE_SCRIPT_RE);
+      expect(html).toContain(`<link rel="canonical" href="${canonical}">`);
+      expect(html).toContain(`<meta property="og:url" content="${canonical}">`);
+      expect(html).toContain(
+        'name="twitter:card" content="summary_large_image"'
+      );
+      expect(html).toContain('href="improvement.html" aria-current="page"');
+      expect(html).toContain(`href="styles.css?v=${version}"`);
+      expect(html).toContain(`src="script.js?v=${version}"`);
+      expect(html).toContain('id="scoreboard"');
+      expect(html).toContain('id="directions"');
+      expect(html).toContain('id="beliefs"');
+      expect(html).toContain('id="notes"');
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "aggregates synthetic improvement/notes/*.json in natural numeric order with exact first/best/latest tracking",
+    {
+      better: directionArb,
+      v1: int(1, 500),
+      v2: int(1, 500),
+      v3: int(1, 500),
+    },
+    ({ better, v1, v2, v3 }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-imp-notes-"));
+      try {
+        const notesDir = join(root, "improvement/notes");
+        mkdirSync(notesDir, { recursive: true });
+        writeFileSync(
+          join(notesDir, "1-frame.json"),
+          JSON.stringify({
+            directions: [{ id: "dir-a", statement: "Improve metric" }],
+            problems: [
+              {
+                id: "p-a",
+                question: { metric: "core" },
+                statement: "Too slow",
+                value: v1,
+              },
+            ],
+            scores: [{ better, question: { metric: "core" }, requires: [] }],
+          })
+        );
+        writeFileSync(
+          join(notesDir, "2-first.json"),
+          JSON.stringify({
+            observations: [
+              {
+                id: "o1",
+                question: { metric: "core" },
+                source: "s1",
+                tries: "dir-a",
+                value: v1,
+              },
+            ],
+          })
+        );
+        writeFileSync(
+          join(notesDir, "10-third.json"),
+          JSON.stringify({
+            observations: [
+              {
+                id: "o3",
+                question: { metric: "core" },
+                source: "s3",
+                tries: "dir-a",
+                value: v3,
+              },
+            ],
+          })
+        );
+        writeFileSync(
+          join(notesDir, "3-second.json"),
+          JSON.stringify({
+            beliefs: [
+              {
+                id: "b1",
+                predicts: [{ question: { metric: "core" }, value: v2 }],
+                statement: "Predicts v2",
+                tries: "dir-a",
+              },
+            ],
+            observations: [
+              {
+                id: "o2",
+                question: { metric: "core" },
+                source: "s2",
+                tries: "dir-a",
+                value: v2,
+              },
+            ],
+          })
+        );
+
+        const rec = loadImprovementRecord(root);
+        expect(extractNoteOrder("10-third.json")).toBe(10);
+        expect(rec.notes.map((n) => n.order)).toEqual([10, 3, 2, 1]);
+        expect(rec.totalObservations).toBe(3);
+        expect(rec.scores.length).toBe(1);
+        const s = rec.scores[0];
+        expect(s?.firstValue).toBe(v1);
+        expect(s?.latestValue).toBe(v3);
+        expect(s?.bestValue).toBe(
+          better === "higher" ? Math.max(v1, v2, v3) : Math.min(v1, v2, v3)
+        );
+        expect(rec.directions[0]?.beliefCount).toBe(1);
+        expect(rec.directions[0]?.observationNotes).toBe(3);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it("loads the live repository improvement/notes/ record read-only without error", () => {
+    const repoRoot = resolve(import.meta.dirname, "../../../..");
+    const rec = loadImprovementRecord(repoRoot);
+    expect(rec.notes.length).toBeGreaterThanOrEqual(50);
+    expect(rec.scores.length).toBeGreaterThanOrEqual(20);
+    expect(rec.directions.length).toBeGreaterThanOrEqual(8);
+    expect(rec.totalObservations).toBeGreaterThanOrEqual(500);
+    expect(rec.notes[0]?.order).toBeGreaterThan(rec.notes.at(-1)?.order ?? 0);
+  });
 });

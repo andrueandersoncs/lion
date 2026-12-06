@@ -20,9 +20,11 @@
         "!src/**/tests/**",
         "../../docs-model/**",
         "../../history/releases/**",
+        "../../improvement/notes/**",
         "../../packages/cli/src/**",
         "../../packages/examples/**",
         "../../policy/invariants/**",
+        "../../policy/spec-targets.json",
         "../../research/**",
         "../../specs/**",
         "../../packages/*/package.json"
@@ -33,10 +35,15 @@
         "../../docs/blog.html",
         "../../docs/blog/**",
         "../../docs/docs.html",
+        "../../docs/improvement.html",
         "../../docs/llms.txt",
         "../../docs/llms-full.txt",
         "../../docs/index.html",
-        "../../docs/artifacts/**"
+        "../../docs/playground.html",
+        "../../docs/research.html",
+        "../../docs/view.html",
+        "../../docs/artifacts/**",
+        "../../packages/examples/capability-atlas.json"
       ]
     },
     "docs": {

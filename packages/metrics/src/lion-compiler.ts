@@ -83,7 +83,7 @@ export const tableConstName = (fnName: unknown): string => {
   const prevCh = __get(st, "prev", "");
   const outStr = __get(st, "out", "");
   const sep = (((prevCh as unknown as string)).length > 0) && ((LOWER_OR_DIGIT as unknown as string)).includes((prevCh as unknown as string)) && ((UPPER_CHARS as unknown as string)).includes((ch as unknown as string)) ? "_" : "";
-  return (({ "out": `${outStr}${sep}${((ch as unknown as string)).toUpperCase()}`, "prev": ch }) as unknown as string);
+  return { "out": `${outStr}${sep}${((ch as unknown as string)).toUpperCase()}`, "prev": ch };
 }), { "out": "", "prev": "" });
   return `${__get(folded, "out", "")}${"_TABLE"}`;
 };
@@ -544,7 +544,8 @@ const compileFnLike = (kind: unknown, args: unknown, env: unknown): string => {
   const tpStr = (typeof (rawTp) === "string") && (((rawTp as unknown as string)).length > 0) ? `${"<"}${rawTp}${">"}` : "";
   const isFunc = (kind === "fn-expr") || (kind === "gen-expr");
   const nextEnv = buildFnEnv(params, env, extraLocals, isFunc);
-  const bodyEnv = hasRet ? { ...(nextEnv), returnType: rawRet } : nextEnv;
+  const rawEnv = Object.fromEntries(Object.entries((Object.fromEntries(Object.entries(nextEnv).filter(([__k]) => __k !== "returnType")) as unknown as Record<string, unknown>)).filter(([__k]) => __k !== "returnAsNumber"));
+  const bodyEnv = hasRet ? { ...(rawEnv), returnType: rawRet } : rawEnv;
   const retAnn = hasRet ? `${": "}${rawRet}` : "";
   return emitFnLikeBody(kind, tpStr, paramList, retAnn, ((args as unknown as readonly unknown[])).at(1), bodyEnv);
 };
@@ -715,7 +716,7 @@ const compileBeginExpr = (args: unknown, env: unknown): string => {
   if (((args as unknown as readonly unknown[])).length === 1) {
     return compileExpr(((args as unknown as readonly unknown[])).at(0), env);
   }
-  return `${"(() => {\n"}${emitBlockBody(args, env, "  ", null)}${"\n})()"}`;
+  return `${"(() => {\n"}${emitBlockBody(args, Object.fromEntries(Object.entries((Object.fromEntries(Object.entries((env as unknown as Record<string, unknown>)).filter(([__k]) => __k !== "returnType")) as unknown as Record<string, unknown>)).filter(([__k]) => __k !== "returnAsNumber")), "  ", null)}${"\n})()"}`;
 };
 
 /** Compiles core language special forms and variadic math calls. */
@@ -958,7 +959,7 @@ const compileInteropCall = (head: unknown, args: unknown, env: unknown): string 
     return `${"("}${compileExpr(((args as unknown as readonly unknown[])).at(0), env)}${" as "}${(((args as unknown as readonly unknown[])).at(1) ?? "")}${")"}`;
   }
   if (head === "??") {
-    return `${"("}${compileExpr(((args as unknown as readonly unknown[])).at(0), env)}${" ?? "}${compileExpr(((args as unknown as readonly unknown[])).at(1), env)}${")"}`;
+    return ((((((args as unknown as readonly unknown[])).slice(1) as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, item: unknown) => `${"("}${acc}${" ?? "}${compileExpr(item, env)}${")"}`), compileExpr(((args as unknown as readonly unknown[])).at(0), env))) as unknown as string | undefined);
   }
   if (head === "in-op") {
     return `${"("}${compileExpr(((args as unknown as readonly unknown[])).at(0), env)}${" in "}${compileExpr(((args as unknown as readonly unknown[])).at(1), env)}${")"}`;
@@ -1200,7 +1201,7 @@ export const compileExpr = (expr: unknown, env: unknown): string => {
   const k = ((entry as unknown as readonly unknown[])).at(0) ?? "";
   const valTs = compileExpr(((entry as unknown as readonly unknown[])).at(1), env);
   if (isValidIdent(k) && (valTs === k)) {
-    return ((k) as unknown as string);
+    return k;
   }
   return `${JSON.stringify(k)}${": "}${valTs}`;
 })) as unknown as readonly unknown[])).join(", ")}${" }"}`;
@@ -1527,9 +1528,9 @@ const joinMergedCond = (tests: unknown): string => {
   const neg = __get(st, "neg", []);
   const out = __get(st, "out", []);
   if (((t as unknown as string)).startsWith("!")) {
-    return (({ "neg": [...((neg as unknown as readonly unknown[])), t], out }) as unknown as string);
+    return { "neg": [...((neg as unknown as readonly unknown[])), t], out };
   }
-  return (({ "neg": [], "out": [...((flushNegRun(neg, out) as unknown as readonly unknown[])), t] }) as unknown as string);
+  return { "neg": [], "out": [...((flushNegRun(neg, out) as unknown as readonly unknown[])), t] };
 }), { "neg": [], "out": [] });
   return ((flushNegRun(__get(folded, "neg", []), __get(folded, "out", [])) as unknown as readonly unknown[])).join(" || ");
 };
@@ -1613,7 +1614,7 @@ const foldStmtForms = (forms: unknown, initEnv: unknown, indent: unknown, tailTa
     return emitBindingStep(st, form, initEnv, indent);
   }
   const cEnv = __get(st, "curEnv", initEnv);
-  return (({ "curEnv": cEnv, "lines": [...((__get(st, "lines", []) as unknown as readonly unknown[])), emitStmt(form, cEnv, indent, tailTarget)] }) as unknown as Record<string, unknown>);
+  return { "curEnv": cEnv, "lines": [...((__get(st, "lines", []) as unknown as readonly unknown[])), emitStmt(form, cEnv, indent, tailTarget)] };
 }), { "curEnv": initEnv, "lines": [] })) as unknown as Record<string, unknown>);
 
 /** Emits a sequence of TypeScript statements joined by newlines. */
@@ -1938,7 +1939,7 @@ const collectMutatedTailParams = (__init_expr: unknown, fnName: unknown, params:
   if (argExpr !== pName) {
     return { ...((acc as unknown as Record<string, unknown>)), [(pName as unknown as string)]: true };
   }
-  return ((acc) as unknown as Record<string, unknown>);
+  return acc;
 }), mutated)) as unknown as Record<string, unknown>);
     }
     if (((expr as unknown as readonly unknown[])).at(0) === "begin") {
@@ -2339,12 +2340,12 @@ const emitBarrel = (barrel: unknown): Record<string, unknown> => {
   const regRaw = (sorted).filter(((e: unknown) => (((__get(e, "export", "") as unknown as string)).length > 0) && (((__get(e, "registry", "") as unknown as string)).length > 0)));
   const indexed = (regRaw).reduce<unknown>(((acc: unknown, entry: unknown) => {
   const i = __get(acc, "idx", 0);
-  return (({ "idx": ((i as unknown as number) + 1), "items": [...((__get(acc, "items", []) as unknown as readonly unknown[])), { "alias": `${"__barrel_"}${String(i)}`, entry }] }) as unknown as Record<string, unknown>);
+  return { "idx": ((i as unknown as number) + 1), "items": [...((__get(acc, "items", []) as unknown as readonly unknown[])), { "alias": `${"__barrel_"}${String(i)}`, entry }] };
 }), { "idx": 0, "items": [] });
   const regEntries = __get(indexed, "items", []);
   const impLines = ((regEntries as unknown as readonly unknown[])).map(((item: unknown) => {
   const ent = __get(item, "entry", {  });
-  return ((emitImportLine({ "from": __get(ent, "from", ""), "names": [`${__get(ent, "export", "")}${" as "}${__get(item, "alias", "")}`] })) as unknown as Record<string, unknown>);
+  return emitImportLine({ "from": __get(ent, "from", ""), "names": [`${__get(ent, "export", "")}${" as "}${__get(item, "alias", "")}`] });
 }));
   const reExpLines = (((sorted).filter(((e: unknown) => ((((__get(e, "reExportNames", []) as unknown as readonly unknown[])).length + ((__get(e, "reExportTypeNames", []) as unknown as readonly unknown[])).length) as unknown as number) > 0)) as unknown as readonly unknown[])).map(((e: unknown) => emitReExportLine({ "from": __get(e, "from", ""), "names": __get(e, "reExportNames", []), "typeNames": __get(e, "reExportTypeNames", []) })));
   const regBlocks = ((__get(barrel, "registries", []) as unknown as readonly unknown[])).map(((reg: unknown) => emitBarrelRegistry(reg, regEntries)));
@@ -2364,7 +2365,7 @@ export const emitModuleRaw = (spec: Record<string, unknown>, specRelPath: string
   const imported = ((imps as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, imp: unknown) => {
   const defName = __get(imp, "defaultName", "");
   const accWithDef = ((defName as unknown as string)).length > 0 ? { ...((acc as unknown as Record<string, unknown>)), [(defName as unknown as string)]: true } : acc;
-  return ((((__get(imp, "names", []) as unknown as readonly unknown[])).reduce<unknown>(((inner: unknown, n: unknown) => ({ ...((inner as unknown as Record<string, unknown>)), [(importLocalName(n) as unknown as string)]: true })), accWithDef)) as unknown as string);
+  return ((__get(imp, "names", []) as unknown as readonly unknown[])).reduce<unknown>(((inner: unknown, n: unknown) => ({ ...((inner as unknown as Record<string, unknown>)), [(importLocalName(n) as unknown as string)]: true })), accWithDef);
 }), {  });
   const thmLines = (theorems).map(((t: unknown) => `${" * - ["}${__get(t, "kind", "prove")}${"] "}${escapeJsDoc((__get(t, "name", "") as unknown as string))}${" (proved: "}${__get(t, "proved", false)}${", proof/valid?: "}${__get(t, "proofValid", false)}${")"}`));
   const header = (([`${"// Generated from "}${specRelPath}${" by `bun run extract`. Do not edit by hand."}`, ...((__get(spec, "fileDirectives", []) as unknown as readonly unknown[])), "/**", `${" * "}${escapeJsDoc((__get(spec, "description", "") as unknown as string))}`, " *", " * Formally verified in Lion (`proof/valid?` = true):", ...(thmLines), " */"] as unknown as readonly unknown[])).join("\n");
@@ -2394,7 +2395,7 @@ export const emitModuleRaw = (spec: Record<string, unknown>, specRelPath: string
   const lateConstBlocks = ((((consts as unknown as readonly unknown[])).filter(((c: unknown) => __get(c, "afterFunctions", false) === true)) as unknown as readonly unknown[])).map(((c: unknown) => emitConstant(c, siblings, imported, modNumMode)));
   const fnReturns = ((fns as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, f: unknown) => {
   const r = __get(f, "returns", "unknown");
-  return (({ ...((acc as unknown as Record<string, unknown>)), [(__get(f, "name", "") as unknown as string)]: (((r as unknown as string)).includes(" is ") ? "boolean" : r) }) as unknown as string);
+  return { ...((acc as unknown as Record<string, unknown>)), [(__get(f, "name", "") as unknown as string)]: (((r as unknown as string)).includes(" is ") ? "boolean" : r) };
 }), {  });
   const fnParamTypes = ((fns as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, f: unknown) => ({ ...((acc as unknown as Record<string, unknown>)), [(__get(f, "name", "") as unknown as string)]: ((__get(f, "params", []) as unknown as readonly unknown[])).map(((p: unknown) => ((p as unknown as readonly unknown[])).at(1) ?? "unknown")) })), {  });
   const classBlocks = ((((clsList as unknown as readonly unknown[])).filter(((c: unknown) => __get(c, "afterFunctions", false) !== true)) as unknown as readonly unknown[])).map(((c: unknown) => emitClass(c, siblings, imported, modNumMode, dynTypes, fnReturns, fnParamTypes)));

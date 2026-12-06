@@ -16884,65 +16884,340 @@
       {
         "init": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "phase"], 0],
-            ["=", ["object/get", "s", "approved"], 0],
-            ["=", ["object/get", "s", "humanDecided"], 0],
-            ["=", ["object/get", "s", "selfApproved"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "approved"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "humanDecided"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "selfApproved"
+              ],
+              0
+            ]
           ]
         ],
         "invariant": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "phase"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "phase"], 2],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "approved"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "approved"], 1],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "humanDecided"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "humanDecided"], 1],
-            ["=", ["object/get", "s", "selfApproved"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "approved"], ["object/get", "s", "humanDecided"]]
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              2
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "approved"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "approved"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "humanDecided"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "humanDecided"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "selfApproved"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "approved"
+              ],
+              [
+                "object/get",
+                "s",
+                "humanDecided"
+              ]
+            ]
           ]
         ],
         "next": [
           "lambda",
-          ["s", "s2"],
+          [
+            "s",
+            "s2"
+          ],
           [
             "or",
             [
               "and",
-              ["=", ["object/get", "s", "phase"], 0],
-              ["=", ["object/get", "s2", "phase"], 1],
-              ["=", ["object/get", "s2", "approved"], 0],
-              ["=", ["object/get", "s2", "humanDecided"], 0],
-              ["=", ["object/get", "s2", "selfApproved"], 0]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "phase"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "phase"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "approved"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanDecided"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "selfApproved"
+                ],
+                0
+              ]
             ],
             [
               "and",
-              ["=", ["object/get", "s", "phase"], 1],
-              ["=", ["object/get", "s2", "phase"], 2],
-              ["=", ["object/get", "s2", "approved"], 1],
-              ["=", ["object/get", "s2", "humanDecided"], 1],
-              ["=", ["object/get", "s2", "selfApproved"], 0]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "phase"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "phase"
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "approved"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanDecided"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "selfApproved"
+                ],
+                0
+              ]
             ],
             [
               "and",
-              ["=", ["object/get", "s", "phase"], 1],
-              ["=", ["object/get", "s2", "phase"], 2],
-              ["=", ["object/get", "s2", "approved"], 0],
-              ["=", ["object/get", "s2", "humanDecided"], 1],
-              ["=", ["object/get", "s2", "selfApproved"], 0]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "phase"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "phase"
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "approved"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanDecided"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "selfApproved"
+                ],
+                0
+              ]
             ],
             [
               "and",
-              ["=", ["object/get", "s2", "phase"], ["object/get", "s", "phase"]],
-              ["=", ["object/get", "s2", "approved"], ["object/get", "s", "approved"]],
-              ["=", ["object/get", "s2", "humanDecided"], ["object/get", "s", "humanDecided"]],
-              ["=", ["object/get", "s2", "selfApproved"], ["object/get", "s", "selfApproved"]]
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "phase"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "phase"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "approved"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "approved"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanDecided"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "humanDecided"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "selfApproved"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "selfApproved"
+                ]
+              ]
             ]
           ]
         ],
@@ -16964,29 +17239,104 @@
         "depth": 2,
         "init": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "phase"], 1],
-            ["=", ["object/get", "s", "approved"], 0],
-            ["=", ["object/get", "s", "humanDecided"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "approved"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "humanDecided"
+              ],
+              0
+            ]
           ]
         ],
         "next": [
           "lambda",
-          ["s", "s2"],
+          [
+            "s",
+            "s2"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "phase"], 1],
-            ["=", ["object/get", "s2", "phase"], 2],
-            ["=", ["object/get", "s2", "approved"], 1],
-            ["=", ["object/get", "s2", "humanDecided"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "phase"
+              ],
+              2
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "approved"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "humanDecided"
+              ],
+              0
+            ]
           ]
         ],
         "property": [
           "lambda",
-          ["s"],
-          ["number/lessThanOrEqualTo", ["object/get", "s", "approved"], ["object/get", "s", "humanDecided"]]
+          [
+            "s"
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            [
+              "object/get",
+              "s",
+              "approved"
+            ],
+            [
+              "object/get",
+              "s",
+              "humanDecided"
+            ]
+          ]
         ],
         "vars": {
           "approved": "value/integer?",
@@ -17001,13 +17351,56 @@
     "child_approval_step",
     [
       "lambda",
-      ["s", "act"],
+      [
+        "s",
+        "act"
+      ],
       [
         "cond",
-        [["=", "act", "stutter"], "s"],
-        [["and", ["=", "act", "bubble_request"], ["=", "s", 0]], 1],
-        [["and", ["=", "act", "human_decide"], ["=", "s", 1]], 2],
-        ["else", null]
+        [
+          [
+            "=",
+            "act",
+            "stutter"
+          ],
+          "s"
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "act",
+              "bubble_request"
+            ],
+            [
+              "=",
+              "s",
+              0
+            ]
+          ],
+          1
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "act",
+              "human_decide"
+            ],
+            [
+              "=",
+              "s",
+              1
+            ]
+          ],
+          2
+        ],
+        [
+          "else",
+          null
+        ]
       ]
     ]
   ],
@@ -17017,12 +17410,1414 @@
     [
       "proof/liveness",
       {
-        "actions": ["array/make", "stutter", "bubble_request", "human_decide"],
-        "init": ["array/make", 0],
+        "actions": [
+          "array/make",
+          "stutter",
+          "bubble_request",
+          "human_decide"
+        ],
+        "init": [
+          "array/make",
+          0
+        ],
         "p": 1,
         "q": 2,
         "step": "child_approval_step",
-        "wf": ["array/make", "human_decide"]
+        "wf": [
+          "array/make",
+          "human_decide"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_conductor_mutual_exclusion_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "activeCount"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "owner"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "aAlive"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "takeovers"
+              ],
+              0
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "activeCount"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "activeCount"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "owner"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "owner"
+              ],
+              2
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "aAlive"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "takeovers"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "activeCount"
+              ],
+              [
+                "object/get",
+                "s",
+                "owner"
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "owner"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "aAlive"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "activeCount"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "owner"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "aAlive"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "aAlive"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "takeovers"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "takeovers"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "owner"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "activeCount"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "owner"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "aAlive"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "takeovers"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "takeovers"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "activeCount"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "owner"
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "aAlive"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "aAlive"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "takeovers"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "takeovers"
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "owner"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "activeCount"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "owner"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "aAlive"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "aAlive"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "takeovers"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "takeovers"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "activeCount",
+          "owner",
+          "aAlive",
+          "takeovers"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_conductor_dual_active_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "aActive"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "bActive"
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "aActive"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "bActive"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "aActive"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "bActive"
+              ],
+              1
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            [
+              "number/add",
+              [
+                "object/get",
+                "s",
+                "aActive"
+              ],
+              [
+                "object/get",
+                "s",
+                "bActive"
+              ]
+            ],
+            1
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "aActive",
+          "bActive"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_conductor_failover_step",
+    [
+      "lambda",
+      [
+        "s",
+        "act"
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              0
+            ],
+            [
+              "=",
+              "act",
+              "a_crash"
+            ]
+          ],
+          1
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              1
+            ],
+            [
+              "=",
+              "act",
+              "b_failover_acquire"
+            ]
+          ],
+          2
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              2
+            ],
+            [
+              "=",
+              "act",
+              "b_renew"
+            ]
+          ],
+          2
+        ],
+        [
+          "else",
+          "s"
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ops_conductor_failover_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "a_crash",
+          "b_failover_acquire",
+          "b_renew"
+        ],
+        "init": [
+          "array/make",
+          0
+        ],
+        "p": 1,
+        "q": 2,
+        "step": "ops_conductor_failover_step",
+        "wf": [
+          "array/make",
+          "b_failover_acquire"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "git_ref_auto_ff_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "blockers"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "behindCount"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "ffCount"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "unsafeFf"
+              ],
+              0
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "blockers"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "behindCount"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "ffCount"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "unsafeFf"
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "blockers"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "blockers"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "behindCount"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "behindCount"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "ffCount"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "ffCount"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "unsafeFf"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "blockers"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "blockers"
+                ],
+                [
+                  "number/subtract",
+                  [
+                    "object/get",
+                    "s",
+                    "blockers"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "behindCount"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "behindCount"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "ffCount"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "ffCount"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "unsafeFf"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "blockers"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "blockers"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "behindCount"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "behindCount"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "ffCount"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "ffCount"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "unsafeFf"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "blockers"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "behindCount"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "blockers"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "behindCount"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "ffCount"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "ffCount"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "unsafeFf"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "blockers",
+          "behindCount",
+          "ffCount",
+          "unsafeFf"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "git_ref_dirty_ff_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "isClean"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "unsafeFf"
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "isClean"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "isClean"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "unsafeFf"
+              ],
+              1
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "unsafeFf"
+            ],
+            0
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "isClean",
+          "unsafeFf"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "self_eval_regression_loop_step",
+    [
+      "lambda",
+      [
+        "s",
+        "act"
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              0
+            ],
+            [
+              "=",
+              "act",
+              "main_advances"
+            ]
+          ],
+          1
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              1
+            ],
+            [
+              "=",
+              "act",
+              "run_self_eval"
+            ]
+          ],
+          2
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              2
+            ],
+            [
+              "=",
+              "act",
+              "enqueue_regression_fix"
+            ]
+          ],
+          3
+        ],
+        [
+          "else",
+          "s"
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "self_eval_regression_loop_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "main_advances",
+          "run_self_eval",
+          "enqueue_regression_fix"
+        ],
+        "init": [
+          "array/make",
+          0
+        ],
+        "p": 1,
+        "q": 3,
+        "step": "self_eval_regression_loop_step",
+        "wf": [
+          "array/make",
+          "run_self_eval",
+          "enqueue_regression_fix"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "followup_starvation_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "primaryWaiting"], 2],
+            ["=", ["object/get", "s", "followupPending"], 0],
+            ["=", ["object/get", "s", "maxDepth"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "primaryWaiting"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "primaryWaiting"], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "followupPending"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "followupPending"], 6],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "maxDepth"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "maxDepth"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "primaryWaiting"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s", "followupPending"], 3],
+              ["=", ["object/get", "s2", "primaryWaiting"], ["number/subtract", ["object/get", "s", "primaryWaiting"], 1]],
+              ["=", ["object/get", "s2", "followupPending"], ["number/add", ["object/get", "s", "followupPending"], 3]],
+              ["=", ["object/get", "s2", "maxDepth"], 1]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "primaryWaiting"], 0],
+              ["=", ["object/get", "s2", "primaryWaiting"], ["number/subtract", ["object/get", "s", "primaryWaiting"], 1]],
+              ["=", ["object/get", "s2", "followupPending"], ["object/get", "s", "followupPending"]],
+              ["=", ["object/get", "s2", "maxDepth"], ["object/get", "s", "maxDepth"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "primaryWaiting"], 0],
+              ["number/greaterThan", ["object/get", "s", "followupPending"], 0],
+              ["=", ["object/get", "s2", "primaryWaiting"], 0],
+              ["=", ["object/get", "s2", "followupPending"], ["number/subtract", ["object/get", "s", "followupPending"], 1]],
+              ["=", ["object/get", "s2", "maxDepth"], ["object/get", "s", "maxDepth"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "primaryWaiting"], 0],
+              ["=", ["object/get", "s", "followupPending"], 0],
+              ["=", ["object/get", "s2", "primaryWaiting"], 0],
+              ["=", ["object/get", "s2", "followupPending"], 0],
+              ["=", ["object/get", "s2", "maxDepth"], ["object/get", "s", "maxDepth"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "followupPending": "value/integer?",
+          "maxDepth": "value/integer?",
+          "primaryWaiting": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "recursive_followup_starvation_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "primaryWaiting"], 1],
+            ["=", ["object/get", "s", "followupDepth"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "primaryWaiting"], ["object/get", "s", "primaryWaiting"]],
+            ["=", ["object/get", "s2", "followupDepth"], ["number/add", ["object/get", "s", "followupDepth"], 1]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "followupDepth"], 1]
+        ],
+        "vars": {
+          "followupDepth": "value/integer?",
+          "primaryWaiting": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "scheduler_anti_starvation_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "s", 0], ["=", "act", "run_reconcile"]], 1],
+        [["and", ["=", "s", 1], ["=", "act", "claim_primary"]], 2],
+        [["and", ["=", "s", 2], ["=", "act", "drain_followup"]], 3],
+        ["else", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "primary_roadmap_anti_starvation_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "run_reconcile", "claim_primary", "drain_followup"],
+        "init": ["array/make", 0],
+        "p": ["lambda", ["s"], ["or", ["=", "s", 0], ["=", "s", 1]]],
+        "q": ["lambda", ["s"], ["or", ["=", "s", 2], ["=", "s", 3]]],
+        "step": "scheduler_anti_starvation_step",
+        "wf": ["array/make", "run_reconcile", "claim_primary", "drain_followup"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "scheduler_anti_starvation_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["or", ["=", "a2", "a1"], ["=", "a2", ["number/add", "a1", 1]]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "run_reconcile", "claim_primary", "drain_followup"],
+          "init": ["array/make", 0],
+          "step": "scheduler_anti_starvation_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", 3], 1], ["else", 0]]
+        ],
+        "maxStates": 100
+      }
+    ]
+  ],
+  [
+    "define",
+    "lion_cli_context_preservation_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "activeTask"], 1],
+            ["=", ["object/get", "s", "summaryHasTask"], 0],
+            ["=", ["object/get", "s", "summaryRendered"], 1],
+            ["=", ["object/get", "s", "taskVisible"], 1]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "summaryRendered"], 1],
+            ["=", ["object/get", "s", "taskVisible"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "activeTask"], 1],
+              ["=", ["object/get", "s2", "activeTask"], 1],
+              ["=", ["object/get", "s2", "summaryHasTask"], ["object/get", "s", "summaryHasTask"]],
+              ["=", ["object/get", "s2", "summaryRendered"], 1],
+              ["=", ["object/get", "s2", "taskVisible"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "activeTask"], 0],
+              ["=", ["object/get", "s2", "summaryHasTask"], 1],
+              ["=", ["object/get", "s2", "summaryRendered"], 1],
+              ["=", ["object/get", "s2", "taskVisible"], 1]
+            ]
+          ]
+        ],
+        "vars": {
+          "activeTask": "value/integer?",
+          "summaryHasTask": "value/integer?",
+          "summaryRendered": "value/integer?",
+          "taskVisible": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "lion_cli_compaction_amnesia_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "tokens"], 1000],
+            ["=", ["object/get", "s", "taskVisible"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "tokens"], 4000],
+              ["=", ["object/get", "s2", "tokens"], ["number/add", ["object/get", "s", "tokens"], 3500]],
+              ["=", ["object/get", "s2", "taskVisible"], 1]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "tokens"], 4000],
+              ["=", ["object/get", "s2", "tokens"], 0],
+              ["=", ["object/get", "s2", "taskVisible"], 0]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "taskVisible"], 1]
+        ],
+        "vars": {
+          "taskVisible": "value/integer?",
+          "tokens": "value/integer?"
+        }
       }
     ]
   ],
@@ -18856,25 +20651,108 @@
       ]
     },
     {
-      "detail": ["quote", "Bubbled child approval state machine enforces zero self-approval and approved => humanDecided == 1 && pending == 0 && denied == 0"],
-      "holds": ["=", ["object/get", "child_approval_bubbling_safety", "proved"], true],
-      "kind": ["quote", "TLA+ proof/invariant"],
-      "name": ["quote", "child_approval_bubbling_safety"],
-      "valid": ["proof/valid?", "child_approval_bubbling_safety"]
+      "detail": [
+        "quote",
+        "Bubbled child approval state machine enforces zero self-approval and approved => humanDecided == 1 && pending == 0 && denied == 0"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "child_approval_bubbling_safety",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "child_approval_bubbling_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "child_approval_bubbling_safety"
+      ]
     },
     {
-      "detail": ["quote", "Negative BMC check catches injected child self-approval bypass without human operator decision at depth 3"],
-      "holds": ["and", ["=", ["object/get", "child_self_approval_bypass_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "child_self_approval_bypass_bmc", "trace"]], 0]],
-      "kind": ["quote", "TLA+ proof/bmc (neg)"],
-      "name": ["quote", "child_self_approval_bypass_caught"],
-      "valid": ["=", ["object/get", "child_self_approval_bypass_bmc", "phase"], ["quote", "property"]]
+      "detail": [
+        "quote",
+        "Negative BMC check catches injected child self-approval bypass without human operator decision at depth 3"
+      ],
+      "holds": [
+        "and",
+        [
+          "=",
+          [
+            "object/get",
+            "child_self_approval_bypass_bmc",
+            "proved"
+          ],
+          false
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "object/get",
+              "child_self_approval_bypass_bmc",
+              "trace"
+            ]
+          ],
+          0
+        ]
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "child_self_approval_bypass_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "child_self_approval_bypass_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
+      ]
     },
     {
-      "detail": ["quote", "Under WF(human_decide), every bubbled pending child approval request eventually settles cleanly"],
-      "holds": ["=", ["object/get", "child_approval_resolution_liveness", "holds"], true],
-      "kind": ["quote", "TLA+ proof/liveness"],
-      "name": ["quote", "child_approval_resolution_liveness"],
-      "valid": ["proof/valid?", "child_approval_resolution_liveness"]
+      "detail": [
+        "quote",
+        "Under WF(human_decide), every bubbled pending child approval request eventually settles cleanly"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "child_approval_resolution_liveness",
+          "holds"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/liveness"
+      ],
+      "name": [
+        "quote",
+        "child_approval_resolution_liveness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "child_approval_resolution_liveness"
+      ]
     },
     {
       "detail": [
@@ -19405,11 +21283,79 @@
         "quote",
         "Autonomous research auto-queue safety invariant: queued <= selfReviewed <= gatesPassed across all reachable phases (0=init, 1=gates_ok, 2=reviewed, 3=landed_queued, 4=blocked)"
       ],
+      "holds": ["=", ["object/get", "research_self_review_auto_queue_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "research_self_review_auto_queue_safety"],
+      "valid": ["proof/valid?", "research_self_review_auto_queue_safety"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches injected skip-self-review bug enqueuing tasks with selfReviewed == 0"
+      ],
+      "holds": [
+        "and",
+        ["=", ["object/get", "unreviewed_research_auto_queue_bug_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "unreviewed_research_auto_queue_bug_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "unreviewed_research_auto_queue_bug_caught"],
+      "valid": ["=", ["object/get", "unreviewed_research_auto_queue_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(self_review_approve, auto_land_and_queue), every 12-gate research run (1) progresses through self-review (2) to auto-land & work-queue promotion (3)"
+      ],
+      "holds": ["=", ["object/get", "research_self_review_to_queue_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "research_self_review_to_queue_liveness"],
+      "valid": ["proof/valid?", "research_self_review_to_queue_liveness"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Single-active-conductor PID+TTL lease preserves mutual exclusion aActive + bActive <= 1 across acquires, handovers, releases, and crashes"
+      ],
+      "holds": ["=", ["object/get", "ops_conductor_mutual_exclusion_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "ops_conductor_mutual_exclusion_safety"],
+      "valid": ["proof/valid?", "ops_conductor_mutual_exclusion_safety"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches unleased dual-active ops bug where two instances both run autonomy (aActive + bActive == 2)"
+      ],
+      "holds": [
+        "and",
+        ["=", ["object/get", "ops_conductor_dual_active_bug_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "ops_conductor_dual_active_bug_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "ops_conductor_dual_active_bug_caught"],
+      "valid": ["=", ["object/get", "ops_conductor_dual_active_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(b_failover_acquire), a dead-PID conductor crash always fails over to a healthy passive mirror"
+      ],
+      "holds": ["=", ["object/get", "ops_conductor_failover_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "ops_conductor_failover_liveness"],
+      "valid": ["proof/valid?", "ops_conductor_failover_liveness"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Git-ref auto-fast-forward only upgrades clean main checkouts with zero active children (unsafeFf == 0)"
+      ],
       "holds": [
         "=",
         [
           "object/get",
-          "research_self_review_auto_queue_safety",
+          "git_ref_auto_ff_safety",
           "proved"
         ],
         true
@@ -19420,17 +21366,17 @@
       ],
       "name": [
         "quote",
-        "research_self_review_auto_queue_safety"
+        "git_ref_auto_ff_safety"
       ],
       "valid": [
         "proof/valid?",
-        "research_self_review_auto_queue_safety"
+        "git_ref_auto_ff_safety"
       ]
     },
     {
       "detail": [
         "quote",
-        "Negative BMC catches injected skip-self-review bug enqueuing tasks with selfReviewed == 0"
+        "Negative BMC catches unguarded dirty-tree git reset bug attempting auto-upgrade while isClean == 0"
       ],
       "holds": [
         "and",
@@ -19438,7 +21384,7 @@
           "=",
           [
             "object/get",
-            "unreviewed_research_auto_queue_bug_bmc",
+            "git_ref_dirty_ff_bug_bmc",
             "proved"
           ],
           false
@@ -19449,7 +21395,7 @@
             "array/length",
             [
               "object/get",
-              "unreviewed_research_auto_queue_bug_bmc",
+              "git_ref_dirty_ff_bug_bmc",
               "trace"
             ]
           ],
@@ -19462,13 +21408,13 @@
       ],
       "name": [
         "quote",
-        "unreviewed_research_auto_queue_bug_caught"
+        "git_ref_dirty_ff_bug_caught"
       ],
       "valid": [
         "=",
         [
           "object/get",
-          "unreviewed_research_auto_queue_bug_bmc",
+          "git_ref_dirty_ff_bug_bmc",
           "phase"
         ],
         [
@@ -19480,13 +21426,13 @@
     {
       "detail": [
         "quote",
-        "Under WF(self_review_approve, auto_land_and_queue), every 12-gate research run (1) progresses through self-review (2) to auto-land & work-queue promotion (3)"
+        "Under WF(run_self_eval, enqueue_regression_fix), a score regression after main advances always enqueues a repair work/task"
       ],
       "holds": [
         "=",
         [
           "object/get",
-          "research_self_review_to_queue_liveness",
+          "self_eval_regression_loop_liveness",
           "holds"
         ],
         true
@@ -19497,12 +21443,80 @@
       ],
       "name": [
         "quote",
-        "research_self_review_to_queue_liveness"
+        "self_eval_regression_loop_liveness"
       ],
       "valid": [
         "proof/valid?",
-        "research_self_review_to_queue_liveness"
+        "self_eval_regression_loop_liveness"
       ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Depth-1 follow-up cap preserves maxDepth <= 1 and bounded followupPending <= 6 across all reachable scheduler states"
+      ],
+      "holds": ["=", ["object/get", "followup_starvation_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "followup_starvation_safety"],
+      "valid": ["proof/valid?", "followup_starvation_safety"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches injected recursive follow-up starvation bug where followupDepth exceeds 1 while primaryWaiting stays starved"
+      ],
+      "holds": [
+        "and",
+        ["=", ["object/get", "recursive_followup_starvation_bug_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "recursive_followup_starvation_bug_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "recursive_followup_starvation_bug_caught"],
+      "valid": ["=", ["object/get", "recursive_followup_starvation_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(run_reconcile, claim_primary, drain_followup), every waiting primary/dogfooding task is eventually claimed without follow-up starvation"
+      ],
+      "holds": ["=", ["object/get", "primary_roadmap_anti_starvation_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "primary_roadmap_anti_starvation_liveness"],
+      "valid": ["proof/valid?", "primary_roadmap_anti_starvation_liveness"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Concrete 4-state priority+FIFO+depth-1 scheduler stuttering-refines abstract 2-state backlog_open -> drained spec"
+      ],
+      "holds": ["=", ["object/get", "scheduler_anti_starvation_refines", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "scheduler_anti_starvation_refinement"],
+      "valid": ["proof/valid?", "scheduler_anti_starvation_refines"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Overflow-only dogfood compaction plus summary-rendering CLI adapter preserves taskVisible = 1 across heavy tool turns and explicit overflow compaction"
+      ],
+      "holds": ["=", ["object/get", "lion_cli_context_preservation_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "lion_cli_context_preservation_safety"],
+      "valid": ["proof/valid?", "lion_cli_context_preservation_safety"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches legacy 4000-token threshold compaction + dropped compactionSummary amnesia bug where taskVisible drops to 0 after Turn 1 tool output"
+      ],
+      "holds": [
+        "and",
+        ["=", ["object/get", "lion_cli_compaction_amnesia_bug_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "lion_cli_compaction_amnesia_bug_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "lion_cli_compaction_amnesia_bug_caught"],
+      "valid": ["=", ["object/get", "lion_cli_compaction_amnesia_bug_bmc", "phase"], ["quote", "property"]]
     }
   ]
 ]

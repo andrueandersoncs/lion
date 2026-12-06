@@ -6,7 +6,6 @@
  */
 
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";

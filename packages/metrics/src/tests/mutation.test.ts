@@ -13,6 +13,8 @@ import {
   applyReanchorsToMutationsSpec,
   applyReanchorsToSource,
   checkAll,
+  collectMutatedParseDiagnostics,
+  findMutatedSourceParseErrors,
   findStaleMutations,
   mutated,
   planMutationReanchors,
@@ -21,6 +23,8 @@ import {
   summarizeMutationVerdicts,
   type Verdict,
 } from "../mutation.ts";
+import { MUTATIONS } from "../mutations.ts";
+import { REPOSITORY } from "../sources.ts";
 import { between, element, text } from "./generators.ts";
 
 // The text around a mutation never holds the letters the mutation looks for.
@@ -523,5 +527,441 @@ describe("summarizeMutationVerdicts and parseMutateArgs", () => {
         ["quote", nextFind],
       ]);
     }
+  );
+});
+
+const REANCHORED_LOGIC_FILES = [
+  "packages/core/src/logic/aggregates.ts",
+  "packages/core/src/logic/symbolic.ts",
+  "packages/core/src/logic/weights.ts",
+  "packages/core/src/logic/maintain.ts",
+  "packages/core/src/logic/certificate.ts",
+  "packages/core/src/logic/fit.ts",
+] as const;
+
+describe("re-anchored logic module mutation anchors", () => {
+  for (const targetFile of REANCHORED_LOGIC_FILES) {
+    const source = readFileSync(join(REPOSITORY, targetFile), "utf8");
+    const targetMutations = MUTATIONS.filter((m) => m.file === targetFile);
+
+    it.prop(
+      `every ${targetFile} mutation anchor matches extracted source uniquely and mutates it`,
+      {
+        mutation: element(targetMutations),
+      },
+      ({ mutation }) => {
+        expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+        const broken = mutated(source, mutation);
+        expect(broken).toBeDefined();
+        expect(broken).not.toBe(source);
+      }
+    );
+
+    it.prop(
+      `findStaleMutations reports zero stale anchors for any non-empty subset of ${targetFile} mutations`,
+      {
+        indices: Arbitrary.array(between(0, targetMutations.length - 1), {
+          maxLength: 16,
+          minLength: 1,
+        }),
+      },
+      ({ indices }) => {
+        const subset = indices.map(
+          (idx) => targetMutations[idx] as (typeof targetMutations)[number]
+        );
+        expect(
+          findStaleMutations(subset, REPOSITORY, new Set([targetFile]))
+        ).toEqual([]);
+      }
+    );
+  }
+});
+
+describe("re-anchored lambda, solver, analyze, proof, and proof-kernel mutation anchors", () => {
+  const targetFiles = [
+    "packages/core/src/evaluation/special-forms/lambda.ts",
+    "packages/core/src/logic/solver.ts",
+    "packages/core/src/analysis/analyze.ts",
+    "packages/core/src/logic/proof.ts",
+    "packages/core/src/logic/proof-kernel.ts",
+  ] as const;
+  const targetFileSet = new Set<string>(targetFiles);
+  const sources = new Map<string, string>(
+    targetFiles.map((file) => [
+      file,
+      readFileSync(join(REPOSITORY, file), "utf8"),
+    ])
+  );
+  const targetMutations = MUTATIONS.filter((m) => targetFileSet.has(m.file));
+
+  it.prop(
+    "every mutation anchor in lambda/solver/analyze/proof/proof-kernel matches extracted source uniquely and mutates it",
+    {
+      mutation: element(targetMutations),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const source = sources.get(mutation.file) as string;
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset across lambda/solver/analyze/proof/proof-kernel",
+    {
+      indices: Arbitrary.array(between(0, targetMutations.length - 1), {
+        maxLength: 24,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => targetMutations[idx] as (typeof targetMutations)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY, targetFileSet)).toEqual([]);
+    }
+  );
+});
+
+describe("re-anchored compile, strata, begin, asking, and logic mutation anchors", () => {
+  const targetFiles = [
+    "packages/core/src/logic/compile.ts",
+    "packages/core/src/logic/strata.ts",
+    "packages/core/src/evaluation/special-forms/begin.ts",
+    "packages/core/src/evaluation/asking.ts",
+    "packages/core/src/evaluation/special-forms/logic.ts",
+  ] as const;
+  const targetFileSet = new Set<string>(targetFiles);
+  const sources = new Map<string, string>(
+    targetFiles.map((file) => [
+      file,
+      readFileSync(join(REPOSITORY, file), "utf8"),
+    ])
+  );
+  const targetMutations = MUTATIONS.filter((m) => targetFileSet.has(m.file));
+
+  it.prop(
+    "every mutation anchor in compile/strata/begin/asking/logic matches extracted source uniquely and mutates it",
+    {
+      mutation: element(targetMutations),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const source = sources.get(mutation.file) as string;
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset across compile/strata/begin/asking/logic",
+    {
+      indices: Arbitrary.array(between(0, targetMutations.length - 1), {
+        maxLength: 24,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => targetMutations[idx] as (typeof targetMutations)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY, targetFileSet)).toEqual([]);
+    }
+  );
+});
+
+describe("re-anchored final 10 singleton mutations and zero-stale full catalog", () => {
+  const targetFiles = [
+    "packages/core/src/logic/query-options.ts",
+    "packages/core/src/logic/query-options-kernel.ts",
+    "packages/core/src/logic/terms.ts",
+    "packages/core/src/evaluation/special-forms/match.ts",
+    "packages/core/src/logic/snapshot-write.ts",
+    "packages/core/src/evaluation/special-forms/define.ts",
+    "packages/core/src/evaluation/base-forms/primitive.ts",
+    "packages/core/src/evaluation/edit-distance-kernel.ts",
+    "packages/core/src/modules/lib/numerals.ts",
+    "packages/core/src/modules/quantity.ts",
+    "packages/core/src/logic/induction.ts",
+    "packages/core/src/logic/aggregates.ts",
+  ] as const;
+  const targetFileSet = new Set<string>(targetFiles);
+  const sources = new Map<string, string>(
+    targetFiles.map((file) => [
+      file,
+      readFileSync(join(REPOSITORY, file), "utf8"),
+    ])
+  );
+  const targetMutations = MUTATIONS.filter((m) => targetFileSet.has(m.file));
+
+  it.prop(
+    "every mutation anchor in the 10 re-anchored singleton modules matches extracted source uniquely and mutates it",
+    {
+      mutation: element(targetMutations),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const source = sources.get(mutation.file) as string;
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset across the 10 re-anchored singleton modules",
+    {
+      indices: Arbitrary.array(between(0, targetMutations.length - 1), {
+        maxLength: 24,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => targetMutations[idx] as (typeof targetMutations)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY, targetFileSet)).toEqual([]);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset across the entire MUTATIONS catalog",
+    {
+      indices: Arbitrary.array(between(0, MUTATIONS.length - 1), {
+        maxLength: 32,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => MUTATIONS[idx] as (typeof MUTATIONS)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY)).toEqual([]);
+    }
+  );
+});
+
+describe("zero-stale full mutation catalog", () => {
+  const sourceCache = new Map<string, string>();
+  const readCached = (file: string): string => {
+    const cached = sourceCache.get(file);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const content = readFileSync(join(REPOSITORY, file), "utf8");
+    sourceCache.set(file, content);
+    return content;
+  };
+
+  it.prop(
+    "every mutation across the entire catalog matches its target source uniquely and mutates it",
+    {
+      mutation: element(MUTATIONS),
+    },
+    ({ mutation }) => {
+      expect(
+        findStaleMutations([mutation], REPOSITORY, undefined, readCached)
+      ).toEqual([]);
+      const source = readCached(mutation.file);
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset of the full catalog",
+    {
+      indices: Arbitrary.array(between(0, MUTATIONS.length - 1), {
+        maxLength: 32,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => MUTATIONS[idx] as (typeof MUTATIONS)[number]
+      );
+      expect(
+        findStaleMutations(subset, REPOSITORY, undefined, readCached)
+      ).toEqual([]);
+    }
+  );
+});
+
+describe("full catalog zero-stale mutation anchors", () => {
+  const sourceCache = new Map<string, string>();
+  const readSource = (file: string): string => {
+    const cached = sourceCache.get(file);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const text = readFileSync(join(REPOSITORY, file), "utf8");
+    sourceCache.set(file, text);
+    return text;
+  };
+
+  it.prop(
+    "every mutation anchor in MUTATIONS matches its file uniquely and mutates it",
+    {
+      mutation: element(MUTATIONS),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const source = readSource(mutation.file);
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset of MUTATIONS",
+    {
+      indices: Arbitrary.array(between(0, MUTATIONS.length - 1), {
+        maxLength: 32,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => MUTATIONS[idx] as (typeof MUTATIONS)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY)).toEqual([]);
+    }
+  );
+});
+
+describe("mutated source TypeScript parse-diagnostic checks", () => {
+  const synthCase = Arbitrary.all({
+    ext: element([".ts", ".tsx", ".mjs", ".js", ".json"] as const),
+    kind: element([
+      "valid",
+      "unclosed-brace",
+      "unclosed-paren",
+      "stale",
+    ] as const),
+    name: ident,
+    val: between(1, 50),
+  });
+
+  it.prop(
+    "findMutatedSourceParseErrors flags exactly targeted non-stale TS/JS mutations with parse diagnostics",
+    {
+      cases: Arbitrary.array(synthCase, { maxLength: 8, minLength: 1 }),
+      filterFirstOnly: element([false, true]),
+    },
+    ({ cases, filterFirstOnly }) => {
+      const files = new Map<string, string>();
+      const mutations = cases.map((entry, idx) => {
+        const file = `src/mod_${idx}${entry.ext}`;
+        if (entry.ext === ".json") {
+          files.set(file, `{"v": ${entry.val}}`);
+          return {
+            file,
+            find: `${entry.val}`,
+            name: `json-${idx}`,
+            replace: "{",
+          };
+        }
+        const anchor = `({ value: arg + ${entry.val} })`;
+        files.set(file, `export const ${entry.name} = (arg) => ${anchor};\n`);
+        let replacement: string;
+        switch (entry.kind) {
+          case "valid":
+            replacement = `({ value: arg - ${entry.val} })`;
+            break;
+          case "unclosed-brace":
+            replacement = `({ value: arg + ${entry.val},`;
+            break;
+          case "unclosed-paren":
+            replacement = `({ value: arg + ${entry.val} }`;
+            break;
+          default:
+            replacement = "({ broken";
+            break;
+        }
+        return {
+          file,
+          find:
+            entry.kind === "stale" ? "missing_anchor_never_present" : anchor,
+          name: `case-${idx}-${entry.kind}`,
+          replace: replacement,
+        };
+      });
+      const targetFiles = filterFirstOnly
+        ? new Set([mutations[0]?.file ?? ""])
+        : undefined;
+      const errors = findMutatedSourceParseErrors(
+        mutations,
+        ".",
+        targetFiles,
+        (file) => files.get(file)
+      );
+      const expected = cases
+        .map((entry, idx) => ({
+          entry,
+          file: `src/mod_${idx}${entry.ext}`,
+          name:
+            entry.ext === ".json" ? `json-${idx}` : `case-${idx}-${entry.kind}`,
+        }))
+        .filter(
+          ({ entry, file }) =>
+            (targetFiles === undefined || targetFiles.has(file)) &&
+            entry.ext !== ".json" &&
+            (entry.kind === "unclosed-brace" || entry.kind === "unclosed-paren")
+        );
+      expect(errors.map(({ file, name }) => ({ file, name }))).toEqual(
+        expected.map(({ file, name }) => ({ file, name }))
+      );
+      for (const err of errors) {
+        expect(err.diagnostics.length).toBeGreaterThan(0);
+        for (const diag of err.diagnostics) {
+          expect(diag.startsWith(`${err.file}:`)).toBe(true);
+        }
+      }
+    }
+  );
+
+  const capabilityFile = "packages/metrics/src/capability.ts";
+  const capabilitySource = readFileSync(
+    join(REPOSITORY, capabilityFile),
+    "utf8"
+  );
+  const capabilityMutations = MUTATIONS.filter(
+    (m) => m.file === capabilityFile
+  );
+
+  it.prop(
+    "every packages/metrics/src/capability.ts mutation matches uniquely and parses cleanly as TypeScript",
+    {
+      mutation: element(capabilityMutations),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const broken = mutated(capabilitySource, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(capabilitySource);
+      expect(
+        collectMutatedParseDiagnostics(broken as string, mutation.file)
+      ).toEqual([]);
+    }
+  );
+
+  it.prop(
+    "every mutated TS/JS source across all MUTATIONS parses with zero TypeScript parse diagnostics regardless of order",
+    {
+      offset: between(0, MUTATIONS.length - 1),
+    },
+    ({ offset }) => {
+      const rotated = [
+        ...MUTATIONS.slice(offset),
+        ...MUTATIONS.slice(0, offset),
+      ];
+      expect(findMutatedSourceParseErrors(rotated, REPOSITORY)).toEqual([]);
+    },
+    { arbitrary: { runs: 2 } }
   );
 });

@@ -10,10 +10,11 @@ import { Effect } from "effect";
 import { KeyNotFoundError, LogicError, logicError, notTruth } from "@/errors/evaluation";
 import { type Environment, lookup, UNBOUND } from "@/evaluation/environment";
 import { call } from "@/evaluation/special-forms/function";
+import { isApproximateSketchOp } from "@/logic/hyperloglog-kernel";
 import { lambdaOf } from "@/evaluation/special-forms/lambda";
 import { medianLowerIndex, medianUpperIndex } from "@/logic/aggregate-kernel";
 import { contradictionCertificate, type ProofCertificate, refuteCases } from "@/logic/certificate";
-import { fits, inclusionNoValueMsg, isDependentReturnLambda } from "@/logic/fit";
+import { fits, inclusionNoValueMsg } from "@/logic/fit";
 import { type NumberSym, numberSym, polyAdd, type PolyComparison, polyIntegral, polyPow, polyScale, polySub, polyTryAdd, polyTryMul, polyTrySub, polyWithinLimits } from "@/logic/polynomial";
 import { constant, type Constraint, type Linear, minus, plus, satisfiable, solve as solveLinear, SOLVER_CONTRACT_REASON, SOLVER_RECURSION_REASON, SOLVER_UNBOUND_SCHEMA_REASON, solverByUnknownReason, solverCallReason, solverListLengthReason, solverNoSchemaMsg, solverRatioReason, solverRelationGoalReason, solverTwoUnknownsReason, solverUnboundFnReason, type Sort, sortsFor as sortsForConstraints, times, variable } from "@/logic/solver";
 import { and, ANY_REST_SCHEMA, applyPolySubs, atom, type Cases, compareNumbers, FALSE, fieldsOf, fieldsWithRest, type Formula, fromValue, isConcrete, itemsOf, itemsWithRest, linearText, MOST_WAYS, not, one, OPAQUE_PREDICATES, opaqueKindOf, optionalInner, or, plainOf, polyFormula, product, refusedError, Shapeless, shapeOf, type Sym, symKey, throughNames, tooManyWays, TRUE, truthSym, tryEqual } from "@/logic/symbols";
@@ -252,7 +253,7 @@ export const withDefinitions = (constraints: readonly Constraint[], definitions:
 };
 
 const refused = (what: string) =>
-  Effect.fail(refusedError(what));
+  Effect.fail(refusedError((isApproximateSketchOp(what) ? `approximate ${what}` : what)));
 
 const refuse = (what: string): never => {
   throw refusedError(what);
@@ -976,11 +977,20 @@ const valuePredicate = (name: string): ((sym: Sym, context: Context) => Formula)
 const applyLambda = (fn: unknown, info: LambdaInfo, args: readonly Sym[], ctx: Context, depth: number): Result =>
   maybeInterceptInductive(fn, info, args, ctx, (() => inline(fn, info, args, ctx, depth, (ctx.guard ?? TRUE))));
 
+/** Runs a concrete function call unless it is an opt-in approximate sketch operation excluded from exact symbolic proofs. */
+const applyConcreteOrRefuse = (fn: unknown, args: readonly Sym[]): Result => {
+  const name = nameOf(fn);
+  if ((name !== undefined) && isApproximateSketchOp(name)) {
+    return refused(name);
+  }
+  return Effect.map((call(fn, ...(args.map(plainOf))) as Effect.Effect<unknown, Error>), ((value) => one(fromValue(value))));
+};
+
 /** Applies a function to symbolic values: a library function by what it does to them, a lambda by its body, and any function to values that hold no unknown by calling it. */
 const applyFunction = (fn: unknown, args: readonly Sym[], context: Context, depth: number, guard: Formula = TRUE): Result => {
   const ctx = withGuard(context, guard);
   if (args.every(isConcrete)) {
-    return Effect.map((call(fn, ...(args.map(plainOf))) as Effect.Effect<unknown, Error>), ((value) => one(fromValue(value))));
+    return applyConcreteOrRefuse(fn, args);
   }
   const info = lambdaInfo(fn);
   if (info !== undefined) {

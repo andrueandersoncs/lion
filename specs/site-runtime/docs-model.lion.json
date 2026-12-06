@@ -1084,6 +1084,194 @@
       "runtimeOnly": true
     },
     {
+      "name": "collectUiReleaseTags",
+      "export": false,
+      "params": [
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "cores",
+          "string[]"
+        ],
+        [
+          "clis",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "node"
+          ],
+          [
+            "block",
+            [
+              "for-of",
+              "item",
+              "node",
+              [
+                "stmt",
+                [
+                  "collectUiReleaseTags",
+                  "item",
+                  "cores",
+                  "clis"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  "node"
+                ],
+                [
+                  "quote",
+                  "object"
+                ]
+              ]
+            ],
+            [
+              "=",
+              "node",
+              [
+                "null"
+              ]
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "rec",
+          [
+            "as",
+            "node",
+            "Record<string, unknown>"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              [
+                ".",
+                "rec",
+                "release"
+              ]
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "cores",
+              "push",
+              [
+                ".",
+                "rec",
+                "release"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              [
+                ".",
+                "rec",
+                "cliRelease"
+              ]
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "clis",
+              "push",
+              [
+                ".",
+                "rec",
+                "cliRelease"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "val",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "values",
+            "rec"
+          ],
+          [
+            "stmt",
+            [
+              "collectUiReleaseTags",
+              "val",
+              "cores",
+              "clis"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractCoveredReleases",
+      "export": true,
+      "params": [
+        [
+          "releasesPage",
+          "DocPage | undefined"
+        ]
+      ],
+      "returns": "readonly (readonly [pkg: string, version: string])[]",
+      "runtimeOnly": true,
       "body": [
         "begin",
         [
@@ -1093,12 +1281,9 @@
             "releasesPage"
           ],
           [
-            "block",
+            "return",
             [
-              "return",
-              [
-                "array/make"
-              ]
+              "array/make"
             ]
           ]
         ],
@@ -1152,27 +1337,49 @@
             "blocks"
           ],
           [
-            "block",
+            "begin",
             [
               "if",
               [
-                "and",
+                "=",
                 [
-                  "=",
+                  ".",
+                  "block",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "ui"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "cores",
                   [
-                    ".",
-                    "block",
-                    "kind"
-                  ],
-                  [
-                    "quote",
-                    "html"
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
                   ]
                 ],
                 [
-                  "=",
+                  "define",
+                  "clis",
                   [
-                    "typeof",
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    "collectUiReleaseTags",
                     [
                       ".",
                       [
@@ -1180,104 +1387,10 @@
                         "block",
                         "payload"
                       ],
-                      "html"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "string"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "html",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "block",
-                      "payload"
+                      "program"
                     ],
-                    "html"
-                  ]
-                ],
-                [
-                  "define",
-                  "cores",
-                  [
-                    ".call",
-                    [
-                      "array/make",
-                      [
-                        "spread",
-                        [
-                          ".call",
-                          "html",
-                          "matchAll",
-                          "DATA_RELEASE_RE"
-                        ]
-                      ]
-                    ],
-                    "map",
-                    [
-                      "lambda",
-                      [
-                        "m"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "m",
-                          1
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "clis",
-                  [
-                    ".call",
-                    [
-                      "array/make",
-                      [
-                        "spread",
-                        [
-                          ".call",
-                          "html",
-                          "matchAll",
-                          "DATA_CLI_RELEASE_RE"
-                        ]
-                      ]
-                    ],
-                    "map",
-                    [
-                      "lambda",
-                      [
-                        "m"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "m",
-                          1
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
+                    "cores",
+                    "clis"
                   ]
                 ],
                 [
@@ -1339,7 +1452,7 @@
                     "raw",
                     "pendingCore",
                     [
-                      "block",
+                      "stmt",
                       [
                         "addCsvVersions",
                         "raw",
@@ -1357,7 +1470,7 @@
                     "raw",
                     "pendingCli",
                     [
-                      "block",
+                      "stmt",
                       [
                         "addCsvVersions",
                         "raw",
@@ -1379,17 +1492,7 @@
           "return",
           "out"
         ]
-      ],
-      "export": false,
-      "name": "extractCoveredReleases",
-      "params": [
-        [
-          "releasesPage",
-          "DocPage | undefined"
-        ]
-      ],
-      "returns": "readonly (readonly [pkg: string, version: string])[]",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [
@@ -1401,50 +1504,6 @@
             ".",
             "block",
             "payload"
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "=",
-              [
-                ".",
-                "block",
-                "kind"
-              ],
-              [
-                "quote",
-                "html"
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                [
-                  ".",
-                  "p",
-                  "html"
-                ]
-              ],
-              [
-                "quote",
-                "string"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                ".",
-                "p",
-                "html"
-              ]
-            ]
           ]
         ],
         [
@@ -1651,68 +1710,20 @@
           [
             "or",
             [
-              "or",
-              [
-                "or",
-                [
-                  ".call",
-                  "text",
-                  "includes",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "JSON"
-                    ],
-                    "stringify",
-                    [
-                      ".",
-                      "symbol",
-                      "name"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "text",
-                  "includes",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      ">"
-                    ],
-                    [
-                      ".",
-                      "symbol",
-                      "name"
-                    ],
-                    [
-                      "quote",
-                      "<"
-                    ]
-                  ]
-                ]
-              ],
+              ".call",
+              "text",
+              "includes",
               [
                 ".call",
-                "text",
-                "includes",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "data-entry=\""
-                  ],
-                  [
-                    ".",
-                    "symbol",
-                    "name"
-                  ],
-                  [
-                    "quote",
-                    "\""
-                  ]
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                [
+                  ".",
+                  "symbol",
+                  "name"
                 ]
               ]
             ],
@@ -3966,7 +3977,7 @@
       ]
     },
     {
-      "from": "@lionlang/ui",
+      "from": "@lionlang/ui/bindings",
       "names": [
         "makeUiBindings"
       ]
@@ -4033,26 +4044,6 @@
       "value": [
         "regex",
         "(?:case\\s+|pathname\\s*===\\s*)\"(\\/v1\\/[a-z0-9/-]+)\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "DATA_RELEASE_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "data-release=\"([^\"]+)\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "DATA_CLI_RELEASE_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "data-cli-release=\"([^\"]+)\"",
         "g"
       ]
     }

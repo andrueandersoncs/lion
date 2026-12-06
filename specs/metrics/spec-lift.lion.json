@@ -8367,33 +8367,21 @@
                   "define",
                   "nameEnd",
                   [
-                    "number/add",
+                    "number/subtract",
                     [
                       ".call",
-                      "fullText",
-                      "indexOf",
                       [
                         ".",
-                        [
-                          ".",
-                          "stmt",
-                          "name"
-                        ],
-                        "text"
-                      ]
+                        "stmt",
+                        "name"
+                      ],
+                      "getEnd"
                     ],
                     [
-                      ".",
-                      [
-                        ".",
-                        [
-                          ".",
-                          "stmt",
-                          "name"
-                        ],
-                        "text"
-                      ],
-                      "length"
+                      ".call",
+                      "stmt",
+                      "getStart",
+                      "sf"
                     ]
                   ]
                 ],
@@ -8407,7 +8395,8 @@
                     [
                       "quote",
                       "{"
-                    ]
+                    ],
+                    "nameEnd"
                   ]
                 ],
                 [

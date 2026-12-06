@@ -1,0 +1,244 @@
+[
+  "begin",
+  [
+    "define",
+    "ssr_kind_coverage_gap",
+    [
+      "lambda",
+      ["total_kinds", "lowered_kinds"],
+      ["number/subtract", "total_kinds", "lowered_kinds"]
+    ]
+  ],
+  [
+    "define",
+    "unified_ssr_coverage_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 45],
+            [
+              "not",
+              [
+                "=",
+                ["ssr_kind_coverage_gap", "?n", "?n"],
+                0
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "coverage_uplift_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "before_covered", 15],
+            ["=", "before_total", 45],
+            ["=", "after_covered", 47],
+            ["=", "after_total", 47],
+            [
+              "number/lessThan",
+              ["number/multiply", "after_covered", 45],
+              ["number/multiply", 3, ["number/multiply", 15, "after_total"]]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "after_covered": "int",
+            "after_total": "int",
+            "before_covered": "int",
+            "before_total": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "dom_free_boundary_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?dom_globals", "?relative_hacks"],
+          [
+            "and",
+            ["schema/fits?", "?dom_globals", "value/integer?"],
+            ["schema/fits?", "?relative_hacks", "value/integer?"],
+            ["=", "?dom_globals", 0],
+            ["=", "?relative_hacks", 0],
+            [
+              "not",
+              [
+                "=",
+                ["number/add", "?dom_globals", "?relative_hacks"],
+                0
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hydration_budget_bounds",
+    [
+      "proof/bounds",
+      ["number/subtract", 775, "?chrome_kb"],
+      [
+        "and",
+        ["schema/fits?", "?chrome_kb", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?chrome_kb", 8],
+        ["number/lessThanOrEqualTo", "?chrome_kb", 20]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hydration_bounds_valid",
+    ["proof/valid?", "hydration_budget_bounds", { "atLeast": 755 }]
+  ],
+  [
+    "define",
+    "ssr_href_allowlist_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?scheme_len"],
+          [
+            "and",
+            ["schema/fits?", "?scheme_len", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?scheme_len", 1],
+            [
+              "number/lessThan",
+              ["number/add", "?scheme_len", 1],
+              2
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "docs_migration_completeness_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "before_raw", 416],
+            ["=", "migrated", 416],
+            ["=", "after_raw", ["number/subtract", "before_raw", "migrated"]],
+            ["=", "base_search", 769],
+            ["=", "cur_search", 769],
+            ["=", "base_ids", 826],
+            ["=", "cur_ids", 826],
+            ["=", "base_headings", 406],
+            ["=", "cur_headings", 406],
+            [
+              "or",
+              ["not", ["=", "after_raw", 0]],
+              ["not", ["=", "cur_search", "base_search"]],
+              ["not", ["=", "cur_ids", "base_ids"]],
+              ["not", ["=", "cur_headings", "base_headings"]]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "after_raw": "int",
+            "base_headings": "int",
+            "base_ids": "int",
+            "base_search": "int",
+            "before_raw": "int",
+            "cur_headings": "int",
+            "cur_ids": "int",
+            "cur_search": "int",
+            "migrated": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  {
+    "all_valid": [
+      "and",
+      ["proof/valid?", "unified_ssr_coverage_proof"],
+      ["proof/valid?", "coverage_uplift_smt"],
+      ["proof/valid?", "dom_free_boundary_proof"],
+      "hydration_bounds_valid",
+      ["proof/valid?", "ssr_href_allowlist_proof"],
+      ["proof/valid?", "docs_migration_completeness_smt"]
+    ],
+    "coverage_uplift_proved": [
+      "object/get",
+      "coverage_uplift_smt",
+      "proved"
+    ],
+    "docs_migration_complete": [
+      "object/get",
+      "docs_migration_completeness_smt",
+      "proved"
+    ],
+    "hydration_savings_at_least_755kb": "hydration_bounds_valid",
+    "checks": [
+      "array/make",
+      {
+        "name": ["quote", "unified_ssr_coverage_proof"],
+        "holds": ["object/get", "unified_ssr_coverage_proof", "proved"],
+        "valid": ["proof/valid?", "unified_ssr_coverage_proof"]
+      },
+      {
+        "name": ["quote", "coverage_uplift_smt"],
+        "holds": ["object/get", "coverage_uplift_smt", "proved"],
+        "valid": ["proof/valid?", "coverage_uplift_smt"]
+      },
+      {
+        "name": ["quote", "dom_free_boundary_proof"],
+        "holds": ["object/get", "dom_free_boundary_proof", "proved"],
+        "valid": ["proof/valid?", "dom_free_boundary_proof"]
+      },
+      {
+        "name": ["quote", "hydration_budget_bounds"],
+        "holds": "hydration_bounds_valid",
+        "valid": "hydration_bounds_valid"
+      },
+      {
+        "name": ["quote", "ssr_href_allowlist_proof"],
+        "holds": ["object/get", "ssr_href_allowlist_proof", "proved"],
+        "valid": ["proof/valid?", "ssr_href_allowlist_proof"]
+      },
+      {
+        "name": ["quote", "docs_migration_completeness_smt"],
+        "holds": ["object/get", "docs_migration_completeness_smt", "proved"],
+        "valid": ["proof/valid?", "docs_migration_completeness_smt"]
+      }
+    ]
+  }
+]

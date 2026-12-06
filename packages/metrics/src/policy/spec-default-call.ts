@@ -5,8 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 export interface SpecDefaultCallFinding {
@@ -29,8 +30,12 @@ const checkParamList = (params: unknown, pointer: string, findings: SpecDefaultC
   for (let i = 0; i < params.length; i += 1) {
     {
       const entry = params[i];
-      if (Array.isArray(entry) && (entry.length === 3) && (typeof (entry[0]) === "string") && (typeof (entry[2]) === "string") && CALL_LIKE_DEFAULT_RE.test((entry[2] as string))) {
-        (findings).push({ "at": `${pointer}/${i}`, "defaultExpr": (entry[2] as string), "paramName": (entry[0] as string) });
+      if (Array.isArray(entry) && (entry.length === 3) && (typeof (entry[0]) === "string") && (entry[0] !== "destr")) {
+        if ((typeof (entry[2]) === "string") && CALL_LIKE_DEFAULT_RE.test((entry[2] as string))) {
+          (findings).push({ "at": `${pointer}/${i}`, "defaultExpr": (entry[2] as string), "paramName": (entry[0] as string) });
+        } else {
+          scanSpecNode(entry[2], `${pointer}/${i}/2`, findings);
+        }
       }
     }
   }
@@ -45,8 +50,12 @@ const scanSpecNode = (node: unknown, pointer: string, findings: SpecDefaultCallF
     if (head === "quote") {
       return;
     }
-    if (((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn")) && (node.length >= 3)) {
+    if (((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn") || (head === "ts/gen")) && (node.length >= 3)) {
       checkParamList(node[1], `${pointer}/1`, findings);
+      for (let i = 2; i < node.length; i += 1) {
+        scanSpecNode(node[i], `${pointer}/${i}`, findings);
+      }
+      return;
     }
     for (let i = 0; i < node.length; i += 1) {
       scanSpecNode(node[i], `${pointer}/${i}`, findings);
@@ -60,7 +69,7 @@ const scanSpecNode = (node: unknown, pointer: string, findings: SpecDefaultCallF
   }
 };
 
-/** Scans a parsed Lion spec JSON object for bare stringified call defaults like "currentDayKey()" in function, method, or lambda parameter tuples. */
+/** Scans a parsed Lion spec JSON object for bare stringified call defaults like "currentDayKey()" in function, method, or lambda parameter tuples across functions, classes (fields and methods), constants, and top-level statements. */
 export const findSpecStringifiedDefaultCalls = (spec: unknown): readonly SpecDefaultCallFinding[] => {
   const findings = [] as SpecDefaultCallFinding[];
   if (!((typeof (spec) === "object" && (spec) !== null && !Array.isArray(spec))) || ((spec) === null) || Array.isArray(spec)) {
@@ -88,6 +97,21 @@ export const findSpecStringifiedDefaultCalls = (spec: unknown): readonly SpecDef
         const cls = classes[ci];
         if ((typeof (cls) === "object" && (cls) !== null && !Array.isArray(cls)) && !(((cls) === null))) {
           const clsRec = cls as Record<string, unknown>;
+          const fields = clsRec.fields;
+          if (Array.isArray(fields)) {
+            for (let fi = 0; fi < fields.length; fi += 1) {
+              {
+                const f = fields[fi];
+                if ((typeof (f) === "object" && (f) !== null && !Array.isArray(f)) && !(((f) === null))) {
+                  const fRec = f as Record<string, unknown>;
+                  const fLabel = typeof (fRec.name) === "string" ? (fRec.name as string) : `#${fi}`;
+                  if (Object.hasOwn(fRec, "init")) {
+                    scanSpecNode(fRec.init, `classes/${ci}/fields/${fLabel}/init`, findings);
+                  }
+                }
+              }
+            }
+          }
           const methods = clsRec.methods;
           if (Array.isArray(methods)) {
             for (let mi = 0; mi < methods.length; mi += 1) {
@@ -119,45 +143,31 @@ export const findSpecStringifiedDefaultCalls = (spec: unknown): readonly SpecDef
       }
     }
   }
+  const stmts = rec.statements;
+  if (Array.isArray(stmts)) {
+    for (let si = 0; si < stmts.length; si += 1) {
+      scanSpecNode(stmts[si], `statements/${si}`, findings);
+    }
+  }
   return findings.sort(((a, b) => a.at.localeCompare(b.at)));
 };
 
-const walkSpecFiles = (dir: string, relPrefix: string, out: string[]): void => {
-  if (!(existsSync(dir))) {
-    return;
-  }
-  const entries = readdirSync(dir, { "withFileTypes": true });
-  for (const entry of entries) {
-    {
-      const rel = relPrefix === "" ? entry.name : `${relPrefix}/${entry.name}`;
-      if (entry.isDirectory()) {
-        walkSpecFiles(join(dir, entry.name), rel, out);
-      }
-      if (entry.isFile() && entry.name.endsWith(".lion.json")) {
-        (out).push(rel);
-      }
-    }
-  }
-};
-
-/** Walks all specs/**\/*.lion.json under repoRoot and returns records for every bare stringified call default parameter found. */
+/** Walks all specs/**\/*.lion.json under repoRoot via listSpecFilesRecursive and returns records for every bare stringified call default parameter found. */
 export const collectSpecStringifiedDefaultCalls = (repoRoot: string): readonly SpecDefaultCallRecord[] => {
-  const specsDir = join(repoRoot, "specs");
-  const files = [] as string[];
-  walkSpecFiles(specsDir, "", files);
-  files.sort();
+  const files = listSpecFilesRecursive(repoRoot);
   const records = [] as SpecDefaultCallRecord[];
-  for (const rel of files) {
+  for (const absPath of files) {
     {
       let parsed: unknown;
       try {
-        parsed = JSON.parse(readFileSync(join(specsDir, rel), "utf8"));
+        parsed = JSON.parse(readFileSync(absPath, "utf8"));
       } catch (_err) {
         continue;
       }
+      const specRef = (relative(repoRoot, absPath)).replaceAll("\\", "/");
       const hits = findSpecStringifiedDefaultCalls(parsed);
       for (const hit of hits) {
-        (records).push({ "detail": `${hit.at} param=${hit.paramName} default=${JSON.stringify(hit.defaultExpr)}`, "specRef": `specs/${rel}` });
+        (records).push({ "detail": `${hit.at} param=${hit.paramName} default=${JSON.stringify(hit.defaultExpr)}`, specRef });
       }
     }
   }

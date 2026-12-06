@@ -6402,7 +6402,6 @@
         "AffectedCheckTiming as AffectedCheckTimingImpl",
         "AffectedCliOptions as AffectedCliOptionsImpl",
         "AffectedContext",
-        "FailedCheckSummary",
         "PackageRunPlan as PackageRunPlanImpl",
         "ParallelProgressDetails as ParallelProgressDetailsImpl",
         "PickedCommandResult"

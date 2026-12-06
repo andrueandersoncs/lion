@@ -321,23 +321,11 @@ const MCP_TOOL_RE = /"?name"?:\s*"(lion_[a-z_]+)"/g;
 
 const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
 
-const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
-
-const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
-
-const STDLIB_DATA_ENTRY_RE = /data-entry="([^"]+)"/g;
-
-const STDLIB_DT_CODE_RE = /<dt><code>([^<]+)<\/code><\/dt>/g;
-
 const DEFAULT_CONST_RE = /export\s+const\s+(DEFAULT_[A-Z0-9_]+)\s*=\s*([0-9_]+(?:\s*\*\s*[0-9_]+)*)\s*;/g;
 
 const ERROR_CODES_BLOCK_RE = /export\s+const\s+ERROR_CODES\s*=\s*\{([\s\S]*?)\}\s*as\s+const/;
 
 const ERROR_CODE_ENTRY_RE = /code:\s*"([a-z0-9_]+)"[\s\S]*?retryable:\s*(true|false)[\s\S]*?status:\s*(\d+)/g;
-
-const DOC_LIMIT_RE = /data-guarantee-limit=\\?"([A-Z0-9_]+)\\?"\s+data-guarantee-value=\\?"(\d+)\\?"/g;
-
-const DOC_ERROR_RE = /data-guarantee-error=\\?"([a-z0-9_]+)\\?"\s+data-guarantee-status=\\?"(\d+)\\?"\s+data-guarantee-retryable=\\?"(true|false)\\?"/g;
 
 const WHITESPACE_RE = /\s/;
 
@@ -736,12 +724,34 @@ const unwrapDocBlock = (stmt: unknown): | { readonly kind: string; readonly payl
   return payload ? { "kind": stmt[1][3], payload } : undefined;
 };
 
-const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
+const collectUiReleaseTagsPolicy = (node: unknown, cores: string[], clis: string[]): void => {
+  if (Array.isArray(node)) {
+    {
+      for (const item of node) {
+        collectUiReleaseTagsPolicy(item, cores, clis);
+      }
+      return;
+    }
+  }
+  if (((typeof node) !== "object") || (node === null)) {
+    return;
+  }
+  const rec = node as Record<string, unknown>;
+  if ((typeof rec.release) === "string") {
+    cores.push(rec.release);
+  }
+  if ((typeof rec.cliRelease) === "string") {
+    clis.push(rec.cliRelease);
+  }
+  for (const val of Object.values(rec)) {
+    collectUiReleaseTagsPolicy(val, cores, clis);
+  }
+};
+
+export const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
   const parsed = relDoc ? (JSON.parse(relDoc) as unknown) : null;
   if (!(Array.isArray(parsed))) {
-    {
-      return [];
-    }
+    return [];
   }
   const out = [] as [string, string][];
   let pendingCore = [] as string[];
@@ -750,14 +760,13 @@ const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
     {
       const block = unwrapDocBlock(stmt);
       if (!(block)) {
-        {
-          continue;
-        }
+        continue;
       }
-      if ((block.kind === "html") && ((typeof block.payload.html) === "string")) {
+      if (block.kind === "ui") {
         {
-          const cores = ([...(block.payload.html.matchAll(DATA_RELEASE_RE))]).map(((m) => m[1] ?? ""));
-          const clis = ([...(block.payload.html.matchAll(DATA_CLI_RELEASE_RE))]).map(((m) => m[1] ?? ""));
+          const cores = [] as string[];
+          const clis = [] as string[];
+          collectUiReleaseTagsPolicy(block.payload.program, cores, clis);
           if ((cores.length > 0) || (clis.length > 0)) {
             {
               pendingCore = cores;
@@ -768,14 +777,10 @@ const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
       } else if (block.kind === "example") {
         {
           for (const raw of pendingCore) {
-            {
-              pushCsvVersions(raw, "@lionlang/core", out);
-            }
+            pushCsvVersions(raw, "@lionlang/core", out);
           }
           for (const raw of pendingCli) {
-            {
-              pushCsvVersions(raw, "@lionlang/cli", out);
-            }
+            pushCsvVersions(raw, "@lionlang/cli", out);
           }
         }
       }
@@ -784,40 +789,49 @@ const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
   return out;
 };
 
-const extractStdlibEntriesFromModel = (stdlibDoc: string): string[] => {
+const collectUiStdlibEntriesPolicy = (node: unknown, entries: Set<string>): void => {
+  if (Array.isArray(node)) {
+    {
+      for (const item of node) {
+        collectUiStdlibEntriesPolicy(item, entries);
+      }
+      return;
+    }
+  }
+  if (((typeof node) !== "object") || (node === null)) {
+    return;
+  }
+  const rec = node as Record<string, unknown>;
+  if (((typeof rec.entry) === "string") && (rec.entry !== "")) {
+    entries.add(rec.entry);
+  }
+  if (((typeof rec.label) === "string") && (rec.label.startsWith("`") && rec.label.endsWith("`"))) {
+    {
+      const inner = rec.label.slice(1, -1);
+      if (inner.includes("/")) {
+        entries.add(inner);
+      }
+    }
+  }
+  for (const val of Object.values(rec)) {
+    collectUiStdlibEntriesPolicy(val, entries);
+  }
+};
+
+export const extractStdlibEntriesFromModel = (stdlibDoc: string): string[] => {
   const parsed = stdlibDoc ? (JSON.parse(stdlibDoc) as unknown) : null;
   if (!(Array.isArray(parsed))) {
-    {
-      return [];
-    }
+    return [];
   }
   const entries = new Set<string>();
   for (const stmt of parsed.slice(1)) {
     {
       const block = unwrapDocBlock(stmt);
-      if ((block?.kind !== "html") || ((typeof block.payload.html) !== "string")) {
-        {
-          continue;
-        }
+      if (!(block)) {
+        continue;
       }
-      const html = block.payload.html;
-      for (const match of html.matchAll(STDLIB_DATA_ENTRY_RE)) {
-        {
-          if (((match ?? ([] as readonly (string | undefined)[])))[1] !== undefined) {
-            {
-              entries.add((((match ?? ([] as readonly (string | undefined)[])))[1] ?? ""));
-            }
-          }
-        }
-      }
-      for (const match of html.matchAll(STDLIB_DT_CODE_RE)) {
-        {
-          if (((match ?? ([] as readonly (string | undefined)[])))[1] !== undefined) {
-            {
-              entries.add((((match ?? ([] as readonly (string | undefined)[])))[1] ?? ""));
-            }
-          }
-        }
+      if (block.kind === "ui") {
+        collectUiStdlibEntriesPolicy(block.payload.program, entries);
       }
     }
   }
@@ -965,33 +979,54 @@ const parseCodeGuaranteesFromFile = (absPath: string, limitsOut: GuaranteeLimitF
   }
 };
 
-const parseDocGuarantees = (docPath: string, limitsOut: GuaranteeLimitFact[], errorsOut: GuaranteeErrorFact[]): void => {
-  if (!(existsSync(docPath))) {
+const collectUiGuaranteesPolicy = (node: unknown, limitsOut: GuaranteeLimitFact[], errorsOut: GuaranteeErrorFact[]): void => {
+  if (Array.isArray(node)) {
     {
+      for (const item of node) {
+        collectUiGuaranteesPolicy(item, limitsOut, errorsOut);
+      }
       return;
     }
   }
-  const docText = readFileSync(docPath, "utf8");
-  for (const match of docText.matchAll(DOC_LIMIT_RE)) {
+  if (((typeof node) !== "object") || (node === null)) {
+    return;
+  }
+  const rec = node as Record<string, unknown>;
+  if (((typeof rec.guaranteeLimit) === "string") && (rec.guaranteeValue !== undefined)) {
     {
-      const name = ((match ?? ([] as readonly (string | undefined)[])))[1] ?? "";
-      const value = Number((((match ?? ([] as readonly (string | undefined)[])))[2] ?? ""));
-      if ((name !== undefined) && Number.isFinite(value)) {
-        {
-          limitsOut.push({ name, value });
-        }
+      const val = Number(rec.guaranteeValue);
+      if (Number.isFinite(val)) {
+        limitsOut.push({ "name": rec.guaranteeLimit, "value": val });
       }
     }
   }
-  for (const match of docText.matchAll(DOC_ERROR_RE)) {
+  if (((typeof rec.guaranteeError) === "string") && ((rec.guaranteeStatus !== undefined) && (rec.guaranteeRetryable !== undefined))) {
     {
-      const code = ((match ?? ([] as readonly (string | undefined)[])))[1] ?? "";
-      const status = Number((((match ?? ([] as readonly (string | undefined)[])))[2] ?? ""));
-      if ((code !== undefined) && Number.isFinite(status)) {
-        {
-          errorsOut.push({ code, "retryable": (((match ?? ([] as readonly (string | undefined)[])))[3] === "true"), status });
-        }
+      const status = Number(rec.guaranteeStatus);
+      const retryable = (rec.guaranteeRetryable === true) || (rec.guaranteeRetryable === "true");
+      if (Number.isFinite(status)) {
+        errorsOut.push({ "code": rec.guaranteeError, retryable, status });
       }
+    }
+  }
+  for (const val of Object.values(rec)) {
+    collectUiGuaranteesPolicy(val, limitsOut, errorsOut);
+  }
+};
+
+export const parseDocGuarantees = (docPath: string, limitsOut: GuaranteeLimitFact[], errorsOut: GuaranteeErrorFact[]): void => {
+  if (!(existsSync(docPath))) {
+    return;
+  }
+  const docText = readFileSync(docPath, "utf8");
+  try {
+    {
+      const parsed = JSON.parse(docText);
+      collectUiGuaranteesPolicy(parsed, limitsOut, errorsOut);
+    }
+  } catch (_err) {
+    {
+
     }
   }
 };

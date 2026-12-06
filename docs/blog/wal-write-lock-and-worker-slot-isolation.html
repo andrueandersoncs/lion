@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -86,12 +87,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/wal-write-lock-and-worker-slot-isolation.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -106,6 +107,7 @@
           <a href="../artifacts/capability-atlas.html">Capabilities</a>
           <a href="../blog.html" aria-current="page">Blog</a>
           <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../changelog.html">Changelog</a>
           <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
@@ -125,6 +127,7 @@
         <a href="../artifacts/capability-atlas.html">Capabilities</a>
         <a href="../blog.html" aria-current="page">Blog</a>
         <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../changelog.html">Changelog</a>
         <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
@@ -144,10 +147,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Running multiple autonomous worker pools alongside concurrent Mission Control daemons against a single shared <code>&lt;git-common-dir&gt;/lion-project.sqlite</code> exposed two subtle second-order concurrency failure classes even after adding <code>&lt;storePath&gt;.merge.lock</code>:</p>
-<p>1. <strong>Cross-process WAL writer-epoch fencing storms inside <code>withSharedQueueRetry</code></strong>: <code>SHARED_STORE_CHAINS</code> only serialized promises inside a single Bun process. Under 4+ concurrent worktrees and multiple <code>ops</code> daemons (~1,000 writer epochs/hour), separate OS processes opening writable <code>openSharedQueueSession</code> handles could still fence each other mid-replay.</p>
-<p>2. <strong>Uncaught <code>CAS-race</code> exceptions stranding <code>[testing]</code> rows and aborting sibling workers</strong>: When another host session advanced <code>main</code> mid-validation, <code>onBatchMerged</code> threw <code>CAS-race re-validation failed</code> directly out of <code>runSpeculativeMergeCycle</code>, stranding the item in <code>testing</code> and tearing down healthy sibling slots via <code>Promise.all</code> in <code>runWorkerPool</code>.</p>
-<p>We closed both structural classes at the root by extending our verified Lion kernel (<code>specs/metrics/merge-queue-lock-kernel.lion.json</code>, now <strong>10/10 theorems proved</strong>) and standalone formal &amp; TLA+ model (<code>packages/metrics/merge-queue-lock-tla.lion.json</code>, now <strong>8/8 checks valid</strong>), adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Running multiple autonomous worker pools alongside concurrent Mission Control daemons against a single shared <code>&lt;git-common-dir&gt;/lion-project.sqlite</code> exposed two subtle second-order concurrency failure classes even after adding <code>&lt;storePath&gt;.merge.lock</code>:</p><p>1. <strong>Cross-process WAL writer-epoch fencing storms inside <code>withSharedQueueRetry</code></strong>: <code>SHARED_STORE_CHAINS</code> only serialized promises inside a single Bun process. Under 4+ concurrent worktrees and multiple <code>ops</code> daemons (~1,000 writer epochs/hour), separate OS processes opening writable <code>openSharedQueueSession</code> handles could still fence each other mid-replay.</p><p>2. <strong>Uncaught <code>CAS-race</code> exceptions stranding <code>[testing]</code> rows and aborting sibling workers</strong>: When another host session advanced <code>main</code> mid-validation, <code>onBatchMerged</code> threw <code>CAS-race re-validation failed</code> directly out of <code>runSpeculativeMergeCycle</code>, stranding the item in <code>testing</code> and tearing down healthy sibling slots via <code>Promise.all</code> in <code>runWorkerPool</code>.</p><p>We closed both structural classes at the root by extending our verified Lion kernel (<code>specs/metrics/merge-queue-lock-kernel.lion.json</code>, now <strong>10/10 theorems proved</strong>) and standalone formal &amp; TLA+ model (<code>packages/metrics/merge-queue-lock-tla.lion.json</code>, now <strong>8/8 checks valid</strong>), adding <code>0</code> lines to <code>@lionlang/core</code>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">All locking, bisection, and slot-isolation logic lives in @lionlang/metrics</div></div>
 <div class="blog-metric"><div class="blog-metric-value">10/10 proved</div><div class="blog-metric-label">Kernel Theorems</div><div class="blog-metric-note">merge-queue-lock-kernel.lion.json (proof/valid? = true)</div></div>
@@ -155,14 +155,9 @@
 <div class="blog-metric"><div class="blog-metric-value">60s / 30s</div><div class="blog-metric-label">Write-Lock TTL / Wait</div><div class="blog-metric-note">Dead-PID immediate reclaim, 60s stale TTL, 30s bounded wait</div></div>
 </div>
 <h2 id="1-short-ttl-cross-process-wal-write-lock-storepath-write-lock">1. Short-TTL Cross-Process WAL Write Lock (&lt;storePath&gt;.write.lock)</h2>
-<p><code>withSharedQueueRetry</code> (<code>specs/metrics/queue-cli.lion.json</code>) now coordinates writable sessions across all OS processes via an atomic PID-stamped <code>&lt;storePath&gt;.write.lock</code> (<code>O_CREAT | O_EXCL</code> / <code>flag: "wx"</code>) governed by the kernel-proved <code>decideWriteLockAction</code> and <code>computeWriteLockWaitMs</code> predicates:</p>
-<p>- <strong>Live fresh writer -&gt; bounded jittered wait (<code>[25, 250] ms</code>)</strong>: Contending writers wait cleanly in short jittered slices instead of racing <code>openObjectStoreJournal</code> and bumping writer epochs.</p>
-<p>- <strong>Dead PID or stale (<code>&gt;= 60 s</code>) -&gt; immediate reclaim</strong>: A crashed writer never blocks the swarm.</p>
-<p>- <strong>Bounded 30 s wait ceiling (<code>timeout_proceed</code>)</strong>: Proved by <code>write_lock_bounded_wait_liveness</code> (<code>TLA+ proof/liveness</code> with <code>wf</code>), guaranteeing no writer can ever deadlock even under sustained contention.</p>
-<p>- <strong>Read-only sessions stay completely lock-free</strong>: <code>openSharedQueueSession(..., { readOnly: true })</code> never touches <code>.write.lock</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p><code>withSharedQueueRetry</code> (<code>specs/metrics/queue-cli.lion.json</code>) now coordinates writable sessions across all OS processes via an atomic PID-stamped <code>&lt;storePath&gt;.write.lock</code> (<code>O_CREAT | O_EXCL</code> / <code>flag: "wx"</code>) governed by the kernel-proved <code>decideWriteLockAction</code> and <code>computeWriteLockWaitMs</code> predicates:</p><p>- <strong>Live fresh writer -&gt; bounded jittered wait (<code>[25, 250] ms</code>)</strong>: Contending writers wait cleanly in short jittered slices instead of racing <code>openObjectStoreJournal</code> and bumping writer epochs.</p><p>- <strong>Dead PID or stale (<code>&gt;= 60 s</code>) -&gt; immediate reclaim</strong>: A crashed writer never blocks the swarm.</p><p>- <strong>Bounded 30 s wait ceiling (<code>timeout_proceed</code>)</strong>: Proved by <code>write_lock_bounded_wait_liveness</code> (<code>TLA+ proof/liveness</code> with <code>wf</code>), guaranteeing no writer can ever deadlock even under sustained contention.</p><p>- <strong>Read-only sessions stay completely lock-free</strong>: <code>openSharedQueueSession(..., { readOnly: true })</code> never touches <code>.write.lock</code>.</p></div>
 <h2 id="2-non-throwing-cas-race-bisection-promise-allsettled-worker-slot-isolation">2. Non-Throwing CAS-Race Bisection &amp; Promise.allSettled Worker Slot Isolation</h2>
-<p>- <strong>Unified <code>onBatchMerged</code> failure handling (<code>specs/metrics/merge-queue.lion.json</code>)</strong>: <code>runSpeculativeMergeCycle</code> now catches exceptions from <code>onBatchMerged</code> and dispatches them through <code>classifyMergeCommitFailure(subBatch.length)</code>: single-item CAS-race failures transition cleanly to <code>rejected</code> (never stranded in <code>testing</code>, triggering <code>onItemRejected</code> + bounded reconcile enqueue), while multi-item batches automatically bisect so innocent branches still land on <code>main</code> (<code>merge_commit_failure_no_stranded_testing_invariant</code>).</p>
-<p>- <strong>Fault-isolated worker slots (<code>specs/metrics/worker-cli.lion.json</code>)</strong>: <code>drainMergeNow</code> logs non-fatal merge-drain failures to <code>stderr</code> instead of rethrowing into worker slots, and <code>runWorkerPool</code> awaits slots with <code>Promise.allSettled</code> so an unexpected error in one slot never aborts healthy sibling workers.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>- <strong>Unified <code>onBatchMerged</code> failure handling (<code>specs/metrics/merge-queue.lion.json</code>)</strong>: <code>runSpeculativeMergeCycle</code> now catches exceptions from <code>onBatchMerged</code> and dispatches them through <code>classifyMergeCommitFailure(subBatch.length)</code>: single-item CAS-race failures transition cleanly to <code>rejected</code> (never stranded in <code>testing</code>, triggering <code>onItemRejected</code> + bounded reconcile enqueue), while multi-item batches automatically bisect so innocent branches still land on <code>main</code> (<code>merge_commit_failure_no_stranded_testing_invariant</code>).</p><p>- <strong>Fault-isolated worker slots (<code>specs/metrics/worker-cli.lion.json</code>)</strong>: <code>drainMergeNow</code> logs non-fatal merge-drain failures to <code>stderr</code> instead of rethrowing into worker slots, and <code>runWorkerPool</code> awaits slots with <code>Promise.allSettled</code> so an unexpected error in one slot never aborts healthy sibling workers.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Verifying the 8-check TLA+ model and live concurrency property tests</div><div class="code-block terminal"><pre><code># Verify all 8 formal &amp; TLA+ checks (including write-lock liveness &amp; zero-stranded-testing invariant)
 bun packages/cli/dist/bin.mjs packages/metrics/merge-queue-lock-tla.lion.json
 
@@ -186,7 +181,7 @@ bunx vitest run packages/metrics/src/tests/merge-queue-lock-isolation.test.ts</c
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
@@ -199,6 +194,7 @@ bunx vitest run packages/metrics/src/tests/merge-queue-lock-isolation.test.ts</c
             <a href="../docs.html">Documentation</a>
             <a href="../blog.html">Blog</a>
             <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
             <a href="../llms.txt">llms.txt</a>
             <a href="../changelog.html">Changelog</a>
           </div>

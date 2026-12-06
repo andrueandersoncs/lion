@@ -17,11 +17,51 @@
       "doc_block",
       "verify-protocols",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Lion's verification library combines TLA+-style temporal checking, TLAPS-style inductive invariants, Apalache-style bounded model checking, directed term rewriting, and 1-UIP CDCL SAT solving — all zero-I/O and backed by certificates that <a href=\"#module-proof\"><code>proof/valid?</code></a> checks independently without trusting the prover.</p>\n\n<h2>Prove an unbounded conservation invariant (<code>proof/invariant</code>)</h2>\n<p>To prove that an <code>LsmSpine</code> memtable and SSTable always conserve total Z-set weight across arbitrary inserts, retractions, and flushes, state <code>init</code>, <code>invariant</code>, <code>next</code>, and <code>property</code> over unbounded integers and verify the resulting certificate with <code>proof/valid?</code>:</p>"
+          "name": "verify-protocols-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Lion's verification library combines TLA+-style temporal checking, TLAPS-style inductive invariants, Apalache-style bounded model checking, directed term rewriting, and 1-UIP CDCL SAT solving — all zero-I/O and backed by certificates that [`proof/valid?`](#module-proof) checks independently without trusting the prover."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Prove an unbounded conservation invariant (`proof/invariant`)"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "To prove that an `LsmSpine` memtable and SSTable always conserve total Z-set weight across arbitrary inserts, retractions, and flushes, state `init`, `invariant`, `next`, and `property` over unbounded integers and verify the resulting certificate with `proof/valid?`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -52,89 +92,217 @@
                   },
                   "init": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "and",
-                      ["=", ["object/get", "s", "mem"], 0],
-                      ["=", ["object/get", "s", "sst"], 0],
-                      ["=", ["object/get", "s", "total"], 0]
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "mem"
+                        ],
+                        0
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "sst"
+                        ],
+                        0
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "total"
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "invariant": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "=",
                       [
                         "number/add",
-                        ["object/get", "s", "mem"],
-                        ["object/get", "s", "sst"]
+                        [
+                          "object/get",
+                          "s",
+                          "mem"
+                        ],
+                        [
+                          "object/get",
+                          "s",
+                          "sst"
+                        ]
                       ],
-                      ["object/get", "s", "total"]
+                      [
+                        "object/get",
+                        "s",
+                        "total"
+                      ]
                     ]
                   ],
                   "next": [
                     "lambda",
-                    ["s", "s2"],
+                    [
+                      "s",
+                      "s2"
+                    ],
                     [
                       "or",
                       [
                         "and",
                         [
                           "=",
-                          ["object/get", "s2", "mem"],
-                          ["number/add", ["object/get", "s", "mem"], 1]
-                        ],
-                        [
-                          "=",
-                          ["object/get", "s2", "sst"],
-                          ["object/get", "s", "sst"]
-                        ],
-                        [
-                          "=",
-                          ["object/get", "s2", "total"],
-                          ["number/add", ["object/get", "s", "total"], 1]
-                        ]
-                      ],
-                      [
-                        "and",
-                        ["=", ["object/get", "s2", "mem"], 0],
-                        [
-                          "=",
-                          ["object/get", "s2", "sst"],
+                          [
+                            "object/get",
+                            "s2",
+                            "mem"
+                          ],
                           [
                             "number/add",
-                            ["object/get", "s", "sst"],
-                            ["object/get", "s", "mem"]
+                            [
+                              "object/get",
+                              "s",
+                              "mem"
+                            ],
+                            1
                           ]
                         ],
                         [
                           "=",
-                          ["object/get", "s2", "total"],
-                          ["object/get", "s", "total"]
+                          [
+                            "object/get",
+                            "s2",
+                            "sst"
+                          ],
+                          [
+                            "object/get",
+                            "s",
+                            "sst"
+                          ]
+                        ],
+                        [
+                          "=",
+                          [
+                            "object/get",
+                            "s2",
+                            "total"
+                          ],
+                          [
+                            "number/add",
+                            [
+                              "object/get",
+                              "s",
+                              "total"
+                            ],
+                            1
+                          ]
+                        ]
+                      ],
+                      [
+                        "and",
+                        [
+                          "=",
+                          [
+                            "object/get",
+                            "s2",
+                            "mem"
+                          ],
+                          0
+                        ],
+                        [
+                          "=",
+                          [
+                            "object/get",
+                            "s2",
+                            "sst"
+                          ],
+                          [
+                            "number/add",
+                            [
+                              "object/get",
+                              "s",
+                              "sst"
+                            ],
+                            [
+                              "object/get",
+                              "s",
+                              "mem"
+                            ]
+                          ]
+                        ],
+                        [
+                          "=",
+                          [
+                            "object/get",
+                            "s2",
+                            "total"
+                          ],
+                          [
+                            "object/get",
+                            "s",
+                            "total"
+                          ]
                         ]
                       ]
                     ]
                   ],
                   "property": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "=",
                       [
                         "number/add",
-                        ["object/get", "s", "mem"],
-                        ["object/get", "s", "sst"]
+                        [
+                          "object/get",
+                          "s",
+                          "mem"
+                        ],
+                        [
+                          "object/get",
+                          "s",
+                          "sst"
+                        ]
                       ],
-                      ["object/get", "s", "total"]
+                      [
+                        "object/get",
+                        "s",
+                        "total"
+                      ]
                     ]
                   ]
                 }
               ]
             ],
             {
-              "proved": ["object/get", "res", "proved"],
-              "valid": ["proof/valid?", ["object/get", "res", "proof"]]
+              "proved": [
+                "object/get",
+                "res",
+                "proved"
+              ],
+              "valid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "res",
+                  "proof"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"res\",\n    [\"proof/invariant\", {\n      \"vars\": {\"mem\": \"value/integer?\", \"sst\": \"value/integer?\", \"total\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"],\n        [\"and\", [\"=\", [\"object/get\", \"s\", \"mem\"], 0], [\"=\", [\"object/get\", \"s\", \"sst\"], 0], [\"=\", [\"object/get\", \"s\", \"total\"], 0]]],\n      \"invariant\": [\"lambda\", [\"s\"],\n        [\"=\", [\"number/add\", [\"object/get\", \"s\", \"mem\"], [\"object/get\", \"s\", \"sst\"]], [\"object/get\", \"s\", \"total\"]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"or\",\n          [\"and\",\n            [\"=\", [\"object/get\", \"s2\", \"mem\"], [\"number/add\", [\"object/get\", \"s\", \"mem\"], 1]],\n            [\"=\", [\"object/get\", \"s2\", \"sst\"], [\"object/get\", \"s\", \"sst\"]],\n            [\"=\", [\"object/get\", \"s2\", \"total\"], [\"number/add\", [\"object/get\", \"s\", \"total\"], 1]]],\n          [\"and\",\n            [\"=\", [\"object/get\", \"s2\", \"mem\"], 0],\n            [\"=\", [\"object/get\", \"s2\", \"sst\"], [\"number/add\", [\"object/get\", \"s\", \"sst\"], [\"object/get\", \"s\", \"mem\"]]],\n            [\"=\", [\"object/get\", \"s2\", \"total\"], [\"object/get\", \"s\", \"total\"]]]]],\n      \"property\": [\"lambda\", [\"s\"],\n        [\"=\", [\"number/add\", [\"object/get\", \"s\", \"mem\"], [\"object/get\", \"s\", \"sst\"]], [\"object/get\", \"s\", \"total\"]]]\n    }]],\n  {\"proved\": [\"object/get\", \"res\", \"proved\"], \"valid\": [\"proof/valid?\", [\"object/get\", \"res\", \"proof\"]]}]"
@@ -148,11 +316,40 @@
       "doc_block",
       "verify-protocols",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Catch a protocol bug with bounded model checking (<code>proof/bmc</code>)</h2>\n<p>When a transition breaks a safety property — here, a lost OCC update where <code>committed</code> advances without bumping <code>rev</code> — <code>proof/bmc</code> returns the minimal symbolic counterexample trace and depth:</p>"
+          "name": "verify-protocols-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Catch a protocol bug with bounded model checking (`proof/bmc`)"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "When a transition breaks a safety property — here, a lost OCC update where `committed` advances without bumping `rev` — `proof/bmc` returns the minimal symbolic counterexample trace and depth:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -183,46 +380,109 @@
                   },
                   "init": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "and",
-                      ["=", ["object/get", "s", "rev"], 0],
-                      ["=", ["object/get", "s", "committed"], 0]
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "rev"
+                        ],
+                        0
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "committed"
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "next": [
                     "lambda",
-                    ["s", "s2"],
+                    [
+                      "s",
+                      "s2"
+                    ],
                     [
                       "and",
                       [
                         "=",
-                        ["object/get", "s2", "rev"],
-                        ["object/get", "s", "rev"]
+                        [
+                          "object/get",
+                          "s2",
+                          "rev"
+                        ],
+                        [
+                          "object/get",
+                          "s",
+                          "rev"
+                        ]
                       ],
                       [
                         "=",
-                        ["object/get", "s2", "committed"],
-                        ["number/add", ["object/get", "s", "committed"], 1]
+                        [
+                          "object/get",
+                          "s2",
+                          "committed"
+                        ],
+                        [
+                          "number/add",
+                          [
+                            "object/get",
+                            "s",
+                            "committed"
+                          ],
+                          1
+                        ]
                       ]
                     ]
                   ],
                   "property": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "=",
-                      ["object/get", "s", "committed"],
-                      ["object/get", "s", "rev"]
+                      [
+                        "object/get",
+                        "s",
+                        "committed"
+                      ],
+                      [
+                        "object/get",
+                        "s",
+                        "rev"
+                      ]
                     ]
                   ]
                 }
               ]
             ],
             {
-              "proved": ["object/get", "res", "proved"],
-              "depth": ["object/get", "res", "depth"],
-              "trace": ["object/get", "res", "trace"]
+              "proved": [
+                "object/get",
+                "res",
+                "proved"
+              ],
+              "depth": [
+                "object/get",
+                "res",
+                "depth"
+              ],
+              "trace": [
+                "object/get",
+                "res",
+                "trace"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"res\",\n    [\"proof/bmc\", {\n      \"bound\": 3,\n      \"vars\": {\"rev\": \"value/integer?\", \"committed\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"rev\"], 0], [\"=\", [\"object/get\", \"s\", \"committed\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"rev\"], [\"object/get\", \"s\", \"rev\"]],\n          [\"=\", [\"object/get\", \"s2\", \"committed\"], [\"number/add\", [\"object/get\", \"s\", \"committed\"], 1]]]],\n      \"property\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"committed\"], [\"object/get\", \"s\", \"rev\"]]]\n    }]],\n  {\"proved\": [\"object/get\", \"res\", \"proved\"], \"depth\": [\"object/get\", \"res\", \"depth\"], \"trace\": [\"object/get\", \"res\", \"trace\"]}]"
@@ -236,11 +496,40 @@
       "doc_block",
       "verify-protocols",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Prove progress under fairness (<code>proof/liveness</code>) and log refinement (<code>proof/refines</code>)</h2>\n<p>Weak fairness (<code>wf</code>) rules out infinite stuttering so a follower reaches a quorum of votes, and <code>proof/refines</code> checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:</p>"
+          "name": "verify-protocols-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Prove progress under fairness (`proof/liveness`) and log refinement (`proof/refines`)"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Weak fairness (`wf`) rules out infinite stuttering so a follower reaches a quorum of votes, and `proof/refines` checks that buffered local appends followed by quorum acknowledgements refine an abstract single-log commit counter:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -263,12 +552,36 @@
               "elect",
               [
                 "lambda",
-                ["v", "act"],
+                [
+                  "v",
+                  "act"
+                ],
                 [
                   "cond",
-                  [["=", "act", "heartbeat"], "v"],
-                  [["number/lessThan", "v", 2], ["number/add", "v", 1]],
-                  ["else", null]
+                  [
+                    [
+                      "=",
+                      "act",
+                      "heartbeat"
+                    ],
+                    "v"
+                  ],
+                  [
+                    [
+                      "number/lessThan",
+                      "v",
+                      2
+                    ],
+                    [
+                      "number/add",
+                      "v",
+                      1
+                    ]
+                  ],
+                  [
+                    "else",
+                    null
+                  ]
                 ]
               ]
             ],
@@ -278,12 +591,22 @@
               [
                 "proof/liveness",
                 {
-                  "actions": ["array/make", "heartbeat", "grant_vote"],
-                  "init": ["array/make", 0],
+                  "actions": [
+                    "array/make",
+                    "heartbeat",
+                    "grant_vote"
+                  ],
+                  "init": [
+                    "array/make",
+                    0
+                  ],
                   "p": 0,
                   "q": 2,
                   "step": "elect",
-                  "wf": ["array/make", "grant_vote"]
+                  "wf": [
+                    "array/make",
+                    "grant_vote"
+                  ]
                 }
               ]
             ],
@@ -292,20 +615,43 @@
               "wal",
               [
                 "lambda",
-                ["s", "act"],
+                [
+                  "s",
+                  "act"
+                ],
                 [
                   "cond",
                   [
                     [
                       "boolean/and",
-                      ["=", "act", "buffer"],
-                      ["number/lessThan", ["object/get", "s", "pending"], 1]
+                      [
+                        "=",
+                        "act",
+                        "buffer"
+                      ],
+                      [
+                        "number/lessThan",
+                        [
+                          "object/get",
+                          "s",
+                          "pending"
+                        ],
+                        1
+                      ]
                     ],
                     {
-                      "committed": ["object/get", "s", "committed"],
+                      "committed": [
+                        "object/get",
+                        "s",
+                        "committed"
+                      ],
                       "pending": [
                         "number/add",
-                        ["object/get", "s", "pending"],
+                        [
+                          "object/get",
+                          "s",
+                          "pending"
+                        ],
                         1
                       ]
                     }
@@ -313,31 +659,58 @@
                   [
                     [
                       "boolean/and",
-                      ["=", "act", "commit"],
+                      [
+                        "=",
+                        "act",
+                        "commit"
+                      ],
                       [
                         "boolean/and",
                         [
                           "number/greaterThan",
-                          ["object/get", "s", "pending"],
+                          [
+                            "object/get",
+                            "s",
+                            "pending"
+                          ],
                           0
                         ],
-                        ["number/lessThan", ["object/get", "s", "committed"], 2]
+                        [
+                          "number/lessThan",
+                          [
+                            "object/get",
+                            "s",
+                            "committed"
+                          ],
+                          2
+                        ]
                       ]
                     ],
                     {
                       "committed": [
                         "number/add",
-                        ["object/get", "s", "committed"],
+                        [
+                          "object/get",
+                          "s",
+                          "committed"
+                        ],
                         1
                       ],
                       "pending": [
                         "number/subtract",
-                        ["object/get", "s", "pending"],
+                        [
+                          "object/get",
+                          "s",
+                          "pending"
+                        ],
                         1
                       ]
                     }
                   ],
-                  ["else", null]
+                  [
+                    "else",
+                    null
+                  ]
                 ]
               ]
             ],
@@ -348,15 +721,33 @@
                 "proof/refines",
                 {
                   "abstract": {
-                    "init": ["array/make", 0],
+                    "init": [
+                      "array/make",
+                      0
+                    ],
                     "step": [
                       "lambda",
-                      ["a1", "a2"],
-                      ["=", "a2", ["number/add", "a1", 1]]
+                      [
+                        "a1",
+                        "a2"
+                      ],
+                      [
+                        "=",
+                        "a2",
+                        [
+                          "number/add",
+                          "a1",
+                          1
+                        ]
+                      ]
                     ]
                   },
                   "concrete": {
-                    "actions": ["array/make", "buffer", "commit"],
+                    "actions": [
+                      "array/make",
+                      "buffer",
+                      "commit"
+                    ],
                     "init": [
                       "array/make",
                       {
@@ -366,15 +757,39 @@
                     ],
                     "step": "wal"
                   },
-                  "map": ["lambda", ["s"], ["object/get", "s", "committed"]]
+                  "map": [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "object/get",
+                      "s",
+                      "committed"
+                    ]
+                  ]
                 }
               ]
             ],
             {
-              "live": ["object/get", "live", "holds"],
-              "liveValid": ["proof/valid?", "live"],
-              "refines": ["object/get", "ref_cert", "refines"],
-              "refinesValid": ["proof/valid?", "ref_cert"]
+              "live": [
+                "object/get",
+                "live",
+                "holds"
+              ],
+              "liveValid": [
+                "proof/valid?",
+                "live"
+              ],
+              "refines": [
+                "object/get",
+                "ref_cert",
+                "refines"
+              ],
+              "refinesValid": [
+                "proof/valid?",
+                "ref_cert"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"elect\", [\"lambda\", [\"v\", \"act\"],\n    [\"cond\",\n      [[\"=\", \"act\", \"heartbeat\"], \"v\"],\n      [[\"number/lessThan\", \"v\", 2], [\"number/add\", \"v\", 1]],\n      [\"else\", null]]]],\n  [\"define\", \"live\",\n    [\"proof/liveness\", {\n      \"actions\": [\"array/make\", \"heartbeat\", \"grant_vote\"],\n      \"init\": [\"array/make\", 0],\n      \"p\": 0,\n      \"q\": 2,\n      \"step\": \"elect\",\n      \"wf\": [\"array/make\", \"grant_vote\"]\n    }]],\n  [\"define\", \"wal\", [\"lambda\", [\"s\", \"act\"],\n    [\"cond\",\n      [[\"boolean/and\", [\"=\", \"act\", \"buffer\"], [\"number/lessThan\", [\"object/get\", \"s\", \"pending\"], 1]],\n        {\"committed\": [\"object/get\", \"s\", \"committed\"], \"pending\": [\"number/add\", [\"object/get\", \"s\", \"pending\"], 1]}],\n      [[\"boolean/and\", [\"=\", \"act\", \"commit\"], [\"boolean/and\", [\"number/greaterThan\", [\"object/get\", \"s\", \"pending\"], 0], [\"number/lessThan\", [\"object/get\", \"s\", \"committed\"], 2]]],\n        {\"committed\": [\"number/add\", [\"object/get\", \"s\", \"committed\"], 1], \"pending\": [\"number/subtract\", [\"object/get\", \"s\", \"pending\"], 1]}],\n      [\"else\", null]]]],\n  [\"define\", \"ref_cert\",\n    [\"proof/refines\", {\n      \"abstract\": {\"init\": [\"array/make\", 0], \"step\": [\"lambda\", [\"a1\", \"a2\"], [\"=\", \"a2\", [\"number/add\", \"a1\", 1]]]},\n      \"concrete\": {\"actions\": [\"array/make\", \"buffer\", \"commit\"], \"init\": [\"array/make\", {\"committed\": 0, \"pending\": 0}], \"step\": \"wal\"},\n      \"map\": [\"lambda\", [\"s\"], [\"object/get\", \"s\", \"committed\"]]\n    }]],\n  {\"live\": [\"object/get\", \"live\", \"holds\"], \"liveValid\": [\"proof/valid?\", \"live\"], \"refines\": [\"object/get\", \"ref_cert\", \"refines\"], \"refinesValid\": [\"proof/valid?\", \"ref_cert\"]}]"
@@ -388,11 +803,40 @@
       "doc_block",
       "verify-protocols",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Verify algebraic rewrites (<code>proof/simp</code>) and quorum exclusion (<code>proof/sat</code>)</h2>\n<p><code>proof/simp</code> normalizes terms with a replayable rewrite certificate, and <code>proof/sat</code> proves that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:</p>"
+          "name": "verify-protocols-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Verify algebraic rewrites (`proof/simp`) and quorum exclusion (`proof/sat`)"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/simp` normalizes terms with a replayable rewrite certificate, and `proof/sat` proves that two candidates cannot both obtain a 2-of-3 quorum when every node casts at most one vote, producing a kernel-verified RUP UNSAT proof:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -419,12 +863,46 @@
                   "rules": [
                     "quote",
                     [
-                      [["zadd", "?x", 0], "?x"],
-                      [["zadd", "?x", ["zneg", "?x"]], 0]
+                      [
+                        [
+                          "zadd",
+                          "?x",
+                          0
+                        ],
+                        "?x"
+                      ],
+                      [
+                        [
+                          "zadd",
+                          "?x",
+                          [
+                            "zneg",
+                            "?x"
+                          ]
+                        ],
+                        0
+                      ]
                     ]
                   ],
-                  "term": ["quote", ["zadd", 5, ["zadd", 3, ["zneg", 3]]]],
-                  "target": ["quote", 5]
+                  "term": [
+                    "quote",
+                    [
+                      "zadd",
+                      5,
+                      [
+                        "zadd",
+                        3,
+                        [
+                          "zneg",
+                          3
+                        ]
+                      ]
+                    ]
+                  ],
+                  "target": [
+                    "quote",
+                    5
+                  ]
                 }
               ]
             ],
@@ -437,30 +915,97 @@
                   "quote",
                   [
                     "and",
-                    ["not", ["and", "a1", "b1"]],
-                    ["not", ["and", "a2", "b2"]],
-                    ["not", ["and", "a3", "b3"]],
                     [
-                      "or",
-                      ["and", "a1", "a2"],
-                      ["and", "a1", "a3"],
-                      ["and", "a2", "a3"]
+                      "not",
+                      [
+                        "and",
+                        "a1",
+                        "b1"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "and",
+                        "a2",
+                        "b2"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "and",
+                        "a3",
+                        "b3"
+                      ]
                     ],
                     [
                       "or",
-                      ["and", "b1", "b2"],
-                      ["and", "b1", "b3"],
-                      ["and", "b2", "b3"]
+                      [
+                        "and",
+                        "a1",
+                        "a2"
+                      ],
+                      [
+                        "and",
+                        "a1",
+                        "a3"
+                      ],
+                      [
+                        "and",
+                        "a2",
+                        "a3"
+                      ]
+                    ],
+                    [
+                      "or",
+                      [
+                        "and",
+                        "b1",
+                        "b2"
+                      ],
+                      [
+                        "and",
+                        "b1",
+                        "b3"
+                      ],
+                      [
+                        "and",
+                        "b2",
+                        "b3"
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
             {
-              "simpEqual": ["object/get", "simp", "equal"],
-              "simpValid": ["proof/valid?", ["object/get", "simp", "proof"]],
-              "quorumSat": ["object/get", "quorum", "satisfiable"],
-              "quorumValid": ["proof/valid?", ["object/get", "quorum", "proof"]]
+              "simpEqual": [
+                "object/get",
+                "simp",
+                "equal"
+              ],
+              "simpValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "simp",
+                  "proof"
+                ]
+              ],
+              "quorumSat": [
+                "object/get",
+                "quorum",
+                "satisfiable"
+              ],
+              "quorumValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "quorum",
+                  "proof"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"simp\",\n    [\"proof/simp\", {\n      \"rules\": [\"quote\", [[[\"zadd\", \"?x\", 0], \"?x\"], [[\"zadd\", \"?x\", [\"zneg\", \"?x\"]], 0]]],\n      \"term\": [\"quote\", [\"zadd\", 5, [\"zadd\", 3, [\"zneg\", 3]]]],\n      \"target\": [\"quote\", 5]\n    }]],\n  [\"define\", \"quorum\",\n    [\"proof/sat\", [\"quote\",\n      [\"and\",\n        [\"not\", [\"and\", \"a1\", \"b1\"]],\n        [\"not\", [\"and\", \"a2\", \"b2\"]],\n        [\"not\", [\"and\", \"a3\", \"b3\"]],\n        [\"or\", [\"and\", \"a1\", \"a2\"], [\"and\", \"a1\", \"a3\"], [\"and\", \"a2\", \"a3\"]],\n        [\"or\", [\"and\", \"b1\", \"b2\"], [\"and\", \"b1\", \"b3\"], [\"and\", \"b2\", \"b3\"]]]]]],\n  {\"simpEqual\": [\"object/get\", \"simp\", \"equal\"], \"simpValid\": [\"proof/valid?\", [\"object/get\", \"simp\", \"proof\"]], \"quorumSat\": [\"object/get\", \"quorum\", \"satisfiable\"], \"quorumValid\": [\"proof/valid?\", [\"object/get\", \"quorum\", \"proof\"]]}]"
@@ -474,11 +1019,40 @@
       "doc_block",
       "verify-protocols",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (<code>proof/smt</code>)</h2>\n<p><code>proof/smt</code> runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a <code>dpll-t</code> certificate independently checked by <code>proof/valid?</code>:</p>"
+          "name": "verify-protocols-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (`proof/smt`)"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/smt` runs a lazy DPLL(T) loop over CDCL SAT, exact linear integer/rational arithmetic, polynomial sum-of-squares, and EUF congruence closure with Nelson-Oppen equality sharing — returning a `dpll-t` certificate independently checked by `proof/valid?`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -505,9 +1079,27 @@
                   "quote",
                   [
                     "and",
-                    ["<=", "x", "y"],
-                    ["<=", "y", "x"],
-                    ["!=", ["f", "x"], ["f", "y"]]
+                    [
+                      "<=",
+                      "x",
+                      "y"
+                    ],
+                    [
+                      "<=",
+                      "y",
+                      "x"
+                    ],
+                    [
+                      "!=",
+                      [
+                        "f",
+                        "x"
+                      ],
+                      [
+                        "f",
+                        "y"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -517,17 +1109,56 @@
               "sos",
               [
                 "proof/smt",
-                ["quote", ["<", ["+", ["*", "a", "a"], ["*", "b", "b"], 1], 0]]
+                [
+                  "quote",
+                  [
+                    "<",
+                    [
+                      "+",
+                      [
+                        "*",
+                        "a",
+                        "a"
+                      ],
+                      [
+                        "*",
+                        "b",
+                        "b"
+                      ],
+                      1
+                    ],
+                    0
+                  ]
+                ]
               ]
             ],
             {
-              "noSat": ["object/get", "nelson_oppen", "satisfiable"],
+              "noSat": [
+                "object/get",
+                "nelson_oppen",
+                "satisfiable"
+              ],
               "noValid": [
                 "proof/valid?",
-                ["object/get", "nelson_oppen", "proof"]
+                [
+                  "object/get",
+                  "nelson_oppen",
+                  "proof"
+                ]
               ],
-              "sosSat": ["object/get", "sos", "satisfiable"],
-              "sosValid": ["proof/valid?", ["object/get", "sos", "proof"]]
+              "sosSat": [
+                "object/get",
+                "sos",
+                "satisfiable"
+              ],
+              "sosValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "sos",
+                  "proof"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"nelson_oppen\",\n    [\"proof/smt\", [\"quote\",\n      [\"and\",\n        [\"<=\", \"x\", \"y\"],\n        [\"<=\", \"y\", \"x\"],\n        [\"!=\", [\"f\", \"x\"], [\"f\", \"y\"]]]]]],\n  [\"define\", \"sos\",\n    [\"proof/smt\", [\"quote\",\n      [\"<\", [\"+\", [\"*\", \"a\", \"a\"], [\"*\", \"b\", \"b\"], 1], 0]]]],\n  {\"noSat\": [\"object/get\", \"nelson_oppen\", \"satisfiable\"],\n   \"noValid\": [\"proof/valid?\", [\"object/get\", \"nelson_oppen\", \"proof\"]],\n   \"sosSat\": [\"object/get\", \"sos\", \"satisfiable\"],\n   \"sosValid\": [\"proof/valid?\", [\"object/get\", \"sos\", \"proof\"]]}]"
@@ -541,11 +1172,40 @@
       "doc_block",
       "verify-protocols",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Verify arrays, records, and automated <code>k</code>-induction</h2>\n<p><code>proof/smt</code> also decides McCarthy's Theory of Arrays (<code>select</code>/<code>store</code>) and record updates (<code>object/get</code>/<code>object/set</code>) with kernel-checked <code>array-axiom</code> certificates and bidirectional Nelson-Oppen equality sharing, while <code>proof/invariant</code> accepts <code>{\"k\": n}</code> for automated <code>k</code>-induction on pipelines that are not 1-inductive:</p>"
+          "name": "verify-protocols-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Verify arrays, records, and automated `k`-induction"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/smt` also decides McCarthy's Theory of Arrays (`select`/`store`) and record updates (`object/get`/`object/set`) with kernel-checked `array-axiom` certificates and bidirectional Nelson-Oppen equality sharing, while `proof/invariant` accepts `{\"k\": n}` for automated `k`-induction on pipelines that are not 1-inductive:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -572,10 +1232,35 @@
                   "quote",
                   [
                     "and",
-                    ["=", "b", ["store", "a", "i", 10]],
-                    ["<=", "i", "j"],
-                    ["<=", "j", "i"],
-                    ["<", ["select", "b", "j"], 10]
+                    [
+                      "=",
+                      "b",
+                      [
+                        "store",
+                        "a",
+                        "i",
+                        10
+                      ]
+                    ],
+                    [
+                      "<=",
+                      "i",
+                      "j"
+                    ],
+                    [
+                      "<=",
+                      "j",
+                      "i"
+                    ],
+                    [
+                      "<",
+                      [
+                        "select",
+                        "b",
+                        "j"
+                      ],
+                      10
+                    ]
                   ]
                 ]
               ]
@@ -592,35 +1277,104 @@
                   },
                   "init": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "and",
-                      ["=", ["object/get", "s", "a"], 0],
-                      ["=", ["object/get", "s", "b"], 0]
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "a"
+                        ],
+                        0
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "b"
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "next": [
                     "lambda",
-                    ["s", "s2"],
+                    [
+                      "s",
+                      "s2"
+                    ],
                     [
                       "and",
-                      ["=", ["object/get", "s2", "a"], 1],
-                      ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s2",
+                          "a"
+                        ],
+                        1
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s2",
+                          "b"
+                        ],
+                        [
+                          "object/get",
+                          "s",
+                          "a"
+                        ]
+                      ]
                     ]
                   ],
                   "invariant": [
                     "lambda",
-                    ["s"],
-                    ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], 0]
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "b"
+                      ],
+                      0
+                    ]
                   ],
                   "k": 3
                 }
               ]
             ],
             {
-              "arrValid": ["proof/valid?", ["object/get", "arr", "proof"]],
-              "pipeK": ["object/get", "pipe", "k"],
-              "pipeValid": ["proof/valid?", ["object/get", "pipe", "proof"]]
+              "arrValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "arr",
+                  "proof"
+                ]
+              ],
+              "pipeK": [
+                "object/get",
+                "pipe",
+                "k"
+              ],
+              "pipeValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "pipe",
+                  "proof"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"arr\",\n    [\"proof/smt\", [\"quote\",\n      [\"and\",\n        [\"=\", \"b\", [\"store\", \"a\", \"i\", 10]],\n        [\"<=\", \"i\", \"j\"],\n        [\"<=\", \"j\", \"i\"],\n        [\"<\", [\"select\", \"b\", \"j\"], 10]]]]],\n  [\"define\", \"pipe\",\n    [\"proof/invariant\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 0], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"=\", [\"object/get\", \"s2\", \"a\"], 1], [\"=\", [\"object/get\", \"s2\", \"b\"], [\"object/get\", \"s\", \"a\"]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0]],\n      \"k\": 3\n    }]],\n  {\"arrValid\": [\"proof/valid?\", [\"object/get\", \"arr\", \"proof\"]],\n   \"pipeK\": [\"object/get\", \"pipe\", \"k\"],\n   \"pipeValid\": [\"proof/valid?\", [\"object/get\", \"pipe\", \"proof\"]]}]"
@@ -634,11 +1388,40 @@
       "doc_block",
       "verify-protocols",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Quantified axioms (<code>forall</code> E-matching) and automatic invariant strengthening</h2>\n<p><code>proof/smt</code> supports universally quantified axioms via trigger-guided E-matching with kernel-checked <code>forall-inst</code> certificates, and <code>proof/invariant</code> accepts <code>{\"strengthen\": true}</code> to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified <code>inductive-invariant</code> proofs:</p>"
+          "name": "verify-protocols-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Quantified axioms (`forall` E-matching) and automatic invariant strengthening"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/smt` supports universally quantified axioms via trigger-guided E-matching with kernel-checked `forall-inst` certificates, and `proof/invariant` accepts `{\"strengthen\": true}` to synthesize missing auxiliary linear lemmas from counterexamples to induction (PDR-lite) — emitting standard kernel-verified `inductive-invariant` proofs:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -665,9 +1448,39 @@
                   "quote",
                   [
                     "and",
-                    ["forall", ["x"], ["=", ["inv", ["inv", "x"]], "x"]],
-                    ["=", ["inv", "a"], "b"],
-                    ["!=", ["inv", "b"], "a"]
+                    [
+                      "forall",
+                      [
+                        "x"
+                      ],
+                      [
+                        "=",
+                        [
+                          "inv",
+                          [
+                            "inv",
+                            "x"
+                          ]
+                        ],
+                        "x"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        "inv",
+                        "a"
+                      ],
+                      "b"
+                    ],
+                    [
+                      "!=",
+                      [
+                        "inv",
+                        "b"
+                      ],
+                      "a"
+                    ]
                   ]
                 ]
               ]
@@ -684,49 +1497,130 @@
                   },
                   "init": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "and",
-                      ["=", ["object/get", "s", "x"], 0],
-                      ["=", ["object/get", "s", "y"], 0]
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "x"
+                        ],
+                        0
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "y"
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "next": [
                     "lambda",
-                    ["s", "s2"],
+                    [
+                      "s",
+                      "s2"
+                    ],
                     [
                       "and",
                       [
                         "=",
-                        ["object/get", "s2", "x"],
-                        ["number/add", ["object/get", "s", "x"], 1]
+                        [
+                          "object/get",
+                          "s2",
+                          "x"
+                        ],
+                        [
+                          "number/add",
+                          [
+                            "object/get",
+                            "s",
+                            "x"
+                          ],
+                          1
+                        ]
                       ],
                       [
                         "=",
-                        ["object/get", "s2", "y"],
+                        [
+                          "object/get",
+                          "s2",
+                          "y"
+                        ],
                         [
                           "number/add",
-                          ["object/get", "s", "y"],
-                          ["object/get", "s", "x"]
+                          [
+                            "object/get",
+                            "s",
+                            "y"
+                          ],
+                          [
+                            "object/get",
+                            "s",
+                            "x"
+                          ]
                         ]
                       ]
                     ]
                   ],
                   "invariant": [
                     "lambda",
-                    ["s"],
-                    ["number/greaterThanOrEqualTo", ["object/get", "s", "y"], 0]
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "y"
+                      ],
+                      0
+                    ]
                   ],
                   "strengthen": true
                 }
               ]
             ],
             {
-              "forallSat": ["object/get", "q", "satisfiable"],
-              "forallValid": ["proof/valid?", ["object/get", "q", "proof"]],
-              "pdrProved": ["object/get", "pdr", "proved"],
-              "pdrLemmas": ["object/get", "pdr", "strengthened"],
-              "pdrValid": ["proof/valid?", ["object/get", "pdr", "proof"]]
+              "forallSat": [
+                "object/get",
+                "q",
+                "satisfiable"
+              ],
+              "forallValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "q",
+                  "proof"
+                ]
+              ],
+              "pdrProved": [
+                "object/get",
+                "pdr",
+                "proved"
+              ],
+              "pdrLemmas": [
+                "object/get",
+                "pdr",
+                "strengthened"
+              ],
+              "pdrValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "pdr",
+                  "proof"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"q\",\n    [\"proof/smt\", [\"quote\",\n      [\"and\",\n        [\"forall\", [\"x\"], [\"=\", [\"inv\", [\"inv\", \"x\"]], \"x\"]],\n        [\"=\", [\"inv\", \"a\"], \"b\"],\n        [\"!=\", [\"inv\", \"b\"], \"a\"]]]]],\n  [\"define\", \"pdr\",\n    [\"proof/invariant\", {\n      \"vars\": {\"x\": \"value/integer?\", \"y\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"x\"], 0], [\"=\", [\"object/get\", \"s\", \"y\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"y\"], [\"number/add\", [\"object/get\", \"s\", \"y\"], [\"object/get\", \"s\", \"x\"]]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"y\"], 0]],\n      \"strengthen\": true\n    }]],\n  {\"forallSat\": [\"object/get\", \"q\", \"satisfiable\"],\n   \"forallValid\": [\"proof/valid?\", [\"object/get\", \"q\", \"proof\"]],\n   \"pdrProved\": [\"object/get\", \"pdr\", \"proved\"],\n   \"pdrLemmas\": [\"object/get\", \"pdr\", \"strengthened\"],\n   \"pdrValid\": [\"proof/valid?\", [\"object/get\", \"pdr\", \"proof\"]]}]"
@@ -740,11 +1634,40 @@
       "doc_block",
       "verify-protocols",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Duality-certified linear &amp; mixed-integer optimization (<code>proof/optimize</code>)</h2>\n<p><code>[\"proof/optimize\", \"min\" | \"max\", objective, goal]</code> computes the exact global optimum and achieving witness over continuous or integer constraints, paired with a Farkas / Chvátal-Gomory / Omega split duality proof bound to <code>optimal</code> so <code>proof/valid?</code> rejects any tampered value:</p>"
+          "name": "verify-protocols-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Duality-certified linear & mixed-integer optimization (`proof/optimize`)"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`[\"proof/optimize\", \"min\" | \"max\", objective, goal]` computes the exact global optimum and achieving witness over continuous or integer constraints, paired with a Farkas / Chvátal-Gomory / Omega split duality proof bound to `optimal` so `proof/valid?` rejects any tampered value:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -770,26 +1693,62 @@
                 "min",
                 [
                   "number/add",
-                  ["number/multiply", 420, "?s"],
-                  ["number/multiply", 980, "?m"]
+                  [
+                    "number/multiply",
+                    420,
+                    "?s"
+                  ],
+                  [
+                    "number/multiply",
+                    980,
+                    "?m"
+                  ]
                 ],
                 [
                   "and",
-                  ["schema/fits?", "?s", "value/integer?"],
-                  ["schema/fits?", "?m", "value/integer?"],
-                  ["number/greaterThanOrEqualTo", "?s", 0],
-                  ["number/greaterThanOrEqualTo", "?m", 0],
+                  [
+                    "schema/fits?",
+                    "?s",
+                    "value/integer?"
+                  ],
+                  [
+                    "schema/fits?",
+                    "?m",
+                    "value/integer?"
+                  ],
                   [
                     "number/greaterThanOrEqualTo",
-                    ["number/add", "?s", "?m"],
+                    "?s",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?m",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      "number/add",
+                      "?s",
+                      "?m"
+                    ],
                     3
                   ],
                   [
                     "number/greaterThanOrEqualTo",
                     [
                       "number/add",
-                      ["number/multiply", 120, "?s"],
-                      ["number/multiply", 320, "?m"]
+                      [
+                        "number/multiply",
+                        120,
+                        "?s"
+                      ],
+                      [
+                        "number/multiply",
+                        320,
+                        "?m"
+                      ]
                     ],
                     700
                   ]
@@ -797,9 +1756,20 @@
               ]
             ],
             {
-              "optimalCost": ["object/get", "fleet", "optimal"],
-              "witness": ["object/get", "fleet", "witness"],
-              "kernelValid": ["proof/valid?", "fleet"],
+              "optimalCost": [
+                "object/get",
+                "fleet",
+                "optimal"
+              ],
+              "witness": [
+                "object/get",
+                "fleet",
+                "witness"
+              ],
+              "kernelValid": [
+                "proof/valid?",
+                "fleet"
+              ],
               "atLeast2240": [
                 "proof/valid?",
                 "fleet",
@@ -820,11 +1790,40 @@
       "doc_block",
       "verify-protocols",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Structured chains (<code>proof/calc</code>), SMT bit-vectors &amp; ADTs, general LTL, and WAL trace validation (<code>proof/trace</code>)</h2>\n<p><code>proof/calc</code> verifies transitive equational and inequality chains step by step; <code>proof/smt</code> extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo <code>forall</code> E-matching; <code>proof/liveness</code> checks general LTL formulas (<code>&lt;&gt;[]</code>, <code>[]&lt;&gt;</code>, <code>U</code>) and unbounded <code>variant</code> ranking functions; and <code>proof/trace</code> validates live concrete or WAL state logs against abstract specs:</p>"
+          "name": "verify-protocols-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Structured chains (`proof/calc`), SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/trace`)"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/calc` verifies transitive equational and inequality chains step by step; `proof/smt` extends DPLL(T) to fixed-width bit-vectors, algebraic datatypes, array extensionality, and E-graph-modulo `forall` E-matching; `proof/liveness` checks general LTL formulas (`<>[]`, `[]<>`, `U`) and unbounded `variant` ranking functions; and `proof/trace` validates live concrete or WAL state logs against abstract specs:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -848,17 +1847,44 @@
               [
                 "proof/calc",
                 {
-                  "assumptions": ["quote", [[">=", "x", 0]]],
+                  "assumptions": [
+                    "quote",
+                    [
+                      [
+                        ">=",
+                        "x",
+                        0
+                      ]
+                    ]
+                  ],
                   "start": "x",
                   "steps": [
                     "array/make",
                     {
                       "op": "<=",
-                      "to": ["quote", ["+", "x", 2]]
+                      "to": [
+                        "quote",
+                        [
+                          "+",
+                          "x",
+                          2
+                        ]
+                      ]
                     },
                     {
                       "op": "<",
-                      "to": ["quote", ["+", ["+", "x", 2], 1]]
+                      "to": [
+                        "quote",
+                        [
+                          "+",
+                          [
+                            "+",
+                            "x",
+                            2
+                          ],
+                          1
+                        ]
+                      ]
                     }
                   ]
                 }
@@ -881,8 +1907,20 @@
                         "bv/eq",
                         [
                           "bv/xor",
-                          ["bv/xor", "x", ["bv/const", 42, 8]],
-                          ["bv/const", 42, 8]
+                          [
+                            "bv/xor",
+                            "x",
+                            [
+                              "bv/const",
+                              42,
+                              8
+                            ]
+                          ],
+                          [
+                            "bv/const",
+                            42,
+                            8
+                          ]
                         ],
                         "x"
                       ]
@@ -894,7 +1932,23 @@
             [
               "define",
               "adt",
-              ["proof/smt", ["quote", ["=", ["nil"], ["cons", 1, "xs"]]]]
+              [
+                "proof/smt",
+                [
+                  "quote",
+                  [
+                    "=",
+                    [
+                      "nil"
+                    ],
+                    [
+                      "cons",
+                      1,
+                      "xs"
+                    ]
+                  ]
+                ]
+              ]
             ],
             [
               "define",
@@ -902,23 +1956,63 @@
               [
                 "proof/liveness",
                 {
-                  "actions": ["array/make", "dec", "stutter"],
-                  "init": ["array/make", 2],
+                  "actions": [
+                    "array/make",
+                    "dec",
+                    "stutter"
+                  ],
+                  "init": [
+                    "array/make",
+                    2
+                  ],
                   "step": [
                     "lambda",
-                    ["s", "act"],
+                    [
+                      "s",
+                      "act"
+                    ],
                     [
                       "cond",
-                      [["=", "act", "stutter"], "s"],
                       [
-                        ["number/greaterThan", "s", 0],
-                        ["number/subtract", "s", 1]
+                        [
+                          "=",
+                          "act",
+                          "stutter"
+                        ],
+                        "s"
                       ],
-                      ["else", 0]
+                      [
+                        [
+                          "number/greaterThan",
+                          "s",
+                          0
+                        ],
+                        [
+                          "number/subtract",
+                          "s",
+                          1
+                        ]
+                      ],
+                      [
+                        "else",
+                        0
+                      ]
                     ]
                   ],
-                  "wf": ["array/make", "dec"],
-                  "formula": ["quote", ["eventually", ["always", 0]]]
+                  "wf": [
+                    "array/make",
+                    "dec"
+                  ],
+                  "formula": [
+                    "quote",
+                    [
+                      "eventually",
+                      [
+                        "always",
+                        0
+                      ]
+                    ]
+                  ]
                 }
               ]
             ],
@@ -930,27 +2024,63 @@
                 {
                   "init": [
                     "lambda",
-                    ["s"],
-                    ["=", ["object/get", "s", "epoch"], 0]
+                    [
+                      "s"
+                    ],
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "s",
+                        "epoch"
+                      ],
+                      0
+                    ]
                   ],
                   "actions": {
                     "advance": [
                       "lambda",
-                      ["s1", "s2"],
+                      [
+                        "s1",
+                        "s2"
+                      ],
                       [
                         "=",
-                        ["object/get", "s2", "epoch"],
-                        ["number/add", ["object/get", "s1", "epoch"], 1]
+                        [
+                          "object/get",
+                          "s2",
+                          "epoch"
+                        ],
+                        [
+                          "number/add",
+                          [
+                            "object/get",
+                            "s1",
+                            "epoch"
+                          ],
+                          1
+                        ]
                       ]
                     ]
                   },
                   "actionProperty": [
                     "lambda",
-                    ["s1", "s2"],
+                    [
+                      "s1",
+                      "s2"
+                    ],
                     [
                       "number/greaterThanOrEqualTo",
-                      ["object/get", "s2", "epoch"],
-                      ["object/get", "s1", "epoch"]
+                      [
+                        "object/get",
+                        "s2",
+                        "epoch"
+                      ],
+                      [
+                        "object/get",
+                        "s1",
+                        "epoch"
+                      ]
                     ]
                   ],
                   "trace": [
@@ -974,14 +2104,41 @@
               ]
             ],
             {
-              "calcOp": ["object/get", "chain", "op"],
-              "calcValid": ["proof/valid?", "chain"],
-              "bvValid": ["proof/valid?", "bv"],
-              "adtValid": ["proof/valid?", "adt"],
-              "ltlHolds": ["object/get", "ltl", "holds"],
-              "ltlValid": ["proof/valid?", "ltl"],
-              "traceActions": ["object/get", "tr", "matchedActions"],
-              "traceValid": ["proof/valid?", "tr"]
+              "calcOp": [
+                "object/get",
+                "chain",
+                "op"
+              ],
+              "calcValid": [
+                "proof/valid?",
+                "chain"
+              ],
+              "bvValid": [
+                "proof/valid?",
+                "bv"
+              ],
+              "adtValid": [
+                "proof/valid?",
+                "adt"
+              ],
+              "ltlHolds": [
+                "object/get",
+                "ltl",
+                "holds"
+              ],
+              "ltlValid": [
+                "proof/valid?",
+                "ltl"
+              ],
+              "traceActions": [
+                "object/get",
+                "tr",
+                "matchedActions"
+              ],
+              "traceValid": [
+                "proof/valid?",
+                "tr"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"chain\",\n    [\"proof/calc\", {\n      \"assumptions\": [\"quote\", [[\">=\", \"x\", 0]]],\n      \"start\": \"x\",\n      \"steps\": [\"array/make\",\n        {\"op\": \"<=\", \"to\": [\"quote\", [\"+\", \"x\", 2]]},\n        {\"op\": \"<\", \"to\": [\"quote\", [\"+\", [\"+\", \"x\", 2], 1]]}]\n    }]],\n  [\"define\", \"bv\",\n    [\"proof/smt\", {\n      \"vars\": {\"x\": \"bv8\"},\n      \"formula\": [\"quote\", [\"not\", [\"bv/eq\", [\"bv/xor\", [\"bv/xor\", \"x\", [\"bv/const\", 42, 8]], [\"bv/const\", 42, 8]], \"x\"]]]\n    }]],\n  [\"define\", \"adt\",\n    [\"proof/smt\", [\"quote\", [\"=\", [\"nil\"], [\"cons\", 1, \"xs\"]]]]],\n  [\"define\", \"ltl\",\n    [\"proof/liveness\", {\n      \"actions\": [\"array/make\", \"dec\", \"stutter\"],\n      \"init\": [\"array/make\", 2],\n      \"step\": [\"lambda\", [\"s\", \"act\"],\n        [\"cond\",\n          [[\"=\", \"act\", \"stutter\"], \"s\"],\n          [[\"number/greaterThan\", \"s\", 0], [\"number/subtract\", \"s\", 1]],\n          [\"else\", 0]]],\n      \"wf\": [\"array/make\", \"dec\"],\n      \"formula\": [\"quote\", [\"eventually\", [\"always\", 0]]]\n    }]],\n  [\"define\", \"tr\",\n    [\"proof/trace\", {\n      \"init\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"epoch\"], 0]],\n      \"actions\": {\n        \"advance\": [\"lambda\", [\"s1\", \"s2\"], [\"=\", [\"object/get\", \"s2\", \"epoch\"], [\"number/add\", [\"object/get\", \"s1\", \"epoch\"], 1]]]\n      },\n      \"actionProperty\": [\"lambda\", [\"s1\", \"s2\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s2\", \"epoch\"], [\"object/get\", \"s1\", \"epoch\"]]],\n      \"trace\": [\"quote\", [{\"epoch\": 0}, {\"epoch\": 1}, {\"epoch\": 1}, {\"epoch\": 2}]]\n    }]],\n  {\"calcOp\": [\"object/get\", \"chain\", \"op\"],\n   \"calcValid\": [\"proof/valid?\", \"chain\"],\n   \"bvValid\": [\"proof/valid?\", \"bv\"],\n   \"adtValid\": [\"proof/valid?\", \"adt\"],\n   \"ltlHolds\": [\"object/get\", \"ltl\", \"holds\"],\n   \"ltlValid\": [\"proof/valid?\", \"ltl\"],\n   \"traceActions\": [\"object/get\", \"tr\", \"matchedActions\"],\n   \"traceValid\": [\"proof/valid?\", \"tr\"]}]"
@@ -995,11 +2152,39 @@
       "doc_block",
       "verify-protocols",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Unbounded symbolic refinement and ranking-function liveness</h2>\n<p>Pass <code>concrete.vars</code> to <code>proof/refines</code> to verify stuttering refinement over infinite state spaces via SMT rather than finite-state exploration, and pass <code>variant</code> (plus <code>deadlockFree</code>) to <code>proof/liveness</code> to prove unbounded termination:</p>"
+          "name": "verify-protocols-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Unbounded symbolic refinement and ranking-function liveness"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Pass `concrete.vars` to `proof/refines` to verify stuttering refinement over infinite state spaces via SMT rather than finite-state exploration, and pass `variant` (plus `deadlockFree`) to `proof/liveness` to prove unbounded termination:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1030,60 +2215,143 @@
                     },
                     "init": [
                       "lambda",
-                      ["s"],
+                      [
+                        "s"
+                      ],
                       [
                         "and",
-                        ["=", ["object/get", "s", "c"], 0],
-                        ["=", ["object/get", "s", "buf"], 0]
+                        [
+                          "=",
+                          [
+                            "object/get",
+                            "s",
+                            "c"
+                          ],
+                          0
+                        ],
+                        [
+                          "=",
+                          [
+                            "object/get",
+                            "s",
+                            "buf"
+                          ],
+                          0
+                        ]
                       ]
                     ],
                     "invariant": [
                       "lambda",
-                      ["s"],
+                      [
+                        "s"
+                      ],
                       [
                         "and",
                         [
                           "number/greaterThanOrEqualTo",
-                          ["object/get", "s", "c"],
+                          [
+                            "object/get",
+                            "s",
+                            "c"
+                          ],
                           0
                         ],
                         [
                           "number/greaterThanOrEqualTo",
-                          ["object/get", "s", "buf"],
+                          [
+                            "object/get",
+                            "s",
+                            "buf"
+                          ],
                           0
                         ]
                       ]
                     ],
                     "next": [
                       "lambda",
-                      ["s", "s2"],
+                      [
+                        "s",
+                        "s2"
+                      ],
                       [
                         "or",
                         [
                           "and",
                           [
                             "=",
-                            ["object/get", "s2", "c"],
-                            ["object/get", "s", "c"]
+                            [
+                              "object/get",
+                              "s2",
+                              "c"
+                            ],
+                            [
+                              "object/get",
+                              "s",
+                              "c"
+                            ]
                           ],
                           [
                             "=",
-                            ["object/get", "s2", "buf"],
-                            ["number/add", ["object/get", "s", "buf"], 1]
+                            [
+                              "object/get",
+                              "s2",
+                              "buf"
+                            ],
+                            [
+                              "number/add",
+                              [
+                                "object/get",
+                                "s",
+                                "buf"
+                              ],
+                              1
+                            ]
                           ]
                         ],
                         [
                           "and",
-                          ["number/greaterThan", ["object/get", "s", "buf"], 0],
                           [
-                            "=",
-                            ["object/get", "s2", "c"],
-                            ["number/add", ["object/get", "s", "c"], 1]
+                            "number/greaterThan",
+                            [
+                              "object/get",
+                              "s",
+                              "buf"
+                            ],
+                            0
                           ],
                           [
                             "=",
-                            ["object/get", "s2", "buf"],
-                            ["number/subtract", ["object/get", "s", "buf"], 1]
+                            [
+                              "object/get",
+                              "s2",
+                              "c"
+                            ],
+                            [
+                              "number/add",
+                              [
+                                "object/get",
+                                "s",
+                                "c"
+                              ],
+                              1
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              "object/get",
+                              "s2",
+                              "buf"
+                            ],
+                            [
+                              "number/subtract",
+                              [
+                                "object/get",
+                                "s",
+                                "buf"
+                              ],
+                              1
+                            ]
                           ]
                         ]
                       ]
@@ -1092,24 +2360,55 @@
                   "abstract": {
                     "init": [
                       "lambda",
-                      ["a"],
-                      ["=", ["object/get", "a", "c"], 0]
+                      [
+                        "a"
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "a",
+                          "c"
+                        ],
+                        0
+                      ]
                     ],
                     "next": [
                       "lambda",
-                      ["a", "a2"],
+                      [
+                        "a",
+                        "a2"
+                      ],
                       [
                         "=",
-                        ["object/get", "a2", "c"],
-                        ["number/add", ["object/get", "a", "c"], 1]
+                        [
+                          "object/get",
+                          "a2",
+                          "c"
+                        ],
+                        [
+                          "number/add",
+                          [
+                            "object/get",
+                            "a",
+                            "c"
+                          ],
+                          1
+                        ]
                       ]
                     ]
                   },
                   "map": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     {
-                      "c": ["object/get", "s", "c"]
+                      "c": [
+                        "object/get",
+                        "s",
+                        "c"
+                      ]
                     }
                   ]
                 }
@@ -1126,38 +2425,119 @@
                   },
                   "init": [
                     "lambda",
-                    ["s"],
-                    ["number/greaterThanOrEqualTo", ["object/get", "s", "n"], 0]
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "n"
+                      ],
+                      0
+                    ]
                   ],
                   "invariant": [
                     "lambda",
-                    ["s"],
-                    ["number/greaterThanOrEqualTo", ["object/get", "s", "n"], 0]
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "n"
+                      ],
+                      0
+                    ]
                   ],
                   "next": [
                     "lambda",
-                    ["s", "s2"],
+                    [
+                      "s",
+                      "s2"
+                    ],
                     [
                       "and",
-                      ["number/greaterThan", ["object/get", "s", "n"], 0],
+                      [
+                        "number/greaterThan",
+                        [
+                          "object/get",
+                          "s",
+                          "n"
+                        ],
+                        0
+                      ],
                       [
                         "=",
-                        ["object/get", "s2", "n"],
-                        ["number/subtract", ["object/get", "s", "n"], 1]
+                        [
+                          "object/get",
+                          "s2",
+                          "n"
+                        ],
+                        [
+                          "number/subtract",
+                          [
+                            "object/get",
+                            "s",
+                            "n"
+                          ],
+                          1
+                        ]
                       ]
                     ]
                   ],
-                  "q": ["lambda", ["s"], ["=", ["object/get", "s", "n"], 0]],
-                  "variant": ["lambda", ["s"], ["object/get", "s", "n"]],
+                  "q": [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "s",
+                        "n"
+                      ],
+                      0
+                    ]
+                  ],
+                  "variant": [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "object/get",
+                      "s",
+                      "n"
+                    ]
+                  ],
                   "deadlockFree": true
                 }
               ]
             ],
             {
-              "refines": ["object/get", "symRef", "refines"],
-              "refinesValid": ["proof/valid?", "symRef"],
-              "liveHolds": ["object/get", "symLive", "holds"],
-              "liveValid": ["proof/valid?", "symLive"]
+              "refines": [
+                "object/get",
+                "symRef",
+                "refines"
+              ],
+              "refinesValid": [
+                "proof/valid?",
+                "symRef"
+              ],
+              "liveHolds": [
+                "object/get",
+                "symLive",
+                "holds"
+              ],
+              "liveValid": [
+                "proof/valid?",
+                "symLive"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"symRef\",\n    [\"proof/refines\", {\n      \"concrete\": {\n        \"vars\": {\"c\": \"value/integer?\", \"buf\": \"value/integer?\"},\n        \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"c\"], 0], [\"=\", [\"object/get\", \"s\", \"buf\"], 0]]],\n        \"invariant\": [\"lambda\", [\"s\"], [\"and\", [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"c\"], 0], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"buf\"], 0]]],\n        \"next\": [\"lambda\", [\"s\", \"s2\"],\n          [\"or\",\n            [\"and\", [\"=\", [\"object/get\", \"s2\", \"c\"], [\"object/get\", \"s\", \"c\"]], [\"=\", [\"object/get\", \"s2\", \"buf\"], [\"number/add\", [\"object/get\", \"s\", \"buf\"], 1]]],\n            [\"and\", [\"number/greaterThan\", [\"object/get\", \"s\", \"buf\"], 0], [\"=\", [\"object/get\", \"s2\", \"c\"], [\"number/add\", [\"object/get\", \"s\", \"c\"], 1]], [\"=\", [\"object/get\", \"s2\", \"buf\"], [\"number/subtract\", [\"object/get\", \"s\", \"buf\"], 1]]]]]\n      },\n      \"abstract\": {\n        \"init\": [\"lambda\", [\"a\"], [\"=\", [\"object/get\", \"a\", \"c\"], 0]],\n        \"next\": [\"lambda\", [\"a\", \"a2\"], [\"=\", [\"object/get\", \"a2\", \"c\"], [\"number/add\", [\"object/get\", \"a\", \"c\"], 1]]]\n      },\n      \"map\": [\"lambda\", [\"s\"], {\"c\": [\"object/get\", \"s\", \"c\"]}]\n    }]],\n  [\"define\", \"symLive\",\n    [\"proof/liveness\", {\n      \"vars\": {\"n\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"n\"], 0]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"n\"], 0]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"number/greaterThan\", [\"object/get\", \"s\", \"n\"], 0], [\"=\", [\"object/get\", \"s2\", \"n\"], [\"number/subtract\", [\"object/get\", \"s\", \"n\"], 1]]]],\n      \"q\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"n\"], 0]],\n      \"variant\": [\"lambda\", [\"s\"], [\"object/get\", \"s\", \"n\"]],\n      \"deadlockFree\": true\n    }]],\n  {\"refines\": [\"object/get\", \"symRef\", \"refines\"],\n   \"refinesValid\": [\"proof/valid?\", \"symRef\"],\n   \"liveHolds\": [\"object/get\", \"symLive\", \"holds\"],\n   \"liveValid\": [\"proof/valid?\", \"symLive\"]}]"
@@ -1171,11 +2551,39 @@
       "doc_block",
       "verify-protocols",
       21,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Named actions, action properties, and conditional rewriting</h2>\n<p><code>proof/invariant</code> accepts named <code>actions</code>, named <code>invariant</code> conjuncts, and TLA+-style <code>actionProperty</code> constraints; <code>proof/simp</code> supports guarded conditional rules <code>[lhs, rhs, when]</code> under <code>assumptions</code>; and <code>proof/smt</code> handles McCarthy array extensionality and E-graph-modulo <code>forall</code> E-matching:</p>"
+          "name": "verify-protocols-section-21",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Named actions, action properties, and conditional rewriting"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/invariant` accepts named `actions`, named `invariant` conjuncts, and TLA+-style `actionProperty` constraints; `proof/simp` supports guarded conditional rules `[lhs, rhs, when]` under `assumptions`; and `proof/smt` handles McCarthy array extensionality and E-graph-modulo `forall` E-matching:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1204,16 +2612,32 @@
                   },
                   "init": [
                     "lambda",
-                    ["s"],
-                    ["=", ["object/get", "s", "epoch"], 0]
+                    [
+                      "s"
+                    ],
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "s",
+                        "epoch"
+                      ],
+                      0
+                    ]
                   ],
                   "invariant": {
                     "nonNegative": [
                       "lambda",
-                      ["s"],
+                      [
+                        "s"
+                      ],
                       [
                         "number/greaterThanOrEqualTo",
-                        ["object/get", "s", "epoch"],
+                        [
+                          "object/get",
+                          "s",
+                          "epoch"
+                        ],
                         0
                       ]
                     ]
@@ -1221,21 +2645,47 @@
                   "actions": {
                     "bump": [
                       "lambda",
-                      ["s", "s2"],
+                      [
+                        "s",
+                        "s2"
+                      ],
                       [
                         "=",
-                        ["object/get", "s2", "epoch"],
-                        ["number/add", ["object/get", "s", "epoch"], 1]
+                        [
+                          "object/get",
+                          "s2",
+                          "epoch"
+                        ],
+                        [
+                          "number/add",
+                          [
+                            "object/get",
+                            "s",
+                            "epoch"
+                          ],
+                          1
+                        ]
                       ]
                     ]
                   },
                   "actionProperty": [
                     "lambda",
-                    ["s", "s2"],
+                    [
+                      "s",
+                      "s2"
+                    ],
                     [
                       "number/greaterThanOrEqualTo",
-                      ["object/get", "s2", "epoch"],
-                      ["object/get", "s", "epoch"]
+                      [
+                        "object/get",
+                        "s2",
+                        "epoch"
+                      ],
+                      [
+                        "object/get",
+                        "s",
+                        "epoch"
+                      ]
                     ]
                   ]
                 }
@@ -1247,9 +2697,40 @@
               [
                 "proof/simp",
                 {
-                  "assumptions": ["quote", [[">=", "x", 0]]],
-                  "rules": ["quote", [[["abs", "?a"], "?a", [">=", "?a", 0]]]],
-                  "term": ["quote", ["abs", "x"]],
+                  "assumptions": [
+                    "quote",
+                    [
+                      [
+                        ">=",
+                        "x",
+                        0
+                      ]
+                    ]
+                  ],
+                  "rules": [
+                    "quote",
+                    [
+                      [
+                        [
+                          "abs",
+                          "?a"
+                        ],
+                        "?a",
+                        [
+                          ">=",
+                          "?a",
+                          0
+                        ]
+                      ]
+                    ]
+                  ],
+                  "term": [
+                    "quote",
+                    [
+                      "abs",
+                      "x"
+                    ]
+                  ],
                   "target": "x"
                 }
               ]
@@ -1263,12 +2744,38 @@
                   "quote",
                   [
                     "and",
-                    ["!=", "a", "b"],
-                    ["=", ["select", "a", 0], 7],
+                    [
+                      "!=",
+                      "a",
+                      "b"
+                    ],
+                    [
+                      "=",
+                      [
+                        "select",
+                        "a",
+                        0
+                      ],
+                      7
+                    ],
                     [
                       "forall",
-                      ["i"],
-                      ["=", ["select", "a", "i"], ["select", "b", "i"]]
+                      [
+                        "i"
+                      ],
+                      [
+                        "=",
+                        [
+                          "select",
+                          "a",
+                          "i"
+                        ],
+                        [
+                          "select",
+                          "b",
+                          "i"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1283,26 +2790,98 @@
                   "quote",
                   [
                     "and",
-                    ["=", "a", "b"],
-                    ["=", ["f", "a"], "c"],
-                    ["forall", ["x"], ["=", ["g", ["f", "x"]], "x"]],
-                    ["not", ["=", ["g", "c"], "b"]]
+                    [
+                      "=",
+                      "a",
+                      "b"
+                    ],
+                    [
+                      "=",
+                      [
+                        "f",
+                        "a"
+                      ],
+                      "c"
+                    ],
+                    [
+                      "forall",
+                      [
+                        "x"
+                      ],
+                      [
+                        "=",
+                        [
+                          "g",
+                          [
+                            "f",
+                            "x"
+                          ]
+                        ],
+                        "x"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "g",
+                          "c"
+                        ],
+                        "b"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
             {
-              "invProved": ["object/get", "inv", "proved"],
-              "invValid": ["proof/valid?", ["object/get", "inv", "proof"]],
-              "simpProved": ["object/get", "condSimp", "proved"],
-              "simpValid": ["proof/valid?", "condSimp"],
-              "extUnsat": ["boolean/not", ["object/get", "ext", "satisfiable"]],
-              "extValid": ["proof/valid?", "ext"],
+              "invProved": [
+                "object/get",
+                "inv",
+                "proved"
+              ],
+              "invValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "inv",
+                  "proof"
+                ]
+              ],
+              "simpProved": [
+                "object/get",
+                "condSimp",
+                "proved"
+              ],
+              "simpValid": [
+                "proof/valid?",
+                "condSimp"
+              ],
+              "extUnsat": [
+                "boolean/not",
+                [
+                  "object/get",
+                  "ext",
+                  "satisfiable"
+                ]
+              ],
+              "extValid": [
+                "proof/valid?",
+                "ext"
+              ],
               "ematchUnsat": [
                 "boolean/not",
-                ["object/get", "ematch", "satisfiable"]
+                [
+                  "object/get",
+                  "ematch",
+                  "satisfiable"
+                ]
               ],
-              "ematchValid": ["proof/valid?", "ematch"]
+              "ematchValid": [
+                "proof/valid?",
+                "ematch"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"inv\",\n    [\"proof/invariant\", {\n      \"vars\": {\"epoch\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"epoch\"], 0]],\n      \"invariant\": {\"nonNegative\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"epoch\"], 0]]},\n      \"actions\": {\"bump\": [\"lambda\", [\"s\", \"s2\"], [\"=\", [\"object/get\", \"s2\", \"epoch\"], [\"number/add\", [\"object/get\", \"s\", \"epoch\"], 1]]]},\n      \"actionProperty\": [\"lambda\", [\"s\", \"s2\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s2\", \"epoch\"], [\"object/get\", \"s\", \"epoch\"]]]\n    }]],\n  [\"define\", \"condSimp\",\n    [\"proof/simp\", {\n      \"assumptions\": [\"quote\", [[\">=\", \"x\", 0]]],\n      \"rules\": [\"quote\", [[[\"abs\", \"?a\"], \"?a\", [\">=\", \"?a\", 0]]]],\n      \"term\": [\"quote\", [\"abs\", \"x\"]],\n      \"target\": \"x\"\n    }]],\n  [\"define\", \"ext\",\n    [\"proof/smt\",\n      [\"quote\", [\"and\", [\"!=\", \"a\", \"b\"], [\"=\", [\"select\", \"a\", 0], 7], [\"forall\", [\"i\"], [\"=\", [\"select\", \"a\", \"i\"], [\"select\", \"b\", \"i\"]]]]]]],\n  [\"define\", \"ematch\",\n    [\"proof/smt\",\n      [\"quote\", [\"and\", [\"=\", \"a\", \"b\"], [\"=\", [\"f\", \"a\"], \"c\"], [\"forall\", [\"x\"], [\"=\", [\"g\", [\"f\", \"x\"]], \"x\"]], [\"not\", [\"=\", [\"g\", \"c\"], \"b\"]]]]]],\n  {\"invProved\": [\"object/get\", \"inv\", \"proved\"],\n   \"invValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]],\n   \"simpProved\": [\"object/get\", \"condSimp\", \"proved\"],\n   \"simpValid\": [\"proof/valid?\", \"condSimp\"],\n   \"extUnsat\": [\"boolean/not\", [\"object/get\", \"ext\", \"satisfiable\"]],\n   \"extValid\": [\"proof/valid?\", \"ext\"],\n   \"ematchUnsat\": [\"boolean/not\", [\"object/get\", \"ematch\", \"satisfiable\"]],\n   \"ematchValid\": [\"proof/valid?\", \"ematch\"]}]"
@@ -1316,11 +2895,40 @@
       "doc_block",
       "verify-protocols",
       23,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Live rendered proof certificates (<code>@lionlang/ui</code>)</h2>\n<p>Because Lion documentation itself is a Lion program, pages can run solvers at build time and render interactive-grade <code>ui/proof</code> cards directly into the document:</p>"
+          "name": "verify-protocols-section-23",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Live rendered proof certificates (`@lionlang/ui`)"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Because Lion documentation itself is a Lion program, pages can run solvers at build time and render interactive-grade `ui/proof` cards directly into the document:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1344,17 +2952,44 @@
               [
                 "proof/calc",
                 {
-                  "assumptions": ["quote", [[">=", "x", 0]]],
+                  "assumptions": [
+                    "quote",
+                    [
+                      [
+                        ">=",
+                        "x",
+                        0
+                      ]
+                    ]
+                  ],
                   "start": "x",
                   "steps": [
                     "array/make",
                     {
                       "op": "<=",
-                      "to": ["quote", ["+", "x", 2]]
+                      "to": [
+                        "quote",
+                        [
+                          "+",
+                          "x",
+                          2
+                        ]
+                      ]
                     },
                     {
                       "op": "<",
-                      "to": ["quote", ["+", ["+", "x", 2], 1]]
+                      "to": [
+                        "quote",
+                        [
+                          "+",
+                          [
+                            "+",
+                            "x",
+                            2
+                          ],
+                          1
+                        ]
+                      ]
                     }
                   ]
                 }
@@ -1377,8 +3012,20 @@
                         "bv/eq",
                         [
                           "bv/xor",
-                          ["bv/xor", "x", ["bv/const", 42, 8]],
-                          ["bv/const", 42, 8]
+                          [
+                            "bv/xor",
+                            "x",
+                            [
+                              "bv/const",
+                              42,
+                              8
+                            ]
+                          ],
+                          [
+                            "bv/const",
+                            42,
+                            8
+                          ]
                         ],
                         "x"
                       ]

@@ -9,9 +9,26 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
-import { clampAutoWorkerCount, HOT_RELOAD_EXIT_CODE } from "./ops-kernel.ts";
+import { clampAutoWorkerCount, HOT_RELOAD_EXIT_CODE, shouldAutoFastForwardCheckout, shouldTriggerHotReload } from "./ops-kernel.ts";
 import type { OpsAutonomyState, OpsUiState } from "./ops-ui.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
+
+export interface CheckoutUpgradeResult {
+  readonly fromSha: string;
+  readonly reason: string;
+  readonly toSha: string;
+  readonly upgraded: boolean;
+}
+
+export interface CheckoutUpgradeState {
+  readonly branch: string;
+  readonly canFastForward: boolean;
+  readonly headSha: string;
+  readonly isCleanTree: boolean;
+  readonly isMainCheckout: boolean;
+  readonly mode: "ff-merge" | "none" | "sync-updated-ref";
+  readonly targetSha: string;
+}
 
 export interface SupervisedHotReloadOptions {
   readonly argv: readonly string[];
@@ -22,7 +39,7 @@ export interface SupervisedHotReloadOptions {
   readonly maxCrashes?: number | undefined;
 }
 
-export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts"];
+export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts"];
 
 export const WORKER_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/agent-runner.ts", "packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/worker-cli.ts", "packages/metrics/src/worker-followups.ts", "packages/metrics/src/worker-procedure-kernel.ts"];
 
@@ -93,7 +110,7 @@ export const loadPersistedOpsAutonomy = (statePath: string, defaults: OpsAutonom
     if (existsSync(statePath)) {
       {
         const raw = JSON.parse(readFileSync(statePath, "utf8")) as Record<string, unknown>;
-        return { "autoDrainWorkers": ((typeof raw["autoDrainWorkers"]) === "boolean" ? (raw["autoDrainWorkers"] as boolean) : defaults.autoDrainWorkers), "autoLandBranches": ((typeof raw["autoLandBranches"]) === "boolean" ? (raw["autoLandBranches"] as boolean) : defaults.autoLandBranches), "autoPushMain": ((typeof raw["autoPushMain"]) === "boolean" ? (raw["autoPushMain"] as boolean) : defaults.autoPushMain), "autoUpgradeOnCodeChange": ((typeof raw["autoUpgradeOnCodeChange"]) === "boolean" ? (raw["autoUpgradeOnCodeChange"] as boolean) : defaults.autoUpgradeOnCodeChange), "lastAutoDrainAtMs": ((typeof raw["lastAutoDrainAtMs"]) === "number" ? (raw["lastAutoDrainAtMs"] as number) : defaults.lastAutoDrainAtMs), "lastAutoLandAtMs": ((typeof raw["lastAutoLandAtMs"]) === "number" ? (raw["lastAutoLandAtMs"] as number) : defaults.lastAutoLandAtMs), "lastMergeSweepAtMs": ((typeof raw["lastMergeSweepAtMs"]) === "number" ? (raw["lastMergeSweepAtMs"] as number) : defaults.lastMergeSweepAtMs), "lastTriggeredAtMs": ((typeof raw["lastTriggeredAtMs"]) === "number" ? (raw["lastTriggeredAtMs"] as number) : defaults.lastTriggeredAtMs), "mergeSweepIntervalMin": ((typeof raw["mergeSweepIntervalMin"]) === "number" ? (raw["mergeSweepIntervalMin"] as number) : defaults.mergeSweepIntervalMin), "researchIntervalMin": ((typeof raw["researchIntervalMin"]) === "number" ? (raw["researchIntervalMin"] as number) : defaults.researchIntervalMin), "workerRunFilter": ((typeof raw["workerRunFilter"]) === "string" ? (raw["workerRunFilter"] as string) : defaults.workerRunFilter) };
+        return { "autoDrainWorkers": ((typeof raw["autoDrainWorkers"]) === "boolean" ? (raw["autoDrainWorkers"] as boolean) : defaults.autoDrainWorkers), "autoLandBranches": ((typeof raw["autoLandBranches"]) === "boolean" ? (raw["autoLandBranches"] as boolean) : defaults.autoLandBranches), "autoPushMain": ((typeof raw["autoPushMain"]) === "boolean" ? (raw["autoPushMain"] as boolean) : defaults.autoPushMain), "autoUpgradeOnCodeChange": ((typeof raw["autoUpgradeOnCodeChange"]) === "boolean" ? (raw["autoUpgradeOnCodeChange"] as boolean) : defaults.autoUpgradeOnCodeChange), "lastAutoDrainAtMs": ((typeof raw["lastAutoDrainAtMs"]) === "number" ? (raw["lastAutoDrainAtMs"] as number) : defaults.lastAutoDrainAtMs), "lastAutoLandAtMs": ((typeof raw["lastAutoLandAtMs"]) === "number" ? (raw["lastAutoLandAtMs"] as number) : defaults.lastAutoLandAtMs), "lastMergeSweepAtMs": ((typeof raw["lastMergeSweepAtMs"]) === "number" ? (raw["lastMergeSweepAtMs"] as number) : defaults.lastMergeSweepAtMs), "lastSelfEvalAtMs": ((typeof raw["lastSelfEvalAtMs"]) === "number" ? (raw["lastSelfEvalAtMs"] as number) : (defaults.lastSelfEvalAtMs ?? 0)), "lastSelfEvalHeadSha": ((typeof raw["lastSelfEvalHeadSha"]) === "string" ? (raw["lastSelfEvalHeadSha"] as string) : (defaults.lastSelfEvalHeadSha ?? "")), "lastTriggeredAtMs": ((typeof raw["lastTriggeredAtMs"]) === "number" ? (raw["lastTriggeredAtMs"] as number) : defaults.lastTriggeredAtMs), "mergeSweepIntervalMin": ((typeof raw["mergeSweepIntervalMin"]) === "number" ? (raw["mergeSweepIntervalMin"] as number) : defaults.mergeSweepIntervalMin), "researchIntervalMin": ((typeof raw["researchIntervalMin"]) === "number" ? (raw["researchIntervalMin"] as number) : defaults.researchIntervalMin), "selfEvalIntervalMin": ((typeof raw["selfEvalIntervalMin"]) === "number" ? (raw["selfEvalIntervalMin"] as number) : (defaults.selfEvalIntervalMin ?? 60)), "workerRunFilter": ((typeof raw["workerRunFilter"]) === "string" ? (raw["workerRunFilter"] as string) : defaults.workerRunFilter) };
       }
     }
   } catch (loadErr) {
@@ -146,6 +163,9 @@ export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, pre
   }
   if ((auto.researchIntervalMin > 0) && (auto.lastTriggeredAtMs === 0)) {
     auto = { ...(auto), "lastTriggeredAtMs": Date.now() };
+  }
+  if (((auto.selfEvalIntervalMin ?? 60) > 0) && ((auto.lastSelfEvalAtMs ?? 0) === 0)) {
+    auto = { ...(auto), "lastSelfEvalAtMs": Date.now() };
   }
   const initAutoWorkers = clampAutoWorkerCount((overrides.autoWorkers ?? 0));
   const initConc = initAutoWorkers > 0 ? String(initAutoWorkers) : baseState.drafts.workerConcurrency;
@@ -309,4 +329,46 @@ export const runSupervisedHotReloadLoop = async (options: SupervisedHotReloadOpt
   process.off("SIGINT", forwardStop);
   process.off("SIGTERM", forwardStop);
   return 0;
+};
+
+/** Inspects whether repoRoot is a clean checkout of targetBranch behind refs/heads/<targetBranch> (either standard fast-forward or detached-worktree update-ref drift since bootHeadSha). */
+export const inspectCheckoutUpgradeState = (repoRoot: string, targetBranch = "main", bootHeadSha = ""): CheckoutUpgradeState => {
+  const brRes = gitExec(repoRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  const branch = brRes.ok ? brRes.stdout : "";
+  const isMainCheckout = branch === targetBranch;
+  const headRes = gitExec(repoRoot, ["rev-parse", "HEAD"]);
+  const headSha = headRes.ok ? headRes.stdout : "";
+  const targetRes = gitExec(repoRoot, ["rev-parse", `refs/heads/${targetBranch}`]);
+  const targetSha = targetRes.ok ? targetRes.stdout : "";
+  const stRes = gitExec(repoRoot, ["status", "--porcelain"]);
+  const porcelainClean = stRes.ok && (stRes.stdout.length === 0);
+  if (isMainCheckout && porcelainClean && (headSha.length > 0) && (targetSha.length > 0) && (headSha !== targetSha) && (gitExec(repoRoot, ["merge-base", "--is-ancestor", headSha, targetSha])).ok) {
+    return { branch, "canFastForward": true, headSha, "isCleanTree": true, "isMainCheckout": true, "mode": "ff-merge", targetSha };
+  }
+  const refMovedUnderMain = isMainCheckout && (bootHeadSha.length > 0) && (targetSha.length > 0) && (bootHeadSha !== targetSha) && (gitExec(repoRoot, ["merge-base", "--is-ancestor", bootHeadSha, targetSha])).ok;
+  const untrackedRes = refMovedUnderMain ? gitExec(repoRoot, ["ls-files", "--others", "--exclude-standard"]) : { "ok": false, "stderr": "", "stdout": "" };
+  const noUntracked = untrackedRes.ok && (untrackedRes.stdout.length === 0);
+  const matchesBootTree = refMovedUnderMain && noUntracked && (gitExec(repoRoot, ["diff", "--quiet", bootHeadSha])).ok;
+  if (matchesBootTree) {
+    return { branch, "canFastForward": true, "headSha": bootHeadSha, "isCleanTree": true, "isMainCheckout": true, "mode": "sync-updated-ref", targetSha };
+  }
+  return { branch, "canFastForward": false, headSha, "isCleanTree": porcelainClean, isMainCheckout, "mode": "none", targetSha };
+};
+
+/** Safely fast-forwards a clean targetBranch checkout when refs/heads/<targetBranch> advances and activeChildren <= 0, governed by verified shouldAutoFastForwardCheckout. */
+export const tryAutoFastForwardCheckout = (repoRoot: string, targetBranch = "main", activeChildren = 0, enabled = true, bootHeadSha = ""): CheckoutUpgradeResult => {
+  const st = inspectCheckoutUpgradeState(repoRoot, targetBranch, bootHeadSha);
+  if (!(shouldAutoFastForwardCheckout(enabled, st.isMainCheckout, st.isCleanTree, st.canFastForward, activeChildren))) {
+    return { "fromSha": st.headSha, "reason": "guard-not-satisfied", "toSha": st.targetSha, "upgraded": false };
+  }
+  const res = st.mode === "sync-updated-ref" ? gitExec(repoRoot, ["reset", "--hard", `refs/heads/${targetBranch}`]) : gitExec(repoRoot, ["merge", "--ff-only", `refs/heads/${targetBranch}`]);
+  return { "fromSha": st.headSha, "reason": (res.ok ? st.mode : (res.stderr.length > 0 ? res.stderr : "git-ff-failed")), "toSha": st.targetSha, "upgraded": res.ok };
+};
+
+/** Checks whether a clean main checkout can safely auto-fast-forward and whether Mission Control should exit with HOT_RELOAD_EXIT_CODE for zero-downtime supervised restart. */
+export const evaluateOpsHotReloadTick = (repoRoot: string, bootFingerprint: string, bootHeadSha: string, runningProcs: number, enabled: boolean, exitOnHotReload: boolean): { readonly codeChanged: boolean; readonly ffUpgraded: boolean; readonly shouldReload: boolean } => {
+  const ffRes = enabled && exitOnHotReload && (runningProcs === 0) ? tryAutoFastForwardCheckout(repoRoot, "main", runningProcs, true, bootHeadSha) : { "fromSha": "", "reason": "skipped", "toSha": "", "upgraded": false };
+  const codeChanged = ffRes.upgraded || (computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS) !== bootFingerprint);
+  const shouldReload = enabled && exitOnHotReload && codeChanged && shouldTriggerHotReload(true, codeChanged, runningProcs, 0, 3);
+  return { codeChanged, "ffUpgraded": ffRes.upgraded, shouldReload };
 };

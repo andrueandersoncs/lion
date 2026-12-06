@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { type ArchZoomLevel, archZoomRank, computeSwimlaneOriginX, isZoomDetailIncluded, normalizeArchZoomLevel, SWIMLANE_GAP, SWIMLANE_PADDING } from "./arch-zoom-kernel.ts";
+import { type ArchZoomLevel, computeSwimlaneOriginX, isZoomDetailIncluded, normalizeArchZoomLevel, SWIMLANE_GAP, SWIMLANE_PADDING } from "./arch-zoom-kernel.ts";
 import { computeNestedGroupHeaderPad, EXTERNAL_BUNDLE_THRESHOLD, shouldBundleExternalCount } from "./graph-layout-kernel.ts";
 
 export interface DiffGraphNode {
@@ -757,7 +757,7 @@ export const computeOwnerSwimlaneLayout = (nodes: readonly DiffGraphNode[], edge
   for (const n of nodes) {
     {
       const ownerVal = ownerOf[n.id];
-      const rawLane = mode === "owner" ? (ownerVal ?? n.owner) : (mode === "system" ? ((n.groups !== undefined) && ((n.groups).length > 0) ? n.groups[0] : n.group) : n.group);
+      const rawLane = mode === "owner" ? ((ownerVal ?? n.owner) ?? n.group) : (mode === "system" ? ((n.groups !== undefined) && ((n.groups).length > 0) ? n.groups[0] : n.group) : n.group);
       const laneKey = ((typeof rawLane) === "string") && (rawLane.length > 0) ? rawLane : "unassigned";
       const arr = (lanesMap).get(laneKey) ?? [];
       (arr).push(n);

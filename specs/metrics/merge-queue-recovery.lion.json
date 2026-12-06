@@ -42,6 +42,7 @@
       "from": "./work-queue.ts",
       "names": [
         "completeMergedWorkTask",
+        "dismissMergeItem",
         "enqueueMergeItem",
         "extractTaskIdFromMergeItem",
         "queryRows",
@@ -226,6 +227,133 @@
               "quote",
               "branch"
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isResearchRunCoveredOnTarget",
+      "export": true,
+      "doc": "Returns true iff branch is a research/auto/<date>-<slug> branch whose research/runs/<slug>/report.md is already landed on targetBranch.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ],
+        [
+          "branch",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              "branch",
+              "startsWith",
+              [
+                "quote",
+                "research/auto/"
+              ]
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "rawSlug",
+          [
+            ".call",
+            "branch",
+            "slice",
+            14
+          ]
+        ],
+        [
+          "define",
+          "slug",
+          [
+            ".call",
+            "rawSlug",
+            "replace",
+            [
+              "regex",
+              "^\\d{8}-",
+              ""
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "slug",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "catRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "cat-file"
+              ],
+              [
+                "quote",
+                "-e"
+              ],
+              [
+                "template",
+                "targetBranch",
+                [
+                  "quote",
+                  ":research/runs/"
+                ],
+                "slug",
+                [
+                  "quote",
+                  "/report.md"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "catRes",
+            "ok"
           ]
         ]
       ]
@@ -1212,6 +1340,17 @@
         ],
         [
           "define",
+          "itemsToDismiss",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
           "tasksToComplete",
           [
             "new",
@@ -1421,6 +1560,16 @@
             ],
             [
               "define",
+              "coveredResearch",
+              [
+                "isResearchRunCoveredOnTarget",
+                "repoRoot",
+                "targetBranch",
+                "br"
+              ]
+            ],
+            [
+              "define",
               "alreadyMerged",
               [
                 "or",
@@ -1459,7 +1608,8 @@
                     "has",
                     "slug"
                   ]
-                ]
+                ],
+                "coveredResearch"
               ]
             ],
             [
@@ -1564,6 +1714,102 @@
                     "tasksToComplete",
                     "add",
                     "tid"
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    ".",
+                    "bState",
+                    "exists"
+                  ]
+                ],
+                [
+                  "=",
+                  "st",
+                  [
+                    "quote",
+                    "rejected"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "rejTid",
+                  [
+                    "extractTaskIdFromMergeItem",
+                    "id",
+                    "br"
+                  ]
+                ],
+                [
+                  "define",
+                  "rejTaskSt",
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "rejTid",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "taskStatusById",
+                      "get",
+                      "rejTid"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "rejTaskSt",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "rejTaskSt",
+                      [
+                        "quote",
+                        "done"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "itemsToDismiss",
+                      "push",
+                      "id"
+                    ],
+                    [
+                      ".call",
+                      "prunedPhantoms",
+                      "push",
+                      "id"
+                    ]
                   ]
                 ],
                 [
@@ -1900,6 +2146,15 @@
               "number/greaterThan",
               [
                 ".",
+                "itemsToDismiss",
+                "length"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
                 "tasksToComplete",
                 "size"
               ],
@@ -1945,6 +2200,23 @@
                           "session"
                         ],
                         "upd"
+                      ]
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "did",
+                    "itemsToDismiss",
+                    [
+                      "ts/await",
+                      [
+                        "dismissMergeItem",
+                        [
+                          ".",
+                          "h",
+                          "session"
+                        ],
+                        "did"
                       ]
                     ]
                   ],
@@ -4302,6 +4574,37 @@
         [
           "return"
         ]
+      ]
+    },
+    {
+      "name": "resolveGitSha",
+      "doc": "Resolves a git ref to its full commit SHA using cleanGitEnv.",
+      "export": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["ref", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "res", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], "ref"]]],
+        ["if", ["not", [".", "res", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "git rev-parse "], "ref", ["quote", " failed: "], [".", "res", "stderr"]]]]],
+        ["return", [".", "res", "stdout"]]
+      ]
+    },
+    {
+      "name": "buildReconcileSlug",
+      "export": true,
+      "doc": "Normalizes a rejected worker, research/auto, or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter.",
+      "params": [
+        ["branch", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "normalizeBranchSlug",
+        "branch"
       ]
     }
   ],

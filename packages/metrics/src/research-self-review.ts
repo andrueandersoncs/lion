@@ -69,6 +69,26 @@ export const resolveSharedResearchRunsDir = (repoRoot: string, storePath: string
   return join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-research-runs");
 };
 
+/** Reads a persisted research explorer HTML file from the shared cross-worktree lion-research-runs directory (falling back to legacy .cache/research-runs) after rejecting path traversal and whitespace. */
+export const readResearchExplorerHtml = (repoRoot: string, runIdParam: string, storePath: string | undefined = undefined): { readonly error?: string; readonly html?: string; readonly status: number } => {
+  const safeId = (runIdParam.length > 0) && !(runIdParam.includes("..")) && !(runIdParam.includes("/")) && !(runIdParam.includes("\\")) && !(runIdParam.includes(" "));
+  if (!(safeId)) {
+    return { "error": "Invalid research run id", "status": 400 };
+  }
+  const sharedDir = resolveSharedResearchRunsDir(repoRoot, storePath);
+  const legacyDir = join(repoRoot, ".cache/research-runs");
+  const expDirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
+  for (const d of expDirs) {
+    {
+      const expPath = join(d, `${runIdParam}.explorer.html`);
+      if (existsSync(expPath)) {
+        return { "html": readFileSync(expPath, "utf8"), "status": 200 };
+      }
+    }
+  }
+  return { "error": "Interactive explorer not found for run", "status": 404 };
+};
+
 /** Extracts normalized domain tokens (length >= 3, stop-words removed) for deterministic Jaccard semantic task deduplication. */
 export const tokenizeTaskTitle = (text: string): ReadonlySet<string> => {
   const out = new Set<string>();

@@ -7,18 +7,20 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/vdom";
+import { decodeHtmlEntities, escapeHtml, escapeHtmlAttr, escapeScriptJson, slugifyHeading } from "@lionlang/ui/html";
+import { buildStaticPageHtml, renderUiToHtml } from "@lionlang/ui/ssr";
 import { assetVersion, stampPage } from "./site.ts";
 import { findDocProbes, formatDocProbeNotice, readRepoDocProbes } from "./src/doc-probes.ts";
 import { type DocBlock, type DocPage, type DocQuadrant, evaluateUiBlock, loadDocsModel } from "./src/docs-model.ts";
 import { evaluateSource } from "./src/evaluate.ts";
 import { effectiveExampleMs, formatSlowExampleDetail, HARD_WALL_EXAMPLE_MS, MAX_SLOW_EXAMPLE_RETRIES, slowExampleBudgetMs, slowExampleRetryDelayMs } from "./src/example-speed.ts";
-import { type LlmsDoc, type LlmsExample, type LlmsKindGroup, type PackageVersions, renderLlmsFullTxt, renderLlmsTxt } from "./src/llms-txt.ts";
+import { htmlToMarkdown, type LlmsDoc, type LlmsExample, type LlmsKindGroup, type PackageVersions, renderLlmsFullTxt, renderLlmsTxt } from "./src/llms-txt.ts";
 import { packageReadme } from "./src/package-readme.ts";
 import { renderBlogFiles } from "./src/render-blog.ts";
+import { loadImprovementRecord, renderImprovementHtml } from "./src/render-improvement.ts";
 import { renderIndexHtml } from "./src/render-index.ts";
 import { renderUiNodeToHtml, renderUiNodeToMarkdown } from "./src/render-ui-html.ts";
-import { ARTIFACT_SPECS, countUiPrimitives, expandSiteCatalogTokens, renderSiteNav } from "./src/site-catalog.ts";
+import { ARTIFACT_SPECS, countUiPrimitives, expandSiteCatalogTokens, renderArtifactCatalogHtml, renderSiteNav } from "./src/site-catalog.ts";
 
 interface Heading {
   readonly id: string;
@@ -61,8 +63,6 @@ const ENTRY = /<([a-z][\w-]*)((?:\s[^>]*)?\sdata-entry="([^"]*)"[^>]*)>/g;
 
 const MAP_ORDER = ["tutorials", "how-to", "explanation", "reference"];
 
-const RAW_TABLE = /<table(?![^>]*\blion-ui-table\b)/g;
-
 const ID = /\sid="([^"]+)"/g;
 
 const LINK = /\shref="#([^"]*)"/g;
@@ -75,20 +75,14 @@ const fail = (message: string): never => {
   throw new Error(message);
 };
 
-const decodeEntities = (text: string) =>
-  ((((text.replaceAll("&lt;", "<")).replaceAll("&gt;", ">")).replaceAll("&quot;", "\"")).replaceAll("&#39;", "'")).replaceAll("&amp;", "&");
-
 const stripTags = (html: string) =>
-  ((decodeEntities(html.replace(/<[^>]+>/g, ""))).replace(/\s+/g, " ")).trim();
-
-const slug = (text: string) =>
-  ((text.toLowerCase()).replace(/[^a-z0-9]+/g, "-")).replace(/^-|-$/g, "");
+  ((decodeHtmlEntities(html.replace(/<[^>]+>/g, ""))).replace(/\s+/g, " ")).trim();
 
 const attributes = (text: string) =>
   Object.fromEntries(([...(text.matchAll(ATTRIBUTE))]).map(((__p0) => {
   const name = __p0[1];
   const value = __p0[2];
-  return [name, decodeEntities((value ?? ""))];
+  return [name, decodeHtmlEntities((value ?? ""))];
 }))) as Record<string, string | undefined>;
 
 const warmupEvaluator = async () => {
@@ -160,7 +154,7 @@ const renderExampleHtml = (__p0: Awaited<ReturnType<typeof runExampleBlock>>) =>
   const source = __p0.source;
   const result = response.ok ? response.value : response.error;
   const status = response.ok ? "ok" : "error";
-  return `<div class="playground" data-playground="${escapeHtmlAttr(name)}">\n  <div class="code-block playground-code">\n    <pre><code data-highlight>${escapeHtml(source)}</code></pre>\n  </div>\n  <div class="playground-output">\n    <span class="playground-status is-${status}">${response.ok ? "result" : "error"}</span>\n    <pre class="playground-result${response.ok ? "" : " is-error"}"><code>${escapeHtml(result)}</code></pre>\n  </div>\n</div>`;
+  return renderUiToHtml({ "$ui": "playground", "children": [], "props": { name, result, source, status } });
 };
 
 const renderCodeBlockHtml = (block: DocBlock): string => {
@@ -185,7 +179,7 @@ const identify = (doc: BuiltDoc, used: Set<string>, search: SearchEntry[]) => {
   doc.body = doc.body.replace(HEADING, ((_, level: string, attrs: string, inner: string) => {
   const text = stripTags(inner);
   const given = (attributes(attrs)).id;
-  const id = given ? unique(given) : unique(`${doc.id}-${slug(text)}`);
+  const id = given ? unique(given) : unique(`${doc.id}-${slugifyHeading(text)}`);
   if (given && (id !== given)) {
     {
       fail(`The id "${given}" is used twice.`);
@@ -198,8 +192,8 @@ const identify = (doc: BuiltDoc, used: Set<string>, search: SearchEntry[]) => {
 }));
   doc.body = doc.body.replace(ENTRY, ((whole, tag: string, attrs: string, name: string) => {
   const given = (attributes(attrs)).id;
-  const id = given ?? unique(`${doc.id}-${slug(name)}`);
-  search.push({ "t": decodeEntities(name), "d": doc.title, "k": kind, "h": id });
+  const id = given ?? unique(`${doc.id}-${slugifyHeading(name)}`);
+  search.push({ "t": decodeHtmlEntities(name), "d": doc.title, "k": kind, "h": id });
   return given ? whole : `<${tag}${attrs} id="${id}">`;
 }));
 };
@@ -216,9 +210,6 @@ const renderMap = (docs: readonly BuiltDoc[], quadrants: readonly DocQuadrant[])
   const cards = ((MAP_ORDER.map(((id) => quadrants.find(((q) => q.id === id))))).filter(((q): q is DocQuadrant => q !== undefined))).map(((q) => renderMapCard(q, docs)));
   return `<div class="docs-map" role="group" aria-label="The four kinds of documentation">\n    <span class="docs-map-axis is-top" aria-hidden="true">Practical · what to do</span>\n    <span class="docs-map-axis is-bottom" aria-hidden="true">Theoretical · what to know</span>\n    <span class="docs-map-axis is-left" aria-hidden="true">When you study</span>\n    <span class="docs-map-axis is-right" aria-hidden="true">When you work</span>\n    ${cards.join("\n    ")}\n  </div>`;
 };
-
-const wrapPlainTables = (html: string): string =>
-  (html.replace(RAW_TABLE, "<div class=\"doc-table\"><table")).replace(/(?<!<\/table><\/div>)<\/table>(?!<\/div>)/g, "</table></div>");
 
 const renderToc = (doc: BuiltDoc) => {
   if (doc.headings.length < 2) {
@@ -243,8 +234,8 @@ const renderSidebar = (docs: readonly BuiltDoc[], quadrants: readonly DocQuadran
 
 const renderPage = (docs: readonly BuiltDoc[], quadrants: readonly DocQuadrant[], search: readonly SearchEntry[]) => {
   const articles = (docs.map(((doc, at) => renderDoc(doc, docs[(at - 1)], docs[(at + 1)])))).join("\n");
-  const index = (JSON.stringify(search)).replaceAll("<", "\\u003c");
-  return `<!DOCTYPE html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Docs — Lion</title>\n    <meta\n      name="description"\n      content="Lion documentation: tutorials, how-to guides, reference, and explanation, with live examples and @lionlang/ui widgets generated from Lion programs."\n    >\n    <meta name="theme-color" content="#09090b">\n    <meta property="og:type" content="website">\n    <meta property="og:url" content="https://lionlang.dev/docs.html">\n    <meta property="og:title" content="Docs — Lion">\n    <meta\n      property="og:description"\n      content="Learn Lion, the JSON-based Lisp, with tutorials, how-to guides, a complete reference, and explanations. Every example runs in your browser."\n    >\n    <meta property="og:image" content="https://lionlang.dev/assets/fold-map.webp">\n    <link rel="preconnect" href="https://fonts.googleapis.com">\n    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n    <link\n      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"\n      rel="stylesheet"\n    >\n    <link rel="stylesheet" href="styles.css">\n    <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">\n    <link\n      rel="icon"\n      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>"\n    >\n    <script>\n    "use strict";\n    document.documentElement.classList.add("js");\n    </script>\n    <script type="module" src="script.js"></script>\n    <script type="module" src="playground.js"></script>\n    <script type="module" src="docs.js"></script>\n  </head>\n  <body class="docs-page">\n    <!-- Generated from Lion docs-model/ by \`bun run docs\`. Edit \`docs-model/\`, not this file. -->\n    ${renderSiteNav({ "page": "docs", "scrolled": true })}\n\n    <div class="docs-shell">\n      <button type="button" class="docs-menu-btn" aria-expanded="false" aria-controls="docs-sidebar">\n        <span class="docs-menu-icon" aria-hidden="true"></span>\n        <span>Browse docs</span>\n      </button>\n      ${renderSidebar(docs, quadrants)}\n      <main class="docs-main" id="top">\n${articles}\n      </main>\n    </div>\n\n    <footer class="footer">\n      <div class="footer-bottom">\n        <p>Lion is released under the MIT License. These docs are generated from Lion programs in <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model" target="_blank" rel="noopener">docs-model/</a>, and every example and UI widget comes directly from the Lion evaluator.</p>\n      </div>\n    </footer>\n    <script type="application/json" id="docs-index">${index}</script>\n  </body>\n</html>\n`;
+  const index = escapeScriptJson(search);
+  return buildStaticPageHtml({ "body": `    <div class="docs-shell">\n      <button type="button" class="docs-menu-btn" aria-expanded="false" aria-controls="docs-sidebar">\n        <span class="docs-menu-icon" aria-hidden="true"></span>\n        <span>Browse docs</span>\n      </button>\n      ${renderSidebar(docs, quadrants)}\n      <main class="docs-main" id="top">\n${articles}\n      </main>\n    </div>`, "bodyClass": "docs-page", "footerHtml": "    <footer class=\"footer\">\n      <div class=\"footer-bottom\">\n        <p>Lion is released under the MIT License. These docs are generated from Lion programs in <a href=\"https://github.com/andrueandersoncs/lion/tree/main/docs-model\" target=\"_blank\" rel=\"noopener\">docs-model/</a>, and every example and UI widget comes directly from the Lion evaluator.</p>\n      </div>\n    </footer>", "generatedComment": "Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file.", "headHtml": "    <script>\n    \"use strict\";\n    document.documentElement.classList.add(\"js\");\n    </script>", "meta": { "alternateLlmsHref": "llms.txt", "description": "Lion documentation: tutorials, how-to guides, reference, and explanation, with live examples and @lionlang/ui widgets generated from Lion programs.", "ogDescription": "Learn Lion, the JSON-based Lisp, with tutorials, how-to guides, a complete reference, and explanations. Every example runs in your browser.", "ogImage": "https://lionlang.dev/assets/fold-map.webp", "ogTitle": "Docs — Lion", "ogType": "website", "ogUrl": "https://lionlang.dev/docs.html", "themeColor": "#09090b" }, "navHtml": renderSiteNav({ "page": "docs", "scrolled": true }), "preconnectFonts": true, "scripts": [{ "src": "script.js", "type": "module" }, { "src": "playground.js", "type": "module" }, { "src": "docs.js", "type": "module" }], "stylesheets": ["styles.css"], "title": "Docs — Lion", "trailingHtml": `    <script type="application/json" id="docs-index">${index}</script>`, "wrapMain": false });
 };
 
 const checkLinks = (html: string) => {
@@ -254,7 +245,7 @@ const checkLinks = (html: string) => {
 })));
   const broken = [...(new Set((([...(html.matchAll(LINK))]).map(((__p0) => {
   const id = __p0[1];
-  return decodeEntities((id ?? ""));
+  return decodeHtmlEntities((id ?? ""));
 }))).filter(((id) => !(ids.has(id))))))];
   if (broken.length > 0) {
     {
@@ -282,14 +273,6 @@ const checkLineBudget = (label: string, text: string) => {
 
 const expandSingleBlock = async (pageId: string, block: DocBlock, database: Awaited<ReturnType<typeof loadDocsModel>>["database"], acc: ExpandedBlocks) => {
   switch (block.kind) {
-    case "html":
-      {
-        const rawHtml = (typeof block.payload.html) === "string" ? block.payload.html : "";
-        const html = expandSiteCatalogTokens(rawHtml, ARTIFACT_SPECS, countUiPrimitives());
-        acc.htmlParts.push(wrapPlainTables(html));
-        acc.rawParts.push(html);
-        return;
-      }
     case "code":
       {
         const lang = (typeof block.payload.lang) === "string" ? block.payload.lang : "";
@@ -316,8 +299,17 @@ const expandSingleBlock = async (pageId: string, block: DocBlock, database: Awai
       {
         const uiNode = await evaluateUiBlock(block.payload.program, database);
         const name = (typeof block.payload.name) === "string" ? block.payload.name : `ui-${block.seq}`;
-        acc.htmlParts.push(`<div class="lion-ui-block" data-ui-block="${escapeHtmlAttr(name)}">${renderUiNodeToHtml(uiNode)}</div>`);
-        acc.uiMarkdown.push(renderUiNodeToMarkdown(uiNode));
+        const uiCount = countUiPrimitives();
+        const renderedHtml = expandSiteCatalogTokens(renderUiNodeToHtml(uiNode), ARTIFACT_SPECS, uiCount);
+        let renderedMd = renderUiNodeToMarkdown(uiNode);
+        if (renderedMd.includes("{{ARTIFACT_CATALOG_HTML}}")) {
+          renderedMd = renderedMd.replaceAll("{{ARTIFACT_CATALOG_HTML}}", htmlToMarkdown(renderArtifactCatalogHtml(ARTIFACT_SPECS)));
+        }
+        if (renderedMd.includes("{{UI_PRIMITIVE_COUNT}}")) {
+          renderedMd = renderedMd.replaceAll("{{UI_PRIMITIVE_COUNT}}", String(uiCount));
+        }
+        acc.htmlParts.push(`<div class="lion-ui-block" data-ui-block="${escapeHtmlAttr(name)}">${renderedHtml}</div>`);
+        acc.uiMarkdown.push(renderedMd);
         acc.rawParts.push("<lion-ui-block></lion-ui-block>");
         return;
       }
@@ -384,7 +376,9 @@ const build = async () => {
   const llmsTxt = renderLlmsTxt(groups, packageVersions);
   const llmsFullTxt = renderLlmsFullTxt(llmsTxt, llmsDocs);
   const blogFiles = renderBlogFiles(model.blogPosts, version);
-  return { blogFiles, html, indexHtml, llmsFullTxt, llmsTxt, "repo": model.repo };
+  const improvementHtml = stampPage("improvement.html", renderImprovementHtml(loadImprovementRecord(REPOSITORY)), version);
+  checkLinks(improvementHtml);
+  return { blogFiles, html, improvementHtml, indexHtml, llmsFullTxt, llmsTxt, "repo": model.repo };
 };
 
 const currentOf = (path: string) => {
@@ -401,7 +395,7 @@ const currentOf = (path: string) => {
 
 const built = await build();
 
-const written: readonly (readonly [path: string, text: string])[] = [["docs/index.html", built.indexHtml], ["docs/docs.html", built.html], ...(built.blogFiles), ["docs/llms.txt", built.llmsTxt], ["docs/llms-full.txt", built.llmsFullTxt], ["README.md", built.repo.readme], ["packages/core/README.md", packageReadme(stripGeneratedHeader(built.repo.readme))], ["AGENTS.md", built.repo.agents], ["CLAUDE.md", built.repo.claude], ...(built.repo.guidelines.map(((g) => [g.path, g.content] as readonly [string, string])))];
+const written: readonly (readonly [path: string, text: string])[] = [["docs/index.html", built.indexHtml], ["docs/docs.html", built.html], ...(built.blogFiles), ["docs/improvement.html", built.improvementHtml], ["docs/llms.txt", built.llmsTxt], ["docs/llms-full.txt", built.llmsFullTxt], ["README.md", built.repo.readme], ["packages/core/README.md", packageReadme(stripGeneratedHeader(built.repo.readme))], ["AGENTS.md", built.repo.agents], ["CLAUDE.md", built.repo.claude], ...(built.repo.guidelines.map(((g) => [g.path, g.content] as readonly [string, string])))];
 
 for (const __item0 of written) {
   {

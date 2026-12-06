@@ -17,11 +17,50 @@
       "doc_block",
       "call-host-objects",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to work with JavaScript values that your host puts in the environment, using the <code>object</code> and <code>func</code> modules.</p>\n\n<h2>Read values</h2>\n<p><code>object/get</code> reads one key; <code>object/get-path</code> follows a dot path, with numbers for list positions:</p>"
+          "name": "call-host-objects-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to work with JavaScript values that your host puts in the environment, using the `object` and `func` modules."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Read values"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`object/get` reads one key; `object/get-path` follows a dot path, with numbers for list positions:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -58,9 +97,20 @@
               ]
             ],
             {
-              "port": ["object/get", "config", "port"],
-              "second": ["object/get-path", "config", "users.1.name"],
-              "keys": ["object/keys", "config"]
+              "port": [
+                "object/get",
+                "config",
+                "port"
+              ],
+              "second": [
+                "object/get-path",
+                "config",
+                "users.1.name"
+              ],
+              "keys": [
+                "object/keys",
+                "config"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"config\", [\"quote\", {\"users\": [{\"name\": \"ana\"}, {\"name\": \"bo\"}], \"port\": 8080}]],\n  {\"port\": [\"object/get\", \"config\", \"port\"],\n   \"second\": [\"object/get-path\", \"config\", \"users.1.name\"],\n   \"keys\": [\"object/keys\", \"config\"]}]"
@@ -74,11 +124,50 @@
       "doc_block",
       "call-host-objects",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A record in a program evaluates its values, and a list inside it would be a call, so the data here is quoted.</p>\n\n<h2>Call a method</h2>\n<p><code>object/call-method</code> calls a method by name with <code>this</code> set to the value. Every method function works on any value except <code>null</code>, including strings and lists:</p>"
+          "name": "call-host-objects-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A record in a program evaluates its values, and a list inside it would be a call, so the data here is quoted."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Call a method"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`object/call-method` calls a method by name with `this` set to the value. Every method function works on any value except `null`, including strings and lists:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -95,11 +184,25 @@
         {
           "name": "Call a method",
           "program": {
-            "upper": ["object/call-method", "lion", "toUpperCase"],
-            "padded": ["object/call-method", "7", "padStart", 3, "0"],
+            "upper": [
+              "object/call-method",
+              "lion",
+              "toUpperCase"
+            ],
+            "padded": [
+              "object/call-method",
+              "7",
+              "padStart",
+              3,
+              "0"
+            ],
             "joined": [
               "object/call-method",
-              ["array/make", "a", "b"],
+              [
+                "array/make",
+                "a",
+                "b"
+              ],
               "join",
               "-"
             ]
@@ -115,11 +218,50 @@
       "doc_block",
       "call-host-objects",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p><code>object/call-method-path</code> follows a dot path through objects and calls the method at its end, such as <code>\"console.log\"</code> on a host value or <code>\"user.name.trim\"</code> on a record.</p>\n\n<h2>Construct an instance</h2>\n<p>When the host binds a class, <code>object/new</code> constructs it:</p>"
+          "name": "call-host-objects-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`object/call-method-path` follows a dot path through objects and calls the method at its end, such as `\"console.log\"` on a host value or `\"user.name.trim\"` on a record."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Construct an instance"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "When the host binds a class, `object/new` constructs it:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -146,11 +288,39 @@
       "doc_block",
       "call-host-objects",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Pass a Lion function to JavaScript</h2>\n<p>Lion functions return Effects, which JavaScript callbacks cannot use. <code>func/callback</code> wraps a Lion function so JavaScript can call it: the result comes back as a value, or as a Promise when the function's work is asynchronous. It keeps the relations and names of the program that created it.</p>"
+          "name": "call-host-objects-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Pass a Lion function to JavaScript"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Lion functions return Effects, which JavaScript callbacks cannot use. `func/callback` wraps a Lion function so JavaScript can call it: the result comes back as a value, or as a Promise when the function's work is asynchronous. It keeps the relations and names of the program that created it."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -177,11 +347,21 @@
       "doc_block",
       "call-host-objects",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Prepare functions in advance</h2>"
+          "name": "call-host-objects-section-9",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Prepare functions in advance"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -199,8 +379,24 @@
           "name": "Partial application",
           "program": [
             "begin",
-            ["define", "addTax", ["func/partial", "number/multiply", 1.25]],
-            ["array/map", ["array/make", 10, 20], "addTax"]
+            [
+              "define",
+              "addTax",
+              [
+                "func/partial",
+                "number/multiply",
+                1.25
+              ]
+            ],
+            [
+              "array/map",
+              [
+                "array/make",
+                10,
+                20
+              ],
+              "addTax"
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"addTax\", [\"func/partial\", \"number/multiply\", 1.25]],\n  [\"array/map\", [\"array/make\", 10, 20], \"addTax\"]]"
         }
@@ -213,11 +409,51 @@
       "doc_block",
       "call-host-objects",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p><code>func/bind</code> fixes <code>this</code> and leading arguments, and <code>func/apply</code> calls a function with a given <code>this</code>, the arguments given, and the items of its last argument, a list, as JavaScript's <code>Function.prototype.apply</code> does.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#module-object\">The <code>object</code> module</a> and <a href=\"#module-func\">the <code>func</code> module</a> in the reference.</li>\n  <li><a href=\"#extend-with-host-code\">Add your own functions and algorithms</a>.</li>\n</ul>"
+          "name": "call-host-objects-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`func/bind` fixes `this` and leading arguments, and `func/apply` calls a function with a given `this`, the arguments given, and the items of its last argument, a list, as JavaScript's `Function.prototype.apply` does."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[The `object` module](#module-object) and [the `func` module](#module-func) in the reference.",
+                    "[Add your own functions and algorithms](#extend-with-host-code)."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

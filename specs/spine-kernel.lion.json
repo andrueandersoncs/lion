@@ -2,7 +2,27 @@
   "module": "spine-kernel",
   "target": "packages/core/src/logic/spine-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified DBSP Z-set spine weight algebra, LSM flush/compaction threshold bounds, and semi-join pushdown probe budget kernel.",
+  "description": "Verified DBSP Z-set spine weight algebra, LSM flush/compaction threshold bounds, columnar block codec gating/delta math, and semi-join pushdown probe budget kernel.",
+  "constants": [
+    {
+      "name": "LEGACY_BLOCK_VERSION",
+      "doc": "Version tag for legacy row-JSON Prolly blocks (v1).",
+      "export": true,
+      "value": 1
+    },
+    {
+      "name": "COLUMNAR_BLOCK_VERSION",
+      "doc": "Version tag for column-transposed dictionary/RLE/delta + deflate-raw Prolly blocks (v2).",
+      "export": true,
+      "value": 2
+    },
+    {
+      "name": "DEFAULT_COLUMNAR_ROW_THRESHOLD",
+      "doc": "Default minimum leaf entry count before v2 columnar block encoding activates.",
+      "export": true,
+      "value": 64
+    }
+  ],
   "functions": [
     {
       "name": "clampMemtableLimit",
@@ -235,6 +255,169 @@
         "zoneMax",
         "value",
         "value"
+      ]
+    },
+    {
+      "name": "clampColumnarRowThreshold",
+      "doc": "Clamps the minimum row count required for v2 columnar block encoding to at least 1.",
+      "params": [
+        [
+          "minRows",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/max",
+        1,
+        "minRows"
+      ]
+    },
+    {
+      "name": "shouldUseColumnarBlock",
+      "doc": "True when a leaf block has at least `clampColumnarRowThreshold(minRows)` entries to justify v2 columnar encoding.",
+      "params": [
+        [
+          "rowCount",
+          "number"
+        ],
+        [
+          "minRows",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/greaterThanOrEqualTo",
+        "rowCount",
+        [
+          "clampColumnarRowThreshold",
+          "minRows"
+        ]
+      ]
+    },
+    {
+      "name": "shouldAcceptCompressedBytes",
+      "doc": "True strictly when encoded v2 block bytes are smaller than raw v1 JSON bytes, guaranteeing non-expansion on high-entropy blocks.",
+      "params": [
+        [
+          "compressedBytes",
+          "number"
+        ],
+        [
+          "rawBytes",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/lessThan",
+        "compressedBytes",
+        "rawBytes"
+      ]
+    },
+    {
+      "name": "deltaStepEncode",
+      "doc": "Encodes an integer column element as its exact difference from the preceding value.",
+      "params": [
+        [
+          "prev",
+          "number"
+        ],
+        [
+          "curr",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/subtract",
+        "curr",
+        "prev"
+      ]
+    },
+    {
+      "name": "deltaStepDecode",
+      "doc": "Reconstructs an integer column element from the preceding value and its stored delta.",
+      "params": [
+        [
+          "prev",
+          "number"
+        ],
+        [
+          "delta",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/add",
+        "prev",
+        "delta"
+      ]
+    },
+    {
+      "name": "isRleWorthwhile",
+      "doc": "True when run-length encoding reduces cardinality by at least 2x (`0 < runCount && runCount * 2 <= rowCount`).",
+      "params": [
+        [
+          "runCount",
+          "number"
+        ],
+        [
+          "rowCount",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        [
+          "number/greaterThan",
+          "runCount",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          [
+            "number/multiply",
+            "runCount",
+            2
+          ],
+          "rowCount"
+        ]
+      ]
+    },
+    {
+      "name": "isDictWorthwhile",
+      "doc": "True when dictionary encoding reduces cardinality by at least 2x (`0 < distinctCount && distinctCount * 2 <= rowCount`).",
+      "params": [
+        [
+          "distinctCount",
+          "number"
+        ],
+        [
+          "rowCount",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        [
+          "number/greaterThan",
+          "distinctCount",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          [
+            "number/multiply",
+            "distinctCount",
+            2
+          ],
+          "rowCount"
+        ]
       ]
     }
   ],
@@ -689,6 +872,165 @@
               ["number/lessThanOrEqualTo", "?zmin", "?v"],
               ["number/lessThanOrEqualTo", "?v", "?zmax"],
               ["not", ["zoneContainsPoint", "?zmin", "?zmax", "?v"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Columnar block threshold clamp, row-count monotonicity, and strict non-expansion hold for all integers",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?m"],
+            [
+              "and",
+              ["schema/fits?", "?m", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", ["clampColumnarRowThreshold", "?m"], 1],
+                [
+                  "not",
+                  [
+                    "=",
+                    ["clampColumnarRowThreshold", ["clampColumnarRowThreshold", "?m"]],
+                    ["clampColumnarRowThreshold", "?m"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?n", "?m"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["schema/fits?", "?m", "value/integer?"],
+              ["shouldUseColumnarBlock", "?n", "?m"],
+              ["not", ["shouldUseColumnarBlock", ["number/add", "?n", 1], "?m"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?n"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["number/lessThan", "?n", "DEFAULT_COLUMNAR_ROW_THRESHOLD"],
+              ["shouldUseColumnarBlock", "?n", "DEFAULT_COLUMNAR_ROW_THRESHOLD"]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?c", "?r"],
+            [
+              "and",
+              ["schema/fits?", "?c", "value/integer?"],
+              ["schema/fits?", "?r", "value/integer?"],
+              [
+                "or",
+                [
+                  "and",
+                  ["shouldAcceptCompressedBytes", "?c", "?r"],
+                  ["number/greaterThanOrEqualTo", "?c", "?r"]
+                ],
+                ["shouldAcceptCompressedBytes", "?r", "?r"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Columnar delta encode/decode forms an exact bijection and RLE/dict predicates reject all-unique columns",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?prev", "?curr", "?d"],
+            [
+              "and",
+              ["schema/fits?", "?prev", "value/integer?"],
+              ["schema/fits?", "?curr", "value/integer?"],
+              ["schema/fits?", "?d", "value/integer?"],
+              [
+                "or",
+                [
+                  "not",
+                  [
+                    "=",
+                    ["deltaStepDecode", "?prev", ["deltaStepEncode", "?prev", "?curr"]],
+                    "?curr"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    ["deltaStepEncode", "?prev", ["deltaStepDecode", "?prev", "?d"]],
+                    "?d"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?n"],
+            [
+              "and",
+              ["schema/fits?", "?n", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?n", 1],
+              [
+                "or",
+                ["isRleWorthwhile", "?n", "?n"],
+                ["isDictWorthwhile", "?n", "?n"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?k", "?n"],
+            [
+              "and",
+              ["schema/fits?", "?k", "value/integer?"],
+              ["schema/fits?", "?n", "value/integer?"],
+              [
+                "or",
+                [
+                  "and",
+                  ["isRleWorthwhile", "?k", "?n"],
+                  ["number/greaterThan", "?k", "?n"]
+                ],
+                [
+                  "and",
+                  ["isDictWorthwhile", "?k", "?n"],
+                  ["number/greaterThan", "?k", "?n"]
+                ]
+              ]
             ]
           ]
         ]

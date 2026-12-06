@@ -11,12 +11,6 @@
       ]
     },
     {
-      "from": "@/errors/evaluation",
-      "names": [
-        "logicError"
-      ]
-    },
-    {
       "from": "@/evaluation/special-forms/function",
       "names": [
         "call"

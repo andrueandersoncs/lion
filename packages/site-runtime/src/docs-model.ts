@@ -12,7 +12,7 @@ import { LogicDatabase } from "@lionlang/core/logic/database";
 import { FORM_OPTION_NAMES } from "@lionlang/core/logic/query-options";
 import { stdlib } from "@lionlang/core/modules";
 import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
-import { makeUiBindings } from "@lionlang/ui";
+import { makeUiBindings } from "@lionlang/ui/bindings";
 import { isUiNode, type UiNode } from "@lionlang/ui/types";
 import { Effect } from "effect";
 import { type BlogPost, loadBlogPosts } from "./render-blog.ts";
@@ -77,10 +77,6 @@ const CLI_CMD_RE = /Command\.make\(\s*"([a-z][a-z0-9-]*)"/g;
 const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
 
 const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
-
-const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
-
-const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
 
 const runJsonFile = async (filePath: string, database: LogicDatabase): Promise<unknown> => {
   const program = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
@@ -204,11 +200,33 @@ const addCsvVersions = (raw: string, pkg: string, target: Set<string>, out: [str
   }
 };
 
-const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (readonly [pkg: string, version: string])[] => {
-  if (!(releasesPage)) {
+const collectUiReleaseTags = (node: unknown, cores: string[], clis: string[]): void => {
+  if (Array.isArray(node)) {
     {
-      return [];
+      for (const item of node) {
+        collectUiReleaseTags(item, cores, clis);
+      }
+      return;
     }
+  }
+  if (((typeof node) !== "object") || (node === null)) {
+    return;
+  }
+  const rec = node as Record<string, unknown>;
+  if ((typeof rec.release) === "string") {
+    cores.push(rec.release);
+  }
+  if ((typeof rec.cliRelease) === "string") {
+    clis.push(rec.cliRelease);
+  }
+  for (const val of Object.values(rec)) {
+    collectUiReleaseTags(val, cores, clis);
+  }
+};
+
+export const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (readonly [pkg: string, version: string])[] => {
+  if (!(releasesPage)) {
+    return [];
   }
   const seen = new Set<string>();
   const out = [] as [string, string][];
@@ -216,11 +234,11 @@ const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (re
   let pendingCli = [] as string[];
   for (const block of releasesPage.blocks) {
     {
-      if ((block.kind === "html") && ((typeof block.payload.html) === "string")) {
+      if (block.kind === "ui") {
         {
-          const html = block.payload.html;
-          const cores = ([...(html.matchAll(DATA_RELEASE_RE))]).map(((m) => m[1] ?? ""));
-          const clis = ([...(html.matchAll(DATA_CLI_RELEASE_RE))]).map(((m) => m[1] ?? ""));
+          const cores = [] as string[];
+          const clis = [] as string[];
+          collectUiReleaseTags(block.payload.program, cores, clis);
           if ((cores.length > 0) || (clis.length > 0)) {
             {
               pendingCore = cores;
@@ -231,14 +249,10 @@ const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (re
       } else if (block.kind === "example") {
         {
           for (const raw of pendingCore) {
-            {
-              addCsvVersions(raw, "@lionlang/core", seen, out);
-            }
+            addCsvVersions(raw, "@lionlang/core", seen, out);
           }
           for (const raw of pendingCli) {
-            {
-              addCsvVersions(raw, "@lionlang/cli", seen, out);
-            }
+            addCsvVersions(raw, "@lionlang/cli", seen, out);
           }
         }
       }
@@ -249,11 +263,6 @@ const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (re
 
 const blockText = (block: DocBlock): string => {
   const p = block.payload;
-  if ((block.kind === "html") && ((typeof p.html) === "string")) {
-    {
-      return p.html;
-    }
-  }
   if ((block.kind === "example") && ((typeof p.source) === "string")) {
     {
       return p.source;
@@ -278,7 +287,7 @@ const referenceMatchesSymbol = (text: string, symbol: CodeSymbolFact): boolean =
       return text.includes(symbol.name);
     }
   }
-  return ((text.includes(JSON.stringify(symbol.name)) || text.includes(`>${symbol.name}<`)) || text.includes(`data-entry="${symbol.name}"`)) || text.includes(`\`${symbol.name}\``);
+  return text.includes(JSON.stringify(symbol.name)) || text.includes(`\`${symbol.name}\``);
 };
 
 const collectExampleMentionFacts = (page: DocPage, symbols: readonly CodeSymbolFact[], factForms: unknown[]) => {

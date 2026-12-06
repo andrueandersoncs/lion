@@ -326,6 +326,18 @@
                 "quote",
                 "let"
               ]
+            ],
+            [
+              "value/equals?",
+              [
+                "index",
+                "item",
+                0
+              ],
+              [
+                "quote",
+                "let-decl"
+              ]
             ]
           ],
           [
@@ -580,6 +592,78 @@
           [
             "block",
             [
+              "walkConstStatements",
+              "expr",
+              1,
+              "constSet",
+              "where",
+              "errors"
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "effect/gen-self"
+            ]
+          ],
+          [
+            "block",
+            [
+              "walkConstReassignments",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "constSet",
+              "where",
+              "errors"
+            ],
+            [
+              "walkConstStatements",
+              "expr",
+              2,
+              "constSet",
+              "where",
+              "errors"
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "value/equals?",
+              "head",
+              [
+                "quote",
+                "define"
+              ]
+            ],
+            [
+              "value/equals?",
+              "head",
+              [
+                "quote",
+                "define-destr"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
               "define",
               "scoped",
               [
@@ -589,160 +673,62 @@
               ]
             ],
             [
-              "for-range",
-              "i",
-              1,
+              "for-of",
+              "bn",
               [
-                ".",
-                "expr",
-                "length"
+                "bindingsFromDecl",
+                "expr"
               ],
               [
-                "block",
+                ".call",
+                "scoped",
+                "add",
+                "bn"
+              ]
+            ],
+            [
+              "define",
+              "valIdx",
+              [
+                "cond",
                 [
-                  "define",
-                  "st",
                   [
-                    "index",
-                    "expr",
-                    "i"
-                  ]
-                ],
-                [
-                  "walkConstReassignments",
-                  "st",
-                  "scoped",
-                  "where",
-                  "errors"
-                ],
-                [
-                  "if",
-                  [
-                    ".call",
+                    "value/equals?",
+                    "head",
                     [
-                      "global",
-                      "Array"
-                    ],
-                    "isArray",
-                    "st"
-                  ],
-                  [
-                    "block",
-                    [
-                      "define",
-                      "sh",
-                      [
-                        "index",
-                        "st",
-                        0
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "or",
-                        [
-                          "value/equals?",
-                          "sh",
-                          [
-                            "quote",
-                            "define"
-                          ]
-                        ],
-                        [
-                          "value/equals?",
-                          "sh",
-                          [
-                            "quote",
-                            "define-destr"
-                          ]
-                        ]
-                      ],
-                      [
-                        "for-of",
-                        "bn",
-                        [
-                          "bindingsFromDecl",
-                          "st"
-                        ],
-                        [
-                          ".call",
-                          "scoped",
-                          "add",
-                          "bn"
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "or",
-                          [
-                            "value/equals?",
-                            "sh",
-                            [
-                              "quote",
-                              "let"
-                            ]
-                          ],
-                          [
-                            "value/equals?",
-                            "sh",
-                            [
-                              "quote",
-                              "let-decl"
-                            ]
-                          ],
-                          [
-                            "value/equals?",
-                            "sh",
-                            [
-                              "quote",
-                              "let-destr"
-                            ]
-                          ]
-                        ],
-                        [
-                          "for-of",
-                          "bn",
-                          [
-                            "cond",
-                            [
-                              [
-                                "value/equals?",
-                                "sh",
-                                [
-                                  "quote",
-                                  "let-decl"
-                                ]
-                              ],
-                              [
-                                "extractBoundNames",
-                                [
-                                  "index",
-                                  "st",
-                                  1
-                                ]
-                              ]
-                            ],
-                            [
-                              "else",
-                              [
-                                "bindingsFromDecl",
-                                "st"
-                              ]
-                            ]
-                          ],
-                          [
-                            ".call",
-                            "scoped",
-                            "delete",
-                            "bn"
-                          ]
-                        ]
-                      ]
+                      "quote",
+                      "define"
                     ]
-                  ]
+                  ],
+                  2
+                ],
+                [
+                  "else",
+                  3
                 ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                "valIdx"
+              ],
+              [
+                "walkConstReassignments",
+                [
+                  "index",
+                  "expr",
+                  "valIdx"
+                ],
+                "scoped",
+                "where",
+                "errors"
               ]
             ],
             [
@@ -904,16 +890,7 @@
             "block",
             [
               "define",
-              "scoped",
-              [
-                "new",
-                "Set<string>",
-                "constSet"
-              ]
-            ],
-            [
-              "define",
-              "ps",
+              "rawParams",
               [
                 "cond",
                 [
@@ -931,18 +908,13 @@
                     ]
                   ],
                   [
-                    ".call",
+                    "as",
                     [
-                      "as",
-                      [
-                        "index",
-                        "expr",
-                        1
-                      ],
-                      "readonly unknown[]"
+                      "index",
+                      "expr",
+                      1
                     ],
-                    "flatMap",
-                    "extractBoundNames"
+                    "readonly unknown[]"
                   ]
                 ],
                 [
@@ -954,15 +926,62 @@
               ]
             ],
             [
-              "for-of",
-              "p",
-              "ps",
+              "walkCallableConstReassignments",
+              "rawParams",
               [
-                ".call",
-                "scoped",
-                "delete",
-                "p"
+                "index",
+                "expr",
+                2
+              ],
+              "constSet",
+              "where",
+              "errors"
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "for"
+            ]
+          ],
+          [
+            "block",
+            [
+              "walkConstReassignments",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "constSet",
+              "where",
+              "errors"
+            ],
+            [
+              "define",
+              "scoped",
+              [
+                "new",
+                "Set<string>",
+                "constSet"
               ]
+            ],
+            [
+              "applyDeclToConstScope",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "scoped"
             ],
             [
               "walkConstReassignments",
@@ -972,6 +991,61 @@
                 2
               ],
               "scoped",
+              "where",
+              "errors"
+            ],
+            [
+              "walkConstReassignments",
+              [
+                "index",
+                "expr",
+                3
+              ],
+              "scoped",
+              "where",
+              "errors"
+            ],
+            [
+              "walkConstStatements",
+              "expr",
+              4,
+              "scoped",
+              "where",
+              "errors"
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "while"
+            ]
+          ],
+          [
+            "block",
+            [
+              "walkConstReassignments",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "constSet",
+              "where",
+              "errors"
+            ],
+            [
+              "walkConstStatements",
+              "expr",
+              2,
+              "constSet",
               "where",
               "errors"
             ],
@@ -1108,24 +1182,127 @@
               ]
             ],
             [
+              "walkConstStatements",
+              "expr",
+              "startIdx",
+              "scoped",
+              "where",
+              "errors"
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "cond"
+            ]
+          ],
+          [
+            "block",
+            [
               "for-range",
               "i",
-              "startIdx",
+              1,
               [
                 ".",
                 "expr",
                 "length"
               ],
               [
-                "walkConstReassignments",
+                "block",
                 [
-                  "index",
-                  "expr",
-                  "i"
+                  "define",
+                  "branch",
+                  [
+                    "index",
+                    "expr",
+                    "i"
+                  ]
                 ],
-                "scoped",
-                "where",
-                "errors"
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Array"
+                      ],
+                      "isArray",
+                      "branch"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        ".",
+                        "branch",
+                        "length"
+                      ],
+                      2
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          "value/equals?",
+                          [
+                            "index",
+                            "branch",
+                            0
+                          ],
+                          [
+                            "quote",
+                            "else"
+                          ]
+                        ]
+                      ],
+                      [
+                        "walkConstReassignments",
+                        [
+                          "index",
+                          "branch",
+                          0
+                        ],
+                        "constSet",
+                        "where",
+                        "errors"
+                      ]
+                    ],
+                    [
+                      "for-range",
+                      "j",
+                      1,
+                      [
+                        ".",
+                        "branch",
+                        "length"
+                      ],
+                      [
+                        "walkConstReassignments",
+                        [
+                          "index",
+                          "branch",
+                          "j"
+                        ],
+                        "constSet",
+                        "where",
+                        "errors"
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ],
             [
@@ -1195,14 +1372,203 @@
               "errors"
             ],
             [
+              "if",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                5
+              ],
+              [
+                "walkConstReassignments",
+                [
+                  "index",
+                  "expr",
+                  4
+                ],
+                "constSet",
+                "where",
+                "errors"
+              ]
+            ],
+            [
               "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "switch"
+            ]
+          ],
+          [
+            "block",
+            [
+              "walkConstReassignments",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "constSet",
+              "where",
+              "errors"
+            ],
+            [
+              "for-range",
+              "i",
+              2,
+              [
+                ".",
+                "expr",
+                "length"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "clause",
+                  [
+                    "index",
+                    "expr",
+                    "i"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Array"
+                      ],
+                      "isArray",
+                      "clause"
+                    ],
+                    [
+                      "value/equals?",
+                      [
+                        "index",
+                        "clause",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "case"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "walkConstReassignments",
+                      [
+                        "index",
+                        "clause",
+                        1
+                      ],
+                      "constSet",
+                      "where",
+                      "errors"
+                    ],
+                    [
+                      "walkConstStatements",
+                      "clause",
+                      2,
+                      "constSet",
+                      "where",
+                      "errors"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Array"
+                        ],
+                        "isArray",
+                        "clause"
+                      ],
+                      [
+                        "value/equals?",
+                        [
+                          "index",
+                          "clause",
+                          0
+                        ],
+                        [
+                          "quote",
+                          "default"
+                        ]
+                      ]
+                    ],
+                    [
+                      "walkConstStatements",
+                      "clause",
+                      1,
+                      "constSet",
+                      "where",
+                      "errors"
+                    ],
+                    [
+                      "walkConstReassignments",
+                      "clause",
+                      "constSet",
+                      "where",
+                      "errors"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fallbackStart",
+          [
+            "cond",
+            [
+              [
+                "value/equals?",
+                [
+                  "typeof",
+                  "head"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              1
+            ],
+            [
+              "else",
+              0
             ]
           ]
         ],
         [
           "for-range",
           "i",
-          1,
+          "fallbackStart",
           [
             ".",
             "expr",
@@ -1223,9 +1589,325 @@
       ]
     },
     {
+      "name": "applyDeclToConstScope",
+      "export": true,
+      "params": [
+        [
+          "st",
+          "unknown"
+        ],
+        [
+          "scoped",
+          "Set<string>"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "st"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "sh",
+          [
+            "index",
+            "st",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "value/equals?",
+              "sh",
+              [
+                "quote",
+                "define"
+              ]
+            ],
+            [
+              "value/equals?",
+              "sh",
+              [
+                "quote",
+                "define-destr"
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            "bn",
+            [
+              "bindingsFromDecl",
+              "st"
+            ],
+            [
+              ".call",
+              "scoped",
+              "add",
+              "bn"
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              [
+                "value/equals?",
+                "sh",
+                [
+                  "quote",
+                  "let"
+                ]
+              ],
+              [
+                "value/equals?",
+                "sh",
+                [
+                  "quote",
+                  "let-decl"
+                ]
+              ],
+              [
+                "value/equals?",
+                "sh",
+                [
+                  "quote",
+                  "let-destr"
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "bn",
+              [
+                "bindingsFromDecl",
+                "st"
+              ],
+              [
+                ".call",
+                "scoped",
+                "delete",
+                "bn"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkConstStatements",
+      "export": false,
+      "params": [
+        [
+          "items",
+          "readonly unknown[]"
+        ],
+        [
+          "start",
+          "number"
+        ],
+        [
+          "constSet",
+          "ReadonlySet<string>"
+        ],
+        [
+          "where",
+          "string"
+        ],
+        [
+          "errors",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "scoped",
+          [
+            "new",
+            "Set<string>",
+            "constSet"
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          "start",
+          [
+            ".",
+            "items",
+            "length"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "st",
+              [
+                "index",
+                "items",
+                "i"
+              ]
+            ],
+            [
+              "walkConstReassignments",
+              "st",
+              "scoped",
+              "where",
+              "errors"
+            ],
+            [
+              "applyDeclToConstScope",
+              "st",
+              "scoped"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkCallableConstReassignments",
+      "export": false,
+      "params": [
+        [
+          "params",
+          "readonly unknown[]"
+        ],
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "constSet",
+          "ReadonlySet<string>"
+        ],
+        [
+          "where",
+          "string"
+        ],
+        [
+          "errors",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "scoped",
+          [
+            "new",
+            "Set<string>",
+            "constSet"
+          ]
+        ],
+        [
+          "for-of",
+          "p",
+          "params",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "p"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "p",
+                  "length"
+                ],
+                3
+              ],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  [
+                    "index",
+                    "p",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "destr"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "walkConstReassignments",
+              [
+                "index",
+                "p",
+                2
+              ],
+              "scoped",
+              "where",
+              "errors"
+            ]
+          ],
+          [
+            "for-of",
+            "bn",
+            [
+              "extractBoundNames",
+              "p"
+            ],
+            [
+              ".call",
+              "scoped",
+              "delete",
+              "bn"
+            ]
+          ]
+        ],
+        [
+          "walkConstReassignments",
+          "body",
+          "scoped",
+          "where",
+          "errors"
+        ]
+      ]
+    },
+    {
       "name": "findConstReassignments",
       "export": true,
-      "doc": "Statically analyzes a Lion spec AST expression/block and reports any [\"set!\", name, ...] mutation targeting an immutable [\"define\", name, ...] binding before TypeScript emission.",
+      "doc": "Statically analyzes a Lion spec AST expression/block (and optional callable parameter default expressions) and reports any [\"set!\", name, ...] mutation targeting an immutable [\"define\", name, ...] or module const binding before TypeScript emission.",
       "params": [
         [
           "expr",
@@ -1241,6 +1923,13 @@
           [
             "new",
             "Set<string>"
+          ]
+        ],
+        [
+          "params",
+          "readonly unknown[]",
+          [
+            "array/make"
           ]
         ]
       ],
@@ -1260,11 +1949,31 @@
           ]
         ],
         [
-          "walkConstReassignments",
-          "expr",
-          "initialConstNames",
-          "where",
-          "errors"
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "params",
+              "length"
+            ],
+            0
+          ],
+          [
+            "walkCallableConstReassignments",
+            "params",
+            "expr",
+            "initialConstNames",
+            "where",
+            "errors"
+          ],
+          [
+            "walkConstReassignments",
+            "expr",
+            "initialConstNames",
+            "where",
+            "errors"
+          ]
         ],
         [
           "return",
@@ -1472,23 +2181,58 @@
               [
                 "if",
                 [
-                  "and",
+                  "or",
                   [
-                    "value/equals?",
+                    "and",
                     [
-                      "typeof",
-                      "h"
+                      "value/equals?",
+                      [
+                        "typeof",
+                        "h"
+                      ],
+                      [
+                        "quote",
+                        "string"
+                      ]
                     ],
                     [
-                      "quote",
-                      "string"
+                      ".call",
+                      "SKIP_SPEC_HEADS",
+                      "has",
+                      "h"
                     ]
                   ],
                   [
-                    ".call",
-                    "SKIP_SPEC_HEADS",
-                    "has",
-                    "h"
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "let-decl"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "map/new"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "set/new"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "weakmap/new"
+                    ]
                   ]
                 ],
                 [
@@ -1529,6 +2273,14 @@
                     [
                       "quote",
                       "ts/opt-mcall"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "ts/call-t"
                     ]
                   ]
                 ],
@@ -1617,6 +2369,14 @@
                       "quote",
                       "ts/satisfies"
                     ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "ts/inst"
+                    ]
                   ]
                 ],
                 [
@@ -1696,7 +2456,63 @@
                       "quote",
                       "set!"
                     ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "visit",
+                    [
+                      "index",
+                      "node",
+                      2
+                    ]
                   ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "define-destr"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "let-destr"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "visit",
+                    [
+                      "index",
+                      "node",
+                      3
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
                   [
                     "value/equals?",
                     "h",
@@ -1732,6 +2548,95 @@
                 ],
                 [
                   "block",
+                  [
+                    "define",
+                    "rawParams",
+                    [
+                      "cond",
+                      [
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          [
+                            "index",
+                            "node",
+                            1
+                          ]
+                        ],
+                        [
+                          "as",
+                          [
+                            "index",
+                            "node",
+                            1
+                          ],
+                          "readonly unknown[]"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "array/make"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "p",
+                    "rawParams",
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          "p"
+                        ],
+                        [
+                          "number/greaterThanOrEqualTo",
+                          [
+                            ".",
+                            "p",
+                            "length"
+                          ],
+                          3
+                        ],
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            [
+                              "index",
+                              "p",
+                              0
+                            ],
+                            [
+                              "quote",
+                              "destr"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "visit",
+                        [
+                          "index",
+                          "p",
+                          2
+                        ]
+                      ]
+                    ]
+                  ],
                   [
                     "visit",
                     [

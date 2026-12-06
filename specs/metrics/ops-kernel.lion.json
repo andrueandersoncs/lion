@@ -14,59 +14,226 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "add-inbox-lead"],
-        ["quote", "advance-clock"],
-        ["quote", "approve-proposal"],
-        ["quote", "archive-run"],
-        ["quote", "approve-brief"],
-        ["quote", "approve-child"],
-        ["quote", "auto-resolve-branch"],
-        ["quote", "autofill-inbox-url"],
-        ["quote", "board-ack"],
-        ["quote", "board-eval"],
-        ["quote", "board-eval-preset"],
-        ["quote", "board-post"],
-        ["quote", "board-resolve"],
-        ["quote", "clear-toast"],
-        ["quote", "deny-child"],
-        ["quote", "discard-research-branch"],
-        ["quote", "dismiss-merge-item"],
-        ["quote", "enqueue-research-merge"],
-        ["quote", "enqueue-task"],
-        ["quote", "post-board"],
-        ["quote", "promote-candidate"],
-        ["quote", "promote-run"],
-        ["quote", "prune-branch"],
-        ["quote", "prune-closed-merge-items"],
-        ["quote", "queue-branch"],
-        ["quote", "queue-scout-lead"],
-        ["quote", "refresh"],
-        ["quote", "refresh-roadmap"],
-        ["quote", "reject-proposal"],
-        ["quote", "release-task"],
-        ["quote", "remove-inbox-lead"],
-        ["quote", "requeue-merge-item"],
-        ["quote", "retry-run"],
-        ["quote", "run-inbox-research"],
-        ["quote", "run-merge-queue"],
-        ["quote", "run-research-cycle"],
-        ["quote", "run-research-digest"],
-        ["quote", "run-scout-harvest"],
-        ["quote", "run-task"],
-        ["quote", "select-live-worker"],
-        ["quote", "select-process"],
-        ["quote", "select-research-run"],
-        ["quote", "select-run"],
-        ["quote", "set-auto-drain"],
-        ["quote", "set-auto-land"],
-        ["quote", "set-auto-push"],
-        ["quote", "set-auto-upgrade"],
-        ["quote", "set-autonomy"],
-        ["quote", "set-tab"],
-        ["quote", "start-worker"],
-        ["quote", "stop-process"],
-        ["quote", "update-draft"],
-        ["quote", "verify-models"]
+        [
+          "quote",
+          "add-inbox-lead"
+        ],
+        [
+          "quote",
+          "advance-clock"
+        ],
+        [
+          "quote",
+          "approve-proposal"
+        ],
+        [
+          "quote",
+          "archive-run"
+        ],
+        [
+          "quote",
+          "approve-brief"
+        ],
+        [
+          "quote",
+          "approve-child"
+        ],
+        [
+          "quote",
+          "auto-resolve-branch"
+        ],
+        [
+          "quote",
+          "autofill-inbox-url"
+        ],
+        [
+          "quote",
+          "board-ack"
+        ],
+        [
+          "quote",
+          "board-eval"
+        ],
+        [
+          "quote",
+          "board-eval-preset"
+        ],
+        [
+          "quote",
+          "board-post"
+        ],
+        [
+          "quote",
+          "board-resolve"
+        ],
+        [
+          "quote",
+          "clear-toast"
+        ],
+        [
+          "quote",
+          "deny-child"
+        ],
+        [
+          "quote",
+          "discard-research-branch"
+        ],
+        [
+          "quote",
+          "dismiss-merge-item"
+        ],
+        [
+          "quote",
+          "enqueue-research-merge"
+        ],
+        [
+          "quote",
+          "enqueue-task"
+        ],
+        [
+          "quote",
+          "post-board"
+        ],
+        [
+          "quote",
+          "promote-candidate"
+        ],
+        [
+          "quote",
+          "promote-run"
+        ],
+        [
+          "quote",
+          "prune-branch"
+        ],
+        [
+          "quote",
+          "prune-closed-merge-items"
+        ],
+        [
+          "quote",
+          "queue-branch"
+        ],
+        [
+          "quote",
+          "queue-scout-lead"
+        ],
+        [
+          "quote",
+          "refresh"
+        ],
+        [
+          "quote",
+          "refresh-roadmap"
+        ],
+        [
+          "quote",
+          "reject-proposal"
+        ],
+        [
+          "quote",
+          "release-task"
+        ],
+        [
+          "quote",
+          "remove-inbox-lead"
+        ],
+        [
+          "quote",
+          "requeue-merge-item"
+        ],
+        [
+          "quote",
+          "retry-run"
+        ],
+        [
+          "quote",
+          "run-inbox-research"
+        ],
+        [
+          "quote",
+          "run-merge-queue"
+        ],
+        [
+          "quote",
+          "run-research-cycle"
+        ],
+        [
+          "quote",
+          "run-research-digest"
+        ],
+        [
+          "quote",
+          "run-scout-harvest"
+        ],
+        [
+          "quote",
+          "run-task"
+        ],
+        [
+          "quote",
+          "select-live-worker"
+        ],
+        [
+          "quote",
+          "select-process"
+        ],
+        [
+          "quote",
+          "select-research-run"
+        ],
+        [
+          "quote",
+          "select-run"
+        ],
+        [
+          "quote",
+          "set-auto-drain"
+        ],
+        [
+          "quote",
+          "set-auto-land"
+        ],
+        [
+          "quote",
+          "set-auto-push"
+        ],
+        [
+          "quote",
+          "set-auto-upgrade"
+        ],
+        [
+          "quote",
+          "set-autonomy"
+        ],
+        [
+          "quote",
+          "set-tab"
+        ],
+        [
+          "quote",
+          "start-worker"
+        ],
+        [
+          "quote",
+          "stop-process"
+        ],
+        [
+          "quote",
+          "update-draft"
+        ],
+        [
+          "quote",
+          "verify-models"
+        ],
+        [
+          "quote",
+          "run-self-eval"
+        ],
+        [
+          "quote",
+          "take-conductor"
+        ]
       ]
     },
     {
@@ -80,87 +247,317 @@
     {
       "name": "clampOpsPort",
       "doc": "Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040.",
-      "params": [["port", "number"]],
+      "params": [
+        [
+          "port",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThanOrEqualTo", "port", 0], 3040],
-        [["number/lessThan", "port", 1024], 1024],
-        [["number/greaterThan", "port", 65535], 65535],
-        ["else", "port"]
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "port",
+            0
+          ],
+          3040
+        ],
+        [
+          [
+            "number/lessThan",
+            "port",
+            1024
+          ],
+          1024
+        ],
+        [
+          [
+            "number/greaterThan",
+            "port",
+            65535
+          ],
+          65535
+        ],
+        [
+          "else",
+          "port"
+        ]
       ]
     },
     {
       "name": "isLoopbackHost",
       "doc": "Fail-closed localhost binding guard: returns true iff host is 127.0.0.1, localhost, or ::1.",
-      "params": [["host", "string"]],
+      "params": [
+        [
+          "host",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "norm", ["string/toLowerCase", ["string/trim", "host"]]],
+        [
+          "define",
+          "norm",
+          [
+            "string/toLowerCase",
+            [
+              "string/trim",
+              "host"
+            ]
+          ]
+        ],
         [
           "or",
-          ["=", "norm", ["quote", "127.0.0.1"]],
-          ["=", "norm", ["quote", "localhost"]],
-          ["=", "norm", ["quote", "::1"]]
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "127.0.0.1"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "localhost"
+            ]
+          ],
+          [
+            "=",
+            "norm",
+            [
+              "quote",
+              "::1"
+            ]
+          ]
         ]
       ]
     },
     {
       "name": "isAllowedOpsAction",
       "doc": "Returns true iff actionType is in ALLOWED_OPS_ACTIONS.",
-      "params": [["actionType", "string"]],
+      "params": [
+        [
+          "actionType",
+          "string"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["array/includes?", "ALLOWED_OPS_ACTIONS", "actionType"]
+      "body": [
+        "array/includes?",
+        "ALLOWED_OPS_ACTIONS",
+        "actionType"
+      ]
     },
     {
       "name": "taskStatusTone",
       "doc": "Maps a CALM work/task status, blocked flag, and expired-lease flag deterministically to an @lionlang/ui semantic tone.",
       "params": [
-        ["status", "string"],
-        ["isBlocked", "boolean"],
-        ["hasExpiredLease", "boolean"]
+        [
+          "status",
+          "string"
+        ],
+        [
+          "isBlocked",
+          "boolean"
+        ],
+        [
+          "hasExpiredLease",
+          "boolean"
+        ]
       ],
       "returns": "OpsTone",
       "body": [
         "cond",
-        [["=", "status", ["quote", "done"]], ["quote", "ok"]],
-        [["and", ["=", "status", ["quote", "claimed"]], "hasExpiredLease"], ["quote", "error"]],
-        ["isBlocked", ["quote", "warn"]],
-        [["or", ["=", "status", ["quote", "claimed"]], ["=", "status", ["quote", "open"]]], ["quote", "accent"]],
-        ["else", ["quote", "muted"]]
+        [
+          [
+            "=",
+            "status",
+            [
+              "quote",
+              "done"
+            ]
+          ],
+          [
+            "quote",
+            "ok"
+          ]
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "status",
+              [
+                "quote",
+                "claimed"
+              ]
+            ],
+            "hasExpiredLease"
+          ],
+          [
+            "quote",
+            "error"
+          ]
+        ],
+        [
+          "isBlocked",
+          [
+            "quote",
+            "warn"
+          ]
+        ],
+        [
+          [
+            "or",
+            [
+              "=",
+              "status",
+              [
+                "quote",
+                "claimed"
+              ]
+            ],
+            [
+              "=",
+              "status",
+              [
+                "quote",
+                "open"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "accent"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "muted"
+          ]
+        ]
       ]
     },
     {
       "name": "frontierCellTone",
       "doc": "Maps a MAP-Elites domain x level coverage count to a heatmap badge tone (0 uncovered = muted, 1 = accent, >= 2 = ok).",
-      "params": [["runCount", "number"]],
+      "params": [
+        [
+          "runCount",
+          "number"
+        ]
+      ],
       "returns": "OpsTone",
       "body": [
         "cond",
-        [["number/greaterThanOrEqualTo", "runCount", 2], ["quote", "ok"]],
-        [["=", "runCount", 1], ["quote", "accent"]],
-        ["else", ["quote", "muted"]]
+        [
+          [
+            "number/greaterThanOrEqualTo",
+            "runCount",
+            2
+          ],
+          [
+            "quote",
+            "ok"
+          ]
+        ],
+        [
+          [
+            "=",
+            "runCount",
+            1
+          ],
+          [
+            "quote",
+            "accent"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "muted"
+          ]
+        ]
       ]
     },
     {
       "name": "validateInboxUrl",
       "doc": "Validates a human-submitted research inbox URL: requires http:// or https:// scheme, non-empty dotted host, and zero whitespace.",
-      "params": [["rawUrl", "string"]],
+      "params": [
+        [
+          "rawUrl",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "begin",
-        ["define", "s", ["string/trim", "rawUrl"]],
+        [
+          "define",
+          "s",
+          [
+            "string/trim",
+            "rawUrl"
+          ]
+        ],
         [
           "and",
           [
             "or",
-            ["string/startsWith", "s", ["quote", "https://"]],
-            ["string/startsWith", "s", ["quote", "http://"]]
+            [
+              "string/startsWith",
+              "s",
+              [
+                "quote",
+                "https://"
+              ]
+            ],
+            [
+              "string/startsWith",
+              "s",
+              [
+                "quote",
+                "http://"
+              ]
+            ]
           ],
-          ["number/greaterThan", ["string/length", "s"], 10],
-          ["string/includes", "s", ["quote", "."]],
-          ["not", ["string/includes", "s", ["quote", " "]]]
+          [
+            "number/greaterThan",
+            [
+              "string/length",
+              "s"
+            ],
+            10
+          ],
+          [
+            "string/includes",
+            "s",
+            [
+              "quote",
+              "."
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                " "
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -168,119 +565,314 @@
       "name": "shouldTriggerScheduledResearch",
       "doc": "Fail-closed guard for autonomous scheduled research cycles: returns true iff intervalMin > 0, no overlapping research/scout process is running, both daily and weekly charter budgets have remaining headroom, and elapsedMs >= intervalMin * 60000.",
       "params": [
-        ["intervalMin", "number"],
-        ["runningCount", "number"],
-        ["spentTodayCents", "number"],
-        ["dailyCapCents", "number"],
-        ["spentWeekCents", "number"],
-        ["weeklyCapCents", "number"],
-        ["elapsedMs", "number"]
+        [
+          "intervalMin",
+          "number"
+        ],
+        [
+          "runningCount",
+          "number"
+        ],
+        [
+          "spentTodayCents",
+          "number"
+        ],
+        [
+          "dailyCapCents",
+          "number"
+        ],
+        [
+          "spentWeekCents",
+          "number"
+        ],
+        [
+          "weeklyCapCents",
+          "number"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", "intervalMin", 0],
-        ["number/lessThanOrEqualTo", "runningCount", 0],
-        ["number/greaterThan", "dailyCapCents", 0],
-        ["number/greaterThan", "weeklyCapCents", 0],
-        ["number/lessThan", "spentTodayCents", "dailyCapCents"],
-        ["number/lessThan", "spentWeekCents", "weeklyCapCents"],
-        ["number/greaterThanOrEqualTo", "elapsedMs", ["number/multiply", "intervalMin", 60000]]
+        [
+          "number/greaterThan",
+          "intervalMin",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "runningCount",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "dailyCapCents",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "weeklyCapCents",
+          0
+        ],
+        [
+          "number/lessThan",
+          "spentTodayCents",
+          "dailyCapCents"
+        ],
+        [
+          "number/lessThan",
+          "spentWeekCents",
+          "weeklyCapCents"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "elapsedMs",
+          [
+            "number/multiply",
+            "intervalMin",
+            60000
+          ]
+        ]
       ]
     },
     {
       "name": "shouldAutoLandMergeQueue",
       "doc": "Fail-closed guard for automatic background branch landing: returns true iff auto-land is enabled, queuedCount > 0, no merge-queue cycle is currently running, cooldownMs >= 0, and elapsedMs >= cooldownMs.",
       "params": [
-        ["enabled", "boolean"],
-        ["queuedCount", "number"],
-        ["runningMergeCount", "number"],
-        ["elapsedMs", "number"],
-        ["cooldownMs", "number"]
+        [
+          "enabled",
+          "boolean"
+        ],
+        [
+          "queuedCount",
+          "number"
+        ],
+        [
+          "runningMergeCount",
+          "number"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ],
+        [
+          "cooldownMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "enabled",
-        ["number/greaterThan", "queuedCount", 0],
-        ["number/lessThanOrEqualTo", "runningMergeCount", 0],
-        ["number/greaterThanOrEqualTo", "cooldownMs", 0],
-        ["number/greaterThanOrEqualTo", "elapsedMs", "cooldownMs"]
+        [
+          "number/greaterThan",
+          "queuedCount",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "runningMergeCount",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "cooldownMs",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "elapsedMs",
+          "cooldownMs"
+        ]
       ]
     },
     {
       "name": "shouldRunScheduledMergeSweep",
       "doc": "Fail-closed guard for autonomous background merge-queue sweeps: returns true iff intervalMin > 0, no overlapping merge-queue subprocess is running, pendingCount > 0, and elapsedMs >= intervalMin * 60000.",
       "params": [
-        ["intervalMin", "number"],
-        ["runningMerges", "number"],
-        ["pendingCount", "number"],
-        ["elapsedMs", "number"]
+        [
+          "intervalMin",
+          "number"
+        ],
+        [
+          "runningMerges",
+          "number"
+        ],
+        [
+          "pendingCount",
+          "number"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", "intervalMin", 0],
-        ["number/lessThanOrEqualTo", "runningMerges", 0],
-        ["number/greaterThan", "pendingCount", 0],
-        ["number/greaterThanOrEqualTo", "elapsedMs", ["number/multiply", "intervalMin", 60000]]
+        [
+          "number/greaterThan",
+          "intervalMin",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "runningMerges",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "pendingCount",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "elapsedMs",
+          [
+            "number/multiply",
+            "intervalMin",
+            60000
+          ]
+        ]
       ]
     },
     {
       "name": "clampAutoWorkerCount",
       "doc": "Clamps auto-worker concurrency into [0, 16] (0 disables background worker waves).",
-      "params": [["count", "number"]],
+      "params": [
+        [
+          "count",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThanOrEqualTo", "count", 0], 0],
-        [["number/greaterThan", "count", 16], 16],
-        ["else", "count"]
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "count",
+            0
+          ],
+          0
+        ],
+        [
+          [
+            "number/greaterThan",
+            "count",
+            16
+          ],
+          16
+        ],
+        [
+          "else",
+          "count"
+        ]
       ]
     },
     {
       "name": "shouldTriggerHotReload",
       "doc": "Fail-closed guard for zero-downtime supervised self-upgrade: returns true iff hot-reload is enabled, host code changed on disk, zero active child jobs are in flight, and crashCount < maxCrashes.",
       "params": [
-        ["enabled", "boolean"],
-        ["codeChanged", "boolean"],
-        ["activeChildren", "number"],
-        ["crashCount", "number"],
-        ["maxCrashes", "number"]
+        [
+          "enabled",
+          "boolean"
+        ],
+        [
+          "codeChanged",
+          "boolean"
+        ],
+        [
+          "activeChildren",
+          "number"
+        ],
+        [
+          "crashCount",
+          "number"
+        ],
+        [
+          "maxCrashes",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "enabled",
         "codeChanged",
-        ["number/lessThanOrEqualTo", "activeChildren", 0],
-        ["number/greaterThanOrEqualTo", "crashCount", 0],
-        ["number/greaterThan", "maxCrashes", 0],
-        ["number/lessThan", "crashCount", "maxCrashes"]
+        [
+          "number/lessThanOrEqualTo",
+          "activeChildren",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "crashCount",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "maxCrashes",
+          0
+        ],
+        [
+          "number/lessThan",
+          "crashCount",
+          "maxCrashes"
+        ]
       ]
     },
     {
       "name": "shouldAdvanceWorkClock",
       "doc": "Fail-closed no-spin guard for Mission Control work/clock ticks: advances work/clock only when an expired lease exists AND either the expired-task signature changed or clock has not yet advanced after minIntervalMs.",
       "params": [
-        ["hasExpiredTask", "boolean"],
-        ["elapsedSinceAdvanceMs", "number"],
-        ["minIntervalMs", "number"],
-        ["clockAlreadyAdvanced", "boolean"],
-        ["expiredSigChanged", "boolean"]
+        [
+          "hasExpiredTask",
+          "boolean"
+        ],
+        [
+          "elapsedSinceAdvanceMs",
+          "number"
+        ],
+        [
+          "minIntervalMs",
+          "number"
+        ],
+        [
+          "clockAlreadyAdvanced",
+          "boolean"
+        ],
+        [
+          "expiredSigChanged",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "hasExpiredTask",
-        ["number/greaterThanOrEqualTo", "minIntervalMs", 0],
+        [
+          "number/greaterThanOrEqualTo",
+          "minIntervalMs",
+          0
+        ],
         [
           "or",
           "expiredSigChanged",
           [
             "and",
-            ["not", "clockAlreadyAdvanced"],
-            ["number/greaterThanOrEqualTo", "elapsedSinceAdvanceMs", "minIntervalMs"]
+            [
+              "not",
+              "clockAlreadyAdvanced"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "elapsedSinceAdvanceMs",
+              "minIntervalMs"
+            ]
           ]
         ]
       ]
@@ -289,45 +881,157 @@
       "name": "shouldAutoDrainWorkers",
       "doc": "Fail-closed guard for automatic Mission Control background worker waves: returns true iff auto-drain is enabled, claimableCount > 0, no managed worker process is currently running, targetConcurrency >= 1, alive external/live workers < targetConcurrency, cooldownMs >= 0, and elapsedMs >= cooldownMs.",
       "params": [
-        ["enabled", "boolean"],
-        ["claimableCount", "number"],
-        ["runningWorkerProcs", "number"],
-        ["aliveLiveWorkers", "number"],
-        ["targetConcurrency", "number"],
-        ["elapsedMs", "number"],
-        ["cooldownMs", "number"]
+        [
+          "enabled",
+          "boolean"
+        ],
+        [
+          "claimableCount",
+          "number"
+        ],
+        [
+          "runningWorkerProcs",
+          "number"
+        ],
+        [
+          "aliveLiveWorkers",
+          "number"
+        ],
+        [
+          "targetConcurrency",
+          "number"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ],
+        [
+          "cooldownMs",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "enabled",
-        ["number/greaterThan", "claimableCount", 0],
-        ["number/lessThanOrEqualTo", "runningWorkerProcs", 0],
-        ["number/greaterThanOrEqualTo", "targetConcurrency", 1],
-        ["number/lessThan", "aliveLiveWorkers", "targetConcurrency"],
-        ["number/greaterThanOrEqualTo", "cooldownMs", 0],
-        ["number/greaterThanOrEqualTo", "elapsedMs", "cooldownMs"]
+        [
+          "number/greaterThan",
+          "claimableCount",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "runningWorkerProcs",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "targetConcurrency",
+          1
+        ],
+        [
+          "number/lessThan",
+          "aliveLiveWorkers",
+          "targetConcurrency"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "cooldownMs",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "elapsedMs",
+          "cooldownMs"
+        ]
       ]
     },
     {
       "name": "computeAutoDrainSlots",
       "doc": "Computes the bounded worker wave slot count in [0, 16], never exceeding claimableCount or remaining concurrency headroom above aliveLiveWorkers.",
       "params": [
-        ["claimableCount", "number"],
-        ["aliveLiveWorkers", "number"],
-        ["targetConcurrency", "number"]
+        [
+          "claimableCount",
+          "number"
+        ],
+        [
+          "aliveLiveWorkers",
+          "number"
+        ],
+        [
+          "targetConcurrency",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "cappedTarget", ["clampAutoWorkerCount", "targetConcurrency"]],
-        ["define", "alive", ["cond", [["number/lessThan", "aliveLiveWorkers", 0], 0], ["else", "aliveLiveWorkers"]]],
-        ["define", "headroom", ["number/subtract", "cappedTarget", "alive"]],
+        [
+          "define",
+          "cappedTarget",
+          [
+            "clampAutoWorkerCount",
+            "targetConcurrency"
+          ]
+        ],
+        [
+          "define",
+          "alive",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "aliveLiveWorkers",
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              "aliveLiveWorkers"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "headroom",
+          [
+            "number/subtract",
+            "cappedTarget",
+            "alive"
+          ]
+        ],
         [
           "cond",
-          [["or", ["number/lessThanOrEqualTo", "claimableCount", 0], ["number/lessThanOrEqualTo", "headroom", 0]], 0],
-          [["number/lessThan", "claimableCount", "headroom"], "claimableCount"],
-          ["else", "headroom"]
+          [
+            [
+              "or",
+              [
+                "number/lessThanOrEqualTo",
+                "claimableCount",
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "headroom",
+                0
+              ]
+            ],
+            0
+          ],
+          [
+            [
+              "number/lessThan",
+              "claimableCount",
+              "headroom"
+            ],
+            "claimableCount"
+          ],
+          [
+            "else",
+            "headroom"
+          ]
         ]
       ]
     },
@@ -335,21 +1039,296 @@
       "name": "classifyRejectedMergeItem",
       "doc": "Fail-closed disposition classifier for Mission Control merge-queue rows: returns retry_resolve iff status is rejected, branch is a managed worker/* or research/auto/* branch, branch still exists in git with commitsAhead > 0, and no sibling merge item for the same branch has already merged.",
       "params": [
-        ["status", "string"],
-        ["isManagedBranch", "boolean"],
-        ["branchExists", "boolean"],
-        ["commitsAhead", "number"],
-        ["supersededByMerged", "boolean"]
+        [
+          "status",
+          "string"
+        ],
+        [
+          "isManagedBranch",
+          "boolean"
+        ],
+        [
+          "branchExists",
+          "boolean"
+        ],
+        [
+          "commitsAhead",
+          "number"
+        ],
+        [
+          "supersededByMerged",
+          "boolean"
+        ]
       ],
       "returns": "OpsRejectedMergeDisposition",
       "body": [
         "cond",
-        [["not", ["=", "status", ["quote", "rejected"]]], ["quote", "not_rejected"]],
-        ["supersededByMerged", ["quote", "superseded_merged"]],
-        [["and", "branchExists", ["number/lessThanOrEqualTo", "commitsAhead", 0]], ["quote", "already_landed"]],
-        [["not", "branchExists"], ["quote", "closed_gone"]],
-        ["isManagedBranch", ["quote", "retry_resolve"]],
-        ["else", ["quote", "manual_only"]]
+        [
+          [
+            "not",
+            [
+              "=",
+              "status",
+              [
+                "quote",
+                "rejected"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "not_rejected"
+          ]
+        ],
+        [
+          "supersededByMerged",
+          [
+            "quote",
+            "superseded_merged"
+          ]
+        ],
+        [
+          [
+            "and",
+            "branchExists",
+            [
+              "number/lessThanOrEqualTo",
+              "commitsAhead",
+              0
+            ]
+          ],
+          [
+            "quote",
+            "already_landed"
+          ]
+        ],
+        [
+          [
+            "not",
+            "branchExists"
+          ],
+          [
+            "quote",
+            "closed_gone"
+          ]
+        ],
+        [
+          "isManagedBranch",
+          [
+            "quote",
+            "retry_resolve"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "manual_only"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canAcquireConductorLease",
+      "doc": "Fail-closed guard for single-active-conductor Mission Control lease acquisition: permits acquisition iff forced takeover, unowned (ownerPid <= 0), self-renewal (ownerPid == selfPid), dead owner (!ownerAlive), or lease expired (nowMs >= expiresAtMs).",
+      "params": [
+        [
+          "ownerPid",
+          "number"
+        ],
+        [
+          "ownerAlive",
+          "boolean"
+        ],
+        [
+          "nowMs",
+          "number"
+        ],
+        [
+          "expiresAtMs",
+          "number"
+        ],
+        [
+          "selfPid",
+          "number"
+        ],
+        [
+          "forceTake",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "forceTake",
+        [
+          "number/lessThanOrEqualTo",
+          "ownerPid",
+          0
+        ],
+        [
+          "=",
+          "ownerPid",
+          "selfPid"
+        ],
+        [
+          "not",
+          "ownerAlive"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "nowMs",
+          "expiresAtMs"
+        ]
+      ]
+    },
+    {
+      "name": "shouldRunConductorAutonomy",
+      "doc": "Returns true iff this Mission Control instance holds the active conductor lease and is not pinned to passive mirror mode.",
+      "params": [
+        [
+          "isConductor",
+          "boolean"
+        ],
+        [
+          "isPassiveMirror",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isConductor",
+        [
+          "not",
+          "isPassiveMirror"
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoFastForwardCheckout",
+      "doc": "Fail-closed guard for git-ref-aware self-updating: permits fast-forwarding a working tree to refs/heads/main iff enabled, on a clean main checkout, HEAD differs from refs/heads/main, and activeChildren <= 0.",
+      "params": [
+        [
+          "enabled",
+          "boolean"
+        ],
+        [
+          "isMainCheckout",
+          "boolean"
+        ],
+        [
+          "isCleanTree",
+          "boolean"
+        ],
+        [
+          "headDiffersFromMain",
+          "boolean"
+        ],
+        [
+          "activeChildren",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "enabled",
+        "isMainCheckout",
+        "isCleanTree",
+        "headDiffersFromMain",
+        [
+          "number/lessThanOrEqualTo",
+          "activeChildren",
+          0
+        ]
+      ]
+    },
+    {
+      "name": "shouldRunScheduledSelfEval",
+      "doc": "Fail-closed guard for change-gated self-improvement evaluation: triggers iff intervalMin > 0, no eval subprocess is running, main HEAD changed since the last eval, and elapsedMs >= intervalMin * 60000.",
+      "params": [
+        [
+          "intervalMin",
+          "number"
+        ],
+        [
+          "runningEvalCount",
+          "number"
+        ],
+        [
+          "headChangedSinceLastEval",
+          "boolean"
+        ],
+        [
+          "elapsedMs",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThan",
+          "intervalMin",
+          0
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "runningEvalCount",
+          0
+        ],
+        "headChangedSinceLastEval",
+        [
+          "number/greaterThanOrEqualTo",
+          "elapsedMs",
+          [
+            "number/multiply",
+            "intervalMin",
+            60000
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "detectEvalRegression",
+      "doc": "Deterministic integer basis-point (0..10000) regression detector: returns true iff a positive baseline exists, toleranceBps >= 0, and currScoreBps + toleranceBps < prevScoreBps.",
+      "params": [
+        [
+          "prevScoreBps",
+          "number"
+        ],
+        [
+          "currScoreBps",
+          "number"
+        ],
+        [
+          "toleranceBps",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThan",
+          "prevScoreBps",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "toleranceBps",
+          0
+        ],
+        [
+          "number/lessThan",
+          [
+            "number/add",
+            "currScoreBps",
+            "toleranceBps"
+          ],
+          "prevScoreBps"
+        ]
       ]
     }
   ],
@@ -360,14 +1339,34 @@
         "not",
         [
           "exists",
-          ["?p"],
+          [
+            "?p"
+          ],
           [
             "and",
-            ["schema/fits?", "?p", "value/integer?"],
+            [
+              "schema/fits?",
+              "?p",
+              "value/integer?"
+            ],
             [
               "or",
-              ["number/lessThan", ["clampOpsPort", "?p"], 1024],
-              ["number/greaterThan", ["clampOpsPort", "?p"], 65535]
+              [
+                "number/lessThan",
+                [
+                  "clampOpsPort",
+                  "?p"
+                ],
+                1024
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampOpsPort",
+                  "?p"
+                ],
+                65535
+              ]
             ]
           ]
         ]
@@ -377,62 +1376,412 @@
       "name": "isLoopbackHost accepts loopback addresses and rejects wildcard/external hosts",
       "goal": [
         "and",
-        ["=", ["isLoopbackHost", ["quote", "127.0.0.1"]], true],
-        ["=", ["isLoopbackHost", ["quote", "localhost"]], true],
-        ["=", ["isLoopbackHost", ["quote", "::1"]], true],
-        ["=", ["isLoopbackHost", ["quote", "0.0.0.0"]], false],
-        ["=", ["isLoopbackHost", ["quote", "192.168.1.5"]], false]
+        [
+          "=",
+          [
+            "isLoopbackHost",
+            [
+              "quote",
+              "127.0.0.1"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isLoopbackHost",
+            [
+              "quote",
+              "localhost"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isLoopbackHost",
+            [
+              "quote",
+              "::1"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isLoopbackHost",
+            [
+              "quote",
+              "0.0.0.0"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isLoopbackHost",
+            [
+              "quote",
+              "192.168.1.5"
+            ]
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "isAllowedOpsAction accepts known control actions and rejects arbitrary strings",
       "goal": [
         "and",
-        ["=", ["isAllowedOpsAction", ["quote", "approve-proposal"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "auto-resolve-branch"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "board-eval"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "board-post"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "enqueue-task"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "promote-candidate"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "prune-closed-merge-items"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "reject-proposal"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "set-auto-drain"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "start-worker"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "stop-process"]], true],
-        ["=", ["isAllowedOpsAction", ["quote", "exec-shell"]], false]
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "approve-proposal"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "auto-resolve-branch"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "board-eval"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "board-post"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "enqueue-task"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "promote-candidate"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "prune-closed-merge-items"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "reject-proposal"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "set-auto-drain"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "start-worker"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "stop-process"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isAllowedOpsAction",
+            [
+              "quote",
+              "exec-shell"
+            ]
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "taskStatusTone prioritizes done > expired claimed lease > blocked > active/open (open never shows error)",
       "goal": [
         "and",
-        ["=", ["taskStatusTone", ["quote", "done"], true, true], ["quote", "ok"]],
-        ["=", ["taskStatusTone", ["quote", "claimed"], false, true], ["quote", "error"]],
-        ["=", ["taskStatusTone", ["quote", "open"], false, true], ["quote", "accent"]],
-        ["=", ["taskStatusTone", ["quote", "open"], true, false], ["quote", "warn"]],
-        ["=", ["taskStatusTone", ["quote", "open"], false, false], ["quote", "accent"]],
-        ["=", ["taskStatusTone", ["quote", "unknown"], false, false], ["quote", "muted"]]
+        [
+          "=",
+          [
+            "taskStatusTone",
+            [
+              "quote",
+              "done"
+            ],
+            true,
+            true
+          ],
+          [
+            "quote",
+            "ok"
+          ]
+        ],
+        [
+          "=",
+          [
+            "taskStatusTone",
+            [
+              "quote",
+              "claimed"
+            ],
+            false,
+            true
+          ],
+          [
+            "quote",
+            "error"
+          ]
+        ],
+        [
+          "=",
+          [
+            "taskStatusTone",
+            [
+              "quote",
+              "open"
+            ],
+            false,
+            true
+          ],
+          [
+            "quote",
+            "accent"
+          ]
+        ],
+        [
+          "=",
+          [
+            "taskStatusTone",
+            [
+              "quote",
+              "open"
+            ],
+            true,
+            false
+          ],
+          [
+            "quote",
+            "warn"
+          ]
+        ],
+        [
+          "=",
+          [
+            "taskStatusTone",
+            [
+              "quote",
+              "open"
+            ],
+            false,
+            false
+          ],
+          [
+            "quote",
+            "accent"
+          ]
+        ],
+        [
+          "=",
+          [
+            "taskStatusTone",
+            [
+              "quote",
+              "unknown"
+            ],
+            false,
+            false
+          ],
+          [
+            "quote",
+            "muted"
+          ]
+        ]
       ]
     },
     {
       "name": "frontierCellTone maps 0 -> muted, 1 -> accent, and >= 2 -> ok",
       "goal": [
         "and",
-        ["=", ["frontierCellTone", 0], ["quote", "muted"]],
-        ["=", ["frontierCellTone", 1], ["quote", "accent"]],
-        ["=", ["frontierCellTone", 2], ["quote", "ok"]],
-        ["=", ["frontierCellTone", 5], ["quote", "ok"]]
+        [
+          "=",
+          [
+            "frontierCellTone",
+            0
+          ],
+          [
+            "quote",
+            "muted"
+          ]
+        ],
+        [
+          "=",
+          [
+            "frontierCellTone",
+            1
+          ],
+          [
+            "quote",
+            "accent"
+          ]
+        ],
+        [
+          "=",
+          [
+            "frontierCellTone",
+            2
+          ],
+          [
+            "quote",
+            "ok"
+          ]
+        ],
+        [
+          "=",
+          [
+            "frontierCellTone",
+            5
+          ],
+          [
+            "quote",
+            "ok"
+          ]
+        ]
       ]
     },
     {
       "name": "validateInboxUrl accepts clean http/https URLs and rejects file/javascript/whitespace inputs",
       "goal": [
         "and",
-        ["=", ["validateInboxUrl", ["quote", "https://arxiv.org/abs/2504.08066"]], true],
-        ["=", ["validateInboxUrl", ["quote", "http://example.com/paper"]], true],
-        ["=", ["validateInboxUrl", ["quote", "file:///etc/passwd"]], false],
-        ["=", ["validateInboxUrl", ["quote", "javascript:alert(1)"]], false],
-        ["=", ["validateInboxUrl", ["quote", "https://bad url.com"]], false]
+        [
+          "=",
+          [
+            "validateInboxUrl",
+            [
+              "quote",
+              "https://arxiv.org/abs/2504.08066"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "validateInboxUrl",
+            [
+              "quote",
+              "http://example.com/paper"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "validateInboxUrl",
+            [
+              "quote",
+              "file:///etc/passwd"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "validateInboxUrl",
+            [
+              "quote",
+              "javascript:alert(1)"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "validateInboxUrl",
+            [
+              "quote",
+              "https://bad url.com"
+            ]
+          ],
+          false
+        ]
       ]
     },
     {
@@ -441,24 +1790,97 @@
         "not",
         [
           "exists",
-          ["?iv", "?run", "?st", "?dc", "?sw", "?wc", "?el"],
+          [
+            "?iv",
+            "?run",
+            "?st",
+            "?dc",
+            "?sw",
+            "?wc",
+            "?el"
+          ],
           [
             "and",
-            ["schema/fits?", "?iv", "value/integer?"],
-            ["schema/fits?", "?run", "value/integer?"],
-            ["schema/fits?", "?st", "value/integer?"],
-            ["schema/fits?", "?dc", "value/integer?"],
-            ["schema/fits?", "?sw", "value/integer?"],
-            ["schema/fits?", "?wc", "value/integer?"],
-            ["schema/fits?", "?el", "value/integer?"],
-            ["=", ["shouldTriggerScheduledResearch", "?iv", "?run", "?st", "?dc", "?sw", "?wc", "?el"], true],
+            [
+              "schema/fits?",
+              "?iv",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?run",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?st",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?dc",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?sw",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?wc",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?el",
+              "value/integer?"
+            ],
+            [
+              "=",
+              [
+                "shouldTriggerScheduledResearch",
+                "?iv",
+                "?run",
+                "?st",
+                "?dc",
+                "?sw",
+                "?wc",
+                "?el"
+              ],
+              true
+            ],
             [
               "or",
-              ["number/lessThanOrEqualTo", "?iv", 0],
-              ["number/greaterThan", "?run", 0],
-              ["number/greaterThanOrEqualTo", "?st", "?dc"],
-              ["number/greaterThanOrEqualTo", "?sw", "?wc"],
-              ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+              [
+                "number/lessThanOrEqualTo",
+                "?iv",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "?run",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?st",
+                "?dc"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?sw",
+                "?wc"
+              ],
+              [
+                "number/lessThan",
+                "?el",
+                [
+                  "number/multiply",
+                  "?iv",
+                  60000
+                ]
+              ]
             ]
           ]
         ]
@@ -470,25 +1892,84 @@
         "not",
         [
           "exists",
-          ["?q", "?r", "?el", "?cd"],
+          [
+            "?q",
+            "?r",
+            "?el",
+            "?cd"
+          ],
           [
             "and",
-            ["schema/fits?", "?q", "value/integer?"],
-            ["schema/fits?", "?r", "value/integer?"],
-            ["schema/fits?", "?el", "value/integer?"],
-            ["schema/fits?", "?cd", "value/integer?"],
+            [
+              "schema/fits?",
+              "?q",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?el",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cd",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["shouldAutoLandMergeQueue", false, "?q", "?r", "?el", "?cd"], true],
+              [
+                "=",
+                [
+                  "shouldAutoLandMergeQueue",
+                  false,
+                  "?q",
+                  "?r",
+                  "?el",
+                  "?cd"
+                ],
+                true
+              ],
               [
                 "and",
-                ["=", ["shouldAutoLandMergeQueue", true, "?q", "?r", "?el", "?cd"], true],
+                [
+                  "=",
+                  [
+                    "shouldAutoLandMergeQueue",
+                    true,
+                    "?q",
+                    "?r",
+                    "?el",
+                    "?cd"
+                  ],
+                  true
+                ],
                 [
                   "or",
-                  ["number/lessThanOrEqualTo", "?q", 0],
-                  ["number/greaterThan", "?r", 0],
-                  ["number/lessThan", "?cd", 0],
-                  ["number/lessThan", "?el", "?cd"]
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?q",
+                    0
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?r",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?cd",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?el",
+                    "?cd"
+                  ]
                 ]
               ]
             ]
@@ -502,20 +1983,71 @@
         "not",
         [
           "exists",
-          ["?iv", "?run", "?pend", "?el"],
+          [
+            "?iv",
+            "?run",
+            "?pend",
+            "?el"
+          ],
           [
             "and",
-            ["schema/fits?", "?iv", "value/integer?"],
-            ["schema/fits?", "?run", "value/integer?"],
-            ["schema/fits?", "?pend", "value/integer?"],
-            ["schema/fits?", "?el", "value/integer?"],
-            ["=", ["shouldRunScheduledMergeSweep", "?iv", "?run", "?pend", "?el"], true],
+            [
+              "schema/fits?",
+              "?iv",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?run",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?pend",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?el",
+              "value/integer?"
+            ],
+            [
+              "=",
+              [
+                "shouldRunScheduledMergeSweep",
+                "?iv",
+                "?run",
+                "?pend",
+                "?el"
+              ],
+              true
+            ],
             [
               "or",
-              ["number/lessThanOrEqualTo", "?iv", 0],
-              ["number/greaterThan", "?run", 0],
-              ["number/lessThanOrEqualTo", "?pend", 0],
-              ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+              [
+                "number/lessThanOrEqualTo",
+                "?iv",
+                0
+              ],
+              [
+                "number/greaterThan",
+                "?run",
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?pend",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?el",
+                [
+                  "number/multiply",
+                  "?iv",
+                  60000
+                ]
+              ]
             ]
           ]
         ]
@@ -527,14 +2059,34 @@
         "not",
         [
           "exists",
-          ["?n"],
+          [
+            "?n"
+          ],
           [
             "and",
-            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
             [
               "or",
-              ["number/lessThan", ["clampAutoWorkerCount", "?n"], 0],
-              ["number/greaterThan", ["clampAutoWorkerCount", "?n"], 16]
+              [
+                "number/lessThan",
+                [
+                  "clampAutoWorkerCount",
+                  "?n"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampAutoWorkerCount",
+                  "?n"
+                ],
+                16
+              ]
             ]
           ]
         ]
@@ -546,25 +2098,90 @@
         "not",
         [
           "exists",
-          ["?act", "?cr", "?max"],
+          [
+            "?act",
+            "?cr",
+            "?max"
+          ],
           [
             "and",
-            ["schema/fits?", "?act", "value/integer?"],
-            ["schema/fits?", "?cr", "value/integer?"],
-            ["schema/fits?", "?max", "value/integer?"],
+            [
+              "schema/fits?",
+              "?act",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cr",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?max",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["shouldTriggerHotReload", false, true, "?act", "?cr", "?max"], true],
-              ["=", ["shouldTriggerHotReload", true, false, "?act", "?cr", "?max"], true],
+              [
+                "=",
+                [
+                  "shouldTriggerHotReload",
+                  false,
+                  true,
+                  "?act",
+                  "?cr",
+                  "?max"
+                ],
+                true
+              ],
+              [
+                "=",
+                [
+                  "shouldTriggerHotReload",
+                  true,
+                  false,
+                  "?act",
+                  "?cr",
+                  "?max"
+                ],
+                true
+              ],
               [
                 "and",
-                ["=", ["shouldTriggerHotReload", true, true, "?act", "?cr", "?max"], true],
+                [
+                  "=",
+                  [
+                    "shouldTriggerHotReload",
+                    true,
+                    true,
+                    "?act",
+                    "?cr",
+                    "?max"
+                  ],
+                  true
+                ],
                 [
                   "or",
-                  ["number/greaterThan", "?act", 0],
-                  ["number/lessThan", "?cr", 0],
-                  ["number/lessThanOrEqualTo", "?max", 0],
-                  ["number/greaterThanOrEqualTo", "?cr", "?max"]
+                  [
+                    "number/greaterThan",
+                    "?act",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?cr",
+                    0
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?max",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?cr",
+                    "?max"
+                  ]
                 ]
               ]
             ]
@@ -578,15 +2195,48 @@
         "not",
         [
           "exists",
-          ["?el", "?min"],
+          [
+            "?el",
+            "?min"
+          ],
           [
             "and",
-            ["schema/fits?", "?el", "value/integer?"],
-            ["schema/fits?", "?min", "value/integer?"],
+            [
+              "schema/fits?",
+              "?el",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?min",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["shouldAdvanceWorkClock", false, "?el", "?min", false, true], true],
-              ["=", ["shouldAdvanceWorkClock", true, "?el", "?min", true, false], true]
+              [
+                "=",
+                [
+                  "shouldAdvanceWorkClock",
+                  false,
+                  "?el",
+                  "?min",
+                  false,
+                  true
+                ],
+                true
+              ],
+              [
+                "=",
+                [
+                  "shouldAdvanceWorkClock",
+                  true,
+                  "?el",
+                  "?min",
+                  true,
+                  false
+                ],
+                true
+              ]
             ]
           ]
         ]
@@ -598,29 +2248,110 @@
         "not",
         [
           "exists",
-          ["?c", "?r", "?a", "?t", "?el", "?cd"],
+          [
+            "?c",
+            "?r",
+            "?a",
+            "?t",
+            "?el",
+            "?cd"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?r", "value/integer?"],
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?t", "value/integer?"],
-            ["schema/fits?", "?el", "value/integer?"],
-            ["schema/fits?", "?cd", "value/integer?"],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?r",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?t",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?el",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cd",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["shouldAutoDrainWorkers", false, "?c", "?r", "?a", "?t", "?el", "?cd"], true],
+              [
+                "=",
+                [
+                  "shouldAutoDrainWorkers",
+                  false,
+                  "?c",
+                  "?r",
+                  "?a",
+                  "?t",
+                  "?el",
+                  "?cd"
+                ],
+                true
+              ],
               [
                 "and",
-                ["=", ["shouldAutoDrainWorkers", true, "?c", "?r", "?a", "?t", "?el", "?cd"], true],
+                [
+                  "=",
+                  [
+                    "shouldAutoDrainWorkers",
+                    true,
+                    "?c",
+                    "?r",
+                    "?a",
+                    "?t",
+                    "?el",
+                    "?cd"
+                  ],
+                  true
+                ],
                 [
                   "or",
-                  ["number/lessThanOrEqualTo", "?c", 0],
-                  ["number/greaterThan", "?r", 0],
-                  ["number/lessThan", "?t", 1],
-                  ["number/greaterThanOrEqualTo", "?a", "?t"],
-                  ["number/lessThan", "?cd", 0],
-                  ["number/lessThan", "?el", "?cd"]
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?c",
+                    0
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?r",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?t",
+                    1
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?a",
+                    "?t"
+                  ],
+                  [
+                    "number/lessThan",
+                    "?cd",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?el",
+                    "?cd"
+                  ]
                 ]
               ]
             ]
@@ -634,19 +2365,135 @@
         "not",
         [
           "exists",
-          ["?c", "?a", "?t"],
+          [
+            "?c",
+            "?a",
+            "?t"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?a", "value/integer?"],
-            ["schema/fits?", "?t", "value/integer?"],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?a",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?t",
+              "value/integer?"
+            ],
             [
               "or",
-              ["number/lessThan", ["computeAutoDrainSlots", "?c", "?a", "?t"], 0],
-              ["number/greaterThan", ["computeAutoDrainSlots", "?c", "?a", "?t"], 16],
-              ["and", ["number/greaterThanOrEqualTo", "?c", 0], ["number/greaterThan", ["computeAutoDrainSlots", "?c", "?a", "?t"], "?c"]],
-              ["and", ["number/lessThanOrEqualTo", "?c", 0], ["not", ["=", ["computeAutoDrainSlots", "?c", "?a", "?t"], 0]]],
-              ["and", ["number/greaterThanOrEqualTo", "?a", 0], ["number/greaterThanOrEqualTo", "?t", 0], ["number/lessThanOrEqualTo", "?t", 16], ["number/greaterThan", ["number/add", "?a", ["computeAutoDrainSlots", "?c", "?a", "?t"]], ["cond", [["number/greaterThan", "?a", "?t"], "?a"], ["else", "?t"]]]]
+              [
+                "number/lessThan",
+                [
+                  "computeAutoDrainSlots",
+                  "?c",
+                  "?a",
+                  "?t"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "computeAutoDrainSlots",
+                  "?c",
+                  "?a",
+                  "?t"
+                ],
+                16
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?c",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "computeAutoDrainSlots",
+                    "?c",
+                    "?a",
+                    "?t"
+                  ],
+                  "?c"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?c",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "computeAutoDrainSlots",
+                      "?c",
+                      "?a",
+                      "?t"
+                    ],
+                    0
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?t",
+                  0
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  "?t",
+                  16
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    "number/add",
+                    "?a",
+                    [
+                      "computeAutoDrainSlots",
+                      "?c",
+                      "?a",
+                      "?t"
+                    ]
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        "?a",
+                        "?t"
+                      ],
+                      "?a"
+                    ],
+                    [
+                      "else",
+                      "?t"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -658,19 +2505,516 @@
         "not",
         [
           "exists",
-          ["?ahead"],
+          [
+            "?ahead"
+          ],
           [
             "and",
-            ["schema/fits?", "?ahead", "value/integer?"],
+            [
+              "schema/fits?",
+              "?ahead",
+              "value/integer?"
+            ],
             [
               "or",
-              ["=", ["classifyRejectedMergeItem", ["quote", "merged"], true, true, "?ahead", false], ["quote", "retry_resolve"]],
-              ["=", ["classifyRejectedMergeItem", ["quote", "queued"], true, true, "?ahead", false], ["quote", "retry_resolve"]],
-              ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], true, false, "?ahead", false], ["quote", "retry_resolve"]],
-              ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], true, true, "?ahead", true], ["quote", "retry_resolve"]],
-              ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], false, true, "?ahead", false], ["quote", "retry_resolve"]],
-              ["and", ["number/lessThanOrEqualTo", "?ahead", 0], ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], true, true, "?ahead", false], ["quote", "retry_resolve"]]],
-              ["and", ["number/greaterThan", "?ahead", 0], ["not", ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], true, true, "?ahead", false], ["quote", "retry_resolve"]]]]
+              [
+                "=",
+                [
+                  "classifyRejectedMergeItem",
+                  [
+                    "quote",
+                    "merged"
+                  ],
+                  true,
+                  true,
+                  "?ahead",
+                  false
+                ],
+                [
+                  "quote",
+                  "retry_resolve"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "classifyRejectedMergeItem",
+                  [
+                    "quote",
+                    "queued"
+                  ],
+                  true,
+                  true,
+                  "?ahead",
+                  false
+                ],
+                [
+                  "quote",
+                  "retry_resolve"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "classifyRejectedMergeItem",
+                  [
+                    "quote",
+                    "rejected"
+                  ],
+                  true,
+                  false,
+                  "?ahead",
+                  false
+                ],
+                [
+                  "quote",
+                  "retry_resolve"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "classifyRejectedMergeItem",
+                  [
+                    "quote",
+                    "rejected"
+                  ],
+                  true,
+                  true,
+                  "?ahead",
+                  true
+                ],
+                [
+                  "quote",
+                  "retry_resolve"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "classifyRejectedMergeItem",
+                  [
+                    "quote",
+                    "rejected"
+                  ],
+                  false,
+                  true,
+                  "?ahead",
+                  false
+                ],
+                [
+                  "quote",
+                  "retry_resolve"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/lessThanOrEqualTo",
+                  "?ahead",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "classifyRejectedMergeItem",
+                    [
+                      "quote",
+                      "rejected"
+                    ],
+                    true,
+                    true,
+                    "?ahead",
+                    false
+                  ],
+                  [
+                    "quote",
+                    "retry_resolve"
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?ahead",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "classifyRejectedMergeItem",
+                      [
+                        "quote",
+                        "rejected"
+                      ],
+                      true,
+                      true,
+                      "?ahead",
+                      false
+                    ],
+                    [
+                      "quote",
+                      "retry_resolve"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canAcquireConductorLease never steals an active unexpired lease held by another live PID unless forceTake is true",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?owner",
+            "?now",
+            "?exp",
+            "?self"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?owner",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?now",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?exp",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?self",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThan",
+              "?owner",
+              0
+            ],
+            [
+              "not",
+              [
+                "=",
+                "?owner",
+                "?self"
+              ]
+            ],
+            [
+              "number/lessThan",
+              "?now",
+              "?exp"
+            ],
+            [
+              "=",
+              [
+                "canAcquireConductorLease",
+                "?owner",
+                true,
+                "?now",
+                "?exp",
+                "?self",
+                false
+              ],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRunConductorAutonomy never runs autonomy on passive mirrors or non-conductors",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "shouldRunConductorAutonomy",
+            true,
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldRunConductorAutonomy",
+            false,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldRunConductorAutonomy",
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldRunConductorAutonomy",
+            false,
+            true
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoFastForwardCheckout never fast-forwards dirty trees, non-main branches, unchanged heads, or while children are active",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?act"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?act",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "=",
+                [
+                  "shouldAutoFastForwardCheckout",
+                  false,
+                  true,
+                  true,
+                  true,
+                  "?act"
+                ],
+                true
+              ],
+              [
+                "=",
+                [
+                  "shouldAutoFastForwardCheckout",
+                  true,
+                  false,
+                  true,
+                  true,
+                  "?act"
+                ],
+                true
+              ],
+              [
+                "=",
+                [
+                  "shouldAutoFastForwardCheckout",
+                  true,
+                  true,
+                  false,
+                  true,
+                  "?act"
+                ],
+                true
+              ],
+              [
+                "=",
+                [
+                  "shouldAutoFastForwardCheckout",
+                  true,
+                  true,
+                  true,
+                  false,
+                  "?act"
+                ],
+                true
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "?act",
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "shouldAutoFastForwardCheckout",
+                    true,
+                    true,
+                    true,
+                    true,
+                    "?act"
+                  ],
+                  true
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRunScheduledSelfEval never triggers when disabled, overlapping, unchanged since last eval, or before interval elapses",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?iv",
+            "?run",
+            "?el"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?iv",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?run",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?el",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "=",
+                [
+                  "shouldRunScheduledSelfEval",
+                  "?iv",
+                  "?run",
+                  false,
+                  "?el"
+                ],
+                true
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "shouldRunScheduledSelfEval",
+                    "?iv",
+                    "?run",
+                    true,
+                    "?el"
+                  ],
+                  true
+                ],
+                [
+                  "or",
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?iv",
+                    0
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?run",
+                    0
+                  ],
+                  [
+                    "number/lessThan",
+                    "?el",
+                    [
+                      "number/multiply",
+                      "?iv",
+                      60000
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "detectEvalRegression never flags flat or improved scores and never fires without a positive baseline",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?prev",
+            "?curr",
+            "?tol"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?prev",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?curr",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?tol",
+              "value/integer?"
+            ],
+            [
+              "=",
+              [
+                "detectEvalRegression",
+                "?prev",
+                "?curr",
+                "?tol"
+              ],
+              true
+            ],
+            [
+              "or",
+              [
+                "number/lessThanOrEqualTo",
+                "?prev",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?tol",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?curr",
+                "?prev"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  "?curr",
+                  "?tol"
+                ],
+                "?prev"
+              ]
             ]
           ]
         ]

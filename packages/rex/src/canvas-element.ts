@@ -1,4 +1,9 @@
 import {
+  createViewportController,
+  type ViewportController,
+} from "@lionlang/ui/viewport-controller";
+import { rectsIntersect } from "@lionlang/ui/viewport-kernel";
+import {
   formatVtModeBadge,
   normalizeBridgeBaseUrl,
   REX_XTERM_DARK_THEME,
@@ -8,12 +13,6 @@ import {
   type RexCanvasEdgeView,
   type RexCanvasTileView,
 } from "./canvas-kernel.ts";
-import {
-  clampCanvasZoom,
-  rectsIntersect,
-  screenToWorldCoord,
-  worldToScreenCoord,
-} from "./protocol-kernel.ts";
 import {
   capVtChunk,
   REX_VT_BUFFER_MAX_BYTES,
@@ -110,8 +109,13 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
   #dragOriginX = 0;
   #dragOriginY = 0;
   #marqueeEl: HTMLDivElement | null = null;
-  #panX = 24;
-  #panY = 24;
+  readonly #viewport: ViewportController = createViewportController({
+    initialPanX: 24,
+    initialPanY: 24,
+    initialZoom: 1,
+    maxZoom: 2.5,
+    minZoom: 0.25,
+  });
   #root: ShadowRoot | null = null;
   readonly #selectedIds = new Set<string>();
   #state: RexCanvasElementState = {
@@ -126,7 +130,6 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
   readonly #tileRecords = new Map<string, TileDomRecord>();
   #tiles: RexCanvasTileView[] = [];
   #viewportEl: HTMLDivElement | null = null;
-  #zoom = 1;
   readonly #denialMessages = new Map<string, string>();
   #windowMoveListener: ((pe: PointerEvent) => void) | null = null;
   #windowUpListener: (() => void) | null = null;
@@ -167,7 +170,8 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     readonly panY: number;
     readonly zoom: number;
   } {
-    return { panX: this.#panX, panY: this.#panY, zoom: this.#zoom };
+    const { panX, panY, zoom } = this.#viewport.getState();
+    return { panX, panY, zoom };
   }
 
   setState(next: RexCanvasElementState): void {
@@ -178,15 +182,13 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
   }
 
   zoomBy(factor: number): void {
-    this.#zoom = clampCanvasZoom(this.#zoom * factor);
+    this.#viewport.zoomBy(factor);
     this.#applyTransform();
     this.#renderHud();
   }
 
   resetView(): void {
-    this.#panX = 24;
-    this.#panY = 24;
-    this.#zoom = 1;
+    this.#viewport.reset();
     this.#applyTransform();
     this.#renderHud();
   }
@@ -246,7 +248,7 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     }
     const zoomEl = this.#root.querySelector("[data-zoom-label]");
     if (zoomEl) {
-      zoomEl.textContent = `${Math.round(this.#zoom * 100)}%`;
+      zoomEl.textContent = `${Math.round(this.#viewport.getState().zoom * 100)}%`;
     }
   }
 
@@ -254,7 +256,7 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     if (!this.#viewportEl) {
       return;
     }
-    this.#viewportEl.style.transform = `translate(${this.#panX}px, ${this.#panY}px) scale(${this.#zoom})`;
+    this.#viewportEl.style.transform = this.#viewport.cssTransform();
   }
 
   #attachListeners(): void {
@@ -276,12 +278,8 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
         const rect = this.getBoundingClientRect();
         const sx = ev.clientX - rect.left;
         const sy = ev.clientY - rect.top;
-        const wx = screenToWorldCoord(sx, this.#panX, this.#zoom);
-        const wy = screenToWorldCoord(sy, this.#panY, this.#zoom);
         const factor = ev.deltaY < 0 ? 1.08 : 0.92;
-        this.#zoom = clampCanvasZoom(this.#zoom * factor);
-        this.#panX = sx - worldToScreenCoord(wx, 0, this.#zoom);
-        this.#panY = sy - worldToScreenCoord(wy, 0, this.#zoom);
+        this.#viewport.zoomBy(factor, sx, sy);
         this.#applyTransform();
         this.#renderHud();
       },
@@ -308,15 +306,15 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
       const sy = pe.clientY - rect.top;
 
       if (this.#dragMode === "pan") {
-        this.#panX = sx - this.#dragOriginX;
-        this.#panY = sy - this.#dragOriginY;
+        this.#viewport.moveDrag(sx, sy);
         this.#applyTransform();
         return;
       }
 
       if (this.#dragMode === "tiles") {
-        const dx = (sx - this.#dragOriginX) / this.#zoom;
-        const dy = (sy - this.#dragOriginY) / this.#zoom;
+        const curZoom = this.#viewport.getState().zoom;
+        const dx = (sx - this.#dragOriginX) / curZoom;
+        const dy = (sy - this.#dragOriginY) / curZoom;
         this.#tiles = this.#tiles.map((t) => {
           const start = this.#tileStartPositions.get(t.id);
           return start
@@ -337,10 +335,12 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
         this.#marqueeEl.style.width = `${width}px`;
         this.#marqueeEl.style.height = `${height}px`;
 
-        const wx = screenToWorldCoord(left, this.#panX, this.#zoom);
-        const wy = screenToWorldCoord(top, this.#panY, this.#zoom);
-        const ww = width / this.#zoom;
-        const wh = height / this.#zoom;
+        const curZoom = this.#viewport.getState().zoom;
+        const worldOrigin = this.#viewport.screenToWorld(left, top);
+        const wx = worldOrigin.x;
+        const wy = worldOrigin.y;
+        const ww = width / curZoom;
+        const wh = height / curZoom;
 
         this.#selectedIds.clear();
         for (const t of this.#tiles) {
@@ -360,6 +360,9 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
       }
       const prev = this.#dragMode;
       this.#dragMode = null;
+      if (prev === "pan") {
+        this.#viewport.endDrag();
+      }
       if (this.#marqueeEl) {
         this.#marqueeEl.style.display = "none";
       }
@@ -390,8 +393,7 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     }
     if (pe.button === 1 || pe.altKey) {
       this.#dragMode = "pan";
-      this.#dragOriginX = sx - this.#panX;
-      this.#dragOriginY = sy - this.#panY;
+      this.#viewport.startDrag(sx, sy);
       return;
     }
     if (!target?.closest("[data-tile-id]")) {

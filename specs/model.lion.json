@@ -68,6 +68,17 @@
       ]
     },
     {
+      "from": "@/logic/iejoin",
+      "names": [
+        "detectIeJoinBlock",
+        "IEJOIN_THRESHOLD",
+        "ieJoinMatchesForStart"
+      ],
+      "typeNames": [
+        "IeJoinBlock"
+      ]
+    },
+    {
       "from": "@/logic/induction",
       "names": [
         "proveByInduction"
@@ -19150,6 +19161,83 @@
       ]
     },
     {
+      "name": "ieJoinBlock",
+      "doc": "Detects a two-inequality IEJoin block starting at `at` whose two relations are readable `TupleSet`s meeting `IEJOIN_THRESHOLD`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["model", "Model"],
+        ["body", "readonly Literal[]"],
+        ["at", "number"],
+        ["reader", "Reader | undefined"],
+        ["optimistic", "boolean"]
+      ],
+      "returns": "{ readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet } | undefined",
+      "body": [
+        "begin",
+        ["if", ["not", ["=", ["?.", "reader", "meet"], ["undefined"]]], ["return", ["undefined"]]],
+        ["define", "block", ["detectIeJoinBlock", "body", "at"]],
+        ["if", ["=", "block", ["undefined"]], ["return", ["undefined"]]],
+        ["define", "leftRows", ["readableRows", "model", [".", [".", [".", "block", "leftAtom"], "relation"], "name"], "reader", "at", "optimistic"]],
+        ["define", "rightRows", ["readableRows", "model", [".", [".", [".", "block", "rightAtom"], "relation"], "name"], "reader", ["number/add", "at", 1], "optimistic"]],
+        ["if", ["or", ["not", ["instanceof", "leftRows", "TupleSet"]], ["not", ["instanceof", "rightRows", "TupleSet"]]], ["return", ["undefined"]]],
+        ["if", ["or", ["number/lessThan", [".", "leftRows", "size"], "IEJOIN_THRESHOLD"], ["number/lessThan", [".", "rightRows", "size"], "IEJOIN_THRESHOLD"]], ["return", ["undefined"]]],
+        ["return", { "block": "block", "leftRows": "leftRows", "rightRows": "rightRows" }]
+      ]
+    },
+    {
+      "name": "runIeJoinBlock",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["model", "Model"],
+        ["body", "readonly Literal[]"],
+        ["ie", "{ readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet }"],
+        ["answers", "readonly Vars[]"],
+        ["reader", "Reader | undefined"],
+        ["sink", "Sink"],
+        ["optimistic", "boolean"]
+      ],
+      "returns": "LogicEffect<void> | undefined",
+      "body": [
+        "begin",
+        ["define", "batches", ["as", ["array/make"], "(readonly Vars[])[]"]],
+        [
+          "for-of",
+          "vars",
+          "answers",
+          ["define", "matched", ["ieJoinMatchesForStart", [".", "ie", "block"], [".", "ie", "leftRows"], [".", "ie", "rightRows"], "vars"]],
+          ["if", ["=", "matched", ["undefined"]], ["return", ["undefined"]]],
+          [".call", "batches", "push", "matched"]
+        ],
+        ["define", "afterBlock", ["lambda", [["out", "readonly Vars[]"]], ["flow", "model", "body", [".", [".", "ie", "block"], "end"], "out", "reader", "sink", "optimistic"]]],
+        [
+          "return",
+          [
+            "effect/gen",
+            ["let", "out", ["array/make"], "Vars[]"],
+            [
+              "for-of",
+              "group",
+              "batches",
+              [
+                "for-of",
+                "matched",
+                "group",
+                [".call", "out", "push", "matched"],
+                [
+                  "if",
+                  ["number/greaterThanOrEqualTo", [".", "out", "length"], "BATCH"],
+                  ["block", ["yield*", ["afterBlock", "out"]], ["set!", "out", ["array/make"]]]
+                ]
+              ]
+            ],
+            ["yield*", ["afterBlock", "out"]]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "flow",
       "doc": "Gives a sink the answers of a body from the goal at `at` on, for some answers of the goals before it, in the order they are found. `reader` says what a relation goal reads instead of the relation's own rows, by the goal's position in the body.",
       "export": false,
@@ -19610,6 +19698,65 @@
                             "out"
                           ]
                         ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "ie",
+                  [
+                    "ieJoinBlock",
+                    "model",
+                    "body",
+                    "at",
+                    "reader",
+                    "optimistic"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "ie",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "ieRun",
+                      [
+                        "runIeJoinBlock",
+                        "model",
+                        "body",
+                        "ie",
+                        "answers",
+                        "reader",
+                        "sink",
+                        "optimistic"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          "=",
+                          "ieRun",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        "ieRun"
                       ]
                     ]
                   ]

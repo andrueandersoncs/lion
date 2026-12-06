@@ -542,7 +542,7 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
           const crRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/check-report.mjs"), "--report", reportFile, "--facts", modelPath], { "cwd": absWorktreeDir, "encoding": "utf8", "env": lionEnv });
           proseOk = crRes.status === 0;
           if (!(proseOk)) {
-            detailLog.push(`check-report.mjs --facts failed: ${((crRes.stderr ?? crRes.stdout)).slice(0, 350)}`);
+            detailLog.push(`check-report.mjs --facts failed: ${(((crRes.stderr ?? crRes.stdout) ?? "error")).slice(0, 350)}`);
           }
         }
       }
@@ -759,7 +759,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
     return await options.executeAgent({ branchName, isRepair, prefix, prompt, slug, "worktreeDir": wtDir });
   }
   const runnerKind = options.runner ?? "agy";
-  const modelId = modelOverride ?? options.model;
+  const modelId = (modelOverride ?? options.model) ?? DEFAULT_RESEARCH_MODEL;
   process.stderr.write(`[research] launching ${runnerKind} (${modelId}) ${isRepair ? "self-repair pass" : "deep research pass"}...\n`);
   const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": branchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? "-repair" : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });
   return { "cacheReadTokens": res.parsed.cacheReadTokens, "costUsd": res.parsed.costUsd, "error": (res.exitCode === 0 ? undefined : `agent-exit-${res.exitCode}:${res.rawStderr.slice(0, 200)}`), "finalText": res.parsed.finalText, "inputTokens": res.parsed.inputTokens, "ok": (res.exitCode === 0), "outputTokens": res.parsed.outputTokens, "tokens": res.parsed.totalTokens, "turns": res.parsed.turns };
@@ -821,7 +821,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
           deepReviewApplied = true;
           criticApplied = true;
           persistPhase("review");
-          const reviewerModel = options.reviewerModel ?? options.model;
+          const reviewerModel = (options.reviewerModel ?? options.model) ?? DEFAULT_RESEARCH_MODEL;
           const queueSummary = await summarizeQueueForSelfReview(repoRoot, options.storePath);
           process.stderr.write(`[research] running fail-closed independent self-review (${reviewerModel})...\n`);
           const revPass = await invokeResearcher(buildAdversarialReviewPrompt(meta, prefix, queueSummary), false, reviewerModel);

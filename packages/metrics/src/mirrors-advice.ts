@@ -11,7 +11,7 @@ import { dirname, join, posix } from "node:path";
 import { gitEnvForCwd } from "./git-env.ts";
 import { isSupportedAdviceVersion, isVerifiedAdviceClass, MIRRORS_ADVICE_VERSION, MIRRORS_DEFAULT_COMMIT_HORIZON, type VerifiedAdviceClass } from "./mirrors-kernel.ts";
 import { type MigrationArrow, migrationArrowLabel, mineGitMigrationArrows } from "./mirrors-migrations.ts";
-import { analyzeMirrorsRestatements, type HandListRestatement, type MirrorsRestatementReport } from "./mirrors-restatements.ts";
+import { analyzeMirrorsRestatements, type HandListRestatement } from "./mirrors-restatements.ts";
 import { listNonTestPackageTs } from "./quality-inventory.ts";
 import { REPOSITORY } from "./sources.ts";
 

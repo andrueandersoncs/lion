@@ -120,8 +120,7 @@
     {
       "from": "@/logic/fit",
       "names": [
-        "isRecursiveInductive",
-        "mentionsInductiveName"
+        "isRecursiveInductive"
       ]
     }
   ],

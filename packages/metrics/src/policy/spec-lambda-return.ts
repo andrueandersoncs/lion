@@ -5,8 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 const SPEC_STMT_HEADS: ReadonlySet<string> = new Set(["begin", "block", "break", "continue", "define", "for", "for-of", "if", "let", "return", "set!", "stmt", "throw", "try", "while"]);
@@ -50,41 +51,21 @@ export const findLambdaIfMissingReturns = (root: unknown): readonly string[] => 
   return hits;
 };
 
-/** Walks specs/**\/*.lion.json and emits spec_lambda_if_missing_return Datalog facts for every bare value-level lambda-if violation. */
+/** Walks specs/**\/*.lion.json via listSpecFilesRecursive and emits spec_lambda_if_missing_return Datalog facts for every bare value-level lambda-if violation. */
 export const collectSpecLambdaReturnAtoms = (repoRoot: string): readonly unknown[] => {
-  const specsRoot = join(repoRoot, "specs");
-  if (!(existsSync(specsRoot))) {
-    return [];
-  }
+  const files = listSpecFilesRecursive(repoRoot);
   const atoms = [] as unknown[];
-  const dirs = [""] as string[];
-  while (dirs.length > 0) {
+  for (const absPath of files) {
     {
-      const relDir = dirs.pop();
-      if (relDir === undefined) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(readFileSync(absPath, "utf8"));
+      } catch (_err) {
         continue;
       }
-      const absDir = relDir.length === 0 ? specsRoot : join(specsRoot, relDir);
-      const entries = (readdirSync(absDir, { "withFileTypes": true })).sort(((a, b) => a.name.localeCompare(b.name)));
-      for (const entry of entries) {
-        {
-          const nextRel = relDir.length === 0 ? entry.name : `${relDir}/${entry.name}`;
-          if (entry.isDirectory()) {
-            dirs.push(nextRel);
-          } else if (entry.isFile() && entry.name.endsWith(".lion.json")) {
-            try {
-              {
-                const parsed = JSON.parse(readFileSync(join(specsRoot, nextRel), "utf8"));
-                const specRel = `specs/${nextRel}`;
-                for (const hit of findLambdaIfMissingReturns(parsed)) {
-                  atoms.push(["spec_lambda_if_missing_return", ["quote", specRel], ["quote", hit]]);
-                }
-              }
-            } catch (parseErr) {
-              undefined;
-            }
-          }
-        }
+      const specRel = (relative(repoRoot, absPath)).replaceAll("\\", "/");
+      for (const hit of findLambdaIfMissingReturns(parsed)) {
+        atoms.push(["spec_lambda_if_missing_return", ["quote", specRel], ["quote", hit]]);
       }
     }
   }

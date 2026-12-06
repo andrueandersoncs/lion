@@ -373,4 +373,78 @@ describe("git run for a folder, inside a git hook", () => {
     },
     { arbitrary: { runs: 6 } }
   );
+
+  it.prop(
+    "readHistory attributes files added inside a merge commit (AA) to that merge commit while preserving branch origin on AM/MA edits",
+    {
+      mergeAddedCount: int(1, 3),
+      modifyBranchFile: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ mergeAddedCount, modifyBranchFile }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-history-merge-added-"));
+      try {
+        git(root, "init", "-b", "main");
+        git(root, "config", "user.name", "Test");
+        git(root, "config", "user.email", "test@example.com");
+        git(root, "config", "commit.gpgsign", "false");
+        mkdirSync(join(root, "history/notes"), { recursive: true });
+        writeFileSync(join(root, "history/notes/base.json"), '{"base":1}\n');
+        git(root, "add", "-A");
+        git(root, "commit", "-m", "chore: base");
+
+        git(root, "checkout", "-b", "feature");
+        writeFileSync(
+          join(root, "history/notes/branch-only.json"),
+          '{"branch":1}\n'
+        );
+        git(root, "add", "-A");
+        git(root, "commit", "-m", "feat: branch note");
+        const branchHash = git(root, "rev-parse", "HEAD");
+
+        git(root, "checkout", "main");
+        writeFileSync(
+          join(root, "history/notes/main-only.json"),
+          '{"main":1}\n'
+        );
+        git(root, "add", "-A");
+        git(root, "commit", "-m", "feat: main note");
+        const mainHash = git(root, "rev-parse", "HEAD");
+
+        // Merge with --no-commit so we can add new note files directly inside the merge commit (AA)
+        // and optionally edit a branch-added file during the merge (AM/MA).
+        git(root, "merge", "--no-commit", "--no-ff", "feature");
+        for (let i = 0; i < mergeAddedCount; i += 1) {
+          writeFileSync(
+            join(root, `history/notes/merge-added-${i}.json`),
+            `{"mergeAdded":${i}}\n`
+          );
+        }
+        if (modifyBranchFile) {
+          writeFileSync(
+            join(root, "history/notes/branch-only.json"),
+            '{"branch":1,"editedInMerge":true}\n'
+          );
+        }
+        git(root, "add", "-A");
+        git(root, "commit", "-m", "Merge branch 'feature' into main");
+        const mergeHash = git(root, "rev-parse", "HEAD");
+
+        const history = readHistory(root, "history");
+        for (let i = 0; i < mergeAddedCount; i += 1) {
+          expect(history.added.get(`history/notes/merge-added-${i}.json`)).toBe(
+            mergeHash
+          );
+        }
+        expect(history.added.get("history/notes/branch-only.json")).toBe(
+          branchHash
+        );
+        expect(history.added.get("history/notes/main-only.json")).toBe(
+          mainHash
+        );
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 6 } }
+  );
 });

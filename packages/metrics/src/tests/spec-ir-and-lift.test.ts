@@ -361,13 +361,18 @@ export function ${fnName}(
       modSlug: identArb,
     },
     ({ globalName, methodName, modSlug }) => {
-      // Dot/method forms live exclusively in SPECIAL_WALKER_HEADS; ts/call and ts/call-t live in walkCallForm.
-      for (const dotHead of [".", "?.", ".call", "ts/opt-mcall"]) {
-        expect(SPECIAL_WALKER_HEADS.has(dotHead)).toBe(true);
+      // Dot/method and type-arg forms live exclusively in SPECIAL_WALKER_HEADS; ts/call lives in walkCallForm.
+      for (const specialHead of [
+        ".",
+        "?.",
+        ".call",
+        "ts/opt-mcall",
+        "ts/call-t",
+        "ts/inst",
+      ]) {
+        expect(SPECIAL_WALKER_HEADS.has(specialHead)).toBe(true);
       }
-      for (const callHead of ["ts/call", "ts/call-t"]) {
-        expect(SPECIAL_WALKER_HEADS.has(callHead)).toBe(false);
-      }
+      expect(SPECIAL_WALKER_HEADS.has("ts/call")).toBe(false);
 
       const forms: readonly {
         readonly expr: unknown;
@@ -382,6 +387,7 @@ export function ${fnName}(
         },
         { expr: ["ts/call", globalName, 1], head: "ts/call" },
         { expr: ["ts/call-t", globalName, "string", 1], head: "ts/call-t" },
+        { expr: ["ts/inst", globalName, "string"], head: "ts/inst" },
       ];
       for (const { expr, head } of forms) {
         const badSpec = {
@@ -421,7 +427,13 @@ export function ${fnName}(
               ["define", "a", [".", ["global", globalName], methodName]],
               ["define", "b", [".call", ["global", globalName], methodName]],
               ["define", "c", ["ts/call", ["global", globalName], "a", "b"]],
-              ["return", "c"],
+              [
+                "define",
+                "d",
+                ["ts/call-t", ["global", globalName], "string", "c"],
+              ],
+              ["define", "e", ["ts/inst", ["global", globalName], "string"]],
+              ["return", ["array/make", "d", "e"]],
             ],
             export: true,
             name: "probeOk",
@@ -515,8 +527,8 @@ export interface AliasHolder {
 
 export const ${fnName} = (src: string): ${nsAlias}.SyntaxKind => {
   const sf = ${nsAlias}.createSourceFile("x.ts", src, ${nsAlias}.ScriptTarget.Latest, true);
-  const cast = sf as ${nsAlias}.Node;
-  return cast.kind === ${nsAlias}.SyntaxKind.SourceFile
+  const castNode = sf as ${nsAlias}.Node;
+  return castNode.kind === ${nsAlias}.SyntaxKind.SourceFile
     ? ${nsAlias}.SyntaxKind.SourceFile
     : ${nsAlias}.SyntaxKind.Unknown;
 };
@@ -555,7 +567,8 @@ export const ${fnName} = (src: string): ${nsAlias}.SyntaxKind => {
       expect(verified.errors).toEqual([]);
       expect(verified.ok).toBe(true);
       const code = verified.emitted ?? "";
-      expect(code).not.toContain(`${nsAlias}.`);
+      const codeBody = code.split("\n").slice(1).join("\n");
+      expect(codeBody).not.toMatch(new RegExp(`\\b${nsAlias}\\.`));
       expect(code).toContain("createSourceFile(");
       expect(code).toContain("ScriptTarget.Latest");
       expect(code).toContain("SyntaxKind.SourceFile");
@@ -738,17 +751,27 @@ export const withCatchFinally = (x: number): number => {
     {
       baseName: identArb,
       childName: identArb,
+      keywordSubstr: Arbitrary.schema(
+        Schema.Literals(["fac", "int", "exp", "ace", "ort"] as const)
+      ),
       modSlug: identArb,
     },
-    ({ baseName, childName, modSlug }) => {
-      if (baseName === childName) {
+    ({ baseName, childName, keywordSubstr, modSlug }) => {
+      if (
+        baseName === childName ||
+        baseName === keywordSubstr ||
+        childName === keywordSubstr
+      ) {
         return;
       }
       const tsSource = `/** Validates interface extends preservation. */
 export interface ${baseName} {
   readonly baseField: string;
 }
-export interface ${childName} extends ${baseName} {
+export interface ${keywordSubstr} {
+  readonly kwField: boolean;
+}
+export interface ${childName} extends ${baseName}, ${keywordSubstr} {
   readonly extra: number;
 }
 export const readBase = (item: ${childName}): string => item.baseField;
@@ -765,7 +788,10 @@ export const readBase = (item: ${childName}): string => item.baseField;
       expect(verified.errors).toEqual([]);
       expect(verified.ok).toBe(true);
       expect(verified.emitted ?? "").toContain(
-        `export interface ${childName} extends ${baseName}`
+        `export interface ${keywordSubstr} {`
+      );
+      expect(verified.emitted ?? "").toContain(
+        `export interface ${childName} extends ${baseName}, ${keywordSubstr}`
       );
     },
     OPTIONS

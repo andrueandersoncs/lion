@@ -21,9 +21,9 @@ export interface DomGlobalViolation {
   readonly globalName: string;
 }
 
-export const NODE_ONLY_PACKAGES: readonly string[] = ["core", "cli", "history", "metrics", "rex", "typesafe-ai"];
+export const NODE_ONLY_PACKAGES: readonly string[] = ["core", "cli", "history", "metrics", "rex", "site-runtime", "typesafe-ai"];
 
-export const DOM_FREE_UI_SUBPATH_FILES: readonly string[] = ["packages/ui/src/artifact.ts", "packages/ui/src/compile.ts", "packages/ui/src/geometry-scene.ts", "packages/ui/src/oracle.ts", "packages/ui/src/skills.ts", "packages/ui/src/types.ts", "packages/ui/src/verify.ts"];
+export const DOM_FREE_UI_SUBPATH_FILES: readonly string[] = ["packages/ui/src/artifact.ts", "packages/ui/src/bindings.ts", "packages/ui/src/compile.ts", "packages/ui/src/geometry-scene.ts", "packages/ui/src/html.ts", "packages/ui/src/oracle.ts", "packages/ui/src/proof-inspect.ts", "packages/ui/src/session.ts", "packages/ui/src/share-codec.ts", "packages/ui/src/skills.ts", "packages/ui/src/ssr.ts", "packages/ui/src/types.ts", "packages/ui/src/verify.ts", "packages/ui/src/viewport-controller.ts", "packages/ui/src/viewport-kernel.ts", "packages/ui/src/worker-rpc.ts"];
 
 const BROWSER_DOM_PACKAGE_SPECIFIERS: ReadonlySet<string> = new Set(["@lionlang/ui", "@lionlang/ui/dom", "@lionlang/ui/browser-runtime", "@lionlang/ui/vdom", "@lionlang/ui/lower-ui", "@lionlang/ui/static-viewer.js", "@lionlang/repl"]);
 
@@ -191,7 +191,7 @@ export const collectDomBoundaryHygieneAtoms = (repoRoot: string): readonly unkno
   const atoms = [] as unknown[];
   for (const pkg of NODE_ONLY_PACKAGES) {
     {
-      const relRoot = `packages/${pkg}/src`;
+      const relRoot = `packages/${pkg}`;
       const files = [] as string[];
       walkTsFiles(join(repoRoot, relRoot), relRoot, files);
       for (const relPath of files) {

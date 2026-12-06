@@ -17,11 +17,50 @@
       "doc_block",
       "prove-commands",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to prove that a model keeps a rule: not for the runs a search tried, but for every state the rule allows and every command, which is the step of a proof by induction. A schema types the state and the command, and <a href=\"#solve-for-values\">the solver</a> works out every value they can take.</p>\n\n<h2>Prove that a command keeps a rule</h2>\n<p>An account has a balance and an overdraft limit, and a withdrawal that would go past the limit is refused. A rule is kept when no state the rule allows, and no command, leads to a state that breaks it. Ask whether such a state exists, under <code>not</code>: <code>[{}]</code> is the proof, for every account and every command, and <code>[]</code> says some state and command break the rule:</p>"
+          "name": "prove-commands-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to prove that a model keeps a rule: not for the runs a search tried, but for every state the rule allows and every command, which is the step of a proof by induction. A schema types the state and the command, and [the solver](#solve-for-values) works out every value they can take."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Prove that a command keeps a rule"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An account has a balance and an overdraft limit, and a withdrawal that would go past the limit is refused. A rule is kept when no state the rule allows, and no command, leads to a state that breaks it. Ask whether such a state exists, under `not`: `[{}]` is the proof, for every account and every command, and `[]` says some state and command break the rule:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -53,7 +92,17 @@
               [
                 "schema/allOf",
                 "value/integer?",
-                ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                [
+                  "lambda",
+                  [
+                    "n"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "n",
+                    0
+                  ]
+                ]
               ]
             ],
             [
@@ -74,18 +123,37 @@
               "step",
               [
                 "lambda",
-                ["a", "c"],
+                [
+                  "a",
+                  "c"
+                ],
                 [
                   "cond",
                   [
-                    ["object/has?", "c", "deposit"],
+                    [
+                      "object/has?",
+                      "c",
+                      "deposit"
+                    ],
                     {
                       "balance": [
                         "number/add",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "c", "deposit"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "c",
+                          "deposit"
+                        ]
                       ],
-                      "limit": ["object/get", "a", "limit"]
+                      "limit": [
+                        "object/get",
+                        "a",
+                        "limit"
+                      ]
                     }
                   ],
                   [
@@ -93,10 +161,22 @@
                       "number/lessThan",
                       [
                         "number/add",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "a", "limit"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "a",
+                          "limit"
+                        ]
                       ],
-                      ["object/get", "c", "withdraw"]
+                      [
+                        "object/get",
+                        "c",
+                        "withdraw"
+                      ]
                     ],
                     "a"
                   ],
@@ -105,10 +185,22 @@
                     {
                       "balance": [
                         "number/subtract",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "c", "withdraw"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "c",
+                          "withdraw"
+                        ]
                       ],
-                      "limit": ["object/get", "a", "limit"]
+                      "limit": [
+                        "object/get",
+                        "a",
+                        "limit"
+                      ]
                     }
                   ]
                 ]
@@ -119,13 +211,23 @@
               "within limit",
               [
                 "lambda",
-                ["a"],
+                [
+                  "a"
+                ],
                 [
                   "number/greaterThanOrEqualTo",
                   [
                     "number/add",
-                    ["object/get", "a", "balance"],
-                    ["object/get", "a", "limit"]
+                    [
+                      "object/get",
+                      "a",
+                      "balance"
+                    ],
+                    [
+                      "object/get",
+                      "a",
+                      "limit"
+                    ]
                   ],
                   0
                 ]
@@ -136,8 +238,18 @@
               "limit not negative",
               [
                 "lambda",
-                ["a"],
-                ["number/greaterThanOrEqualTo", ["object/get", "a", "limit"], 0]
+                [
+                  "a"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "object/get",
+                    "a",
+                    "limit"
+                  ],
+                  0
+                ]
               ]
             ],
             [
@@ -145,10 +257,16 @@
               "not overdrawn",
               [
                 "lambda",
-                ["a"],
+                [
+                  "a"
+                ],
                 [
                   "number/greaterThanOrEqualTo",
-                  ["object/get", "a", "balance"],
+                  [
+                    "object/get",
+                    "a",
+                    "balance"
+                  ],
                   0
                 ]
               ]
@@ -158,20 +276,46 @@
               "keeps",
               [
                 "lambda",
-                ["rule"],
+                [
+                  "rule"
+                ],
                 [
                   "query",
                   [
                     "not",
                     [
                       "exists",
-                      ["?a", "?c"],
+                      [
+                        "?a",
+                        "?c"
+                      ],
                       [
                         "and",
-                        ["schema/fits?", "?a", "Account"],
-                        ["rule", "?a"],
-                        ["schema/fits?", "?c", "Command"],
-                        ["not", ["rule", ["step", "?a", "?c"]]]
+                        [
+                          "schema/fits?",
+                          "?a",
+                          "Account"
+                        ],
+                        [
+                          "rule",
+                          "?a"
+                        ],
+                        [
+                          "schema/fits?",
+                          "?c",
+                          "Command"
+                        ],
+                        [
+                          "not",
+                          [
+                            "rule",
+                            [
+                              "step",
+                              "?a",
+                              "?c"
+                            ]
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -179,8 +323,14 @@
               ]
             ],
             {
-              "within limit": ["keeps", "within limit"],
-              "not overdrawn": ["keeps", "not overdrawn"]
+              "within limit": [
+                "keeps",
+                "within limit"
+              ],
+              "not overdrawn": [
+                "keeps",
+                "not overdrawn"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"schema\", \"Account\", {\"balance\": \"value/integer?\", \"limit\": \"value/integer?\"}],\n  [\"schema\", \"Amount\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]],\n  [\"schema\", \"Command\", [\"schema/anyOf\", {\"deposit\": \"Amount\"}, {\"withdraw\": \"Amount\"}]],\n  [\"define\", \"step\", [\"lambda\", [\"a\", \"c\"], [\"cond\", [[\"object/has?\", \"c\", \"deposit\"], {\"balance\": [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"deposit\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}], [[\"number/lessThan\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], [\"object/get\", \"c\", \"withdraw\"]], \"a\"], [\"else\", {\"balance\": [\"number/subtract\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"withdraw\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}]]]],\n  [\"define\", \"within limit\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], 0]]],\n  [\"define\", \"limit not negative\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"limit\"], 0]]],\n  [\"define\", \"not overdrawn\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"balance\"], 0]]],\n  [\"define\", \"keeps\", [\"lambda\", [\"rule\"], [\"query\", [\"not\", [\"exists\", [\"?a\", \"?c\"], [\"and\", [\"schema/fits?\", \"?a\", \"Account\"], [\"rule\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [\"rule\", [\"step\", \"?a\", \"?c\"]]]]]]]]],\n  {\"within limit\": [\"keeps\", \"within limit\"], \"not overdrawn\": [\"keeps\", \"not overdrawn\"]}]"
@@ -194,11 +344,50 @@
       "doc_block",
       "prove-commands",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Staying within the limit is kept; never being overdrawn is not, since an account with a limit may go below 0.</p>\n\n<h2>See a state that breaks the proof</h2>\n<p>A rule that holds when the state that breaks the proof exists, and <code>why</code>, give that state and command. The state may never be reached from where the model starts: then the rule needs another one beside it that rules the state out.</p>"
+          "name": "prove-commands-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Staying within the limit is kept; never being overdrawn is not, since an account with a limit may go below 0."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "See a state that breaks the proof"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A rule that holds when the state that breaks the proof exists, and `why`, give that state and command. The state may never be reached from where the model starts: then the rule needs another one beside it that rules the state out."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -230,7 +419,17 @@
               [
                 "schema/allOf",
                 "value/integer?",
-                ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                [
+                  "lambda",
+                  [
+                    "n"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "n",
+                    0
+                  ]
+                ]
               ]
             ],
             [
@@ -251,18 +450,37 @@
               "step",
               [
                 "lambda",
-                ["a", "c"],
+                [
+                  "a",
+                  "c"
+                ],
                 [
                   "cond",
                   [
-                    ["object/has?", "c", "deposit"],
+                    [
+                      "object/has?",
+                      "c",
+                      "deposit"
+                    ],
                     {
                       "balance": [
                         "number/add",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "c", "deposit"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "c",
+                          "deposit"
+                        ]
                       ],
-                      "limit": ["object/get", "a", "limit"]
+                      "limit": [
+                        "object/get",
+                        "a",
+                        "limit"
+                      ]
                     }
                   ],
                   [
@@ -270,10 +488,22 @@
                       "number/lessThan",
                       [
                         "number/add",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "a", "limit"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "a",
+                          "limit"
+                        ]
                       ],
-                      ["object/get", "c", "withdraw"]
+                      [
+                        "object/get",
+                        "c",
+                        "withdraw"
+                      ]
                     ],
                     "a"
                   ],
@@ -282,10 +512,22 @@
                     {
                       "balance": [
                         "number/subtract",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "c", "withdraw"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "c",
+                          "withdraw"
+                        ]
                       ],
-                      "limit": ["object/get", "a", "limit"]
+                      "limit": [
+                        "object/get",
+                        "a",
+                        "limit"
+                      ]
                     }
                   ]
                 ]
@@ -296,13 +538,23 @@
               "within limit",
               [
                 "lambda",
-                ["a"],
+                [
+                  "a"
+                ],
                 [
                   "number/greaterThanOrEqualTo",
                   [
                     "number/add",
-                    ["object/get", "a", "balance"],
-                    ["object/get", "a", "limit"]
+                    [
+                      "object/get",
+                      "a",
+                      "balance"
+                    ],
+                    [
+                      "object/get",
+                      "a",
+                      "limit"
+                    ]
                   ],
                   0
                 ]
@@ -313,8 +565,18 @@
               "limit not negative",
               [
                 "lambda",
-                ["a"],
-                ["number/greaterThanOrEqualTo", ["object/get", "a", "limit"], 0]
+                [
+                  "a"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "object/get",
+                    "a",
+                    "limit"
+                  ],
+                  0
+                ]
               ]
             ],
             [
@@ -322,10 +584,16 @@
               "not overdrawn",
               [
                 "lambda",
-                ["a"],
+                [
+                  "a"
+                ],
                 [
                   "number/greaterThanOrEqualTo",
-                  ["object/get", "a", "balance"],
+                  [
+                    "object/get",
+                    "a",
+                    "balance"
+                  ],
                   0
                 ]
               ]
@@ -335,34 +603,93 @@
               "keeps",
               [
                 "lambda",
-                ["rule"],
+                [
+                  "rule"
+                ],
                 [
                   "query",
                   [
                     "not",
                     [
                       "exists",
-                      ["?a", "?c"],
+                      [
+                        "?a",
+                        "?c"
+                      ],
                       [
                         "and",
-                        ["schema/fits?", "?a", "Account"],
-                        ["rule", "?a"],
-                        ["schema/fits?", "?c", "Command"],
-                        ["not", ["rule", ["step", "?a", "?c"]]]
+                        [
+                          "schema/fits?",
+                          "?a",
+                          "Account"
+                        ],
+                        [
+                          "rule",
+                          "?a"
+                        ],
+                        [
+                          "schema/fits?",
+                          "?c",
+                          "Command"
+                        ],
+                        [
+                          "not",
+                          [
+                            "rule",
+                            [
+                              "step",
+                              "?a",
+                              "?c"
+                            ]
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ]
               ]
             ],
-            ["relation", "breaks", ["rule"]],
+            [
+              "relation",
+              "breaks",
+              [
+                "rule"
+              ]
+            ],
             [
               "rule",
-              ["breaks", ["quote", "not overdrawn"]],
-              ["schema/fits?", "?a", "Account"],
-              ["not overdrawn", "?a"],
-              ["schema/fits?", "?c", "Command"],
-              ["not", ["not overdrawn", ["step", "?a", "?c"]]]
+              [
+                "breaks",
+                [
+                  "quote",
+                  "not overdrawn"
+                ]
+              ],
+              [
+                "schema/fits?",
+                "?a",
+                "Account"
+              ],
+              [
+                "not overdrawn",
+                "?a"
+              ],
+              [
+                "schema/fits?",
+                "?c",
+                "Command"
+              ],
+              [
+                "not",
+                [
+                  "not overdrawn",
+                  [
+                    "step",
+                    "?a",
+                    "?c"
+                  ]
+                ]
+              ]
             ],
             [
               "object/get",
@@ -370,7 +697,16 @@
                 "array/head",
                 [
                   "object/get",
-                  ["why", ["breaks", ["quote", "not overdrawn"]]],
+                  [
+                    "why",
+                    [
+                      "breaks",
+                      [
+                        "quote",
+                        "not overdrawn"
+                      ]
+                    ]
+                  ],
                   "because"
                 ]
               ],
@@ -388,11 +724,39 @@
       "doc_block",
       "prove-commands",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Notice a proof that holds of no state</h2>\n<p>A proof that a rule is kept asks whether any state the rule allows, and any command, break it. When the rule allows no state at all, no state breaks it, and the proof holds of nothing. Write the proof as a rule, and <code>why</code> says which goals contradict each other, and <code>\"vacuous\": true</code> when they leave out the goal the proof denies:</p>"
+          "name": "prove-commands-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Notice a proof that holds of no state"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A proof that a rule is kept asks whether any state the rule allows, and any command, break it. When the rule allows no state at all, no state breaks it, and the proof holds of nothing. Write the proof as a rule, and `why` says which goals contradict each other, and `\"vacuous\": true` when they leave out the goal the proof denies:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -424,7 +788,17 @@
               [
                 "schema/allOf",
                 "value/integer?",
-                ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                [
+                  "lambda",
+                  [
+                    "n"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "n",
+                    0
+                  ]
+                ]
               ]
             ],
             [
@@ -445,18 +819,37 @@
               "step",
               [
                 "lambda",
-                ["a", "c"],
+                [
+                  "a",
+                  "c"
+                ],
                 [
                   "cond",
                   [
-                    ["object/has?", "c", "deposit"],
+                    [
+                      "object/has?",
+                      "c",
+                      "deposit"
+                    ],
                     {
                       "balance": [
                         "number/add",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "c", "deposit"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "c",
+                          "deposit"
+                        ]
                       ],
-                      "limit": ["object/get", "a", "limit"]
+                      "limit": [
+                        "object/get",
+                        "a",
+                        "limit"
+                      ]
                     }
                   ],
                   [
@@ -464,10 +857,22 @@
                     {
                       "balance": [
                         "number/subtract",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "c", "withdraw"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "c",
+                          "withdraw"
+                        ]
                       ],
-                      "limit": ["object/get", "a", "limit"]
+                      "limit": [
+                        "object/get",
+                        "a",
+                        "limit"
+                      ]
                     }
                   ]
                 ]
@@ -478,35 +883,82 @@
               "never and always overdrawn",
               [
                 "lambda",
-                ["a"],
+                [
+                  "a"
+                ],
                 [
                   "boolean/and",
                   [
                     "number/greaterThanOrEqualTo",
-                    ["object/get", "a", "balance"],
+                    [
+                      "object/get",
+                      "a",
+                      "balance"
+                    ],
                     0
                   ],
-                  ["number/lessThan", ["object/get", "a", "balance"], 0]
+                  [
+                    "number/lessThan",
+                    [
+                      "object/get",
+                      "a",
+                      "balance"
+                    ],
+                    0
+                  ]
                 ]
               ]
             ],
-            ["relation", "kept", ["rule"]],
+            [
+              "relation",
+              "kept",
+              [
+                "rule"
+              ]
+            ],
             [
               "rule",
-              ["kept", ["quote", "never and always overdrawn"]],
+              [
+                "kept",
+                [
+                  "quote",
+                  "never and always overdrawn"
+                ]
+              ],
               [
                 "not",
                 [
                   "exists",
-                  ["?a", "?c"],
+                  [
+                    "?a",
+                    "?c"
+                  ],
                   [
                     "and",
-                    ["schema/fits?", "?a", "Account"],
-                    ["never and always overdrawn", "?a"],
-                    ["schema/fits?", "?c", "Command"],
+                    [
+                      "schema/fits?",
+                      "?a",
+                      "Account"
+                    ],
+                    [
+                      "never and always overdrawn",
+                      "?a"
+                    ],
+                    [
+                      "schema/fits?",
+                      "?c",
+                      "Command"
+                    ],
                     [
                       "not",
-                      ["never and always overdrawn", ["step", "?a", "?c"]]
+                      [
+                        "never and always overdrawn",
+                        [
+                          "step",
+                          "?a",
+                          "?c"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -519,14 +971,31 @@
                 "array/head",
                 [
                   "object/get",
-                  ["why", ["kept", ["quote", "never and always overdrawn"]]],
+                  [
+                    "why",
+                    [
+                      "kept",
+                      [
+                        "quote",
+                        "never and always overdrawn"
+                      ]
+                    ]
+                  ],
                   "because"
                 ]
               ]
             ],
             {
-              "vacuous": ["object/get", "told", "vacuous"],
-              "contradicting": ["object/get", "told", "contradicting"]
+              "vacuous": [
+                "object/get",
+                "told",
+                "vacuous"
+              ],
+              "contradicting": [
+                "object/get",
+                "told",
+                "contradicting"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"schema\", \"Account\", {\"balance\": \"value/integer?\", \"limit\": \"value/integer?\"}],\n  [\"schema\", \"Amount\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]],\n  [\"schema\", \"Command\", [\"schema/anyOf\", {\"deposit\": \"Amount\"}, {\"withdraw\": \"Amount\"}]],\n  [\"define\", \"step\", [\"lambda\", [\"a\", \"c\"], [\"cond\", [[\"object/has?\", \"c\", \"deposit\"], {\"balance\": [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"deposit\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}], [\"else\", {\"balance\": [\"number/subtract\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"withdraw\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}]]]],\n  [\"define\", \"never and always overdrawn\", [\"lambda\", [\"a\"], [\"boolean/and\", [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"balance\"], 0], [\"number/lessThan\", [\"object/get\", \"a\", \"balance\"], 0]]]],\n  [\"relation\", \"kept\", [\"rule\"]],\n  [\"rule\", [\"kept\", [\"quote\", \"never and always overdrawn\"]],\n    [\"not\", [\"exists\", [\"?a\", \"?c\"], [\"and\", [\"schema/fits?\", \"?a\", \"Account\"], [\"never and always overdrawn\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [\"never and always overdrawn\", [\"step\", \"?a\", \"?c\"]]]]]]],\n  [\"define\", \"told\", [\"array/head\", [\"object/get\", [\"why\", [\"kept\", [\"quote\", \"never and always overdrawn\"]]], \"because\"]]],\n  {\"vacuous\": [\"object/get\", \"told\", \"vacuous\"], \"contradicting\": [\"object/get\", \"told\", \"contradicting\"]}]"
@@ -540,11 +1009,50 @@
       "doc_block",
       "prove-commands",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The withdrawals have no limit here, so the proof that the account is never overdrawn and always overdrawn holds; <code>why</code> shows it holds only because no account meets the rule.</p>\n\n<h2>Find the rules a proof needs</h2>\n<p>A rule may be kept only together with others. Houdini's way finds the largest set of candidate rules that keeps itself: drop each candidate that some state the others allow, and some command, break, and ask again, until none is dropped. In Lion it is a few lines over the same question:</p>"
+          "name": "prove-commands-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The withdrawals have no limit here, so the proof that the account is never overdrawn and always overdrawn holds; `why` shows it holds only because no account meets the rule."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Find the rules a proof needs"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A rule may be kept only together with others. Houdini's way finds the largest set of candidate rules that keeps itself: drop each candidate that some state the others allow, and some command, break, and ask again, until none is dropped. In Lion it is a few lines over the same question:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -576,7 +1084,17 @@
               [
                 "schema/allOf",
                 "value/integer?",
-                ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                [
+                  "lambda",
+                  [
+                    "n"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "n",
+                    0
+                  ]
+                ]
               ]
             ],
             [
@@ -597,18 +1115,37 @@
               "step",
               [
                 "lambda",
-                ["a", "c"],
+                [
+                  "a",
+                  "c"
+                ],
                 [
                   "cond",
                   [
-                    ["object/has?", "c", "deposit"],
+                    [
+                      "object/has?",
+                      "c",
+                      "deposit"
+                    ],
                     {
                       "balance": [
                         "number/add",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "c", "deposit"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "c",
+                          "deposit"
+                        ]
                       ],
-                      "limit": ["object/get", "a", "limit"]
+                      "limit": [
+                        "object/get",
+                        "a",
+                        "limit"
+                      ]
                     }
                   ],
                   [
@@ -616,10 +1153,22 @@
                       "number/lessThan",
                       [
                         "number/add",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "a", "limit"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "a",
+                          "limit"
+                        ]
                       ],
-                      ["object/get", "c", "withdraw"]
+                      [
+                        "object/get",
+                        "c",
+                        "withdraw"
+                      ]
                     ],
                     "a"
                   ],
@@ -628,10 +1177,22 @@
                     {
                       "balance": [
                         "number/subtract",
-                        ["object/get", "a", "balance"],
-                        ["object/get", "c", "withdraw"]
+                        [
+                          "object/get",
+                          "a",
+                          "balance"
+                        ],
+                        [
+                          "object/get",
+                          "c",
+                          "withdraw"
+                        ]
                       ],
-                      "limit": ["object/get", "a", "limit"]
+                      "limit": [
+                        "object/get",
+                        "a",
+                        "limit"
+                      ]
                     }
                   ]
                 ]
@@ -642,13 +1203,23 @@
               "within limit",
               [
                 "lambda",
-                ["a"],
+                [
+                  "a"
+                ],
                 [
                   "number/greaterThanOrEqualTo",
                   [
                     "number/add",
-                    ["object/get", "a", "balance"],
-                    ["object/get", "a", "limit"]
+                    [
+                      "object/get",
+                      "a",
+                      "balance"
+                    ],
+                    [
+                      "object/get",
+                      "a",
+                      "limit"
+                    ]
                   ],
                   0
                 ]
@@ -659,8 +1230,18 @@
               "limit not negative",
               [
                 "lambda",
-                ["a"],
-                ["number/greaterThanOrEqualTo", ["object/get", "a", "limit"], 0]
+                [
+                  "a"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "object/get",
+                    "a",
+                    "limit"
+                  ],
+                  0
+                ]
               ]
             ],
             [
@@ -668,10 +1249,16 @@
               "not overdrawn",
               [
                 "lambda",
-                ["a"],
+                [
+                  "a"
+                ],
                 [
                   "number/greaterThanOrEqualTo",
-                  ["object/get", "a", "balance"],
+                  [
+                    "object/get",
+                    "a",
+                    "balance"
+                  ],
                   0
                 ]
               ]
@@ -681,20 +1268,46 @@
               "keeps",
               [
                 "lambda",
-                ["rule"],
+                [
+                  "rule"
+                ],
                 [
                   "query",
                   [
                     "not",
                     [
                       "exists",
-                      ["?a", "?c"],
+                      [
+                        "?a",
+                        "?c"
+                      ],
                       [
                         "and",
-                        ["schema/fits?", "?a", "Account"],
-                        ["rule", "?a"],
-                        ["schema/fits?", "?c", "Command"],
-                        ["not", ["rule", ["step", "?a", "?c"]]]
+                        [
+                          "schema/fits?",
+                          "?a",
+                          "Account"
+                        ],
+                        [
+                          "rule",
+                          "?a"
+                        ],
+                        [
+                          "schema/fits?",
+                          "?c",
+                          "Command"
+                        ],
+                        [
+                          "not",
+                          [
+                            "rule",
+                            [
+                              "step",
+                              "?a",
+                              "?c"
+                            ]
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -715,11 +1328,27 @@
               "holds all",
               [
                 "lambda",
-                ["names", "a"],
+                [
+                  "names",
+                  "a"
+                ],
                 [
                   "array/every?",
                   "names",
-                  ["lambda", ["n"], [["object/get", "candidates", "n"], "a"]]
+                  [
+                    "lambda",
+                    [
+                      "n"
+                    ],
+                    [
+                      [
+                        "object/get",
+                        "candidates",
+                        "n"
+                      ],
+                      "a"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -728,22 +1357,48 @@
               "kept",
               [
                 "lambda",
-                ["names", "name"],
+                [
+                  "names",
+                  "name"
+                ],
                 [
                   "not",
                   [
                     "exists",
-                    ["?a", "?c"],
+                    [
+                      "?a",
+                      "?c"
+                    ],
                     [
                       "and",
-                      ["schema/fits?", "?a", "Account"],
-                      ["holds all", "names", "?a"],
-                      ["schema/fits?", "?c", "Command"],
+                      [
+                        "schema/fits?",
+                        "?a",
+                        "Account"
+                      ],
+                      [
+                        "holds all",
+                        "names",
+                        "?a"
+                      ],
+                      [
+                        "schema/fits?",
+                        "?c",
+                        "Command"
+                      ],
                       [
                         "not",
                         [
-                          ["object/get", "candidates", "name"],
-                          ["step", "?a", "?c"]
+                          [
+                            "object/get",
+                            "candidates",
+                            "name"
+                          ],
+                          [
+                            "step",
+                            "?a",
+                            "?c"
+                          ]
                         ]
                       ]
                     ]
@@ -756,7 +1411,9 @@
               "houdini",
               [
                 "lambda",
-                ["names"],
+                [
+                  "names"
+                ],
                 [
                   "begin",
                   [
@@ -765,7 +1422,19 @@
                     [
                       "find",
                       "?n",
-                      ["and", ["in", "?n", "names"], ["kept", "names", "?n"]]
+                      [
+                        "and",
+                        [
+                          "in",
+                          "?n",
+                          "names"
+                        ],
+                        [
+                          "kept",
+                          "names",
+                          "?n"
+                        ]
+                      ]
                     ]
                   ],
                   [
@@ -773,19 +1442,38 @@
                     [
                       [
                         "number/equals?",
-                        ["array/length", "survivors"],
-                        ["array/length", "names"]
+                        [
+                          "array/length",
+                          "survivors"
+                        ],
+                        [
+                          "array/length",
+                          "names"
+                        ]
                       ],
                       "names"
                     ],
-                    ["else", ["houdini", "survivors"]]
+                    [
+                      "else",
+                      [
+                        "houdini",
+                        "survivors"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "houdini",
-              ["quote", ["within limit", "limit not negative", "not overdrawn"]]
+              [
+                "quote",
+                [
+                  "within limit",
+                  "limit not negative",
+                  "not overdrawn"
+                ]
+              ]
             ]
           ],
           "source": "[\"begin\",\n  [\"schema\", \"Account\", {\"balance\": \"value/integer?\", \"limit\": \"value/integer?\"}],\n  [\"schema\", \"Amount\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThan\", \"n\", 0]]]],\n  [\"schema\", \"Command\", [\"schema/anyOf\", {\"deposit\": \"Amount\"}, {\"withdraw\": \"Amount\"}]],\n  [\"define\", \"step\", [\"lambda\", [\"a\", \"c\"], [\"cond\", [[\"object/has?\", \"c\", \"deposit\"], {\"balance\": [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"deposit\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}], [[\"number/lessThan\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], [\"object/get\", \"c\", \"withdraw\"]], \"a\"], [\"else\", {\"balance\": [\"number/subtract\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"c\", \"withdraw\"]], \"limit\": [\"object/get\", \"a\", \"limit\"]}]]]],\n  [\"define\", \"within limit\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"number/add\", [\"object/get\", \"a\", \"balance\"], [\"object/get\", \"a\", \"limit\"]], 0]]],\n  [\"define\", \"limit not negative\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"limit\"], 0]]],\n  [\"define\", \"not overdrawn\", [\"lambda\", [\"a\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"a\", \"balance\"], 0]]],\n  [\"define\", \"keeps\", [\"lambda\", [\"rule\"], [\"query\", [\"not\", [\"exists\", [\"?a\", \"?c\"], [\"and\", [\"schema/fits?\", \"?a\", \"Account\"], [\"rule\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [\"rule\", [\"step\", \"?a\", \"?c\"]]]]]]]]],\n  [\"define\", \"candidates\", {\"within limit\": \"within limit\", \"limit not negative\": \"limit not negative\", \"not overdrawn\": \"not overdrawn\"}],\n  [\"define\", \"holds all\", [\"lambda\", [\"names\", \"a\"], [\"array/every?\", \"names\", [\"lambda\", [\"n\"], [[\"object/get\", \"candidates\", \"n\"], \"a\"]]]]],\n  [\"define\", \"kept\", [\"lambda\", [\"names\", \"name\"], [\"not\", [\"exists\", [\"?a\", \"?c\"], [\"and\", [\"schema/fits?\", \"?a\", \"Account\"], [\"holds all\", \"names\", \"?a\"], [\"schema/fits?\", \"?c\", \"Command\"], [\"not\", [[\"object/get\", \"candidates\", \"name\"], [\"step\", \"?a\", \"?c\"]]]]]]]],\n  [\"define\", \"houdini\", [\"lambda\", [\"names\"], [\"begin\", [\"define\", \"survivors\", [\"find\", \"?n\", [\"and\", [\"in\", \"?n\", \"names\"], [\"kept\", \"names\", \"?n\"]]]], [\"cond\", [[\"number/equals?\", [\"array/length\", \"survivors\"], [\"array/length\", \"names\"]], \"names\"], [\"else\", [\"houdini\", \"survivors\"]]]]]],\n  [\"houdini\", [\"quote\", [\"within limit\", \"limit not negative\", \"not overdrawn\"]]]]"
@@ -799,11 +1487,39 @@
       "doc_block",
       "prove-commands",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Check a proof yourself</h2>\n<p>Where a step of the solver stopped a rule, <code>why</code> shows a <code>certificate</code> for each case the solver split the goals into: the constraints, as whole-number sums compared with 0, and steps that each add earlier lines, each multiplied by a whole number, and over whole numbers may tighten the sum, dividing it by the greatest common divisor of its coefficients and rounding its constant down. The last line has no variables and is false, so the constraints have no solution. Checking it takes only arithmetic, so a small program can, without trusting the solver. Here one in Lion checks the certificate <code>why</code> gives:</p>"
+          "name": "prove-commands-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Check a proof yourself"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Where a step of the solver stopped a rule, `why` shows a `certificate` for each case the solver split the goals into: the constraints, as whole-number sums compared with 0, and steps that each add earlier lines, each multiplied by a whole number, and over whole numbers may tighten the sum, dividing it by the greatest common divisor of its coefficients and rounding its constant down. The last line has no variables and is false, so the constraints have no solution. Checking it takes only arithmetic, so a small program can, without trusting the solver. Here one in Lion checks the certificate `why` gives:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -821,27 +1537,87 @@
           "name": "A proof checked by a small program",
           "program": [
             "begin",
-            ["relation", "limit", ["n"]],
-            ["relation", "room", ["n"]],
-            ["fact", ["limit", 3]],
+            [
+              "relation",
+              "limit",
+              [
+                "n"
+              ]
+            ],
+            [
+              "relation",
+              "room",
+              [
+                "n"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "limit",
+                3
+              ]
+            ],
             [
               "rule",
-              ["room", "?n"],
-              ["limit", "?n"],
-              ["schema/fits?", "?x", "value/integer?"],
-              ["number/greaterThan", "?x", 2],
-              ["number/lessThan", "?x", "?n"]
+              [
+                "room",
+                "?n"
+              ],
+              [
+                "limit",
+                "?n"
+              ],
+              [
+                "schema/fits?",
+                "?x",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThan",
+                "?x",
+                2
+              ],
+              [
+                "number/lessThan",
+                "?x",
+                "?n"
+              ]
             ],
             [
               "define",
               "gcd",
               [
                 "lambda",
-                ["a", "b"],
+                [
+                  "a",
+                  "b"
+                ],
                 [
                   "cond",
-                  [["number/equals?", "b", 0], ["number/absolute", "a"]],
-                  ["else", ["gcd", "b", ["number/remainder", "a", "b"]]]
+                  [
+                    [
+                      "number/equals?",
+                      "b",
+                      0
+                    ],
+                    [
+                      "number/absolute",
+                      "a"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "gcd",
+                      "b",
+                      [
+                        "number/remainder",
+                        "a",
+                        "b"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -850,15 +1626,33 @@
               "add line",
               [
                 "lambda",
-                ["total", "line", "times"],
+                [
+                  "total",
+                  "line",
+                  "times"
+                ],
                 {
                   "sum": [
                     "array/reduce",
-                    ["object/keys", ["object/get", "line", "sum"]],
-                    ["object/get", "total", "sum"],
+                    [
+                      "object/keys",
+                      [
+                        "object/get",
+                        "line",
+                        "sum"
+                      ]
+                    ],
+                    [
+                      "object/get",
+                      "total",
+                      "sum"
+                    ],
                     [
                       "lambda",
-                      ["acc", "name"],
+                      [
+                        "acc",
+                        "name"
+                      ],
                       [
                         "object/set",
                         "acc",
@@ -870,19 +1664,33 @@
                             [
                               [
                                 "array/includes?",
-                                ["object/keys", "acc"],
+                                [
+                                  "object/keys",
+                                  "acc"
+                                ],
                                 "name"
                               ],
-                              ["object/get", "acc", "name"]
+                              [
+                                "object/get",
+                                "acc",
+                                "name"
+                              ]
                             ],
-                            ["else", 0]
+                            [
+                              "else",
+                              0
+                            ]
                           ],
                           [
                             "number/multiply",
                             "times",
                             [
                               "object/get",
-                              ["object/get", "line", "sum"],
+                              [
+                                "object/get",
+                                "line",
+                                "sum"
+                              ],
                               "name"
                             ]
                           ]
@@ -892,11 +1700,19 @@
                   ],
                   "constant": [
                     "number/add",
-                    ["object/get", "total", "constant"],
+                    [
+                      "object/get",
+                      "total",
+                      "constant"
+                    ],
                     [
                       "number/multiply",
                       "times",
-                      ["object/get", "line", "constant"]
+                      [
+                        "object/get",
+                        "line",
+                        "constant"
+                      ]
                     ]
                   ],
                   "relation": [
@@ -904,28 +1720,62 @@
                     [
                       [
                         "string/equals?",
-                        ["object/get", "line", ["quote", "relation"]],
-                        ["quote", "="]
+                        [
+                          "object/get",
+                          "line",
+                          [
+                            "quote",
+                            "relation"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "="
+                        ]
                       ],
-                      ["object/get", "total", ["quote", "relation"]]
+                      [
+                        "object/get",
+                        "total",
+                        [
+                          "quote",
+                          "relation"
+                        ]
+                      ]
                     ],
                     [
                       [
                         "boolean/or",
                         [
                           "string/equals?",
-                          ["object/get", "line", ["quote", "relation"]],
+                          [
+                            "object/get",
+                            "line",
+                            [
+                              "quote",
+                              "relation"
+                            ]
+                          ],
                           ">"
                         ],
                         [
                           "string/equals?",
-                          ["object/get", "total", ["quote", "relation"]],
+                          [
+                            "object/get",
+                            "total",
+                            [
+                              "quote",
+                              "relation"
+                            ]
+                          ],
                           ">"
                         ]
                       ],
                       ">"
                     ],
-                    ["else", ">="]
+                    [
+                      "else",
+                      ">="
+                    ]
                   ]
                 }
               ]
@@ -935,7 +1785,9 @@
               "tighten",
               [
                 "lambda",
-                ["line"],
+                [
+                  "line"
+                ],
                 [
                   "begin",
                   [
@@ -943,7 +1795,14 @@
                     "strict?",
                     [
                       "string/equals?",
-                      ["object/get", "line", ["quote", "relation"]],
+                      [
+                        "object/get",
+                        "line",
+                        [
+                          "quote",
+                          "relation"
+                        ]
+                      ],
                       ">"
                     ]
                   ],
@@ -952,8 +1811,22 @@
                     "lowered",
                     [
                       "number/subtract",
-                      ["object/get", "line", "constant"],
-                      ["cond", ["strict?", 1], ["else", 0]]
+                      [
+                        "object/get",
+                        "line",
+                        "constant"
+                      ],
+                      [
+                        "cond",
+                        [
+                          "strict?",
+                          1
+                        ],
+                        [
+                          "else",
+                          0
+                        ]
+                      ]
                     ]
                   ],
                   [
@@ -961,7 +1834,14 @@
                     "divisor",
                     [
                       "array/reduce",
-                      ["object/values", ["object/get", "line", "sum"]],
+                      [
+                        "object/values",
+                        [
+                          "object/get",
+                          "line",
+                          "sum"
+                        ]
+                      ],
                       0,
                       "gcd"
                     ]
@@ -969,16 +1849,34 @@
                   [
                     "cond",
                     [
-                      ["number/lessThanOrEqualTo", "divisor", 1],
+                      [
+                        "number/lessThanOrEqualTo",
+                        "divisor",
+                        1
+                      ],
                       {
-                        "sum": ["object/get", "line", "sum"],
+                        "sum": [
+                          "object/get",
+                          "line",
+                          "sum"
+                        ],
                         "constant": "lowered",
                         "relation": [
                           "cond",
-                          ["strict?", ">="],
+                          [
+                            "strict?",
+                            ">="
+                          ],
                           [
                             "else",
-                            ["object/get", "line", ["quote", "relation"]]
+                            [
+                              "object/get",
+                              "line",
+                              [
+                                "quote",
+                                "relation"
+                              ]
+                            ]
                           ]
                         ]
                       }
@@ -988,11 +1886,21 @@
                       {
                         "sum": [
                           "array/reduce",
-                          ["object/keys", ["object/get", "line", "sum"]],
+                          [
+                            "object/keys",
+                            [
+                              "object/get",
+                              "line",
+                              "sum"
+                            ]
+                          ],
                           {},
                           [
                             "lambda",
-                            ["acc", "name"],
+                            [
+                              "acc",
+                              "name"
+                            ],
                             [
                               "object/set",
                               "acc",
@@ -1001,7 +1909,11 @@
                                 "number/divide",
                                 [
                                   "object/get",
-                                  ["object/get", "line", "sum"],
+                                  [
+                                    "object/get",
+                                    "line",
+                                    "sum"
+                                  ],
                                   "name"
                                 ],
                                 "divisor"
@@ -1014,25 +1926,53 @@
                           [
                             [
                               "string/equals?",
-                              ["object/get", "line", ["quote", "relation"]],
-                              ["quote", "="]
+                              [
+                                "object/get",
+                                "line",
+                                [
+                                  "quote",
+                                  "relation"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "="
+                              ]
                             ],
-                            ["number/divide", "lowered", "divisor"]
+                            [
+                              "number/divide",
+                              "lowered",
+                              "divisor"
+                            ]
                           ],
                           [
                             "else",
                             [
                               "number/floor",
-                              ["number/divide", "lowered", "divisor"]
+                              [
+                                "number/divide",
+                                "lowered",
+                                "divisor"
+                              ]
                             ]
                           ]
                         ],
                         "relation": [
                           "cond",
-                          ["strict?", ">="],
+                          [
+                            "strict?",
+                            ">="
+                          ],
                           [
                             "else",
-                            ["object/get", "line", ["quote", "relation"]]
+                            [
+                              "object/get",
+                              "line",
+                              [
+                                "quote",
+                                "relation"
+                              ]
+                            ]
                           ]
                         ]
                       }
@@ -1046,33 +1986,78 @@
               "false?",
               [
                 "lambda",
-                ["line"],
+                [
+                  "line"
+                ],
                 [
                   "boolean/and",
                   [
                     "array/every?",
-                    ["object/values", ["object/get", "line", "sum"]],
-                    ["lambda", ["k"], ["number/equals?", "k", 0]]
+                    [
+                      "object/values",
+                      [
+                        "object/get",
+                        "line",
+                        "sum"
+                      ]
+                    ],
+                    [
+                      "lambda",
+                      [
+                        "k"
+                      ],
+                      [
+                        "number/equals?",
+                        "k",
+                        0
+                      ]
+                    ]
                   ],
                   [
                     "cond",
                     [
                       [
                         "string/equals?",
-                        ["object/get", "line", ["quote", "relation"]],
+                        [
+                          "object/get",
+                          "line",
+                          [
+                            "quote",
+                            "relation"
+                          ]
+                        ],
                         ">="
                       ],
-                      ["number/lessThan", ["object/get", "line", "constant"], 0]
+                      [
+                        "number/lessThan",
+                        [
+                          "object/get",
+                          "line",
+                          "constant"
+                        ],
+                        0
+                      ]
                     ],
                     [
                       [
                         "string/equals?",
-                        ["object/get", "line", ["quote", "relation"]],
+                        [
+                          "object/get",
+                          "line",
+                          [
+                            "quote",
+                            "relation"
+                          ]
+                        ],
                         ">"
                       ],
                       [
                         "number/lessThanOrEqualTo",
-                        ["object/get", "line", "constant"],
+                        [
+                          "object/get",
+                          "line",
+                          "constant"
+                        ],
                         0
                       ]
                     ],
@@ -1082,7 +2067,11 @@
                         "boolean/not",
                         [
                           "number/equals?",
-                          ["object/get", "line", "constant"],
+                          [
+                            "object/get",
+                            "line",
+                            "constant"
+                          ],
                           0
                         ]
                       ]
@@ -1096,7 +2085,9 @@
               "checks",
               [
                 "lambda",
-                ["given"],
+                [
+                  "given"
+                ],
                 [
                   "false?",
                   [
@@ -1105,11 +2096,22 @@
                       "array/slice",
                       [
                         "array/reduce",
-                        ["object/get", "given", "steps"],
-                        ["object/get", "given", "constraints"],
+                        [
+                          "object/get",
+                          "given",
+                          "steps"
+                        ],
+                        [
+                          "object/get",
+                          "given",
+                          "constraints"
+                        ],
                         [
                           "lambda",
-                          ["lines", "step"],
+                          [
+                            "lines",
+                            "step"
+                          ],
                           [
                             "begin",
                             [
@@ -1117,15 +2119,25 @@
                               "made",
                               [
                                 "array/reduce",
-                                ["object/get", "step", "from"],
+                                [
+                                  "object/get",
+                                  "step",
+                                  "from"
+                                ],
                                 {
                                   "sum": {},
                                   "constant": 0,
-                                  "relation": ["quote", "="]
+                                  "relation": [
+                                    "quote",
+                                    "="
+                                  ]
                                 },
                                 [
                                   "lambda",
-                                  ["total", "use"],
+                                  [
+                                    "total",
+                                    "use"
+                                  ],
                                   [
                                     "add line",
                                     "total",
@@ -1134,10 +2146,19 @@
                                       [
                                         "array/slice",
                                         "lines",
-                                        ["array/head", "use"]
+                                        [
+                                          "array/head",
+                                          "use"
+                                        ]
                                       ]
                                     ],
-                                    ["array/head", ["array/tail", "use"]]
+                                    [
+                                      "array/head",
+                                      [
+                                        "array/tail",
+                                        "use"
+                                      ]
+                                    ]
                                   ]
                                 ]
                               ]
@@ -1150,10 +2171,20 @@
                                 [
                                   "cond",
                                   [
-                                    ["object/get", "step", "tightened"],
-                                    ["tighten", "made"]
+                                    [
+                                      "object/get",
+                                      "step",
+                                      "tightened"
+                                    ],
+                                    [
+                                      "tighten",
+                                      "made"
+                                    ]
                                   ],
-                                  ["else", "made"]
+                                  [
+                                    "else",
+                                    "made"
+                                  ]
                                 ]
                               ]
                             ]
@@ -1175,7 +2206,17 @@
                   "object/get",
                   [
                     "array/head",
-                    ["object/get", ["why", ["room", 3]], "because"]
+                    [
+                      "object/get",
+                      [
+                        "why",
+                        [
+                          "room",
+                          3
+                        ]
+                      ],
+                      "because"
+                    ]
                   ],
                   "but"
                 ],
@@ -1184,7 +2225,11 @@
             ],
             {
               "certificate": "proof",
-              "every case checks": ["array/every?", "proof", "checks"]
+              "every case checks": [
+                "array/every?",
+                "proof",
+                "checks"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"limit\", [\"n\"]],\n  [\"relation\", \"room\", [\"n\"]],\n  [\"fact\", [\"limit\", 3]],\n  [\"rule\", [\"room\", \"?n\"], [\"limit\", \"?n\"], [\"schema/fits?\", \"?x\", \"value/integer?\"], [\"number/greaterThan\", \"?x\", 2], [\"number/lessThan\", \"?x\", \"?n\"]],\n  [\"define\", \"gcd\", [\"lambda\", [\"a\", \"b\"], [\"cond\", [[\"number/equals?\", \"b\", 0], [\"number/absolute\", \"a\"]], [\"else\", [\"gcd\", \"b\", [\"number/remainder\", \"a\", \"b\"]]]]]],\n  [\"define\", \"add line\", [\"lambda\", [\"total\", \"line\", \"times\"], {\"sum\": [\"array/reduce\", [\"object/keys\", [\"object/get\", \"line\", \"sum\"]], [\"object/get\", \"total\", \"sum\"], [\"lambda\", [\"acc\", \"name\"], [\"object/set\", \"acc\", \"name\", [\"number/add\", [\"cond\", [[\"array/includes?\", [\"object/keys\", \"acc\"], \"name\"], [\"object/get\", \"acc\", \"name\"]], [\"else\", 0]], [\"number/multiply\", \"times\", [\"object/get\", [\"object/get\", \"line\", \"sum\"], \"name\"]]]]]], \"constant\": [\"number/add\", [\"object/get\", \"total\", \"constant\"], [\"number/multiply\", \"times\", [\"object/get\", \"line\", \"constant\"]]], \"relation\": [\"cond\", [[\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], [\"quote\", \"=\"]], [\"object/get\", \"total\", [\"quote\", \"relation\"]]], [[\"boolean/or\", [\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], \">\"], [\"string/equals?\", [\"object/get\", \"total\", [\"quote\", \"relation\"]], \">\"]], \">\"], [\"else\", \">=\"]]}]],\n  [\"define\", \"tighten\", [\"lambda\", [\"line\"], [\"begin\", [\"define\", \"strict?\", [\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], \">\"]], [\"define\", \"lowered\", [\"number/subtract\", [\"object/get\", \"line\", \"constant\"], [\"cond\", [\"strict?\", 1], [\"else\", 0]]]], [\"define\", \"divisor\", [\"array/reduce\", [\"object/values\", [\"object/get\", \"line\", \"sum\"]], 0, \"gcd\"]], [\"cond\", [[\"number/lessThanOrEqualTo\", \"divisor\", 1], {\"sum\": [\"object/get\", \"line\", \"sum\"], \"constant\": \"lowered\", \"relation\": [\"cond\", [\"strict?\", \">=\"], [\"else\", [\"object/get\", \"line\", [\"quote\", \"relation\"]]]]}], [\"else\", {\"sum\": [\"array/reduce\", [\"object/keys\", [\"object/get\", \"line\", \"sum\"]], {}, [\"lambda\", [\"acc\", \"name\"], [\"object/set\", \"acc\", \"name\", [\"number/divide\", [\"object/get\", [\"object/get\", \"line\", \"sum\"], \"name\"], \"divisor\"]]]], \"constant\": [\"cond\", [[\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], [\"quote\", \"=\"]], [\"number/divide\", \"lowered\", \"divisor\"]], [\"else\", [\"number/floor\", [\"number/divide\", \"lowered\", \"divisor\"]]]], \"relation\": [\"cond\", [\"strict?\", \">=\"], [\"else\", [\"object/get\", \"line\", [\"quote\", \"relation\"]]]]}]]]]],\n  [\"define\", \"false?\", [\"lambda\", [\"line\"], [\"boolean/and\", [\"array/every?\", [\"object/values\", [\"object/get\", \"line\", \"sum\"]], [\"lambda\", [\"k\"], [\"number/equals?\", \"k\", 0]]], [\"cond\", [[\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], \">=\"], [\"number/lessThan\", [\"object/get\", \"line\", \"constant\"], 0]], [[\"string/equals?\", [\"object/get\", \"line\", [\"quote\", \"relation\"]], \">\"], [\"number/lessThanOrEqualTo\", [\"object/get\", \"line\", \"constant\"], 0]], [\"else\", [\"boolean/not\", [\"number/equals?\", [\"object/get\", \"line\", \"constant\"], 0]]]]]]],\n  [\"define\", \"checks\", [\"lambda\", [\"given\"], [\"false?\", [\"array/head\", [\"array/slice\", [\"array/reduce\", [\"object/get\", \"given\", \"steps\"], [\"object/get\", \"given\", \"constraints\"], [\"lambda\", [\"lines\", \"step\"], [\"begin\", [\"define\", \"made\", [\"array/reduce\", [\"object/get\", \"step\", \"from\"], {\"sum\": {}, \"constant\": 0, \"relation\": [\"quote\", \"=\"]}, [\"lambda\", [\"total\", \"use\"], [\"add line\", \"total\", [\"array/head\", [\"array/slice\", \"lines\", [\"array/head\", \"use\"]]], [\"array/head\", [\"array/tail\", \"use\"]]]]]], [\"array/concat\", \"lines\", [\"array/make\", [\"cond\", [[\"object/get\", \"step\", \"tightened\"], [\"tighten\", \"made\"]], [\"else\", \"made\"]]]]]]], -1]]]]],\n  [\"define\", \"proof\", [\"object/get\", [\"object/get\", [\"array/head\", [\"object/get\", [\"why\", [\"room\", 3]], \"because\"]], \"but\"], \"certificate\"]],\n  {\"certificate\": \"proof\", \"every case checks\": [\"array/every?\", \"proof\", \"checks\"]}]"
@@ -1198,11 +2243,50 @@
       "doc_block",
       "prove-commands",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A case that needs the Omega test's dark and grey shadows over whole numbers receives a binary integer split tree (<code>kind: \"split\"</code>) whose leaves are linear certificates. Lion also provides <a href=\"#module-proof\"><code>proof/valid?</code></a>, a small trusted kernel that checks linear certificates, split trees, induction proofs, lemmas, and <code>why</code> derivations with plain arithmetic and without invoking the solver.</p>\n\n<h2>Prove properties by induction</h2>\n<p>For universal questions (<code>[\"not\", [\"exists\", ...]]</code>) over recursive named schemas, unbounded lists (<code>schema/arrayOf</code>), or lower-bounded integers, the solver proves by structural or numeric induction whenever the recursive functions involved are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort (number, truth, or list). For folds written with <code>array/reduce</code> over unbounded lists, the prover applies snoc-fold induction and proves the fold-step lemma by nested two-lookahead structural induction on the accumulator. Products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in induction steps:</p>"
+          "name": "prove-commands-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A case that needs the Omega test's dark and grey shadows over whole numbers receives a binary integer split tree (`kind: \"split\"`) whose leaves are linear certificates. Lion also provides [`proof/valid?`](#module-proof), a small trusted kernel that checks linear certificates, split trees, induction proofs, lemmas, and `why` derivations with plain arithmetic and without invoking the solver."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Prove properties by induction"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "For universal questions (`[\"not\", [\"exists\", ...]]`) over recursive named schemas, unbounded lists (`schema/arrayOf`), or lower-bounded integers, the solver proves by structural or numeric induction whenever the recursive functions involved are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort (number, truth, or list). For folds written with `array/reduce` over unbounded lists, the prover applies snoc-fold induction and proves the fold-step lemma by nested two-lookahead structural induction on the accumulator. Products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in induction steps:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1226,7 +2310,17 @@
               [
                 "schema/allOf",
                 "value/integer?",
-                ["lambda", ["n"], ["number/greaterThanOrEqualTo", "n", 1]]
+                [
+                  "lambda",
+                  [
+                    "n"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "n",
+                    1
+                  ]
+                ]
               ]
             ],
             [
@@ -1251,22 +2345,59 @@
               "tree-sum",
               [
                 "lambda",
-                ["t"],
+                [
+                  "t"
+                ],
                 [
                   "cond",
-                  [["object/has?", "t", "leaf"], ["object/get", "t", "leaf"]],
+                  [
+                    [
+                      "object/has?",
+                      "t",
+                      "leaf"
+                    ],
+                    [
+                      "object/get",
+                      "t",
+                      "leaf"
+                    ]
+                  ],
                   [
                     "else",
                     [
                       "number/add",
-                      ["object/get", ["object/get", "t", "node"], "val"],
                       [
-                        "tree-sum",
-                        ["object/get", ["object/get", "t", "node"], "left"]
+                        "object/get",
+                        [
+                          "object/get",
+                          "t",
+                          "node"
+                        ],
+                        "val"
                       ],
                       [
                         "tree-sum",
-                        ["object/get", ["object/get", "t", "node"], "right"]
+                        [
+                          "object/get",
+                          [
+                            "object/get",
+                            "t",
+                            "node"
+                          ],
+                          "left"
+                        ]
+                      ],
+                      [
+                        "tree-sum",
+                        [
+                          "object/get",
+                          [
+                            "object/get",
+                            "t",
+                            "node"
+                          ],
+                          "right"
+                        ]
                       ]
                     ]
                   ]
@@ -1278,16 +2409,40 @@
               "sum-odd",
               [
                 "lambda",
-                ["n"],
+                [
+                  "n"
+                ],
                 [
                   "cond",
-                  [["number/lessThanOrEqualTo", "n", 0], 0],
+                  [
+                    [
+                      "number/lessThanOrEqualTo",
+                      "n",
+                      0
+                    ],
+                    0
+                  ],
                   [
                     "else",
                     [
                       "number/add",
-                      ["sum-odd", ["number/subtract", "n", 1]],
-                      ["number/subtract", ["number/multiply", 2, "n"], 1]
+                      [
+                        "sum-odd",
+                        [
+                          "number/subtract",
+                          "n",
+                          1
+                        ]
+                      ],
+                      [
+                        "number/subtract",
+                        [
+                          "number/multiply",
+                          2,
+                          "n"
+                        ],
+                        1
+                      ]
                     ]
                   ]
                 ]
@@ -1300,11 +2455,24 @@
                   "not",
                   [
                     "exists",
-                    ["?t"],
+                    [
+                      "?t"
+                    ],
                     [
                       "and",
-                      ["schema/fits?", "?t", "Tree"],
-                      ["number/lessThan", ["tree-sum", "?t"], 1]
+                      [
+                        "schema/fits?",
+                        "?t",
+                        "Tree"
+                      ],
+                      [
+                        "number/lessThan",
+                        [
+                          "tree-sum",
+                          "?t"
+                        ],
+                        1
+                      ]
                     ]
                   ]
                 ]
@@ -1315,17 +2483,34 @@
                   "not",
                   [
                     "exists",
-                    ["?n"],
+                    [
+                      "?n"
+                    ],
                     [
                       "and",
-                      ["schema/fits?", "?n", "value/integer?"],
-                      ["number/greaterThanOrEqualTo", "?n", 0],
+                      [
+                        "schema/fits?",
+                        "?n",
+                        "value/integer?"
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "?n",
+                        0
+                      ],
                       [
                         "not",
                         [
                           "number/equals?",
-                          ["sum-odd", "?n"],
-                          ["number/multiply", "?n", "?n"]
+                          [
+                            "sum-odd",
+                            "?n"
+                          ],
+                          [
+                            "number/multiply",
+                            "?n",
+                            "?n"
+                          ]
                         ]
                       ]
                     ]
@@ -1357,20 +2542,63 @@
               "insert",
               [
                 "lambda",
-                ["x", "sorted"],
+                [
+                  "x",
+                  "sorted"
+                ],
                 [
                   "cond",
-                  [["=", "sorted", ["quote", []]], ["array/make", "x"]],
                   [
-                    ["number/lessThanOrEqualTo", "x", ["array/head", "sorted"]],
-                    ["array/concat", ["array/make", "x"], "sorted"]
+                    [
+                      "=",
+                      "sorted",
+                      [
+                        "quote",
+                        []
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      "x"
+                    ]
+                  ],
+                  [
+                    [
+                      "number/lessThanOrEqualTo",
+                      "x",
+                      [
+                        "array/head",
+                        "sorted"
+                      ]
+                    ],
+                    [
+                      "array/concat",
+                      [
+                        "array/make",
+                        "x"
+                      ],
+                      "sorted"
+                    ]
                   ],
                   [
                     "else",
                     [
                       "array/concat",
-                      ["array/make", ["array/head", "sorted"]],
-                      ["insert", "x", ["array/tail", "sorted"]]
+                      [
+                        "array/make",
+                        [
+                          "array/head",
+                          "sorted"
+                        ]
+                      ],
+                      [
+                        "insert",
+                        "x",
+                        [
+                          "array/tail",
+                          "sorted"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1381,12 +2609,28 @@
               "insertion-sort",
               [
                 "lambda",
-                ["xs"],
+                [
+                  "xs"
+                ],
                 [
                   "array/reduce",
                   "xs",
-                  ["quote", []],
-                  ["lambda", ["done", "x"], ["insert", "x", "done"]]
+                  [
+                    "quote",
+                    []
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "done",
+                      "x"
+                    ],
+                    [
+                      "insert",
+                      "x",
+                      "done"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -1395,20 +2639,47 @@
               "ascending?",
               [
                 "lambda",
-                ["xs"],
+                [
+                  "xs"
+                ],
                 [
                   "cond",
-                  [["number/lessThan", ["array/length", "xs"], 2], true],
+                  [
+                    [
+                      "number/lessThan",
+                      [
+                        "array/length",
+                        "xs"
+                      ],
+                      2
+                    ],
+                    true
+                  ],
                   [
                     "else",
                     [
                       "and",
                       [
                         "number/lessThanOrEqualTo",
-                        ["array/head", "xs"],
-                        ["array/head", ["array/tail", "xs"]]
+                        [
+                          "array/head",
+                          "xs"
+                        ],
+                        [
+                          "array/head",
+                          [
+                            "array/tail",
+                            "xs"
+                          ]
+                        ]
                       ],
-                      ["ascending?", ["array/tail", "xs"]]
+                      [
+                        "ascending?",
+                        [
+                          "array/tail",
+                          "xs"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1420,31 +2691,50 @@
                 "not",
                 [
                   "exists",
-                  ["?xs"],
+                  [
+                    "?xs"
+                  ],
                   [
                     "and",
                     [
                       "schema/fits?",
                       "?xs",
-                      ["schema/arrayOf", "value/integer?"]
+                      [
+                        "schema/arrayOf",
+                        "value/integer?"
+                      ]
                     ],
                     [
                       "not",
                       [
                         [
                           "lambda",
-                          ["out"],
+                          [
+                            "out"
+                          ],
                           [
                             "and",
                             [
                               "=",
-                              ["array/length", "out"],
-                              ["array/length", "?xs"]
+                              [
+                                "array/length",
+                                "out"
+                              ],
+                              [
+                                "array/length",
+                                "?xs"
+                              ]
                             ],
-                            ["ascending?", "out"]
+                            [
+                              "ascending?",
+                              "out"
+                            ]
                           ]
                         ],
-                        ["insertion-sort", "?xs"]
+                        [
+                          "insertion-sort",
+                          "?xs"
+                        ]
                       ]
                     ]
                   ]
@@ -1463,11 +2753,39 @@
       "doc_block",
       "prove-commands",
       14,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Prove properties of rules by rule induction</h2>\n<p><code>proof/rules</code> proves universally over all databases whose base relations fit their declared schemas that every row derived by a relation (or a record of mutually recursive relations) fits a target schema, returning a proof value checkable by <code>proof/valid?</code>:</p>"
+          "name": "prove-commands-section-14",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Prove properties of rules by rule induction"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/rules` proves universally over all databases whose base relations fit their declared schemas that every row derived by a relation (or a record of mutually recursive relations) fits a target schema, returning a proof value checkable by `proof/valid?`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1491,7 +2809,17 @@
               [
                 "schema/allOf",
                 "value/integer?",
-                ["lambda", ["n"], ["number/greaterThanOrEqualTo", "n", 1]]
+                [
+                  "lambda",
+                  [
+                    "n"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "n",
+                    1
+                  ]
+                ]
               ]
             ],
             [
@@ -1506,16 +2834,41 @@
             [
               "relation",
               "edge",
-              ["from", "to", "cost"],
+              [
+                "from",
+                "to",
+                "cost"
+              ],
               {
                 "schema": "PosEdge"
               }
             ],
-            ["relation", "path", ["from", "to", "cost"]],
+            [
+              "relation",
+              "path",
+              [
+                "from",
+                "to",
+                "cost"
+              ]
+            ],
             [
               "rule",
-              ["path", "?a", "?b", ["aggregate/min", "?c"]],
-              ["edge", "?a", "?b", "?c"]
+              [
+                "path",
+                "?a",
+                "?b",
+                [
+                  "aggregate/min",
+                  "?c"
+                ]
+              ],
+              [
+                "edge",
+                "?a",
+                "?b",
+                "?c"
+              ]
             ],
             [
               "rule",
@@ -1523,15 +2876,47 @@
                 "path",
                 "?a",
                 "?c",
-                ["aggregate/min", ["number/add", "?c1", "?c2"]]
+                [
+                  "aggregate/min",
+                  [
+                    "number/add",
+                    "?c1",
+                    "?c2"
+                  ]
+                ]
               ],
-              ["edge", "?a", "?b", "?c1"],
-              ["path", "?b", "?c", "?c2"]
+              [
+                "edge",
+                "?a",
+                "?b",
+                "?c1"
+              ],
+              [
+                "path",
+                "?b",
+                "?c",
+                "?c2"
+              ]
             ],
-            ["define", "p", ["proof/rules", "path", "PosEdge"]],
+            [
+              "define",
+              "p",
+              [
+                "proof/rules",
+                "path",
+                "PosEdge"
+              ]
+            ],
             {
-              "proved": ["object/get", "p", "proved"],
-              "kernel valid": ["proof/valid?", "p"]
+              "proved": [
+                "object/get",
+                "p",
+                "proved"
+              ],
+              "kernel valid": [
+                "proof/valid?",
+                "p"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"schema\", \"PosCost\", [\"schema/allOf\", \"value/integer?\", [\"lambda\", [\"n\"], [\"number/greaterThanOrEqualTo\", \"n\", 1]]]],\n  [\"schema\", \"PosEdge\", {\"from\": \"value/string?\", \"to\": \"value/string?\", \"cost\": \"PosCost\"}],\n  [\"relation\", \"edge\", [\"from\", \"to\", \"cost\"], {\"schema\": \"PosEdge\"}],\n  [\"relation\", \"path\", [\"from\", \"to\", \"cost\"]],\n  [\"rule\", [\"path\", \"?a\", \"?b\", [\"aggregate/min\", \"?c\"]], [\"edge\", \"?a\", \"?b\", \"?c\"]],\n  [\"rule\", [\"path\", \"?a\", \"?c\", [\"aggregate/min\", [\"number/add\", \"?c1\", \"?c2\"]]], [\"edge\", \"?a\", \"?b\", \"?c1\"], [\"path\", \"?b\", \"?c\", \"?c2\"]],\n  [\"define\", \"p\", [\"proof/rules\", \"path\", \"PosEdge\"]],\n  {\"proved\": [\"object/get\", \"p\", \"proved\"], \"kernel valid\": [\"proof/valid?\", \"p\"]}]"
@@ -1545,11 +2930,39 @@
       "doc_block",
       "prove-commands",
       16,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Prove goals, synthesize counterexamples, and compute exact bounds</h2>\n<p><code>proof/prove</code> decides a universal or empirical goal in one call, returning a kernel-checked certificate or a concrete <code>counterexample</code> witness when a universal claim fails. <code>proof/bounds</code> computes exact tight <code>min</code> and <code>max</code> bounds across continuous linear, integer and mixed-integer linear, linear-fractional ratio (continuous Charnes-Cooper and integer Dinkelbach), bilinear/quadratic, and symbolic <code>time/</code> constraints, with endpoint witnesses and kernel-valid <code>minProof</code> / <code>maxProof</code> certificates — checkable directly and bound to a threshold claim with 2-argument <code>proof/valid?</code>:</p>"
+          "name": "prove-commands-section-16",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Prove goals, synthesize counterexamples, and compute exact bounds"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/prove` decides a universal or empirical goal in one call, returning a kernel-checked certificate or a concrete `counterexample` witness when a universal claim fails. `proof/bounds` computes exact tight `min` and `max` bounds across continuous linear, integer and mixed-integer linear, linear-fractional ratio (continuous Charnes-Cooper and integer Dinkelbach), bilinear/quadratic, and symbolic `time/` constraints, with endpoint witnesses and kernel-valid `minProof` / `maxProof` certificates — checkable directly and bound to a threshold claim with 2-argument `proof/valid?`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1572,20 +2985,64 @@
               "rel",
               [
                 "proof/bounds",
-                ["number/divide", "?s", ["number/add", "?s", "?f"]],
+                [
+                  "number/divide",
+                  "?s",
+                  [
+                    "number/add",
+                    "?s",
+                    "?f"
+                  ]
+                ],
                 [
                   "and",
-                  ["schema/fits?", "?s", "value/integer?"],
-                  ["schema/fits?", "?f", "value/integer?"],
+                  [
+                    "schema/fits?",
+                    "?s",
+                    "value/integer?"
+                  ],
+                  [
+                    "schema/fits?",
+                    "?f",
+                    "value/integer?"
+                  ],
                   [
                     "number/greaterThanOrEqualTo",
                     "?s",
-                    ["number/add", ["number/multiply", 2, "?f"], 21]
+                    [
+                      "number/add",
+                      [
+                        "number/multiply",
+                        2,
+                        "?f"
+                      ],
+                      21
+                    ]
                   ],
-                  ["number/lessThanOrEqualTo", ["number/add", "?s", "?f"], 43],
-                  ["number/greaterThanOrEqualTo", "?f", 6],
-                  ["number/lessThanOrEqualTo", "?f", 10],
-                  ["number/lessThanOrEqualTo", "?s", 37]
+                  [
+                    "number/lessThanOrEqualTo",
+                    [
+                      "number/add",
+                      "?s",
+                      "?f"
+                    ],
+                    43
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?f",
+                    6
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?f",
+                    10
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?s",
+                    37
+                  ]
                 ]
               ]
             ],
@@ -1594,18 +3051,54 @@
               "rev",
               [
                 "proof/bounds",
-                ["number/multiply", "?n", "?p"],
+                [
+                  "number/multiply",
+                  "?n",
+                  "?p"
+                ],
                 [
                   "and",
-                  ["schema/fits?", "?n", "value/integer?"],
-                  ["schema/fits?", "?p", "value/number?"],
-                  ["number/greaterThanOrEqualTo", "?n", 4],
-                  ["number/lessThanOrEqualTo", "?n", 14],
-                  ["number/greaterThanOrEqualTo", "?p", 12],
-                  ["number/lessThanOrEqualTo", "?p", 22],
+                  [
+                    "schema/fits?",
+                    "?n",
+                    "value/integer?"
+                  ],
+                  [
+                    "schema/fits?",
+                    "?p",
+                    "value/number?"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?n",
+                    4
+                  ],
                   [
                     "number/lessThanOrEqualTo",
-                    ["number/add", "?p", ["number/multiply", 2, "?n"]],
+                    "?n",
+                    14
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?p",
+                    12
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?p",
+                    22
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    [
+                      "number/add",
+                      "?p",
+                      [
+                        "number/multiply",
+                        2,
+                        "?n"
+                      ]
+                    ],
                     36
                   ]
                 ]
@@ -1614,12 +3107,28 @@
             {
               "minReliabilityPct": [
                 "number/round",
-                ["number/multiply", 100, ["object/get", "rel", "min"]],
+                [
+                  "number/multiply",
+                  100,
+                  [
+                    "object/get",
+                    "rel",
+                    "min"
+                  ]
+                ],
                 2
               ],
               "maxReliabilityPct": [
                 "number/round",
-                ["number/multiply", 100, ["object/get", "rel", "max"]],
+                [
+                  "number/multiply",
+                  100,
+                  [
+                    "object/get",
+                    "rel",
+                    "max"
+                  ]
+                ],
                 2
               ],
               "clears83Pct": [
@@ -1629,9 +3138,21 @@
                   "atLeast": 0.83
                 }
               ],
-              "minRevenue": ["object/get", "rev", "min"],
-              "maxRevenue": ["object/get", "rev", "max"],
-              "maxRevWitness": ["object/get", "rev", "witnessMax"]
+              "minRevenue": [
+                "object/get",
+                "rev",
+                "min"
+              ],
+              "maxRevenue": [
+                "object/get",
+                "rev",
+                "max"
+              ],
+              "maxRevWitness": [
+                "object/get",
+                "rev",
+                "witnessMax"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"rel\", [\"proof/bounds\",\n    [\"number/divide\", \"?s\", [\"number/add\", \"?s\", \"?f\"]],\n    [\"and\",\n      [\"schema/fits?\", \"?s\", \"value/integer?\"], [\"schema/fits?\", \"?f\", \"value/integer?\"],\n      [\"number/greaterThanOrEqualTo\", \"?s\", [\"number/add\", [\"number/multiply\", 2, \"?f\"], 21]],\n      [\"number/lessThanOrEqualTo\", [\"number/add\", \"?s\", \"?f\"], 43],\n      [\"number/greaterThanOrEqualTo\", \"?f\", 6], [\"number/lessThanOrEqualTo\", \"?f\", 10],\n      [\"number/lessThanOrEqualTo\", \"?s\", 37]]]],\n  [\"define\", \"rev\", [\"proof/bounds\",\n    [\"number/multiply\", \"?n\", \"?p\"],\n    [\"and\",\n      [\"schema/fits?\", \"?n\", \"value/integer?\"], [\"schema/fits?\", \"?p\", \"value/number?\"],\n      [\"number/greaterThanOrEqualTo\", \"?n\", 4], [\"number/lessThanOrEqualTo\", \"?n\", 14],\n      [\"number/greaterThanOrEqualTo\", \"?p\", 12], [\"number/lessThanOrEqualTo\", \"?p\", 22],\n      [\"number/lessThanOrEqualTo\", [\"number/add\", \"?p\", [\"number/multiply\", 2, \"?n\"]], 36]]]],\n  {\"minReliabilityPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"rel\", \"min\"]], 2],\n   \"maxReliabilityPct\": [\"number/round\", [\"number/multiply\", 100, [\"object/get\", \"rel\", \"max\"]], 2],\n   \"clears83Pct\": [\"proof/valid?\", \"rel\", {\"atLeast\": 0.83}],\n   \"minRevenue\": [\"object/get\", \"rev\", \"min\"],\n   \"maxRevenue\": [\"object/get\", \"rev\", \"max\"],\n   \"maxRevWitness\": [\"object/get\", \"rev\", \"witnessMax\"]}]"
@@ -1645,11 +3166,40 @@
       "doc_block",
       "prove-commands",
       18,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Check TLA+ temporal liveness and refinement with <code>proof/liveness</code> and <code>proof/refines</code></h2>\n<p><code>proof/liveness</code> verifies TLA+-style leads-to properties (<code>p ~&gt; q</code>) over finite state-transition systems under Weak Fairness (<code>wf</code>) and Strong Fairness (<code>sf</code>), excluding stuttering cycles and returning a kernel-verifiable <code>liveness</code> certificate or a lasso counterexample. <code>proof/refines</code> checks stuttering-invariant refinement (<code>concrete =&gt; abstract</code>) under a refinement mapping <code>map</code>:</p>"
+          "name": "prove-commands-section-18",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Check TLA+ temporal liveness and refinement with `proof/liveness` and `proof/refines`"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/liveness` verifies TLA+-style leads-to properties (`p ~> q`) over finite state-transition systems under Weak Fairness (`wf`) and Strong Fairness (`sf`), excluding stuttering cycles and returning a kernel-verifiable `liveness` certificate or a lasso counterexample. `proof/refines` checks stuttering-invariant refinement (`concrete => abstract`) under a refinement mapping `map`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1672,12 +3222,32 @@
               "worker_step",
               [
                 "lambda",
-                ["state", "act"],
+                [
+                  "state",
+                  "act"
+                ],
                 [
                   "cond",
-                  [["=", "act", "stutter"], "state"],
-                  [["=", "state", "idle"], "done"],
-                  ["else", "done"]
+                  [
+                    [
+                      "=",
+                      "act",
+                      "stutter"
+                    ],
+                    "state"
+                  ],
+                  [
+                    [
+                      "=",
+                      "state",
+                      "idle"
+                    ],
+                    "done"
+                  ],
+                  [
+                    "else",
+                    "done"
+                  ]
                 ]
               ]
             ],
@@ -1687,12 +3257,22 @@
               [
                 "proof/liveness",
                 {
-                  "init": ["array/make", "idle"],
-                  "actions": ["array/make", "stutter", "work"],
+                  "init": [
+                    "array/make",
+                    "idle"
+                  ],
+                  "actions": [
+                    "array/make",
+                    "stutter",
+                    "work"
+                  ],
                   "step": "worker_step",
                   "p": "idle",
                   "q": "done",
-                  "wf": ["array/make", "work"]
+                  "wf": [
+                    "array/make",
+                    "work"
+                  ]
                 }
               ]
             ],
@@ -1701,28 +3281,51 @@
               "buf_step",
               [
                 "lambda",
-                ["s", "act"],
+                [
+                  "s",
+                  "act"
+                ],
                 [
                   "cond",
                   [
                     [
                       "and",
-                      ["=", "act", "enqueue"],
+                      [
+                        "=",
+                        "act",
+                        "enqueue"
+                      ],
                       [
                         "number/lessThan",
                         [
                           "number/add",
-                          ["object/get", "s", "c"],
-                          ["object/get", "s", "pending"]
+                          [
+                            "object/get",
+                            "s",
+                            "c"
+                          ],
+                          [
+                            "object/get",
+                            "s",
+                            "pending"
+                          ]
                         ],
                         2
                       ]
                     ],
                     {
-                      "c": ["object/get", "s", "c"],
+                      "c": [
+                        "object/get",
+                        "s",
+                        "c"
+                      ],
                       "pending": [
                         "number/add",
-                        ["object/get", "s", "pending"],
+                        [
+                          "object/get",
+                          "s",
+                          "pending"
+                        ],
                         1
                       ]
                     }
@@ -1730,19 +3333,46 @@
                   [
                     [
                       "and",
-                      ["=", "act", "flush"],
-                      ["number/greaterThan", ["object/get", "s", "pending"], 0]
+                      [
+                        "=",
+                        "act",
+                        "flush"
+                      ],
+                      [
+                        "number/greaterThan",
+                        [
+                          "object/get",
+                          "s",
+                          "pending"
+                        ],
+                        0
+                      ]
                     ],
                     {
-                      "c": ["number/add", ["object/get", "s", "c"], 1],
+                      "c": [
+                        "number/add",
+                        [
+                          "object/get",
+                          "s",
+                          "c"
+                        ],
+                        1
+                      ],
                       "pending": [
                         "number/subtract",
-                        ["object/get", "s", "pending"],
+                        [
+                          "object/get",
+                          "s",
+                          "pending"
+                        ],
                         1
                       ]
                     }
                   ],
-                  ["else", null]
+                  [
+                    "else",
+                    null
+                  ]
                 ]
               ]
             ],
@@ -1760,28 +3390,78 @@
                         "pending": 0
                       }
                     ],
-                    "actions": ["array/make", "enqueue", "flush"],
+                    "actions": [
+                      "array/make",
+                      "enqueue",
+                      "flush"
+                    ],
                     "step": "buf_step"
                   },
                   "abstract": {
-                    "init": ["array/make", 0],
+                    "init": [
+                      "array/make",
+                      0
+                    ],
                     "step": [
                       "lambda",
-                      ["a1", "a2"],
-                      ["=", "a2", ["number/add", "a1", 1]]
+                      [
+                        "a1",
+                        "a2"
+                      ],
+                      [
+                        "=",
+                        "a2",
+                        [
+                          "number/add",
+                          "a1",
+                          1
+                        ]
+                      ]
                     ]
                   },
-                  "map": ["lambda", ["s"], ["object/get", "s", "c"]]
+                  "map": [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "object/get",
+                      "s",
+                      "c"
+                    ]
+                  ]
                 }
               ]
             ],
             {
-              "livenessHolds": ["object/get", "live", "holds"],
-              "livenessValid": ["proof/valid?", "live"],
-              "refines": ["object/get", "ref", "refines"],
-              "refinesValid": ["proof/valid?", "ref"],
-              "stutteringSteps": ["object/get", "ref", "stutteringSteps"],
-              "abstractSteps": ["object/get", "ref", "abstractSteps"]
+              "livenessHolds": [
+                "object/get",
+                "live",
+                "holds"
+              ],
+              "livenessValid": [
+                "proof/valid?",
+                "live"
+              ],
+              "refines": [
+                "object/get",
+                "ref",
+                "refines"
+              ],
+              "refinesValid": [
+                "proof/valid?",
+                "ref"
+              ],
+              "stutteringSteps": [
+                "object/get",
+                "ref",
+                "stutteringSteps"
+              ],
+              "abstractSteps": [
+                "object/get",
+                "ref",
+                "abstractSteps"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"worker_step\",\n    [\"lambda\", [\"state\", \"act\"],\n      [\"cond\",\n        [[\"=\", \"act\", \"stutter\"], \"state\"],\n        [[\"=\", \"state\", \"idle\"], \"done\"],\n        [\"else\", \"done\"]]]],\n  [\"define\", \"live\",\n    [\"proof/liveness\", {\n      \"init\": [\"array/make\", \"idle\"],\n      \"actions\": [\"array/make\", \"stutter\", \"work\"],\n      \"step\": \"worker_step\",\n      \"p\": \"idle\",\n      \"q\": \"done\",\n      \"wf\": [\"array/make\", \"work\"]}]],\n  [\"define\", \"buf_step\",\n    [\"lambda\", [\"s\", \"act\"],\n      [\"cond\",\n        [[\"and\", [\"=\", \"act\", \"enqueue\"],\n          [\"number/lessThan\", [\"number/add\", [\"object/get\", \"s\", \"c\"], [\"object/get\", \"s\", \"pending\"]], 2]],\n         {\"c\": [\"object/get\", \"s\", \"c\"], \"pending\": [\"number/add\", [\"object/get\", \"s\", \"pending\"], 1]}],\n        [[\"and\", [\"=\", \"act\", \"flush\"], [\"number/greaterThan\", [\"object/get\", \"s\", \"pending\"], 0]],\n         {\"c\": [\"number/add\", [\"object/get\", \"s\", \"c\"], 1], \"pending\": [\"number/subtract\", [\"object/get\", \"s\", \"pending\"], 1]}],\n        [\"else\", null]]]],\n  [\"define\", \"ref\",\n    [\"proof/refines\", {\n      \"concrete\": {\"init\": [\"array/make\", {\"c\": 0, \"pending\": 0}], \"actions\": [\"array/make\", \"enqueue\", \"flush\"], \"step\": \"buf_step\"},\n      \"abstract\": {\"init\": [\"array/make\", 0], \"step\": [\"lambda\", [\"a1\", \"a2\"], [\"=\", \"a2\", [\"number/add\", \"a1\", 1]]]},\n      \"map\": [\"lambda\", [\"s\"], [\"object/get\", \"s\", \"c\"]]}]],\n  {\"livenessHolds\": [\"object/get\", \"live\", \"holds\"],\n   \"livenessValid\": [\"proof/valid?\", \"live\"],\n   \"refines\": [\"object/get\", \"ref\", \"refines\"],\n   \"refinesValid\": [\"proof/valid?\", \"ref\"],\n   \"stutteringSteps\": [\"object/get\", \"ref\", \"stutteringSteps\"],\n   \"abstractSteps\": [\"object/get\", \"ref\", \"abstractSteps\"]}]"
@@ -1795,11 +3475,40 @@
       "doc_block",
       "prove-commands",
       20,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Prove unbounded inductive invariants and bounded safety with <code>proof/invariant</code> and <code>proof/bmc</code></h2>\n<p><code>proof/invariant</code> discharges TLAPS-style inductive invariants (<code>init =&gt; inv</code>, <code>inv &amp;&amp; next =&gt; inv'</code>, and optional <code>inv =&gt; property</code>) symbolically via Lion's SMT solver over unbounded integers. <code>proof/bmc</code> performs Apalache-style symbolic bounded model checking up to <code>depth</code>, returning either a concrete counterexample trace or a kernel-verifiable <code>bmc</code> certificate:</p>"
+          "name": "prove-commands-section-20",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Prove unbounded inductive invariants and bounded safety with `proof/invariant` and `proof/bmc`"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/invariant` discharges TLAPS-style inductive invariants (`init => inv`, `inv && next => inv'`, and optional `inv => property`) symbolically via Lion's SMT solver over unbounded integers. `proof/bmc` performs Apalache-style symbolic bounded model checking up to `depth`, returning either a concrete counterexample trace or a kernel-verifiable `bmc` certificate:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1829,56 +3538,123 @@
                   },
                   "init": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "and",
-                      ["=", ["object/get", "s", "a"], 10],
-                      ["=", ["object/get", "s", "b"], 0]
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "a"
+                        ],
+                        10
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "b"
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "next": [
                     "lambda",
-                    ["s", "s2"],
+                    [
+                      "s",
+                      "s2"
+                    ],
                     [
                       "and",
                       [
                         "number/greaterThanOrEqualTo",
-                        ["object/get", "s", "a"],
+                        [
+                          "object/get",
+                          "s",
+                          "a"
+                        ],
                         1
                       ],
                       [
                         "=",
-                        ["object/get", "s2", "a"],
-                        ["number/subtract", ["object/get", "s", "a"], 1]
+                        [
+                          "object/get",
+                          "s2",
+                          "a"
+                        ],
+                        [
+                          "number/subtract",
+                          [
+                            "object/get",
+                            "s",
+                            "a"
+                          ],
+                          1
+                        ]
                       ],
                       [
                         "=",
-                        ["object/get", "s2", "b"],
-                        ["number/add", ["object/get", "s", "b"], 1]
+                        [
+                          "object/get",
+                          "s2",
+                          "b"
+                        ],
+                        [
+                          "number/add",
+                          [
+                            "object/get",
+                            "s",
+                            "b"
+                          ],
+                          1
+                        ]
                       ]
                     ]
                   ],
                   "invariant": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "and",
                       [
                         "number/greaterThanOrEqualTo",
-                        ["object/get", "s", "a"],
+                        [
+                          "object/get",
+                          "s",
+                          "a"
+                        ],
                         0
                       ],
                       [
                         "number/greaterThanOrEqualTo",
-                        ["object/get", "s", "b"],
+                        [
+                          "object/get",
+                          "s",
+                          "b"
+                        ],
                         0
                       ],
                       [
                         "=",
                         [
                           "number/add",
-                          ["object/get", "s", "a"],
-                          ["object/get", "s", "b"]
+                          [
+                            "object/get",
+                            "s",
+                            "a"
+                          ],
+                          [
+                            "object/get",
+                            "s",
+                            "b"
+                          ]
                         ],
                         10
                       ]
@@ -1886,8 +3662,18 @@
                   ],
                   "property": [
                     "lambda",
-                    ["s"],
-                    ["number/lessThanOrEqualTo", ["object/get", "s", "b"], 10]
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/lessThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "b"
+                      ],
+                      10
+                    ]
                   ]
                 }
               ]
@@ -1900,28 +3686,74 @@
                 {
                   "vars": "value/integer?",
                   "depth": 3,
-                  "init": ["lambda", ["x"], ["=", "x", 0]],
+                  "init": [
+                    "lambda",
+                    [
+                      "x"
+                    ],
+                    [
+                      "=",
+                      "x",
+                      0
+                    ]
+                  ],
                   "next": [
                     "lambda",
-                    ["x", "x2"],
-                    ["=", "x2", ["number/add", "x", 1]]
+                    [
+                      "x",
+                      "x2"
+                    ],
+                    [
+                      "=",
+                      "x2",
+                      [
+                        "number/add",
+                        "x",
+                        1
+                      ]
+                    ]
                   ],
                   "property": [
                     "lambda",
-                    ["x"],
-                    ["number/lessThanOrEqualTo", "x", 3]
+                    [
+                      "x"
+                    ],
+                    [
+                      "number/lessThanOrEqualTo",
+                      "x",
+                      3
+                    ]
                   ]
                 }
               ]
             ],
             {
-              "invariantProved": ["object/get", "inv", "proved"],
+              "invariantProved": [
+                "object/get",
+                "inv",
+                "proved"
+              ],
               "invariantValid": [
                 "proof/valid?",
-                ["object/get", "inv", "proof"]
+                [
+                  "object/get",
+                  "inv",
+                  "proof"
+                ]
               ],
-              "bmcProved": ["object/get", "bmc", "proved"],
-              "bmcValid": ["proof/valid?", ["object/get", "bmc", "proof"]]
+              "bmcProved": [
+                "object/get",
+                "bmc",
+                "proved"
+              ],
+              "bmcValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "bmc",
+                  "proof"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"inv\",\n    [\"proof/invariant\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 10], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"a\"], 1],\n          [\"=\", [\"object/get\", \"s2\", \"a\"], [\"number/subtract\", [\"object/get\", \"s\", \"a\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"b\"], [\"number/add\", [\"object/get\", \"s\", \"b\"], 1]]]],\n      \"invariant\": [\"lambda\", [\"s\"],\n        [\"and\",\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"a\"], 0],\n          [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0],\n          [\"=\", [\"number/add\", [\"object/get\", \"s\", \"a\"], [\"object/get\", \"s\", \"b\"]], 10]]],\n      \"property\": [\"lambda\", [\"s\"], [\"number/lessThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 10]]}]],\n  [\"define\", \"bmc\",\n    [\"proof/bmc\", {\n      \"vars\": \"value/integer?\",\n      \"depth\": 3,\n      \"init\": [\"lambda\", [\"x\"], [\"=\", \"x\", 0]],\n      \"next\": [\"lambda\", [\"x\", \"x2\"], [\"=\", \"x2\", [\"number/add\", \"x\", 1]]],\n      \"property\": [\"lambda\", [\"x\"], [\"number/lessThanOrEqualTo\", \"x\", 3]]}]],\n  {\"invariantProved\": [\"object/get\", \"inv\", \"proved\"],\n   \"invariantValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]],\n   \"bmcProved\": [\"object/get\", \"bmc\", \"proved\"],\n   \"bmcValid\": [\"proof/valid?\", [\"object/get\", \"bmc\", \"proof\"]]}]"
@@ -1935,11 +3767,40 @@
       "doc_block",
       "prove-commands",
       22,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Rewrite terms and decide SAT with kernel certificates using <code>proof/simp</code> and <code>proof/sat</code></h2>\n<p><code>proof/simp</code> normalizes terms under directed rewrite rules and certifies equality with replayable <code>rewrite</code> / <code>rewrite-eq</code> certificates. <code>proof/sat</code> runs CDCL with 1-UIP clause learning and emits a satisfying model or an independently checkable RUP UNSAT certificate:</p>"
+          "name": "prove-commands-section-22",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Rewrite terms and decide SAT with kernel certificates using `proof/simp` and `proof/sat`"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/simp` normalizes terms under directed rewrite rules and certifies equality with replayable `rewrite` / `rewrite-eq` certificates. `proof/sat` runs CDCL with 1-UIP clause learning and emits a satisfying model or an independently checkable RUP UNSAT certificate:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1966,13 +3827,56 @@
                   "rules": [
                     "quote",
                     [
-                      [["+", "?x", 0], "?x"],
-                      [["*", "?x", 1], "?x"],
-                      [["*", "?x", 0], 0]
+                      [
+                        [
+                          "+",
+                          "?x",
+                          0
+                        ],
+                        "?x"
+                      ],
+                      [
+                        [
+                          "*",
+                          "?x",
+                          1
+                        ],
+                        "?x"
+                      ],
+                      [
+                        [
+                          "*",
+                          "?x",
+                          0
+                        ],
+                        0
+                      ]
                     ]
                   ],
-                  "term": ["quote", ["+", ["*", "n", 1], ["*", 7, 0]]],
-                  "target": ["quote", ["*", "n", 1]]
+                  "term": [
+                    "quote",
+                    [
+                      "+",
+                      [
+                        "*",
+                        "n",
+                        1
+                      ],
+                      [
+                        "*",
+                        7,
+                        0
+                      ]
+                    ]
+                  ],
+                  "target": [
+                    "quote",
+                    [
+                      "*",
+                      "n",
+                      1
+                    ]
+                  ]
                 }
               ]
             ],
@@ -1985,20 +3889,57 @@
                   "quote",
                   [
                     "and",
-                    ["implies", "a", "b"],
-                    ["implies", "b", "c"],
+                    [
+                      "implies",
+                      "a",
+                      "b"
+                    ],
+                    [
+                      "implies",
+                      "b",
+                      "c"
+                    ],
                     "a",
-                    ["not", "c"]
+                    [
+                      "not",
+                      "c"
+                    ]
                   ]
                 ]
               ]
             ],
             {
-              "simpEqual": ["object/get", "rew", "equal"],
-              "simpNormalForm": ["object/get", "rew", "normalForm"],
-              "simpValid": ["proof/valid?", ["object/get", "rew", "proof"]],
-              "satSatisfiable": ["object/get", "unsat", "satisfiable"],
-              "rupValid": ["proof/valid?", ["object/get", "unsat", "proof"]]
+              "simpEqual": [
+                "object/get",
+                "rew",
+                "equal"
+              ],
+              "simpNormalForm": [
+                "object/get",
+                "rew",
+                "normalForm"
+              ],
+              "simpValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "rew",
+                  "proof"
+                ]
+              ],
+              "satSatisfiable": [
+                "object/get",
+                "unsat",
+                "satisfiable"
+              ],
+              "rupValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "unsat",
+                  "proof"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"rew\",\n    [\"proof/simp\", {\n      \"rules\": [\"quote\", [[[\"+\", \"?x\", 0], \"?x\"], [[\"*\", \"?x\", 1], \"?x\"], [[\"*\", \"?x\", 0], 0]]],\n      \"term\": [\"quote\", [\"+\", [\"*\", \"n\", 1], [\"*\", 7, 0]]],\n      \"target\": [\"quote\", [\"*\", \"n\", 1]]}]],\n  [\"define\", \"unsat\",\n    [\"proof/sat\", [\"quote\", [\"and\", [\"implies\", \"a\", \"b\"], [\"implies\", \"b\", \"c\"], \"a\", [\"not\", \"c\"]]]]],\n  {\"simpEqual\": [\"object/get\", \"rew\", \"equal\"],\n   \"simpNormalForm\": [\"object/get\", \"rew\", \"normalForm\"],\n   \"simpValid\": [\"proof/valid?\", [\"object/get\", \"rew\", \"proof\"]],\n   \"satSatisfiable\": [\"object/get\", \"unsat\", \"satisfiable\"],\n   \"rupValid\": [\"proof/valid?\", [\"object/get\", \"unsat\", \"proof\"]]}]"
@@ -2012,11 +3953,40 @@
       "doc_block",
       "prove-commands",
       24,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Measure epistemic fragility with <code>proof/sensitivity</code></h2>\n<p><code>proof/sensitivity</code> checks every derivation of a ground conclusion in the database and reports whether it is <code>resilient</code> to any single-fact retraction, which base facts are <code>critical</code> (single points of failure), and the smallest joint retractions (<code>minimalCuts</code>) that break it:</p>"
+          "name": "prove-commands-section-24",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "inline": true,
+                  "text": "Measure epistemic fragility with `proof/sensitivity`"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`proof/sensitivity` checks every derivation of a ground conclusion in the database and reports whether it is `resilient` to any single-fact retraction, which base facts are `critical` (single points of failure), and the smallest joint retractions (`minimalCuts`) that break it:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2034,23 +4004,84 @@
           "name": "All-derivations fragility and minimal cut sets",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
-            ["relation", "reach", ["from", "to"]],
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "relation",
+              "reach",
+              [
+                "from",
+                "to"
+              ]
+            ],
             [
               "fact",
-              ["edge", "a", "b"],
-              ["edge", "b", "d"],
-              ["edge", "a", "c"],
-              ["edge", "c", "d"]
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "b",
+                "d"
+              ],
+              [
+                "edge",
+                "a",
+                "c"
+              ],
+              [
+                "edge",
+                "c",
+                "d"
+              ]
             ],
-            ["rule", ["reach", "?x", "?y"], ["edge", "?x", "?y"]],
             [
               "rule",
-              ["reach", "?x", "?z"],
-              ["reach", "?x", "?y"],
-              ["edge", "?y", "?z"]
+              [
+                "reach",
+                "?x",
+                "?y"
+              ],
+              [
+                "edge",
+                "?x",
+                "?y"
+              ]
             ],
-            ["proof/sensitivity", ["reach", "a", "d"]]
+            [
+              "rule",
+              [
+                "reach",
+                "?x",
+                "?z"
+              ],
+              [
+                "reach",
+                "?x",
+                "?y"
+              ],
+              [
+                "edge",
+                "?y",
+                "?z"
+              ]
+            ],
+            [
+              "proof/sensitivity",
+              [
+                "reach",
+                "a",
+                "d"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"reach\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"d\"], [\"edge\", \"a\", \"c\"], [\"edge\", \"c\", \"d\"]],\n  [\"rule\", [\"reach\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", [\"reach\", \"?x\", \"?z\"], [\"reach\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]],\n  [\"proof/sensitivity\", [\"reach\", \"a\", \"d\"]]]"
         }
@@ -2063,11 +4094,39 @@
       "doc_block",
       "prove-commands",
       26,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Ask whether one schema includes another</h2>\n<p><code>schema/includes?</code> says whether every value one schema allows fits another, exactly: by listing the first schema's values when it can list them, and by the solver otherwise — across value kinds, open records and lists, unbounded collections, and recursive or mutually recursive named schemas (including uninhabited recursive schemas). It refuses, and says why, only when neither can decide an arbitrary predicate:</p>"
+          "name": "prove-commands-section-26",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Ask whether one schema includes another"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`schema/includes?` says whether every value one schema allows fits another, exactly: by listing the first schema's values when it can list them, and by the solver otherwise — across value kinds, open records and lists, unbounded collections, and recursive or mutually recursive named schemas (including uninhabited recursive schemas). It refuses, and says why, only when neither can decide an arbitrary predicate:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2091,13 +4150,33 @@
               [
                 "schema/allOf",
                 "value/integer?",
-                ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                [
+                  "lambda",
+                  [
+                    "n"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "n",
+                    0
+                  ]
+                ]
               ],
               "NonNeg",
               [
                 "schema/allOf",
                 "value/integer?",
-                ["lambda", ["n"], ["number/greaterThanOrEqualTo", "n", 0]]
+                [
+                  "lambda",
+                  [
+                    "n"
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "n",
+                    0
+                  ]
+                ]
               ],
               "PosTree",
               [
@@ -2159,7 +4238,11 @@
                 "PosInt",
                 "NonNeg"
               ],
-              "and not the other way": ["schema/includes?", "NonNeg", "PosInt"],
+              "and not the other way": [
+                "schema/includes?",
+                "NonNeg",
+                "PosInt"
+              ],
               "positive trees are non-negative trees": [
                 "schema/includes?",
                 "PosTree",
@@ -2167,21 +4250,42 @@
               ],
               "lists are empty or non-empty": [
                 "schema/includes?",
-                ["schema/arrayOf", "value/integer?"],
+                [
+                  "schema/arrayOf",
+                  "value/integer?"
+                ],
                 [
                   "schema/anyOf",
-                  ["quote", []],
+                  [
+                    "quote",
+                    []
+                  ],
                   [
                     "schema/open",
-                    ["array/make", "value/integer?"],
-                    ["schema/arrayOf", "value/integer?"]
+                    [
+                      "array/make",
+                      "value/integer?"
+                    ],
+                    [
+                      "schema/arrayOf",
+                      "value/integer?"
+                    ]
                   ]
                 ]
               ],
               "a listed schema": [
                 "schema/includes?",
-                ["schema/anyOf", 1, 2],
-                ["schema/anyOf", 1, 2, 3]
+                [
+                  "schema/anyOf",
+                  1,
+                  2
+                ],
+                [
+                  "schema/anyOf",
+                  1,
+                  2,
+                  3
+                ]
               ]
             }
           ],
@@ -2196,11 +4300,40 @@
       "doc_block",
       "prove-commands",
       28,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Related</h2>\n<ul>\n  <li><a href=\"#solve-for-values\">Solve for values and prove rules</a>: what the solver decides.</li>\n  <li><a href=\"#check-every-run\">Check every run of commands</a>: rules over the states of every run up to a length.</li>\n</ul>"
+          "name": "prove-commands-section-28",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[Solve for values and prove rules](#solve-for-values): what the solver decides.",
+                    "[Check every run of commands](#check-every-run): rules over the states of every run up to a length."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

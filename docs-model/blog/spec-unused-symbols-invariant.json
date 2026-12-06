@@ -1,0 +1,97 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "spec-unused-symbols-invariant",
+      "2026-12-06",
+      "Zero Unused Imports and Dead Constants Across All 588 Lion Specs",
+      "How a formally verified Lion liveness-fixpoint kernel wired into both bun run extract and a modular policy invariant eliminated 78 dead imports and non-exported constants across 47 specs — permanently closing the Biome blind spot on generated TypeScript.",
+      [
+        "quote",
+        ["specs", "extraction", "policy", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Because Lion's compiler-generated TypeScript targets under `specs/**/*.lion.json` are excluded from Biome in `biome.jsonc`, dead value/type/default imports and unused non-exported constants accumulated silently across **47** specs whenever code was refactored or migrated between modules.",
+              "Instead of playing whack-a-mole on individual specs, we fixed the entire problem class at the root: a single formally verified Lion kernel (`specs/metrics/spec-unused-symbols-kernel.lion.json`, **7 / 7** `proof/valid? = true` theorems) and zero-I/O liveness-fixpoint analyzer (`specs/metrics/spec-unused-symbols.lion.json`) wired directly into **both** `validateSpecAst` (`bun run extract`) and a modular repository policy invariant (`policy/invariants/spec-unused-symbols.json`, **21,534** facts checked, **0** violations)."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Specs Verified",
+                "note": "Every specs/**/*.lion.json checked at both extraction and policy time",
+                "value": "588"
+              },
+              {
+                "label": "Dead Symbols Pruned",
+                "note": "78 unused imports and non-exported constants cleaned across 47 specs",
+                "value": "78 -> 0"
+              },
+              {
+                "label": "Verified Kernel Theorems",
+                "note": "6 proof/prove + 1 TLA+ proof/invariant (all proof/valid? = true)",
+                "value": "7 / 7"
+              },
+              {
+                "label": "Policy Facts Checked",
+                "note": "Zero violations across all 47 modular invariants",
+                "value": "21,534"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. One Lion-verified liveness fixpoint for extractor and policy"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Checking unused symbols on Lion specs has subtle semantic edges that naive regex scans get wrong: aliased imports (`solve as solveLinear`, `type Foo as Bar`), inline `type ` specifiers inside `names`, top-level script `statements` (43 entrypoints and modules), `exportNames` left-hand bindings (`local as public`), `reExports` that do not consume a local import, transitive chains of dead private constants, `_`-prefixed side-effect registration bindings (`_compilerRegistered`), and compiler-implicit helpers (`Effect` emitted from `effect/*` forms and `ownGet` emitted from 3-argument `object/get` under `dynamicTypes: true`).",
+              "All classification predicates live in `specs/metrics/spec-unused-symbols-kernel.lion.json` (`tier: \"verified-kernel\"`) and are verified by Lion's proof kernel (`proof/prove` + `proof/invariant` with `proof/valid? = true`). The zero-I/O analyzer `findUnusedSpecSymbols` seeds live references from every live root (`interfaces`, `types`, `barrel.registries`, `exportNames`, `functions`, `classes`, `statements`, `theorems`, exported constants, and `_`-prefixed bindings) and runs a monotonic reachability fixpoint over private constants — modeled and checked end-to-end with `proof/invariant`, `proof/bmc` (including an injected-bug counterexample), `proof/liveness` under weak fairness (`wf`), and `proof/refines`."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Fail-closed in both bun run extract and bun run policy"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Wiring `findUnusedSpecSymbols` into `specs/metrics/spec-grammar-rules.lion.json` (`validateSpecAst`) means any unused import or non-exported constant fails immediately during `bun run extract` before broken or bloated TypeScript is written. The companion modular policy extension (`specs/metrics/policy-spec-unused-symbols.lion.json` + `policy/invariants/spec-unused-symbols.json`) enforces the identical check across all 588 specs on every `bun run policy` run with certified Datalog provenance."
+            ]
+          },
+          {
+            "code": "# Verify every spec (including unused-symbol guards) and kernel proofs\nbun run extract --check\n\n# Run all 47 modular repository policy invariants (including spec-unused-symbols)\nbun run policy\n\n# Run property-based & TLA+ verification tests for spec-unused-symbols\nbunx vitest run packages/metrics/src/tests/policy-spec-unused-symbols.test.ts",
+            "kind": "code",
+            "label": "Reproduce the verification locally",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & tradeoffs"
+          },
+          {
+            "items": [
+              "**Intentional side-effect bindings:** Module-init side-effect constants should either live in top-level `\"statements\"` (as we migrated `autoBootLiveShell` and `autoBootStaticViewer`) or use a leading `_` prefix (`_compilerRegistered`, `_proversRegistered`, `_applyInRegistered`, `_rowDeriverRegistered`), matching TypeScript and Biome conventions.",
+              "**Lexical shadowing conservatism:** Identifier references are collected over the full spec AST without per-block shadowing subtraction, guaranteeing zero false positives on complex macros/type strings while catching all truly unreferenced imports and dead private constants.",
+              "**Compiler trigger closure:** Adding `spec-unused-symbols-kernel.ts` and `spec-unused-symbols.ts` to `COMPILER_FILES` and `SPEC_EXTRACT_COMPILER_FILES` ensures any edit to the analyzer automatically re-verifies every spec during `bun run extract --changed`."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

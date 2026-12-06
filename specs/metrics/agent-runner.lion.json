@@ -26,19 +26,26 @@
       ]
     },
     {
-      "from": "../../agent/src/dogfood-runner.ts",
-      "names": [
-        "runLionAgentWorktreeTask"
-      ]
-    },
-    {
-      "from": "../../agent/src/governance.ts",
+      "from": "@lionlang/agent/governance",
       "typeNames": [
         "AtifTrajectoryExport"
       ]
     },
     {
-      "from": "../../agent/src/runtime.ts",
+      "from": "@lionlang/agent/headless",
+      "names": [
+        "formatHeadlessAgentJsonOutput",
+        "runHeadlessAgent"
+      ]
+    },
+    {
+      "from": "@lionlang/agent/models",
+      "typeNames": [
+        "AgentModelProvider"
+      ]
+    },
+    {
+      "from": "@lionlang/agent/runtime",
       "typeNames": [
         "ModelAdapter"
       ]
@@ -57,14 +64,22 @@
       ]
     }
   ],
+  "reExports": [
+    {
+      "from": "@lionlang/agent/dogfood-runner",
+      "names": [
+        "runLionAgentWorktreeTask"
+      ]
+    }
+  ],
   "types": {
-    "AgentRunnerKind": "\"agy\" | \"claude\" | \"cmd\" | \"lion\""
+    "AgentRunnerKind": "\"agy\" | \"claude\" | \"cmd\" | \"lion\" | \"lion-agent\""
   },
   "interfaces": {
     "AgentToolCall": "{\n  readonly command?: string | undefined;\n  readonly exitCode?: number | undefined;\n  readonly name: string;\n  readonly stepIndex: number;\n}",
     "AtifBounceTelemetry": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n}",
     "ParsedAgentTranscript": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly costUsd: number;\n  readonly durationSeconds: number;\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly finalText: string;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly status: string;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n  readonly turns: number;\n}",
-    "AgentRunRequest": "{\n  readonly agentId?: string | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly settingsJson?: string | undefined;\n}",
+    "AgentRunRequest": "{\n  readonly agentId?: string | undefined;\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly disallowedTools?: readonly string[] | undefined;\n  readonly disableSlashCommands?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly lionProvider?: AgentModelProvider | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noSessionPersistence?: boolean | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly quarantined?: boolean | undefined;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly settingSources?: string | undefined;\n  readonly settingsJson?: string | undefined;\n  readonly timeoutSeconds?: number | undefined;\n}",
     "AgentRunResult": "{\n  readonly atifTrajectory?: AtifTrajectoryExport | undefined;\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
   },
   "constants": [
@@ -678,6 +693,14 @@
                         [
                           "quote",
                           "edit-file"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "tName",
+                        [
+                          "quote",
+                          "multi-edit"
                         ]
                       ],
                       [
@@ -1383,8 +1406,40 @@
       ]
     },
     {
+      "name": "isLionAgentRunner",
+      "doc": "Returns true when a runner kind targets Lion's own @lionlang/agent runtime (\"lion\" or \"lion-agent\").",
+      "export": true,
+      "params": [
+        [
+          "runner",
+          "AgentRunnerKind | undefined"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "or",
+        [
+          "=",
+          "runner",
+          [
+            "quote",
+            "lion"
+          ]
+        ],
+        [
+          "=",
+          "runner",
+          [
+            "quote",
+            "lion-agent"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "resolveRunnerKind",
-      "doc": "Normalizes a CLI --runner string to agy (default), claude, or cmd.",
+      "doc": "Normalizes a CLI --runner string to agy (default), claude, cmd, lion, or lion-agent.",
       "export": true,
       "params": [
         [
@@ -1439,6 +1494,24 @@
             "raw",
             [
               "quote",
+              "lion-agent"
+            ]
+          ],
+          [
+            "return",
+            [
+              "quote",
+              "lion-agent"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "raw",
+            [
+              "quote",
               "lion"
             ]
           ],
@@ -1461,7 +1534,7 @@
     },
     {
       "name": "resolveAgentBinary",
-      "doc": "Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), claude, or cmd.",
+      "doc": "Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), claude, cmd, or @lionlang/agent.",
       "export": true,
       "params": [
         [
@@ -1484,6 +1557,20 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          [
+            "isLionAgentRunner",
+            "runner"
+          ],
+          [
+            "return",
+            [
+              "quote",
+              "@lionlang/agent"
+            ]
+          ]
+        ],
         [
           "if",
           [
@@ -1935,7 +2022,23 @@
           "name",
           [
             "quote",
+            "write-file"
+          ]
+        ],
+        [
+          "=",
+          "name",
+          [
+            "quote",
             "edit_file"
+          ]
+        ],
+        [
+          "=",
+          "name",
+          [
+            "quote",
+            "edit-file"
           ]
         ],
         [
@@ -4445,6 +4548,170 @@
                     ]
                   ]
                 ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  [
+                    ".",
+                    "req",
+                    "settingSources"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  "argv",
+                  "push",
+                  [
+                    "quote",
+                    "--setting-sources"
+                  ],
+                  [
+                    ".",
+                    "req",
+                    "settingSources"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "req",
+                    "disableSlashCommands"
+                  ],
+                  true
+                ],
+                [
+                  ".call",
+                  "argv",
+                  "push",
+                  [
+                    "quote",
+                    "--disable-slash-commands"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "req",
+                    "noSessionPersistence"
+                  ],
+                  true
+                ],
+                [
+                  ".call",
+                  "argv",
+                  "push",
+                  [
+                    "quote",
+                    "--no-session-persistence"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "req",
+                      "allowedTools"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "req",
+                        "allowedTools"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  ".call",
+                  "argv",
+                  "push",
+                  [
+                    "quote",
+                    "--allowedTools"
+                  ],
+                  [
+                    "spread",
+                    [
+                      ".",
+                      "req",
+                      "allowedTools"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "req",
+                      "disallowedTools"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "req",
+                        "disallowedTools"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  ".call",
+                  "argv",
+                  "push",
+                  [
+                    "quote",
+                    "--disallowedTools"
+                  ],
+                  [
+                    "spread",
+                    [
+                      ".",
+                      "req",
+                      "disallowedTools"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
@@ -4726,21 +4993,22 @@
       "body": [
         "begin",
         [
+          "define",
+          "resolvedKind",
+          [
+            "resolveRunnerKind",
+            [
+              ".",
+              "req",
+              "runner"
+            ]
+          ]
+        ],
+        [
           "if",
           [
-            "=",
-            [
-              "resolveRunnerKind",
-              [
-                ".",
-                "req",
-                "runner"
-              ]
-            ],
-            [
-              "quote",
-              "lion"
-            ]
+            "isLionAgentRunner",
+            "resolvedKind"
           ],
           [
             "block",
@@ -4762,12 +5030,32 @@
               [
                 "ts/await",
                 [
-                  "runLionAgentWorktreeTask",
+                  "runHeadlessAgent",
                   {
+                    "agentId": [
+                      ".",
+                      "req",
+                      "agentId"
+                    ],
                     "agyBin": [
                       ".",
                       "req",
                       "runnerBin"
+                    ],
+                    "allowedTools": [
+                      ".",
+                      "req",
+                      "allowedTools"
+                    ],
+                    "blockedTools": [
+                      ".",
+                      "req",
+                      "blockedTools"
+                    ],
+                    "boardStorePath": [
+                      ".",
+                      "req",
+                      "boardStorePath"
                     ],
                     "cwd": [
                       ".",
@@ -4809,20 +5097,20 @@
                       "req",
                       "prompt"
                     ],
+                    "provider": [
+                      ".",
+                      "req",
+                      "lionProvider"
+                    ],
+                    "quarantined": [
+                      ".",
+                      "req",
+                      "quarantined"
+                    ],
                     "seedMemoryForms": [
                       ".",
                       "req",
                       "seedMemoryForms"
-                    ],
-                    "agentId": [
-                      ".",
-                      "req",
-                      "agentId"
-                    ],
-                    "boardStorePath": [
-                      ".",
-                      "req",
-                      "boardStorePath"
                     ]
                   }
                 ]
@@ -5079,14 +5367,10 @@
                   ]
                 ],
                 "rawStdout": [
-                  ".",
-                  "lionRes",
-                  "finalText"
+                  "formatHeadlessAgentJsonOutput",
+                  "lionRes"
                 ],
-                "runner": [
-                  "quote",
-                  "lion"
-                ]
+                "runner": "resolvedKind"
               }
             ]
           ]
@@ -6213,6 +6497,73 @@
                   "(code: number, errNote: string | undefined) => void"
                 ],
                 [
+                  "define",
+                  "killTimer",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "req",
+                            "timeoutSeconds"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "req",
+                            "timeoutSeconds"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "setTimeout"
+                        ],
+                        [
+                          "lambda",
+                          [],
+                          [
+                            ".call",
+                            "child",
+                            "kill",
+                            [
+                              "quote",
+                              "SIGTERM"
+                            ]
+                          ]
+                        ],
+                        [
+                          "number/multiply",
+                          [
+                            ".",
+                            "req",
+                            "timeoutSeconds"
+                          ],
+                          1000
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   ".call",
                   "child",
                   "on",
@@ -6226,16 +6577,43 @@
                       "err"
                     ],
                     [
-                      "ts/call",
-                      "finish",
-                      1,
+                      "begin",
                       [
-                        "ts/call",
+                        "if",
                         [
-                          "global",
-                          "String"
+                          "!=",
+                          "killTimer",
+                          [
+                            "undefined"
+                          ]
                         ],
-                        "err"
+                        [
+                          "stmt",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "clearTimeout"
+                            ],
+                            "killTimer"
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          "ts/call",
+                          "finish",
+                          1,
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            "err"
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -6254,15 +6632,42 @@
                       "code"
                     ],
                     [
-                      "ts/call",
-                      "finish",
+                      "begin",
                       [
-                        "??",
-                        "code",
-                        1
+                        "if",
+                        [
+                          "!=",
+                          "killTimer",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "stmt",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "clearTimeout"
+                            ],
+                            "killTimer"
+                          ]
+                        ]
                       ],
                       [
-                        "undefined"
+                        "return",
+                        [
+                          "ts/call",
+                          "finish",
+                          [
+                            "??",
+                            "code",
+                            1
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
                       ]
                     ]
                   ]

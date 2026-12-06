@@ -1,0 +1,428 @@
+{
+  "sources": [
+    {
+      "id": "hfa-merge-git-merge-tree",
+      "url": "https://git-scm.com/docs/git-merge-tree",
+      "title": "Git Reference Manual: git-merge-tree",
+      "publisher": "Git Project",
+      "kind": "primary",
+      "published": 20251117,
+      "for": "hfa-merge-lead-in-memory-merge-tree"
+    },
+    {
+      "id": "hfa-merge-git-update-ref",
+      "url": "https://git-scm.com/docs/git-update-ref",
+      "title": "Git Reference Manual: git-update-ref",
+      "publisher": "Git Project",
+      "kind": "primary",
+      "published": 20251117,
+      "for": "hfa-merge-lead-in-memory-merge-tree"
+    },
+    {
+      "id": "hfa-merge-jj-conflicts",
+      "url": "https://jj-vcs.github.io/jj/latest/conflicts/",
+      "title": "Jujutsu Documentation: First-class conflicts",
+      "publisher": "Jujutsu Project",
+      "kind": "primary",
+      "published": 20260101,
+      "for": "hfa-merge-lead-crdt-semantic-merging"
+    },
+    {
+      "id": "hfa-merge-zuul-gating",
+      "url": "https://zuul-ci.org/docs/zuul/latest/gating.html",
+      "title": "Zuul Documentation: Project Gating & Speculative Execution",
+      "publisher": "Zuul Project",
+      "kind": "primary",
+      "published": 20260101,
+      "for": "hfa-merge-lead-speculative-gating-parity"
+    },
+    {
+      "id": "hfa-merge-github-merge-queue",
+      "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue",
+      "title": "GitHub Docs: Managing a merge queue",
+      "publisher": "GitHub",
+      "kind": "primary",
+      "published": 20260101,
+      "for": "hfa-merge-lead-speculative-gating-parity"
+    },
+    {
+      "id": "hfa-merge-crdt-tech",
+      "url": "https://crdt.tech/",
+      "title": "Conflict-free Replicated Data Types (crdt.tech)",
+      "publisher": "CRDT Community",
+      "kind": "primary",
+      "published": 20260101,
+      "for": "hfa-merge-lead-crdt-semantic-merging"
+    }
+  ],
+  "claims": [
+    {
+      "id": "hfa-merge-s1",
+      "source": "hfa-merge-crdt-tech",
+      "quote": "CRDTs ensure that, no matter what data modifications are made on different replicas, the data can always be merged into a consistent state.",
+      "where": "About CRDTs / Optimistic replication",
+      "says": {
+        "covers": "commutative CRDT semantic 3-way mergers with canonical new-key ordering across all 11 rules, zero preferOursInGeneratedFallback, and coverage for taxonomy.json and ratchet-baseline.json",
+        "by": "CRDT join-semilattice canonical key ordering and fail-closed 3-way structured merging across shared declarative registries",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s2",
+      "source": "hfa-merge-crdt-tech",
+      "quote": "This merge is performed automatically by the CRDT, without requiring any special conflict resolution code or user intervention.",
+      "where": "About CRDTs / Optimistic replication",
+      "says": {
+        "adopted": "CRDT join-semilattice canonical key ordering and fail-closed 3-way structured merging across shared declarative registries",
+        "in": "Conflict-free Replicated Data Types (CRDTs)"
+      }
+    },
+    {
+      "id": "hfa-merge-s3",
+      "source": "hfa-merge-crdt-tech",
+      "quote": "This approach enables maximum performance and availability, but it can lead to conflicts when multiple clients or users concurrently modify the same piece of data. These conflicts then need to be resolved when the replicas communicate with each other.",
+      "where": "About CRDTs / Optimistic replication",
+      "says": {
+        "covers": "hfa-merge-c-prefer-ours-drops-concurrent-edits",
+        "by": "asymmetric preferOursOnConflict fallback silently dropping concurrent edits from theirs on same-key conflicts",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-merge-s4",
+      "source": "hfa-merge-crdt-tech",
+      "quote": "These conflicts then need to be resolved when the replicas communicate with each other.",
+      "where": "About CRDTs / Optimistic replication",
+      "says": {
+        "disables": "commutative deterministic convergence without silent data loss",
+        "by": "asymmetric preferOursOnConflict fallback silently dropping concurrent edits from theirs on same-key conflicts",
+        "scope": "always_on"
+      }
+    },
+    {
+      "id": "hfa-merge-s5",
+      "source": "hfa-merge-crdt-tech",
+      "quote": "Moreover, an important characteristic of CRDTs is that they support decentralised operation: they do not assume the use of a single server, so they can be used in peer-to-peer networks and other decentralised settings.",
+      "where": "About CRDTs",
+      "says": {
+        "covers": "property-based CRDT algebraic law suite across all SEMANTIC_MERGE_RULES plus CAS-race and lifted-clobber fault-injection tests",
+        "by": "property-based CRDT commutativity and idempotence verification paired with deterministic git CAS and lifted-clobber fault injection",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s6",
+      "source": "hfa-merge-jj-conflicts",
+      "quote": "Note that what's stored in the commit is a logical representation of the conflict, not conflict markers ; rebasing a conflict doesn't result in a nested conflict markers",
+      "where": "First-class conflicts / Introduction",
+      "says": {
+        "covers": "commutative CRDT semantic 3-way mergers with canonical new-key ordering across all 11 rules, zero preferOursInGeneratedFallback, and coverage for taxonomy.json and ratchet-baseline.json",
+        "by": "CRDT join-semilattice canonical key ordering and fail-closed 3-way structured merging across shared declarative registries",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s7",
+      "source": "hfa-merge-jj-conflicts",
+      "quote": "Removes the need for things like git rebase/merge/cherry-pick/etc --continue . Instead, you get a single workflow for resolving conflicts: check out the conflicted commit, resolve conflicts, and amend.",
+      "where": "First-class conflicts / Advantages",
+      "says": {
+        "covers": "single decideMergeLockAction-verified PID lock (removing duplicate acquireMergeQueueLock) and structured JSON conflict manifests",
+        "by": "single verified O_EXCL PID-fenced advisory lock paired with structured diff-and-snapshot conflict manifests",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s8",
+      "source": "hfa-merge-jj-conflicts",
+      "quote": "The marker +++++++ indicates the start of a snapshot, while the marker %%%%%%% indicates the start of a diff to apply to the snapshot.",
+      "where": "Conflict markers",
+      "says": {
+        "adopted": "single verified O_EXCL PID-fenced advisory lock paired with structured diff-and-snapshot conflict manifests",
+        "in": "Jujutsu (jj)"
+      }
+    },
+    {
+      "id": "hfa-merge-s9",
+      "source": "hfa-merge-jj-conflicts",
+      "quote": "Enables collaborative conflict resolution. (This assumes that you can share the conflicts with others, which you probably shouldn't do if some people interact with your project using Git.)",
+      "where": "First-class conflicts / Advantages",
+      "says": {
+        "covers": "hfa-merge-c-jj-backend-ecosystem-migration-cost",
+        "by": "replacing Git worktrees, hooks, and merge-queue plumbing wholesale with a Jujutsu repository backend",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-merge-s10",
+      "source": "hfa-merge-jj-conflicts",
+      "quote": "This assumes that you can share the conflicts with others, which you probably shouldn't do if some people interact with your project using Git.",
+      "where": "First-class conflicts / Advantages",
+      "says": {
+        "duplicates": "Git worktree, husky hook, and update-ref merge-queue tooling across a second VCS backend",
+        "by": "replacing Git worktrees, hooks, and merge-queue plumbing wholesale with a Jujutsu repository backend"
+      }
+    },
+    {
+      "id": "hfa-merge-s11",
+      "source": "hfa-merge-jj-conflicts",
+      "quote": "Criss-cross merges and octopus merges become trivial (implementation-wise); some cases that Git can't currently handle, or that would result in nested conflict markers, can be automatically resolved.",
+      "where": "First-class conflicts / Advantages",
+      "says": {
+        "covers": "property-based CRDT algebraic law suite across all SEMANTIC_MERGE_RULES plus CAS-race and lifted-clobber fault-injection tests",
+        "by": "property-based CRDT commutativity and idempotence verification paired with deterministic git CAS and lifted-clobber fault injection",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s12",
+      "source": "hfa-merge-jj-conflicts",
+      "quote": "Conflicts happen when Jujutsu can't figure out how to merge different changes made to the same file.",
+      "where": "First-class conflicts / Introduction",
+      "says": {
+        "covers": "hfa-merge-c-canonical-sort-diff-noise",
+        "by": "CRDT join-semilattice canonical key ordering and fail-closed 3-way structured merging across shared declarative registries",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-merge-s13",
+      "source": "hfa-merge-git-merge-tree",
+      "quote": "Performs a merge, but does not make any new commits and does not read from or write to either the working tree or index.",
+      "where": "DESCRIPTION",
+      "says": {
+        "covers": "zero-worktree in-memory git merge-tree --write-tree conflict preflight in merge-queue-cli.ts and merge-main --check",
+        "by": "in-memory merge-ort git merge-tree --write-tree --name-only -z preflight screening before allocating temporary worktrees",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s14",
+      "source": "hfa-merge-git-merge-tree",
+      "quote": "In the Conflicted file info section, instead of writing a list of (mode, oid, stage, path) tuples to output for conflicted files, just provide a list of filenames with conflicts",
+      "where": "OPTIONS / --name-only",
+      "says": {
+        "adopted": "in-memory merge-ort git merge-tree --write-tree --name-only -z preflight screening before allocating temporary worktrees",
+        "in": "Git merge-ort (git merge-tree --write-tree)"
+      }
+    },
+    {
+      "id": "hfa-merge-s15",
+      "source": "hfa-merge-git-merge-tree",
+      "quote": "Do NOT interpret an empty Conflicted file info list as a clean merge; check the exit status. A merge can have conflicts without having individual files conflict",
+      "where": "MISTAKES TO AVOID",
+      "says": {
+        "covers": "hfa-merge-c-merge-tree-custom-driver-blindness",
+        "by": "in-memory merge-ort git merge-tree --write-tree --name-only -z preflight screening before allocating temporary worktrees",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-merge-s16",
+      "source": "hfa-merge-git-merge-tree",
+      "quote": "The performed merge will use the same features as the \"real\" git-merge[1] , including: three way content merges of individual files",
+      "where": "DESCRIPTION",
+      "says": {
+        "covers": "commutative CRDT semantic 3-way mergers with canonical new-key ordering across all 11 rules, zero preferOursInGeneratedFallback, and coverage for taxonomy.json and ratchet-baseline.json",
+        "by": "CRDT join-semilattice canonical key ordering and fail-closed 3-way structured merging across shared declarative registries",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s17",
+      "source": "hfa-merge-git-merge-tree",
+      "quote": "AVOID taking the OIDS from the Conflicted file info and re-merging them to present the conflicts to the user. This will lose information. Instead, look up the version of the file found within the OID of toplevel tree and show that instead.",
+      "where": "MISTAKES TO AVOID",
+      "says": {
+        "covers": "single decideMergeLockAction-verified PID lock (removing duplicate acquireMergeQueueLock) and structured JSON conflict manifests",
+        "by": "single verified O_EXCL PID-fenced advisory lock paired with structured diff-and-snapshot conflict manifests",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s18",
+      "source": "hfa-merge-git-update-ref",
+      "quote": "Given three arguments, stores the <new-oid> in the <ref> , possibly dereferencing the symbolic refs, after verifying that the current value of the <ref> matches <old-oid>.",
+      "where": "DESCRIPTION",
+      "says": {
+        "covers": "unified planPreCommitMergeRegen, detectLiftedMergeClobbers, shared COMPILER_FILES, and inspectWorktreeGitState pre-CAS guard across merge-main and merge-queue-cli",
+        "by": "unified pre-commit regeneration planning, lifted-spec clobber detection, and full in-progress Git op checks before atomic git update-ref CAS",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s19",
+      "source": "hfa-merge-git-update-ref",
+      "quote": "git update-ref refs/heads/master <new-oid> <old-oid> updates the master branch head to <new-oid> only if its current value is <old-oid>.",
+      "where": "DESCRIPTION",
+      "says": {
+        "adopted": "unified pre-commit regeneration planning, lifted-spec clobber detection, and full in-progress Git op checks before atomic git update-ref CAS",
+        "in": "Git plumbing (git update-ref CAS)"
+      }
+    },
+    {
+      "id": "hfa-merge-s20",
+      "source": "hfa-merge-git-update-ref",
+      "quote": "In contrast to a non-transactional session, a transaction will automatically abort if the session ends without an explicit commit.",
+      "where": "Command meanings / start",
+      "says": {
+        "covers": "hfa-merge-c-lock-consolidation-caller-migration",
+        "by": "single verified O_EXCL PID-fenced advisory lock paired with structured diff-and-snapshot conflict manifests",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-merge-s21",
+      "source": "hfa-merge-git-update-ref",
+      "quote": "However, system-related errors—such as I/O failures or memory issues—will result in a full failure of all batched updates.",
+      "where": "DESCRIPTION / --batch-updates",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "embedding git merge-tree, git update-ref CAS, and filesystem PID lock orchestration inside @lionlang/core",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-merge-s22",
+      "source": "hfa-merge-zuul-gating",
+      "quote": "A gating system should always test each change applied to the tip of the branch exactly as it is going to be merged.",
+      "where": "Testing in parallel",
+      "says": {
+        "covers": "unified planPreCommitMergeRegen, detectLiftedMergeClobbers, shared COMPILER_FILES, and inspectWorktreeGitState pre-CAS guard across merge-main and merge-queue-cli",
+        "by": "unified pre-commit regeneration planning, lifted-spec clobber detection, and full in-progress Git op checks before atomic git update-ref CAS",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s23",
+      "source": "hfa-merge-zuul-gating",
+      "quote": "It does this by performing speculative execution of test jobs; it assumes that all jobs will succeed and tests them in parallel accordingly. If they do succeed, they can all be merged.",
+      "where": "Testing in parallel",
+      "says": {
+        "covers": "zero-worktree in-memory git merge-tree --write-tree conflict preflight in merge-queue-cli.ts and merge-main --check",
+        "by": "in-memory merge-ort git merge-tree --write-tree --name-only -z preflight screening before allocating temporary worktrees",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s24",
+      "source": "hfa-merge-zuul-gating",
+      "quote": "Each time a change successfully merges, the window is increased by one. Each time a change fails, the window is halved.",
+      "where": "Pipeline Window",
+      "says": {
+        "covers": "44 modular policy invariants and auto-discovered extensions, zero raw merge=union rules, verified latticeJoinNumber, and TCP-AIMD speculative merge-queue batching",
+        "by": "modular zero-touch policy extensions, TCP-AIMD speculative merge batching with binary bisection, and verified ratchet lattice joins",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s25",
+      "source": "hfa-merge-zuul-gating",
+      "quote": "If this happens frequently, then Zuul can end up using increasingly large amounts of test resources for little gain.",
+      "where": "Pipeline Window",
+      "says": {
+        "covers": "hfa-merge-c-unified-regen-latency-overhead",
+        "by": "unified pre-commit regeneration planning, lifted-spec clobber detection, and full in-progress Git op checks before atomic git update-ref CAS",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-merge-s26",
+      "source": "hfa-merge-zuul-gating",
+      "quote": "Because of this, authors can be sure that jobs running on the same queue item have a consistent view of all involved git repos, even if one job starts running much later than another.",
+      "where": "Global Repo State",
+      "says": {
+        "covers": "property-based CRDT algebraic law suite across all SEMANTIC_MERGE_RULES plus CAS-race and lifted-clobber fault-injection tests",
+        "by": "property-based CRDT commutativity and idempotence verification paired with deterministic git CAS and lifted-clobber fault injection",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s27",
+      "source": "hfa-merge-zuul-gating",
+      "quote": "With some projects, it may take hours to test changes, and it is easy for developers to create changes at a rate faster than they can be tested and merged.",
+      "where": "Testing in parallel",
+      "says": {
+        "covers": "hfa-merge-c-property-test-git-fixture-runtime",
+        "by": "property-based CRDT commutativity and idempotence verification paired with deterministic git CAS and lifted-clobber fault injection",
+        "is": false
+      }
+    },
+    {
+      "id": "hfa-merge-s28",
+      "source": "hfa-merge-zuul-gating",
+      "quote": "If tests for B fail, both B and A will be removed from the pipeline, and it will not be possible for A to merge until B does.",
+      "where": "Dependent Pipeline",
+      "says": {
+        "covers": "single decideMergeLockAction-verified PID lock (removing duplicate acquireMergeQueueLock) and structured JSON conflict manifests",
+        "by": "single verified O_EXCL PID-fenced advisory lock paired with structured diff-and-snapshot conflict manifests",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s29",
+      "source": "hfa-merge-github-merge-queue",
+      "quote": "After grouping a pull request with the latest version of the target branch and changes ahead of it in the queue, if there are failed required status checks or conflicts with the base branch, the pull request will be removed from the queue.",
+      "where": "How merge queues work / Failing CI",
+      "says": {
+        "covers": "zero-worktree in-memory git merge-tree --write-tree conflict preflight in merge-queue-cli.ts and merge-main --check",
+        "by": "in-memory merge-ort git merge-tree --write-tree --name-only -z preflight screening before allocating temporary worktrees",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s30",
+      "source": "hfa-merge-github-merge-queue",
+      "quote": "The merge queue will ensure the pull request's changes pass all required status checks when applied to the latest version of the target branch and any pull requests already in the queue.",
+      "where": "About merge queues",
+      "says": {
+        "covers": "unified planPreCommitMergeRegen, detectLiftedMergeClobbers, shared COMPILER_FILES, and inspectWorktreeGitState pre-CAS guard across merge-main and merge-queue-cli",
+        "by": "unified pre-commit regeneration planning, lifted-spec clobber detection, and full in-progress Git op checks before atomic git update-ref CAS",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s31",
+      "source": "hfa-merge-github-merge-queue",
+      "quote": "Be aware that jumping to the top of a merge queue will cause a full rebuild of all in-progress pull requests, as the reordering of the queue introduces a break in the commit graph.",
+      "where": "Jumping to the top of the queue",
+      "says": {
+        "adopted": "property-based CRDT commutativity and idempotence verification paired with deterministic git CAS and lifted-clobber fault injection",
+        "in": "GitHub Merge Queue"
+      }
+    },
+    {
+      "id": "hfa-merge-s32",
+      "source": "hfa-merge-crdt-tech",
+      "quote": "In this model, users may modify the data on any replica independently of any other replica, even if the replica is offline or disconnected from the others.",
+      "where": "About CRDTs / Optimistic replication",
+      "says": {
+        "covers": "asymmetric preferOursInGeneratedFallback resolution silently keeping ours on same-key semantic merge conflicts",
+        "by": "asymmetric preferOursOnConflict fallback silently dropping concurrent edits from theirs on same-key conflicts",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s33",
+      "source": "hfa-merge-jj-conflicts",
+      "quote": "Unlike most other VCSs, Jujutsu can record conflicted states in commits.",
+      "where": "First-class conflicts / Introduction",
+      "says": {
+        "covers": "full Jujutsu (jj) repository backend replacing Git worktrees, husky hooks, and git update-ref merge-queue plumbing",
+        "by": "replacing Git worktrees, hooks, and merge-queue plumbing wholesale with a Jujutsu repository backend",
+        "is": true
+      }
+    },
+    {
+      "id": "hfa-merge-s34",
+      "source": "hfa-merge-git-merge-tree",
+      "quote": "This command is intended as low-level plumbing, similar to git-hash-object[1] , git-mktree[1] , git-commit-tree[1] , git-write-tree[1] , git-update-ref[1] , and git-mktag[1] .",
+      "where": "USAGE NOTES",
+      "says": {
+        "covers": "in-core git merge-tree, git update-ref CAS, and filesystem PID lockfile orchestration inside @lionlang/core",
+        "by": "embedding git merge-tree, git update-ref CAS, and filesystem PID lock orchestration inside @lionlang/core",
+        "is": true
+      }
+    }
+  ]
+}

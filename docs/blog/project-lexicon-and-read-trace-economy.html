@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -86,12 +87,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/project-lexicon-and-read-trace-economy.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -106,6 +107,7 @@
           <a href="../artifacts/capability-atlas.html">Capabilities</a>
           <a href="../blog.html" aria-current="page">Blog</a>
           <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../changelog.html">Changelog</a>
           <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
@@ -125,6 +127,7 @@
         <a href="../artifacts/capability-atlas.html">Capabilities</a>
         <a href="../blog.html" aria-current="page">Blog</a>
         <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../changelog.html">Changelog</a>
         <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
@@ -144,9 +147,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Our primary-source audit of <code>PostHog/coherence</code> identified two high-leverage outer-package primitives for keeping coding-agent context tight and domain language consistent: a <strong>project-scoped settled vocabulary lexicon</strong> (with rejected-name checking and recency-decayed token-budgeted injection) and <strong>unreached production-file mass plus automatic read-trace context economy calibration</strong>.</p>
-<p>At the same time, primary-source inspection and Coherence's own blind adversarial review uncovered concrete failure modes we needed to close by construction: tool-owned default vocabulary consumed <code>1,979</code> of <code>1,999</code> start tokens in adopters; <code>renderCompactWithin</code> returned unchecked text whenever no project layer existed; vocabulary checks missed JSON/journal records; raw committed run shards bloated <code>.coherence/runs/</code> to <code>47.5</code> MB; and pre-snapshot defects risked misattribution.</p>
-<p>We implemented both capabilities directly from declarative Lion specs across <code>@lionlang/metrics</code> and <code>@lionlang/cli</code> (<code>0</code> <code>@lionlang/core</code> LOC): two <code>verified-kernel</code> specs (<code>specs/metrics/vocabulary-kernel.lion.json</code> with <code>7</code> theorems and <code>specs/metrics/reach-health-kernel.lion.json</code> with <code>6</code> theorems), an <code>8</code>-check Lion TLA+ behavioral model (<code>packages/metrics/lexicon-and-read-trace-tla.lion.json</code>), full lexicon checking and <code>renderCompactWithin</code> in <code>packages/metrics/src/vocabulary.ts</code>, advisory <code>computeUnreachedMass</code> and gitignored <code>calibrateReadTraces</code> in <code>packages/metrics/src/reach-health.ts</code>, and <code>SessionStart</code>/<code>PostToolUse</code> hook integration in <code>packages/cli/src/hook-runner.ts</code> — flipping both <code>posthog-coherence</code> lexicon and read-trace capability probes to <code>true</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Our primary-source audit of <code>PostHog/coherence</code> identified two high-leverage outer-package primitives for keeping coding-agent context tight and domain language consistent: a <strong>project-scoped settled vocabulary lexicon</strong> (with rejected-name checking and recency-decayed token-budgeted injection) and <strong>unreached production-file mass plus automatic read-trace context economy calibration</strong>.</p><p>At the same time, primary-source inspection and Coherence's own blind adversarial review uncovered concrete failure modes we needed to close by construction: tool-owned default vocabulary consumed <code>1,979</code> of <code>1,999</code> start tokens in adopters; <code>renderCompactWithin</code> returned unchecked text whenever no project layer existed; vocabulary checks missed JSON/journal records; raw committed run shards bloated <code>.coherence/runs/</code> to <code>47.5</code> MB; and pre-snapshot defects risked misattribution.</p><p>We implemented both capabilities directly from declarative Lion specs across <code>@lionlang/metrics</code> and <code>@lionlang/cli</code> (<code>0</code> <code>@lionlang/core</code> LOC): two <code>verified-kernel</code> specs (<code>specs/metrics/vocabulary-kernel.lion.json</code> with <code>7</code> theorems and <code>specs/metrics/reach-health-kernel.lion.json</code> with <code>6</code> theorems), an <code>8</code>-check Lion TLA+ behavioral model (<code>packages/metrics/lexicon-and-read-trace-tla.lion.json</code>), full lexicon checking and <code>renderCompactWithin</code> in <code>packages/metrics/src/vocabulary.ts</code>, advisory <code>computeUnreachedMass</code> and gitignored <code>calibrateReadTraces</code> in <code>packages/metrics/src/reach-health.ts</code>, and <code>SessionStart</code>/<code>PostToolUse</code> hook integration in <code>packages/cli/src/hook-runner.ts</code> — flipping both <code>posthog-coherence</code> lexicon and read-trace capability probes to <code>true</code>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Verified kernels, TLA+ model, metrics analyzers, and hook integration live outside @lionlang/core</div></div>
 <div class="blog-metric"><div class="blog-metric-value">13/13 proved</div><div class="blog-metric-label">Kernel Theorems</div><div class="blog-metric-note">vocabulary-kernel (7) + reach-health-kernel (6), all proof/valid? = true</div></div>
@@ -154,20 +155,14 @@
 <div class="blog-metric"><div class="blog-metric-value">&lt;= 2,000 tokens</div><div class="blog-metric-label">Lexicon Injection Cap</div><div class="blog-metric-note">Enforced unconditionally, including when no project layer exists</div></div>
 </div>
 <h2 id="1-project-scoped-settled-lexicon-silencing-rejected-names-graceful-decay">1. Project-Scoped Settled Lexicon: Silencing, Rejected Names &amp; Graceful Decay</h2>
-<p>Every budget, precedence, and override rule lives once in <code>specs/metrics/vocabulary-kernel.lion.json</code> (<code>7/7</code> kernel-checked theorems, zero <code>runtimeOnly</code> escapes) and drives <code>packages/metrics/src/vocabulary.ts</code>:</p>
-<p>- <strong>Project terms silence tool defaults (<code>shouldSilenceToolDefault</code>)</strong>: Project terms override matching tool defaults by name, explicit <code>silencedToolDefaults</code> suppress any default, and once a project defines its own terms tool defaults are suppressed by default unless <code>includeToolDefaults: true</code> is opted into — preventing tool-owned boilerplate from crowding out project vocabulary.</p>
-<p>- <strong>Identifier + prose/record rejected-name checking (<code>checkRejectedNames</code>)</strong>: TypeScript AST traversal inspects camelCase, PascalCase, and snake_case identifier segments alongside comments, string literals, Markdown, and JSON/journal records using linear <code>O(n)</code> word-boundary scanning (zero regex backtracking). Lifting any rejected name requires a non-empty cited decision (<code>canLiftLexiconRejection</code>); uncited overrides are ignored and surfaced in <code>ignoredUncitedLifts</code>.</p>
-<p>- <strong>Protected-first, recency-decayed <code>renderCompactWithin</code></strong>: Entries sort protected-first then most-recently-named (<code>compareLexiconPriority</code>), degrading least-recently-named unprotected entries one concept at a time (<code>full -&gt; name -&gt; dropped</code>) until <code>estimateLexiconTokens(text.length) &lt;= clampLexiconBudget(maxTokens) &lt;= 2000</code> — strictly enforced even when no project layer is present.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Every budget, precedence, and override rule lives once in <code>specs/metrics/vocabulary-kernel.lion.json</code> (<code>7/7</code> kernel-checked theorems, zero <code>runtimeOnly</code> escapes) and drives <code>packages/metrics/src/vocabulary.ts</code>:</p><p>- <strong>Project terms silence tool defaults (<code>shouldSilenceToolDefault</code>)</strong>: Project terms override matching tool defaults by name, explicit <code>silencedToolDefaults</code> suppress any default, and once a project defines its own terms tool defaults are suppressed by default unless <code>includeToolDefaults: true</code> is opted into — preventing tool-owned boilerplate from crowding out project vocabulary.</p><p>- <strong>Identifier + prose/record rejected-name checking (<code>checkRejectedNames</code>)</strong>: TypeScript AST traversal inspects camelCase, PascalCase, and snake_case identifier segments alongside comments, string literals, Markdown, and JSON/journal records using linear <code>O(n)</code> word-boundary scanning (zero regex backtracking). Lifting any rejected name requires a non-empty cited decision (<code>canLiftLexiconRejection</code>); uncited overrides are ignored and surfaced in <code>ignoredUncitedLifts</code>.</p><p>- <strong>Protected-first, recency-decayed <code>renderCompactWithin</code></strong>: Entries sort protected-first then most-recently-named (<code>compareLexiconPriority</code>), degrading least-recently-named unprotected entries one concept at a time (<code>full -&gt; name -&gt; dropped</code>) until <code>estimateLexiconTokens(text.length) &lt;= clampLexiconBudget(maxTokens) &lt;= 2000</code> — strictly enforced even when no project layer is present.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Running the TLA+ behavioral model and property-based test suite</div><div class="code-block terminal"><pre><code># Evaluate the 8-check Lion formal &amp; TLA+ lexicon + read-trace model
 bun packages/cli/src/bin.ts packages/metrics/lexicon-and-read-trace-tla.lion.json
 
 # Run property-based tests covering kernels, lexicon, unreached mass, calibration, and hooks
 bunx vitest run packages/metrics/src/tests/lexicon-and-read-trace.test.ts packages/cli/src/tests/hooks.test.ts</code></pre></div></div>
 <h2 id="2-advisory-unreached-production-mass-automatic-read-trace-economy-calibration">2. Advisory Unreached Production Mass &amp; Automatic Read-Trace Economy Calibration</h2>
-<p><code>specs/metrics/reach-health-kernel.lion.json</code> (<code>6/6</code> theorems) and <code>packages/metrics/src/reach-health.ts</code> pair two complementary context-economy readings:</p>
-<p>- <strong>Advisory unreached production-file mass (<code>computeUnreachedMass</code>)</strong>: Computes total and unreached mass (<code>files</code>, <code>lines</code>, top-level <code>symbols</code>) per component, sorts <strong>unreached first</strong>, keeps test files separate as detectors (<code>testFileCount</code>), separates empty-reach/command checks into <code>unknownReachChecks</code> instead of miscounting them as zero-reach, and always marks reports <code>advisory: true</code> (never a failing threshold on growth).</p>
-<p>- <strong>Gitignored read-trace economy calibration (<code>predictReadTraceClosure</code>, <code>calibrateReadTraces</code>)</strong>: Confines every raw session read trace strictly inside gitignored <code>.lion/cache/traces/&lt;session&gt;.jsonl</code> (refusing path traversal in both session IDs and target paths), compares predicted 1-hop + spec closures against files actually read (<code>overlap</code>, <code>readOutside</code>, <code>predictedUnread</code>, <code>coverage</code>, <code>precision</code>), and automatically labels outcomes (<code>defect | clean | unknown</code>) strictly from post-snapshot events (<code>isStrictlyAfterSnapshot</code>) where any later defect or failing run always dominates <code>clean</code>.</p>
-<p>- <strong>8-check Lion TLA+ behavioral model (<code>packages/metrics/lexicon-and-read-trace-tla.lion.json</code>)</strong>: Pairs <code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code>, unbounded <code>proof/invariant</code>, two negative <code>proof/bmc</code> counterexample models (catching Coherence's unchecked no-project-layer overflow bug and pre-snapshot defect misattribution), <code>proof/liveness</code> with weak fairness (plus a <code>no_wf</code> lasso counterexample), and <code>proof/refines</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/metrics/reach-health-kernel.lion.json</code> (<code>6/6</code> theorems) and <code>packages/metrics/src/reach-health.ts</code> pair two complementary context-economy readings:</p><p>- <strong>Advisory unreached production-file mass (<code>computeUnreachedMass</code>)</strong>: Computes total and unreached mass (<code>files</code>, <code>lines</code>, top-level <code>symbols</code>) per component, sorts <strong>unreached first</strong>, keeps test files separate as detectors (<code>testFileCount</code>), separates empty-reach/command checks into <code>unknownReachChecks</code> instead of miscounting them as zero-reach, and always marks reports <code>advisory: true</code> (never a failing threshold on growth).</p><p>- <strong>Gitignored read-trace economy calibration (<code>predictReadTraceClosure</code>, <code>calibrateReadTraces</code>)</strong>: Confines every raw session read trace strictly inside gitignored <code>.lion/cache/traces/&lt;session&gt;.jsonl</code> (refusing path traversal in both session IDs and target paths), compares predicted 1-hop + spec closures against files actually read (<code>overlap</code>, <code>readOutside</code>, <code>predictedUnread</code>, <code>coverage</code>, <code>precision</code>), and automatically labels outcomes (<code>defect | clean | unknown</code>) strictly from post-snapshot events (<code>isStrictlyAfterSnapshot</code>) where any later defect or failing run always dominates <code>clean</code>.</p><p>- <strong>8-check Lion TLA+ behavioral model (<code>packages/metrics/lexicon-and-read-trace-tla.lion.json</code>)</strong>: Pairs <code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code>, unbounded <code>proof/invariant</code>, two negative <code>proof/bmc</code> counterexample models (catching Coherence's unchecked no-project-layer overflow bug and pre-snapshot defect misattribution), <code>proof/liveness</code> with weak fairness (plus a <code>no_wf</code> lasso counterexample), and <code>proof/refines</code>.</p></div>
 <h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Single external research origin</strong>: Unlike multi-publisher Stage-1 adoptions, this capability originated from a single external source (<code>PostHog/coherence</code>), so all lexicon grounding and read-trace recording stays strictly opt-in / advisory and adds <code>0</code> LOC to <code>@lionlang/core</code>.</li>
@@ -188,7 +183,7 @@ bunx vitest run packages/metrics/src/tests/lexicon-and-read-trace.test.ts packag
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
@@ -201,6 +196,7 @@ bunx vitest run packages/metrics/src/tests/lexicon-and-read-trace.test.ts packag
             <a href="../docs.html">Documentation</a>
             <a href="../blog.html">Blog</a>
             <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
             <a href="../llms.txt">llms.txt</a>
             <a href="../changelog.html">Changelog</a>
           </div>

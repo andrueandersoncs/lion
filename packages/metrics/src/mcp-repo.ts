@@ -6,7 +6,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
@@ -17,10 +17,14 @@ import { exportOssieBundle, OSSIE_EXPORT_FILES, type OssieBundle } from "../../c
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { load } from "./lion.ts";
+import { computeWriteLockWaitMs, decideWriteLockAction, SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS, SHARED_QUEUE_WRITE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
 import { collectRepoFacts, factsToLionAtoms, loadPolicyProgram } from "./policy.ts";
 import { collectMissingAtomRelations, collectReachedTestsForPaths, collectUnifiedCodeAtoms, collectUnifiedDocsAtoms, collectUnifiedHistoryAtoms, collectUnifiedImprovementAtoms, collectUnifiedPolicyAtoms, collectUnifiedResearchAtoms, computeProjectSchemaDigest, computeProjectTreeKey, formatProjectPrimeHuman, hashRepoFile, PROJECT_DB_SCHEMA_VERSION, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { CORE, REPOSITORY } from "./sources.ts";
+import { filterCompatibleFactAtoms, stripDeclaredAndIncompatibleForms } from "./wal-schema-evolution.ts";
 import { type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
+
+export { detectSchemaArityMismatches, filterCompatibleFactAtoms, type SchemaArityMismatch, stripDeclaredAndIncompatibleForms } from "./wal-schema-evolution.ts";
 
 export interface RepoBrainOptions {
   readonly fast?: boolean;
@@ -287,34 +291,9 @@ export const hasMissingSchemaRelations = (existingRelations: ReadonlyMap<string,
   return false;
 };
 
-/** Recursively removes already-declared (relation <name> ...) forms while preserving new relations, rules, and facts so metadata-only description updates never fail schema refresh on persistent WAL DBs. */
-export const stripDeclaredRelations = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, form: unknown): unknown | undefined => {
-  if (!(Array.isArray(form)) || (form.length === 0)) {
-    return form;
-  }
-  const head = form[0];
-  if ((head === "relation") && ((typeof form[1]) === "string") && existingRelations.has(form[1])) {
-    return undefined;
-  }
-  if (head === "begin") {
-    {
-      const kept = [] as unknown[];
-      for (const item of form.slice(1)) {
-        {
-          const sub = stripDeclaredRelations(existingRelations, item);
-          if (sub !== undefined) {
-            kept.push(sub);
-          }
-        }
-      }
-      if (kept.length === 0) {
-        return undefined;
-      }
-      return ["begin", ...(kept)];
-    }
-  }
-  return form;
-};
+/** Recursively removes already-declared (relation <name> ...) forms and any rule, invariant, or fact atom whose arity conflicts with existingRelations while preserving new relations and compatible rules/facts so schema evolution never crashes persistent WAL DBs. */
+export const stripDeclaredRelations = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, form: unknown): unknown | undefined =>
+  stripDeclaredAndIncompatibleForms(existingRelations, form);
 
 /** Filters schemaForms against existingRelations so refreshRepoBrain commits only new relation declarations plus updated rules/facts without re-declaring existing relations. */
 export const filterNewSchemaForms = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, schemaForms: readonly unknown[]): unknown[] => {
@@ -358,13 +337,14 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
   if (existingClockMs > 0) {
     atoms.push(["work/clock", q("now"), existingClockMs]);
   }
+  const compatibleAtoms = filterCompatibleFactAtoms(session.database.relations, atoms);
   const declaredRelations = new Set<string>(session.database.relations.keys());
-  const missingRelations = collectMissingAtomRelations(atoms, declaredRelations);
+  const missingRelations = collectMissingAtomRelations(compatibleAtoms, declaredRelations);
   const needsSchema = (((missingSchema || !(session.database.relations.has("hist/decision"))) || (stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION)) || (stored?.schemaDigest !== schemaDigest)) || (missingRelations.length > 0);
   const forms = needsSchema ? filterNewSchemaForms(session.database.relations, schemaForms) : [];
-  if (atoms.length > 0) {
+  if (compatibleAtoms.length > 0) {
     {
-      forms.push(["fact", ...(atoms)]);
+      forms.push(["fact", ...(compatibleAtoms)]);
     }
   }
   const program = ["begin", ...(forms)];
@@ -561,12 +541,16 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
   }
   return await Effect.runPromise(Effect.gen(function* () {
   let sqliteStore: SqliteObjectStore | undefined;
+  let writeLockPath: string | undefined = undefined;
+  let heldWriteLock: boolean = false;
   try {
     {
       const isWorkerEnv = ((process.env.LION_WORKER_ID ?? "")).length > 0;
       const storePath = (args.ephemeral === true) || (isWorkerEnv && (args.storePath === undefined)) ? undefined : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
       const mcpOptions = storePath === undefined ? {  } : (yield* Effect.gen(function* () {
   mkdirSync(dirname(storePath), { "recursive": true });
+  writeLockPath = `${storePath}.write.lock`;
+  heldWriteLock = yield* Effect.promise((() => acquireSharedWriteLock((writeLockPath as string))));
   sqliteStore = yield* SqliteObjectStore.open(storePath);
   const journal = yield* openObjectStoreJournal(sqliteStore, "project-db/");
   return { "compactEvery": 20, "objectStoreJournal": journal, "store": journal };
@@ -590,7 +574,94 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
   } finally {
     {
       sqliteStore?.close();
+      if (heldWriteLock && (writeLockPath !== undefined)) {
+        releasePidLockFile(writeLockPath);
+      }
     }
   }
 }));
+};
+
+/** Returns true iff a POSIX PID is currently alive (kill(pid, 0) succeeds or returns EPERM). */
+export const isProcessAlive = (pid: number): boolean => {
+  if (!(Number.isInteger(pid)) || (pid <= 0)) {
+    return false;
+  }
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return ((err as { readonly code?: string } | undefined))?.code === "EPERM";
+  }
+};
+
+/** Acquires a cross-process PID-stamped advisory lock file (.write.lock) governed by decideWriteLockAction so concurrent SQLite WAL writers serialize without epoch fencing storms. */
+export const acquireSharedWriteLock = async (lockPath: string, staleMs: number = SHARED_QUEUE_WRITE_LOCK_STALE_MS, maxWaitMs: number = SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS): Promise<boolean> => {
+  mkdirSync(dirname(lockPath), { "recursive": true });
+  const startedWaitMs = Date.now();
+  let attempt: number = 0;
+  while (true) {
+    try {
+      writeFileSync(lockPath, JSON.stringify({ "pid": process.pid, "startedAtMs": Date.now() }), { "encoding": "utf8", "flag": "wx" });
+      return true;
+    } catch (err) {
+      const errCode = ((err as { readonly code?: string } | undefined))?.code;
+      if (errCode !== "EEXIST") {
+        return false;
+      }
+      let ownerPid: number = -1;
+      let ownerStartedAtMs: number = 0;
+      let lockExists: boolean = true;
+      try {
+        const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown; readonly startedAtMs?: unknown };
+        const rawPid = Number(parsed.pid);
+        const rawStart = Number(parsed.startedAtMs);
+        if (Number.isInteger(rawPid)) {
+          ownerPid = rawPid;
+        }
+        if (Number.isFinite(rawStart)) {
+          ownerStartedAtMs = rawStart;
+        }
+      } catch (readErr) {
+        if (((readErr as { readonly code?: string } | undefined))?.code === "ENOENT") {
+          lockExists = false;
+        }
+      }
+      const nowMs = Date.now();
+      const ageMs = ownerStartedAtMs > 0 ? Math.max(0, (nowMs - ownerStartedAtMs)) : staleMs;
+      const waitedMs = Math.max(0, (nowMs - startedWaitMs));
+      const action = decideWriteLockAction(lockExists, isProcessAlive(ownerPid), ageMs, staleMs, waitedMs, maxWaitMs);
+      if (action === "timeout_proceed") {
+        return false;
+      }
+      if (action === "reclaim_stale") {
+        {
+          try {
+            unlinkSync(lockPath);
+          } catch (uErr) {
+            undefined;
+          }
+          attempt += 1;
+          continue;
+        }
+      }
+      if (action === "wait") {
+        await new Promise(((r) => setTimeout(r, computeWriteLockWaitMs(attempt, Math.floor((Math.random() * 50))))));
+      }
+      attempt += 1;
+    }
+  }
+  return false;
+};
+
+/** Releases a PID-stamped JSON advisory lock file iff the current process still owns it. */
+export const releasePidLockFile = (lockPath: string): void => {
+  try {
+    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown };
+    if (parsed.pid === process.pid) {
+      unlinkSync(lockPath);
+    }
+  } catch (err) {
+    undefined;
+  }
 };

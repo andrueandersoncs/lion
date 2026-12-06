@@ -4,23 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Object-Store Vector Search, Verified Grounding, and Shadow-Proxy Governance in Lion — Lion Blog</title>
-    <meta name="description" content="Four verified engineering waves inspired by Endgame Labs' open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
+    <meta name="description" content="Four verified engineering waves inspired by Endgame Labs&#39; open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
     <meta name="theme-color" content="#09090b">
     <link rel="canonical" href="https://lionlang.dev/blog/endgame-object-store-grounding-vector-ann.html">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Lion">
     <meta property="og:url" content="https://lionlang.dev/blog/endgame-object-store-grounding-vector-ann.html">
     <meta property="og:title" content="Object-Store Vector Search, Verified Grounding, and Shadow-Proxy Governance in Lion">
-    <meta property="og:description" content="Four verified engineering waves inspired by Endgame Labs' open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
+    <meta property="og:description" content="Four verified engineering waves inspired by Endgame Labs&#39; open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
     <meta property="article:published_time" content="2026-12-04">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Object-Store Vector Search, Verified Grounding, and Shadow-Proxy Governance in Lion">
-    <meta name="twitter:description" content="Four verified engineering waves inspired by Endgame Labs' open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
+    <meta name="twitter:description" content="Four verified engineering waves inspired by Endgame Labs&#39; open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -86,12 +87,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/endgame-object-store-grounding-vector-ann.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -106,6 +107,7 @@
           <a href="../artifacts/capability-atlas.html">Capabilities</a>
           <a href="../blog.html" aria-current="page">Blog</a>
           <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../changelog.html">Changelog</a>
           <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
@@ -125,6 +127,7 @@
         <a href="../artifacts/capability-atlas.html">Capabilities</a>
         <a href="../blog.html" aria-current="page">Blog</a>
         <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../changelog.html">Changelog</a>
         <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
@@ -135,7 +138,7 @@
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">Object-Store Vector Search, Verified Grounding, and Shadow-Proxy Governance in Lion</h1>
-        <p class="blog-lead">Four verified engineering waves inspired by Endgame Labs' open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.</p>
+        <p class="blog-lead">Four verified engineering waves inspired by Endgame Labs&#39; open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.</p>
         <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">storage</span><span class="blog-tag">vector-search</span><span class="blog-tag">grounding</span><span class="blog-tag">agents</span><span class="blog-tag">formal-verification</span></div>
         <div class="blog-share-bar">
@@ -144,8 +147,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>When Endgame Labs open-sourced its stack (Factoid, Cerebro, Understudy, Blowfish, and SalesWorlds), we ran a full structured research evaluation in Lion (<code>research/runs/endgame-labs-stack/</code>) rather than chasing features ad hoc. Each capability was checked against Lion's live implementation with executable probes, keeping what strengthens Lion's verifiable logic architecture and rejecting anything that bloats <code>@lionlang/core</code>.</p>
-<p>Across four focused waves, we shipped every high-leverage primitive as spec-extracted TypeScript backed by kernel-checked theorems (<code>proof/valid? = true</code>), property-based tests, and mutation checks — while keeping Waves 2–4 strictly outside <code>@lionlang/core</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>When Endgame Labs open-sourced its stack (Factoid, Cerebro, Understudy, Blowfish, and SalesWorlds), we ran a full structured research evaluation in Lion (<code>research/runs/endgame-labs-stack/</code>) rather than chasing features ad hoc. Each capability was checked against Lion's live implementation with executable probes, keeping what strengthens Lion's verifiable logic architecture and rejecting anything that bloats <code>@lionlang/core</code>.</p><p>Across four focused waves, we shipped every high-leverage primitive as spec-extracted TypeScript backed by kernel-checked theorems (<code>proof/valid? = true</code>), property-based tests, and mutation checks — while keeping Waves 2–4 strictly outside <code>@lionlang/core</code>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">&lt;= 4 waves</div><div class="blog-metric-label">Cold ANN Search Budget</div><div class="blog-metric-note">Two-level paged slab directory + <code>getRange</code> byte-range reads</div></div>
 <div class="blog-metric"><div class="blog-metric-value">461 theorems</div><div class="blog-metric-label">Verified Repo Specs</div><div class="blog-metric-note">All 372 Lion specs extracted with 0 policy violations (16,150 facts)</div></div>
@@ -160,50 +162,50 @@
 <tr><td><strong>Wave 4: Object-Store ANN + Hybrid BM25 Search</strong></td><td><code>@lionlang/cli</code> (<code>./vector-ann</code>, <code>./vector-ann-kernel</code>)</td><td>Two-level paged slab directory, SPANN/IVF cluster routing + 1-bit RaBitQ quantization (<code>specs/cli/vector-ann-kernel.lion.json</code>, 6 theorems), <code>&lt;= 4</code>-wave cold byte-range search, persistent BM25 hybrid RRF, and strict <code>db/filter</code> + <code>excise()</code> tombstone exclusion.</td></tr>
 </tbody></table></div>
 <h2 id="wave-4-4-wave-cold-ann-search-directly-on-object-storage">Wave 4: &lt;= 4-wave cold ANN search directly on object storage</h2>
-<p>Traditional vector search assumes an always-hot RAM index. Blowfish demonstrated that a stateless searcher can read quantized IVF clusters directly from object storage via byte-range requests in bounded network waves. In Lion, we built <code>@lionlang/cli/vector-ann</code> purely on top of Wave 1's <code>readObjectRange</code> primitive and verified its core math — wave-budget bounds, RaBitQ lower-bound pruning, and tombstone exclusion — in <code>specs/cli/vector-ann-kernel.lion.json</code> (6 universal theorems) with zero changes to <code>@lionlang/core</code>.</p>
-<div class="blog-code-wrap"><div class="blog-code-label">Hybrid SPANN/IVF + 1-bit RaBitQ + BM25 search over ObjectStore</div><div class="code-block"><pre><code>import { createObjectStoreVectorIndex } from "@lionlang/cli/vector-ann";
-import { MemoryObjectStore } from "@lionlang/core/logic/object-store";
-import { Effect } from "effect";
+<div data-ui-key="" data-ui-kind="prose"><p>Traditional vector search assumes an always-hot RAM index. Blowfish demonstrated that a stateless searcher can read quantized IVF clusters directly from object storage via byte-range requests in bounded network waves. In Lion, we built <code>@lionlang/cli/vector-ann</code> purely on top of Wave 1's <code>readObjectRange</code> primitive and verified its core math — wave-budget bounds, RaBitQ lower-bound pruning, and tombstone exclusion — in <code>specs/cli/vector-ann-kernel.lion.json</code> (6 universal theorems) with zero changes to <code>@lionlang/core</code>.</p></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Hybrid SPANN/IVF + 1-bit RaBitQ + BM25 search over ObjectStore</div><div class="code-block"><pre><code>import { createObjectStoreVectorIndex } from &quot;@lionlang/cli/vector-ann&quot;;
+import { MemoryObjectStore } from &quot;@lionlang/core/logic/object-store&quot;;
+import { Effect } from &quot;effect&quot;;
 
 const index = createObjectStoreVectorIndex({
   store: new MemoryObjectStore(),
-  prefix: "demo/ann",
+  prefix: &quot;demo/ann&quot;,
   dim: 4,
-  metric: "cosine",
+  metric: &quot;cosine&quot;,
 });
 
 await Effect.runPromise(
   Effect.gen(function* () {
     yield* index.upsert([
-      { id: "doc-1", vector: [0.9, 0.1, 0.0, 0.0], text: "object store cas fencing" },
-      { id: "doc-2", vector: [0.1, 0.9, 0.0, 0.0], text: "rabitq quantized cluster search" },
+      { id: &quot;doc-1&quot;, vector: [0.9, 0.1, 0.0, 0.0], text: &quot;object store cas fencing&quot; },
+      { id: &quot;doc-2&quot;, vector: [0.1, 0.9, 0.0, 0.0], text: &quot;rabitq quantized cluster search&quot; },
     ]);
     const result = yield* index.hybridSearch(
       [0.88, 0.12, 0.0, 0.0],
-      "cas fencing",
+      &quot;cas fencing&quot;,
       { limit: 2, nprobe: 2 }
     );
     console.log({ waves: result.stats.waves, hits: result.hits.map((h) =&gt; h.id) });
   })
 );</code></pre></div></div>
-<aside class="blog-callout"><div class="blog-callout-title">Logic-layer coherence with excise() and db/filter</div><p>Every vector search result enforces both persisted tombstones and live <code>LogicDatabase</code> <code>excise()</code> checks before returning hits, so retracted or excised facts can never resurface through an out-of-date vector slab.</p></aside>
+<aside class="blog-callout blog-callout-emerald"><div class="blog-callout-title">Logic-layer coherence with excise() and db/filter</div><p>Every vector search result enforces both persisted tombstones and live <code>LogicDatabase</code> <code>excise()</code> checks before returning hits, so retracted or excised facts can never resurface through an out-of-date vector slab.</p></aside>
 <h2 id="grounding-and-shadow-proxy-governance-in-lion">Grounding and shadow-proxy governance in Lion</h2>
-<p>Waves 2 and 3 pair code-attached provenance with fail-closed cost and model-graduation controls. Instead of trusting prose citations or hand-tuned LLM routing heuristics, Lion verifies both symbolically and records every decision as queryable Datalog facts:</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Waves 2 and 3 pair code-attached provenance with fail-closed cost and model-graduation controls. Instead of trusting prose citations or hand-tuned LLM routing heuristics, Lion verifies both symbolically and records every decision as queryable Datalog facts:</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Citation-backed standing facts with explicit retraction in Lion JSON</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "cited_fact", ["fact_id", "doc_id", "quote_hash"]],
-  ["relation", "retracted_fact", ["fact_id"]],
-  ["relation", "standing_fact", ["fact_id"]],
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;cited_fact&quot;, [&quot;fact_id&quot;, &quot;doc_id&quot;, &quot;quote_hash&quot;]],
+  [&quot;relation&quot;, &quot;retracted_fact&quot;, [&quot;fact_id&quot;]],
+  [&quot;relation&quot;, &quot;standing_fact&quot;, [&quot;fact_id&quot;]],
   [
-    "rule",
-    ["standing_fact", "?id"],
-    ["cited_fact", "?id", "?_", "?_"],
-    ["not", ["retracted_fact", "?id"]]
+    &quot;rule&quot;,
+    [&quot;standing_fact&quot;, &quot;?id&quot;],
+    [&quot;cited_fact&quot;, &quot;?id&quot;, &quot;?_&quot;, &quot;?_&quot;],
+    [&quot;not&quot;, [&quot;retracted_fact&quot;, &quot;?id&quot;]]
   ],
-  ["fact", ["cited_fact", "f-1", "doc-1", "sha256:abc"]],
-  ["fact", ["cited_fact", "f-2", "doc-2", "sha256:def"]],
-  ["fact", ["retracted_fact", "f-2"]],
-  ["query", ["standing_fact", "?id"]]
+  [&quot;fact&quot;, [&quot;cited_fact&quot;, &quot;f-1&quot;, &quot;doc-1&quot;, &quot;sha256:abc&quot;]],
+  [&quot;fact&quot;, [&quot;cited_fact&quot;, &quot;f-2&quot;, &quot;doc-2&quot;, &quot;sha256:def&quot;]],
+  [&quot;fact&quot;, [&quot;retracted_fact&quot;, &quot;f-2&quot;]],
+  [&quot;query&quot;, [&quot;standing_fact&quot;, &quot;?id&quot;]]
 ]</code></pre></div></div>
 <h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>
 <ul class="blog-list">
@@ -225,7 +227,7 @@ await Effect.runPromise(
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
@@ -238,6 +240,7 @@ await Effect.runPromise(
             <a href="../docs.html">Documentation</a>
             <a href="../blog.html">Blog</a>
             <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
             <a href="../llms.txt">llms.txt</a>
             <a href="../changelog.html">Changelog</a>
           </div>

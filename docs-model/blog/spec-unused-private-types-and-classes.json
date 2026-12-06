@@ -1,0 +1,98 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "spec-unused-private-types-and-classes",
+      "2026-12-06",
+      "Closing the Loop: Unified Liveness for Non-Exported Classes and private: Types Across 588 Lion Specs",
+      "Extending Lion's formally verified spec-unused-symbols fixpoint to cover non-exported classes and private: interfaces/types across all 588 specs — failing closed in both bun run extract and bun run policy with 16/16 kernel theorems and a 4-kind TLA+ model.",
+      [
+        "quote",
+        ["specs", "extraction", "policy", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Previously, Lion's `spec-unused-symbols` analyzer unified non-exported constants and non-exported helper functions into one reachability fixpoint, while still seeding `collectRootRefs` from every class in `spec.classes` and every entry in `spec.interfaces` and `spec.types` — including non-exported classes (`\"export\": false`) and `private:` interface/type declarations. Any dead private class or dead `private:` type could survive both `bun run extract` and `bun run policy` and silently keep otherwise-dead imports, constants, and helper functions alive.",
+              "We closed that remaining visibility gap across the entire spec corpus by extending `specs/metrics/spec-unused-symbols-kernel.lion.json` (**16 / 16** `proof/valid? = true` theorems) with formally verified header-parsing and classification predicates (`isPrivateTypeDecl`, `typeDeclLocalName`, `typeDeclHeaderTail`, `shouldFlagUnusedClass`, `shouldFlagUnusedPrivateType`) plus a 4-kind TLA+ fixpoint invariant, and folding non-exported classes and `private:` interfaces/types into the same monotonic `propagatePrivateLiveness` fixpoint in `specs/metrics/spec-unused-symbols.lion.json`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Specs Verified",
+                "note": "All 588 specs/**/*.lion.json checked (9 private classes + 332 private: types/interfaces)",
+                "value": "588"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "13 proof/prove + 3 TLA+ proof/invariant (all proof/valid? = true)",
+                "value": "16 / 16"
+              },
+              {
+                "label": "Finding Kinds",
+                "note": "Imports, type imports, consts, functions, classes, private interfaces & types",
+                "value": "7"
+              },
+              {
+                "label": "Policy Facts Checked",
+                "note": "Zero violations across all 47 modular invariants",
+                "value": "21,573"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Header-aware private type parsing without false self-references"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Lion specs allow generic and constrained keys such as `private:MaybeEffect<T>`, `private:StateInterner<Extra = undefined>`, and `BoolEncodeHooks<C extends BoolEncodeContext>`. Naively tokenizing the raw key string into `liveRefs` would add both `private` and the declared type identifier itself, masking dead declarations and conflating value/type namespaces.",
+              "`typeDeclLocalName` and `typeDeclHeaderTail` split each header cleanly in the verified kernel: the declared identifier keys `privateDeps` (and is deleted from its own dependency set so self-recursive types cannot keep themselves alive), while only the header tail (`<T extends DepType>`, ` extends Base`) and body contribute outgoing dependencies. Dead private types never keep their constraint imports or cyclic peers alive."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. One 4-kind monotonic fixpoint & TLA+ verification"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`collectRootRefs` now seeds liveness exclusively from public roots: non-`private:` interfaces and types, `barrel.registries`, `exportNames`, exported functions, exported classes, top-level `statements`, `theorems`, exported constants, and `_`-prefixed side-effect constants. All four private declaration families — non-exported constants, non-exported helper functions, non-exported classes, and `private:` interfaces/types — feed one shared `propagatePrivateLiveness` fixpoint.",
+              "Cross-kind live chains (for example `export const -> private const -> private fn -> private class -> private type -> import`) propagate cleanly, while cross-kind dead cycles (`deadClass <-> deadIface <-> deadType <-> deadFn -> deadConst -> deadImport`) fail closed with every dead symbol flagged together. A 4-kind TLA+ model (`proof/invariant`, `proof/bmc` with an injected-bug counterexample, `proof/liveness` under weak fairness, and `proof/refines` onto total live symbols) verifies partition conservation and termination."
+            ]
+          },
+          {
+            "code": "# Verify all 588 specs (715 kernel theorems) with class & private-type checks\nbun run extract --check\n\n# Run all 47 modular policy invariants (21,573 facts, 0 violations)\nbun run policy\n\n# Run property-based & 4-kind TLA+ verification tests\nbunx vitest run packages/metrics/src/tests/policy-spec-unused-private-types-and-classes.test.ts packages/metrics/src/tests/policy-spec-unused-private-functions.test.ts packages/metrics/src/tests/policy-spec-unused-symbols.test.ts",
+            "kind": "code",
+            "label": "Reproduce the verification locally",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & tradeoffs"
+          },
+          {
+            "items": [
+              "**No `_` exemption for classes or private types:** Unlike `_`-prefixed module-init constants evaluated for side effects, unreferenced non-exported classes and `private:` interfaces/types carry no runtime side-effect convention and are always flagged when unreachable.",
+              "**Identifier-based liveness is conservative on name collisions:** Because type and value identifiers share one `liveRefs` set, if a dead `private:Foo` shares a name with a live value symbol `Foo`, it is conservatively treated as live (zero false positives) while all distinct dead names fail closed.",
+              "**Compiler trigger closure:** Both `specs/metrics/spec-unused-symbols-kernel.lion.json` and `specs/metrics/spec-unused-symbols.lion.json` sit in `COMPILER_FILES`, so any change automatically re-verifies all 588 specs during `bun run extract --changed`."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

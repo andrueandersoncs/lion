@@ -5,13 +5,13 @@
   "description": "Shared site catalog and navigation chrome for lionlang.dev.",
   "imports": [
     {
-      "from": "@lionlang/ui",
+      "from": "@lionlang/ui/bindings",
       "names": [
         "makeUiBindings"
       ]
     },
     {
-      "from": "@lionlang/ui/vdom",
+      "from": "@lionlang/ui/html",
       "names": [
         "escapeHtml",
         "escapeHtmlAttr"
@@ -20,7 +20,8 @@
   ],
   "interfaces": {
     "ArtifactSpec": "{\n  readonly category: string;\n  readonly description: string;\n  readonly exampleFile: string;\n  readonly group: \"blueprints\" | \"building-blocks\" | \"demos\" | \"flagship\";\n  readonly id: string;\n  readonly landingDescriptionHtml?: string;\n  readonly landingPill?: string;\n  readonly shortTitle: string;\n  readonly slug: string;\n  readonly summary: string;\n  readonly title: string;\n}",
-    "SiteNavLink": "{\n  readonly className?: string;\n  readonly current?: boolean;\n  readonly external?: boolean;\n  readonly href: string;\n  readonly label: string;\n}"
+    "SiteNavLink": "{\n  readonly className?: string;\n  readonly current?: boolean;\n  readonly external?: boolean;\n  readonly href: string;\n  readonly label: string;\n}",
+    "SiteFooterOptions": "{\n  readonly basePrefix?: string;\n  readonly bottomHtml?: string;\n  readonly includePackages?: boolean;\n  readonly variant?: \"blog\" | \"index\";\n}"
   },
   "constants": [
     {
@@ -942,7 +943,7 @@
       "params": [
         [
           "page",
-          "\"blog\" | \"changelog\" | \"docs\" | \"index\" | \"research\""
+          "\"blog\" | \"changelog\" | \"docs\" | \"improvement\" | \"index\" | \"research\""
         ],
         [
           "basePrefix?",
@@ -1147,6 +1148,28 @@
               "label": [
                 "quote",
                 "Research"
+              ]
+            },
+            {
+              "current": [
+                "=",
+                "page",
+                [
+                  "quote",
+                  "improvement"
+                ]
+              ],
+              "href": [
+                "template",
+                "root",
+                [
+                  "quote",
+                  "improvement.html"
+                ]
+              ],
+              "label": [
+                "quote",
+                "Improvement"
               ]
             },
             [
@@ -1437,7 +1460,7 @@
       "params": [
         [
           "options",
-          "{\n  readonly basePrefix?: string;\n  readonly page: \"blog\" | \"docs\" | \"index\";\n  readonly scrolled?: boolean;\n}"
+          "{\n  readonly basePrefix?: string;\n  readonly page: \"blog\" | \"docs\" | \"improvement\" | \"index\";\n  readonly scrolled?: boolean;\n}"
         ]
       ],
       "returns": "string",
@@ -1653,8 +1676,21 @@
               "filter",
               [
                 "lambda",
-                ["a"],
-                ["value/equals?", [".", "a", "group"], ["quote", "flagship"]]
+                [
+                  "a"
+                ],
+                [
+                  "value/equals?",
+                  [
+                    ".",
+                    "a",
+                    "group"
+                  ],
+                  [
+                    "quote",
+                    "flagship"
+                  ]
+                ]
               ]
             ],
             "length"
@@ -1663,7 +1699,15 @@
         [
           "define",
           "otherCount",
-          ["number/subtract", [".", "artifacts", "length"], "flagshipCount"]
+          [
+            "number/subtract",
+            [
+              ".",
+              "artifacts",
+              "length"
+            ],
+            "flagshipCount"
+          ]
         ],
         [
           "define",
@@ -1676,36 +1720,93 @@
               "map",
               [
                 "lambda",
-                ["a"],
+                [
+                  "a"
+                ],
                 [
                   "template",
-                  ["quote", "  <li><a href=\"./artifacts/"],
-                  ["escapeHtmlAttr", [".", "a", "slug"]],
-                  ["quote", "\">"],
-                  ["escapeHtml", [".", "a", "shortTitle"]],
-                  ["quote", "</a> — "],
-                  ["escapeHtml", [".", "a", "description"]],
-                  ["quote", "</li>"]
+                  [
+                    "quote",
+                    "  <li><a href=\"./artifacts/"
+                  ],
+                  [
+                    "escapeHtmlAttr",
+                    [
+                      ".",
+                      "a",
+                      "slug"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "\">"
+                  ],
+                  [
+                    "escapeHtml",
+                    [
+                      ".",
+                      "a",
+                      "shortTitle"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "</a> — "
+                  ],
+                  [
+                    "escapeHtml",
+                    [
+                      ".",
+                      "a",
+                      "description"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "</li>"
+                  ]
                 ]
               ]
             ],
             "join",
-            ["quote", "\n"]
+            [
+              "quote",
+              "\n"
+            ]
           ]
         ],
         [
           "return",
           [
             "template",
-            ["quote", "<h2>Explore all "],
-            [".", "artifacts", "length"],
-            ["quote", " live public artifacts and the Studio</h2>\n<p>Open the <a href=\"./playground.html\">Lion Artifact Gallery &amp; Live Studio</a> to explore "],
+            [
+              "quote",
+              "<h2>Explore all "
+            ],
+            [
+              ".",
+              "artifacts",
+              "length"
+            ],
+            [
+              "quote",
+              " live public artifacts and the Studio</h2>\n<p>Open the <a href=\"./playground.html\">Lion Artifact Gallery &amp; Live Studio</a> to explore "
+            ],
             "flagshipCount",
-            ["quote", " signature <strong>Lion-only proof &amp; neural-circuit apps</strong> alongside "],
+            [
+              "quote",
+              " signature <strong>Lion-only proof &amp; neural-circuit apps</strong> alongside "
+            ],
             "otherCount",
-            ["quote", " Graph-as-Code &amp; verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:</p>\n<ul>\n"],
+            [
+              "quote",
+              " Graph-as-Code &amp; verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:</p>\n<ul>\n"
+            ],
             "items",
-            ["quote", "\n</ul>"]
+            [
+              "quote",
+              "\n</ul>"
+            ]
           ]
         ]
       ]
@@ -1715,18 +1816,90 @@
       "export": true,
       "doc": "Expands {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} tokens in docs-model HTML blocks from the live site catalog and @lionlang/ui bindings.",
       "params": [
-        ["html", "string"],
-        ["artifacts", "readonly ArtifactSpec[]"],
-        ["uiPrimitiveCount", "number"]
+        [
+          "html",
+          "string"
+        ],
+        [
+          "artifacts",
+          "readonly ArtifactSpec[]"
+        ],
+        [
+          "uiPrimitiveCount",
+          "number"
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "out", "html"],
+        [
+          "let",
+          "out",
+          "html"
+        ],
         [
           "if",
-          [".call", "out", "includes", ["quote", "{{ARTIFACT_CATALOG_HTML}}"]],
+          [
+            ".call",
+            "out",
+            "includes",
+            [
+              "quote",
+              "{{ARTIFACT_CATALOG_HTML}}"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "catalogHtml",
+              [
+                "renderArtifactCatalogHtml",
+                "artifacts"
+              ]
+            ],
+            [
+              "set!",
+              "out",
+              [
+                ".call",
+                "out",
+                "replaceAll",
+                [
+                  "quote",
+                  "<p>{{ARTIFACT_CATALOG_HTML}}</p>"
+                ],
+                "catalogHtml"
+              ]
+            ],
+            [
+              "set!",
+              "out",
+              [
+                ".call",
+                "out",
+                "replaceAll",
+                [
+                  "quote",
+                  "{{ARTIFACT_CATALOG_HTML}}"
+                ],
+                "catalogHtml"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "out",
+            "includes",
+            [
+              "quote",
+              "{{UI_PRIMITIVE_COUNT}}"
+            ]
+          ],
           [
             "set!",
             "out",
@@ -1734,27 +1907,192 @@
               ".call",
               "out",
               "replaceAll",
-              ["quote", "{{ARTIFACT_CATALOG_HTML}}"],
-              ["renderArtifactCatalogHtml", "artifacts"]
+              [
+                "quote",
+                "{{UI_PRIMITIVE_COUNT}}"
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                "uiPrimitiveCount"
+              ]
             ]
           ]
         ],
         [
-          "if",
-          [".call", "out", "includes", ["quote", "{{UI_PRIMITIVE_COUNT}}"]],
+          "return",
+          "out"
+        ]
+      ]
+    },
+    {
+      "name": "renderSiteFooter",
+      "export": true,
+      "doc": "Renders the canonical lionlang.dev footer chrome shared by index.html and blog pages.",
+      "params": [
+        [
+          "options",
+          "SiteFooterOptions",
           [
-            "set!",
-            "out",
+            "object/spread"
+          ]
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "base",
+          [
+            "??",
             [
-              ".call",
-              "out",
-              "replaceAll",
-              ["quote", "{{UI_PRIMITIVE_COUNT}}"],
-              ["ts/call", ["global", "String"], "uiPrimitiveCount"]
+              ".",
+              "options",
+              "basePrefix"
+            ],
+            [
+              "quote",
+              ""
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "define",
+          "isIndex",
+          [
+            "=",
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "variant"
+              ],
+              [
+                "quote",
+                "blog"
+              ]
+            ],
+            [
+              "quote",
+              "index"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "resourcesHtml",
+          [
+            "if",
+            "isIndex",
+            [
+              "template",
+              "<a href=\"",
+              "base",
+              "playground.html\">Lion Studio</a>\n            <a href=\"",
+              "base",
+              "artifacts/capability-atlas.html\">Capabilities</a>\n            <a href=\"#proof-apps\">Proof Apps</a>\n            <a href=\"",
+              "base",
+              "docs.html\">Documentation</a>\n            <a href=\"",
+              "base",
+              "blog.html\">Blog</a>\n            <a href=\"",
+              "base",
+              "improvement.html\">Improvement</a>\n            <a href=\"",
+              "base",
+              "llms.txt\">llms.txt</a>\n            <a href=\"",
+              "base",
+              "llms-full.txt\">llms-full.txt</a>\n            <a href=\"",
+              "base",
+              "changelog.html\">Changelog</a>"
+            ],
+            [
+              "template",
+              "<a href=\"",
+              "base",
+              "playground.html\">Lion Studio</a>\n            <a href=\"",
+              "base",
+              "docs.html\">Documentation</a>\n            <a href=\"",
+              "base",
+              "blog.html\">Blog</a>\n            <a href=\"",
+              "base",
+              "research.html\">Research</a>\n            <a href=\"",
+              "base",
+              "improvement.html\">Improvement</a>\n            <a href=\"",
+              "base",
+              "llms.txt\">llms.txt</a>\n            <a href=\"",
+              "base",
+              "changelog.html\">Changelog</a>"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "packagesCol",
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "options",
+                "includePackages"
+              ],
+              true
+            ],
+            [
+              "template",
+              "\n          <div class=\"footer-column\">\n            <h4>Packages &amp; Skills</h4>\n            <a href=\"https://www.npmjs.com/package/@lionlang/core\" target=\"_blank\" rel=\"noopener\">@lionlang/core</a>\n            <a href=\"https://www.npmjs.com/package/@lionlang/ui\" target=\"_blank\" rel=\"noopener\">@lionlang/ui</a>\n            <a href=\"https://www.npmjs.com/package/@lionlang/cli\" target=\"_blank\" rel=\"noopener\">@lionlang/cli</a>\n            <a href=\"https://www.npmjs.com/package/@lionlang/typesafe-ai\" target=\"_blank\" rel=\"noopener\">@lionlang/typesafe-ai</a>\n            <a href=\"",
+              "GITHUB_REPO_URL",
+              "/tree/main/skills/lion-research\" target=\"_blank\" rel=\"noopener\">lion-research skill</a>\n            <a href=\"",
+              "GITHUB_REPO_URL",
+              "/tree/main/skills/lion-reasoning\" target=\"_blank\" rel=\"noopener\">lion-reasoning skill</a>\n          </div>"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bottomHtml",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "bottomHtml"
+            ],
+            [
+              "quote",
+              "Released under the MIT License."
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            "<footer class=\"footer\">\n      <div class=\"footer-content\">\n        <div class=\"footer-logo\">\n          <span class=\"logo-icon\">Lion</span>\n          <p>Executable JSON. Verifiable logic.</p>\n        </div>\n        <div class=\"footer-links\">\n          <div class=\"footer-column\">\n            <h4>Resources</h4>\n            ",
+            "resourcesHtml",
+            "\n          </div>",
+            "packagesCol",
+            "\n          <div class=\"footer-column\">\n            <h4>Community</h4>\n            <a href=\"",
+            "GITHUB_REPO_URL",
+            "\" target=\"_blank\" rel=\"noopener\">GitHub</a>\n            <a href=\"",
+            "GITHUB_REPO_URL",
+            "/issues\" target=\"_blank\" rel=\"noopener\">Issues</a>\n            <a href=\"",
+            "GITHUB_REPO_URL",
+            "/pulls\" target=\"_blank\" rel=\"noopener\">Contribute</a>\n          </div>\n        </div>\n      </div>\n      <div class=\"footer-bottom\">\n        <p>",
+            "bottomHtml",
+            "</p>\n      </div>\n    </footer>"
+          ]
+        ]
       ]
     }
   ],

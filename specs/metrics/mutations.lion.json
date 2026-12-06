@@ -650,11 +650,11 @@
           ],
           "find": [
             "quote",
-            "        typeof info.written === \"string\"\n      ),"
+            "((typeof info.written) === \"string\")"
           ],
           "replace": [
             "quote",
-            "        false\n      ),"
+            "false"
           ],
           "tests": [
             "array/make",
@@ -927,7 +927,7 @@
             "replace",
             [
               "quote",
-              "const made = yield* evaluate(lion, task.check, {\n      database,\n      environment: task.inputs,"
+              "const made = yield* evaluate(lion, task.check, { database, \"environment\": task.inputs });"
             ]
           ],
           [
@@ -1662,7 +1662,7 @@
           ],
           [
             "quote",
-            "        model.relations.delete(name);\n"
+            "    invalidateComputed(pass, name, inputs);\n"
           ],
           [
             "quote",
@@ -1677,7 +1677,7 @@
           ],
           [
             "quote",
-            "      model.relations.delete(relation.name);\n"
+            "      invalidateComputed(pass, relation.name, relation.computed.dependencies);\n"
           ],
           [
             "quote",
@@ -1692,11 +1692,11 @@
           ],
           [
             "quote",
-            "      gained.set(name, plus);\n      lost.set(name, minus);\n    }\n  });"
+            "    gained.set(name, tupleDiff(now, rows));\n    lost.set(name, tupleDiff(rows, now));\n"
           ],
           [
             "quote",
-            "    }\n  });"
+            ""
           ]
         ],
         [
@@ -1707,11 +1707,11 @@
           ],
           [
             "quote",
-            "    unknown.add(name);\n"
+            "  for (const name of stratum.members) {\n    unknown.add(name);\n  }\n  return Effect.void;"
           ],
           [
             "quote",
-            ""
+            "  return Effect.void;"
           ]
         ],
         {
@@ -1815,11 +1815,11 @@
               ],
               [
                 "quote",
-                "      ...strata.filter((stratum) => !late(stratum)),\n      ...strata.filter(late),"
+                "[...(strata.filter(((stratum) => !(late(stratum))))), ...(strata.filter(late))]"
               ],
               [
                 "quote",
-                "      ...strata,"
+                "[...(strata)]"
               ]
             ]
           ],
@@ -2265,11 +2265,11 @@
           ],
           [
             "quote",
-            "      yield* this.lost.lookup(positions, values);"
+            "rowsView(rowsOf(model, name), taken, added)"
           ],
           [
             "quote",
-            ""
+            "rowsView(rowsOf(model, name), undefined, added)"
           ]
         ],
         [
@@ -2280,11 +2280,11 @@
           ],
           [
             "quote",
-            "      if (!this.gained.has(tuple)) {"
+            "if (!(excluded?.has(tuple))) {"
           ],
           [
             "quote",
-            "      if (tuple) {"
+            "if (tuple) {"
           ]
         ],
         [
@@ -2310,11 +2310,11 @@
           ],
           [
             "quote",
-            "setOf(net > 0 ? gained : lost, relation)"
+            "    return Effect.succeed(splitNet(run.net));"
           ],
           [
             "quote",
-            "setOf(net > 0 ? new Map() : lost, relation)"
+            "    return Effect.succeed({ ...splitNet(run.net), gained: new Map() });"
           ]
         ],
         [
@@ -2325,11 +2325,11 @@
           ],
           [
             "quote",
-            "setOf(net > 0 ? gained : lost, relation)"
+            "    return Effect.succeed(splitNet(run.net));"
           ],
           [
             "quote",
-            "setOf(net > 0 ? gained : new Map(), relation)"
+            "    return Effect.succeed({ ...splitNet(run.net), lost: new Map() });"
           ]
         ],
         [
@@ -2370,11 +2370,11 @@
           ],
           [
             "quote",
-            "  return from === undefined ? 0 : from + 1;"
+            "  candidateLevel((vars.get(FROM) as number | undefined));"
           ],
           [
             "quote",
-            "  return from === undefined ? 0 : from;"
+            "  (vars.get(FROM) as number | undefined) ?? 0;"
           ]
         ],
         [
@@ -2441,11 +2441,11 @@
           ],
           [
             "quote",
-            "      : joined(rule, kind, running[at], kept);"
+            "    running[at] = evalAggregate(rule, kind, kept, first, running[at]);"
           ],
           [
             "quote",
-            "      : combined(rule, kind, kept);"
+            "    running[at] = evalAggregate(rule, kind, kept, true, running[at]);"
           ]
         ],
         [
@@ -2471,11 +2471,11 @@
           ],
           [
             "quote",
-            "  const values = given(kind, kept).sort(compareValues);"
+            "  const values = first ? raw.sort(compareValues) : [current, ...(raw)];"
           ],
           [
             "quote",
-            "  const values = given(kind, kept).reverse();"
+            "  const values = first ? raw.reverse() : [current, ...(raw)];"
           ],
           [
             "array/make",
@@ -2702,11 +2702,11 @@
           ],
           [
             "quote",
-            "    : new Both(rowsOf(model, name), past);"
+            "  return (past === undefined) || (past.size === 0) ? rowsOf(model, name) : rowsView(rowsOf(model, name), past);"
           ],
           [
             "quote",
-            "    : undefined;"
+            "  return rowsOf(model, name);"
           ]
         ],
         [
@@ -2732,11 +2732,11 @@
           ],
           [
             "quote",
-            "    if (other !== undefined && other !== entry) {\n      mark(run, other);"
+            "  for (const other of keyPeers(run, entry, false)) {\n    mark(run, other);"
           ],
           [
             "quote",
-            "    if (other !== undefined && other === entry) {\n      mark(run, other);"
+            "  for (const other of keyPeers(run, entry, false)) {\n    if (other === entry) mark(run, other);"
           ]
         ],
         [
@@ -2762,11 +2762,11 @@
           ],
           [
             "quote",
-            "      (by < 0 ||\n        pairs.every("
+            "((by < 0) || pairs.every("
           ],
           [
             "quote",
-            "      (by < -1 ||\n        pairs.every("
+            "((by < -1) || pairs.every("
           ]
         ],
         [
@@ -2777,11 +2777,11 @@
           ],
           [
             "quote",
-            "        )) &&\n      met(run.support.chase, entry, other, by);"
+            "&& met(run.support.chase, entry, other, by);"
           ],
           [
             "quote",
-            "        )) &&\n      (by < 0 || met(run.support.chase, entry, other, by));"
+            "&& ((by < 0) || met(run.support.chase, entry, other, by));"
           ]
         ],
         [
@@ -3034,11 +3034,11 @@
           ],
           [
             "quote",
-            "          .sort(compareMatches(model.rules))[0]"
+            ".sort(compareMatches(model.rules)))[0]"
           ],
           [
             "quote",
-            "          .reverse()[0]"
+            ".reverse())[0]"
           ],
           "TOLD_TESTS"
         ],
@@ -3066,11 +3066,11 @@
           ],
           [
             "quote",
-            "(at === level ? [vars] : [])"
+            "at === level ? [vars] : []"
           ],
           [
             "quote",
-            "(at >= level ? [vars] : [])"
+            "at >= level ? [vars] : []"
           ],
           "TOLD_TESTS"
         ],
@@ -3114,11 +3114,11 @@
           ],
           "find": [
             "quote",
-            "  (pass.regiven.size > 0 &&"
+            "((pass.regiven.size > 0) && stratum.rules.some(makesValues))"
           ],
           "replace": [
             "quote",
-            "  (false &&"
+            "(false && stratum.rules.some(makesValues))"
           ],
           "tests": "WEIGHT_TESTS"
         },
@@ -3800,16 +3800,16 @@
             "core",
             [
               "quote",
-              "logic/query-options.ts"
+              "logic/query-options-kernel.ts"
             ]
           ],
           "find": [
             "quote",
-            "names.find((name, at) => names.indexOf(name) !== at)"
+            "if (((names as unknown as readonly unknown[])).indexOf(name) !== idx) {"
           ],
           "replace": [
             "quote",
-            "names.find((name, at) => names.lastIndexOf(name) !== at)"
+            "if (((names as unknown as readonly unknown[])).lastIndexOf(name) !== idx) {"
           ],
           "tests": [
             "array/make",
@@ -3880,11 +3880,11 @@
           ],
           "find": [
             "quote",
-            "computedAddedTo(computedCall(head), \"a rule\")"
+            "checkMutableRelation(database, head, \"a rule\")"
           ],
           "replace": [
             "quote",
-            "computedAddedTo(computedCall(head), \"a fact\")"
+            "checkMutableRelation(database, head, \"a fact\")"
           ],
           "tests": [
             "array/make",
@@ -5186,11 +5186,11 @@
           ],
           "find": [
             "quote",
-            "    yield* addRules(database, rules, invariants);"
+            "((invariants) => addRules(database, rules, invariants))"
           ],
           "replace": [
             "quote",
-            "    yield* addRules(database, rules, []);"
+            "((_invariants) => addRules(database, rules, []))"
           ],
           "tests": "EXISTENTIAL_TESTS"
         },
@@ -5208,11 +5208,11 @@
           ],
           "find": [
             "quote",
-            "          edges.get(inventor)?.add(name);"
+            "(invEdges).add(name);"
           ],
           "replace": [
             "quote",
-            "          edges.get(inventor)?.has(name);"
+            "(invEdges).has(name);"
           ],
           "tests": "EXISTENTIAL_TESTS"
         },
@@ -5230,11 +5230,11 @@
           ],
           "find": [
             "quote",
-            "      if (equated.has(column)) {"
+            "((col) => (equated).has(col))"
           ],
           "replace": [
             "quote",
-            "      if (column.length > 0) {"
+            "((col) => col.length > 0)"
           ],
           "tests": "EXISTENTIAL_TESTS"
         },
@@ -5469,11 +5469,11 @@
           ],
           "find": [
             "quote",
-            "      return values.sort(compareValues);"
+            "((values) => values.sort(compareValues))"
           ],
           "replace": [
             "quote",
-            "      return values;"
+            "((values) => values)"
           ]
         },
         {
@@ -5693,11 +5693,11 @@
           ],
           "find": [
             "quote",
-            "  const question = asked(\n    rule.body,\n    rule.invents === undefined\n      ? rule.head.args\n      : headsOf(rule).flatMap((head) => head.args)\n  ).find(inCycle);"
+            "const question = nonPlainComponent ? (asked(rule.body, headArgs)).find(inCycle) : (forbiddenQuestions(rule.body, headArgs, component))[0];"
           ],
           "replace": [
             "quote",
-            "  const question = asked([], []).find(inCycle);"
+            "const question = (asked([], [])).find(inCycle);"
           ]
         },
         {
@@ -5714,11 +5714,11 @@
           ],
           "find": [
             "quote",
-            "    if (model === undefined || running) {\n      invalidateDatabaseModel(database);\n      return Effect.succeed(undefined);\n    }\n    if (goals.size"
+            "  if ((model === undefined) || isModelRunning(model)) {\n    invalidateDatabaseModel(database);\n    return Effect.succeed(undefined);\n  }\n  if (goals.size"
           ],
           "replace": [
             "quote",
-            "    if (true) {\n      return Effect.succeed(undefined);\n    }\n    if (goals.size"
+            "  if (true) {\n    return Effect.succeed(undefined);\n  }\n  if (goals.size"
           ]
         },
         {
@@ -5917,11 +5917,11 @@
           ],
           "find": [
             "quote",
-            "    if (!(made instanceof LogicValue)) {"
+            "made instanceof LogicValue ? resolveLogic(made, (() => suspend(form, environment, self, scope)), (() => toEffect(from((at + 1), environment, 0)))) : from((at + 1), environment, depth)"
           ],
           "replace": [
             "quote",
-            "    if (true) {"
+            "from((at + 1), environment, depth)"
           ],
           "tests": [
             "array/make",
@@ -5940,16 +5940,16 @@
             "core",
             [
               "quote",
-              "evaluation/special-forms/begin.ts"
+              "evaluation/asking.ts"
             ]
           ],
           "find": [
             "quote",
-            "        writing ? wait(environment) : toEffect(from(at + 1, environment, 0))"
+            "writing ? onWait() : onQuestion(value)"
           ],
           "replace": [
             "quote",
-            "        toEffect(from(at + 1, environment, 0))"
+            "onQuestion(value)"
           ],
           "tests": [
             "array/make",
@@ -6142,11 +6142,11 @@
           ],
           "find": [
             "quote",
-            "        : shownName(variable),"
+            ": shownName(variable)"
           ],
           "replace": [
             "quote",
-            "        : \"?_\","
+            ": \"?_\""
           ]
         },
         {
@@ -6205,11 +6205,11 @@
           ],
           "find": [
             "quote",
-            "              against(answered, environment)"
+            "against(a, environment)"
           ],
           "replace": [
             "quote",
-            "              against(true, environment)"
+            "against(true, environment)"
           ]
         },
         {
@@ -6248,11 +6248,11 @@
           ],
           "find": [
             "quote",
-            "  copy.rules = database.rules;\n  return copy;"
+            "  if (fullClone) {\n    copy.invariants = [...(database.invariants)];\n    copy.revision = database.revision;\n  }"
           ],
           "replace": [
             "quote",
-            "  copy.rules = database.rules;\n  copy.invariants = database.invariants;\n  return copy;"
+            "  copy.invariants = [...(database.invariants)];\n  if (fullClone) {\n    copy.revision = database.revision;\n  }"
           ],
           "tests": [
             "array/make",
@@ -6412,11 +6412,11 @@
           ],
           "find": [
             "quote",
-            "      return yield* reading(copy, (model) => answer(model, expression));"
+            "  return yield* reading(copy, ((model) => withBeforeModel(model, prev, answer(model, expression))));"
           ],
           "replace": [
             "quote",
-            "      return yield* reading(database, (model) => answer(model, expression));"
+            "  return yield* reading(database, ((model) => withBeforeModel(model, prev, answer(model, expression))));"
           ],
           "tests": "ASSUMING_TESTS"
         },
@@ -6639,11 +6639,11 @@
           ],
           "find": [
             "quote",
-            "          { linear: times(c.linear, negate(ONE)), relation: \">\" as const },"
+            "{ \"linear\": times(c.linear, negate(ONE)), \"relation\": \">\" as const }"
           ],
           "replace": [
             "quote",
-            "          { linear: c.linear, relation: \">\" as const },"
+            "{ \"linear\": c.linear, \"relation\": \">\" as const }"
           ],
           "tests": "SOLVER_TESTS"
         },
@@ -6661,11 +6661,11 @@
           ],
           "find": [
             "quote",
-            "        relation: l.relation === \">\" || u.relation === \">\" ? \">\" : \">=\","
+            "\"relation\": (l.relation === \">\") || (u.relation === \">\") ? \">\" : \">=\""
           ],
           "replace": [
             "quote",
-            "        relation: \">=\","
+            "\"relation\": \">=\""
           ],
           "tests": "SOLVER_TESTS"
         },
@@ -6705,11 +6705,11 @@
           ],
           "find": [
             "quote",
-            "          const next = polyTrySub(total, p);"
+            "foldPolysSync(rest, (first as NumberSym), polyTrySub, name)"
           ],
           "replace": [
             "quote",
-            "          const next = polyTryAdd(total, p);"
+            "foldPolysSync(rest, (first as NumberSym), polyTryAdd, name)"
           ],
           "tests": "SOLVING_TESTS"
         },
@@ -6727,11 +6727,11 @@
           ],
           "find": [
             "quote",
-            "        cases.push({ sym: polyScale(x, negate(ONE)), when: lt });"
+            "  return guardedCases([[x, ge], [polyScale(x, negate(ONE)), lt]]);"
           ],
           "replace": [
             "quote",
-            "        cases.push({ sym: x, when: lt });"
+            "  return guardedCases([[x, ge], [x, lt]]);"
           ],
           "tests": "SOLVING_TESTS"
         },
@@ -6793,11 +6793,11 @@
           ],
           "find": [
             "quote",
-            "      needed.has(name) ||"
+            "((needed === undefined) || needed.has(name))"
           ],
           "replace": [
             "quote",
-            "      false ||"
+            "((needed === undefined) || false)"
           ],
           "tests": "SOLVING_TESTS"
         },
@@ -7123,11 +7123,11 @@
           ],
           "find": [
             "quote",
-            "                Effect.map(orEqualAny(syms[0] as Sym, items, context), (f) =>\n                  and(when, f)"
+            "  binaryCases(elements, lists, ((el, list) => orEqualAnySync(el, listOfSync(list, \"in\"), context)));"
           ],
           "replace": [
             "quote",
-            "                Effect.map(orEqualAny(syms[0] as Sym, items, context), () =>\n                  FALSE"
+            "  binaryCases(elements, lists, ((_el, list) => (listOfSync(list, \"in\"), FALSE)));"
           ],
           "tests": "SOLVING_TESTS"
         },
@@ -7367,11 +7367,11 @@
           ],
           "find": [
             "quote",
-            "      whole(line) &&"
+            "(allVarsInteger(line.coefficients.keys(), sorts) && (line.coefficients.size > 0))"
           ],
           "replace": [
             "quote",
-            "      false &&"
+            "false"
           ],
           "tests": [
             "array/make",
@@ -7395,11 +7395,11 @@
           ],
           "find": [
             "quote",
-            "    constant: relation === \"=\" ? constant / g : floorDiv(constant, g),"
+            "\"constant\": relation === \"=\" ? (line.constant / g) : tightenConstant(line.relation, line.constant, g),"
           ],
           "replace": [
             "quote",
-            "    constant: constant / g,"
+            "\"constant\": (line.relation === \">\" ? line.constant - 1n : line.constant) / g,"
           ],
           "tests": [
             "array/make",
@@ -7423,11 +7423,11 @@
           ],
           "find": [
             "quote",
-            "      strict ||= line.relation === \">\";"
+            "    relation = combineRelation(relation, line.relation);"
           ],
           "replace": [
             "quote",
-            "      strict ||= false;"
+            "    relation = combineRelation(relation, line.relation === \">\" ? \">=\" : line.relation);"
           ],
           "tests": [
             "array/make",
@@ -7451,11 +7451,11 @@
           ],
           "find": [
             "quote",
-            "      (compareNumbers(rawM as LionNumber, 0) < 0 && line.relation !== \"=\")"
+            "if (((line === undefined) || (m === undefined)) || !(isValidMultiplier(line.relation, m)))"
           ],
           "replace": [
             "quote",
-            "      false"
+            "if ((line === undefined) || (m === undefined))"
           ],
           "tests": [
             "array/make",
@@ -7693,11 +7693,11 @@
           ],
           "find": [
             "quote",
-            "      : unlisted(second) === undefined)"
+            ": (unlisted(second) === undefined)"
           ],
           "replace": [
             "quote",
-            "      : false)"
+            ": false"
           ],
           "tests": "LISTING_TESTS"
         },
@@ -7715,11 +7715,11 @@
           ],
           "find": [
             "quote",
-            "      (literal) => !(literal instanceof Atom || lists(literal, bound, scope))"
+            "!(((atomOf(literal) !== undefined) || lists(literal, bound, scope)))"
           ],
           "replace": [
             "quote",
-            "      (literal) => !(literal instanceof Atom)"
+            "!((atomOf(literal) !== undefined))"
           ],
           "tests": "LISTING_TESTS"
         },
@@ -8101,11 +8101,11 @@
           ],
           "find": [
             "quote",
-            "  ...at,\n  open: NOT_OPEN,\n"
+            "({ ...(at), \"open\": NOT_OPEN, \"path\": at.write === undefined ? at.path : [...(at.path), step] })"
           ],
           "replace": [
             "quote",
-            "  ...at,\n"
+            "({ ...(at), \"path\": at.write === undefined ? at.path : [...(at.path), step] })"
           ],
           "tests": [
             "array/make",
@@ -8217,11 +8217,11 @@
           ],
           "find": [
             "quote",
-            "      ...(value === undefined ? {} : { found: render(value) }),"
+            "...((value === undefined ? {  } : { \"found\": render(value) }))"
           ],
           "replace": [
             "quote",
-            "      ...(value === undefined ? {} : { found: write(schema) }),"
+            "...((value === undefined ? {  } : { \"found\": write(schema) }))"
           ],
           "tests": [
             "array/make",
@@ -8329,11 +8329,11 @@
           ],
           "find": [
             "quote",
-            "      ? every(value.entries(), at, vars, ([index, part], answered) =>"
+            "checkEntries(value.entries(), item, at, vars)"
           ],
           "replace": [
             "quote",
-            "      ? every([], at, vars, ([index, part], answered) =>"
+            "checkEntries([], item, at, vars)"
           ],
           "tests": [
             "array/make",
@@ -8357,11 +8357,11 @@
           ],
           "find": [
             "quote",
-            "      ? every(Object.entries(value), at, vars, ([key, part], answered) =>"
+            "checkEntries(Object.entries(value), item, at, vars)"
           ],
           "replace": [
             "quote",
-            "      ? every([], at, vars, ([key, part], answered) =>"
+            "checkEntries([], item, at, vars)"
           ],
           "tests": [
             "array/make",
@@ -8613,11 +8613,11 @@
           ],
           "find": [
             "quote",
-            "  if (database.schemas.has(name)) {"
+            "  if (database.schemas.has(name)) {\n    return logicError(namedTwice(name, \"schema\", \"relation\"));\n  }"
           ],
           "replace": [
             "quote",
-            "  if (false) {"
+            "  if (false) {\n    return logicError(namedTwice(name, \"schema\", \"relation\"));\n  }"
           ],
           "tests": [
             "array/make",
@@ -8641,11 +8641,11 @@
           ],
           "find": [
             "quote",
-            "    const where =\n      rows.length === 0 ? \"\" : yield* misfitOf(database, goal, exampleOf(rows));"
+            "  const where = rows.length === 0 ? Effect.succeed(\"\") : misfitOf(database, goal, exampleOf(rows));"
           ],
           "replace": [
             "quote",
-            "    const where = \"\";"
+            "  const where = Effect.succeed(\"\");"
           ],
           "tests": [
             "array/make",
@@ -8781,11 +8781,11 @@
           ],
           "find": [
             "quote",
-            "      forms.push(...schemaForms(database, goal));"
+            ", ...((parts.schemas).map(((s) => s.form)))"
           ],
           "replace": [
             "quote",
-            "      forms.push();"
+            ""
           ],
           "tests": [
             "array/make",
@@ -9049,11 +9049,11 @@
           ],
           "find": [
             "quote",
-            "      names.push(...(edges.get(name) ?? []));\n"
+            "  const others = reachableFrom(pending.flatMap((({ computed, name }) => [name, ...((computed?.dependencies ?? []))])), edges);"
           ],
           "replace": [
             "quote",
-            ""
+            "  const others = reachableFrom(pending.flatMap((({ computed, name }) => [name, ...((computed?.dependencies ?? []))])), new Map());"
           ],
           "tests": [
             "array/make",
@@ -9081,11 +9081,11 @@
           ],
           "find": [
             "quote",
-            "    name,\n    ...(computed?.dependencies ?? []),"
+            "[name, ...((computed?.dependencies ?? []))]"
           ],
           "replace": [
             "quote",
-            "    name,"
+            "[name]"
           ],
           "tests": [
             "array/make",
@@ -9145,11 +9145,11 @@
           ],
           "find": [
             "quote",
-            "      const into = count > 0 ? gained : lost;"
+            "  return splitNet(counts);"
           ],
           "replace": [
             "quote",
-            "      const into = lost;"
+            "  return { \"gained\": new Map(), \"lost\": splitNet(counts).lost };"
           ],
           "tests": [
             "array/make",
@@ -9237,11 +9237,11 @@
           ],
           "find": [
             "quote",
-            "        !(error instanceof WaitingError || error instanceof UnboundNameError),"
+            "!(((error instanceof WaitingError) || (error instanceof UnboundNameError)))"
           ],
           "replace": [
             "quote",
-            "        !(error instanceof WaitingError),"
+            "!(error instanceof WaitingError)"
           ],
           "tests": [
             "array/make",
@@ -9598,11 +9598,11 @@
           ],
           "find": [
             "quote",
-            "        made(MERGED, rule, merge, () => {"
+            "      rules.push(made(MERGED, rule, merge, (() => {"
           ],
           "replace": [
             "quote",
-            "        rule ?? made(MERGED, rule, merge, () => {"
+            "      rules.push(rule ?? made(MERGED, rule, merge, (() => {"
           ],
           "tests": [
             "array/make",
@@ -9836,11 +9836,11 @@
           ],
           "find": [
             "quote",
-            "      setLocalBinding(environment, id, made);"
+            "  setLocalBinding(environment, id, made);\n  nameLambda(made, id);\n  return made;"
           ],
           "replace": [
             "quote",
-            "      let top = environment;\n      while (top.parent !== undefined) top = top.parent;\n      top.bindings.set(id, made);"
+            "  let top = environment;\n  while (top.parent !== undefined) top = top.parent;\n  top.bindings.set(id, made);\n  nameLambda(made, id);\n  return made;"
           ],
           "tests": [
             "array/make",
@@ -9988,7 +9988,7 @@
             "core",
             [
               "quote",
-              "evaluation/base-forms/primitive.ts"
+              "evaluation/edit-distance-kernel.ts"
             ]
           ],
           "find": [
@@ -11162,11 +11162,11 @@
           ],
           "find": [
             "quote",
-            "      value === \"else\" &&\n      !declares(context.scope, \"else\");"
+            "  const isElse = (((role === \"branch\") && (order === 0)) && (value === \"else\")) && !(declares(context.scope, \"else\"));"
           ],
           "replace": [
             "quote",
-            "      value === \"else\";"
+            "  const isElse = ((role === \"branch\") && (order === 0)) && (value === \"else\");"
           ],
           "tests": [
             "array/make",
@@ -14014,11 +14014,11 @@
           ],
           "find": [
             "quote",
-            "\"u\").exec(text);"
+            "\"u\")).exec(text);"
           ],
           "replace": [
             "quote",
-            "\"u\").exec(text.trim());"
+            "\"u\")).exec(text.trim());"
           ],
           "tests": [
             "array/make",
@@ -17383,11 +17383,11 @@
           ],
           "find": [
             "quote",
-            "    if (held !== undefined) {"
+            "  const held = facts.find(isTaken);\n  if (held !== undefined) {"
           ],
           "replace": [
             "quote",
-            "    if (false) {"
+            "  const held = facts.find(isTaken);\n  if (false) {"
           ],
           "tests": [
             "array/make",
@@ -17664,11 +17664,11 @@
           ],
           "find": [
             "quote",
-            "  return meaning[0].kind === \"data\" ? [{ kind: \"unbound\" }] : meaning;"
+            "  const result: readonly [StringMeaning, string?] = found[0].kind === \"data\" ? [{ \"kind\": \"unbound\" }] : found;"
           ],
           "replace": [
             "quote",
-            "  return meaning;"
+            "  const result: readonly [StringMeaning, string?] = found;"
           ],
           "tests": [
             "array/make",
@@ -17775,11 +17775,11 @@
           ],
           "find": [
             "quote",
-            "      : Effect.mapError(result.effect, (error) => leaving(error, name))"
+            ": Effect.mapError(pending.effect, ((error) => leaving(error, (lambda.name as string))))"
           ],
           "replace": [
             "quote",
-            "      : result.effect"
+            ": pending.effect"
           ],
           "tests": [
             "array/make",
@@ -17803,11 +17803,11 @@
           ],
           "find": [
             "quote",
-            "  if (!(result instanceof Pending) || result instanceof Called) {"
+            "  return (result instanceof Pending) && !((result instanceof Called)) ? blameLambda(lambda, result) : result;"
           ],
           "replace": [
             "quote",
-            "  if (!(result instanceof Pending)) {"
+            "  return (result instanceof Pending) ? blameLambda(lambda, result) : result;"
           ],
           "tests": [
             "array/make",
@@ -18087,11 +18087,11 @@
           ],
           "find": [
             "quote",
-            "    return Effect.succeed(one(truthSym(fields.has(key.value) ? TRUE : FALSE)));"
+            "  return one(truthSym((resolved.fields.has(resolved.key) ? TRUE : FALSE)));"
           ],
           "replace": [
             "quote",
-            "    return Effect.succeed(one(truthSym(TRUE)));"
+            "  return one(truthSym(TRUE));"
           ],
           "tests": [
             "array/make",
@@ -18115,11 +18115,11 @@
           ],
           "find": [
             "quote",
-            "    const found = fields.get(key.value) ?? missing;"
+            "  const found = resolved.fields.get(resolved.key) ?? missing;"
           ],
           "replace": [
             "quote",
-            "    const found = fields.get(key.value) ?? fromValue(null);"
+            "  const found = resolved.fields.get(resolved.key) ?? fromValue(null);"
           ],
           "tests": [
             "array/make",
@@ -18199,11 +18199,11 @@
           ],
           "find": [
             "quote",
-            "\"made\": makingScope(),"
+            "const scope: Environment = { bindings, \"body\": true, \"made\": makingScope(),"
           ],
           "replace": [
             "quote",
-            "    made: 0,"
+            "const scope: Environment = { bindings, \"body\": true, \"made\": 0,"
           ],
           "tests": [
             "array/make",
@@ -18483,17 +18483,17 @@
           ],
           "find": [
             "quote",
-            "  if (!(result instanceof Pending) || result instanceof Called) {"
+            "    return andThen(checked(lambda, contract, args, depth), depth, ((values, now) => run(lambda, (values as readonly unknown[]), now, activeMeter)));"
           ],
           "replace": [
             "quote",
-            "  if (!(result instanceof Pending)) {"
+            "    const checkedRes = andThen(checked(lambda, contract, args, depth), depth, ((values, now) => run(lambda, (values as readonly unknown[]), now, activeMeter)));\n    return checkedRes instanceof Pending ? blameLambda(lambda, checkedRes) : checkedRes;"
           ],
           "tests": [
             "array/make",
             [
               "quote",
-              "src/evaluation/tests/failures.test.ts"
+              "src/evaluation/tests/contracts.test.ts"
             ]
           ]
         },
@@ -18707,11 +18707,11 @@
           ],
           "find": [
             "quote",
-            "times(top.unit, bottom.unit, -1)"
+            "multiplyUnits(top.unit, bottom.unit, -1)"
           ],
           "replace": [
             "quote",
-            "times(top.unit, bottom.unit, 1)"
+            "multiplyUnits(top.unit, bottom.unit, 1)"
           ],
           "tests": [
             "array/make",
@@ -18763,11 +18763,11 @@
           ],
           "find": [
             "quote",
-            "    const made = yield* assertFacts(db, values);\n    yield* tellWatchers(db);"
+            "return yield* mutateDatabase(((db) => assertFacts(db, values, (meter === undefined ? undefined : (() => meter.checkFactLimit(db))))));"
           ],
           "replace": [
             "quote",
-            "    const made = yield* assertFacts(db, values);"
+            "const db = yield* database;\n  return yield* assertFacts(db, values, (meter === undefined ? undefined : (() => meter.checkFactLimit(db))));"
           ],
           "tests": [
             "array/make",
@@ -19160,7 +19160,7 @@
           ],
           "find": [
             "quote",
-            "    { linear: minus(plus(q, constant(ONE)), linear), relation: \">\" },"
+            ", { \"linear\": minus(plus(q, constant(ONE)), linear), \"relation\": \">\" }"
           ],
           "replace": [
             "quote",
@@ -19188,7 +19188,7 @@
           ],
           "find": [
             "quote",
-            "          ...(negWhen.length === 0\n            ? []\n            : [\n                {\n                  sym: numberSym(plus(dividend, times(negQ, k))),\n                  when: negWhen,\n                },\n              ]),"
+            ", [numberSym(plus((dividend as Linear), times(negQ, k))), atom({ \"linear\": times((dividend as Linear), negate(ONE)), \"relation\": \">\" })]"
           ],
           "replace": [
             "quote",
@@ -19304,11 +19304,11 @@
           ],
           "find": [
             "quote",
-            "    if (mentions(value.fn, context)) {\n      return Effect.flatMap(term(value.fn, context, depth), (fns) =>"
+            "    if (mentions(value.fn, context)) {\n      return Effect.flatMap(term(value.fn, context, depth), ((fns) =>"
           ],
           "replace": [
             "quote",
-            "    if (mentions(value.fn, context)) {\n      return unboundFunction(\"a call\");\n      return Effect.flatMap(term(value.fn, context, depth), (fns) =>"
+            "    if (mentions(value.fn, context)) {\n      return unboundFunction(\"a call\");\n      return Effect.flatMap(term(value.fn, context, depth), ((fns) =>"
           ],
           "tests": [
             "array/make",
@@ -19388,11 +19388,11 @@
           ],
           "find": [
             "quote",
-            "        ...(diagnostic === undefined ? {} : { diagnostic }),"
+            "    return { ...(node), children, ...((diagnostic === undefined ? {  } : { diagnostic })) };"
           ],
           "replace": [
             "quote",
-            ""
+            "    return { ...(node), children };"
           ],
           "tests": [
             "array/make",
@@ -19416,11 +19416,11 @@
           ],
           "find": [
             "quote",
-            "      !mutated.has(nameNode.meaning.binding.id) &&"
+            "&& !(mutated.has(binding.id))"
           ],
           "replace": [
             "quote",
-            "      true &&"
+            "&& true"
           ],
           "tests": [
             "array/make",
@@ -19528,11 +19528,11 @@
           ],
           "find": [
             "quote",
-            "if (satisfiable(decCheck, sortsFor(decCheck, localSorts))) {"
+            "if (isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(arg, \">=\", pLinear)])) {"
           ],
           "replace": [
             "quote",
-            "if (false && satisfiable(decCheck, sortsFor(decCheck, localSorts))) {"
+            "if (false && isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(arg, \">=\", pLinear)])) {"
           ],
           "tests": [
             "array/make",
@@ -19579,16 +19579,16 @@
             "core",
             [
               "quote",
-              "logic/symbolic.ts"
+              "logic/symbols.ts"
             ]
           ],
           "find": [
             "quote",
-            "    const diff = polySub(pa, pb);\n    if (diff.nonlinear === undefined) {"
+            "  const direct = polyTrySub(a, b);\n  if (direct !== undefined) {\n    return polyFormula(direct, op, sorts);\n  }"
           ],
           "replace": [
             "quote",
-            "    const diff = polySub(pa, pb);\n    if (pa.nonlinear === undefined && pb.nonlinear === undefined && diff.nonlinear === undefined) {"
+            "  const direct = polyTrySub(a, b);\n  if (direct !== undefined) {\n    return ((a.nonlinear !== undefined) || (b.nonlinear !== undefined)) && (direct.nonlinear === undefined) ? undefined : polyFormula(direct, op, sorts);\n  }"
           ],
           "tests": [
             "array/make",
@@ -19612,11 +19612,11 @@
           ],
           "find": [
             "quote",
-            "    sameWholeLine(lowLines[baseLines.length] as Whole, lowExtra) &&"
+            "sameWholeLine((lowLines[baseLines.length] as Whole), lowExtra)"
           ],
           "replace": [
             "quote",
-            "    true &&"
+            "true"
           ],
           "tests": [
             "array/make",
@@ -19663,16 +19663,16 @@
             "core",
             [
               "quote",
-              "logic/proof.ts"
+              "logic/proof-kernel.ts"
             ]
           ],
           "find": [
             "quote",
-            "  if (!Array.isArray(proof.cases) || proof.cases.length === 0) {"
+            "  return validTarget && Array.isArray(caseList) && ((caseList).length > 0) && (caseList).every(((entry) => verifyInductionCase(entry, verifySub)));"
           ],
           "replace": [
             "quote",
-            "  if (!Array.isArray(proof.cases)) {"
+            "  return validTarget && Array.isArray(caseList) && (caseList).every(((entry) => verifyInductionCase(entry, verifySub)));"
           ],
           "tests": [
             "array/make",
@@ -19836,11 +19836,11 @@
           ],
           "find": [
             "quote",
-            "const isGuaranteed = (fit: Formula, context: Context): boolean => {\n  const violation = and(context.guard ?? TRUE, not(fit));"
+            "const isGuaranteed = (fit: Formula, context: Context): boolean => {\n  for (const conj of and((context.guard ?? TRUE), not(fit))) {"
           ],
           "replace": [
             "quote",
-            "const isGuaranteed = (_fit: Formula, _context: Context): boolean => {\n  return true;\n  const violation = and(_context.guard ?? TRUE, not(_fit));"
+            "const isGuaranteed = (fit: Formula, context: Context): boolean => {\n  return true;\n  for (const conj of and((context.guard ?? TRUE), not(fit))) {"
           ],
           "tests": [
             "array/make",
@@ -19864,11 +19864,11 @@
           ],
           "find": [
             "quote",
-            "    const next = new Map(fields);\n    next.set(key.value, value as Sym);"
+            "  const next = new Map(resolved.fields);\n  if (value === undefined) {"
           ],
           "replace": [
             "quote",
-            "    const next = new Map<string, Sym>();\n    next.set(key.value, value as Sym);"
+            "  const next = value === undefined ? new Map(resolved.fields) : new Map<string, Sym>();\n  if (value === undefined) {"
           ],
           "tests": [
             "array/make",
@@ -19892,11 +19892,11 @@
           ],
           "find": [
             "quote",
-            "    const other = qs.find((q) => !sameSymUnit(q.unit, first.unit));"
+            "  const other = qs.find(((q) => !(sameVerifiedUnit(q.unit, first.unit))));"
           ],
           "replace": [
             "quote",
-            "    const other = undefined;"
+            "  const other: SymQuantity | undefined = undefined;"
           ],
           "tests": [
             "array/make",
@@ -20032,11 +20032,11 @@
           ],
           "find": [
             "quote",
-            "  isForm(term, \"assuming\", \"why\") ||"
+            "  isHomeQuestion(term) ||"
           ],
           "replace": [
             "quote",
-            "  isForm(term, \"assuming\") ||"
+            "  (isHomeQuestion(term) && term.form !== \"why\") ||"
           ],
           "tests": [
             "array/make",
@@ -20256,11 +20256,11 @@
           ],
           "find": [
             "quote",
-            "  const repeats = [\"collect\", \"count\", \"mean\", \"median\", \"sum\"].includes(kind);"
+            "  const repeats = isMultiplicitySensitive(kind);"
           ],
           "replace": [
             "quote",
-            "  const repeats = [\"collect\", \"count\", \"mean\", \"sum\"].includes(kind);"
+            "  const repeats = kind !== \"median\" && isMultiplicitySensitive(kind);"
           ],
           "tests": [
             "array/make",
@@ -20284,11 +20284,11 @@
           ],
           "find": [
             "quote",
-            "    if (better || (order === 0 && compareValues(pair[1], best[1]) < 0)) {"
+            "if (prefersByKey(descending, order, (order === 0 ? compareValues(pair[1], best[1]) : 0))) {"
           ],
           "replace": [
             "quote",
-            "    if (better) {"
+            "if (prefersByKey(descending, order, 0)) {"
           ],
           "tests": [
             "array/make",
@@ -20536,11 +20536,11 @@
           ],
           "find": [
             "quote",
-            "    const counterexample = isForm(goal, \"not\")\n      ? yield* witnessOf(model, goal.parts[0], vars)\n      : undefined;"
+            "  const counterexample = isForm(goal, \"not\") ? cleanCounterexample((yield* witnessOf(model, goal.parts[0], vars))) : undefined;"
           ],
           "replace": [
             "quote",
-            "    const counterexample = undefined;"
+            "  const counterexample = undefined;"
           ],
           "tests": [
             "array/make",
@@ -20564,7 +20564,7 @@
           ],
           "find": [
             "quote",
-            "    if (decide([...branch, probe], sorts)) {\n      if (findMin) {\n        hi = mid;\n      } else {\n        lo = mid;\n      }\n    } else if (findMin) {\n      lo = mid + 1n;\n    } else {\n      hi = mid - 1n;\n    }"
+            "    const sat = decide([...(ctx.branch), intBoundConstraint(ctx.targetName, mid, !(findMin))], ctx.sorts);\n    if (sat === findMin) {\n      hi = sat ? mid : (mid - 1n);\n    } else {\n      lo = sat ? mid : (mid + 1n);\n    }"
           ],
           "replace": [
             "quote",
@@ -20592,7 +20592,7 @@
           ],
           "find": [
             "quote",
-            "      { linear: minus(homogenize(bDen), constant(ONE)), relation: \"=\" },"
+            ", { \"linear\": minus(homogenize(bDen), constant(ONE)), \"relation\": \"=\" }"
           ],
           "replace": [
             "quote",
@@ -20620,11 +20620,11 @@
           ],
           "find": [
             "quote",
-            "  // Column-level schema invariant: [\"and\", [rel, ?c1, ..., ?ck], [\"not\", [S, ?ck]]].\n  if (rowTerm instanceof LogicVariable && !rowTerm.anonymous) {"
+            "  if (!((rowTerm instanceof LogicVariable)) || rowTerm.anonymous) {"
           ],
           "replace": [
             "quote",
-            "  // Column-level schema invariant: [\"and\", [rel, ?c1, ..., ?ck], [\"not\", [S, ?ck]]].\n  if (false && rowTerm instanceof LogicVariable && !rowTerm.anonymous) {"
+            "  if (true || !((rowTerm instanceof LogicVariable)) || rowTerm.anonymous) {"
           ],
           "tests": [
             "array/make",
@@ -20676,11 +20676,11 @@
           ],
           "find": [
             "quote",
-            "      return one(polyScale(diff, ratio(1n, unitMs)));"
+            "one(polyScale(diff, ratio(1n, unitMs)))"
           ],
           "replace": [
             "quote",
-            "      return one(diff);"
+            "one(diff)"
           ],
           "tests": [
             "array/make",
@@ -20816,11 +20816,11 @@
           ],
           "find": [
             "quote",
-            "  if (key === \"atLeast\") {\n    return cmp >= 0;\n  }"
+            "  if ((key === \"atLeast\") || (key === \"atMost\")) {\n    return cmp >= 0;\n  }"
           ],
           "replace": [
             "quote",
-            "  if (key === \"atLeast\") {\n    return true;\n  }"
+            "  if ((key === \"atLeast\") || (key === \"atMost\")) {\n    return key === \"atLeast\" ? true : cmp >= 0;\n  }"
           ],
           "tests": [
             "array/make",
@@ -22742,6 +22742,209 @@
             [
               "quote",
               "src/tests/worker-memory-loop.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "policy-unsanitized-git-spawn: skips raw process.env spread check"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/policy/unsanitized-git-spawn.ts"
+          ],
+          "find": [
+            "quote",
+            "if (isRawProcessEnvExpr(prop.initializer)) {\n                              envSpreadsRawProcessEnv = true;\n                            }"
+          ],
+          "replace": [
+            "quote",
+            "if (false && isRawProcessEnvExpr(prop.initializer)) {\n                              envSpreadsRawProcessEnv = true;\n                            }"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/policy-unsanitized-git-spawn.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-models: parseAgyStreamJsonOutput drops result text"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/models.ts"
+          ],
+          "find": [
+            "quote",
+            "return { conversationId, durationMs, \"result\": (hasFinalResult ? finalResult : accumText), status, \"usage\": { cachedTokens, completionTokens, promptTokens, reasoningTokens } };"
+          ],
+          "replace": [
+            "quote",
+            "return { conversationId, durationMs, \"result\": \"\", status, \"usage\": { cachedTokens, completionTokens, promptTokens, reasoningTokens } };"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-runtime: multi-edit skips workspace.multiEdit dispatch"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/runtime.ts"
+          ],
+          "find": [
+            "quote",
+            "return Effect.map(options.workspace.multiEdit(String((args.path ?? \"\")), ops), ((updated: string) => capAndSpillOutput(\"multi-edit\", updated)));"
+          ],
+          "replace": [
+            "quote",
+            "return Effect.succeed(\"skipped-multi-edit\");"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-worker-memory-loop: buildMetaOptimizeProposalProgram skips gate"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/worker-memory-loop.ts"
+          ],
+          "find": [
+            "quote",
+            "const allowStage = shouldStageMetaOptimizeProposal(input.promotionAllowed, deltaBps, (cid.length > 0), isHost);"
+          ],
+          "replace": [
+            "quote",
+            "const allowStage = true;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/worker-memory-loop.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-mutation: findMutatedSourceParseErrors skips parse diagnostic reporting"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/mutation.ts"
+          ],
+          "find": [
+            "quote",
+            "if (diagnostics.length > 0) {"
+          ],
+          "replace": [
+            "quote",
+            "if (false && diagnostics.length > 0) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/mutation.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-extract: collectExtractedMutationWarnings skips findMutatedSourceParseErrors"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/extract.ts"
+          ],
+          "find": [
+            "quote",
+            "const parseErrors = mutationMod.findMutatedSourceParseErrors(\n    mutations,\n    repoRoot,\n    targets,\n    readText\n  );"
+          ],
+          "replace": [
+            "quote",
+            "const parseErrors: MutatedSourceParseError[] = [];"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/metrics-cli.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "policy-mutated-source-parse-errors: collectMutatedSourceParseErrorAtomsFor skips findMutatedSourceParseErrors"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/policy/mutated-source-parse-errors.ts"
+          ],
+          "find": [
+            "quote",
+            "const errors = findMutatedSourceParseErrors(mutations, repoRoot, targetFiles, readText);"
+          ],
+          "replace": [
+            "quote",
+            "const errors = [] as ReturnType<typeof findMutatedSourceParseErrors>;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/policy-mutated-source-parse-errors.test.ts"
             ]
           ]
         }

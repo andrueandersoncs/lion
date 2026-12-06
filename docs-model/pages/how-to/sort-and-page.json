@@ -17,11 +17,50 @@
       "doc_block",
       "sort-and-page",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to use query options, the record after a query's goal.</p>\n\n<h2>Sort answers</h2>\n<p>Give <code>\"order\"</code> a variable name, or a list of them to break ties. A leading <code>-</code> sorts that variable from largest to smallest:</p>"
+          "name": "sort-and-page-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to use query options, the record after a query's goal."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Sort answers"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Give `\"order\"` a variable name, or a list of them to break ties. A leading `-` sorts that variable from largest to smallest:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,19 +78,49 @@
           "name": "Order",
           "program": [
             "begin",
-            ["relation", "score", ["player", "points"]],
+            [
+              "relation",
+              "score",
+              [
+                "player",
+                "points"
+              ]
+            ],
             [
               "fact",
-              ["score", "ana", 12],
-              ["score", "bo", 30],
-              ["score", "cy", 30],
-              ["score", "dee", 7]
+              [
+                "score",
+                "ana",
+                12
+              ],
+              [
+                "score",
+                "bo",
+                30
+              ],
+              [
+                "score",
+                "cy",
+                30
+              ],
+              [
+                "score",
+                "dee",
+                7
+              ]
             ],
             [
               "query",
-              ["score", "?player", "?points"],
+              [
+                "score",
+                "?player",
+                "?points"
+              ],
               {
-                "order": ["-points", "player"]
+                "order": [
+                  "-points",
+                  "player"
+                ]
               }
             ]
           ],
@@ -66,11 +135,39 @@
       "doc_block",
       "sort-and-page",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Take a page</h2>\n<p><code>\"offset\"</code> skips answers and <code>\"limit\"</code> caps how many come back. Sort first, so pages are stable:</p>"
+          "name": "sort-and-page-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Take a page"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`\"offset\"` skips answers and `\"limit\"` caps how many come back. Sort first, so pages are stable:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -88,17 +185,44 @@
           "name": "Page",
           "program": [
             "begin",
-            ["relation", "score", ["player", "points"]],
+            [
+              "relation",
+              "score",
+              [
+                "player",
+                "points"
+              ]
+            ],
             [
               "fact",
-              ["score", "ana", 12],
-              ["score", "bo", 30],
-              ["score", "cy", 30],
-              ["score", "dee", 7]
+              [
+                "score",
+                "ana",
+                12
+              ],
+              [
+                "score",
+                "bo",
+                30
+              ],
+              [
+                "score",
+                "cy",
+                30
+              ],
+              [
+                "score",
+                "dee",
+                7
+              ]
             ],
             [
               "query",
-              ["score", "?player", "?points"],
+              [
+                "score",
+                "?player",
+                "?points"
+              ],
               {
                 "order": "-points",
                 "offset": 1,
@@ -117,11 +241,39 @@
       "doc_block",
       "sort-and-page",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Fail when there are no answers, or some</h2>\n<p><code>\"assert\": \"some\"</code> makes the query fail when it has no answers, and <code>\"assert\": \"none\"</code> when it has any. Use it to stop a program early when data is not as expected:</p>"
+          "name": "sort-and-page-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Fail when there are no answers, or some"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`\"assert\": \"some\"` makes the query fail when it has no answers, and `\"assert\": \"none\"` when it has any. Use it to stop a program early when data is not as expected:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -140,11 +292,29 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "score", ["player", "points"]],
-            ["fact", ["score", "ana", 12]],
+            [
+              "relation",
+              "score",
+              [
+                "player",
+                "points"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "score",
+                "ana",
+                12
+              ]
+            ],
             [
               "query",
-              ["score", "?player", "?points"],
+              [
+                "score",
+                "?player",
+                "?points"
+              ],
               {
                 "assert": "none"
               }
@@ -161,11 +331,50 @@
       "doc_block",
       "sort-and-page",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The assertion sees every answer, before <code>offset</code> and <code>limit</code>. To keep a check like this in force after every change, use an <a href=\"#enforce-rules\">invariant</a>.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#query-options\">Query options</a> describes each option and the order of values across types.</li>\n</ul>"
+          "name": "sort-and-page-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The assertion sees every answer, before `offset` and `limit`. To keep a check like this in force after every change, use an [invariant](#enforce-rules)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[Query options](#query-options) describes each option and the order of values across types."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

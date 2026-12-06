@@ -4,23 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fixing Four Entire Problem Classes at the Root (Zero Point Patches) — Lion Blog</title>
-    <meta name="description" content="How building @lionlang/rex and shipping Lion's multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.">
+    <meta name="description" content="How building @lionlang/rex and shipping Lion&#39;s multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.">
     <meta name="theme-color" content="#09090b">
     <link rel="canonical" href="https://lionlang.dev/blog/eliminating-four-agent-friction-classes-permanently.html">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Lion">
     <meta property="og:url" content="https://lionlang.dev/blog/eliminating-four-agent-friction-classes-permanently.html">
     <meta property="og:title" content="Fixing Four Entire Problem Classes at the Root (Zero Point Patches)">
-    <meta property="og:description" content="How building @lionlang/rex and shipping Lion's multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.">
+    <meta property="og:description" content="How building @lionlang/rex and shipping Lion&#39;s multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.">
     <meta property="article:published_time" content="2026-12-04">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Fixing Four Entire Problem Classes at the Root (Zero Point Patches)">
-    <meta name="twitter:description" content="How building @lionlang/rex and shipping Lion's multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.">
+    <meta name="twitter:description" content="How building @lionlang/rex and shipping Lion&#39;s multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -86,12 +87,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/eliminating-four-agent-friction-classes-permanently.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -106,6 +107,7 @@
           <a href="../artifacts/capability-atlas.html">Capabilities</a>
           <a href="../blog.html" aria-current="page">Blog</a>
           <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../changelog.html">Changelog</a>
           <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
@@ -125,6 +127,7 @@
         <a href="../artifacts/capability-atlas.html">Capabilities</a>
         <a href="../blog.html" aria-current="page">Blog</a>
         <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../changelog.html">Changelog</a>
         <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
@@ -135,7 +138,7 @@
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">Fixing Four Entire Problem Classes at the Root (Zero Point Patches)</h1>
-        <p class="blog-lead">How building @lionlang/rex and shipping Lion's multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.</p>
+        <p class="blog-lead">How building @lionlang/rex and shipping Lion&#39;s multi-package release led us to permanently eliminate four structural engineering failure classes — unified Spec DSL block-body compilation, closed-loop external CLI/RPC contracts, single-source CLI versioning with npm-gated git tags, and live Project DB schema evolution — with 0 LOC delta in @lionlang/core.</p>
         <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">compiler</span><span class="blog-tag">rex</span><span class="blog-tag">policy</span><span class="blog-tag">releases</span><span class="blog-tag">verification</span></div>
         <div class="blog-share-bar">
@@ -144,8 +147,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>When shipping Lion's Superlogical Rex integration (<code>@lionlang/rex</code>, OSC 7501/7577, Datalog conductor, and interactive 24-bit VT100 <code>xterm.js</code> tiles inside <code>&lt;lion-rex-canvas&gt;</code>) alongside a multi-package release, we ran into four bugs that looked unrelated on the surface: a <code>lambda</code> with a <code>["block", ...]</code> body emitting broken TypeScript, mocked Rex tests passing while five real Rex 1.0.1 CLI/RPC flags broke, duplicated CLI version literals drifting across files alongside premature git tags, and <code>bun run project:prime</code> failing on existing SQLite WAL stores whenever a new modular policy invariant landed.</p>
-<p>Point-patching each incident takes five minutes and guarantees the next contributor or AI agent hits the exact same failure class next week. Instead, we traced each failure to its structural root and eliminated all four problem classes permanently — with <strong>0 LOC changes to <code>@lionlang/core</code></strong>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>When shipping Lion's Superlogical Rex integration (<code>@lionlang/rex</code>, OSC 7501/7577, Datalog conductor, and interactive 24-bit VT100 <code>xterm.js</code> tiles inside <code>&lt;lion-rex-canvas&gt;</code>) alongside a multi-package release, we ran into four bugs that looked unrelated on the surface: a <code>lambda</code> with a <code>["block", ...]</code> body emitting broken TypeScript, mocked Rex tests passing while five real Rex 1.0.1 CLI/RPC flags broke, duplicated CLI version literals drifting across files alongside premature git tags, and <code>bun run project:prime</code> failing on existing SQLite WAL stores whenever a new modular policy invariant landed.</p><p>Point-patching each incident takes five minutes and guarantees the next contributor or AI agent hits the exact same failure class next week. Instead, we traced each failure to its structural root and eliminated all four problem classes permanently — with <strong>0 LOC changes to <code>@lionlang/core</code></strong>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">Bit-for-bit</div><div class="blog-metric-label">3-Stage Compiler Bootstrap</div><div class="blog-metric-note">Stage 1 === Stage 2 === Stage 0 across 366 specs &amp; 454 proved theorems</div></div>
 <div class="blog-metric"><div class="blog-metric-value">0 errors</div><div class="blog-metric-label">Live Rex 1.0.1 Parity</div><div class="blog-metric-note">9 RPC schemas + 10 CLI subcommands + Lua config check verified live</div></div>
@@ -160,7 +162,7 @@
 <tr><td><strong>4. Shared Project DB policy-schema drift</strong></td><td><code>refreshRepoBrain</code> only checked whether <code>hist/decision</code> existed before skipping schema loading, crashing <code>bun run project:prime</code> whenever a new <code>policy/invariants/*.json</code> relation landed.</td><td><code>collectDeclaredPolicyRelations</code> + <code>hasMissingSchemaRelations</code> reconcile any missing policy relations idempotently into existing shared SQLite WAL stores without disturbing live <code>work/*</code> or <code>session_*</code> rows.</td></tr>
 </tbody></table></div>
 <h2 id="closing-the-external-cli-contract-loop">Closing the external CLI contract loop</h2>
-<p>The biggest win for real-world tool integrations is eliminating the gap between mocked unit tests and real external binaries. Every external wrapper package in Lion can now drop a verified <code>specs/&lt;pkg&gt;/cli-contract-kernel.lion.json</code> spec: <code>bun run policy</code> automatically discovers it, AST-scans all non-test <code>.ts</code> files in <code>packages/&lt;pkg&gt;/src</code> to block undeclared RPC methods, invalid params, legacy formats, or unknown flags, and <code>lion rex verify-contracts</code> audits the declared contract directly against live <code>rex api call help.all</code>, <code>rex &lt;subcmd&gt; --help</code>, and <code>rex config check --json</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>The biggest win for real-world tool integrations is eliminating the gap between mocked unit tests and real external binaries. Every external wrapper package in Lion can now drop a verified <code>specs/&lt;pkg&gt;/cli-contract-kernel.lion.json</code> spec: <code>bun run policy</code> automatically discovers it, AST-scans all non-test <code>.ts</code> files in <code>packages/&lt;pkg&gt;/src</code> to block undeclared RPC methods, invalid params, legacy formats, or unknown flags, and <code>lion rex verify-contracts</code> audits the declared contract directly against live <code>rex api call help.all</code>, <code>rex &lt;subcmd&gt; --help</code>, and <code>rex config check --json</code>.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Run live contract verification, npm-gated tag planning, and 3-stage compiler bootstrap</div><div class="code-block terminal"><pre><code># Verify all 9 Rex Server API schemas, 10 CLI subcommand flag sets, and generated Lua live
 lion rex verify-contracts
 
@@ -169,7 +171,7 @@ bun run release tag --dry-run
 
 # Prove Stage 1 === Stage 2 === Stage 0 across all 366 Lion specs
 bun run extract --bootstrap</code></pre></div></div>
-<aside class="blog-callout"><div class="blog-callout-title">State machine proof on live workspace packages</div><p>When we ran <code>bun run release tag --dry-run</code> right after landing the state machine, it immediately inspected npm live, confirmed <code>@lionlang/core@0.26.0</code> and <code>@lionlang/typesafe-ai@0.1.1</code> were <code>already-tagged</code> at <code>fd4811f7</code>, and marked <code>@lionlang/cli@0.26.0</code>, <code>@lionlang/rex@0.1.0</code>, and <code>@lionlang/ui@0.4.0</code> as <code>blocked-unpublished</code> bound to release commit <code>746a180a</code> — making premature tag split-brain impossible.</p></aside>
+<aside class="blog-callout blog-callout-emerald"><div class="blog-callout-title">State machine proof on live workspace packages</div><p>When we ran <code>bun run release tag --dry-run</code> right after landing the state machine, it immediately inspected npm live, confirmed <code>@lionlang/core@0.26.0</code> and <code>@lionlang/typesafe-ai@0.1.1</code> were <code>already-tagged</code> at <code>fd4811f7</code>, and marked <code>@lionlang/cli@0.26.0</code>, <code>@lionlang/rex@0.1.0</code>, and <code>@lionlang/ui@0.4.0</code> as <code>blocked-unpublished</code> bound to release commit <code>746a180a</code> — making premature tag split-brain impossible.</p></aside>
 <h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Dynamic CLI argv arrays</strong>: The static AST policy invariant audits static array literals passed to <code>runCommand</code>, <code>runner</code>, <code>spawn</code>, and <code>execFile</code>; dynamically constructed <code>string[]</code> builders (such as <code>buildSafeRexRunArgs</code>) still rely on unit tests plus <code>verifyRexLiveContracts</code> against the live binary.</li>
@@ -189,7 +191,7 @@ bun run extract --bootstrap</code></pre></div></div>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
@@ -202,6 +204,7 @@ bun run extract --bootstrap</code></pre></div></div>
             <a href="../docs.html">Documentation</a>
             <a href="../blog.html">Blog</a>
             <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
             <a href="../llms.txt">llms.txt</a>
             <a href="../changelog.html">Changelog</a>
           </div>

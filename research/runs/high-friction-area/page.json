@@ -1,47 +1,75 @@
 {
-  "title": "High-Friction Area: ai (11 Lessons) — Root-Cause & Structural Failure-Class Audit",
+  "title": "High-Friction Area: merge (21 Lessons), build (7 Lessons) & ai (11 Lessons) — Root-Cause & Structural Failure-Class Audit",
   "summary": [
     "string/concat",
-    "Demand-pull root-cause audit of all ",
+    "Demand-pull root-cause audit of Lion's ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge merge friction lessons"}, "?n"]]]],
+    " merge friction lessons (extending the companion ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build build friction lessons"}, "?n"]]]],
+    " build and ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai friction lessons"}, "?n"]]]],
-    " ai friction lessons across ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total friction lessons"}, "?n"]]]],
-    " repo lessons (",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai invariant targets"}, "?n"]]]],
-    " targeting policy/invariants/), weighing ",
+    " ai lessons) across ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge total friction lessons"}, "?n"]]]],
+    " repo lessons, weighing ",
     ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
-    " across 5 independent external publishers. Live host audits across ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total lion specs scanned"}, "?n"]]]],
-    " Lion specs expose ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa live 3arg nullish spec anomalies"}, "?n"]]]],
-    " live 3-arg ?? silent-drop bugs accepted with ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa validateSpecAst errors on 3arg nullish and 2arg typeof"}, "?n"]]]],
-    " validator errors, ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa redactSessionNonce prod callers"}, "?n"]]]],
-    " production callers for redactSessionNonce (with 8-digit numeric extraSecrets leaking in buildDiagnosticBundle), only ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa cli contract kernel specs"}, "?n"]]]],
-    " cli-contract-kernel spec repo-wide (models.ts and agent-runner.ts diverging on agy --effort), and ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa kernel valid formal proofs"}, "?n"]]]],
-    " kernel-verified formal proofs (proof/valid? = true) plus ",
+    " across 14 independent external publishers. Live merge audits expose ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge non commutative semantic merge rules count"}, "?n"]]]],
+    "/",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge registered semantic merge rules"}, "?n"]]]],
+    " (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"result": "hfa-merge non commutative rules", "measure": "non-commutative rule share", "bound": "at least", "unit": "percent"}, "?n"]]]],
+    "%) non-commutative semantic merge rules, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge uncovered high contention registries count"}, "?n"]]]],
+    " uncovered high-contention registries, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge git merge tree references in repo"}, "?n"]]]],
+    " git merge-tree preflight uses ([",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge avoided worktrees min"}, "?n"]]]],
+    ", ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge avoided worktrees max"}, "?n"]]]],
+    "] avoided worktrees/batch), unguarded advanceTargetRefCas reset, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge duplicate acquire merge queue lock definitions"}, "?n"]]]],
+    " duplicate merge-queue lock definitions, and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge compiler files missing in merge main count"}, "?n"]]]],
+    " missing COMPILER_FILES in merge-main, backed by ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge kernel valid formal proofs"}, "?n"]]]],
+    " new merge formal proofs + ",
     ["words/number", ["words/first", ["find", "?c", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?_", "?c", "?_"]]]],
     "/",
     ["words/number", ["words/first", ["find", "?u", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?u", "?_", "?_"]]]],
-    " grounded comprehensiveness. Recommends ",
+    " combined comprehensiveness. Recommends ",
     ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["to_build", "?c"]]]], "outer-package component", "outer-package components"],
-    " (4 Stage 1 + 1 Stage 2; 0 @lionlang/core LOC; unexamined adoptions: ",
+    " (0 @lionlang/core LOC; unexamined adoptions: ",
     ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["unexamined_adoption", "?c"]]]]],
     ")."
   ],
   "names": {
-    "hfa-variadic-nullish-and-interop-arity-guard": "Variadic ?? folding & exhaustive interop arity guard in spec compiler (Stage 1)",
-    "hfa-boundary-universal-redaction-and-fail-closed-telemetry": "Boundary-universal numeric-nonce redaction & fail-closed dogfood telemetry (Stage 1)",
-    "hfa-unified-ai-cli-contract-kernel": "Verified specs/agent/cli-contract-kernel.lion.json for agy & claude across agent/metrics (Stage 1)",
-    "hfa-typed-friction-closure-and-domain-routing-gate": "Typed friction-class closure invariant (>= 4 lessons) & ai demand-pull routing (Stage 1)",
-    "hfa-boundary-contract-fuzzing-and-mutation-suite": "Property-based AI boundary contract fuzzing & mutation anchors (Stage 2)",
+    "hfa-merge-commutative-semilattice-semantic-mergers": "Commutative CRDT semantic 3-way mergers & high-contention registry coverage (Stage 1, merge)",
+    "hfa-merge-zero-worktree-merge-tree-preflight": "Zero-worktree in-memory git merge-tree --write-tree conflict preflight (Stage 1, merge)",
+    "hfa-merge-unified-regen-clobber-and-worktree-cas-guard": "Unified planPreCommitMergeRegen, lifted-clobber guard & worktree pre-CAS checks (Stage 1, merge)",
+    "hfa-merge-single-pid-fenced-lock-and-nonblocking-conflict-ux": "Single verified O_EXCL PID lock & structured JSON conflict manifests (Stage 1, merge)",
+    "hfa-merge-algebraic-crdt-property-and-cas-fault-injection-suite": "Property-based CRDT algebraic law & git CAS/clobber fault-injection suite (Stage 2, merge)",
+    "hfa-merge-existing-modular-policy-and-aimd-speculative-queue": "Existing 44 modular policy invariants, zero merge=union, lattice join & AIMD queue (already in Lion)",
+    "hfa-merge-prefer-ours-silent-conflict-override": "Asymmetric preferOursInGeneratedFallback silent conflict override (deferred: breaks composability)",
+    "hfa-merge-replace-git-with-jj-backend": "Full Jujutsu (jj) repository backend replacing Git worktrees & hooks (deferred: high complexity)",
+    "hfa-merge-git-subprocess-orchestration-in-core": "Git merge-tree, update-ref CAS & PID lock orchestration inside @lionlang/core (rejected: in-memory guarantee)",
+    "hfa-build-manifest-driven-turbo-cache-contract": "Manifest-driven Turborepo output & input completeness policy (Stage 1, build)",
+    "hfa-build-content-addressed-spec-early-cutoff-cache": "Content-addressed per-spec verification cache with Salsa early cutoff (Stage 1, build)",
+    "hfa-build-universal-json-manifest-duplicate-key-and-semantic-merge-guard": "Universal RFC 8259 manifest duplicate-key guard & semantic JSON merge coverage (Stage 1, build)",
+    "hfa-build-area-preserving-demand-pull-slug-and-worktree-isolation": "Area-preserving demand-pull slug derivation preventing 15-way collisions (Stage 1, build)",
+    "hfa-build-hermetic-null-build-and-cache-replay-verification-suite": "Hermetic null-sequential-build & Turborepo cache-replay test suite (Stage 2, build)",
+    "hfa-build-existing-bootstrap-presync-and-cpu-speed-budget": "Existing Stage-0 bootstrap pre-sync, semantic docs-model merge & CPU example budget (already in Lion)",
+    "hfa-build-git-union-text-merge-for-json-manifests": "Built-in git merge=union text merging on JSON manifests (deferred: breaks composability)",
+    "hfa-build-duplicated-handwritten-turbo-and-manifest-lists": "Hand-maintained duplicated output/input lists across turbo.json & policy (deferred: high complexity)",
+    "hfa-build-shell-build-cache-in-core": "Filesystem Turborepo cache & git worktree orchestration in @lionlang/core (rejected: in-memory guarantee)",
+    "hfa-variadic-nullish-and-interop-arity-guard": "Variadic ?? folding & exhaustive interop arity guard in spec compiler (Stage 1, ai)",
+    "hfa-boundary-universal-redaction-and-fail-closed-telemetry": "Boundary-universal numeric-nonce redaction & fail-closed dogfood telemetry (Stage 1, ai)",
+    "hfa-unified-ai-cli-contract-kernel": "Verified specs/agent/cli-contract-kernel.lion.json for agy & claude across agent/metrics (Stage 1, ai)",
+    "hfa-typed-friction-closure-and-domain-routing-gate": "Typed friction-class closure invariant (>= 4 lessons) & ai demand-pull routing (Stage 1, ai)",
+    "hfa-boundary-contract-fuzzing-and-mutation-suite": "Property-based AI boundary contract fuzzing & mutation anchors (Stage 2, ai)",
     "hfa-existing-spec-grammar-and-agent-host-id-disambiguation": "Existing spec-grammar-rules & host-universal AgentHost tool-call ID disambiguation (already in Lion)",
     "hfa-permissive-silent-truncation-spec-compiler": "Permissive silent argument truncation in spec compiler (deferred: breaks composability)",
     "hfa-per-adapter-duplicated-cli-and-redaction-shims": "Duplicated per-adapter CLI builders & unwired redaction helpers (deferred: high complexity)",
-    "hfa-external-cli-and-redaction-in-core": "External AI CLI probing & file redaction inside @lionlang/core (rejected: conflicts with in-memory guarantee)"
+    "hfa-external-cli-and-redaction-in-core": "External AI CLI probing & file redaction inside @lionlang/core (rejected: in-memory guarantee)"
   },
   "define": {
     "ours": [
@@ -61,62 +89,73 @@
           "type": "figures",
           "items": [
             {
-              "label": "AI friction lessons targeting policy/invariants/",
+              "label": "Non-commutative semantic merge rules at HEAD",
               "value": [
                 "string/concat",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai invariant targets"}, "?n"]]]],
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge non commutative semantic merge rules count"}, "?n"]]]],
                 " / ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai friction lessons"}, "?n"]]]]
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge registered semantic merge rules"}, "?n"]]]]
               ],
               "note": [
                 "string/concat",
-                "Vs ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa non ai invariant targets"}, "?n"]]]],
-                " invariant targets across non-AI lessons; ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total policy invariants"}, "?n"]]]],
-                " policy invariants total"
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"result": "hfa-merge non commutative rules", "measure": "non-commutative rule share", "bound": "at least", "unit": "percent"}, "?n"]]]],
+                "% non-commutative; ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge uncovered high contention registries count"}, "?n"]]]],
+                " uncovered shared registries"
               ]
             },
             {
-              "label": "Live 3-arg ?? silent-drop bugs in specs/",
-              "value": ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa live 3arg nullish spec anomalies"}, "?n"]]]],
-              "note": [
-                "string/concat",
-                "Across ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total lion specs scanned"}, "?n"]]]],
-                " specs scanned; validateSpecAst errors: ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa validateSpecAst errors on 3arg nullish and 2arg typeof"}, "?n"]]]]
-              ]
-            },
-            {
-              "label": "Formal & comprehensiveness proofs valid",
+              "label": "Detached worktrees saved by merge-tree preflight",
               "value": [
                 "string/concat",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa kernel valid formal proofs"}, "?n"]]]],
-                " formal + ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge avoided worktrees min"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge avoided worktrees max"}, "?n"]]]]
+              ],
+              "note": [
+                "string/concat",
+                "Current merge-tree refs: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge git merge tree references in repo"}, "?n"]]]],
+                " (git 2.50.1 supported); DAG cycles: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge regen pipeline cycles"}, "?n"]]]]
+              ]
+            },
+            {
+              "label": "Duplicate merge-queue locks & missing COMPILER_FILES",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge duplicate acquire merge queue lock definitions"}, "?n"]]]],
+                " / ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge compiler files missing in merge main count"}, "?n"]]]]
+              ],
+              "note": [
+                "string/concat",
+                "Unguarded CAS reset BMC trace len: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge buggy cas bmc trace len"}, "?n"]]]],
+                "; modular policy invariants: ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge modular policy invariant files"}, "?n"]]]]
+              ]
+            },
+            {
+              "label": "Combined comprehensiveness & outer adoptions",
+              "value": [
+                "string/concat",
                 ["words/number", ["words/first", ["find", "?c", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?_", "?c", "?_"]]]],
                 "/",
-                ["words/number", ["words/first", ["find", "?u", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?u", "?_", "?_"]]]]
+                ["words/number", ["words/first", ["find", "?u", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?u", "?_", "?_"]]]],
+                " (",
+                ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["to_build", "?c"]]]]],
+                " to build)"
               ],
               "note": [
                 "string/concat",
-                "Break-even >= ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa invariant breakeven min recurrences"}, "?n"]]]],
-                " recurrences; [",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa avoided incidents min"}, "?n"]]]],
-                ", ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa avoided incidents max"}, "?n"]]]],
-                "] avoided incidents"
-              ]
-            },
-            {
-              "label": "Recommended outer-package components",
-              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["to_build", "?c"]]]]],
-              "note": [
-                "string/concat",
-                "0 @lionlang/core LOC; redactSessionNonce prod callers: ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa redactSessionNonce prod callers"}, "?n"]]]],
-                "; unexamined adoptions: ",
+                "0 @lionlang/core LOC; ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-merge kernel valid formal proofs"}, "?n"]]]],
+                " merge + ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build kernel valid formal proofs"}, "?n"]]]],
+                " build + ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa kernel valid formal proofs"}, "?n"]]]],
+                " AI valid proofs; unexamined: ",
                 ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["unexamined_adoption", "?c"]]]]]
               ]
             }
@@ -124,7 +163,7 @@
         },
         {
           "type": "table",
-          "title": "All high-friction-area options weighed for Lion",
+          "title": "All high-friction-area options weighed for Lion (merge + build + ai)",
           "query": [
             "query",
             [
@@ -137,7 +176,7 @@
         },
         {
           "type": "table",
-          "title": "Staged build order (Stage 1 foundations -> Stage 2 fuzzing & mutation)",
+          "title": "Staged build order (Stage 1 foundations -> Stage 2 verification suites)",
           "query": [
             "query",
             [
@@ -216,7 +255,7 @@
               "options": ["ours"]
             }
           },
-          "example": { "candidate": "hfa-variadic-nullish-and-interop-arity-guard" },
+          "example": { "candidate": "hfa-merge-commutative-semilattice-semantic-mergers" },
           "answer": [
             "lambda",
             ["candidate"],

@@ -107,6 +107,37 @@
       ]
     },
     {
+      "name": "readResearchExplorerHtml",
+      "export": true,
+      "doc": "Reads a persisted research explorer HTML file from the shared cross-worktree lion-research-runs directory (falling back to legacy .cache/research-runs) after rejecting path traversal and whitespace.",
+      "params": [
+        ["repoRoot", "string"],
+        ["runIdParam", "string"],
+        ["storePath", "string | undefined = undefined"]
+      ],
+      "returns": "{ readonly error?: string; readonly html?: string; readonly status: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "safeId", ["and", ["number/greaterThan", [".", "runIdParam", "length"], 0], ["not", [".call", "runIdParam", "includes", ["quote", ".."]]], ["not", [".call", "runIdParam", "includes", ["quote", "/"]]], ["not", [".call", "runIdParam", "includes", ["quote", "\\"]]], ["not", [".call", "runIdParam", "includes", ["quote", " "]]]]],
+        ["if", ["not", "safeId"], ["return", { "error": ["quote", "Invalid research run id"], "status": 400 }]],
+        ["define", "sharedDir", ["resolveSharedResearchRunsDir", "repoRoot", "storePath"]],
+        ["define", "legacyDir", ["join", "repoRoot", ["quote", ".cache/research-runs"]]],
+        ["define", "expDirs", ["if", ["=", "sharedDir", "legacyDir"], ["array/make", "sharedDir"], ["array/make", "sharedDir", "legacyDir"]]],
+        [
+          "for-of",
+          "d",
+          "expDirs",
+          [
+            "block",
+            ["define", "expPath", ["join", "d", ["template", "runIdParam", ["quote", ".explorer.html"]]]],
+            ["if", ["existsSync", "expPath"], ["return", { "html": ["readFileSync", "expPath", ["quote", "utf8"]], "status": 200 }]]
+          ]
+        ],
+        ["return", { "error": ["quote", "Interactive explorer not found for run"], "status": 404 }]
+      ]
+    },
+    {
       "name": "tokenizeTaskTitle",
       "export": true,
       "doc": "Extracts normalized domain tokens (length >= 3, stop-words removed) for deterministic Jaccard semantic task deduplication.",

@@ -17,11 +17,39 @@
       "doc_block",
       "ask-ai-models",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to call TypeSafe's System One models from Lion with <code>@lionlang/typesafe-ai</code>. You need a TypeSafe API key. These examples call a paid API, so they are not live on this page.</p>\n\n<h2>Add the bindings</h2>"
+          "name": "ask-ai-models-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to call TypeSafe's System One models from Lion with `@lionlang/typesafe-ai`. You need a TypeSafe API key. These examples call a paid API, so they are not live on this page."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Add the bindings"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -64,11 +92,50 @@
       "doc_block",
       "ask-ai-models",
       4,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p><code>makeTypeSafeBindings</code> takes the TypeSafe client configuration and an optional namespace, <code>\"typesafe\"</code> by default.</p>\n\n<h2>Ask several questions about one input</h2>\n<p><code>typesafe/system-one</code> takes the state to judge and a record of questions. Build each question with <code>typesafe/noul</code> (yes or no), <code>typesafe/choice</code> (one of several labels), or <code>typesafe/score</code> (a point on a scale):</p>"
+          "name": "ask-ai-models-section-4",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`makeTypeSafeBindings` takes the TypeSafe client configuration and an optional namespace, `\"typesafe\"` by default."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Ask several questions about one input"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`typesafe/system-one` takes the state to judge and a record of questions. Build each question with `typesafe/noul` (yes or no), `typesafe/choice` (one of several labels), or `typesafe/score` (a point on a scale):"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -95,11 +162,39 @@
       "doc_block",
       "ask-ai-models",
       6,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Lists in the request are data, so they are quoted. Each answer comes back with its probabilities, so a program can branch on confidence with <code>cond</code>.</p>\n\n<h2>List the available models</h2>"
+          "name": "ask-ai-models-section-6",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Lists in the request are data, so they are quoted. Each answer comes back with its probabilities, so a program can branch on confidence with `cond`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "List the available models"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -126,11 +221,61 @@
       "doc_block",
       "ask-ai-models",
       8,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Try it in the editor</h2>\n<p>In the graph editor (<code>lion repl</code>), the <strong>Jev</strong> button loads a starter System One program. The editor asks for a key on the first run and keeps it only in the tab's memory.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"https://typesafe.ai\" target=\"_blank\" rel=\"noopener\">TypeSafe documentation</a>.</li>\n  <li><a href=\"#typescript-api\">TypeScript API</a> lists <code>makeTypeSafeBindings</code> and <code>makeTypeSafeModule</code>.</li>\n</ul>"
+          "name": "ask-ai-models-section-8",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Try it in the editor"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "In the graph editor (`lion repl`), the **Jev** button loads a starter System One program. The editor asks for a key on the first run and keeps it only in the tab's memory."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[TypeSafe documentation](https://typesafe.ai).",
+                    "[TypeScript API](#typescript-api) lists `makeTypeSafeBindings` and `makeTypeSafeModule`."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

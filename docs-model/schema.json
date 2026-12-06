@@ -15,16 +15,7 @@
   [
     "schema",
     "BlockKind",
-    [
-      "schema/anyOf",
-      "heading",
-      "prose",
-      "html",
-      "example",
-      "code",
-      "ui",
-      "docs-map"
-    ]
+    ["schema/anyOf", "example", "code", "ui", "docs-map"]
   ],
   [
     "schema",
@@ -54,9 +45,79 @@
   ],
   [
     "schema",
+    "BlogBlockKind",
+    [
+      "schema/anyOf",
+      "heading",
+      "prose",
+      "metrics",
+      "table",
+      "code",
+      "callout",
+      "list"
+    ]
+  ],
+  [
+    "schema",
+    "BlogCalloutTone",
+    ["schema/anyOf", "amber", "emerald", "info", "warn"]
+  ],
+  [
+    "schema",
+    "BlogMetricItem",
+    {
+      "label": "value/string?",
+      "note": ["schema/optional", "value/string?"],
+      "value": "value/string?"
+    }
+  ],
+  [
+    "schema",
+    "BlogBlock",
+    [
+      "schema/anyOf",
+      {
+        "kind": "heading",
+        "level": ["schema/optional", ["schema/anyOf", 2, 3]],
+        "text": "value/string?"
+      },
+      {
+        "kind": "prose",
+        "text": "ProseText"
+      },
+      {
+        "items": ["schema/arrayOf", "BlogMetricItem"],
+        "kind": "metrics"
+      },
+      {
+        "columns": ["schema/arrayOf", "value/string?"],
+        "kind": "table",
+        "rows": ["schema/arrayOf", ["schema/arrayOf", "value/string?"]]
+      },
+      {
+        "code": "value/string?",
+        "kind": "code",
+        "label": ["schema/optional", "value/string?"],
+        "lang": ["schema/optional", "value/string?"]
+      },
+      {
+        "kind": "callout",
+        "text": "value/string?",
+        "title": ["schema/optional", "value/string?"],
+        "tone": ["schema/optional", "BlogCalloutTone"]
+      },
+      {
+        "items": ["schema/arrayOf", "value/string?"],
+        "kind": "list",
+        "ordered": ["schema/optional", "value/boolean?"]
+      }
+    ]
+  ],
+  [
+    "schema",
     "BlogPostRow",
     {
-      "blocks": ["schema/arrayOf", "value/any?"],
+      "blocks": ["schema/arrayOf", "BlogBlock"],
       "date": "value/string?",
       "slug": "value/string?",
       "summary": "value/string?",
@@ -139,7 +200,7 @@
     ["page_id", "seq", "kind", "payload"],
     {
       "certified": true,
-      "description": "An ordered content block (prose, live Lion example, Lion @lionlang/ui program, code, heading, or docs-map) inside a doc_page",
+      "description": "An ordered content block (Lion @lionlang/ui program, live Lion example, code, or docs-map) inside a doc_page",
       "key": ["page_id", "seq"],
       "references": {
         "page_id": ["doc_page", "id"]

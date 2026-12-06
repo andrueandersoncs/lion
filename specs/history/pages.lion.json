@@ -54,15 +54,15 @@
               "repository",
               [
                 "quote",
-                "outputs.json"
-              ]
-            ],
-            "never"
-          ],
-          "stdlib",
-          {
-            "database": "database"
-          }
+            "outputs.json"
+          ]
+        ],
+        "never"
+      ],
+      "HISTORY_PAGES_ENV",
+      {
+        "database": "database"
+      }
         ],
         "Effect.Effect<Pages, unknown>"
       ],
@@ -1190,6 +1190,16 @@
       ]
     },
     {
+      "from": "@lionlang/ui/ssr",
+      "names": [
+        "makeUiBindings",
+        "renderUiToHtml"
+      ],
+      "typeNames": [
+        "UiNode"
+      ]
+    },
+    {
       "from": "effect",
       "names": [
         "Effect"
@@ -1234,6 +1244,42 @@
       "value": [
         "quote",
         " Every page is up to date."
+      ]
+    },
+    {
+      "export": true,
+      "name": "HISTORY_PAGES_ENV",
+      "runtimeOnly": true,
+      "type": "Record<string, unknown>",
+      "value": [
+        "object/spread",
+        [
+          "...",
+          "stdlib"
+        ],
+        [
+          "...",
+          [
+            "makeUiBindings"
+          ]
+        ],
+        [
+          "prop",
+          "ui/render-html",
+          [
+            "lambda",
+            [
+              [
+                "node",
+                "UiNode"
+              ]
+            ],
+            [
+              "renderUiToHtml",
+              "node"
+            ]
+          ]
+        ]
       ]
     }
   ]

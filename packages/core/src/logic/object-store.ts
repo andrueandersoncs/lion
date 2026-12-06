@@ -10,6 +10,7 @@ import { ConflictError, errorMessage, LogicError } from "@/errors/evaluation";
 import { type JournalCheckpoint, type JournalEntry, type JournalStore, selectLatestCheckpoint } from "@/logic/journal";
 import { type BlockStore, collectProllyBlockHashes, type ProllyNode, type ProllyRoot } from "@/logic/prolly";
 import { sha256Hex } from "@/logic/envelope";
+import { type BlockCodec, columnarBlockCodec } from "@/logic/columnar-block-codec";
 
 export interface ObjectStore {
   readonly delete: (path: string) => Effect.Effect<void, LogicError>;
@@ -127,6 +128,11 @@ export interface GcOptions {
   readonly nowMs?: number;
   readonly orphanGraceMs?: number;
   readonly sweepBlocks?: boolean;
+}
+
+export interface ObjectStoreBlockStoreOptions {
+  /** Block serialization codec (defaults to `columnarBlockCodec`, reading both v1 and v2 blocks). */
+  readonly codec?: BlockCodec;
 }
 
 interface FailpointEntry {
@@ -757,9 +763,12 @@ export class ObjectStoreBlockStore implements BlockStore {
 
   private readonly prefix: string;
 
-  constructor(objectStore: ObjectStore, prefix = "blocks/") {
+  private readonly codec: BlockCodec;
+
+  constructor(objectStore: ObjectStore, prefix = "blocks/", options: ObjectStoreBlockStoreOptions = {  }) {
     this.objectStore = objectStore;
     this.prefix = normalizePrefix(prefix);
+    this.codec = options.codec ?? columnarBlockCodec;
   }
 
   private blockPath(hash: string): string {
@@ -768,10 +777,11 @@ export class ObjectStoreBlockStore implements BlockStore {
 
   get(hash: string): Effect.Effect<ProllyNode | undefined, LogicError> {
     return Effect.gen({ self: this }, function* () {
-  const node = yield* readJsonObject<ProllyNode>(this.objectStore, this.blockPath(hash), `Prolly block ${hash}`);
-  if (node === undefined) {
+  const bytes = yield* this.objectStore.get(this.blockPath(hash));
+  if (bytes === undefined) {
     return undefined;
   }
+  const node = yield* this.codec.decode(bytes, `Prolly block ${hash}`);
   const actual = yield* sha256Hex(JSON.stringify(node));
   if (actual !== hash) {
     return yield* Effect.fail(new LogicError({ "message": objectStoreMsg("Corrupt Prolly block", hash) }));
@@ -798,9 +808,11 @@ export class ObjectStoreBlockStore implements BlockStore {
     if (this.known.has(hash)) {
       return Effect.void;
     }
-    return Effect.map(this.objectStore.put(this.blockPath(hash), encodeJson(node)), (() => {
-  this.known.add(hash);
-}));
+    return Effect.gen({ self: this }, function* () {
+  const bytes = yield* this.codec.encode(node);
+  yield* this.objectStore.put(this.blockPath(hash), bytes);
+  return this.known.add(hash);
+});
   }
 }
 

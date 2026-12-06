@@ -33,7 +33,6 @@
       "from": "@/evaluation/compiled",
       "names": [
         "compile",
-        "compileAll",
         "registerCompiler",
         "toEffect"
       ],
@@ -133,12 +132,6 @@
       "from": "@/services/evaluation",
       "names": [
         "LionEnvironmentService"
-      ]
-    },
-    {
-      "from": "@/types/evaluation",
-      "typeNames": [
-        "EvaluateResult"
       ]
     }
   ],

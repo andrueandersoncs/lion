@@ -1,0 +1,202 @@
+{
+  "module": "metrics-policy-wal-relation-arity-evolution",
+  "target": "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension enforcing shared SQLite WAL relation-arity evolution safety: collects live_policy_relation_arity facts across policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, and inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts (checked against locked_policy_relation_arity and cross-file conflicts in Datalog), detects internal rule/fact/invariant arity mismatches, and enforces the runtime WAL arity-evolution guard in packages/metrics/src/mcp-repo.ts.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "../wal-schema-evolution.ts",
+      "names": ["scanPolicyInvariantRelationArities"],
+      "typeNames": ["PolicyRelationArityEntry", "PolicyRelationArityIssue"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "WalRelationArityAudit": "{\n  readonly entries: readonly PolicyRelationArityEntry[];\n  readonly issues: readonly PolicyRelationArityIssue[];\n}"
+  },
+  "constants": [
+    {
+      "name": "REQUIRED_MCP_REPO_ARITY_GUARD_TOKENS",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "stripDeclaredAndIncompatibleForms"],
+        ["quote", "filterCompatibleFactAtoms"],
+        ["quote", "detectSchemaArityMismatches"]
+      ]
+    },
+    {
+      "name": "walRelationArityEvolutionExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectWalRelationArityEvolutionAtoms", "repoRoot"]],
+        "formatHint": "formatWalRelationArityEvolutionHint",
+        "name": ["quote", "wal-relation-arity-evolution"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "auditWalRelationArityEvolution",
+      "export": true,
+      "doc": "Audits policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, packages/metrics/src/message-rules.json, and inline SESSION_MEMORY_PROGRAM / LEGACY_SUMMARY_SCHEMA in packages/metrics/src/mcp-repo.ts for declared relation arities and internal arity mismatches, and checks packages/metrics/src/mcp-repo.ts for runtime WAL arity-evolution guard tokens.",
+      "params": [["repoRoot", "string"]],
+      "returns": "WalRelationArityAudit",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "scan", ["scanPolicyInvariantRelationArities", "repoRoot"]],
+        ["define", "issues", ["as", ["array/make", ["spread", [".", "scan", "internalIssues"]]], "PolicyRelationArityIssue[]"]],
+        ["define", "mcpRel", ["quote", "packages/metrics/src/mcp-repo.ts"]],
+        ["define", "mcpPath", ["join", "repoRoot", "mcpRel"]],
+        [
+          "if",
+          ["existsSync", "mcpPath"],
+          [
+            "block",
+            ["define", "mcpText", ["readFileSync", "mcpPath", ["quote", "utf8"]]],
+            [
+              "for-of",
+              "tok",
+              "REQUIRED_MCP_REPO_ARITY_GUARD_TOKENS",
+              [
+                "if",
+                ["not", [".call", "mcpText", "includes", "tok"]],
+                [
+                  ".call",
+                  "issues",
+                  "push",
+                  {
+                    "detail": [
+                      "template",
+                      ["quote", "mcp-repo must guard shared SQLite WAL sessions against relation arity evolution (missing: "],
+                      "tok",
+                      ["quote", ")"]
+                    ],
+                    "subject": "mcpRel"
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "entries": [".", "scan", "entries"],
+            "issues": "issues"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "collectWalRelationArityEvolutionAtoms",
+      "export": true,
+      "doc": "Collects live_policy_relation_arity and wal_relation_arity_violation Datalog atoms for Lion's modular policy engine.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "audit", ["auditWalRelationArityEvolution", "repoRoot"]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "entry",
+          [".", "audit", "entries"],
+          [
+            ".call",
+            "atoms",
+            "push",
+            [
+              "array/make",
+              ["quote", "live_policy_relation_arity"],
+              ["array/make", ["quote", "quote"], [".", "entry", "name"]],
+              [".", "entry", "arity"],
+              ["array/make", ["quote", "quote"], [".", "entry", "file"]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "issue",
+          [".", "audit", "issues"],
+          [
+            ".call",
+            "atoms",
+            "push",
+            [
+              "array/make",
+              ["quote", "wal_relation_arity_violation"],
+              ["array/make", ["quote", "quote"], [".", "issue", "subject"]],
+              ["array/make", ["quote", "quote"], [".", "issue", "detail"]]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatWalRelationArityEvolutionHint",
+      "export": true,
+      "doc": "Formats actionable remediation hints for WAL relation-arity evolution policy violations.",
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["=", [".", "violation", "kind"], ["quote", "wal-relation-arity-mutation"]],
+          [
+            "template",
+            ["quote", "declare a new versioned relation name instead of mutating existing WAL relation arity for "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        [
+          ["=", [".", "violation", "kind"], ["quote", "wal-relation-arity-conflict"]],
+          [
+            "template",
+            ["quote", "align conflicting relation arity declarations for "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        [
+          ["=", [".", "violation", "kind"], ["quote", "wal-relation-arity-guard"]],
+          [
+            "template",
+            ["quote", "fix arity mismatch or restore WAL arity guard in "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

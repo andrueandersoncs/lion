@@ -12714,6 +12714,10 @@
                     [
                       "quote",
                       "agy"
+                    ],
+                    [
+                      "quote",
+                      "lion"
                     ]
                   ],
                   "value": [
@@ -20406,7 +20410,8 @@
     [
       "lambda",
       [
-        "proofs"
+        "proofs",
+        "snap"
       ],
       [
         "begin",
@@ -20423,6 +20428,227 @@
           ]
         ],
         [
+          "define",
+          "self_eval",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "selfEval"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "ev_latest",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "self_eval",
+                null
+              ],
+              null
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "self_eval",
+                [
+                  "quote",
+                  "latest"
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ev_runs",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "self_eval",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "self_eval",
+                [
+                  "quote",
+                  "totalRuns"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ev_reg",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ev_latest",
+                null
+              ],
+              false
+            ],
+            [
+              "else",
+              [
+                "=",
+                [
+                  "object/get",
+                  "ev_latest",
+                  [
+                    "quote",
+                    "regressionDetected"
+                  ],
+                  false
+                ],
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ev_summary",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ev_latest",
+                null
+              ],
+              [
+                "quote",
+                "No self-eval recorded yet — runs automatically after main advances or on demand."
+              ]
+            ],
+            [
+              "else",
+              [
+                "string/concat",
+                [
+                  "quote",
+                  "Quality: "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "number/divide",
+                    [
+                      "number/round",
+                      [
+                        "number/multiply",
+                        [
+                          "object/get",
+                          "ev_latest",
+                          [
+                            "quote",
+                            "healthPct"
+                          ],
+                          0
+                        ],
+                        10
+                      ]
+                    ],
+                    10
+                  ]
+                ],
+                [
+                  "quote",
+                  "% · Proc-Eval: "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "number/divide",
+                    [
+                      "number/round",
+                      [
+                        "number/multiply",
+                        [
+                          "object/get",
+                          "ev_latest",
+                          [
+                            "quote",
+                            "procPassPct"
+                          ],
+                          0
+                        ],
+                        10
+                      ]
+                    ],
+                    10
+                  ]
+                ],
+                [
+                  "quote",
+                  "% ("
+                ],
+                [
+                  "number/toString",
+                  [
+                    "object/get",
+                    "ev_latest",
+                    [
+                      "quote",
+                      "procTaskCount"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "quote",
+                  " tasks) · Runs: "
+                ],
+                [
+                  "number/toString",
+                  "ev_runs"
+                ],
+                [
+                  "quote",
+                  " · HEAD: "
+                ],
+                [
+                  "string/slice",
+                  [
+                    "object/get",
+                    "ev_latest",
+                    [
+                      "quote",
+                      "headSha"
+                    ],
+                    [
+                      "quote",
+                      "unknown"
+                    ]
+                  ],
+                  0,
+                  8
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "ui/stack",
           {
             "gap": [
@@ -20434,6 +20660,143 @@
               "ops-tab-proofs"
             ]
           },
+          [
+            "ui/card",
+            {
+              "id": [
+                "quote",
+                "ops-self-eval-card"
+              ],
+              "subtitle": [
+                "quote",
+                "Change-gated quality + proc-eval regression guard with automatic fix-task enqueueing"
+              ],
+              "title": [
+                "quote",
+                "Self-Improvement Eval Loop"
+              ]
+            },
+            [
+              "ui/row",
+              {
+                "align": [
+                  "quote",
+                  "center"
+                ],
+                "gap": [
+                  "quote",
+                  "sm"
+                ],
+                "id": [
+                  "quote",
+                  "ops-self-eval-row"
+                ],
+                "wrap": true
+              },
+              [
+                "ui/badge",
+                {
+                  "id": [
+                    "quote",
+                    "ops-self-eval-badge"
+                  ],
+                  "tone": [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "ev_latest",
+                        null
+                      ],
+                      [
+                        "quote",
+                        "muted"
+                      ]
+                    ],
+                    [
+                      "ev_reg",
+                      [
+                        "quote",
+                        "warn"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "ok"
+                      ]
+                    ]
+                  ]
+                },
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "ev_latest",
+                      null
+                    ],
+                    [
+                      "quote",
+                      "Pending"
+                    ]
+                  ],
+                  [
+                    "ev_reg",
+                    [
+                      "quote",
+                      "Regression Queued"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "Healthy"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "ui/text",
+                {
+                  "id": [
+                    "quote",
+                    "ops-self-eval-summary"
+                  ],
+                  "tone": [
+                    "quote",
+                    "muted"
+                  ]
+                },
+                "ev_summary"
+              ],
+              [
+                "ui/button",
+                {
+                  "action": {
+                    "type": [
+                      "quote",
+                      "run-self-eval"
+                    ]
+                  },
+                  "id": [
+                    "quote",
+                    "ops-run-self-eval-btn"
+                  ],
+                  "label": [
+                    "quote",
+                    "Run Self-Eval Now"
+                  ],
+                  "variant": [
+                    "quote",
+                    "secondary"
+                  ]
+                }
+              ]
+            ]
+          ],
           [
             "ui/card",
             {
@@ -21168,7 +21531,8 @@
               ],
               [
                 "build_proofs_tab",
-                "proofs"
+                "proofs",
+                "snap"
               ]
             ],
             [
@@ -21176,6 +21540,50 @@
               [
                 "build_overview_tab",
                 "snap"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "conductor",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "conductor"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "is_conductor",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "conductor",
+                null
+              ],
+              true
+            ],
+            [
+              "else",
+              [
+                "=",
+                [
+                  "object/get",
+                  "conductor",
+                  [
+                    "quote",
+                    "isConductor"
+                  ],
+                  true
+                ],
+                true
               ]
             ]
           ]
@@ -21246,6 +21654,85 @@
                   "ops-topbar-actions"
                 ]
               },
+              [
+                "ui/badge",
+                {
+                  "id": [
+                    "quote",
+                    "ops-conductor-badge"
+                  ],
+                  "tone": [
+                    "cond",
+                    [
+                      "is_conductor",
+                      [
+                        "quote",
+                        "ok"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "warn"
+                      ]
+                    ]
+                  ]
+                },
+                [
+                  "cond",
+                  [
+                    "is_conductor",
+                    [
+                      "quote",
+                      "Conductor"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "Mirror"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "not",
+                    "is_conductor"
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "type": [
+                          "quote",
+                          "take-conductor"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-take-conductor-btn"
+                      ],
+                      "label": [
+                        "quote",
+                        "Take Control"
+                      ],
+                      "variant": [
+                        "quote",
+                        "secondary"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "else",
+                  null
+                ]
+              ],
               [
                 "ui/badge",
                 {

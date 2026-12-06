@@ -17,11 +17,200 @@
       "doc_block",
       "standard-library",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The default environment, <code>stdlib</code>, names each function <code>module/function</code>. Functions check their arguments. A call with an argument of the wrong kind fails and says which argument, what the function takes there, and what it got, as in <code>\"number/add\" takes a number as argument 1 but got \"one\".</code> Each says how many arguments it takes, and a call with any other number fails in the same form, as in <code>\"number/subtract\" takes 2 arguments but got 3.</code> Each module's example below calls every function in the module.</p>\n<p>Every function <a href=\"#logic-waiting\">waits</a> when it is called with a logic variable among its arguments, so all of them work as filters and computed values in rules and queries. A function that is given a goal gets its answer, <code>true</code> or <code>false</code>; see <a href=\"#logic-asking\">Asking questions</a>. Functions of the <code>aggregate</code> and <code>graph</code> modules take logic variables as they are, to build aggregates and goals.</p>\n\n<h2 id=\"module-number\">number</h2>\n<p>Every argument must be a number. Every number is exact, as Scheme's exact numbers are: an integer of any size or a fraction. A number a program writes is the exact value its digits write, so <code>0.1</code> is one tenth, and arithmetic is exact: <code>0.1 + 0.2</code> is <code>0.3</code>, no sum or product overflows, and <code>1 ÷ 3</code> is the fraction one third. JSON cannot hold a fraction no decimal writes, so a result that holds one fails to print with <code>ArithmeticError</code>: write it as text with <code>number/toString</code>, or round it with <code>number/round</code>.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"number/add\"><td><code>[\"number/add\", a, b, ...]</code></td><td><code>a + b</code>, and so on for any number of numbers; <code>0</code> for none</td></tr>\n    <tr data-entry=\"number/subtract\"><td><code>[\"number/subtract\", a, b]</code></td><td><code>a - b</code></td></tr>\n    <tr data-entry=\"number/multiply\"><td><code>[\"number/multiply\", a, b, ...]</code></td><td><code>a × b</code>, and so on for any number of numbers; <code>1</code> for none</td></tr>\n    <tr data-entry=\"number/divide\"><td><code>[\"number/divide\", a, b]</code></td><td><code>a ÷ b</code>, exactly: <code>1 ÷ 3</code> is the fraction one third. Dividing by 0 fails with <code>ArithmeticError</code>.</td></tr>\n    <tr data-entry=\"number/remainder\"><td><code>[\"number/remainder\", a, b]</code></td><td>What is left of <code>a</code> after dividing by <code>b</code>, with the sign of <code>a</code>. A remainder by 0 fails with <code>ArithmeticError</code>.</td></tr>\n    <tr data-entry=\"number/power\"><td><code>[\"number/power\", a, b]</code></td><td><code>a</code> to the power of <code>b</code>: exact for a whole <code>b</code>, and failing with <code>ArithmeticError</code> past 4,300 digits; for any other <code>b</code>, such as <code>0.5</code>, the nearest double</td></tr>\n    <tr data-entry=\"number/min\"><td><code>[\"number/min\", a, b, ...]</code></td><td>The smallest of one or more numbers</td></tr>\n    <tr data-entry=\"number/max\"><td><code>[\"number/max\", a, b, ...]</code></td><td>The largest of one or more numbers</td></tr>\n    <tr data-entry=\"number/absolute\"><td><code>[\"number/absolute\", a]</code></td><td><code>a</code> without its sign</td></tr>\n    <tr data-entry=\"number/floor\"><td><code>[\"number/floor\", a]</code></td><td>The largest whole number that is at most <code>a</code></td></tr>\n    <tr data-entry=\"number/ceiling\"><td><code>[\"number/ceiling\", a]</code></td><td>The smallest whole number that is at least <code>a</code></td></tr>\n    <tr data-entry=\"number/round\"><td><code>[\"number/round\", a]</code><br><code>[\"number/round\", a, places]</code></td><td>The nearest whole number, or with <code>places</code>, the nearest number with that many digits after the point; a half rounds up</td></tr>\n    <tr data-entry=\"number/toString\"><td><code>[\"number/toString\", a]</code><br><code>[\"number/toString\", a, separator]</code></td><td><code>a</code> as text, the way JSON writes it, and a fraction no decimal writes as Scheme writes it, <code>\"1/3\"</code>. With a separator, a string, the whole part is written in groups of three digits with it between them: <code>\"1,234,567.5\"</code></td></tr>\n    <tr data-entry=\"number/fromString\"><td><code>[\"number/fromString\", text]</code><br><code>[\"number/fromString\", text, separator]</code></td><td>The number <code>text</code> writes, as <code>string->number</code> reads it in Scheme, exactly, <code>\"1/3\"</code> among them, or <code>null</code> when <code>text</code> is not one number. With a separator, the whole part may be in groups of three digits with it between them, so it reads back what <code>number/toString</code> writes with the same separator</td></tr>\n    <tr data-entry=\"number/equals?\"><td><code>[\"number/equals?\", a, b]</code></td><td>Whether <code>a</code> equals <code>b</code></td></tr>\n    <tr data-entry=\"number/lessThan\"><td><code>[\"number/lessThan\", a, b]</code></td><td>Whether <code>a &lt; b</code></td></tr>\n    <tr data-entry=\"number/greaterThan\"><td><code>[\"number/greaterThan\", a, b]</code></td><td>Whether <code>a &gt; b</code></td></tr>\n    <tr data-entry=\"number/lessThanOrEqualTo\"><td><code>[\"number/lessThanOrEqualTo\", a, b]</code></td><td>Whether <code>a ≤ b</code></td></tr>\n    <tr data-entry=\"number/greaterThanOrEqualTo\"><td><code>[\"number/greaterThanOrEqualTo\", a, b]</code></td><td>Whether <code>a ≥ b</code></td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The default environment, `stdlib`, names each function `module/function`. Functions check their arguments. A call with an argument of the wrong kind fails and says which argument, what the function takes there, and what it got, as in `\"number/add\" takes a number as argument 1 but got \"one\".` Each says how many arguments it takes, and a call with any other number fails in the same form, as in `\"number/subtract\" takes 2 arguments but got 3.` Each module's example below calls every function in the module.",
+                    "Every function [waits](#logic-waiting) when it is called with a logic variable among its arguments, so all of them work as filters and computed values in rules and queries. A function that is given a goal gets its answer, `true` or `false`; see [Asking questions](#logic-asking). Functions of the `aggregate` and `graph` modules take logic variables as they are, to build aggregates and goals."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-number",
+                  "text": "number"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every argument must be a number. Every number is exact, as Scheme's exact numbers are: an integer of any size or a fraction. A number a program writes is the exact value its digits write, so `0.1` is one tenth, and arithmetic is exact: `0.1 + 0.2` is `0.3`, no sum or product overflows, and `1 ÷ 3` is the fraction one third. JSON cannot hold a fraction no decimal writes, so a result that holds one fails to print with `ArithmeticError`: write it as text with `number/toString`, or round it with `number/round`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"number/add\", a, b, ...]`",
+                        "`a + b`, and so on for any number of numbers; `0` for none"
+                      ],
+                      "entry": "number/add"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/subtract\", a, b]`",
+                        "`a - b`"
+                      ],
+                      "entry": "number/subtract"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/multiply\", a, b, ...]`",
+                        "`a × b`, and so on for any number of numbers; `1` for none"
+                      ],
+                      "entry": "number/multiply"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/divide\", a, b]`",
+                        "`a ÷ b`, exactly: `1 ÷ 3` is the fraction one third. Dividing by 0 fails with `ArithmeticError`."
+                      ],
+                      "entry": "number/divide"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/remainder\", a, b]`",
+                        "What is left of `a` after dividing by `b`, with the sign of `a`. A remainder by 0 fails with `ArithmeticError`."
+                      ],
+                      "entry": "number/remainder"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/power\", a, b]`",
+                        "`a` to the power of `b`: exact for a whole `b`, and failing with `ArithmeticError` past 4,300 digits; for any other `b`, such as `0.5`, the nearest double"
+                      ],
+                      "entry": "number/power"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/min\", a, b, ...]`",
+                        "The smallest of one or more numbers"
+                      ],
+                      "entry": "number/min"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/max\", a, b, ...]`",
+                        "The largest of one or more numbers"
+                      ],
+                      "entry": "number/max"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/absolute\", a]`",
+                        "`a` without its sign"
+                      ],
+                      "entry": "number/absolute"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/floor\", a]`",
+                        "The largest whole number that is at most `a`"
+                      ],
+                      "entry": "number/floor"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/ceiling\", a]`",
+                        "The smallest whole number that is at least `a`"
+                      ],
+                      "entry": "number/ceiling"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/round\", a]`\n`[\"number/round\", a, places]`",
+                        "The nearest whole number, or with `places`, the nearest number with that many digits after the point; a half rounds up"
+                      ],
+                      "entry": "number/round"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/toString\", a]`\n`[\"number/toString\", a, separator]`",
+                        "`a` as text, the way JSON writes it, and a fraction no decimal writes as Scheme writes it, `\"1/3\"`. With a separator, a string, the whole part is written in groups of three digits with it between them: `\"1,234,567.5\"`"
+                      ],
+                      "entry": "number/toString"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/fromString\", text]`\n`[\"number/fromString\", text, separator]`",
+                        "The number `text` writes, as `string->number` reads it in Scheme, exactly, `\"1/3\"` among them, or `null` when `text` is not one number. With a separator, the whole part may be in groups of three digits with it between them, so it reads back what `number/toString` writes with the same separator"
+                      ],
+                      "entry": "number/fromString"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/equals?\", a, b]`",
+                        "Whether `a` equals `b`"
+                      ],
+                      "entry": "number/equals?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/lessThan\", a, b]`",
+                        "Whether `a < b`"
+                      ],
+                      "entry": "number/lessThan"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/greaterThan\", a, b]`",
+                        "Whether `a > b`"
+                      ],
+                      "entry": "number/greaterThan"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/lessThanOrEqualTo\", a, b]`",
+                        "Whether `a ≤ b`"
+                      ],
+                      "entry": "number/lessThanOrEqualTo"
+                    },
+                    {
+                      "cells": [
+                        "`[\"number/greaterThanOrEqualTo\", a, b]`",
+                        "Whether `a ≥ b`"
+                      ],
+                      "entry": "number/greaterThanOrEqualTo"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -211,11 +400,104 @@
       "doc_block",
       "standard-library",
       4,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-boolean\">boolean</h2>\n<p>Every argument must be a boolean.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"boolean/not\"><td><code>[\"boolean/not\", a]</code></td><td>The negation of <code>a</code></td></tr>\n    <tr data-entry=\"boolean/and\"><td><code>[\"boolean/and\", a, b]</code></td><td>Whether both are true</td></tr>\n    <tr data-entry=\"boolean/or\"><td><code>[\"boolean/or\", a, b]</code></td><td>Whether either is true</td></tr>\n    <tr data-entry=\"boolean/xor\"><td><code>[\"boolean/xor\", a, b]</code></td><td>Whether exactly one is true</td></tr>\n    <tr data-entry=\"boolean/nand\"><td><code>[\"boolean/nand\", a, b]</code></td><td>Whether not both are true</td></tr>\n    <tr data-entry=\"boolean/nor\"><td><code>[\"boolean/nor\", a, b]</code></td><td>Whether neither is true</td></tr>\n    <tr data-entry=\"boolean/equals?\"><td><code>[\"boolean/equals?\", a, b]</code></td><td>Whether <code>a</code> equals <code>b</code></td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-4",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-boolean",
+                  "text": "boolean"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every argument must be a boolean."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"boolean/not\", a]`",
+                        "The negation of `a`"
+                      ],
+                      "entry": "boolean/not"
+                    },
+                    {
+                      "cells": [
+                        "`[\"boolean/and\", a, b]`",
+                        "Whether both are true"
+                      ],
+                      "entry": "boolean/and"
+                    },
+                    {
+                      "cells": [
+                        "`[\"boolean/or\", a, b]`",
+                        "Whether either is true"
+                      ],
+                      "entry": "boolean/or"
+                    },
+                    {
+                      "cells": [
+                        "`[\"boolean/xor\", a, b]`",
+                        "Whether exactly one is true"
+                      ],
+                      "entry": "boolean/xor"
+                    },
+                    {
+                      "cells": [
+                        "`[\"boolean/nand\", a, b]`",
+                        "Whether not both are true"
+                      ],
+                      "entry": "boolean/nand"
+                    },
+                    {
+                      "cells": [
+                        "`[\"boolean/nor\", a, b]`",
+                        "Whether neither is true"
+                      ],
+                      "entry": "boolean/nor"
+                    },
+                    {
+                      "cells": [
+                        "`[\"boolean/equals?\", a, b]`",
+                        "Whether `a` equals `b`"
+                      ],
+                      "entry": "boolean/equals?"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -278,11 +560,258 @@
       "doc_block",
       "standard-library",
       6,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-string\">string</h2>\n<p>Every argument must be a string. Functions that search take the text first. Lengths and positions count UTF-16 code units, as JavaScript does.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"string/length\"><td><code>[\"string/length\", text]</code></td><td>The length of <code>text</code></td></tr>\n    <tr data-entry=\"string/concat\"><td><code>[\"string/concat\", a, b, ...]</code></td><td><code>a</code> followed by <code>b</code>, and so on for any number of strings; <code>\"\"</code> for none</td></tr>\n    <tr data-entry=\"string/startsWith\"><td><code>[\"string/startsWith\", text, prefix]</code></td><td>Whether <code>text</code> starts with <code>prefix</code></td></tr>\n    <tr data-entry=\"string/endsWith\"><td><code>[\"string/endsWith\", text, suffix]</code></td><td>Whether <code>text</code> ends with <code>suffix</code></td></tr>\n    <tr data-entry=\"string/includes\"><td><code>[\"string/includes\", text, search]</code></td><td>Whether <code>text</code> contains <code>search</code></td></tr>\n    <tr data-entry=\"string/indexOf\"><td><code>[\"string/indexOf\", text, search]</code></td><td>The position of the first <code>search</code> in <code>text</code>, or <code>-1</code></td></tr>\n    <tr data-entry=\"string/join\"><td><code>[\"string/join\", list, separator]</code><br><code>[\"string/join\", list, separator, last]</code></td><td>The strings of <code>list</code> with <code>separator</code> between them. With <code>last</code>, that string stands before the last item in place of the separator: <code>\"a, b and c\"</code>. Every item must be a string</td></tr>\n    <tr data-entry=\"string/split\"><td><code>[\"string/split\", text, separator]</code></td><td>The parts of <code>text</code> between each <code>separator</code>; joining them with the same separator gives <code>text</code> back</td></tr>\n    <tr data-entry=\"string/chars\"><td><code>[\"string/chars\", text]</code></td><td>The Unicode characters of <code>text</code> in order, keeping astral characters such as <code>\"𝄞\"</code> whole</td></tr>\n    <tr data-entry=\"string/slice\"><td><code>[\"string/slice\", text, start]</code><br><code>[\"string/slice\", text, start, end]</code></td><td>The part of <code>text</code> from <code>start</code> up to, but not including, <code>end</code>, or to the end without it. A negative position counts from the end, and one past either end stops there, as JavaScript's <code>slice</code> cuts</td></tr>\n    <tr data-entry=\"string/padStart\"><td><code>[\"string/padStart\", text, length, fill]</code></td><td><code>text</code> made <code>length</code> long with copies of <code>fill</code> before it; unchanged when it is already that long</td></tr>\n    <tr data-entry=\"string/padEnd\"><td><code>[\"string/padEnd\", text, length, fill]</code></td><td>The same, with the copies after it</td></tr>\n    <tr data-entry=\"string/trim\"><td><code>[\"string/trim\", text]</code></td><td><code>text</code> with leading and trailing whitespace removed</td></tr>\n    <tr data-entry=\"string/toLowerCase\"><td><code>[\"string/toLowerCase\", text]</code></td><td><code>text</code> converted to lowercase</td></tr>\n    <tr data-entry=\"string/toUpperCase\"><td><code>[\"string/toUpperCase\", text]</code></td><td><code>text</code> converted to uppercase</td></tr>\n    <tr data-entry=\"string/replaceAll\"><td><code>[\"string/replaceAll\", text, search, replacement]</code></td><td><code>text</code> with every occurrence of <code>search</code> replaced literally by <code>replacement</code></td></tr>\n    <tr data-entry=\"string/matches?\"><td><code>[\"string/matches?\", text, pattern]</code><br><code>[\"string/matches?\", text, pattern, flags]</code><br><code>[\"string/matches?\", text, pattern, flags, {\"maxLength\": n}]</code></td><td>Whether <code>text</code> matches the Unicode regular expression <code>pattern</code> (optional flags from <code>\"i\"</code>, <code>\"m\"</code>, <code>\"s\"</code>). Rejects patterns with nested unbounded quantifiers (ReDoS risk) and optionally enforces a maximum input length budget via <code>{\"maxLength\": n}</code></td></tr>\n    <tr data-entry=\"string/match\"><td><code>[\"string/match\", text, pattern]</code><br><code>[\"string/match\", text, pattern, flags]</code><br><code>[\"string/match\", text, pattern, flags, {\"maxLength\": n}]</code></td><td>The first match as <code>{\"match\", \"index\", \"groups\", \"named\"}</code>, or <code>null</code> when nothing matches (same static ReDoS guard and optional <code>maxLength</code> budget)</td></tr>\n    <tr data-entry=\"string/matchAll\"><td><code>[\"string/matchAll\", text, pattern]</code><br><code>[\"string/matchAll\", text, pattern, flags]</code><br><code>[\"string/matchAll\", text, pattern, flags, {\"maxLength\": n}]</code></td><td>Every non-overlapping match in order as a list of match records (same static ReDoS guard and optional <code>maxLength</code> budget)</td></tr>\n    <tr data-entry=\"string/normalize\"><td><code>[\"string/normalize\", text]</code></td><td>Canonical text for quote verification and entity matching: NFKC, typographic quotes/dashes/ellipsis normalized to ASCII, whitespace collapsed to single spaces and trimmed</td></tr>\n    <tr data-entry=\"string/numbers\"><td><code>[\"string/numbers\", text]</code><br><code>[\"string/numbers\", text, separator]</code></td><td>Every number written in <code>text</code>, in order, each read as <code>number/fromString</code> reads it with the same separator. A minus sign counts only where no letter, digit, or point is right before it, so <code>\"2023-24\"</code> holds 2023 and 24. Words for amounts are not read: <code>\"$1.2 billion\"</code> holds 1.2</td></tr>\n    <tr data-entry=\"string/sha256\"><td><code>[\"string/sha256\", text]</code></td><td>Deterministic lowercase 64-character hex SHA-256 digest of UTF-8 <code>text</code></td></tr>\n    <tr data-entry=\"string/base64-encode\"><td><code>[\"string/base64-encode\", text]</code></td><td>Standard Base64 encoding of UTF-8 <code>text</code></td></tr>\n    <tr data-entry=\"string/base64-decode\"><td><code>[\"string/base64-decode\", encoded]</code></td><td>Decodes standard Base64 text back to UTF-8, failing if malformed</td></tr>\n    <tr data-entry=\"string/equals?\"><td><code>[\"string/equals?\", a, b]</code></td><td>Whether <code>a</code> equals <code>b</code></td></tr>\n    <tr data-entry=\"string/lessThan\"><td><code>[\"string/lessThan\", a, b]</code></td><td>Whether <code>a</code> comes before <code>b</code> in code-unit order (the same order <code>query</code> <code>\"order\"</code>, <code>array/sort</code>, and <code>aggregate/min</code> use)</td></tr>\n    <tr data-entry=\"string/greaterThan\"><td><code>[\"string/greaterThan\", a, b]</code></td><td>Whether <code>a</code> comes after <code>b</code> in code-unit order</td></tr>\n    <tr data-entry=\"string/lessThanOrEqualTo\"><td><code>[\"string/lessThanOrEqualTo\", a, b]</code></td><td>Whether <code>a</code> is less than or equal to <code>b</code> in code-unit order</td></tr>\n    <tr data-entry=\"string/greaterThanOrEqualTo\"><td><code>[\"string/greaterThanOrEqualTo\", a, b]</code></td><td>Whether <code>a</code> is greater than or equal to <code>b</code> in code-unit order</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-6",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-string",
+                  "text": "string"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every argument must be a string. Functions that search take the text first. Lengths and positions count UTF-16 code units, as JavaScript does."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"string/length\", text]`",
+                        "The length of `text`"
+                      ],
+                      "entry": "string/length"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/concat\", a, b, ...]`",
+                        "`a` followed by `b`, and so on for any number of strings; `\"\"` for none"
+                      ],
+                      "entry": "string/concat"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/startsWith\", text, prefix]`",
+                        "Whether `text` starts with `prefix`"
+                      ],
+                      "entry": "string/startsWith"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/endsWith\", text, suffix]`",
+                        "Whether `text` ends with `suffix`"
+                      ],
+                      "entry": "string/endsWith"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/includes\", text, search]`",
+                        "Whether `text` contains `search`"
+                      ],
+                      "entry": "string/includes"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/indexOf\", text, search]`",
+                        "The position of the first `search` in `text`, or `-1`"
+                      ],
+                      "entry": "string/indexOf"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/join\", list, separator]`\n`[\"string/join\", list, separator, last]`",
+                        "The strings of `list` with `separator` between them. With `last`, that string stands before the last item in place of the separator: `\"a, b and c\"`. Every item must be a string"
+                      ],
+                      "entry": "string/join"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/split\", text, separator]`",
+                        "The parts of `text` between each `separator`; joining them with the same separator gives `text` back"
+                      ],
+                      "entry": "string/split"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/chars\", text]`",
+                        "The Unicode characters of `text` in order, keeping astral characters such as `\"𝄞\"` whole"
+                      ],
+                      "entry": "string/chars"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/slice\", text, start]`\n`[\"string/slice\", text, start, end]`",
+                        "The part of `text` from `start` up to, but not including, `end`, or to the end without it. A negative position counts from the end, and one past either end stops there, as JavaScript's `slice` cuts"
+                      ],
+                      "entry": "string/slice"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/padStart\", text, length, fill]`",
+                        "`text` made `length` long with copies of `fill` before it; unchanged when it is already that long"
+                      ],
+                      "entry": "string/padStart"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/padEnd\", text, length, fill]`",
+                        "The same, with the copies after it"
+                      ],
+                      "entry": "string/padEnd"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/trim\", text]`",
+                        "`text` with leading and trailing whitespace removed"
+                      ],
+                      "entry": "string/trim"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/toLowerCase\", text]`",
+                        "`text` converted to lowercase"
+                      ],
+                      "entry": "string/toLowerCase"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/toUpperCase\", text]`",
+                        "`text` converted to uppercase"
+                      ],
+                      "entry": "string/toUpperCase"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/replaceAll\", text, search, replacement]`",
+                        "`text` with every occurrence of `search` replaced literally by `replacement`"
+                      ],
+                      "entry": "string/replaceAll"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/matches?\", text, pattern]`\n`[\"string/matches?\", text, pattern, flags]`\n`[\"string/matches?\", text, pattern, flags, {\"maxLength\": n}]`",
+                        "Whether `text` matches the Unicode regular expression `pattern` (optional flags from `\"i\"`, `\"m\"`, `\"s\"`). Rejects patterns with nested unbounded quantifiers (ReDoS risk) and optionally enforces a maximum input length budget via `{\"maxLength\": n}`"
+                      ],
+                      "entry": "string/matches?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/match\", text, pattern]`\n`[\"string/match\", text, pattern, flags]`\n`[\"string/match\", text, pattern, flags, {\"maxLength\": n}]`",
+                        "The first match as `{\"match\", \"index\", \"groups\", \"named\"}`, or `null` when nothing matches (same static ReDoS guard and optional `maxLength` budget)"
+                      ],
+                      "entry": "string/match"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/matchAll\", text, pattern]`\n`[\"string/matchAll\", text, pattern, flags]`\n`[\"string/matchAll\", text, pattern, flags, {\"maxLength\": n}]`",
+                        "Every non-overlapping match in order as a list of match records (same static ReDoS guard and optional `maxLength` budget)"
+                      ],
+                      "entry": "string/matchAll"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/normalize\", text]`",
+                        "Canonical text for quote verification and entity matching: NFKC, typographic quotes/dashes/ellipsis normalized to ASCII, whitespace collapsed to single spaces and trimmed"
+                      ],
+                      "entry": "string/normalize"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/numbers\", text]`\n`[\"string/numbers\", text, separator]`",
+                        "Every number written in `text`, in order, each read as `number/fromString` reads it with the same separator. A minus sign counts only where no letter, digit, or point is right before it, so `\"2023-24\"` holds 2023 and 24. Words for amounts are not read: `\"$1.2 billion\"` holds 1.2"
+                      ],
+                      "entry": "string/numbers"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/sha256\", text]`",
+                        "Deterministic lowercase 64-character hex SHA-256 digest of UTF-8 `text`"
+                      ],
+                      "entry": "string/sha256"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/base64-encode\", text]`",
+                        "Standard Base64 encoding of UTF-8 `text`"
+                      ],
+                      "entry": "string/base64-encode"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/base64-decode\", encoded]`",
+                        "Decodes standard Base64 text back to UTF-8, failing if malformed"
+                      ],
+                      "entry": "string/base64-decode"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/equals?\", a, b]`",
+                        "Whether `a` equals `b`"
+                      ],
+                      "entry": "string/equals?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/lessThan\", a, b]`",
+                        "Whether `a` comes before `b` in code-unit order (the same order `query` `\"order\"`, `array/sort`, and `aggregate/min` use)"
+                      ],
+                      "entry": "string/lessThan"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/greaterThan\", a, b]`",
+                        "Whether `a` comes after `b` in code-unit order"
+                      ],
+                      "entry": "string/greaterThan"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/lessThanOrEqualTo\", a, b]`",
+                        "Whether `a` is less than or equal to `b` in code-unit order"
+                      ],
+                      "entry": "string/lessThanOrEqualTo"
+                    },
+                    {
+                      "cells": [
+                        "`[\"string/greaterThanOrEqualTo\", a, b]`",
+                        "Whether `a` is greater than or equal to `b` in code-unit order"
+                      ],
+                      "entry": "string/greaterThanOrEqualTo"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -499,11 +1028,209 @@
       "doc_block",
       "standard-library",
       8,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-array\">array</h2>\n<p>List arguments must be lists. A function argument is called with each item, and can be a lambda, a standard function, or a host function.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"array/make\"><td><code>[\"array/make\", item, ...]</code></td><td>A list of the evaluated items</td></tr>\n    <tr data-entry=\"array/range\"><td><code>[\"array/range\", start, end]</code></td><td>Whole numbers from <code>start</code> up to, but not including, <code>end</code>; at most 1,000,000 of them. Both must be whole numbers.</td></tr>\n    <tr data-entry=\"array/length\"><td><code>[\"array/length\", list]</code></td><td>The number of items</td></tr>\n    <tr data-entry=\"array/head\"><td><code>[\"array/head\", list]</code></td><td>The first item. An empty list has none, and fails, as Scheme's <code>car</code> does</td></tr>\n    <tr data-entry=\"array/tail\"><td><code>[\"array/tail\", list]</code></td><td>Every item after the first. An empty list fails, as Scheme's <code>cdr</code> does</td></tr>\n    <tr data-entry=\"array/at\"><td><code>[\"array/at\", list, index]</code><br><code>[\"array/at\", list, index, missing]</code></td><td>The item at whole-number <code>index</code> (negative indices count from the end). Out of range, returns <code>missing</code> when given, or fails with <code>IndexOutOfBoundsError</code></td></tr>\n    <tr data-entry=\"array/slice\"><td><code>[\"array/slice\", list, start]</code><br><code>[\"array/slice\", list, start, end]</code></td><td>The items from <code>start</code> up to, but not including, <code>end</code>, or to the end without it, counting a negative position from the end, as <code>string/slice</code> cuts text</td></tr>\n    <tr data-entry=\"array/concat\"><td><code>[\"array/concat\", a, b, ...]</code></td><td>The items of <code>a</code> followed by those of <code>b</code>, and so on for any number of lists; <code>[]</code> for none</td></tr>\n    <tr data-entry=\"array/zip\"><td><code>[\"array/zip\", a, b, ...]</code></td><td>The items of one or more lists paired up: a list of the first items, then of the second, up to the end of the shortest list, as Scheme's <code>map</code> goes over several lists</td></tr>\n    <tr data-entry=\"array/includes?\"><td><code>[\"array/includes?\", list, item]</code></td><td>Whether the list holds a value equal to <code>item</code>, comparing lists and records by structure</td></tr>\n    <tr data-entry=\"array/indexOf\"><td><code>[\"array/indexOf\", list, item]</code></td><td>The first index of a value equal to <code>item</code> (comparing by structure), or <code>-1</code> when absent</td></tr>\n    <tr data-entry=\"array/find\"><td><code>[\"array/find\", list, function]</code><br><code>[\"array/find\", list, function, missing]</code></td><td>The first item for which <code>function</code> gives <code>true</code>, stopping there. If none matches, returns <code>missing</code> when given, or fails with <code>LogicError</code></td></tr>\n    <tr data-entry=\"array/map\"><td><code>[\"array/map\", list, function]</code></td><td>The list of <code>function</code>'s results for each item</td></tr>\n    <tr data-entry=\"array/filter\"><td><code>[\"array/filter\", list, function]</code></td><td>The items of <code>list</code> in order for which <code>function</code> gives <code>true</code>. <code>function</code> gives <code>true</code> or <code>false</code>, as a condition does</td></tr>\n    <tr data-entry=\"array/flat-map\"><td><code>[\"array/flat-map\", list, function]</code></td><td>The concatenation of the lists <code>function</code> returns for each item</td></tr>\n    <tr data-entry=\"array/group-by\"><td><code>[\"array/group-by\", list, function]</code></td><td>A record grouping the items of <code>list</code> in order by the record-key string <code>function</code> returns for each item</td></tr>\n    <tr data-entry=\"array/reverse\"><td><code>[\"array/reverse\", list]</code></td><td>The items of <code>list</code> in reverse order</td></tr>\n    <tr data-entry=\"array/sort\"><td><code>[\"array/sort\", list]</code><br><code>[\"array/sort\", list, before]</code></td><td>The items of <code>list</code> in ascending canonical order, or stably sorted by <code>before</code>, a function of two items that gives <code>true</code> when the first comes before the second</td></tr>\n    <tr data-entry=\"array/reduce\"><td><code>[\"array/reduce\", list, initial, function]</code></td><td>The result of calling <code>function</code> with the running value, starting at <code>initial</code>, and each item in turn</td></tr>\n    <tr data-entry=\"array/reductions\"><td><code>[\"array/reductions\", list, initial, function]</code></td><td>Every running value <code>array/reduce</code> passes through, starting with <code>initial</code>; the last is what <code>array/reduce</code> gives. The states a run of steps goes through</td></tr>\n    <tr data-entry=\"array/some?\"><td><code>[\"array/some?\", list, function]</code></td><td>Whether <code>function</code> is <code>true</code> for some item, stopping at the first that is, as Racket's <code>ormap</code> does. <code>function</code> gives <code>true</code> or <code>false</code>, as a condition does</td></tr>\n    <tr data-entry=\"array/every?\"><td><code>[\"array/every?\", list, function]</code></td><td>Whether <code>function</code> is <code>true</code> for every item, stopping at the first that is not, as Racket's <code>andmap</code> does</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-8",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-array",
+                  "text": "array"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "List arguments must be lists. A function argument is called with each item, and can be a lambda, a standard function, or a host function."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"array/make\", item, ...]`",
+                        "A list of the evaluated items"
+                      ],
+                      "entry": "array/make"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/range\", start, end]`",
+                        "Whole numbers from `start` up to, but not including, `end`; at most 1,000,000 of them. Both must be whole numbers."
+                      ],
+                      "entry": "array/range"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/length\", list]`",
+                        "The number of items"
+                      ],
+                      "entry": "array/length"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/head\", list]`",
+                        "The first item. An empty list has none, and fails, as Scheme's `car` does"
+                      ],
+                      "entry": "array/head"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/tail\", list]`",
+                        "Every item after the first. An empty list fails, as Scheme's `cdr` does"
+                      ],
+                      "entry": "array/tail"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/at\", list, index]`\n`[\"array/at\", list, index, missing]`",
+                        "The item at whole-number `index` (negative indices count from the end). Out of range, returns `missing` when given, or fails with `IndexOutOfBoundsError`"
+                      ],
+                      "entry": "array/at"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/slice\", list, start]`\n`[\"array/slice\", list, start, end]`",
+                        "The items from `start` up to, but not including, `end`, or to the end without it, counting a negative position from the end, as `string/slice` cuts text"
+                      ],
+                      "entry": "array/slice"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/concat\", a, b, ...]`",
+                        "The items of `a` followed by those of `b`, and so on for any number of lists; `[]` for none"
+                      ],
+                      "entry": "array/concat"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/zip\", a, b, ...]`",
+                        "The items of one or more lists paired up: a list of the first items, then of the second, up to the end of the shortest list, as Scheme's `map` goes over several lists"
+                      ],
+                      "entry": "array/zip"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/includes?\", list, item]`",
+                        "Whether the list holds a value equal to `item`, comparing lists and records by structure"
+                      ],
+                      "entry": "array/includes?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/indexOf\", list, item]`",
+                        "The first index of a value equal to `item` (comparing by structure), or `-1` when absent"
+                      ],
+                      "entry": "array/indexOf"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/find\", list, function]`\n`[\"array/find\", list, function, missing]`",
+                        "The first item for which `function` gives `true`, stopping there. If none matches, returns `missing` when given, or fails with `LogicError`"
+                      ],
+                      "entry": "array/find"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/map\", list, function]`",
+                        "The list of `function`'s results for each item"
+                      ],
+                      "entry": "array/map"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/filter\", list, function]`",
+                        "The items of `list` in order for which `function` gives `true`. `function` gives `true` or `false`, as a condition does"
+                      ],
+                      "entry": "array/filter"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/flat-map\", list, function]`",
+                        "The concatenation of the lists `function` returns for each item"
+                      ],
+                      "entry": "array/flat-map"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/group-by\", list, function]`",
+                        "A record grouping the items of `list` in order by the record-key string `function` returns for each item"
+                      ],
+                      "entry": "array/group-by"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/reverse\", list]`",
+                        "The items of `list` in reverse order"
+                      ],
+                      "entry": "array/reverse"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/sort\", list]`\n`[\"array/sort\", list, before]`",
+                        "The items of `list` in ascending canonical order, or stably sorted by `before`, a function of two items that gives `true` when the first comes before the second"
+                      ],
+                      "entry": "array/sort"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/reduce\", list, initial, function]`",
+                        "The result of calling `function` with the running value, starting at `initial`, and each item in turn"
+                      ],
+                      "entry": "array/reduce"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/reductions\", list, initial, function]`",
+                        "Every running value `array/reduce` passes through, starting with `initial`; the last is what `array/reduce` gives. The states a run of steps goes through"
+                      ],
+                      "entry": "array/reductions"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/some?\", list, function]`",
+                        "Whether `function` is `true` for some item, stopping at the first that is, as Racket's `ormap` does. `function` gives `true` or `false`, as a condition does"
+                      ],
+                      "entry": "array/some?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"array/every?\", list, function]`",
+                        "Whether `function` is `true` for every item, stopping at the first that is not, as Racket's `andmap` does"
+                      ],
+                      "entry": "array/every?"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -946,11 +1673,174 @@
       "doc_block",
       "standard-library",
       10,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-value\">value</h2>\n<p>Predicates tell JSON's kinds of value apart: <code>value/object?</code> is true for records, and <code>value/array?</code> for lists. <code>value/unknown?</code> tells an <a href=\"#form-some\">unknown</a>, a value a rule invented, from a value that was given.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"value/number?\"><td><code>[\"value/number?\", x]</code></td><td>Whether <code>x</code> is a number</td></tr>\n    <tr data-entry=\"value/integer?\"><td><code>[\"value/integer?\", x]</code></td><td>Whether <code>x</code> is a whole number</td></tr>\n    <tr data-entry=\"value/string?\"><td><code>[\"value/string?\", x]</code></td><td>Whether <code>x</code> is a string</td></tr>\n    <tr data-entry=\"value/boolean?\"><td><code>[\"value/boolean?\", x]</code></td><td>Whether <code>x</code> is a boolean. As a schema it lists false and true.</td></tr>\n    <tr data-entry=\"value/null?\"><td><code>[\"value/null?\", x]</code></td><td>Whether <code>x</code> is <code>null</code>. As a schema it lists <code>null</code>.</td></tr>\n    <tr data-entry=\"value/array?\"><td><code>[\"value/array?\", x]</code></td><td>Whether <code>x</code> is a list</td></tr>\n    <tr data-entry=\"value/object?\"><td><code>[\"value/object?\", x]</code></td><td>Whether <code>x</code> is a record, or another object that is not a list or an unknown, such as a host object</td></tr>\n    <tr data-entry=\"value/unknown?\"><td><code>[\"value/unknown?\", x]</code></td><td>Whether <code>x</code> is an <a href=\"#form-some\">unknown</a>, such as a value a rule whose head says <code>exists</code> invented</td></tr>\n    <tr data-entry=\"value/function?\"><td><code>[\"value/function?\", x]</code></td><td>Whether <code>x</code> is a function</td></tr>\n    <tr data-entry=\"value/undefined?\"><td><code>[\"value/undefined?\", x]</code></td><td>Whether <code>x</code> is JavaScript's <code>undefined</code>, which only host values produce</td></tr>\n    <tr data-entry=\"value/symbol?\"><td><code>[\"value/symbol?\", x]</code></td><td>Whether <code>x</code> is a JavaScript symbol</td></tr>\n    <tr data-entry=\"value/any?\"><td><code>[\"value/any?\", x]</code></td><td><code>true</code> for every value: the schema that anything fits</td></tr>\n    <tr data-entry=\"value/equals?\"><td><code>[\"value/equals?\", a, b]</code></td><td>Structural equality on any two values, the same rule <code>=</code> and <code>in</code> use</td></tr>\n    <tr data-entry=\"value/compare\"><td><code>[\"value/compare\", a, b]</code></td><td>Total value order (<code>-1</code>, <code>0</code>, or <code>1</code>), the same order <code>array/sort</code> and query <code>\"order\"</code> use</td></tr>\n    <tr data-entry=\"value/identity\"><td><code>[\"value/identity\", x]</code></td><td><code>x</code></td></tr>\n    <tr data-entry=\"value/promise?\"><td><code>[\"value/promise?\", x]</code></td><td>Whether <code>x</code> is a promise <a href=\"#form-delay\"><code>delay</code></a> made</td></tr>\n    <tr data-entry=\"value/force\"><td><code>[\"value/force\", x]</code></td><td>The value of a promise: its expression run the first time, and kept, as Racket's <code>force</code> gives it; any other <code>x</code> as it is</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-10",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-value",
+                  "text": "value"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Predicates tell JSON's kinds of value apart: `value/object?` is true for records, and `value/array?` for lists. `value/unknown?` tells an [unknown](#form-some), a value a rule invented, from a value that was given."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"value/number?\", x]`",
+                        "Whether `x` is a number"
+                      ],
+                      "entry": "value/number?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/integer?\", x]`",
+                        "Whether `x` is a whole number"
+                      ],
+                      "entry": "value/integer?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/string?\", x]`",
+                        "Whether `x` is a string"
+                      ],
+                      "entry": "value/string?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/boolean?\", x]`",
+                        "Whether `x` is a boolean. As a schema it lists false and true."
+                      ],
+                      "entry": "value/boolean?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/null?\", x]`",
+                        "Whether `x` is `null`. As a schema it lists `null`."
+                      ],
+                      "entry": "value/null?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/array?\", x]`",
+                        "Whether `x` is a list"
+                      ],
+                      "entry": "value/array?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/object?\", x]`",
+                        "Whether `x` is a record, or another object that is not a list or an unknown, such as a host object"
+                      ],
+                      "entry": "value/object?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/unknown?\", x]`",
+                        "Whether `x` is an [unknown](#form-some), such as a value a rule whose head says `exists` invented"
+                      ],
+                      "entry": "value/unknown?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/function?\", x]`",
+                        "Whether `x` is a function"
+                      ],
+                      "entry": "value/function?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/undefined?\", x]`",
+                        "Whether `x` is JavaScript's `undefined`, which only host values produce"
+                      ],
+                      "entry": "value/undefined?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/symbol?\", x]`",
+                        "Whether `x` is a JavaScript symbol"
+                      ],
+                      "entry": "value/symbol?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/any?\", x]`",
+                        "`true` for every value: the schema that anything fits"
+                      ],
+                      "entry": "value/any?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/equals?\", a, b]`",
+                        "Structural equality on any two values, the same rule `=` and `in` use"
+                      ],
+                      "entry": "value/equals?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/compare\", a, b]`",
+                        "Total value order (`-1`, `0`, or `1`), the same order `array/sort` and query `\"order\"` use"
+                      ],
+                      "entry": "value/compare"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/identity\", x]`",
+                        "`x`"
+                      ],
+                      "entry": "value/identity"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/promise?\", x]`",
+                        "Whether `x` is a promise [`delay`](#form-delay) made"
+                      ],
+                      "entry": "value/promise?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"value/force\", x]`",
+                        "The value of a promise: its expression run the first time, and kept, as Racket's `force` gives it; any other `x` as it is"
+                      ],
+                      "entry": "value/force"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1082,11 +1972,22 @@
       "doc_block",
       "standard-library",
       12,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A rule that invents gives unknowns, and <code>value/unknown?</code> keeps them apart from the values that were given:</p>"
+          "name": "standard-library-section-12",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A rule that invents gives unknowns, and `value/unknown?` keeps them apart from the values that were given:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1215,11 +2116,171 @@
       "doc_block",
       "standard-library",
       14,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-schema\">schema</h2>\n<p>Checks values against schemas, and builds schemas out of others. Anything is a schema; see <a href=\"#schema-fitting\">What fits a schema</a>. The functions that check take the value first, then the schema. <a href=\"#form-schema\"><code>schema</code></a> gives a schema a name.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"schema/fits?\"><td><code>[\"schema/fits?\", value, schema]</code></td><td>Whether the value fits the schema. With a logic variable in it, it is a goal that also binds the variables of the schema, and binds the value to each value the schema allows when the schema can list them; see <a href=\"#logic-patterns\">Patterns</a>.</td></tr>\n    <tr data-entry=\"schema/problems\"><td><code>[\"schema/problems\", value, schema]</code></td><td>Every place where the value does not fit, in the order of their paths; an empty list when it fits. A problem is a record with a <code>path</code>, the keys and positions that lead to the part. A part with the wrong value has what was <code>expected</code>, a schema written as the expression that makes it, and what was <code>found</code>. A part that is missing has only <code>expected</code>, and a key the schema does not name has only <code>found</code>.</td></tr>\n    <tr data-entry=\"schema/includes?\"><td><code>[\"schema/includes?\", a, b]</code></td><td>Whether every value <code>a</code> allows fits <code>b</code>: decided exactly, by listing <code>a</code>'s values when it can list them and by the <a href=\"#logic-solving\">solver</a> otherwise. Fails, and says why, when neither can decide it.</td></tr>\n    <tr data-entry=\"schema/assert\"><td><code>[\"schema/assert\", value, schema]</code></td><td>The value, when it fits. When it does not, fails with a message that says where. As a value in a rule or <code>find</code>, it fails the query that runs it.</td></tr>\n    <tr data-entry=\"schema/anyOf\"><td><code>[\"schema/anyOf\", schema, ...]</code></td><td>A schema that fits a value which fits at least one of the schemas. Of plain values it is a list of choices. It reports one problem, at the value that fits none.</td></tr>\n    <tr data-entry=\"schema/allOf\"><td><code>[\"schema/allOf\", schema, ...]</code></td><td>A schema that fits a value which fits every one of the schemas. It reports the problems of each schema the value does not fit.</td></tr>\n    <tr data-entry=\"schema/arrayOf\"><td><code>[\"schema/arrayOf\", schema]</code><br><code>[\"schema/arrayOf\", schema, most]</code></td><td>A schema that fits a list whose every item fits the schema. With <code>most</code>, a whole number, the list has at most that many items, so a schema whose items can be listed lists every such list.</td></tr>\n    <tr data-entry=\"schema/recordOf\"><td><code>[\"schema/recordOf\", schema]</code></td><td>A schema that fits a record whose every value fits the schema</td></tr>\n    <tr data-entry=\"schema/optional\"><td><code>[\"schema/optional\", schema]</code></td><td>As the schema of a record's key, lets the key be left out; a key that is there must fit. Anywhere else it is the schema itself.</td></tr>\n    <tr data-entry=\"schema/open\"><td><code>[\"schema/open\", record]</code><br><code>[\"schema/open\", record, rest]</code></td><td>A schema that fits a record which fits the record of schemas, or the named schema of one, whatever other keys it has. With <code>rest</code>, the record of its other keys must fit <code>rest</code>. A list of schemas works the same way, with the items after the ones it names as the rest. A record or list of schemas on its own leaves nothing for its rest.</td></tr>\n    <tr data-entry=\"schema/scalarset\"><td><code>[\"schema/scalarset\", size]</code><br><code>[\"schema/scalarset\", domain, size]</code></td><td>A finite opaque symmetry domain of <code>size</code> indistinguishable atoms (supporting equality <code>=</code> only, not ordering). Round-trips through wire/snapshots and enables sound automatic state canonicalization under <code>symmetry: \"scalarset\"</code> in <code>proof/liveness</code> and <code>proof/refines</code>.</td></tr>\n    <tr data-entry=\"schema/fn\"><td><code>[\"schema/fn\", [paramSchema, ...], returnSchema]</code></td><td>A higher-order function schema (dependent when <code>returnSchema</code> is a lambda over the parameters). <code>schema/assert</code> wraps matching functions in a dynamic chaperone enforcing arguments and return values; <code>schema/includes?</code> decides contravariant-domain / covariant-codomain function subtyping.</td></tr>\n    <tr data-entry=\"schema/dependent\"><td><code>[\"schema/dependent\", field, fieldSchema, restFn]</code></td><td>A dependent record schema (Σ-type) where the schema for the remaining fields is computed by calling <code>restFn</code> with the concrete value of <code>field</code>.</td></tr>\n    <tr data-entry=\"schema/inductive\"><td><code>[\"schema/inductive\", name, constructors]</code></td><td>A strictly-positive inductive algebraic data type descriptor mapping constructor tags to field-schema records, requiring at least one non-recursive base constructor and rejecting negative self-references.</td></tr>\n    <tr data-entry=\"schema/elim\"><td><code>[\"schema/elim\", inductiveSchema, handlers]</code></td><td>Constructs a total structural recursor (catamorphism with ι-reduction) over a <code>schema/inductive</code> descriptor, verifying handler exhaustiveness at construction time and recursively transforming self-typed fields before invoking each constructor handler.</td></tr>\n  </tbody>\n</table>\n<p>What the building functions return is a function: called with a value, it says whether the value fits. A snapshot writes it as the call that built it.</p>"
+          "name": "standard-library-section-14",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-schema",
+                  "text": "schema"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Checks values against schemas, and builds schemas out of others. Anything is a schema; see [What fits a schema](#schema-fitting). The functions that check take the value first, then the schema. [`schema`](#form-schema) gives a schema a name."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"schema/fits?\", value, schema]`",
+                        "Whether the value fits the schema. With a logic variable in it, it is a goal that also binds the variables of the schema, and binds the value to each value the schema allows when the schema can list them; see [Patterns](#logic-patterns)."
+                      ],
+                      "entry": "schema/fits?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/problems\", value, schema]`",
+                        "Every place where the value does not fit, in the order of their paths; an empty list when it fits. A problem is a record with a `path`, the keys and positions that lead to the part. A part with the wrong value has what was `expected`, a schema written as the expression that makes it, and what was `found`. A part that is missing has only `expected`, and a key the schema does not name has only `found`."
+                      ],
+                      "entry": "schema/problems"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/includes?\", a, b]`",
+                        "Whether every value `a` allows fits `b`: decided exactly, by listing `a`'s values when it can list them and by the [solver](#logic-solving) otherwise. Fails, and says why, when neither can decide it."
+                      ],
+                      "entry": "schema/includes?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/assert\", value, schema]`",
+                        "The value, when it fits. When it does not, fails with a message that says where. As a value in a rule or `find`, it fails the query that runs it."
+                      ],
+                      "entry": "schema/assert"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/anyOf\", schema, ...]`",
+                        "A schema that fits a value which fits at least one of the schemas. Of plain values it is a list of choices. It reports one problem, at the value that fits none."
+                      ],
+                      "entry": "schema/anyOf"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/allOf\", schema, ...]`",
+                        "A schema that fits a value which fits every one of the schemas. It reports the problems of each schema the value does not fit."
+                      ],
+                      "entry": "schema/allOf"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/arrayOf\", schema]`\n`[\"schema/arrayOf\", schema, most]`",
+                        "A schema that fits a list whose every item fits the schema. With `most`, a whole number, the list has at most that many items, so a schema whose items can be listed lists every such list."
+                      ],
+                      "entry": "schema/arrayOf"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/recordOf\", schema]`",
+                        "A schema that fits a record whose every value fits the schema"
+                      ],
+                      "entry": "schema/recordOf"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/optional\", schema]`",
+                        "As the schema of a record's key, lets the key be left out; a key that is there must fit. Anywhere else it is the schema itself."
+                      ],
+                      "entry": "schema/optional"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/open\", record]`\n`[\"schema/open\", record, rest]`",
+                        "A schema that fits a record which fits the record of schemas, or the named schema of one, whatever other keys it has. With `rest`, the record of its other keys must fit `rest`. A list of schemas works the same way, with the items after the ones it names as the rest. A record or list of schemas on its own leaves nothing for its rest."
+                      ],
+                      "entry": "schema/open"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/scalarset\", size]`\n`[\"schema/scalarset\", domain, size]`",
+                        "A finite opaque symmetry domain of `size` indistinguishable atoms (supporting equality `=` only, not ordering). Round-trips through wire/snapshots and enables sound automatic state canonicalization under `symmetry: \"scalarset\"` in `proof/liveness` and `proof/refines`."
+                      ],
+                      "entry": "schema/scalarset"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/fn\", [paramSchema, ...], returnSchema]`",
+                        "A higher-order function schema (dependent when `returnSchema` is a lambda over the parameters). `schema/assert` wraps matching functions in a dynamic chaperone enforcing arguments and return values; `schema/includes?` decides contravariant-domain / covariant-codomain function subtyping."
+                      ],
+                      "entry": "schema/fn"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/dependent\", field, fieldSchema, restFn]`",
+                        "A dependent record schema (Σ-type) where the schema for the remaining fields is computed by calling `restFn` with the concrete value of `field`."
+                      ],
+                      "entry": "schema/dependent"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/inductive\", name, constructors]`",
+                        "A strictly-positive inductive algebraic data type descriptor mapping constructor tags to field-schema records, requiring at least one non-recursive base constructor and rejecting negative self-references."
+                      ],
+                      "entry": "schema/inductive"
+                    },
+                    {
+                      "cells": [
+                        "`[\"schema/elim\", inductiveSchema, handlers]`",
+                        "Constructs a total structural recursor (catamorphism with ι-reduction) over a `schema/inductive` descriptor, verifying handler exhaustiveness at construction time and recursively transforming self-typed fields before invoking each constructor handler."
+                      ],
+                      "entry": "schema/elim"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "What the building functions return is a function: called with a value, it says whether the value fits. A snapshot writes it as the call that built it."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1680,11 +2741,174 @@
       "doc_block",
       "standard-library",
       18,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-object\">object</h2>\n<p>For records and host objects. Paths are dot-separated keys; a numeric segment indexes a list. Keys belong to objects, so reading one needs an object, but a method can belong to any value except <code>null</code>, so the method functions also work on strings, numbers, and lists.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"object/get\"><td><code>[\"object/get\", object, key, missing?]</code></td><td>The value under a <code>key</code> the object has, <code>null</code> among them. For a key it does not have, <code>missing</code>, as Racket's <code>hash-ref</code> takes a failure result; without it the call fails with <code>KeyNotFoundError</code>, as <code>object/get-path</code> does. Only the object's own keys count. Fails with <code>NotAnObjectError</code> for a non-object.</td></tr>\n    <tr data-entry=\"object/has?\"><td><code>[\"object/has?\", record, key]</code></td><td>Whether the record has the key, as Racket's <code>hash-has-key?</code> says: <code>true</code> for a key that holds <code>null</code>, and <code>false</code> for one it does not have.</td></tr>\n    <tr data-entry=\"object/get-path\"><td><code>[\"object/get-path\", object, path]</code></td><td>The value at <code>path</code>, such as <code>\"users.1.name\"</code>. Fails with <code>KeyNotFoundError</code>, <code>IndexOutOfBoundsError</code>, <code>NotAnArrayError</code>, or <code>PathTraversalError</code> when the path does not lead to a value.</td></tr>\n    <tr data-entry=\"object/keys\"><td><code>[\"object/keys\", record]</code></td><td>The record's keys</td></tr>\n    <tr data-entry=\"object/values\"><td><code>[\"object/values\", record]</code></td><td>The record's values</td></tr>\n    <tr data-entry=\"object/entries\"><td><code>[\"object/entries\", record]</code></td><td>The record's <code>[key, value]</code> pairs</td></tr>\n    <tr data-entry=\"object/fromEntries\"><td><code>[\"object/fromEntries\", pairs]</code></td><td>A record built from <code>[key, value]</code> pairs; refuses <code>\"__proto__\"</code></td></tr>\n    <tr data-entry=\"object/set\"><td><code>[\"object/set\", record, key, value]</code></td><td>A new record with <code>key</code> holding <code>value</code>, as <code>hash-set</code> gives in Racket. The record it was given is unchanged.</td></tr>\n    <tr data-entry=\"object/remove\"><td><code>[\"object/remove\", record, key]</code></td><td>A new record without <code>key</code>, as <code>hash-remove</code> gives in Racket. Removing a key the record does not hold gives the same record.</td></tr>\n    <tr data-entry=\"object/merge\"><td><code>[\"object/merge\", record, ...]</code></td><td>A new record combining zero or more records left to right (later keys override earlier ones)</td></tr>\n    <tr data-entry=\"object/json-stringify\"><td><code>[\"object/json-stringify\", value, replacer, space]</code></td><td>Any JSON value as JSON text, like <code>JSON.stringify</code>. The replacer and the indent are optional.</td></tr>\n    <tr data-entry=\"object/json-parse\"><td><code>[\"object/json-parse\", text]</code></td><td>Parses JSON text into a Lion value, keeping decimals and large integers exact</td></tr>\n    <tr data-entry=\"object/call-method\"><td><code>[\"object/call-method\", value, name, argument, ...]</code></td><td>The result of calling <code>value</code>'s method <code>name</code>. Fails with <code>NotAFunctionError</code> when there is no such method, and <code>NotAnObjectError</code> when <code>value</code> is <code>null</code>.</td></tr>\n    <tr data-entry=\"object/get-method\"><td><code>[\"object/get-method\", value, name]</code></td><td>The method <code>name</code> of <code>value</code>, bound to it. Fails like <code>object/call-method</code>.</td></tr>\n    <tr data-entry=\"object/call-method-path\"><td><code>[\"object/call-method-path\", object, path, argument, ...]</code></td><td>The result of calling the method at the end of <code>path</code>, with <code>this</code> set to the value before it. Every value the path passes through must be an object; the last can be any value except <code>null</code>.</td></tr>\n    <tr data-entry=\"object/get-method-path\"><td><code>[\"object/get-method-path\", object, path]</code></td><td>The method at the end of <code>path</code>, bound to the value before it</td></tr>\n    <tr data-entry=\"object/new\"><td><code>[\"object/new\", class, argument, ...]</code></td><td>A new instance of <code>class</code>. Fails with <code>NotAConstructorError</code> for a non-function.</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-18",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-object",
+                  "text": "object"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "For records and host objects. Paths are dot-separated keys; a numeric segment indexes a list. Keys belong to objects, so reading one needs an object, but a method can belong to any value except `null`, so the method functions also work on strings, numbers, and lists."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"object/get\", object, key, missing?]`",
+                        "The value under a `key` the object has, `null` among them. For a key it does not have, `missing`, as Racket's `hash-ref` takes a failure result; without it the call fails with `KeyNotFoundError`, as `object/get-path` does. Only the object's own keys count. Fails with `NotAnObjectError` for a non-object."
+                      ],
+                      "entry": "object/get"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/has?\", record, key]`",
+                        "Whether the record has the key, as Racket's `hash-has-key?` says: `true` for a key that holds `null`, and `false` for one it does not have."
+                      ],
+                      "entry": "object/has?"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/get-path\", object, path]`",
+                        "The value at `path`, such as `\"users.1.name\"`. Fails with `KeyNotFoundError`, `IndexOutOfBoundsError`, `NotAnArrayError`, or `PathTraversalError` when the path does not lead to a value."
+                      ],
+                      "entry": "object/get-path"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/keys\", record]`",
+                        "The record's keys"
+                      ],
+                      "entry": "object/keys"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/values\", record]`",
+                        "The record's values"
+                      ],
+                      "entry": "object/values"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/entries\", record]`",
+                        "The record's `[key, value]` pairs"
+                      ],
+                      "entry": "object/entries"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/fromEntries\", pairs]`",
+                        "A record built from `[key, value]` pairs; refuses `\"__proto__\"`"
+                      ],
+                      "entry": "object/fromEntries"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/set\", record, key, value]`",
+                        "A new record with `key` holding `value`, as `hash-set` gives in Racket. The record it was given is unchanged."
+                      ],
+                      "entry": "object/set"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/remove\", record, key]`",
+                        "A new record without `key`, as `hash-remove` gives in Racket. Removing a key the record does not hold gives the same record."
+                      ],
+                      "entry": "object/remove"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/merge\", record, ...]`",
+                        "A new record combining zero or more records left to right (later keys override earlier ones)"
+                      ],
+                      "entry": "object/merge"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/json-stringify\", value, replacer, space]`",
+                        "Any JSON value as JSON text, like `JSON.stringify`. The replacer and the indent are optional."
+                      ],
+                      "entry": "object/json-stringify"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/json-parse\", text]`",
+                        "Parses JSON text into a Lion value, keeping decimals and large integers exact"
+                      ],
+                      "entry": "object/json-parse"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/call-method\", value, name, argument, ...]`",
+                        "The result of calling `value`'s method `name`. Fails with `NotAFunctionError` when there is no such method, and `NotAnObjectError` when `value` is `null`."
+                      ],
+                      "entry": "object/call-method"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/get-method\", value, name]`",
+                        "The method `name` of `value`, bound to it. Fails like `object/call-method`."
+                      ],
+                      "entry": "object/get-method"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/call-method-path\", object, path, argument, ...]`",
+                        "The result of calling the method at the end of `path`, with `this` set to the value before it. Every value the path passes through must be an object; the last can be any value except `null`."
+                      ],
+                      "entry": "object/call-method-path"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/get-method-path\", object, path]`",
+                        "The method at the end of `path`, bound to the value before it"
+                      ],
+                      "entry": "object/get-method-path"
+                    },
+                    {
+                      "cells": [
+                        "`[\"object/new\", class, argument, ...]`",
+                        "A new instance of `class`. Fails with `NotAConstructorError` for a non-function."
+                      ],
+                      "entry": "object/new"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1909,11 +3133,22 @@
       "doc_block",
       "standard-library",
       20,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p><code>object/new</code> constructs a class that host code binds, as in <a href=\"#call-host-objects\">Call host objects</a>. A value that is not a class fails:</p>"
+          "name": "standard-library-section-20",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`object/new` constructs a class that host code binds, as in [Call host objects](#call-host-objects). A value that is not a class fails:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1945,11 +3180,97 @@
       "doc_block",
       "standard-library",
       22,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-quantity\">quantity</h2>\n<p>Numbers that carry their units, checked when the program runs, as Pint checks them. A quantity is data: a record of a <code>value</code> and a <code>unit</code>, the unit a record from each base unit's name to its whole exponent, so <code>{\"value\": 15, \"unit\": {\"m\": 1, \"s\": -1}}</code> is 15 metres a second. A plain number is a quantity with no unit, and a result with no unit left is its plain number. Units are equal when their records are; to convert, multiply by a quantity such as <code>{\"value\": 1000, \"unit\": {\"m\": 1, \"km\": -1}}</code>. A quantity is a record, so a schema says what unit a value has: <code>{\"value\": \"value/number?\", \"unit\": {\"m\": 1}}</code>.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"quantity/add\"><td><code>[\"quantity/add\", a, b, ...]</code></td><td>The sum of quantities of one unit, in that unit; quantities of different units fail with <code>ArithmeticError</code></td></tr>\n    <tr data-entry=\"quantity/subtract\"><td><code>[\"quantity/subtract\", a, b]</code></td><td>The difference of two quantities of one unit</td></tr>\n    <tr data-entry=\"quantity/multiply\"><td><code>[\"quantity/multiply\", a, b, ...]</code></td><td>The product: the values multiplied, each base unit's exponents added</td></tr>\n    <tr data-entry=\"quantity/divide\"><td><code>[\"quantity/divide\", a, b]</code></td><td>The quotient: the values divided, the divisor's exponents taken away</td></tr>\n    <tr data-entry=\"quantity/power\"><td><code>[\"quantity/power\", a, n]</code></td><td><code>a</code> to the whole power <code>n</code>: each exponent multiplied by <code>n</code></td></tr>\n    <tr data-entry=\"quantity/in\"><td><code>[\"quantity/in\", a, unit]</code></td><td>The number <code>a</code> is in <code>unit</code>, when that is its unit; any other unit fails</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-22",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-quantity",
+                  "text": "quantity"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Numbers that carry their units, checked when the program runs, as Pint checks them. A quantity is data: a record of a `value` and a `unit`, the unit a record from each base unit's name to its whole exponent, so `{\"value\": 15, \"unit\": {\"m\": 1, \"s\": -1}}` is 15 metres a second. A plain number is a quantity with no unit, and a result with no unit left is its plain number. Units are equal when their records are; to convert, multiply by a quantity such as `{\"value\": 1000, \"unit\": {\"m\": 1, \"km\": -1}}`. A quantity is a record, so a schema says what unit a value has: `{\"value\": \"value/number?\", \"unit\": {\"m\": 1}}`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"quantity/add\", a, b, ...]`",
+                        "The sum of quantities of one unit, in that unit; quantities of different units fail with `ArithmeticError`"
+                      ],
+                      "entry": "quantity/add"
+                    },
+                    {
+                      "cells": [
+                        "`[\"quantity/subtract\", a, b]`",
+                        "The difference of two quantities of one unit"
+                      ],
+                      "entry": "quantity/subtract"
+                    },
+                    {
+                      "cells": [
+                        "`[\"quantity/multiply\", a, b, ...]`",
+                        "The product: the values multiplied, each base unit's exponents added"
+                      ],
+                      "entry": "quantity/multiply"
+                    },
+                    {
+                      "cells": [
+                        "`[\"quantity/divide\", a, b]`",
+                        "The quotient: the values divided, the divisor's exponents taken away"
+                      ],
+                      "entry": "quantity/divide"
+                    },
+                    {
+                      "cells": [
+                        "`[\"quantity/power\", a, n]`",
+                        "`a` to the whole power `n`: each exponent multiplied by `n`"
+                      ],
+                      "entry": "quantity/power"
+                    },
+                    {
+                      "cells": [
+                        "`[\"quantity/in\", a, unit]`",
+                        "The number `a` is in `unit`, when that is its unit; any other unit fails"
+                      ],
+                      "entry": "quantity/in"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2085,11 +3406,22 @@
       "doc_block",
       "standard-library",
       24,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A length and a time cannot be added:</p>"
+          "name": "standard-library-section-24",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A length and a time cannot be added:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2138,11 +3470,125 @@
       "doc_block",
       "standard-library",
       26,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-func\">func</h2>\n<p>For working with functions, especially host functions.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"func/partial\"><td><code>[\"func/partial\", function, argument, ...]</code></td><td>A function that calls <code>function</code> with these arguments followed by its own, exactly as a call written out in full would. Made from a relation, it builds goals, as the relation does. Made from a logic variable in a rule or query, it waits for the variable, so <code>[\"func/partial\", \"number/lessThan\", \"?max\"]</code> is a <a href=\"#logic-patterns\">predicate</a> for values above <code>?max</code>.</td></tr>\n    <tr data-entry=\"func/catch\"><td><code>[\"func/catch\", thunk, handler]</code></td><td>What <code>thunk</code>, a function of no arguments, gives; when it fails, what <code>handler</code> gives for the failure as data, as Racket's <code>with-handlers</code>: <code>{\"failure\": kind, \"message\": text}</code>, and for a failure <code>func/raise</code> made, <code>\"failure\": \"raised\"</code> and the <code>value</code>. A call that waits for a logic variable is no failure</td></tr>\n    <tr data-entry=\"func/raise\"><td><code>[\"func/raise\", value]</code></td><td>Fails with <code>value</code>, as Racket's <code>raise</code>: its message is the value, a string as it is, and <code>func/catch</code> gives back the value</td></tr>\n    <tr data-entry=\"func/reset\"><td><code>[\"func/reset\", thunk]</code></td><td>What <code>thunk</code>, a function of no arguments, gives, or what the handler of a <code>func/shift</code> inside it gives: the delimited part of a continuation, as Racket's <code>reset</code></td></tr>\n    <tr data-entry=\"func/shift\"><td><code>[\"func/shift\", handler]</code></td><td>Stops the delimited part where it stands; its <code>func/reset</code> gives what <code>handler</code> gives for <code>k</code>, the rest of the delimited part. A call of <code>k</code> with a value resumes it there, once, and gives what the rest gives, as Racket's <code>shift</code>, but resumed once</td></tr>\n    <tr data-entry=\"func/apply\"><td><code>[\"func/apply\", function, this, argument, ..., list]</code></td><td>What calling <code>function</code> with <code>this</code>, the arguments, and then the items of <code>list</code> returns, as Scheme's <code>apply</code> spreads its last argument</td></tr>\n    <tr data-entry=\"func/bind\"><td><code>[\"func/bind\", function, this, argument, ...]</code></td><td><code>function</code> with <code>this</code> and leading arguments fixed</td></tr>\n    <tr data-entry=\"func/callback\"><td><code>[\"func/callback\", function]</code></td><td>A JavaScript function that calls <code>function</code> with as many of the arguments it is given as <code>function</code> takes, and returns its result, or a Promise of it when the work is asynchronous. The callback keeps the environment and database it was created in. Cost: O(1).</td></tr>\n    <tr data-entry=\"func/hole\"><td><code>[\"func/hole\", name, schema?, meta?]</code></td><td>A typed hole placeholder for specification-first development, pending refactors (<code>pending_N</code>), and 3-way AST merge conflicts (<code>conflict_N</code>). Fails cleanly with <code>HoleError</code> when evaluated, and is reported statically by <code>lion holes</code> and <code>lion check</code>. Cost: O(1).</td></tr>\n    <tr data-entry=\"func/mock\"><td><code>[\"func/mock\", spec]</code></td><td>Synthesizes a deterministic contract/model-driven mock object (with stateful <code>model</code>, <code>methods</code>, and call log <code>calls</code>) strictly in test mode (<code>testMode: true</code>); fails outside test mode so mocks can never reach production. Cost: O(1) per method call.</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-26",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-func",
+                  "text": "func"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "For working with functions, especially host functions."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"func/partial\", function, argument, ...]`",
+                        "A function that calls `function` with these arguments followed by its own, exactly as a call written out in full would. Made from a relation, it builds goals, as the relation does. Made from a logic variable in a rule or query, it waits for the variable, so `[\"func/partial\", \"number/lessThan\", \"?max\"]` is a [predicate](#logic-patterns) for values above `?max`."
+                      ],
+                      "entry": "func/partial"
+                    },
+                    {
+                      "cells": [
+                        "`[\"func/catch\", thunk, handler]`",
+                        "What `thunk`, a function of no arguments, gives; when it fails, what `handler` gives for the failure as data, as Racket's `with-handlers`: `{\"failure\": kind, \"message\": text}`, and for a failure `func/raise` made, `\"failure\": \"raised\"` and the `value`. A call that waits for a logic variable is no failure"
+                      ],
+                      "entry": "func/catch"
+                    },
+                    {
+                      "cells": [
+                        "`[\"func/raise\", value]`",
+                        "Fails with `value`, as Racket's `raise`: its message is the value, a string as it is, and `func/catch` gives back the value"
+                      ],
+                      "entry": "func/raise"
+                    },
+                    {
+                      "cells": [
+                        "`[\"func/reset\", thunk]`",
+                        "What `thunk`, a function of no arguments, gives, or what the handler of a `func/shift` inside it gives: the delimited part of a continuation, as Racket's `reset`"
+                      ],
+                      "entry": "func/reset"
+                    },
+                    {
+                      "cells": [
+                        "`[\"func/shift\", handler]`",
+                        "Stops the delimited part where it stands; its `func/reset` gives what `handler` gives for `k`, the rest of the delimited part. A call of `k` with a value resumes it there, once, and gives what the rest gives, as Racket's `shift`, but resumed once"
+                      ],
+                      "entry": "func/shift"
+                    },
+                    {
+                      "cells": [
+                        "`[\"func/apply\", function, this, argument, ..., list]`",
+                        "What calling `function` with `this`, the arguments, and then the items of `list` returns, as Scheme's `apply` spreads its last argument"
+                      ],
+                      "entry": "func/apply"
+                    },
+                    {
+                      "cells": [
+                        "`[\"func/bind\", function, this, argument, ...]`",
+                        "`function` with `this` and leading arguments fixed"
+                      ],
+                      "entry": "func/bind"
+                    },
+                    {
+                      "cells": [
+                        "`[\"func/callback\", function]`",
+                        "A JavaScript function that calls `function` with as many of the arguments it is given as `function` takes, and returns its result, or a Promise of it when the work is asynchronous. The callback keeps the environment and database it was created in. Cost: O(1)."
+                      ],
+                      "entry": "func/callback"
+                    },
+                    {
+                      "cells": [
+                        "`[\"func/hole\", name, schema?, meta?]`",
+                        "A typed hole placeholder for specification-first development, pending refactors (`pending_N`), and 3-way AST merge conflicts (`conflict_N`). Fails cleanly with `HoleError` when evaluated, and is reported statically by `lion holes` and `lion check`. Cost: O(1)."
+                      ],
+                      "entry": "func/hole"
+                    },
+                    {
+                      "cells": [
+                        "`[\"func/mock\", spec]`",
+                        "Synthesizes a deterministic contract/model-driven mock object (with stateful `model`, `methods`, and call log `calls`) strictly in test mode (`testMode: true`); fails outside test mode so mocks can never reach production. Cost: O(1) per method call."
+                      ],
+                      "entry": "func/mock"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2273,11 +3719,22 @@
       "doc_block",
       "standard-library",
       28,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A continuation stops a computation and resumes it later: an early exit, a resumed one, and a generator that yields its items one at a time:</p>"
+          "name": "standard-library-section-28",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A continuation stops a computation and resumes it later: an early exit, a resumed one, and a generator that yields its items one at a time:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2442,11 +3899,22 @@
       "doc_block",
       "standard-library",
       30,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A failure is data a program can catch, read, and raise:</p>"
+          "name": "standard-library-section-30",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A failure is data a program can catch, read, and raise:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2573,11 +4041,69 @@
       "doc_block",
       "standard-library",
       32,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-console\">console</h2>\n<p>Effects for output. On this page, output appears above the result.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"console/log\"><td><code>[\"console/log\", message]</code></td><td>Prints <code>message</code> and returns it</td></tr>\n    <tr data-entry=\"console/log-json\"><td><code>[\"console/log-json\", value]</code></td><td>Prints <code>value</code> as indented JSON and returns that text</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-32",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-console",
+                  "text": "console"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Effects for output. On this page, output appears above the result."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"console/log\", message]`",
+                        "Prints `message` and returns it"
+                      ],
+                      "entry": "console/log"
+                    },
+                    {
+                      "cells": [
+                        "`[\"console/log-json\", value]`",
+                        "Prints `value` as indented JSON and returns that text"
+                      ],
+                      "entry": "console/log-json"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2618,11 +4144,236 @@
       "doc_block",
       "standard-library",
       34,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-aggregate\">aggregate</h2>\n<p>Called on a list, each function combines the list. Called on anything else, it waits for the list its argument turns out to be; a <a href=\"#form-find\"><code>find</code></a> is the list of what it found. Only as a whole argument of a rule's head, and not on a <code>find</code>, it combines one value from each of the rule's matches instead, grouped by the head's other columns; see <a href=\"#summarize-groups\">Summarize groups of facts</a>. Each function takes exactly one argument.</p>\n<table>\n  <thead><tr><th>Function</th><th>Returns</th><th>Of nothing</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"aggregate/count\"><td><code>[\"aggregate/count\", values]</code></td><td>How many values</td><td><code>0</code></td></tr>\n    <tr data-entry=\"aggregate/countUnique\"><td><code>[\"aggregate/countUnique\", values]</code></td><td>How many distinct values</td><td><code>0</code></td></tr>\n    <tr data-entry=\"aggregate/sum\"><td><code>[\"aggregate/sum\", values]</code></td><td>The exact sum, so the order of the values never changes it; values must be numbers</td><td><code>0</code></td></tr>\n    <tr data-entry=\"aggregate/mean\"><td><code>[\"aggregate/mean\", values]</code></td><td>The exact mean: the sum divided by how many values there are, which may be a fraction such as 7/3; values must be numbers</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/median\"><td><code>[\"aggregate/median\", values]</code></td><td>The exact median: the middle number for an odd count, or the exact midpoint of the two middle numbers for an even count; values must be numbers</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/argMin\"><td><code>[\"aggregate/argMin\", pairs]</code></td><td>The value of the <code>[key, value]</code> pair with the smallest key (all numbers or all strings); ties go to the smaller value</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/argMax\"><td><code>[\"aggregate/argMax\", pairs]</code></td><td>The value of the <code>[key, value]</code> pair with the largest key (all numbers or all strings); ties go to the smaller value</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/min\"><td><code>[\"aggregate/min\", values]</code></td><td>The smallest; all numbers or all strings. Lattice.</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/max\"><td><code>[\"aggregate/max\", values]</code></td><td>The largest; all numbers or all strings. Lattice.</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/shortest\"><td><code>[\"aggregate/shortest\", values]</code></td><td>The shortest list or string; ties go to the smaller value. Lattice.</td><td><code>null</code></td></tr>\n    <tr data-entry=\"aggregate/union\"><td><code>[\"aggregate/union\", values]</code></td><td>Every item of every list, distinct and sorted. Lattice.</td><td><code>[]</code></td></tr>\n    <tr data-entry=\"aggregate/collect\"><td><code>[\"aggregate/collect\", values]</code></td><td>Every value, sorted, duplicates kept</td><td><code>[]</code></td></tr>\n    <tr data-entry=\"aggregate/unique\"><td><code>[\"aggregate/unique\", values]</code></td><td>The distinct values, sorted</td><td><code>[]</code></td></tr>\n  </tbody>\n</table>\n<p>A sum is exact, so adding the same numbers in another order, as the matches of a rule or the candidates of a key may come, gives the same number:</p>"
+          "name": "standard-library-section-34",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-aggregate",
+                  "text": "aggregate"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Called on a list, each function combines the list. Called on anything else, it waits for the list its argument turns out to be; a [`find`](#form-find) is the list of what it found. Only as a whole argument of a rule's head, and not on a `find`, it combines one value from each of the rule's matches instead, grouped by the head's other columns; see [Summarize groups of facts](#summarize-groups). Parameterized analytical aggregates (`quantile`, `binnedHistogram`, `lttb`) accept either 1-argument tuple lists (for rule heads and lists) or a 2-argument `(values, param)` convenience call on plain lists."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Function",
+                    "Returns",
+                    "Of nothing"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"aggregate/count\", values]`",
+                        "How many values",
+                        "`0`"
+                      ],
+                      "entry": "aggregate/count"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/countUnique\", values]`",
+                        "How many distinct values",
+                        "`0`"
+                      ],
+                      "entry": "aggregate/countUnique"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/sum\", values]`",
+                        "The exact sum, so the order of the values never changes it; values must be numbers",
+                        "`0`"
+                      ],
+                      "entry": "aggregate/sum"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/mean\", values]`",
+                        "The exact mean: the sum divided by how many values there are, which may be a fraction such as 7/3; values must be numbers",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/mean"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/median\", values]`",
+                        "The exact median: the middle number for an odd count, or the exact midpoint of the two middle numbers for an even count; values must be numbers",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/median"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/quantile\", pairs]` or `[\"aggregate/quantile\", values, p]`",
+                        "Exact rational linearly interpolated R-7 quantile at `p` in `[0, 1]` via deterministic QuickSelect (1-arg takes `[p, value]` pairs)",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/quantile"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/variance\", values]`",
+                        "Exact rational population variance `(1/N) * sum((x - mean)^2)`; values must be numbers",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/variance"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/varianceSample\", values]`",
+                        "Exact rational sample variance `(1/(N-1)) * sum((x - mean)^2)`; `null` when fewer than 2 values",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/varianceSample"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/covar\", pairs]`",
+                        "Exact rational population covariance over `[x, y]` number pairs",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/covar"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/covarSample\", pairs]`",
+                        "Exact rational sample covariance over `[x, y]` number pairs; `null` when fewer than 2 pairs",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/covarSample"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/histogram\", values]`",
+                        "Exact value-frequency histogram as sorted `[value, count]` pairs",
+                        "`[]`"
+                      ],
+                      "entry": "aggregate/histogram"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/binnedHistogram\", pairs]` or `[\"aggregate/binnedHistogram\", values, bins]`",
+                        "Exact rational equi-width binned histogram returning `{count, lower, upper}` bins (1-arg takes `[bins, value]` pairs)",
+                        "`[]`"
+                      ],
+                      "entry": "aggregate/binnedHistogram"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/lttb\", triples]` or `[\"aggregate/lttb\", points, threshold]`",
+                        "Exact rational Largest-Triangle-Three-Buckets (LTTB) chart downsampling with zero float overflow (1-arg takes `[threshold, x, y]` triples)",
+                        "`[]`"
+                      ],
+                      "entry": "aggregate/lttb"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/argMin\", pairs]`",
+                        "The value of the `[key, value]` pair with the smallest key (all numbers or all strings); ties go to the smaller value",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/argMin"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/argMax\", pairs]`",
+                        "The value of the `[key, value]` pair with the largest key (all numbers or all strings); ties go to the smaller value",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/argMax"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/min\", values]`",
+                        "The smallest; all numbers or all strings. Lattice.",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/min"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/max\", values]`",
+                        "The largest; all numbers or all strings. Lattice.",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/max"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/shortest\", values]`",
+                        "The shortest list or string; ties go to the smaller value. Lattice.",
+                        "`null`"
+                      ],
+                      "entry": "aggregate/shortest"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/union\", values]`",
+                        "Every item of every list, distinct and sorted. Lattice.",
+                        "`[]`"
+                      ],
+                      "entry": "aggregate/union"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/collect\", values]`",
+                        "Every value, sorted, duplicates kept",
+                        "`[]`"
+                      ],
+                      "entry": "aggregate/collect"
+                    },
+                    {
+                      "cells": [
+                        "`[\"aggregate/unique\", values]`",
+                        "The distinct values, sorted",
+                        "`[]`"
+                      ],
+                      "entry": "aggregate/unique"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "For approximate streaming distinct counts, opt into `approxStdlib` (or `@lionlang/core/modules/sketch`) for Otmar Ertl HyperLogLog join-semilattice sketches (`sketch/hll-empty`, `sketch/hll-add`, `sketch/hll-from`, `sketch/hll-merge`, `sketch/hll-estimate`, `sketch/approx-count-distinct`). Approximate sketches are strictly excluded from exact `stdlib`, `safeStdlib`, and symbolic proofs (`proof/prove`, `proof/bounds`, `proof/smt`).",
+                    "A sum is exact, so adding the same numbers in another order, as the matches of a rule or the candidates of a key may come, gives the same number:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2671,11 +4422,22 @@
       "doc_block",
       "standard-library",
       36,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Lattice aggregates only move one way as values arrive, so they may aggregate through recursion. See <a href=\"#logic-guarantees\">Logic database guarantees</a>.</p>"
+          "name": "standard-library-section-36",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Lattice aggregates only move one way as values arrive, so they may aggregate through recursion. See [Logic database guarantees](#logic-guarantees)."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2724,6 +4486,92 @@
               "median": [
                 "aggregate/median",
                 "values"
+              ],
+              "quantile": [
+                "aggregate/quantile",
+                "values",
+                0.75
+              ],
+              "variance": [
+                "aggregate/variance",
+                "values"
+              ],
+              "varianceSample": [
+                "number/toString",
+                [
+                  "aggregate/varianceSample",
+                  "values"
+                ]
+              ],
+              "covar": [
+                "aggregate/covar",
+                [
+                  "quote",
+                  [
+                    [
+                      1,
+                      2
+                    ],
+                    [
+                      3,
+                      6
+                    ]
+                  ]
+                ]
+              ],
+              "covarSample": [
+                "aggregate/covarSample",
+                [
+                  "quote",
+                  [
+                    [
+                      1,
+                      2
+                    ],
+                    [
+                      3,
+                      6
+                    ]
+                  ]
+                ]
+              ],
+              "histogram": [
+                "aggregate/histogram",
+                "values"
+              ],
+              "binnedHistogram": [
+                "aggregate/binnedHistogram",
+                "values",
+                2
+              ],
+              "lttb": [
+                "aggregate/lttb",
+                [
+                  "quote",
+                  [
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      1,
+                      5
+                    ],
+                    [
+                      2,
+                      2
+                    ],
+                    [
+                      3,
+                      8
+                    ],
+                    [
+                      4,
+                      3
+                    ]
+                  ]
+                ],
+                3
               ],
               "argMin": [
                 "aggregate/argMin",
@@ -2807,7 +4655,7 @@
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"define\", \"values\", [\"array/make\", 3, 1, 3, 2]],\n  {\"count\": [\"aggregate/count\", \"values\"],\n   \"countUnique\": [\"aggregate/countUnique\", \"values\"],\n   \"sum\": [\"aggregate/sum\", \"values\"],\n   \"mean\": [\"aggregate/mean\", \"values\"],\n   \"median\": [\"aggregate/median\", \"values\"],\n   \"argMin\": [\"aggregate/argMin\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"argMax\": [\"aggregate/argMax\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"min\": [\"aggregate/min\", \"values\"],\n   \"max\": [\"aggregate/max\", \"values\"],\n   \"shortest\": [\"aggregate/shortest\", [\"quote\", [[1, 2], [3], \"ab\"]]],\n   \"union\": [\"aggregate/union\", [\"quote\", [[2, 1], [3, 1]]]],\n   \"collect\": [\"aggregate/collect\", \"values\"],\n   \"unique\": [\"aggregate/unique\", \"values\"]}]"
+          "source": "[\"begin\",\n  [\"define\", \"values\", [\"array/make\", 3, 1, 3, 2]],\n  {\"count\": [\"aggregate/count\", \"values\"],\n   \"countUnique\": [\"aggregate/countUnique\", \"values\"],\n   \"sum\": [\"aggregate/sum\", \"values\"],\n   \"mean\": [\"aggregate/mean\", \"values\"],\n   \"median\": [\"aggregate/median\", \"values\"],\n   \"quantile\": [\"aggregate/quantile\", \"values\", 0.75],\n   \"variance\": [\"aggregate/variance\", \"values\"],\n   \"varianceSample\": [\"number/toString\", [\"aggregate/varianceSample\", \"values\"]],\n   \"covar\": [\"aggregate/covar\", [\"quote\", [[1, 2], [3, 6]]]],\n   \"covarSample\": [\"aggregate/covarSample\", [\"quote\", [[1, 2], [3, 6]]]],\n   \"histogram\": [\"aggregate/histogram\", \"values\"],\n   \"binnedHistogram\": [\"aggregate/binnedHistogram\", \"values\", 2],\n   \"lttb\": [\"aggregate/lttb\", [\"quote\", [[0, 1], [1, 5], [2, 2], [3, 8], [4, 3]]], 3],\n   \"argMin\": [\"aggregate/argMin\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"argMax\": [\"aggregate/argMax\", [\"quote\", [[2024, \"draft\"], [2025, \"final\"]]]],\n   \"min\": [\"aggregate/min\", \"values\"],\n   \"max\": [\"aggregate/max\", \"values\"],\n   \"shortest\": [\"aggregate/shortest\", [\"quote\", [[1, 2], [3], \"ab\"]]],\n   \"union\": [\"aggregate/union\", [\"quote\", [[2, 1], [3, 1]]]],\n   \"collect\": [\"aggregate/collect\", \"values\"],\n   \"unique\": [\"aggregate/unique\", \"values\"]}]"
         }
       ]
     ]
@@ -2818,11 +4666,139 @@
       "doc_block",
       "standard-library",
       38,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-graph\">graph</h2>\n<p>Algorithms over an edge relation whose first two columns are from and to. Each call is a goal: give the edge relation, any other inputs, then one term per output column. An input is a value, or a variable that another goal binds; the algorithm then runs once for each value. Results never depend on the order facts were added.</p>\n<table>\n  <thead><tr><th>Goal</th><th>Rows</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"graph/shortestPath\"><td><code>[\"graph/shortestPath\", edges, start, to, cost, path]</code></td><td>Dijkstra's algorithm from <code>start</code>, in order of cost, starting with <code>start</code> itself at cost 0. A third edge column is the weight, at least 0; without one, each edge costs 1.</td></tr>\n    <tr data-entry=\"graph/simplePaths\"><td><code>[\"graph/simplePaths\", edges, start, end, maxHops, cost, path]</code></td><td>Every cycle-free directed path from <code>start</code> to <code>end</code> of at most <code>maxHops</code> edges, with optional non-negative third-column weights, ordered by cost then path</td></tr>\n    <tr data-entry=\"graph/lca\"><td><code>[\"graph/lca\", edges, a, b, lca, distA, distB]</code></td><td>Lowest (most specific) common ancestors of <code>a</code> and <code>b</code> in a DAG following edges from child to parent, with shortest hop distances from <code>a</code> and <code>b</code></td></tr>\n    <tr data-entry=\"graph/dominators\"><td><code>[\"graph/dominators\", edges, start, node, dominator]</code></td><td>Immediate dominator tree for every node reachable from <code>start</code> (excluding <code>start</code> itself, so the output edges form a rooted tree DAG)</td></tr>\n    <tr data-entry=\"graph/influence\"><td><code>[\"graph/influence\", edges, start, to, weight]</code></td><td>Exact weighted influence from <code>start</code> to each reachable node: sum over all directed simple paths of the product of edge weights (optional third column, defaulting to 1)</td></tr>\n    <tr data-entry=\"graph/pageRank\"><td><code>[\"graph/pageRank\", edges, node, rank]</code></td><td>PageRank with damping 0.85, rounded to 6 decimal places. Ranks add up to 1.</td></tr>\n    <tr data-entry=\"graph/betweenness\"><td><code>[\"graph/betweenness\", edges, node, score]</code></td><td>Directed betweenness centrality by Brandes's algorithm, rounded to 6 decimal places. A third edge column is a non-negative weight; without one, each edge costs 1.</td></tr>\n    <tr data-entry=\"graph/components\"><td><code>[\"graph/components\", edges, node, component]</code></td><td>Connected components, ignoring direction, named after their smallest node</td></tr>\n    <tr data-entry=\"graph/stronglyConnected\"><td><code>[\"graph/stronglyConnected\", edges, node, component]</code></td><td>Strongly connected components, named after their smallest node</td></tr>\n    <tr data-entry=\"graph/cycles\"><td><code>[\"graph/cycles\", edges, component, cycle]</code></td><td>One canonical shortest directed cycle per cyclic strongly connected component (including self-loops), named after its smallest node; empty on an acyclic graph</td></tr>\n    <tr data-entry=\"graph/transitiveReduction\"><td><code>[\"graph/transitiveReduction\", edges, from, to]</code></td><td>The unique minimal edge set of a DAG with the same reachability (Hasse diagram), or an error naming a cycle</td></tr>\n    <tr data-entry=\"graph/topologicalOrder\"><td><code>[\"graph/topologicalOrder\", edges, node, position]</code></td><td>Positions from 0 in a topological order, or an error that names a cycle</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-38",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-graph",
+                  "text": "graph"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Algorithms over an edge relation whose first two columns are from and to. Each call is a goal: give the edge relation, any other inputs, then one term per output column. An input is a value, or a variable that another goal binds; the algorithm then runs once for each value. Results never depend on the order facts were added."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Goal",
+                    "Rows"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"graph/shortestPath\", edges, start, to, cost, path]`",
+                        "Dijkstra's algorithm from `start`, in order of cost, starting with `start` itself at cost 0. A third edge column is the weight, at least 0; without one, each edge costs 1."
+                      ],
+                      "entry": "graph/shortestPath"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/simplePaths\", edges, start, end, maxHops, cost, path]`",
+                        "Every cycle-free directed path from `start` to `end` of at most `maxHops` edges, with optional non-negative third-column weights, ordered by cost then path"
+                      ],
+                      "entry": "graph/simplePaths"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/lca\", edges, a, b, lca, distA, distB]`",
+                        "Lowest (most specific) common ancestors of `a` and `b` in a DAG following edges from child to parent, with shortest hop distances from `a` and `b`"
+                      ],
+                      "entry": "graph/lca"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/dominators\", edges, start, node, dominator]`",
+                        "Immediate dominator tree for every node reachable from `start` (excluding `start` itself, so the output edges form a rooted tree DAG)"
+                      ],
+                      "entry": "graph/dominators"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/influence\", edges, start, to, weight]`",
+                        "Exact weighted influence from `start` to each reachable node: sum over all directed simple paths of the product of edge weights (optional third column, defaulting to 1)"
+                      ],
+                      "entry": "graph/influence"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/pageRank\", edges, node, rank]`",
+                        "PageRank with damping 0.85, rounded to 6 decimal places. Ranks add up to 1."
+                      ],
+                      "entry": "graph/pageRank"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/betweenness\", edges, node, score]`",
+                        "Directed betweenness centrality by Brandes's algorithm, rounded to 6 decimal places. A third edge column is a non-negative weight; without one, each edge costs 1."
+                      ],
+                      "entry": "graph/betweenness"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/components\", edges, node, component]`",
+                        "Connected components, ignoring direction, named after their smallest node"
+                      ],
+                      "entry": "graph/components"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/stronglyConnected\", edges, node, component]`",
+                        "Strongly connected components, named after their smallest node"
+                      ],
+                      "entry": "graph/stronglyConnected"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/cycles\", edges, component, cycle]`",
+                        "One canonical shortest directed cycle per cyclic strongly connected component (including self-loops), named after its smallest node; empty on an acyclic graph"
+                      ],
+                      "entry": "graph/cycles"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/transitiveReduction\", edges, from, to]`",
+                        "The unique minimal edge set of a DAG with the same reachability (Hasse diagram), or an error naming a cycle"
+                      ],
+                      "entry": "graph/transitiveReduction"
+                    },
+                    {
+                      "cells": [
+                        "`[\"graph/topologicalOrder\", edges, node, position]`",
+                        "Positions from 0 in a topological order, or an error that names a cycle"
+                      ],
+                      "entry": "graph/topologicalOrder"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -3035,11 +5011,133 @@
       "doc_block",
       "standard-library",
       40,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-proof\"><code>proof</code></h2>\n<p>Checks proof values with a small trusted kernel (without invoking the solver), proves universal or empirical goals, computes exact tight symbolic and relational bounds, and proves universal properties of rule-defined relations by rule induction. See <a href=\"#prove-commands\">Prove that every command keeps a rule</a>.</p>\n<dl class=\"ref\">\n  <dt><code>proof/valid?</code></dt>\n  <dd>Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, <code>proof/prove</code>, <code>proof/bounds</code>, or <code>proof/optimize</code> result, or <code>why</code> derivation) checks out under the trusted kernel. With a second <code>claim</code> argument (such as <code>{\"atLeast\": 0.28}</code>, a relation name, or a ground fact), also checks that the proof establishes that exact claim.</dd>\n  <dt><code>proof/prove</code></dt>\n  <dd>Proves a universal (<code>[\"not\", [\"exists\", ...]]</code>) or empirical goal, returning a kernel-verifiable proof (with <code>facts</code> and <code>assumptions</code> for database derivations) or a concrete <code>counterexample</code> witness when a universal claim fails. Flags tautological schema-only postconditions with <code>trivial: true</code>. Cost: Symbolic search bounded by solver limits.</dd>\n  <dt><code>proof/bounds</code></dt>\n  <dd>Computes exact tight <code>min</code> and <code>max</code> bounds of an expression subject to a goal across continuous linear, mixed-integer linear, integer &amp; continuous linear-fractional ratios (Charnes-Cooper &amp; Dinkelbach), bilinear/quadratic products, and relational database constraints, returning endpoint witnesses and kernel-checkable <code>minProof</code> / <code>maxProof</code> certificates.</dd>\n  <dt><code>proof/optimize</code></dt>\n  <dd>Computes the exact minimum (<code>\"min\"</code>) or maximum (<code>\"max\"</code>) of a numeric objective over every match/solution of a goal, returning <code>{kind: \"optimize\", direction, status, optimal, inclusive, witness, proof}</code> where <code>proof/valid?</code> independently verifies both the duality certificate and exact bound binding (rejecting any tampered <code>optimal</code> value).</dd>\n  <dt><code>proof/sensitivity</code></dt>\n  <dd>All-derivations epistemic fragility analysis for a closed goal: identifies single-point-of-failure <code>critical</code> facts, <code>redundant</code> facts backed by alternative derivations, <code>resilient</code> status, and minimal size-1/size-2 retraction cut-sets (<code>minimalCuts</code>).</dd>\n  <dt><code>proof/rules</code></dt>\n  <dd>Takes a relation and a target schema, or a record mapping mutually recursive relation names to schemas, and proves by rule induction that every derived row fits its schema across all databases whose base relations fit their declared schemas (including single-column schema invariants, nested pattern destructuring, and aggregate output domains).</dd>\n  <dt><code>proof/facts</code></dt>\n  <dd>Returns the sorted, deduplicated list of recorded (<code>given: true</code>) base facts that a <code>why</code> explanation rests on.</dd>\n  <dt><code>proof/assumptions</code></dt>\n  <dd>Returns the sorted, deduplicated list of leaf absent goals (closed-world negative premises or missing facts) that a <code>why</code> explanation rests on.</dd>\n  <dt><code>proof/liveness</code></dt>\n  <dd>Checks TLA+-style temporal liveness over finite or unbounded state systems: <code>p ~&gt; q</code> under weak (<code>wf</code>) and strong (<code>sf</code>) fairness, general LTL formulas (<code>always</code>, <code>eventually</code>, <code>until</code>, <code>weak-until</code>, <code>leads-to</code>, <code>next</code>), <code>deadlockFree</code> checks, safety-only <code>symmetry</code> reduction, and unbounded symbolic <code>variant</code> ranking proofs.</dd>\n  <dt><code>proof/refines</code></dt>\n  <dd>Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (<code>concrete.vars</code>).</dd>\n  <dt><code>proof/invariant</code></dt>\n  <dd>Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state <code>actionProperty</code>, and <code>enabled</code> deadlock freedom) over unbounded symbolic state spaces, with named <code>actions</code>/<code>invariant</code> attribution, automated <code>k</code>-induction, and frame-based IC3/PDR + Farkas interpolation (<code>strengthen: true</code>).</dd>\n  <dt><code>proof/bmc</code></dt>\n  <dd>Apalache-style symbolic bounded model checking up to <code>depth</code>, checking <code>property</code>, two-state <code>actionProperty</code>, <code>traceInvariant</code>, and <code>enabled</code> deadlock freedom, returning a kernel-verifiable <code>bmc</code> certificate or a minimal symbolic counterexample trace.</dd>\n  <dt><code>proof/simp</code></dt>\n  <dd>Normalizes terms or proves equivalence under directed, conditional (<code>[lhs, rhs, when]</code>), or certified (<code>using</code>) rewrite rules with a kernel-replayable <code>rewrite</code> / <code>rewrite-eq</code> certificate.</dd>\n  <dt><code>proof/sat</code></dt>\n  <dd>CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or <code>unknown</code> on decision limit.</dd>\n  <dt><code>proof/smt</code></dt>\n  <dd>Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying <code>satisfiable: true</code> predicate models on EPR non-theorems), and multi-trigger E-graph <code>forall</code> E-matching with claim- and axiom-bound <code>dpll-t</code> certificates (returning sound <code>unknown</code> whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open). Uses hash-consed arena accounting (<code>arenaNodes</code>) and deterministic <code>rlimit</code> budgets (<code>rlimitUsed</code>) instead of wall-clock timeouts. Cost: Bounded by deterministic <code>rlimit</code> (O(rlimit)).</dd>\n  <dt><code>proof/calc</code></dt>\n  <dd>Lean-style structured equational and inequality reasoning chains (<code>=</code>, <code>&lt;=</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&gt;</code>), verifying every step via SMT or <code>proof/simp</code> and emitting a kernel-verifiable <code>calc</code> certificate.</dd>\n  <dt><code>proof/trace</code></dt>\n  <dd>Validates concrete execution or WAL traces against a TLA+-style transition spec (<code>init</code>, <code>next</code> or named <code>actions</code>, optional <code>invariant</code>, <code>actionProperty</code>, and abstraction <code>map</code>), reconstructing firing actions and emitting a kernel-checked <code>trace</code> certificate.</dd>\n  <dt><code>proof/laws</code></dt>\n  <dd>Verifies algebraic law bundles (<code>associative</code>, <code>commutative</code>, <code>idempotent</code>, <code>identity</code>, <code>reflexive</code>, <code>symmetric</code>, <code>transitive</code>, <code>antisymmetric</code>) for a binary operator over a domain, returning a kernel-checkable <code>law-bundle</code> certificate. Cost: O(k) solver checks for k laws.</dd>\n  <dt><code>proof/verify</code></dt>\n  <dd>Runs graduated 5-state verification (<code>proven</code>, <code>fuzzed</code>, <code>failed</code>, <code>incomplete</code>, <code>assumed</code>) combining symbolic solving, deterministic fallback fuzzing, cross-checking of proven functions, and <code>requireProven</code> policy enforcement. Cost: Solver attempt + O(k) deterministic fuzz/cross-check runs.</dd>\n  <dt><code>proof/transport</code></dt>\n  <dd>Transports a verified proof certificate across a verified structure-preserving equivalence: either backwards across a replayable or symbolic <code>proof/refines</code> certificate (lifting an <code>inductive-invariant</code> or <code>k-induction</code> proof), or across a proved bijection (<code>domain</code>, <code>codomain</code>, <code>to</code>, <code>from</code>, discharging or verifying <code>leftInverse</code> and <code>rightInverse</code>), emitting a zero-solver kernel-checked <code>transport</code> certificate.</dd>\n</dl>"
+          "name": "standard-library-section-40",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-proof",
+                  "inline": true,
+                  "text": "`proof`"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Checks proof values with a small trusted kernel (without invoking the solver), proves universal or empirical goals, computes exact tight symbolic and relational bounds, and proves universal properties of rule-defined relations by rule induction. See [Prove that every command keeps a rule](#prove-commands)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/kv",
+              [
+                "quote",
+                {
+                  "inline": true,
+                  "items": [
+                    {
+                      "label": "`proof/valid?`",
+                      "value": "Whether a proof value (linear refutation certificate, Omega integer split tree, case split, induction proof, lemma composition, `proof/prove`, `proof/bounds`, or `proof/optimize` result, or `why` derivation) checks out under the trusted kernel. With a second `claim` argument (such as `{\"atLeast\": 0.28}`, a relation name, or a ground fact), also checks that the proof establishes that exact claim."
+                    },
+                    {
+                      "label": "`proof/prove`",
+                      "value": "Proves a universal (`[\"not\", [\"exists\", ...]]`) or empirical goal, returning a kernel-verifiable proof (with `facts` and `assumptions` for database derivations) or a concrete `counterexample` witness when a universal claim fails. Flags tautological schema-only postconditions with `trivial: true`. Cost: Symbolic search bounded by solver limits."
+                    },
+                    {
+                      "label": "`proof/bounds`",
+                      "value": "Computes exact tight `min` and `max` bounds of an expression subject to a goal across continuous linear, mixed-integer linear, integer & continuous linear-fractional ratios (Charnes-Cooper & Dinkelbach), bilinear/quadratic products, and relational database constraints, returning endpoint witnesses and kernel-checkable `minProof` / `maxProof` certificates."
+                    },
+                    {
+                      "label": "`proof/optimize`",
+                      "value": "Computes the exact minimum (`\"min\"`) or maximum (`\"max\"`) of a numeric objective over every match/solution of a goal, returning `{kind: \"optimize\", direction, status, optimal, inclusive, witness, proof}` where `proof/valid?` independently verifies both the duality certificate and exact bound binding (rejecting any tampered `optimal` value)."
+                    },
+                    {
+                      "label": "`proof/sensitivity`",
+                      "value": "All-derivations epistemic fragility analysis for a closed goal: identifies single-point-of-failure `critical` facts, `redundant` facts backed by alternative derivations, `resilient` status, and minimal size-1/size-2 retraction cut-sets (`minimalCuts`)."
+                    },
+                    {
+                      "label": "`proof/rules`",
+                      "value": "Takes a relation and a target schema, or a record mapping mutually recursive relation names to schemas, and proves by rule induction that every derived row fits its schema across all databases whose base relations fit their declared schemas (including single-column schema invariants, nested pattern destructuring, and aggregate output domains)."
+                    },
+                    {
+                      "label": "`proof/facts`",
+                      "value": "Returns the sorted, deduplicated list of recorded (`given: true`) base facts that a `why` explanation rests on."
+                    },
+                    {
+                      "label": "`proof/assumptions`",
+                      "value": "Returns the sorted, deduplicated list of leaf absent goals (closed-world negative premises or missing facts) that a `why` explanation rests on."
+                    },
+                    {
+                      "label": "`proof/liveness`",
+                      "value": "Checks TLA+-style temporal liveness over finite or unbounded state systems: `p ~> q` under weak (`wf`) and strong (`sf`) fairness, general LTL formulas (`always`, `eventually`, `until`, `weak-until`, `leads-to`, `next`), `deadlockFree` checks, safety-only `symmetry` reduction, and unbounded symbolic `variant` ranking proofs."
+                    },
+                    {
+                      "label": "`proof/refines`",
+                      "value": "Checks stuttering-invariant refinement mapping a concrete state machine to an abstract specification, supporting both explicit finite-state BFS (with replayable certificates) and unbounded symbolic SMT refinement (`concrete.vars`)."
+                    },
+                    {
+                      "label": "`proof/invariant`",
+                      "value": "Proves TLAPS-style inductive invariants (initiation, consecution, optional safety, two-state `actionProperty`, and `enabled` deadlock freedom) over unbounded symbolic state spaces, with named `actions`/`invariant` attribution, automated `k`-induction, and frame-based IC3/PDR + Farkas interpolation (`strengthen: true`)."
+                    },
+                    {
+                      "label": "`proof/bmc`",
+                      "value": "Apalache-style symbolic bounded model checking up to `depth`, checking `property`, two-state `actionProperty`, `traceInvariant`, and `enabled` deadlock freedom, returning a kernel-verifiable `bmc` certificate or a minimal symbolic counterexample trace."
+                    },
+                    {
+                      "label": "`proof/simp`",
+                      "value": "Normalizes terms or proves equivalence under directed, conditional (`[lhs, rhs, when]`), or certified (`using`) rewrite rules with a kernel-replayable `rewrite` / `rewrite-eq` certificate."
+                    },
+                    {
+                      "label": "`proof/sat`",
+                      "value": "CDCL SAT solver with two-watched-literals, VSIDS, Luby restarts, and 1-UIP clause learning over DIMACS CNF or propositional formulas, returning a satisfying model, a kernel-verifiable RUP/LRAT UNSAT proof, or `unknown` on decision limit."
+                    },
+                    {
+                      "label": "`proof/smt`",
+                      "value": "Native lazy DPLL(T) SMT solver combining CDCL SAT, exact LIA/LRA arithmetic, polynomial sum-of-squares, minimal-core EUF congruence closure with uninterpreted predicates and bounded equality saturation (UEQ), McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR (certifying `satisfiable: true` predicate models on EPR non-theorems), and multi-trigger E-graph `forall` E-matching with claim- and axiom-bound `dpll-t` certificates (returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open). Uses hash-consed arena accounting (`arenaNodes`) and deterministic `rlimit` budgets (`rlimitUsed`) instead of wall-clock timeouts. Cost: Bounded by deterministic `rlimit` (O(rlimit))."
+                    },
+                    {
+                      "label": "`proof/calc`",
+                      "value": "Lean-style structured equational and inequality reasoning chains (`=`, `<=`, `<`, `>=`, `>`), verifying every step via SMT or `proof/simp` and emitting a kernel-verifiable `calc` certificate."
+                    },
+                    {
+                      "label": "`proof/trace`",
+                      "value": "Validates concrete execution or WAL traces against a TLA+-style transition spec (`init`, `next` or named `actions`, optional `invariant`, `actionProperty`, and abstraction `map`), reconstructing firing actions and emitting a kernel-checked `trace` certificate."
+                    },
+                    {
+                      "label": "`proof/laws`",
+                      "value": "Verifies algebraic law bundles (`associative`, `commutative`, `idempotent`, `identity`, `reflexive`, `symmetric`, `transitive`, `antisymmetric`) for a binary operator over a domain, returning a kernel-checkable `law-bundle` certificate. Cost: O(k) solver checks for k laws."
+                    },
+                    {
+                      "label": "`proof/verify`",
+                      "value": "Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) combining symbolic solving, deterministic fallback fuzzing, cross-checking of proven functions, and `requireProven` policy enforcement. Cost: Solver attempt + O(k) deterministic fuzz/cross-check runs."
+                    },
+                    {
+                      "label": "`proof/transport`",
+                      "value": "Transports a verified proof certificate across a verified structure-preserving equivalence: either backwards across a replayable or symbolic `proof/refines` certificate (lifting an `inductive-invariant` or `k-induction` proof), or across a proved bijection (`domain`, `codomain`, `to`, `from`, discharging or verifying `leftInverse` and `rightInverse`), emitting a zero-solver kernel-checked `transport` certificate."
+                    }
+                  ],
+                  "variant": "ref"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -3536,11 +5634,105 @@
       "doc_block",
       "standard-library",
       43,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-time\"><code>time</code></h2>\n<p>Deterministic proleptic Gregorian UTC calendar and timestamp functions, with zero dependence on the host's local time zone. Instants are exact integer UTC milliseconds since <code>1970-01-01T00:00:00.000Z</code>.</p>\n<table>\n  <thead><tr><th>Call</th><th>Gives</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"time/parse\"><td><code>[\"time/parse\", text]</code></td><td>Exact integer UTC epoch milliseconds for an ISO-8601 date (<code>\"2026-03-03\"</code>) or timestamp with explicit zone (<code>\"2026-03-03T11:40:00-05:00\"</code>, <code>\"2026-03-03 16:40 UTC\"</code>), or <code>null</code> when invalid</td></tr>\n    <tr data-entry=\"time/fromParts\"><td><code>[\"time/fromParts\", year, month, day, hour?, minute?, second?, offsetMinutes?]</code></td><td>Exact integer UTC epoch milliseconds from Gregorian calendar parts, failing on impossible dates</td></tr>\n    <tr data-entry=\"time/format\"><td><code>[\"time/format\", epochMs]</code><br><code>[\"time/format\", epochMs, precision]</code></td><td>ISO-8601 UTC string at <code>\"date\"</code>, <code>\"minute\"</code>, <code>\"second\"</code> (default), or <code>\"ms\"</code></td></tr>\n    <tr data-entry=\"time/parts\"><td><code>[\"time/parts\", epochMs]</code></td><td>Record <code>{\"year\", \"month\", \"day\", \"hour\", \"minute\", \"second\", \"ms\", \"dayOfWeek\"}</code> in UTC (<code>dayOfWeek</code> 0=Sunday..6=Saturday)</td></tr>\n    <tr data-entry=\"time/diff\"><td><code>[\"time/diff\", endMs, startMs]</code><br><code>[\"time/diff\", endMs, startMs, unit]</code></td><td>Exact elapsed duration <code>endMs - startMs</code> in <code>\"ms\"</code> (default), <code>\"seconds\"</code>, <code>\"minutes\"</code>, <code>\"hours\"</code>, or <code>\"days\"</code></td></tr>\n    <tr data-entry=\"time/add\"><td><code>[\"time/add\", epochMs, amount, unit]</code></td><td>Shifts <code>epochMs</code> by an exact <code>amount</code> in <code>\"ms\"</code>, <code>\"seconds\"</code>, <code>\"minutes\"</code>, <code>\"hours\"</code>, or <code>\"days\"</code>. Cost: O(1).</td></tr>\n    <tr data-entry=\"time/virtual-clock\"><td><code>[\"time/virtual-clock\", startMs?]</code></td><td>Creates a deterministic virtual clock (<code>now</code>, <code>advanceTo</code>, <code>schedule</code>, <code>advanceNext</code>, <code>pending</code>) that auto-advances across scheduled timers with zero wall-clock wait. Cost: O(k log k) for k timers.</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-43",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-time",
+                  "inline": true,
+                  "text": "`time`"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Deterministic proleptic Gregorian UTC calendar and timestamp functions, with zero dependence on the host's local time zone. Instants are exact integer UTC milliseconds since `1970-01-01T00:00:00.000Z`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Call",
+                    "Gives"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"time/parse\", text]`",
+                        "Exact integer UTC epoch milliseconds for an ISO-8601 date (`\"2026-03-03\"`) or timestamp with explicit zone (`\"2026-03-03T11:40:00-05:00\"`, `\"2026-03-03 16:40 UTC\"`), or `null` when invalid"
+                      ],
+                      "entry": "time/parse"
+                    },
+                    {
+                      "cells": [
+                        "`[\"time/fromParts\", year, month, day, hour?, minute?, second?, offsetMinutes?]`",
+                        "Exact integer UTC epoch milliseconds from Gregorian calendar parts, failing on impossible dates"
+                      ],
+                      "entry": "time/fromParts"
+                    },
+                    {
+                      "cells": [
+                        "`[\"time/format\", epochMs]`\n`[\"time/format\", epochMs, precision]`",
+                        "ISO-8601 UTC string at `\"date\"`, `\"minute\"`, `\"second\"` (default), or `\"ms\"`"
+                      ],
+                      "entry": "time/format"
+                    },
+                    {
+                      "cells": [
+                        "`[\"time/parts\", epochMs]`",
+                        "Record `{\"year\", \"month\", \"day\", \"hour\", \"minute\", \"second\", \"ms\", \"dayOfWeek\"}` in UTC (`dayOfWeek` 0=Sunday..6=Saturday)"
+                      ],
+                      "entry": "time/parts"
+                    },
+                    {
+                      "cells": [
+                        "`[\"time/diff\", endMs, startMs]`\n`[\"time/diff\", endMs, startMs, unit]`",
+                        "Exact elapsed duration `endMs - startMs` in `\"ms\"` (default), `\"seconds\"`, `\"minutes\"`, `\"hours\"`, or `\"days\"`"
+                      ],
+                      "entry": "time/diff"
+                    },
+                    {
+                      "cells": [
+                        "`[\"time/add\", epochMs, amount, unit]`",
+                        "Shifts `epochMs` by an exact `amount` in `\"ms\"`, `\"seconds\"`, `\"minutes\"`, `\"hours\"`, or `\"days\"`. Cost: O(1)."
+                      ],
+                      "entry": "time/add"
+                    },
+                    {
+                      "cells": [
+                        "`[\"time/virtual-clock\", startMs?]`",
+                        "Creates a deterministic virtual clock (`now`, `advanceTo`, `schedule`, `advanceNext`, `pending`) that auto-advances across scheduled timers with zero wall-clock wait. Cost: O(k log k) for k timers."
+                      ],
+                      "entry": "time/virtual-clock"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -3633,11 +5825,133 @@
       "doc_block",
       "standard-library",
       45,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-db\"><code>db</code></h2>\n<p>Declarative hierarchical projection, reified transaction history, composable temporal and predicate-filtered database views, opt-in exact-scored full-text search and block-max WAND BM25/fuzzy/RRF field search, bounded schema/payload introspection, and excision audit records. All <code>db/*</code> functions are read-only and included in <code>safeStdlib</code>.</p>\n<table>\n  <thead><tr><th>Call</th><th>Gives</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"db/pull\"><td><code>[\"db/pull\", relation, key, pattern]</code></td><td>Projects a nested JSON document starting from the row matching <code>key</code> using an explicit-stack state machine. Pattern items may be <code>\"*\"</code>, column names, <code>{\"attr\", \"as\"?, \"default\"?}</code>, or reference hops <code>{\"ref\", \"pattern\"?, \"attr\"?, \"as\"?, \"default\"?, \"limit\"?, \"depth\"?}</code> (prefix <code>_</code> for reverse foreign-key hops; <code>\"depth\": \"...\"</code> for cycle-safe recursion). Returns <code>null</code> when no row matches.</td></tr>\n    <tr data-entry=\"db/search\"><td><code>[\"db/search\", relation, query]</code><br><code>[\"db/search\", relation, query, options]</code><br><code>[\"db/search\", relation, field, query]</code><br><code>[\"db/search\", relation, field, query, options]</code></td><td>Full-text search over a relation. The 2–3 argument form runs exact integer TF-IDF full-text search over declared <code>fulltext</code> columns (returning <code>{\"row\", \"score\", \"snippet\", \"matches\"}</code> with <code>[[term]]</code> highlights). The 3–4 argument form scores a specific string column <code>field</code> using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (<code>\"fuzziness\": 1 | 2</code>), versioned analyzers (<code>\"standard\"</code>, <code>\"lowercase\"</code>, <code>\"whitespace\"</code>), and optional Reciprocal Rank Fusion (<code>\"rrfLists\"</code>, <code>\"rrfK\"</code>, <code>\"rrfWeights\"</code>), returning <code>{\"id\", \"score\", \"row\", \"matchedTerms\"?}</code>. Both forms compose across <code>assuming</code>, <code>db/as-of</code>, <code>db/since</code>, and <code>db/filter</code>.</td></tr>\n    <tr data-entry=\"db/describe\"><td><code>[\"db/describe\"]</code><br><code>[\"db/describe\", relation]</code><br><code>[\"db/describe\", relation, options]</code></td><td>Bounded, view-aware introspection of one relation or all declared relations: returns <code>{\"relation\", \"columns\", \"totalRows\", \"sampledRows\", \"cursor\", \"nextCursor\", \"truncated\", \"observedTypes\", \"payloadFields\", \"numericBounds\", \"samples\"?}</code>. Options: <code>{\"cursor\"?, \"limit\"?, \"includeSamples\"?}</code> (<code>includeSamples</code> defaults to <code>false</code>).</td></tr>\n    <tr data-entry=\"db/tx-log\"><td><code>[\"db/tx-log\"]</code></td><td>Chronological list of committed transaction records <code>{\"tx\", \"timestampMs\", \"txData\", \"meta\"?}</code>.</td></tr>\n    <tr data-entry=\"db/tx-range\"><td><code>[\"db/tx-range\"]</code><br><code>[\"db/tx-range\", startTx]</code><br><code>[\"db/tx-range\", startTx, endTx]</code></td><td>Committed transaction records whose <code>tx</code> lies in <code>[startTx, endTx]</code>.</td></tr>\n    <tr data-entry=\"db/tx-data\"><td><code>[\"db/tx-data\", tx]</code></td><td>List of datoms <code>{\"relation\", \"tuple\", \"added\", \"tx\"}</code> recorded for transaction <code>tx</code>.</td></tr>\n    <tr data-entry=\"db/history\"><td><code>[\"db/history\"]</code><br><code>[\"db/history\", relation]</code></td><td>Full chronological sequence of asserted and retracted datoms across all transactions (optionally restricted to one relation). Relations declared with <code>{\"history\": false}</code> are omitted.</td></tr>\n    <tr data-entry=\"db/as-of\"><td><code>[\"db/as-of\", tx, thunk]</code></td><td>Evaluates a zero-argument lambda <code>thunk</code> against an isolated read-only database view containing all facts present as of transaction <code>tx</code> (inclusive).</td></tr>\n    <tr data-entry=\"db/since\"><td><code>[\"db/since\", tx, thunk]</code></td><td>Evaluates a zero-argument lambda <code>thunk</code> against an isolated read-only database view containing only facts asserted strictly after transaction <code>tx</code>.</td></tr>\n    <tr data-entry=\"db/filter\"><td><code>[\"db/filter\", predicate, thunk]</code></td><td>Evaluates <code>thunk</code> against a composable read-only view retaining only base facts (and history datoms) for which <code>predicate({relation, tuple, tx?, meta?})</code> returns <code>true</code>.</td></tr>\n    <tr data-entry=\"db/excisions\"><td><code>[\"db/excisions\"]</code></td><td>Permanent audit log of physical excision records <code>{\"id\", \"excisedCount\", \"relations\", \"timestampMs\", \"reason\"?}</code>.</td></tr>\n  </tbody>\n</table>"
+          "name": "standard-library-section-45",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-db",
+                  "inline": true,
+                  "text": "`db`"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Declarative hierarchical projection, reified transaction history, composable temporal and predicate-filtered database views, opt-in exact-scored full-text search and block-max WAND BM25/fuzzy/RRF field search, bounded schema/payload introspection, and excision audit records. All `db/*` functions are read-only and included in `safeStdlib`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Call",
+                    "Gives"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`[\"db/pull\", relation, key, pattern]`",
+                        "Projects a nested JSON document starting from the row matching `key` using an explicit-stack state machine. Pattern items may be `\"*\"`, column names, `{\"attr\", \"as\"?, \"default\"?}`, or reference hops `{\"ref\", \"pattern\"?, \"attr\"?, \"as\"?, \"default\"?, \"limit\"?, \"depth\"?}` (prefix `_` for reverse foreign-key hops; `\"depth\": \"...\"` for cycle-safe recursion). Returns `null` when no row matches."
+                      ],
+                      "entry": "db/pull"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/search\", relation, query]`\n`[\"db/search\", relation, query, options]`\n`[\"db/search\", relation, field, query]`\n`[\"db/search\", relation, field, query, options]`",
+                        "Full-text search over a relation. The 2–3 argument form runs exact integer TF-IDF full-text search over declared `fulltext` columns (returning `{\"row\", \"score\", \"snippet\", \"matches\"}` with `[[term]]` highlights). The 3–4 argument form scores a specific string column `field` using block-max WAND BM25, optional Optimal String Alignment fuzzy matching (`\"fuzziness\": 1 | 2`), versioned analyzers (`\"standard\"`, `\"lowercase\"`, `\"whitespace\"`), and optional Reciprocal Rank Fusion (`\"rrfLists\"`, `\"rrfK\"`, `\"rrfWeights\"`), returning `{\"id\", \"score\", \"row\", \"matchedTerms\"?}`. Both forms compose across `assuming`, `db/as-of`, `db/since`, and `db/filter`."
+                      ],
+                      "entry": "db/search"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/describe\"]`\n`[\"db/describe\", relation]`\n`[\"db/describe\", relation, options]`",
+                        "Bounded, view-aware introspection of one relation or all declared relations: returns `{\"relation\", \"columns\", \"totalRows\", \"sampledRows\", \"cursor\", \"nextCursor\", \"truncated\", \"observedTypes\", \"payloadFields\", \"numericBounds\", \"samples\"?}`. Options: `{\"cursor\"?, \"limit\"?, \"includeSamples\"?}` (`includeSamples` defaults to `false`)."
+                      ],
+                      "entry": "db/describe"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/tx-log\"]`",
+                        "Chronological list of committed transaction records `{\"tx\", \"timestampMs\", \"txData\", \"meta\"?}`."
+                      ],
+                      "entry": "db/tx-log"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/tx-range\"]`\n`[\"db/tx-range\", startTx]`\n`[\"db/tx-range\", startTx, endTx]`",
+                        "Committed transaction records whose `tx` lies in `[startTx, endTx]`."
+                      ],
+                      "entry": "db/tx-range"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/tx-data\", tx]`",
+                        "List of datoms `{\"relation\", \"tuple\", \"added\", \"tx\"}` recorded for transaction `tx`."
+                      ],
+                      "entry": "db/tx-data"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/history\"]`\n`[\"db/history\", relation]`",
+                        "Full chronological sequence of asserted and retracted datoms across all transactions (optionally restricted to one relation). Relations declared with `{\"history\": false}` are omitted."
+                      ],
+                      "entry": "db/history"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/as-of\", tx, thunk]`",
+                        "Evaluates a zero-argument lambda `thunk` against an isolated read-only database view containing all facts present as of transaction `tx` (inclusive)."
+                      ],
+                      "entry": "db/as-of"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/since\", tx, thunk]`",
+                        "Evaluates a zero-argument lambda `thunk` against an isolated read-only database view containing only facts asserted strictly after transaction `tx`."
+                      ],
+                      "entry": "db/since"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/filter\", predicate, thunk]`",
+                        "Evaluates `thunk` against a composable read-only view retaining only base facts (and history datoms) for which `predicate({relation, tuple, tx?, meta?})` returns `true`."
+                      ],
+                      "entry": "db/filter"
+                    },
+                    {
+                      "cells": [
+                        "`[\"db/excisions\"]`",
+                        "Permanent audit log of physical excision records `{\"id\", \"excisedCount\", \"relations\", \"timestampMs\", \"reason\"?}`."
+                      ],
+                      "entry": "db/excisions"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -3906,11 +6220,40 @@
       "doc_block",
       "standard-library",
       47,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"module-symbols\">Module symbols</h2>\n<p>Every module except <code>console</code> also binds <code>module/symbol</code>, such as <code>number/symbol</code>, to a JavaScript symbol that identifies the module.</p>"
+          "name": "standard-library-section-47",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "module-symbols",
+                  "text": "Module symbols"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every module except `console` also binds `module/symbol`, such as `number/symbol`, to a JavaScript symbol that identifies the module."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

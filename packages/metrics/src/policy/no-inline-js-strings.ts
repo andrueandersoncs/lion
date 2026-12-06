@@ -5,8 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 export interface InlineJsBlobFinding {
@@ -18,22 +19,6 @@ export interface InlineJsBlobFinding {
 export const INLINE_JS_MIN_LINES: number = 15;
 
 const JS_CODE_MARKERS = ["document.createElement", "addEventListener(", "window.location", "DecompressionStream(", "function (", "=> {"];
-
-const walkSpecFiles = (dir: string, out: string[]): void => {
-  if (!(existsSync(dir))) {
-    return;
-  }
-  for (const ent of readdirSync(dir, { "withFileTypes": true })) {
-    {
-      const full = join(dir, ent.name);
-      if (ent.isDirectory()) {
-        walkSpecFiles(full, out);
-      } else if (ent.isFile() && ent.name.endsWith(".lion.json")) {
-        (out).push(full);
-      }
-    }
-  }
-};
 
 /** Returns the line count (> 0) iff text is a multi-line raw JavaScript script blob (>= INLINE_JS_MIN_LINES lines with >= 2 JS syntax markers). */
 export const looksLikeInlineJsBlob = (text: string): number => {
@@ -83,10 +68,9 @@ export const auditSpecForInlineJsBlobs = (specPath: string, parsed: unknown): re
   return out;
 };
 
+/** Walks specs/**\/*.lion.json under repoRoot via listSpecFilesRecursive and emits spec_inline_js_blob Datalog facts for every multi-line raw JS script string constant. */
 export const collectNoInlineJsStringAtoms = (repoRoot: string): readonly unknown[] => {
-  const files = [] as string[];
-  walkSpecFiles(join(repoRoot, "specs"), files);
-  files.sort();
+  const files = listSpecFilesRecursive(repoRoot);
   const atoms = [] as unknown[];
   for (const absPath of files) {
     try {

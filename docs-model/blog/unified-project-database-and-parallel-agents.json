@@ -174,7 +174,7 @@
             "kind": "callout",
             "text": "Upfront caveats and tradeoffs: (1) Cross-process SQLite WAL coordination adds small open/refresh latency (~50-200ms) and retries transiently on concurrent writer-epoch bumps (`openSharedQueueSession` retries up to 8 attempts with jittered backoff); (2) Speculative merge batching trades detached worktree disk/install overhead for amortized validation and bisection isolation; (3) `db-first-v3` `Spec outline` relies on standard 2-space pretty-printed Lion specs (`specs/**/*.lion.json`); (4) The `improvement/` scoring judge intentionally stays isolated on a pinned published Lion CLI and is never modified by live agent sessions.",
             "title": "Tradeoffs & Boundaries",
-            "tone": "note"
+            "tone": "info"
           }
         ]
       ]

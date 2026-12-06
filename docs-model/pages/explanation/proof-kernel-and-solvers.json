@@ -17,11 +17,86 @@
       "doc_block",
       "proof-kernel-and-solvers",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Formal verification tools usually force a choice: either trust a large, fast automated solver (like an SMT solver or explicit-state model checker) with no independently checkable output, or write detailed interactive proof scripts checked by a tiny type-theoretic kernel (like Lean 4).</p>\n<p>Lion follows the <strong>de Bruijn criterion</strong> inside a JSON Lisp: every search procedure — linear Fourier-Motzkin / Pugh's Omega, CDCL SAT, DPLL(T), EUF congruence closure, IC3/PDR with Farkas interpolation, Generalized Büchi LTL, term rewriting, and symbolic refinement — is treated as <em>untrusted</em>. Its job is to search for either a concrete counterexample or a compact, self-contained JSON certificate. Only <a href=\"#module-proof\"><code>proof/valid?</code></a> is trusted.</p>\n\n<h2>Why certificates are plain JSON</h2>\n<p>Because every Lion program and value is valid JSON, a proof certificate is an ordinary data value that can be stored in a database, transmitted over HTTP, signed with Ed25519 (<code>ProofEnvelope</code>), inspected interactively with <code>ui/proof</code>, and re-verified in a browser Web Worker without running the solver again.</p>\n<ul>\n<li><strong>Linear &amp; mixed-integer arithmetic</strong> (<code>proof/prove</code>, <code>proof/bounds</code>, <code>proof/optimize</code>): Farkas linear combinations, Chvátal-Gomory integer rounding, and Omega dichotomy split trees checked with exact rational arithmetic.</li>\n<li><strong>Boolean &amp; bit-vector SAT</strong> (<code>proof/sat</code>, <code>proof/smt</code>): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.</li>\n<li><strong>Combined theories</strong> (<code>proof/smt</code>): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, minimal-core EUF congruence with uninterpreted predicates and bounded equality saturation for unit-equality axioms with axiom-bound rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR, and multi-trigger E-graph-modulo <code>forall</code> E-matching) to an explicit atom table and axiom list, certifying <code>satisfiable: true</code> predicate models on function-free EPR and returning sound <code>unknown</code> whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open.</li>\n<li><strong>Temporal &amp; state-machine proofs</strong> (<code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/liveness</code>, <code>proof/refines</code>, <code>proof/trace</code>): Inductive invariants, <code>k</code>-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims.</li>\n</ul>\n\n<h2>Why symmetry is restricted to safety</h2>\n<p>TLC established a subtle soundness boundary: quotienting reachable states by a symmetry canonicalizer preserves safety invariants (every concrete bad state maps to a canonical bad state), but can collapse distinct states along an infinite cycle and hide a fair lasso counterexample. Lion enforces this rule directly: <code>proof/liveness</code> accepts <code>symmetry</code> for safety-only <code>invariant</code> checks and rejects combining <code>symmetry</code> with temporal liveness (<code>p</code>/<code>q</code> or <code>formula</code>).</p>"
+          "name": "proof-kernel-and-solvers-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Formal verification tools usually force a choice: either trust a large, fast automated solver (like an SMT solver or explicit-state model checker) with no independently checkable output, or write detailed interactive proof scripts checked by a tiny type-theoretic kernel (like Lean 4).",
+                    "Lion follows the **de Bruijn criterion** inside a JSON Lisp: every search procedure — linear Fourier-Motzkin / Pugh's Omega, CDCL SAT, DPLL(T), EUF congruence closure, IC3/PDR with Farkas interpolation, Generalized Büchi LTL, term rewriting, and symbolic refinement — is treated as *untrusted*. Its job is to search for either a concrete counterexample or a compact, self-contained JSON certificate. Only [`proof/valid?`](#module-proof) is trusted."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Why certificates are plain JSON"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Because every Lion program and value is valid JSON, a proof certificate is an ordinary data value that can be stored in a database, transmitted over HTTP, signed with Ed25519 (`ProofEnvelope`), inspected interactively with `ui/proof`, and re-verified in a browser Web Worker without running the solver again."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Linear & mixed-integer arithmetic** (`proof/prove`, `proof/bounds`, `proof/optimize`): Farkas linear combinations, Chvátal-Gomory integer rounding, and Omega dichotomy split trees checked with exact rational arithmetic.",
+                    "**Boolean & bit-vector SAT** (`proof/sat`, `proof/smt`): 1-UIP CDCL with two-watched-literals, VSIDS, and Luby restarts emits RUP/LRAT-hinted certificates checked by linear-time reverse unit propagation.",
+                    "**Combined theories** (`proof/smt`): Lazy DPLL(T) binds theory lemmas (LIA/LRA, polynomial sum-of-squares, minimal-core EUF congruence with uninterpreted predicates and bounded equality saturation for unit-equality axioms with axiom-bound rewrite replay, McCarthy arrays with extensionality, bit-vectors, ADTs, functional Skolemization, complete finite-Herbrand grounding for function-free EPR, and multi-trigger E-graph-modulo `forall` E-matching) to an explicit atom table and axiom list, certifying `satisfiable: true` predicate models on function-free EPR and returning sound `unknown` whenever non-EPR quantifiers or non-SoS nonlinear constraints remain open.",
+                    "**Temporal & state-machine proofs** (`proof/invariant`, `proof/bmc`, `proof/liveness`, `proof/refines`, `proof/trace`): Inductive invariants, `k`-induction, IC3/PDR-strengthened invariants, symbolic ranking variants, symbolic/finite stuttering refinement, and Generalized Büchi LTL each emit structured certificates that bind their phases together and reject tampered claims."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Why symmetry is restricted to safety"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "TLC established a subtle soundness boundary: quotienting reachable states by a symmetry canonicalizer preserves safety invariants (every concrete bad state maps to a canonical bad state), but can collapse distinct states along an infinite cycle and hide a fair lasso counterexample. Lion enforces this rule directly: `proof/liveness` accepts `symmetry` for safety-only `invariant` checks and rejects combining `symmetry` with temporal liveness (`p`/`q` or `formula`)."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -55,7 +130,12 @@
               {
                 "columns": [
                   "quote",
-                  ["Layer", "Engine", "Certificate Kind", "Kernel Check"]
+                  [
+                    "Layer",
+                    "Engine",
+                    "Certificate Kind",
+                    "Kernel Check"
+                  ]
                 ],
                 "rows": [
                   "quote",

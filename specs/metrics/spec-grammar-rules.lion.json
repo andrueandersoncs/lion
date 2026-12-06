@@ -24,10 +24,18 @@
       "from": "./spec-grammar-helpers.ts",
       "names": [
         "SKIP_SPEC_HEADS",
+        "applyDeclToConstScope",
         "bindingsFromDecl",
         "extractBoundNames",
-        "findBareUndefinedOrNullStrings",
         "findConstReassignments"
+      ]
+    },
+    {
+      "from": "./spec-unused-symbols.ts",
+      "fromSpec": "specs/metrics/spec-unused-symbols.lion.json",
+      "names": [
+        "findUnusedSpecSymbols",
+        "formatUnusedSpecSymbolDiagnostic"
       ]
     }
   ],
@@ -1751,7 +1759,7 @@
     },
     {
       "name": "CONSTANT_BUILTIN_HEADS",
-      "export": false,
+      "export": true,
       "type": "ReadonlySet<string>",
       "runtimeOnly": true,
       "value": [
@@ -1766,10 +1774,6 @@
           [
             "quote",
             "."
-          ],
-          [
-            "quote",
-            "?. "
           ],
           [
             "quote",
@@ -2049,22 +2053,7 @@
           ]
         ],
         "define": "walkBindingValueForm",
-        "define-destr": [
-          "lambda",
-          [
-            "expr",
-            "shadowed",
-            "ctx"
-          ],
-          [
-            "walkSlice",
-            "expr",
-            3,
-            "shadowed",
-            "ctx",
-            false
-          ]
-        ],
+        "define-destr": "walkBindingValueForm",
         "effect/gen": [
           "lambda",
           [
@@ -2125,24 +2114,19 @@
         "for-of": "walkForOfForm",
         "for-range": "walkForRangeForm",
         "if": "walkIfForm",
+        "instanceof": "walkExprTypeSlotForm",
         "lambda": "walkLambdaForm",
         "let": "walkBindingValueForm",
-        "let-destr": [
+        "let-decl": [
           "lambda",
+          [],
           [
-            "expr",
-            "shadowed",
-            "ctx"
-          ],
-          [
-            "walkSlice",
-            "expr",
-            3,
-            "shadowed",
-            "ctx",
-            false
+            "undefined"
           ]
         ],
+        "let-destr": "walkBindingValueForm",
+        "map/from": "walkExprTypeSlotForm",
+        "map/new": "walkCollectionNewForm",
         "new": "walkNewForm",
         "object/spread": [
           "lambda",
@@ -2166,6 +2150,8 @@
         "return": "walkReturnForm",
         "set!": "walkBindingValueForm",
         "set-prop!": "walkSetPropForm",
+        "set/from": "walkExprTypeSlotForm",
+        "set/new": "walkCollectionNewForm",
         "switch": "walkSwitchForm",
         "try": "walkTryForm",
         "try-finally": [
@@ -2202,10 +2188,13 @@
           ]
         ],
         "ts/async-lambda": "walkLambdaForm",
+        "ts/call-t": "walkTypeArgForm",
         "ts/fn": "walkLambdaForm",
         "ts/gen": "walkLambdaForm",
+        "ts/inst": "walkTypeArgForm",
         "ts/opt-mcall": "walkDotForm",
         "ts/satisfies": "walkAsForm",
+        "weakmap/new": "walkCollectionNewForm",
         "while": "walkWhileForm",
         "for-await": "walkForOfForm"
       }
@@ -5604,16 +5593,6 @@
         ],
         [
           "define",
-          "paramNames",
-          [
-            ".call",
-            "rawParams",
-            "flatMap",
-            "extractBoundNames"
-          ]
-        ],
-        [
-          "define",
           "fnCtx",
           [
             "cond",
@@ -5654,17 +5633,23 @@
           ]
         ],
         [
+          "define",
+          "bodyShadowed",
+          [
+            "checkParamDefaults",
+            "rawParams",
+            "shadowed",
+            "fnCtx"
+          ]
+        ],
+        [
           "walkSpecExpr",
           [
             "index",
             "expr",
             2
           ],
-          [
-            "withBindings",
-            "shadowed",
-            "paramNames"
-          ],
+          "bodyShadowed",
           "fnCtx",
           true
         ]
@@ -6618,6 +6603,135 @@
       ]
     },
     {
+      "name": "checkBareGlobalTarget",
+      "export": false,
+      "params": [
+        [
+          "head",
+          "string"
+        ],
+        [
+          "target",
+          "unknown"
+        ],
+        [
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "if",
+        [
+          "and",
+          [
+            "value/equals?",
+            [
+              "typeof",
+              "target"
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "hasOwn",
+            "BARE_GLOBAL_HINTS",
+            [
+              "as",
+              "target",
+              "string"
+            ]
+          ],
+          [
+            "not",
+            [
+              ".call",
+              "shadowed",
+              "has",
+              [
+                "as",
+                "target",
+                "string"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              ".call",
+              [
+                ".",
+                "ctx",
+                "declaredNames"
+              ],
+              "has",
+              [
+                "as",
+                "target",
+                "string"
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "ctx",
+            "errors"
+          ],
+          "push",
+          [
+            "template",
+            [
+              ".",
+              "ctx",
+              "where"
+            ],
+            [
+              "quote",
+              ": bare global \""
+            ],
+            [
+              "as",
+              "target",
+              "string"
+            ],
+            [
+              "quote",
+              "\" in \""
+            ],
+            "head",
+            [
+              "quote",
+              "\" emits a string literal — wrap it as [\"global\", \""
+            ],
+            [
+              "as",
+              "target",
+              "string"
+            ],
+            [
+              "quote",
+              "\"]"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "walkCallForm",
       "export": false,
       "params": [
@@ -6771,138 +6885,118 @@
             [
               "if",
               [
-                "and",
+                "not",
                 [
-                  "or",
-                  [
-                    "value/equals?",
-                    "head",
-                    [
-                      "quote",
-                      "."
-                    ]
-                  ],
-                  [
-                    "value/equals?",
-                    "head",
-                    [
-                      "quote",
-                      "?."
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    "value/equals?",
-                    [
-                      ".",
-                      "expr",
-                      "length"
-                    ],
-                    3
-                  ]
+                  "value/equals?",
+                  "genericMatch",
+                  null
                 ]
               ],
               [
-                ".call",
+                "block",
                 [
-                  ".",
-                  "ctx",
-                  "errors"
+                  "define",
+                  "fnName",
+                  [
+                    "index",
+                    "genericMatch",
+                    1
+                  ]
                 ],
-                "push",
                 [
-                  "template",
+                  "define",
+                  "typeArgs",
+                  [
+                    "index",
+                    "genericMatch",
+                    2
+                  ]
+                ],
+                [
+                  ".call",
                   [
                     ".",
                     "ctx",
-                    "where"
+                    "errors"
                   ],
+                  "push",
                   [
-                    "quote",
-                    ": \""
-                  ],
-                  "head",
-                  [
-                    "quote",
-                    "\" takes exactly 2 arguments (object, property), got "
-                  ],
-                  [
-                    "number/subtract",
+                    "template",
                     [
                       ".",
-                      "expr",
-                      "length"
+                      "ctx",
+                      "where"
                     ],
-                    1
+                    [
+                      "quote",
+                      ": generic call head \""
+                    ],
+                    "head",
+                    [
+                      "quote",
+                      "\" is rejected by the self-hosted compiler (use [\"ts/call-t\", \""
+                    ],
+                    "fnName",
+                    [
+                      "quote",
+                      "\", \""
+                    ],
+                    "typeArgs",
+                    [
+                      "quote",
+                      "\", ...])"
+                    ]
                   ]
                 ]
               ],
               [
                 "if",
                 [
-                  "not",
-                  [
-                    "value/equals?",
-                    "genericMatch",
-                    null
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "fnName",
-                    [
-                      "index",
-                      "genericMatch",
-                      1
-                    ]
-                  ],
-                  [
-                    "define",
-                    "typeArgs",
-                    [
-                      "index",
-                      "genericMatch",
-                      2
-                    ]
-                  ],
+                  "and",
                   [
                     ".call",
                     [
+                      "global",
+                      "Object"
+                    ],
+                    "hasOwn",
+                    "JS_RESERVED_KEYWORD_HINTS",
+                    "head"
+                  ],
+                  "unshadowed"
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "ctx",
+                    "errors"
+                  ],
+                  "push",
+                  [
+                    "template",
+                    [
                       ".",
                       "ctx",
-                      "errors"
+                      "where"
                     ],
-                    "push",
                     [
-                      "template",
-                      [
-                        ".",
-                        "ctx",
-                        "where"
-                      ],
-                      [
-                        "quote",
-                        ": generic call head \""
-                      ],
-                      "head",
-                      [
-                        "quote",
-                        "\" is rejected by the self-hosted compiler (use [\"ts/call-t\", \""
-                      ],
-                      "fnName",
-                      [
-                        "quote",
-                        "\", \""
-                      ],
-                      "typeArgs",
-                      [
-                        "quote",
-                        "\", ...])"
-                      ]
+                      "quote",
+                      ": JS reserved keyword \""
+                    ],
+                    "head",
+                    [
+                      "quote",
+                      "\" cannot be called as a Lion spec head ("
+                    ],
+                    [
+                      "index",
+                      "JS_RESERVED_KEYWORD_HINTS",
+                      "head"
+                    ],
+                    [
+                      "quote",
+                      ")"
                     ]
                   ]
                 ],
@@ -6917,7 +7011,7 @@
                         "Object"
                       ],
                       "hasOwn",
-                      "JS_RESERVED_KEYWORD_HINTS",
+                      "BARE_GLOBAL_HINTS",
                       "head"
                     ],
                     "unshadowed"
@@ -6939,16 +7033,16 @@
                       ],
                       [
                         "quote",
-                        ": JS reserved keyword \""
+                        ": bare JS global \""
                       ],
                       "head",
                       [
                         "quote",
-                        "\" cannot be called as a Lion spec head ("
+                        "\" cannot be called directly in a Lion spec ("
                       ],
                       [
                         "index",
-                        "JS_RESERVED_KEYWORD_HINTS",
+                        "BARE_GLOBAL_HINTS",
                         "head"
                       ],
                       [
@@ -6963,48 +7057,85 @@
                       "and",
                       [
                         ".call",
+                        "head",
+                        "startsWith",
                         [
-                          "global",
-                          "Object"
-                        ],
-                        "hasOwn",
-                        "BARE_GLOBAL_HINTS",
-                        "head"
+                          "quote",
+                          "global/"
+                        ]
                       ],
                       "unshadowed"
                     ],
                     [
-                      ".call",
+                      "block",
                       [
-                        ".",
-                        "ctx",
-                        "errors"
+                        "define",
+                        "globalName",
+                        [
+                          ".call",
+                          "head",
+                          "slice",
+                          7
+                        ]
                       ],
-                      "push",
                       [
-                        "template",
+                        "define",
+                        "globalHint",
+                        [
+                          "??",
+                          [
+                            "index",
+                            "BARE_GLOBAL_HINTS",
+                            "globalName"
+                          ],
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "use [\"ts/call\", [\"global\", \""
+                            ],
+                            "globalName",
+                            [
+                              "quote",
+                              "\"], ...] or [\".call\", [\"global\", \""
+                            ],
+                            "globalName",
+                            [
+                              "quote",
+                              "\"], ...]"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
                         [
                           ".",
                           "ctx",
-                          "where"
+                          "errors"
                         ],
+                        "push",
                         [
-                          "quote",
-                          ": bare JS global \""
-                        ],
-                        "head",
-                        [
-                          "quote",
-                          "\" cannot be called directly in a Lion spec ("
-                        ],
-                        [
-                          "index",
-                          "BARE_GLOBAL_HINTS",
-                          "head"
-                        ],
-                        [
-                          "quote",
-                          ")"
+                          "template",
+                          [
+                            ".",
+                            "ctx",
+                            "where"
+                          ],
+                          [
+                            "quote",
+                            ": invalid Lion spec operator \""
+                          ],
+                          "head",
+                          [
+                            "quote",
+                            "\" ("
+                          ],
+                          "globalHint",
+                          [
+                            "quote",
+                            ")"
+                          ]
                         ]
                       ]
                     ],
@@ -7015,10 +7146,19 @@
                         [
                           ".call",
                           "head",
-                          "startsWith",
+                          "includes",
                           [
                             "quote",
-                            "global/"
+                            "/"
+                          ]
+                        ],
+                        [
+                          "not",
+                          [
+                            ".call",
+                            "SUPPORTED_SPEC_OPERATOR_SET",
+                            "has",
+                            "head"
                           ]
                         ],
                         "unshadowed"
@@ -7027,41 +7167,12 @@
                         "block",
                         [
                           "define",
-                          "globalName",
+                          "suggestion",
                           [
-                            ".call",
+                            "nearestNameInSorted",
                             "head",
-                            "slice",
-                            7
-                          ]
-                        ],
-                        [
-                          "define",
-                          "globalHint",
-                          [
-                            "??",
-                            [
-                              "index",
-                              "BARE_GLOBAL_HINTS",
-                              "globalName"
-                            ],
-                            [
-                              "template",
-                              [
-                                "quote",
-                                "use [\"ts/call\", [\"global\", \""
-                              ],
-                              "globalName",
-                              [
-                                "quote",
-                                "\"], ...] or [\".call\", [\"global\", \""
-                              ],
-                              "globalName",
-                              [
-                                "quote",
-                                "\"], ...]"
-                              ]
-                            ]
+                            "SUPPORTED_SPEC_OPERATORS",
+                            4
                           ]
                         ],
                         [
@@ -7073,26 +7184,14 @@
                           ],
                           "push",
                           [
-                            "template",
+                            "formatUnknownSpecOperatorError",
                             [
                               ".",
                               "ctx",
                               "where"
                             ],
-                            [
-                              "quote",
-                              ": invalid Lion spec operator \""
-                            ],
                             "head",
-                            [
-                              "quote",
-                              "\" ("
-                            ],
-                            "globalHint",
-                            [
-                              "quote",
-                              ")"
-                            ]
+                            "suggestion"
                           ]
                         ]
                       ],
@@ -7106,14 +7205,36 @@
                             "includes",
                             [
                               "quote",
-                              "/"
+                              "-"
                             ]
                           ],
                           [
                             "not",
                             [
                               ".call",
-                              "SUPPORTED_SPEC_OPERATOR_SET",
+                              "head",
+                              "includes",
+                              [
+                                "quote",
+                                "/"
+                              ]
+                            ]
+                          ],
+                          [
+                            ".call",
+                            [
+                              "regex",
+                              "^[A-Za-z_$][A-Za-z0-9_$-]*$",
+                              ""
+                            ],
+                            "test",
+                            "head"
+                          ],
+                          [
+                            "not",
+                            [
+                              ".call",
+                              "HYPHENATED_SPEC_HEAD_SET",
                               "has",
                               "head"
                             ]
@@ -7124,12 +7245,48 @@
                           "block",
                           [
                             "define",
-                            "suggestion",
+                            "hyphenSuggestion",
                             [
                               "nearestNameInSorted",
                               "head",
-                              "SUPPORTED_SPEC_OPERATORS",
+                              "HYPHENATED_SPEC_HEADS",
                               4
+                            ]
+                          ],
+                          [
+                            "define",
+                            "hyphenSuffix",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "not",
+                                  [
+                                    "value/equals?",
+                                    "hyphenSuggestion",
+                                    null
+                                  ]
+                                ],
+                                [
+                                  "template",
+                                  [
+                                    "quote",
+                                    " (did you mean \""
+                                  ],
+                                  "hyphenSuggestion",
+                                  [
+                                    "quote",
+                                    "\"? JS identifiers cannot contain \"-\")"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  " (JS identifiers cannot contain \"-\"; run `bun run extract --forms` to list valid Lion spec forms)"
+                                ]
+                              ]
                             ]
                           ],
                           [
@@ -7141,14 +7298,22 @@
                             ],
                             "push",
                             [
-                              "formatUnknownSpecOperatorError",
+                              "template",
                               [
                                 ".",
                                 "ctx",
                                 "where"
                               ],
+                              [
+                                "quote",
+                                ": unknown hyphenated Lion spec form \""
+                              ],
                               "head",
-                              "suggestion"
+                              [
+                                "quote",
+                                "\""
+                              ],
+                              "hyphenSuffix"
                             ]
                           ]
                         ],
@@ -7157,120 +7322,44 @@
                           [
                             "and",
                             [
-                              ".call",
-                              "head",
-                              "includes",
-                              [
-                                "quote",
-                                "-"
-                              ]
+                              ".",
+                              "ctx",
+                              "inConst"
                             ],
+                            "unshadowed",
                             [
                               "not",
                               [
                                 ".call",
-                                "head",
-                                "includes",
-                                [
-                                  "quote",
-                                  "/"
-                                ]
-                              ]
-                            ],
-                            [
-                              ".call",
-                              [
-                                "regex",
-                                "^[A-Za-z_$][A-Za-z0-9_$-]*$",
-                                ""
-                              ],
-                              "test",
-                              "head"
-                            ],
-                            [
-                              "not",
-                              [
-                                ".call",
-                                "HYPHENATED_SPEC_HEAD_SET",
+                                "CONSTANT_BUILTIN_HEADS",
                                 "has",
                                 "head"
                               ]
-                            ],
-                            "unshadowed"
+                            ]
                           ],
                           [
-                            "block",
+                            ".call",
                             [
-                              "define",
-                              "hyphenSuggestion",
-                              [
-                                "nearestNameInSorted",
-                                "head",
-                                "HYPHENATED_SPEC_HEADS",
-                                4
-                              ]
+                              ".",
+                              "ctx",
+                              "errors"
                             ],
+                            "push",
                             [
-                              "define",
-                              "hyphenSuffix",
-                              [
-                                "cond",
-                                [
-                                  [
-                                    "not",
-                                    [
-                                      "value/equals?",
-                                      "hyphenSuggestion",
-                                      null
-                                    ]
-                                  ],
-                                  [
-                                    "template",
-                                    [
-                                      "quote",
-                                      " (did you mean \""
-                                    ],
-                                    "hyphenSuggestion",
-                                    [
-                                      "quote",
-                                      "\"? JS identifiers cannot contain \"-\")"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "else",
-                                  [
-                                    "quote",
-                                    " (JS identifiers cannot contain \"-\"; run `bun run extract --forms` to list valid Lion spec forms)"
-                                  ]
-                                ]
-                              ]
-                            ],
-                            [
-                              ".call",
+                              "template",
                               [
                                 ".",
                                 "ctx",
-                                "errors"
+                                "where"
                               ],
-                              "push",
                               [
-                                "template",
-                                [
-                                  ".",
-                                  "ctx",
-                                  "where"
-                                ],
-                                [
-                                  "quote",
-                                  ": unknown hyphenated Lion spec form \""
-                                ],
-                                "head",
-                                [
-                                  "quote",
-                                  "\""
-                                ],
-                                "hyphenSuffix"
+                                "quote",
+                                ": raw array literal starting with \""
+                              ],
+                              "head",
+                              [
+                                "quote",
+                                "\" inside a constant compiles as a function call (wrap static data in [\"quote\", ...] or use [\"array/make\", ...])"
                               ]
                             ]
                           ],
@@ -7278,18 +7367,34 @@
                             "if",
                             [
                               "and",
-                              [
-                                ".",
-                                "ctx",
-                                "inConst"
-                              ],
                               "unshadowed",
                               [
                                 "not",
                                 [
                                   ".call",
-                                  "CONSTANT_BUILTIN_HEADS",
+                                  "head",
+                                  "includes",
+                                  [
+                                    "quote",
+                                    "/"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "not",
+                                [
+                                  ".call",
+                                  "VALID_SYMBOLIC_SPEC_HEADS",
                                   "has",
+                                  "head"
+                                ]
+                              ],
+                              [
+                                "not",
+                                [
+                                  ".call",
+                                  "IDENT_HEAD_REGEX",
+                                  "test",
                                   "head"
                                 ]
                               ]
@@ -7311,75 +7416,12 @@
                                 ],
                                 [
                                   "quote",
-                                  ": raw array literal starting with \""
+                                  ": invalid symbolic Lion spec call head \""
                                 ],
                                 "head",
                                 [
                                   "quote",
-                                  "\" inside a constant compiles as a function call (wrap static data in [\"quote\", ...] or use [\"array/make\", ...])"
-                                ]
-                              ]
-                            ],
-                            [
-                              "if",
-                              [
-                                "and",
-                                "unshadowed",
-                                [
-                                  "not",
-                                  [
-                                    ".call",
-                                    "head",
-                                    "includes",
-                                    [
-                                      "quote",
-                                      "/"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "not",
-                                  [
-                                    ".call",
-                                    "VALID_SYMBOLIC_SPEC_HEADS",
-                                    "has",
-                                    "head"
-                                  ]
-                                ],
-                                [
-                                  "not",
-                                  [
-                                    ".call",
-                                    "IDENT_HEAD_REGEX",
-                                    "test",
-                                    "head"
-                                  ]
-                                ]
-                              ],
-                              [
-                                ".call",
-                                [
-                                  ".",
-                                  "ctx",
-                                  "errors"
-                                ],
-                                "push",
-                                [
-                                  "template",
-                                  [
-                                    ".",
-                                    "ctx",
-                                    "where"
-                                  ],
-                                  [
-                                    "quote",
-                                    ": invalid symbolic Lion spec call head \""
-                                  ],
-                                  "head",
-                                  [
-                                    "quote",
-                                    "\" (use canonical Lion spec operators such as [\"number/add\", ...], [\"spread\", ...], [\"template\", ...], or [\".call\", ...])"
-                                  ]
+                                  "\" (use canonical Lion spec operators such as [\"number/add\", ...], [\"spread\", ...], [\"template\", ...], or [\".call\", ...])"
                                 ]
                               ]
                             ]
@@ -7398,22 +7440,11 @@
           [
             "and",
             [
-              "or",
+              "value/equals?",
+              "head",
               [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "map/new"
-                ]
-              ],
-              [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "weakmap/new"
-                ]
+                "quote",
+                "ts/call"
               ]
             ],
             [
@@ -7423,196 +7454,19 @@
                 "expr",
                 "length"
               ],
-              2
+              1
             ]
           ],
           [
-            ".call",
+            "checkBareGlobalTarget",
+            "head",
             [
-              ".",
-              "ctx",
-              "errors"
+              "index",
+              "expr",
+              1
             ],
-            "push",
-            [
-              "template",
-              [
-                ".",
-                "ctx",
-                "where"
-              ],
-              [
-                "quote",
-                ": \""
-              ],
-              "head",
-              [
-                "quote",
-                "\" takes at most 1 comma-separated type-args string (use [\""
-              ],
-              "head",
-              [
-                "quote",
-                "\", \"K, V\"]), got "
-              ],
-              [
-                "number/subtract",
-                [
-                  ".",
-                  "expr",
-                  "length"
-                ],
-                1
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "or",
-              [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "ts/call"
-                ]
-              ],
-              [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "ts/call-t"
-                ]
-              ]
-            ],
-            [
-              "value/equals?",
-              [
-                "typeof",
-                [
-                  "index",
-                  "expr",
-                  1
-                ]
-              ],
-              [
-                "quote",
-                "string"
-              ]
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Object"
-              ],
-              "hasOwn",
-              "BARE_GLOBAL_HINTS",
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ]
-            ],
-            [
-              "not",
-              [
-                ".call",
-                "shadowed",
-                "has",
-                [
-                  "as",
-                  [
-                    "index",
-                    "expr",
-                    1
-                  ],
-                  "string"
-                ]
-              ]
-            ],
-            [
-              "not",
-              [
-                ".call",
-                [
-                  ".",
-                  "ctx",
-                  "declaredNames"
-                ],
-                "has",
-                [
-                  "as",
-                  [
-                    "index",
-                    "expr",
-                    1
-                  ],
-                  "string"
-                ]
-              ]
-            ]
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "ctx",
-              "errors"
-            ],
-            "push",
-            [
-              "template",
-              [
-                ".",
-                "ctx",
-                "where"
-              ],
-              [
-                "quote",
-                ": bare global \""
-              ],
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ],
-              [
-                "quote",
-                "\" in \""
-              ],
-              "head",
-              [
-                "quote",
-                "\" emits a string literal — wrap it as [\"global\", \""
-              ],
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ],
-              [
-                "quote",
-                "\"]"
-              ]
-            ]
+            "shadowed",
+            "ctx"
           ]
         ],
         [
@@ -7664,65 +7518,16 @@
             "ctx"
           ],
           [
-            "if",
+            "checkCallArity",
+            "head",
             [
-              "and",
-              [
-                "value/equals?",
-                "head",
-                [
-                  "quote",
-                  "ts/call-t"
-                ]
-              ],
-              [
-                "value/equals?",
-                [
-                  "typeof",
-                  [
-                    "index",
-                    "expr",
-                    1
-                  ]
-                ],
-                [
-                  "quote",
-                  "string"
-                ]
-              ]
+              ".call",
+              "expr",
+              "slice",
+              1
             ],
-            [
-              "checkCallArity",
-              [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ],
-              [
-                ".call",
-                "expr",
-                "slice",
-                3
-              ],
-              "shadowed",
-              "ctx"
-            ],
-            [
-              "checkCallArity",
-              "head",
-              [
-                ".call",
-                "expr",
-                "slice",
-                1
-              ],
-              "shadowed",
-              "ctx"
-            ]
+            "shadowed",
+            "ctx"
           ]
         ]
       ]
@@ -8311,6 +8116,139 @@
       ]
     },
     {
+      "name": "checkParamDefaults",
+      "export": false,
+      "params": [
+        [
+          "params",
+          "readonly unknown[]"
+        ],
+        [
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "let",
+          "paramShadowed",
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "for-of",
+          "p",
+          "params",
+          [
+            "begin",
+            [
+              "if",
+              [
+                "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "p"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "p",
+                    "length"
+                  ],
+                  3
+                ],
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    [
+                      "index",
+                      "p",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "destr"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      [
+                        "index",
+                        "p",
+                        1
+                      ],
+                      [
+                        "quote",
+                        "string"
+                      ]
+                    ]
+                  ],
+                  [
+                    "checkBareNullishLiteral",
+                    [
+                      "index",
+                      "p",
+                      2
+                    ],
+                    "ctx"
+                  ]
+                ],
+                [
+                  "walkSpecExpr",
+                  [
+                    "index",
+                    "p",
+                    2
+                  ],
+                  "paramShadowed",
+                  "ctx",
+                  false
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "paramShadowed",
+              [
+                "withBindings",
+                "paramShadowed",
+                [
+                  "extractBoundNames",
+                  "p"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "paramShadowed"
+        ]
+      ]
+    },
+    {
       "name": "walkDotForm",
       "export": false,
       "params": [
@@ -8517,137 +8455,486 @@
         [
           "if",
           [
-            "and",
+            "number/greaterThan",
             [
-              "number/greaterThan",
+              ".",
+              "expr",
+              "length"
+            ],
+            1
+          ],
+          [
+            "begin",
+            [
+              "checkBareGlobalTarget",
+              "head",
               [
-                ".",
+                "index",
                 "expr",
-                "length"
+                1
               ],
-              1
+              "shadowed",
+              "ctx"
             ],
             [
-              "value/equals?",
+              "walkSpecExpr",
               [
-                "typeof",
+                "index",
+                "expr",
+                1
+              ],
+              "shadowed",
+              "ctx",
+              false
+            ]
+          ]
+        ],
+        [
+          "walkSlice",
+          "expr",
+          3,
+          "shadowed",
+          "ctx",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "walkTypeArgForm",
+      "export": false,
+      "params": [
+        [
+          "expr",
+          "readonly unknown[]"
+        ],
+        [
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "head",
+          [
+            "as",
+            [
+              "index",
+              "expr",
+              0
+            ],
+            "string"
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "expr",
+              "length"
+            ],
+            1
+          ],
+          [
+            "begin",
+            [
+              "checkBareGlobalTarget",
+              "head",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "shadowed",
+              "ctx"
+            ],
+            [
+              "if",
+              [
+                "and",
                 [
-                  "index",
-                  "expr",
-                  1
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "ts/call-t"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  [
+                    "typeof",
+                    [
+                      "index",
+                      "expr",
+                      1
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "string"
+                  ]
                 ]
               ],
               [
-                "quote",
-                "string"
+                "checkCallArity",
+                [
+                  "as",
+                  [
+                    "index",
+                    "expr",
+                    1
+                  ],
+                  "string"
+                ],
+                [
+                  ".call",
+                  "expr",
+                  "slice",
+                  3
+                ],
+                "shadowed",
+                "ctx"
+              ]
+            ],
+            [
+              "walkSpecExpr",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "shadowed",
+              "ctx",
+              false
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "ts/call-t"
+            ]
+          ],
+          [
+            "walkSlice",
+            "expr",
+            3,
+            "shadowed",
+            "ctx",
+            false
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkCollectionNewForm",
+      "export": false,
+      "params": [
+        [
+          "expr",
+          "readonly unknown[]"
+        ],
+        [
+          "_shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "head",
+          [
+            "as",
+            [
+              "index",
+              "expr",
+              0
+            ],
+            "string"
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "expr",
+              "length"
+            ],
+            2
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "desc",
+              [
+                "if",
+                [
+                  "value/equals?",
+                  "head",
+                  [
+                    "quote",
+                    "set/new"
+                  ]
+                ],
+                [
+                  "quote",
+                  "type-arg string (use [\"set/new\", \"T\"])"
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    "comma-separated type-args string (use [\""
+                  ],
+                  "head",
+                  [
+                    "quote",
+                    "\", \"K, V\"])"
+                  ]
+                ]
               ]
             ],
             [
               ".call",
               [
-                "global",
-                "Object"
+                ".",
+                "ctx",
+                "errors"
               ],
-              "hasOwn",
-              "BARE_GLOBAL_HINTS",
+              "push",
               [
-                "as",
-                [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
-              ]
-            ],
-            [
-              "not",
-              [
-                ".call",
-                "shadowed",
-                "has",
-                [
-                  "as",
-                  [
-                    "index",
-                    "expr",
-                    1
-                  ],
-                  "string"
-                ]
-              ]
-            ],
-            [
-              "not",
-              [
-                ".call",
+                "template",
                 [
                   ".",
                   "ctx",
-                  "declaredNames"
+                  "where"
                 ],
-                "has",
                 [
-                  "as",
+                  "quote",
+                  ": \""
+                ],
+                "head",
+                [
+                  "quote",
+                  "\" takes at most 1 "
+                ],
+                "desc",
+                [
+                  "quote",
+                  ", got "
+                ],
+                [
+                  "number/subtract",
                   [
-                    "index",
+                    ".",
                     "expr",
-                    1
+                    "length"
                   ],
-                  "string"
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkExprTypeSlotForm",
+      "export": false,
+      "params": [
+        [
+          "expr",
+          "readonly unknown[]"
+        ],
+        [
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "head",
+          [
+            "as",
+            [
+              "index",
+              "expr",
+              0
+            ],
+            "string"
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "instanceof"
+            ]
+          ],
+          [
+            "if",
+            [
+              "!=",
+              [
+                ".",
+                "expr",
+                "length"
+              ],
+              3
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "ctx",
+                "errors"
+              ],
+              "push",
+              [
+                "template",
+                [
+                  ".",
+                  "ctx",
+                  "where"
+                ],
+                [
+                  "quote",
+                  ": \"instanceof\" takes exactly 2 arguments (value, Constructor), got "
+                ],
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "expr",
+                    "length"
+                  ],
+                  1
                 ]
               ]
             ]
           ],
           [
-            ".call",
+            "if",
             [
-              ".",
-              "ctx",
-              "errors"
+              "or",
+              [
+                "number/lessThan",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                2
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                3
+              ]
             ],
-            "push",
             [
-              "template",
+              "begin",
               [
-                ".",
-                "ctx",
-                "where"
-              ],
-              [
-                "quote",
-                ": bare global \""
-              ],
-              [
-                "as",
+                "define",
+                "desc",
                 [
-                  "index",
-                  "expr",
-                  1
-                ],
-                "string"
+                  "if",
+                  [
+                    "value/equals?",
+                    "head",
+                    [
+                      "quote",
+                      "set/from"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "iterable and optional type-arg string, e.g. [\"set/from\", items, \"T\"]"
+                  ],
+                  [
+                    "quote",
+                    "entries and optional comma-separated type-args string, e.g. [\"map/from\", entries, \"K, V\"]"
+                  ]
+                ]
               ],
               [
-                "quote",
-                "\" in \""
-              ],
-              "head",
-              [
-                "quote",
-                "\" emits a string literal — wrap it as [\"global\", \""
-              ],
-              [
-                "as",
+                ".call",
                 [
-                  "index",
-                  "expr",
-                  1
+                  ".",
+                  "ctx",
+                  "errors"
                 ],
-                "string"
-              ],
-              [
-                "quote",
-                "\"]"
+                "push",
+                [
+                  "template",
+                  [
+                    ".",
+                    "ctx",
+                    "where"
+                  ],
+                  [
+                    "quote",
+                    ": \""
+                  ],
+                  "head",
+                  [
+                    "quote",
+                    "\" takes 1..2 arguments ("
+                  ],
+                  "desc",
+                  [
+                    "quote",
+                    "), got "
+                  ],
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "expr",
+                      "length"
+                    ],
+                    1
+                  ]
+                ]
               ]
             ]
           ]
@@ -8674,14 +8961,6 @@
             "ctx",
             false
           ]
-        ],
-        [
-          "walkSlice",
-          "expr",
-          3,
-          "shadowed",
-          "ctx",
-          false
         ]
       ]
     },
@@ -8707,6 +8986,47 @@
       "body": [
         "begin",
         [
+          "define",
+          "valIdx",
+          [
+            "cond",
+            [
+              [
+                "or",
+                [
+                  "value/equals?",
+                  [
+                    "index",
+                    "expr",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "define-destr"
+                  ]
+                ],
+                [
+                  "value/equals?",
+                  [
+                    "index",
+                    "expr",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "let-destr"
+                  ]
+                ]
+              ],
+              3
+            ],
+            [
+              "else",
+              2
+            ]
+          ]
+        ],
+        [
           "if",
           [
             "number/greaterThan",
@@ -8715,25 +9035,31 @@
               "expr",
               "length"
             ],
-            2
+            "valIdx"
           ],
           [
-            "checkBareNullishLiteral",
+            "begin",
             [
-              "index",
-              "expr",
-              2
+              "checkBareNullishLiteral",
+              [
+                "index",
+                "expr",
+                "valIdx"
+              ],
+              "ctx"
             ],
-            "ctx"
+            [
+              "walkSpecExpr",
+              [
+                "index",
+                "expr",
+                "valIdx"
+              ],
+              "shadowed",
+              "ctx",
+              false
+            ]
           ]
-        ],
-        [
-          "walkSlice",
-          "expr",
-          2,
-          "shadowed",
-          "ctx",
-          false
         ]
       ]
     },
@@ -8842,20 +9168,64 @@
         [
           "if",
           [
-            "number/greaterThan",
+            "number/lessThan",
             [
               ".",
               "expr",
               "length"
             ],
-            2
+            3
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "ctx",
+              "errors"
+            ],
+            "push",
+            [
+              "template",
+              [
+                ".",
+                "ctx",
+                "where"
+              ],
+              [
+                "quote",
+                ": \"??\" requires at least 2 operands, got "
+              ],
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                1
+              ],
+              [
+                "quote",
+                "."
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          2,
+          [
+            ".",
+            "expr",
+            "length"
           ],
           [
             "checkBareNullishLiteral",
             [
               "index",
               "expr",
-              2
+              "i"
             ],
             "ctx"
           ]
@@ -9136,9 +9506,231 @@
       ]
     },
     {
+      "name": "validateCallable",
+      "export": false,
+      "params": [
+        [
+          "where",
+          "string"
+        ],
+        [
+          "params",
+          "readonly unknown[]"
+        ],
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "returns",
+          "string | undefined"
+        ],
+        [
+          "arities",
+          "ReadonlyMap<string, ArityRange>"
+        ],
+        [
+          "declaredNames",
+          "ReadonlySet<string>"
+        ],
+        [
+          "errors",
+          "string[]"
+        ],
+        [
+          "immutableModuleConsts",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "ctx",
+          {
+            "arities": "arities",
+            "declaredNames": "declaredNames",
+            "errors": "errors",
+            "inConst": false,
+            "returns": "returns",
+            "where": "where"
+          }
+        ],
+        [
+          "define",
+          "bodyShadowed",
+          [
+            "checkParamDefaults",
+            "params",
+            [
+              "new",
+              "Set<string>"
+            ],
+            "ctx"
+          ]
+        ],
+        [
+          "walkSpecExpr",
+          "body",
+          "bodyShadowed",
+          "ctx",
+          true
+        ],
+        [
+          "for-of",
+          "ce",
+          [
+            "findConstReassignments",
+            "body",
+            "where",
+            "immutableModuleConsts",
+            "params"
+          ],
+          [
+            ".call",
+            "errors",
+            "push",
+            "ce"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkTopLevelStatements",
+      "export": false,
+      "params": [
+        [
+          "stmts",
+          "readonly unknown[]"
+        ],
+        [
+          "immutableModuleConsts",
+          "ReadonlySet<string>"
+        ],
+        [
+          "declaredNames",
+          "ReadonlySet<string>"
+        ],
+        [
+          "arities",
+          "ReadonlyMap<string, ArityRange>"
+        ],
+        [
+          "errors",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "let",
+          "stmtShadowed",
+          [
+            "new",
+            "Set<string>"
+          ],
+          "ReadonlySet<string>"
+        ],
+        [
+          "define",
+          "stmtConsts",
+          [
+            "new",
+            "Set<string>",
+            "immutableModuleConsts"
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          0,
+          [
+            ".",
+            "stmts",
+            "length"
+          ],
+          [
+            "define",
+            "stmt",
+            [
+              "index",
+              "stmts",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "where",
+            [
+              "template",
+              [
+                "quote",
+                "statements["
+              ],
+              "i",
+              [
+                "quote",
+                "]"
+              ]
+            ]
+          ],
+          [
+            "walkSpecExpr",
+            "stmt",
+            "stmtShadowed",
+            {
+              "arities": "arities",
+              "declaredNames": "declaredNames",
+              "errors": "errors",
+              "inConst": false,
+              "where": "where"
+            },
+            true
+          ],
+          [
+            "for-of",
+            "ce",
+            [
+              "findConstReassignments",
+              "stmt",
+              "where",
+              "stmtConsts"
+            ],
+            [
+              ".call",
+              "errors",
+              "push",
+              "ce"
+            ]
+          ],
+          [
+            "set!",
+            "stmtShadowed",
+            [
+              "withBindings",
+              "stmtShadowed",
+              [
+                "bindingsFromDecl",
+                "stmt"
+              ]
+            ]
+          ],
+          [
+            "applyDeclToConstScope",
+            "stmt",
+            "stmtConsts"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "validateSpecAst",
       "export": true,
-      "doc": "Validates a LionModuleSpec's schema keys and all function/constant/class AST expressions against canonical grammar, operator, empty-generic, const-reassignment, dotted-local, bare-nullish, and call-arity rules before compiling TypeScript.",
+      "doc": "Validates a LionModuleSpec's schema keys and all function/constant/class/statement AST expressions against canonical grammar, operator, empty-generic, const-reassignment, dotted-local, bare-nullish, and call-arity rules before compiling TypeScript.",
       "params": [
         [
           "spec",
@@ -9242,8 +9834,7 @@
             ]
           ],
           [
-            "define",
-            "where",
+            "validateCallable",
             [
               "template",
               [
@@ -9255,149 +9846,26 @@
                 "fn",
                 "name"
               ]
-            ]
-          ],
-          [
-            "define",
-            "paramNames",
-            [
-              ".call",
-              [
-                ".",
-                "fn",
-                "params"
-              ],
-              "flatMap",
-              "extractBoundNames"
-            ]
-          ],
-          [
-            "define",
-            "ctx",
-            {
-              "arities": "arities",
-              "declaredNames": "declaredNames",
-              "errors": "errors",
-              "inConst": false,
-              "returns": [
-                ".",
-                "fn",
-                "returns"
-              ],
-              "where": "where"
-            }
-          ],
-          [
-            "for-of",
-            "p",
+            ],
             [
               ".",
               "fn",
               "params"
             ],
             [
-              "if",
-              [
-                "and",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Array"
-                  ],
-                  "isArray",
-                  "p"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    ".",
-                    "p",
-                    "length"
-                  ],
-                  3
-                ],
-                [
-                  "not",
-                  [
-                    "value/equals?",
-                    [
-                      "index",
-                      "p",
-                      1
-                    ],
-                    [
-                      "quote",
-                      "string"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "checkBareNullishLiteral",
-                [
-                  "index",
-                  "p",
-                  2
-                ],
-                "ctx"
-              ]
-            ]
-          ],
-          [
-            "walkSpecExpr",
-            [
               ".",
               "fn",
               "body"
             ],
             [
-              "new",
-              "Set<string>",
-              "paramNames"
+              ".",
+              "fn",
+              "returns"
             ],
-            "ctx",
-            true
-          ],
-          [
-            "define",
-            "fnConsts",
-            [
-              "new",
-              "Set<string>",
-              "immutableModuleConsts"
-            ]
-          ],
-          [
-            "for-of",
-            "pn",
-            "paramNames",
-            [
-              ".call",
-              "fnConsts",
-              "delete",
-              "pn"
-            ]
-          ],
-          [
-            "for-of",
-            "ce",
-            [
-              "findConstReassignments",
-              [
-                ".",
-                "fn",
-                "body"
-              ],
-              "where",
-              "fnConsts"
-            ],
-            [
-              ".call",
-              "errors",
-              "push",
-              "ce"
-            ]
+            "arities",
+            "declaredNames",
+            "errors",
+            "immutableModuleConsts"
           ]
         ],
         [
@@ -9415,16 +9883,8 @@
             ]
           ],
           [
-            "walkSpecExpr",
-            [
-              ".",
-              "c",
-              "value"
-            ],
-            [
-              "new",
-              "Set<string>"
-            ],
+            "define",
+            "cCtx",
             {
               "arities": "arities",
               "declaredNames": "declaredNames",
@@ -9442,8 +9902,72 @@
                   "name"
                 ]
               ]
-            },
+            }
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "c",
+                  "type"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ]
+            ],
+            [
+              "checkBareNullishLiteral",
+              [
+                ".",
+                "c",
+                "value"
+              ],
+              "cCtx"
+            ]
+          ],
+          [
+            "walkSpecExpr",
+            [
+              ".",
+              "c",
+              "value"
+            ],
+            [
+              "new",
+              "Set<string>"
+            ],
+            "cCtx",
             false
+          ],
+          [
+            "for-of",
+            "ce",
+            [
+              "findConstReassignments",
+              [
+                ".",
+                "c",
+                "value"
+              ],
+              [
+                ".",
+                "cCtx",
+                "where"
+              ],
+              "immutableModuleConsts"
+            ],
+            [
+              ".call",
+              "errors",
+              "push",
+              "ce"
+            ]
           ]
         ],
         [
@@ -9491,44 +10015,115 @@
                 ]
               ],
               [
-                "walkSpecExpr",
+                "begin",
                 [
-                  ".",
-                  "field",
-                  "init"
+                  "define",
+                  "fCtx",
+                  {
+                    "arities": "arities",
+                    "declaredNames": "declaredNames",
+                    "errors": "errors",
+                    "inConst": false,
+                    "where": [
+                      "template",
+                      [
+                        "quote",
+                        "field "
+                      ],
+                      [
+                        ".",
+                        "cls",
+                        "name"
+                      ],
+                      [
+                        "quote",
+                        "."
+                      ],
+                      [
+                        ".",
+                        "field",
+                        "name"
+                      ]
+                    ]
+                  }
                 ],
                 [
-                  "new",
-                  "Set<string>"
-                ],
-                {
-                  "arities": "arities",
-                  "declaredNames": "declaredNames",
-                  "errors": "errors",
-                  "inConst": false,
-                  "where": [
-                    "template",
+                  "if",
+                  [
+                    "or",
                     [
-                      "quote",
-                      "field "
+                      "not",
+                      [
+                        "value/equals?",
+                        [
+                          ".",
+                          "field",
+                          "type"
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ]
                     ],
                     [
-                      ".",
-                      "cls",
-                      "name"
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ],
+                      "value/equals?",
+                      [
+                        ".",
+                        "field",
+                        "optional"
+                      ],
+                      true
+                    ]
+                  ],
+                  [
+                    "checkBareNullishLiteral",
                     [
                       ".",
                       "field",
-                      "name"
-                    ]
+                      "init"
+                    ],
+                    "fCtx"
                   ]
-                },
-                false
+                ],
+                [
+                  "walkSpecExpr",
+                  [
+                    ".",
+                    "field",
+                    "init"
+                  ],
+                  [
+                    "new",
+                    "Set<string>"
+                  ],
+                  "fCtx",
+                  false
+                ],
+                [
+                  "for-of",
+                  "ce",
+                  [
+                    "findConstReassignments",
+                    [
+                      ".",
+                      "field",
+                      "init"
+                    ],
+                    [
+                      ".",
+                      "fCtx",
+                      "where"
+                    ],
+                    "immutableModuleConsts"
+                  ],
+                  [
+                    ".call",
+                    "errors",
+                    "push",
+                    "ce"
+                  ]
+                ]
               ]
             ]
           ],
@@ -9547,8 +10142,7 @@
               ]
             ],
             [
-              "define",
-              "where",
+              "validateCallable",
               [
                 "template",
                 [
@@ -9569,92 +10163,61 @@
                   "m",
                   "name"
                 ]
-              ]
-            ],
-            [
-              "define",
-              "paramNames",
+              ],
               [
-                ".call",
-                [
-                  ".",
-                  "m",
-                  "params"
-                ],
-                "flatMap",
-                "extractBoundNames"
-              ]
-            ],
-            [
-              "define",
-              "mCtx",
-              {
-                "arities": "arities",
-                "declaredNames": "declaredNames",
-                "errors": "errors",
-                "inConst": false,
-                "returns": [
-                  ".",
-                  "m",
-                  "returns"
-                ],
-                "where": "where"
-              }
-            ],
-            [
-              "walkSpecExpr",
+                ".",
+                "m",
+                "params"
+              ],
               [
                 ".",
                 "m",
                 "body"
               ],
               [
-                "new",
-                "Set<string>",
-                "paramNames"
+                ".",
+                "m",
+                "returns"
               ],
-              "mCtx",
-              true
+              "arities",
+              "declaredNames",
+              "errors",
+              "immutableModuleConsts"
+            ]
+          ]
+        ],
+        [
+          "walkTopLevelStatements",
+          [
+            "??",
+            [
+              ".",
+              "spec",
+              "statements"
             ],
             [
-              "define",
-              "mConsts",
-              [
-                "new",
-                "Set<string>",
-                "immutableModuleConsts"
-              ]
-            ],
+              "array/make"
+            ]
+          ],
+          "immutableModuleConsts",
+          "declaredNames",
+          "arities",
+          "errors"
+        ],
+        [
+          "for-of",
+          "unused",
+          [
+            "findUnusedSpecSymbols",
+            "spec"
+          ],
+          [
+            ".call",
+            "errors",
+            "push",
             [
-              "for-of",
-              "pn",
-              "paramNames",
-              [
-                ".call",
-                "mConsts",
-                "delete",
-                "pn"
-              ]
-            ],
-            [
-              "for-of",
-              "ce",
-              [
-                "findConstReassignments",
-                [
-                  ".",
-                  "m",
-                  "body"
-                ],
-                "where",
-                "mConsts"
-              ],
-              [
-                ".call",
-                "errors",
-                "push",
-                "ce"
-              ]
+              "formatUnusedSpecSymbolDiagnostic",
+              "unused"
             ]
           ]
         ],

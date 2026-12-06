@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -86,12 +87,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/eighty-eight-percent-pareto-health-sub25-extraction-sub50-messages.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -106,6 +107,7 @@
           <a href="../artifacts/capability-atlas.html">Capabilities</a>
           <a href="../blog.html" aria-current="page">Blog</a>
           <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
           <a href="../llms.txt">llms.txt</a>
           <a href="../changelog.html">Changelog</a>
           <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
@@ -125,6 +127,7 @@
         <a href="../artifacts/capability-atlas.html">Capabilities</a>
         <a href="../blog.html" aria-current="page">Blog</a>
         <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../changelog.html">Changelog</a>
         <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
@@ -144,8 +147,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Stage 10 crosses three major milestones across Lion's formally verified 6-cell quality suite: <strong>88.00% Unified Pareto Health</strong> (up <code>+3.16%</code> from the <code>84.84%</code> initial baseline), <strong><code>23.22%</code> unextracted handwritten TypeScript surface</strong> (breaking below <code>25%</code> with <strong>420</strong> self-hosted Lion specs), and <strong><code>48.71%</code> message-wording-excess-rate</strong> (breaking below <code>50%</code> as <code>@lionlang/core</code> error readings drop to <strong>425</strong>, down <code>21.0%</code> from the original <code>538</code>).</p>
-<p>Every single invariant is proved by <code>bun run quality --proof</code> (<strong>23 / 23 <code>proof/valid? = true</code></strong> across <strong>10,503 / 10,503</strong> files and <strong>11 / 11</strong> packages) and enforced continuously by <code>bun run policy</code> (<strong>16,711</strong> facts checked, <strong>0</strong> violations).</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Stage 10 crosses three major milestones across Lion's formally verified 6-cell quality suite: <strong>88.00% Unified Pareto Health</strong> (up <code>+3.16%</code> from the <code>84.84%</code> initial baseline), <strong><code>23.22%</code> unextracted handwritten TypeScript surface</strong> (breaking below <code>25%</code> with <strong>420</strong> self-hosted Lion specs), and <strong><code>48.71%</code> message-wording-excess-rate</strong> (breaking below <code>50%</code> as <code>@lionlang/core</code> error readings drop to <strong>425</strong>, down <code>21.0%</code> from the original <code>538</code>).</p><p>Every single invariant is proved by <code>bun run quality --proof</code> (<strong>23 / 23 <code>proof/valid? = true</code></strong> across <strong>10,503 / 10,503</strong> files and <strong>11 / 11</strong> packages) and enforced continuously by <code>bun run policy</code> (<strong>16,711</strong> facts checked, <strong>0</strong> violations).</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">88.00%</div><div class="blog-metric-label">Unified Pareto Health</div><div class="blog-metric-note">Up from 87.57% (+0.43%) and 84.84% baseline (+3.16%) with 23/23 proof/valid? = true</div></div>
 <div class="blog-metric"><div class="blog-metric-value">23.22%</div><div class="blog-metric-label">Unextracted TS Surface</div><div class="blog-metric-note">420 verified Lion specs (+18 extracted in Stage 10), ratcheted &lt;= 24.00%</div></div>
@@ -153,12 +155,11 @@
 <div class="blog-metric"><div class="blog-metric-value">94.39%</div><div class="blog-metric-label">Functional Cohesion</div><div class="blog-metric-note">Up to 94.39% (vs 66.97% naive OOP LCOM4) with 0 cycles &amp; 0 TS/spec clones</div></div>
 </div>
 <h2 id="1-18-module-extraction-wave-below-25-unextracted-surface">1. 18-module extraction wave below 25% unextracted surface</h2>
-<p>Dogfooding our upgraded <code>spec-lift</code> on real production modules exposed two structural gaps that we fixed directly at the root in <code>specs/metrics/spec-lift.lion.json</code> and <code>specs/metrics/spec-lift-helpers.lion.json</code>: preserving TypeScript inferred return types (<code>"returns": ""</code> instead of erasing them to <code>"unknown"</code>), flattening default <code>import ts from "typescript"</code> imports alongside <code>import * as ns</code>, rewriting namespace types inside local lambda parameter lists, and lifting <code>expr satisfies Type</code> natively to <code>["ts/satisfies", ...]</code>.</p>
-<p>With those root fixes in place, we lifted <strong>18</strong> clean non-bootstrap modules — <code>3</code> in <code>@lionlang/history</code> (<code>plan-scaffold-io</code>, <code>git</code>, <code>model</code>) and <code>15</code> in <code>@lionlang/metrics</code> (<code>13</code> modular policy extensions plus <code>spine-reach</code> and <code>merge-main</code>) — reclaiming <strong><code>4,899</code> handwritten host LOC</strong> (<code>packages/history</code>: <code>6,462 -&gt; 5,761</code>; <code>packages/metrics</code>: <code>23,166 -&gt; 19,003</code>) while keeping all <strong>209</strong> existing standing history probes passing untouched.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Dogfooding our upgraded <code>spec-lift</code> on real production modules exposed two structural gaps that we fixed directly at the root in <code>specs/metrics/spec-lift.lion.json</code> and <code>specs/metrics/spec-lift-helpers.lion.json</code>: preserving TypeScript inferred return types (<code>"returns": ""</code> instead of erasing them to <code>"unknown"</code>), flattening default <code>import ts from "typescript"</code> imports alongside <code>import * as ns</code>, rewriting namespace types inside local lambda parameter lists, and lifting <code>expr satisfies Type</code> natively to <code>["ts/satisfies", ...]</code>.</p><p>With those root fixes in place, we lifted <strong>18</strong> clean non-bootstrap modules — <code>3</code> in <code>@lionlang/history</code> (<code>plan-scaffold-io</code>, <code>git</code>, <code>model</code>) and <code>15</code> in <code>@lionlang/metrics</code> (<code>13</code> modular policy extensions plus <code>spine-reach</code> and <code>merge-main</code>) — reclaiming <strong><code>4,899</code> handwritten host LOC</strong> (<code>packages/history</code>: <code>6,462 -&gt; 5,761</code>; <code>packages/metrics</code>: <code>23,166 -&gt; 19,003</code>) while keeping all <strong>209</strong> existing standing history probes passing untouched.</p></div>
 <h2 id="2-breaking-below-50-core-message-wording-excess-465-425">2. Breaking below 50% core message wording excess (465 -&gt; 425)</h2>
-<p>Unifying <strong>49</strong> repeated sentence templates across eight <code>@lionlang/core</code> specs (<code>object-store</code>, <code>quorum</code>, <code>solver</code>, <code>proof</code>, <code>calm</code>, <code>calc</code>, <code>sat</code>, <code>database</code>, and <code>query-options</code>) into <strong>9</strong> structured constructors reduced core error readings from <strong>465 to 425</strong> (<code>-40</code>, <code>-8.6%</code>), graduated four more rules (<code>object-store-journal</code>, <code>proof-rules-induction</code>, <code>quorum-consensus</code>, <code>relation-metadata</code>) out of multi-wording status completely, and drove <code>message-wording-excess-rate</code> from <strong>53.12% to 48.71%</strong> with zero regressions in nesting-weighted decisions (<code>13,200</code>) or the <code>2,286</code>-cell interop grid.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Unifying <strong>49</strong> repeated sentence templates across eight <code>@lionlang/core</code> specs (<code>object-store</code>, <code>quorum</code>, <code>solver</code>, <code>proof</code>, <code>calm</code>, <code>calc</code>, <code>sat</code>, <code>database</code>, and <code>query-options</code>) into <strong>9</strong> structured constructors reduced core error readings from <strong>465 to 425</strong> (<code>-40</code>, <code>-8.6%</code>), graduated four more rules (<code>object-store-journal</code>, <code>proof-rules-induction</code>, <code>quorum-consensus</code>, <code>relation-metadata</code>) out of multi-wording status completely, and drove <code>message-wording-excess-rate</code> from <strong>53.12% to 48.71%</strong> with zero regressions in nesting-weighted decisions (<code>13,200</code>) or the <code>2,286</code>-cell interop grid.</p></div>
 <h2 id="3-closing-the-1-arg-replace-bug-class-at-compile-time">3. Closing the 1-arg .replace() bug class at compile time</h2>
-<p>During Stage 9, a missing second argument on <code>[".call", text, "replace", pattern]</code> compiled to <code>text.replace(pattern)</code> and silently prefixed <code>"undefined"</code>. <code>specs/metrics/spec-grammar-rules.lion.json</code> now statically rejects any 1-argument <code>replace</code> or <code>replaceAll</code> <code>.call</code> form across all 420 specs before TypeScript is emitted, backed by randomized property tests in <code>packages/metrics/src/tests/spec-ir-and-lift.test.ts</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>During Stage 9, a missing second argument on <code>[".call", text, "replace", pattern]</code> compiled to <code>text.replace(pattern)</code> and silently prefixed <code>"undefined"</code>. <code>specs/metrics/spec-grammar-rules.lion.json</code> now statically rejects any 1-argument <code>replace</code> or <code>replaceAll</code> <code>.call</code> form across all 420 specs before TypeScript is emitted, backed by randomized property tests in <code>packages/metrics/src/tests/spec-ir-and-lift.test.ts</code>.</p></div>
 <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Metric / Ratchet</th><th>Before Stage 10</th><th>After Stage 10</th><th>Policy Ratchet</th></tr></thead><tbody>
 <tr><td><strong>Unified Pareto Health</strong></td><td>87.57%</td><td><strong>88.00%</strong> (+0.43%)</td><td><code>23/23</code> <code>proof/valid? = true</code></td></tr>
 <tr><td><strong>Unextracted TS surface</strong></td><td>26.51% (402 specs)</td><td><strong>23.22%</strong> (420 specs)</td><td><code>UNEXTRACTED_SURFACE_BPS_CEILING = 2400</code></td></tr>
@@ -193,7 +194,7 @@ bun run policy --budget</code></pre></div></div>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
@@ -206,6 +207,7 @@ bun run policy --budget</code></pre></div></div>
             <a href="../docs.html">Documentation</a>
             <a href="../blog.html">Blog</a>
             <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
             <a href="../llms.txt">llms.txt</a>
             <a href="../changelog.html">Changelog</a>
           </div>

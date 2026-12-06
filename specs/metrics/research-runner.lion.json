@@ -7,6 +7,9 @@
     { "from": "node:child_process", "names": ["spawnSync"] },
     { "from": "node:fs", "names": ["existsSync", "mkdirSync", "readFileSync", "writeFileSync"] },
     { "from": "node:path", "names": ["dirname", "join"] },
+    { "from": "node:url", "names": ["pathToFileURL"] },
+    { "from": "@lionlang/agent/headless", "names": ["assertQuarantinedToolBoundary", "runQuarantinedAgent"] },
+    { "from": "@lionlang/agent/runtime", "typeNames": ["ModelAdapter"] },
     { "from": "./agent-runner.ts", "names": ["resolveRunnerKind"], "typeNames": ["AgentRunnerKind"] },
     { "from": "./git-env.ts", "names": ["gitEnvForCwd"] },
     { "from": "./report.ts", "names": ["assertKnownFlags", "readArguments", "table"] },
@@ -26,7 +29,7 @@
       "names": ["assertBranchIsolatedSafety", "clampDailyDeepDiveCap", "evaluateRunnerCycleAllowance", "formatAutoBranchName"]
     },
     { "from": "./research-scout.ts", "names": ["harvestDiscoveryChannels", "loadFrontierLocalData"], "typeNames": ["ScoutLead"] },
-    { "from": "./research-triage-kernel.ts", "names": ["classifyTriageOutcome"] },
+    { "from": "./research-triage-kernel.ts", "names": ["classifyTriageOutcome", "evaluateAntiSlopGate"] },
     { "from": "./research-yield-kernel.ts", "names": ["computeLevelIsolatedScore"] },
     { "from": "./research-yield.ts", "names": ["collectResearchYieldReport"], "typeNames": ["ResearchYieldReport"] },
     { "from": "./sources.ts", "names": ["REPOSITORY"] }
@@ -40,7 +43,9 @@
     "ScheduledCycleOptions": "{\n  readonly cadence?: \"daily\" | \"weekly\";\n  readonly channels?: readonly string[];\n  readonly checkGitStaleness?: boolean;\n  readonly dateCompact?: string;\n  readonly dryRun?: boolean;\n  readonly includeLiveHarvest?: boolean;\n  readonly ledgerPath?: string | undefined;\n  readonly limitPerChannel?: number;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly repoRoot?: string;\n  readonly requestedSlots?: number;\n  readonly spentTodayCents?: number | undefined;\n  readonly spentWeekCents?: number | undefined;\n}",
     "ScheduledCycleResult": "{\n  readonly allowance: string;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly charter: ResearchCharter;\n  readonly dateCompact: string;\n  readonly exploreQuota: number;\n  readonly ledgerPath: string;\n  readonly plannedRuns: readonly PlannedResearchRun[];\n  readonly pullReport: DemandPullReport;\n  readonly slotsCap: number;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly yieldReport: ResearchYieldReport;\n}",
     "StageBranchResult": "{\n  readonly branchName: string;\n  readonly digestPath: string;\n  readonly dryRun: boolean;\n  readonly mergeCommand: string;\n  readonly staged: boolean;\n  readonly worktreePath: string;\n}",
-    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
+    "QuarantinedResearchExtractOptions": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly nonce?: string | undefined;\n  readonly policyViolations?: number | undefined;\n  readonly primarySourceCount?: number | undefined;\n  readonly reportProseOk?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly sourceId: string;\n  readonly sourcesDir: string;\n  readonly sourceText: string;\n  readonly unexaminedAdoptions?: number | undefined;\n  readonly unquotedCount?: number | undefined;\n  readonly url: string;\n}",
+    "QuarantinedResearchExtractResult": "{\n  readonly acceptedClaims: readonly Record<string, unknown>[];\n  readonly antiSlopDecision: \"discard_branch\" | \"stage_branch\";\n  readonly envelopeNonce: string;\n  readonly ok: boolean;\n  readonly quarantined: true;\n  readonly rawReply: string;\n  readonly rejectedClaims: readonly { readonly id: string; readonly reason: string }[];\n  readonly toolCalls: readonly string[];\n}",
+    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly deepReview: boolean;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly reviewerModel: string | undefined;\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
   },
   "constants": [
     {
@@ -118,7 +123,7 @@
         ["define", "args", ["readArguments", "argv", "RUNNER_VALUE_OPTIONS"]],
         ["stmt", ["assertKnownFlags", ["quote", "research-runner"], "args", "RUNNER_KNOWN_FLAGS"]],
         ["define", "rawCmd", ["or", ["index", [".", "args", "rest"], 0], ["quote", "digest"]]],
-        ["if", ["and", ["!=", "rawCmd", ["quote", "plan"]], ["!=", "rawCmd", ["quote", "digest"]], ["!=", "rawCmd", ["quote", "execute"]], ["!=", "rawCmd", ["quote", "pull"]], ["!=", "rawCmd", ["quote", "yield"]], ["!=", "rawCmd", ["quote", "stage"]], ["!=", "rawCmd", ["quote", "ledger"]], ["!=", "rawCmd", ["quote", "record"]], ["!=", "rawCmd", ["quote", "roadmap"]], ["!=", "rawCmd", ["quote", "promote"]]], ["throw", ["new", "Error", ["template", ["quote", "Unknown research-runner command \""], "rawCmd", ["quote", "\". Expected: plan | digest | execute | pull | yield | stage | ledger | record | roadmap | promote"]]]]],
+        ["if", ["and", ["!=", "rawCmd", ["quote", "plan"]], ["!=", "rawCmd", ["quote", "digest"]], ["!=", "rawCmd", ["quote", "execute"]], ["!=", "rawCmd", ["quote", "pull"]], ["!=", "rawCmd", ["quote", "yield"]], ["!=", "rawCmd", ["quote", "stage"]], ["!=", "rawCmd", ["quote", "ledger"]], ["!=", "rawCmd", ["quote", "record"]], ["!=", "rawCmd", ["quote", "roadmap"]], ["!=", "rawCmd", ["quote", "promote"]], ["!=", "rawCmd", ["quote", "quarantined-extract"]]], ["throw", ["new", "Error", ["template", ["quote", "Unknown research-runner command \""], "rawCmd", ["quote", "\". Expected: plan | digest | execute | pull | yield | stage | ledger | record | roadmap | promote | quarantined-extract"]]]]],
         ["define", "rawCadence", ["or", [".call", "args", "option", ["quote", "cadence"]], ["quote", "daily"]]],
         ["if", ["and", ["!=", "rawCadence", ["quote", "daily"]], ["!=", "rawCadence", ["quote", "weekly"]]], ["throw", ["new", "Error", ["template", ["quote", "Invalid --cadence \""], "rawCadence", ["quote", "\". Expected: daily | weekly"]]]]],
         ["define", "chOpt", [".call", "args", "option", ["quote", "channels"]]],
@@ -143,7 +148,7 @@
             "channel": [".call", "args", "option", ["quote", "channel"]],
             "channels": "channels",
             "checkGitStaleness": ["not", [".call", "args", "flag", ["quote", "no-git-stale"]]],
-            "command": ["as", "rawCmd", "\"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\""],
+            "command": ["as", "rawCmd", "\"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"quarantined-extract\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\""],
             "costCents": ["cond", ["costOpt", ["ts/call", ["global", "Number"], "costOpt"]], ["else", 0]],
             "deepReview": ["not", [".call", "args", "flag", ["quote", "no-deep-review"]]],
             "domain": [".call", "args", "option", ["quote", "domain"]],
@@ -365,6 +370,166 @@
             "spentTodayCents": "spentToday",
             "spentWeekCents": "spentWeek",
             "yieldReport": "yieldReport"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "evaluateResearchAntiSlopStaging",
+      "export": true,
+      "doc": "Fail-closed Tier-2 anti-slop gate evaluating verbatim quotes, unquoted counts, report prose grounding, policy violations, unexamined adoptions, and primary source minimums before staging any research branch.",
+      "params": [
+        ["quotesVerified", "boolean"],
+        ["unquotedCount", "number"],
+        ["reportProseOk", "boolean"],
+        ["policyViolations", "number"],
+        ["unexaminedAdoptions", "number"],
+        ["primarySourceCount", "number"]
+      ],
+      "returns": "\"discard_branch\" | \"stage_branch\"",
+      "runtimeOnly": true,
+      "body": [
+        "evaluateAntiSlopGate",
+        "quotesVerified",
+        "unquotedCount",
+        "reportProseOk",
+        "policyViolations",
+        "unexaminedAdoptions",
+        "primarySourceCount"
+      ]
+    },
+    {
+      "name": "parseQuarantinedClaimsJson",
+      "export": false,
+      "params": [["rawReply", "string"]],
+      "returns": "readonly Record<string, unknown>[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "trimmed", [".call", "rawReply", "trim"]],
+        ["if", ["=", [".", "trimmed", "length"], 0], ["return", ["array/make"]]],
+        ["define", "firstBracket", [".call", "trimmed", "indexOf", ["quote", "["]]],
+        ["define", "lastBracket", [".call", "trimmed", "lastIndexOf", ["quote", "]"]]],
+        ["define", "firstBrace", [".call", "trimmed", "indexOf", ["quote", "{"]]],
+        ["define", "lastBrace", [".call", "trimmed", "lastIndexOf", ["quote", "}"]]],
+        [
+          "define",
+          "slice",
+          [
+            "cond",
+            [["and", ["number/greaterThanOrEqualTo", "firstBrace", 0], ["number/greaterThan", "lastBrace", "firstBrace"], ["or", ["number/lessThan", "firstBracket", 0], ["number/lessThan", "firstBrace", "firstBracket"]]], [".call", "trimmed", "slice", "firstBrace", ["number/add", "lastBrace", 1]]],
+            [["and", ["number/greaterThanOrEqualTo", "firstBracket", 0], ["number/greaterThan", "lastBracket", "firstBracket"]], [".call", "trimmed", "slice", "firstBracket", ["number/add", "lastBracket", 1]]],
+            ["else", "trimmed"]
+          ]
+        ],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", [".call", ["global", "JSON"], "parse", "slice"]],
+            ["if", [".call", ["global", "Array"], "isArray", "parsed"], ["return", ["as", "parsed", "readonly Record<string, unknown>[]"]]],
+            [
+              "if",
+              ["and", ["=", ["typeof", "parsed"], ["quote", "object"]], ["!=", "parsed", null], [".call", ["global", "Array"], "isArray", [".", ["as", "parsed", "Record<string, unknown>"], "claims"]]],
+              ["return", ["as", [".", ["as", "parsed", "Record<string, unknown>"], "claims"], "readonly Record<string, unknown>[]"]]
+            ],
+            ["return", ["array/make"]]
+          ],
+          "parseErr",
+          ["return", ["array/make"]]
+        ]
+      ]
+    },
+    {
+      "name": "runQuarantinedResearchExtraction",
+      "export": true,
+      "async": true,
+      "doc": "Executes zero-tool quarantined @lionlang/agent claim extraction over untrusted external source text spotlighted by skills/lion-research/scripts/quarantined-reader.mjs, validates verbatim quotes, and enforces fail-closed evaluateAntiSlopGate.",
+      "params": [["options", "QuarantinedResearchExtractOptions"]],
+      "returns": "Promise<QuarantinedResearchExtractResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "requestedTools", ["??", [".", "options", "allowedTools"], ["array/make"]]],
+        ["stmt", ["assertQuarantinedToolBoundary", "requestedTools"]],
+        ["define", "root", ["??", [".", "options", "repoRoot"], "REPOSITORY"]],
+        ["define", "readerPath", ["join", "root", ["quote", "skills/lion-research/scripts/quarantined-reader.mjs"]]],
+        [
+          "define",
+          "readerMod",
+          [
+            "as",
+            ["ts/await", ["ts/call", ["global", "import"], [".", ["pathToFileURL", "readerPath"], "href"]]],
+            "{ readonly assertQuarantinedCapabilities: (tools?: readonly string[]) => { readonly grantedCount: number; readonly ok: boolean }; readonly spotlightUntrustedText: (sourceId: string, url: string, text: string, nonce?: string) => { readonly envelope: string; readonly nonce: string; readonly policy: string }; readonly validateQuarantinedClaims: (claims: readonly Record<string, unknown>[], sourcesDir: string) => { readonly accepted: readonly Record<string, unknown>[]; readonly ok: boolean; readonly rejected: readonly { readonly id: string; readonly reason: string }[] } }"
+          ]
+        ],
+        ["stmt", [".call", "readerMod", "assertQuarantinedCapabilities", "requestedTools"]],
+        ["define", "spotlighted", [".call", "readerMod", "spotlightUntrustedText", [".", "options", "sourceId"], [".", "options", "url"], [".", "options", "sourceText"], [".", "options", "nonce"]]],
+        [
+          "define",
+          "extractionPrompt",
+          [
+            "template",
+            ["quote", "Extract structured plain-data research claims with exact verbatim quotes from the spotlighted untrusted source below.\nReturn ONLY a JSON array of objects: [{\"id\":\"c1\",\"source\":\""],
+            [".", "options", "sourceId"],
+            ["quote", "\",\"quote\":\"<verbatim substring>\",\"says\":{\"has\":true}}].\n\n"],
+            [".", "spotlighted", "envelope"]
+          ]
+        ],
+        [
+          "define",
+          "agentRes",
+          [
+            "ts/await",
+            [
+              "runQuarantinedAgent",
+              [
+                "object/spread",
+                ["prop", "allowedTools", "requestedTools"],
+                ["when", ["!=", [".", "options", "modelAdapter"], ["undefined"]], "modelAdapter", [".", "options", "modelAdapter"]],
+                ["when", ["!=", [".", "options", "modelId"], ["undefined"]], "modelId", [".", "options", "modelId"]],
+                ["prop", "prompt", "extractionPrompt"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "extracted", ["parseQuarantinedClaimsJson", [".", "agentRes", "finalText"]]],
+        ["define", "validation", [".call", "readerMod", "validateQuarantinedClaims", "extracted", [".", "options", "sourcesDir"]]],
+        [
+          "define",
+          "quotesVerified",
+          [
+            "and",
+            [".", "agentRes", "ok"],
+            ["=", [".", [".", "agentRes", "toolCalls"], "length"], 0],
+            [".", "validation", "ok"],
+            ["number/greaterThan", [".", [".", "validation", "accepted"], "length"], 0]
+          ]
+        ],
+        [
+          "define",
+          "antiSlopDecision",
+          [
+            "evaluateAntiSlopGate",
+            "quotesVerified",
+            ["??", [".", "options", "unquotedCount"], 0],
+            ["??", [".", "options", "reportProseOk"], true],
+            ["??", [".", "options", "policyViolations"], 0],
+            ["??", [".", "options", "unexaminedAdoptions"], 0],
+            ["??", [".", "options", "primarySourceCount"], 1]
+          ]
+        ],
+        [
+          "return",
+          {
+            "acceptedClaims": [".", "validation", "accepted"],
+            "antiSlopDecision": "antiSlopDecision",
+            "envelopeNonce": [".", "spotlighted", "nonce"],
+            "ok": ["=", "antiSlopDecision", ["quote", "stage_branch"]],
+            "quarantined": true,
+            "rawReply": [".", "agentRes", "finalText"],
+            "rejectedClaims": [".", "validation", "rejected"],
+            "toolCalls": [".", "agentRes", "toolCalls"]
           }
         ]
       ]
@@ -706,6 +871,22 @@
               ]
             ],
             ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", { "entries": [".", "updated", "length"], "ledgerPath": "lp", "recordedId": "rid" }, null, 2]]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "options", "command"], ["quote", "quarantined-extract"]],
+          [
+            "block",
+            ["define", "sid", ["??", [".", "options", "id"], ["quote", ""]]],
+            ["if", ["=", [".", "sid", "length"], 0], ["throw", ["new", "Error", ["quote", "research-runner quarantined-extract requires --id <source-id>"]]]],
+            ["define", "sourcesDir", ["or", [".", "options", "storePath"], ["join", "REPOSITORY", ["quote", "research/sources"]]]],
+            ["define", "sourceFile", ["join", "sourcesDir", ["template", "sid", ["quote", ".txt"]]]],
+            ["if", ["not", ["existsSync", "sourceFile"]], ["throw", ["new", "Error", ["template", ["quote", "Missing saved source file for quarantined extraction: "], "sourceFile"]]]],
+            ["define", "qRes", ["ts/await", ["runQuarantinedResearchExtraction", { "modelId": [".", "options", "model"], "repoRoot": "REPOSITORY", "sourceId": "sid", "sourcesDir": "sourcesDir", "sourceText": ["readFileSync", "sourceFile", ["quote", "utf8"]], "url": ["??", [".", "options", "url"], ["template", ["quote", "file://"], "sourceFile"]] }]]],
+            ["if", ["not", [".", "qRes", "ok"]], ["set!", [".", ["global", "process"], "exitCode"], 1]],
+            ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "qRes", null, 2]]],
             ["return"]
           ]
         ],

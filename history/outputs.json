@@ -909,6 +909,7 @@
         ["index.html#packages", "Packages"],
         ["docs.html", "Docs"],
         ["research.html", "Research"],
+        ["improvement.html", "Improvement"],
         ["llms.txt", "llms.txt"]
       ]
     ]
@@ -4368,8 +4369,8 @@
       "<a href=\"changelog.html\" aria-current=\"page\">Changelog</a><a href=\"https://github.com/andrueandersoncs/lion\" target=\"_blank\" rel=\"noopener\">GitHub</a></div></nav>\n",
       "<main class=\"changelog\" id=\"top\">\n",
       "<header class=\"changelog-hero\">",
-      "<p class=\"changelog-eyebrow\">Changelog</p>",
-      "<h1>How Lion got here</h1>",
+      ["ui/render-html", ["ui/text", { "className": "changelog-eyebrow" }, ["quote", "Changelog"]]],
+      ["ui/render-html", ["ui/heading", { "level": 1 }, ["quote", "How Lion got here"]]],
       "<p class=\"changelog-lead\">",
       [
         "string/concat",

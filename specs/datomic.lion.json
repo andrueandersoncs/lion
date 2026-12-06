@@ -95,12 +95,6 @@
       "typeNames": [
         "RelationInfo"
       ]
-    },
-    {
-      "from": "@/services/evaluation",
-      "typeNames": [
-        "LionEnvironmentService"
-      ]
     }
   ],
   "interfaces": {

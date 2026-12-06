@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { chiSquaredLower05, DEFAULT_FIDELITY_ALPHA, DEFAULT_MIN_RESOLVED_STATES, DEFAULT_TAU_MIN, effectiveNoiseFloor, evaluateYardstickTransition, isNoiseResolvedPair, MIN_RELATIVE_NOISE_FLOOR, studentTCritical95, type YardstickFidelityState, type YardstickTransitionDecision } from "./yardstick-fidelity-kernel.ts";
+import { chiSquaredLower05, DEFAULT_FIDELITY_ALPHA, DEFAULT_MIN_RESOLVED_STATES, DEFAULT_TAU_MIN, effectiveNoiseFloor, evaluateYardstickTransition, isNoiseResolvedPair, MIN_RELATIVE_NOISE_FLOOR, studentTCritical95, type YardstickFidelityState } from "./yardstick-fidelity-kernel.ts";
 
 export interface PooledNoiseEstimate {
   readonly df: number;

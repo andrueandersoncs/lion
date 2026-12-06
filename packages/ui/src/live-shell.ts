@@ -295,7 +295,7 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   }
   if (tabHashEnabled && (actRec["type"] === "set-tab")) {
     {
-      const nextTab = readTabFromHash(String((actRec["tab"] ?? value))) ?? "overview";
+      const nextTab = readTabFromHash(String(((actRec["tab"] ?? value) ?? "overview"))) ?? "overview";
       await flushPendingDrafts();
       currentTab = nextTab;
       syncHashToTab(nextTab);
@@ -480,4 +480,4 @@ const autoBootLiveShell = (): boolean => {
   return true;
 };
 
-const LIVE_SHELL_BOOTED = autoBootLiveShell();
+autoBootLiveShell();

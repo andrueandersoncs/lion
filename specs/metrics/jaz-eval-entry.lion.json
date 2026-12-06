@@ -82,13 +82,12 @@
               "cond",
               ["dryRun", ["quote", "dry-run"]],
               [["=", "rawProvider", ["quote", "agy"]], ["quote", "agy"]],
-              [["=", "rawProvider", ["quote", "claude"]], ["quote", "claude"]],
               [["=", "rawProvider", ["quote", "subq"]], ["quote", "subq"]],
               [["=", "rawProvider", ["quote", "fireworks"]], ["quote", "fireworks"]],
               [["=", "rawProvider", ["quote", "dry-run"]], ["quote", "dry-run"]],
               ["else", ["quote", "agy"]]
             ],
-            "\"agy\" | \"claude\" | \"dry-run\" | \"fireworks\" | \"subq\""
+            "\"agy\" | \"dry-run\" | \"fireworks\" | \"subq\""
           ]
         ],
         ["define", "rawSuite", [".call", "args", "option", ["quote", "suite"]]],
@@ -116,7 +115,7 @@
             ["prop", "dryRun", ["or", "dryRun", ["=", "provider", ["quote", "dry-run"]]]],
             ["prop", "help", [".call", "args", "flag", ["quote", "help"]]],
             ["prop", "json", [".call", "args", "flag", ["quote", "json"]]],
-            ["prop", "model", ["??", [".call", "args", "option", ["quote", "model"]], ["cond", [["=", "provider", ["quote", "claude"]], ["quote", "haiku"]], ["else", ["quote", "gemini-4-neon-medium"]]]]],
+            ["prop", "model", ["??", [".call", "args", "option", ["quote", "model"]], ["quote", "gemini-4-neon-medium"]]],
             ["when", ["!=", "outPath", ["undefined"]], "outPath", "outPath"],
             ["prop", "provider", "provider"],
             ["prop", "rounds", [".call", ["global", "Math"], "floor", ["parsePositiveNum", [".call", "args", "option", ["quote", "rounds"]], 3]]],

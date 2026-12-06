@@ -3927,7 +3927,6 @@
       "typeNames": [
         "BindingName",
         "ExportDeclaration",
-        "Node",
         "Statement"
       ]
     },

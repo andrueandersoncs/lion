@@ -17,11 +17,51 @@
       "doc_block",
       "names-and-scope",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Every string in a Lion program might be a name. This page explains which strings are names, where they come from, how a lookup finds them, and how long they last.</p>\n\n<h2>Environments are chains</h2>\n<p>An environment is a record of bindings with an optional parent. Looking up a name checks the current environment, then its parent, and so on to the top. A run starts with one top-level environment holding whatever the host gave it, usually the standard library.</p>\n<p>Calling a <a href=\"#form-lambda\">lambda</a> makes a new environment for its parameters whose parent is the environment where the lambda was created, not where it is called. That is lexical scope: a lambda remembers the names around it.</p>"
+          "name": "names-and-scope-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every string in a Lion program might be a name. This page explains which strings are names, where they come from, how a lookup finds them, and how long they last."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Environments are chains"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An environment is a record of bindings with an optional parent. Looking up a name checks the current environment, then its parent, and so on to the top. A run starts with one top-level environment holding whatever the host gave it, usually the standard library.",
+                    "Calling a [lambda](#form-lambda) makes a new environment for its parameters whose parent is the environment where the lambda was created, not where it is called. That is lexical scope: a lambda remembers the names around it."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -44,13 +84,39 @@
               "counterFrom",
               [
                 "lambda",
-                ["start"],
-                ["lambda", ["step"], ["number/add", "start", "step"]]
+                [
+                  "start"
+                ],
+                [
+                  "lambda",
+                  [
+                    "step"
+                  ],
+                  [
+                    "number/add",
+                    "start",
+                    "step"
+                  ]
+                ]
               ]
             ],
-            ["define", "fromTen", ["counterFrom", 10]],
-            ["define", "start", 1000],
-            ["fromTen", 5]
+            [
+              "define",
+              "fromTen",
+              [
+                "counterFrom",
+                10
+              ]
+            ],
+            [
+              "define",
+              "start",
+              1000
+            ],
+            [
+              "fromTen",
+              5
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"counterFrom\", [\"lambda\", [\"start\"],\n    [\"lambda\", [\"step\"], [\"number/add\", \"start\", \"step\"]]]],\n  [\"define\", \"fromTen\", [\"counterFrom\", 10]],\n  [\"define\", \"start\", 1000],\n  [\"fromTen\", 5]]"
         }
@@ -63,11 +129,50 @@
       "doc_block",
       "names-and-scope",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The global <code>start</code> is 1000, but the inner lambda sees the <code>start</code> it was created with, 10.</p>\n\n<h2>A string is a name where a scope declares it</h2>\n<p>JSON has one kind of string, so Lion decides which strings are names by where they are written, before the program runs. A string that a scope around it declares is a name; any other is data. A scope declares its bindings from its start: the names the host gave the run and the database's relations, the names the program defines anywhere at its top level and the relations and schemas it declares, and, for a lambda, its parameters and the names its body defines. What a string means therefore never depends on the order things run in: a binding made later, by <code>eval</code> for instance, never turns data that code already holds into a name. That holds in the parts of a <code>find</code>, a <code>rule</code>, or any other logic form as in plain code: they are read by the scopes they are written in, whenever the form runs. The first element of an array is the one place a string is always a name, since it names what the array does: one no scope declares is looked up where the call runs, so a relation that <code>eval</code> declared can be asked about after it.</p>"
+          "name": "names-and-scope-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The global `start` is 1000, but the inner lambda sees the `start` it was created with, 10."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "A string is a name where a scope declares it"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "JSON has one kind of string, so Lion decides which strings are names by where they are written, before the program runs. A string that a scope around it declares is a name; any other is data. A scope declares its bindings from its start: the names the host gave the run and the database's relations, the names the program defines anywhere at its top level and the relations and schemas it declares, and, for a lambda, its parameters and the names its body defines. What a string means therefore never depends on the order things run in: a binding made later, by `eval` for instance, never turns data that code already holds into a name. That holds in the parts of a `find`, a `rule`, or any other logic form as in plain code: they are read by the scopes they are written in, whenever the form runs. The first element of an array is the one place a string is always a name, since it names what the array does: one no scope declares is looked up where the call runs, so a relation that `eval` declared can be asked about after it."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -85,13 +190,49 @@
           "name": "A binding made later",
           "program": [
             "begin",
-            ["relation", "seen", ["x"]],
-            ["fact", ["seen", 1]],
-            ["eval", ["quote", ["define", "later", 5]]],
+            [
+              "relation",
+              "seen",
+              [
+                "x"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "seen",
+                1
+              ]
+            ],
+            [
+              "eval",
+              [
+                "quote",
+                [
+                  "define",
+                  "later",
+                  5
+                ]
+              ]
+            ],
             {
               "plain": "later",
-              "find": ["find", "?v", ["=", "?v", "later"]],
-              "in eval": ["eval", ["quote", "later"]]
+              "find": [
+                "find",
+                "?v",
+                [
+                  "=",
+                  "?v",
+                  "later"
+                ]
+              ],
+              "in eval": [
+                "eval",
+                [
+                  "quote",
+                  "later"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"seen\", [\"x\"]],\n  [\"fact\", [\"seen\", 1]],\n  [\"eval\", [\"quote\", [\"define\", \"later\", 5]]],\n  {\"plain\": \"later\",\n   \"find\": [\"find\", \"?v\", [\"=\", \"?v\", \"later\"]],\n   \"in eval\": [\"eval\", [\"quote\", \"later\"]]}]"
@@ -105,11 +246,22 @@
       "doc_block",
       "names-and-scope",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Because a body declares what it defines from its start, functions can name each other in any order, which mutual recursion needs:</p>"
+          "name": "names-and-scope-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Because a body declares what it defines from its start, functions can name each other in any order, which mutual recursion needs:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -130,10 +282,24 @@
             [
               "define",
               "greet",
-              ["lambda", [], ["string/concat", "hello, ", "name"]]
+              [
+                "lambda",
+                [],
+                [
+                  "string/concat",
+                  "hello, ",
+                  "name"
+                ]
+              ]
             ],
-            ["define", "name", "Ada"],
-            ["greet"]
+            [
+              "define",
+              "name",
+              "Ada"
+            ],
+            [
+              "greet"
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"greet\", [\"lambda\", [], [\"string/concat\", \"hello, \", \"name\"]]],\n  [\"define\", \"name\", \"Ada\"],\n  [\"greet\"]]"
         }
@@ -146,11 +312,51 @@
       "doc_block",
       "names-and-scope",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Calling <code>greet</code> before <code>name</code> is defined fails with <code>UndefinedYetError</code>, rather than greeting the string <code>\"name\"</code>.</p>\n<p>Since the scopes settle it before anything runs, a tool can read it too. The graph editor shows under every string what it is there: a name, with what binds it (a parameter, a local or top-level <code>define</code>, a relation, a schema, or the environment), a logic variable, or data. Selecting a name marks its binding and every other string that means it, and a string that only a name could be, such as a misspelled <code>module/name</code>, is marked as an error before the program runs. <a href=\"#typescript-api\"><code>analyze</code></a> gives hosts the same reading.</p>\n\n<h2>define binds in its body; set! changes a binding</h2>\n<p><a href=\"#form-define\"><code>define</code></a> binds in the body it stands in: inside a lambda, the lambda's call, so a helper value inside a function stays inside it, as in Scheme. To change a name around a lambda, such as the state an app's callbacks update, use <a href=\"#form-set\"><code>set!</code></a>:</p>"
+          "name": "names-and-scope-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Calling `greet` before `name` is defined fails with `UndefinedYetError`, rather than greeting the string `\"name\"`.",
+                    "Since the scopes settle it before anything runs, a tool can read it too. The graph editor shows under every string what it is there: a name, with what binds it (a parameter, a local or top-level `define`, a relation, a schema, or the environment), a logic variable, or data. Selecting a name marks its binding and every other string that means it, and a string that only a name could be, such as a misspelled `module/name`, is marked as an error before the program runs. [`analyze`](#typescript-api) gives hosts the same reading."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "define binds in its body; set! changes a binding"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "[`define`](#form-define) binds in the body it stands in: inside a lambda, the lambda's call, so a helper value inside a function stays inside it, as in Scheme. To change a name around a lambda, such as the state an app's callbacks update, use [`set!`](#form-set):"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -168,22 +374,50 @@
           "name": "Local and outer names",
           "program": [
             "begin",
-            ["define", "total", 0],
+            [
+              "define",
+              "total",
+              0
+            ],
             [
               "define",
               "add",
               [
                 "lambda",
-                ["n"],
+                [
+                  "n"
+                ],
                 [
                   "begin",
-                  ["define", "doubled", ["number/multiply", "n", 2]],
-                  ["set!", "total", ["number/add", "total", "doubled"]]
+                  [
+                    "define",
+                    "doubled",
+                    [
+                      "number/multiply",
+                      "n",
+                      2
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "total",
+                    [
+                      "number/add",
+                      "total",
+                      "doubled"
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["add", 1],
-            ["add", 2],
+            [
+              "add",
+              1
+            ],
+            [
+              "add",
+              2
+            ],
             {
               "total": "total",
               "doubled": "doubled"
@@ -200,11 +434,72 @@
       "doc_block",
       "names-and-scope",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p><code>doubled</code> is the string outside <code>add</code>, since nothing outside declares it.</p>\n\n<h2>Parameters shadow globals, and forms</h2>\n<p>A parameter with the same name as a global hides the global inside the lambda's body. Because standard library names contain a <code>/</code>, choosing parameter names without one keeps them from shadowing a library function by accident. A parameter or a <code>define</code> may also take a special form's name, such as <code>fact</code> or <code>in</code>: where it is in scope, an array that starts with it is a call, and everywhere else the form.</p>\n\n<h2>Strings that name nothing</h2>\n<p>A string that no scope declares is itself, which is what lets a program write <code>\"open\"</code> for a status without any quoting. The cost is that a misspelled name would quietly become a string: <code>[\"number/ad\", 1, 2]</code> would be a call to a string, and <code>\"value/intger?\"</code> as a schema would be a string that only the same string fits.</p>\n<p>So Lion looks at one more thing. A string of the form <code>module/name</code> that reads as a misspelled name is an error. It reads that way when other names of its module are bound, or when a bound name is a letter or two away, which the error then suggests. Any other string with a slash in it, such as <code>\"n/a\"</code> or <code>\"text/plain\"</code>, is data as before.</p>"
+          "name": "names-and-scope-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`doubled` is the string outside `add`, since nothing outside declares it."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Parameters shadow globals, and forms"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A parameter with the same name as a global hides the global inside the lambda's body. Because standard library names contain a `/`, choosing parameter names without one keeps them from shadowing a library function by accident. A parameter or a `define` may also take a special form's name, such as `fact` or `in`: where it is in scope, an array that starts with it is a call, and everywhere else the form."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Strings that name nothing"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A string that no scope declares is itself, which is what lets a program write `\"open\"` for a status without any quoting. The cost is that a misspelled name would quietly become a string: `[\"number/ad\", 1, 2]` would be a call to a string, and `\"value/intger?\"` as a schema would be a string that only the same string fits.",
+                    "So Lion looks at one more thing. A string of the form `module/name` that reads as a misspelled name is an error. It reads that way when other names of its module are bound, or when a bound name is a letter or two away, which the error then suggests. Any other string with a slash in it, such as `\"n/a\"` or `\"text/plain\"`, is data as before."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -221,7 +516,15 @@
         {
           "name": "A misspelled function",
           "expect": "error",
-          "program": ["array/map", ["array/make", 1, "two"], "value/numbr?"],
+          "program": [
+            "array/map",
+            [
+              "array/make",
+              1,
+              "two"
+            ],
+            "value/numbr?"
+          ],
           "source": "[\"array/map\", [\"array/make\", 1, \"two\"], \"value/numbr?\"]"
         }
       ]
@@ -233,11 +536,72 @@
       "doc_block",
       "names-and-scope",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A host that adds functions under its own module gets the same check for them: once <code>\"shop/stock\"</code> is bound, <code>\"shop/stok\"</code> is an error. Inside <code>quote</code>, a string is always data.</p>\n\n<h2>What lasts between runs</h2>\n<p>Names last for one run. Each run, whether a call to <code>run</code>, one file on the command line, or one example on this page, starts with a fresh environment, so nothing a program defines leaks into the next.</p>\n<p>The logic database is different. It is not part of the environment; it is a separate store that a host can pass to several runs, and that the command line keeps in a file. Relations and <a href=\"#form-schema\">schemas</a> declared in a shared database are bound by name in every run that uses it, unless the host binds the same name. This split is deliberate: definitions are code, and code is re-run, while facts are state, and state persists.</p>\n\n<h2>Functions are Effects</h2>\n<p>A Lion function returns an <a href=\"https://effect.website\" target=\"_blank\" rel=\"noopener\">Effect</a>, a description of work, rather than a plain value. Evaluation is itself an Effect, so a function can do anything an Effect can, such as wait for a network call or fail with a typed error, and the evaluator composes it with everything else. Host functions may return plain values or Effects; Lion handles both. This is why <a href=\"#module-func\"><code>func/callback</code></a> exists: it turns a Lion function into an ordinary JavaScript function for APIs that expect one.</p>"
+          "name": "names-and-scope-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A host that adds functions under its own module gets the same check for them: once `\"shop/stock\"` is bound, `\"shop/stok\"` is an error. Inside `quote`, a string is always data."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "What lasts between runs"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Names last for one run. Each run, whether a call to `run`, one file on the command line, or one example on this page, starts with a fresh environment, so nothing a program defines leaks into the next.",
+                    "The logic database is different. It is not part of the environment; it is a separate store that a host can pass to several runs, and that the command line keeps in a file. Relations and [schemas](#form-schema) declared in a shared database are bound by name in every run that uses it, unless the host binds the same name. This split is deliberate: definitions are code, and code is re-run, while facts are state, and state persists."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Functions are Effects"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A Lion function returns an [Effect](https://effect.website), a description of work, rather than a plain value. Evaluation is itself an Effect, so a function can do anything an Effect can, such as wait for a network call or fail with a typed error, and the evaluator composes it with everything else. Host functions may return plain values or Effects; Lion handles both. This is why [`func/callback`](#module-func) exists: it turns a Lion function into an ordinary JavaScript function for APIs that expect one."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

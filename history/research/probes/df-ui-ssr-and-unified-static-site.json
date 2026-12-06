@@ -1,0 +1,96 @@
+[
+  {
+    "area": "site",
+    "case": "ui-ssr-and-bindings-exports",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "packages/ui/package.json"]],
+      ["define", "ssrFiles", ["repo/files", "packages/ui/src/ssr.ts"]],
+      ["define", "ops", ["repo/read", "packages/metrics/src/ops-ui.ts"]],
+      ["define", "opsServer", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "hygiene", ["repo/read", "packages/metrics/src/policy/dom-boundary-hygiene.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "ssrFiles"], 0],
+            ["string/includes", "pkg", "\"./ssr\""],
+            ["string/includes", "pkg", "\"./bindings\""],
+            ["string/includes", ["repo/read", "packages/ui/src/ssr.ts"], "renderUiToHtml"],
+            ["string/includes", ["repo/read", "packages/ui/src/ssr.ts"], "buildStaticPageHtml"],
+            ["boolean/not", ["string/includes", "ops", "../../ui/src/"]],
+            ["boolean/not", ["string/includes", "opsServer", "../../ui/src/"]],
+            ["string/includes", "hygiene", "packages/ui/src/ssr.ts"],
+            ["string/includes", "hygiene", "packages/ui/src/bindings.ts"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "site",
+    "case": "ui-compile-static-unified",
+    "program": [
+      "begin",
+      ["define", "compile", ["repo/read", "packages/ui/src/compile.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["boolean/not", ["string/includes", "compile", "STATIC_HTML_RENDERERS"]],
+            ["string/includes", "compile", "lowerUiToVNode"],
+            ["string/includes", "compile", "vnodeToHtml"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "site",
+    "case": "ui-prose-playground-and-static-site",
+    "program": [
+      "begin",
+      ["define", "types", ["repo/read", "packages/ui/src/types.ts"]],
+      ["define", "idx", ["repo/read", "packages/site-runtime/src/render-index.ts"]],
+      ["define", "blog", ["repo/read", "packages/site-runtime/src/render-blog.ts"]],
+      ["define", "uiHtml", ["repo/read", "packages/site-runtime/src/render-ui-html.ts"]],
+      ["define", "docs", ["repo/read", "packages/site-runtime/build-docs.ts"]],
+      ["define", "arts", ["repo/read", "packages/site-runtime/build-artifacts.ts"]],
+      ["define", "histPages", ["repo/read", "packages/history/src/pages.ts"]],
+      ["define", "constellation", ["repo/files", "docs/constellation.js"]],
+      ["define", "formal", ["repo/files", "packages/ui/formal-spec.lion.json"]],
+      ["define", "tla", ["repo/files", "packages/ui/tla-model.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "types", "\"prose\""],
+            ["string/includes", "types", "\"playground\""],
+            ["string/includes", "idx", "renderUiToHtml"],
+            ["boolean/not", ["string/includes", "idx", "@lionlang/ui/lower-ui"]],
+            ["string/includes", "blog", "renderUiToHtml"],
+            ["boolean/not", ["string/includes", "blog", "@lionlang/ui/lower-ui"]],
+            ["string/includes", "uiHtml", "renderUiToHtml"],
+            ["boolean/not", ["string/includes", "uiHtml", "@lionlang/ui/lower-ui"]],
+            ["string/includes", "docs", "buildStaticPageHtml"],
+            ["string/includes", "arts", "renderUiToHtml"],
+            ["boolean/not", ["string/includes", "arts", "@lionlang/ui/lower-ui"]],
+            ["string/includes", "histPages", "@lionlang/ui/ssr"],
+            ["=", ["array/length", "constellation"], 0],
+            ["number/greaterThan", ["array/length", "formal"], 0],
+            ["number/greaterThan", ["array/length", "tla"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

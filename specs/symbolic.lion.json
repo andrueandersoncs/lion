@@ -36,6 +36,12 @@
       ]
     },
     {
+      "from": "@/logic/hyperloglog-kernel",
+      "names": [
+        "isApproximateSketchOp"
+      ]
+    },
+    {
       "from": "@/evaluation/special-forms/lambda",
       "names": [
         "lambdaOf"
@@ -62,8 +68,7 @@
       "from": "@/logic/fit",
       "names": [
         "fits",
-        "inclusionNoValueMsg",
-        "isDependentReturnLambda"
+        "inclusionNoValueMsg"
       ]
     },
     {
@@ -7939,7 +7944,24 @@
         "fail",
         [
           "refusedError",
-          "what"
+          [
+            "cond",
+            [
+              [
+                "isApproximateSketchOp",
+                "what"
+              ],
+              [
+                "template",
+                "approximate ",
+                "what"
+              ]
+            ],
+            [
+              "else",
+              "what"
+            ]
+          ]
         ]
       ]
     },
@@ -17819,6 +17841,102 @@
       ]
     },
     {
+      "name": "applyConcreteOrRefuse",
+      "doc": "Runs a concrete function call unless it is an opt-in approximate sketch operation excluded from exact symbolic proofs.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "args",
+          "readonly Sym[]"
+        ]
+      ],
+      "returns": "Result",
+      "body": [
+        "begin",
+        [
+          "define",
+          "name",
+          [
+            "nameOf",
+            "fn"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "name",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "isApproximateSketchOp",
+              "name"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "refused",
+                "name"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "map",
+            [
+              "as",
+              [
+                "call",
+                "fn",
+                [
+                  "spread",
+                  [
+                    ".call",
+                    "args",
+                    "map",
+                    "plainOf"
+                  ]
+                ]
+              ],
+              "Effect.Effect<unknown, Error>"
+            ],
+            [
+              "lambda",
+              [
+                "value"
+              ],
+              [
+                "one",
+                [
+                  "fromValue",
+                  "value"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "applyFunction",
       "doc": "Applies a function to symbolic values: a library function by what it does to them, a lambda by its body, and any function to values that hold no unknown by calling it.",
       "export": false,
@@ -17871,39 +17989,9 @@
             [
               "return",
               [
-                ".call",
-                "Effect",
-                "map",
-                [
-                  "as",
-                  [
-                    "call",
-                    "fn",
-                    [
-                      "spread",
-                      [
-                        ".call",
-                        "args",
-                        "map",
-                        "plainOf"
-                      ]
-                    ]
-                  ],
-                  "Effect.Effect<unknown, Error>"
-                ],
-                [
-                  "lambda",
-                  [
-                    "value"
-                  ],
-                  [
-                    "one",
-                    [
-                      "fromValue",
-                      "value"
-                    ]
-                  ]
-                ]
+                "applyConcreteOrRefuse",
+                "fn",
+                "args"
               ]
             ]
           ]

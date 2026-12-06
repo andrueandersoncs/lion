@@ -2,7 +2,7 @@
   "module": "metrics-policy-turbo-docs-cache",
   "target": "packages/metrics/src/policy/turbo-docs-cache.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension ensuring every turbo.json task that caches generated docs/ or docs/artifacts/ outputs declares all required docs-model, history/releases, examples, policy/invariants, research, and specs inputs.",
+  "description": "Modular policy extension ensuring every turbo.json task that caches generated docs/ or docs/artifacts/ outputs declares all required inputs (docs-model, history/releases, examples, policy/invariants, policy/spec-targets.json, research, specs) and artifact outputs (playground.html, research.html, view.html, capability-atlas.json).",
   "imports": [
     {
       "from": "node:fs",
@@ -19,7 +19,7 @@
   ],
   "interfaces": {
     "TurboTaskConfigShape": "{\n  readonly cache?: boolean;\n  readonly inputs?: readonly string[];\n  readonly outputs?: readonly string[];\n}",
-    "TurboDocsCacheRecord": "{\n  readonly cacheEnabled: boolean;\n  readonly cachesArtifactsOutput: boolean;\n  readonly cachesDocsOutput: boolean;\n  readonly hasDocsModelInput: boolean;\n  readonly hasExamplesInput: boolean;\n  readonly hasHistoryReleasesInput: boolean;\n  readonly hasInvariantsInput: boolean;\n  readonly hasResearchInput: boolean;\n  readonly hasSpecsInput: boolean;\n  readonly task: string;\n}",
+    "TurboDocsCacheRecord": "{\n  readonly cacheEnabled: boolean;\n  readonly cachesArtifactsOutput: boolean;\n  readonly cachesDocsOutput: boolean;\n  readonly hasCapabilityAtlasJsonOutput: boolean;\n  readonly hasDocsModelInput: boolean;\n  readonly hasExamplesInput: boolean;\n  readonly hasHistoryReleasesInput: boolean;\n  readonly hasInvariantsInput: boolean;\n  readonly hasPlaygroundOutput: boolean;\n  readonly hasResearchInput: boolean;\n  readonly hasResearchOutput: boolean;\n  readonly hasSpecTargetsInput: boolean;\n  readonly hasSpecsInput: boolean;\n  readonly hasViewOutput: boolean;\n  readonly task: string;\n}",
     "private:TurboConfigShape": "{\n  readonly tasks?: Readonly<Record<string, TurboTaskConfigShape>>;\n}"
   },
   "constants": [
@@ -149,17 +149,97 @@
           ]
         ],
         [
+          "define",
+          "hasSpecTargetsInput",
+          [
+            ".call",
+            "inputs",
+            "some",
+            [
+              "lambda",
+              ["inp"],
+              [".call", "inp", "includes", ["quote", "policy/spec-targets.json"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasPlaygroundOutput",
+          [
+            ".call",
+            "outputs",
+            "some",
+            [
+              "lambda",
+              ["out"],
+              [".call", "out", "includes", ["quote", "/docs/playground.html"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasResearchOutput",
+          [
+            ".call",
+            "outputs",
+            "some",
+            [
+              "lambda",
+              ["out"],
+              [".call", "out", "includes", ["quote", "/docs/research.html"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasViewOutput",
+          [
+            ".call",
+            "outputs",
+            "some",
+            [
+              "lambda",
+              ["out"],
+              [".call", "out", "includes", ["quote", "/docs/view.html"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasCapabilityAtlasJsonOutput",
+          [
+            ".call",
+            "outputs",
+            "some",
+            [
+              "lambda",
+              ["out"],
+              [
+                ".call",
+                "out",
+                "includes",
+                ["quote", "/packages/examples/capability-atlas.json"]
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
           {
             "cacheEnabled": "cacheEnabled",
             "cachesArtifactsOutput": "cachesArtifactsOutput",
             "cachesDocsOutput": "cachesDocsOutput",
+            "hasCapabilityAtlasJsonOutput": "hasCapabilityAtlasJsonOutput",
             "hasDocsModelInput": "hasDocsModelInput",
             "hasExamplesInput": "hasExamplesInput",
             "hasHistoryReleasesInput": "hasHistoryReleasesInput",
             "hasInvariantsInput": "hasInvariantsInput",
+            "hasPlaygroundOutput": "hasPlaygroundOutput",
             "hasResearchInput": "hasResearchInput",
+            "hasResearchOutput": "hasResearchOutput",
+            "hasSpecTargetsInput": "hasSpecTargetsInput",
             "hasSpecsInput": "hasSpecsInput",
+            "hasViewOutput": "hasViewOutput",
             "task": "task"
           }
         ]
@@ -238,19 +318,39 @@
               "if",
               [".", "rec", "cachesArtifactsOutput"],
               [
-                ".call",
-                "atoms",
-                "push",
+                "block",
                 [
-                  "array/make",
-                  ["quote", "turbo_artifact_cache_task"],
-                  ["array/make", ["quote", "quote"], [".", "rec", "task"]],
-                  [".", "rec", "cachesArtifactsOutput"],
-                  [".", "rec", "cacheEnabled"],
-                  [".", "rec", "hasExamplesInput"],
-                  [".", "rec", "hasInvariantsInput"],
-                  [".", "rec", "hasResearchInput"],
-                  [".", "rec", "hasSpecsInput"]
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "turbo_artifact_cache_task"],
+                    ["array/make", ["quote", "quote"], [".", "rec", "task"]],
+                    [".", "rec", "cachesArtifactsOutput"],
+                    [".", "rec", "cacheEnabled"],
+                    [".", "rec", "hasExamplesInput"],
+                    [".", "rec", "hasInvariantsInput"],
+                    [".", "rec", "hasResearchInput"],
+                    [".", "rec", "hasSpecsInput"]
+                  ]
+                ],
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "turbo_artifact_cache_io"],
+                    ["array/make", ["quote", "quote"], [".", "rec", "task"]],
+                    [".", "rec", "cachesArtifactsOutput"],
+                    [".", "rec", "cacheEnabled"],
+                    [".", "rec", "hasSpecTargetsInput"],
+                    [".", "rec", "hasPlaygroundOutput"],
+                    [".", "rec", "hasResearchOutput"],
+                    [".", "rec", "hasViewOutput"],
+                    [".", "rec", "hasCapabilityAtlasJsonOutput"]
+                  ]
                 ]
               ]
             ]
@@ -280,9 +380,18 @@
           ["value/equals?", [".", "violation", "kind"], ["quote", "turbo-artifact-cache-missing-input"]],
           [
             "template",
-            ["quote", "add `../../packages/examples/**`, `../../policy/invariants/**`, `../../research/**`, and `../../specs/**` to `"],
+            ["quote", "add `../../packages/examples/**`, `../../policy/invariants/**`, `../../policy/spec-targets.json`, `../../research/**`, and `../../specs/**` to `"],
             [".", "violation", "subject"],
             ["quote", "` inputs in `turbo.json` (or set `\"cache\": false`) so shared worktree caches never replay stale docs/artifacts/"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "turbo-artifact-cache-missing-output"]],
+          [
+            "template",
+            ["quote", "add `../../docs/playground.html`, `../../docs/research.html`, `../../docs/view.html`, and `../../packages/examples/capability-atlas.json` to `"],
+            [".", "violation", "subject"],
+            ["quote", "` outputs in `turbo.json` (or set `\"cache\": false`) so Turbo cache hits restore every generated artifact file"]
           ]
         ],
         ["else", ["undefined"]]

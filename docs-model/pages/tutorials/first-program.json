@@ -17,11 +17,50 @@
       "doc_block",
       "first-program",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>In this tutorial we will build a checkout calculator: given a cart total, it applies a discount for large orders and reports what the customer pays. Each step adds one idea and runs right here, so you can see every result as you go. You don't need to install anything.</p>\n\n<h2>Step 1: Write a value</h2>\n<p>Every Lion program is JSON. Start with the simplest program there is, a number. Edit it to any other number and watch the result follow.</p>"
+          "name": "first-program-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "In this tutorial we will build a checkout calculator: given a cart total, it applies a discount for large orders and reports what the customer pays. Each step adds one idea and runs right here, so you can see every result as you go. You don't need to install anything."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 1: Write a value"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every Lion program is JSON. Start with the simplest program there is, a number. Edit it to any other number and watch the result follow."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -49,11 +88,22 @@
       "doc_block",
       "first-program",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A record is a program too. Lion evaluates each of its values and keeps its keys:</p>"
+          "name": "first-program-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A record is a program too. Lion evaluates each of its values and keeps its keys:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -85,11 +135,50 @@
       "doc_block",
       "first-program",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Numbers, booleans, <code>null</code>, and records of them come back as they are.</p>\n\n<h2>Step 2: Call a function</h2>\n<p>An array is a call. Its first element names the function, and the rest are its arguments. Add two prices:</p>"
+          "name": "first-program-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Numbers, booleans, `null`, and records of them come back as they are."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 2: Call a function"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An array is a call. Its first element names the function, and the rest are its arguments. Add two prices:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -105,7 +194,11 @@
         "quote",
         {
           "name": "A call",
-          "program": ["number/add", 120, 35],
+          "program": [
+            "number/add",
+            120,
+            35
+          ],
           "source": "[\"number/add\", 120, 35]"
         }
       ]
@@ -117,11 +210,50 @@
       "doc_block",
       "first-program",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The name <code>number/add</code> comes from Lion's standard library, which groups functions by module: <code>number/</code>, <code>string/</code>, <code>array/</code>, and so on.</p>\n\n<h2>Step 3: Nest calls</h2>\n<p>An argument can be another call. Lion evaluates the inner call first and passes its result on. Here is the cart total with 10% taken off:</p>"
+          "name": "first-program-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The name `number/add` comes from Lion's standard library, which groups functions by module: `number/`, `string/`, `array/`, and so on."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 3: Nest calls"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An argument can be another call. Lion evaluates the inner call first and passes its result on. Here is the cart total with 10% taken off:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -137,7 +269,15 @@
         "quote",
         {
           "name": "Nested calls",
-          "program": ["number/multiply", ["number/add", 120, 35], 0.9],
+          "program": [
+            "number/multiply",
+            [
+              "number/add",
+              120,
+              35
+            ],
+            0.9
+          ],
           "source": "[\"number/multiply\",\n  [\"number/add\", 120, 35],\n  0.9]"
         }
       ]
@@ -149,11 +289,39 @@
       "doc_block",
       "first-program",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Step 4: Name a value</h2>\n<p>To use the total more than once, give it a name with <code>define</code>. To run several steps in order, wrap them in <code>begin</code>, which returns the last result:</p>"
+          "name": "first-program-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 4: Name a value"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "To use the total more than once, give it a name with `define`. To run several steps in order, wrap them in `begin`, which returns the last result:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -171,8 +339,20 @@
           "name": "Naming a value",
           "program": [
             "begin",
-            ["define", "total", ["number/add", 120, 35]],
-            ["number/multiply", "total", 0.9]
+            [
+              "define",
+              "total",
+              [
+                "number/add",
+                120,
+                35
+              ]
+            ],
+            [
+              "number/multiply",
+              "total",
+              0.9
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"total\", [\"number/add\", 120, 35]],\n  [\"number/multiply\", \"total\", 0.9]]"
         }
@@ -185,11 +365,50 @@
       "doc_block",
       "first-program",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Notice that the string <code>\"total\"</code> now stands for 155. A string that names something evaluates to what it names.</p>\n\n<h2>Step 5: Write a function</h2>\n<p>A <code>lambda</code> is a function you write yourself: a list of parameter names and a body. Define one that applies a discount rate to any amount:</p>"
+          "name": "first-program-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Notice that the string `\"total\"` now stands for 155. A string that names something evaluates to what it names."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 5: Write a function"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A `lambda` is a function you write yourself: a list of parameter names and a body. Define one that applies a discount rate to any amount:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -212,11 +431,26 @@
               "discounted",
               [
                 "lambda",
-                ["amount", "rate"],
-                ["number/multiply", "amount", ["number/subtract", 1, "rate"]]
+                [
+                  "amount",
+                  "rate"
+                ],
+                [
+                  "number/multiply",
+                  "amount",
+                  [
+                    "number/subtract",
+                    1,
+                    "rate"
+                  ]
+                ]
               ]
             ],
-            ["discounted", 155, 0.1]
+            [
+              "discounted",
+              155,
+              0.1
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"discounted\",\n    [\"lambda\", [\"amount\", \"rate\"],\n      [\"number/multiply\", \"amount\", [\"number/subtract\", 1, \"rate\"]]]],\n  [\"discounted\", 155, 0.1]]"
         }
@@ -229,11 +463,50 @@
       "doc_block",
       "first-program",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Change <code>0.1</code> to <code>0.25</code> and the result changes with it.</p>\n\n<h2>Step 6: Make a decision</h2>\n<p>Only large orders get the discount. <code>cond</code> checks conditions in order and returns the result next to the first one that holds:</p>"
+          "name": "first-program-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Change `0.1` to `0.25` and the result changes with it."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 6: Make a decision"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Only large orders get the discount. `cond` checks conditions in order and returns the result next to the first one that holds:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -251,11 +524,25 @@
           "name": "A decision",
           "program": [
             "begin",
-            ["define", "total", 155],
+            [
+              "define",
+              "total",
+              155
+            ],
             [
               "cond",
-              [["number/greaterThan", "total", 100], "discount"],
-              ["else", "full price"]
+              [
+                [
+                  "number/greaterThan",
+                  "total",
+                  100
+                ],
+                "discount"
+              ],
+              [
+                "else",
+                "full price"
+              ]
             ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"total\", 155],\n  [\"cond\",\n    [[\"number/greaterThan\", \"total\", 100], \"discount\"],\n    [\"else\", \"full price\"]]]"
@@ -269,11 +556,50 @@
       "doc_block",
       "first-program",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Try a total of <code>80</code>.</p>\n\n<h2>Step 7: Put it together</h2>\n<p>Now combine everything into the calculator. A function that takes a list of prices adds them up, works out the discount, and returns a record, so the result shows each part of the checkout:</p>"
+          "name": "first-program-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Try a total of `80`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Step 7: Put it together"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Now combine everything into the calculator. A function that takes a list of prices adds them up, works out the discount, and returns a record, so the result shows each part of the checkout:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -296,11 +622,23 @@
               "rate",
               [
                 "lambda",
-                ["total"],
+                [
+                  "total"
+                ],
                 [
                   "cond",
-                  [["number/greaterThan", "total", 100], 0.1],
-                  ["else", 0]
+                  [
+                    [
+                      "number/greaterThan",
+                      "total",
+                      100
+                    ],
+                    0.1
+                  ],
+                  [
+                    "else",
+                    0
+                  ]
                 ]
               ]
             ],
@@ -309,14 +647,30 @@
               "receipt",
               [
                 "lambda",
-                ["total"],
+                [
+                  "total"
+                ],
                 {
                   "total": "total",
-                  "discount": ["number/multiply", "total", ["rate", "total"]],
+                  "discount": [
+                    "number/multiply",
+                    "total",
+                    [
+                      "rate",
+                      "total"
+                    ]
+                  ],
                   "pay": [
                     "number/multiply",
                     "total",
-                    ["number/subtract", 1, ["rate", "total"]]
+                    [
+                      "number/subtract",
+                      1,
+                      [
+                        "rate",
+                        "total"
+                      ]
+                    ]
                   ]
                 }
               ]
@@ -324,9 +678,28 @@
             [
               "define",
               "checkout",
-              ["lambda", ["prices"], ["receipt", ["aggregate/sum", "prices"]]]
+              [
+                "lambda",
+                [
+                  "prices"
+                ],
+                [
+                  "receipt",
+                  [
+                    "aggregate/sum",
+                    "prices"
+                  ]
+                ]
+              ]
             ],
-            ["checkout", ["array/make", 120, 35]]
+            [
+              "checkout",
+              [
+                "array/make",
+                120,
+                35
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"rate\",\n    [\"lambda\", [\"total\"],\n      [\"cond\",\n        [[\"number/greaterThan\", \"total\", 100], 0.1],\n        [\"else\", 0]]]],\n  [\"define\", \"receipt\",\n    [\"lambda\", [\"total\"],\n      {\"total\": \"total\",\n       \"discount\": [\"number/multiply\", \"total\", [\"rate\", \"total\"]],\n       \"pay\": [\"number/multiply\", \"total\", [\"number/subtract\", 1, [\"rate\", \"total\"]]]}]],\n  [\"define\", \"checkout\",\n    [\"lambda\", [\"prices\"],\n      [\"receipt\", [\"aggregate/sum\", \"prices\"]]]],\n  [\"checkout\", [\"array/make\", 120, 35]]]"
         }
@@ -339,11 +712,51 @@
       "doc_block",
       "first-program",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Change the prices in <code>[\"array/make\", 120, 35]</code> to <code>40, 35</code> and the discount disappears.</p>\n\n<h2>What we built</h2>\n<p>We wrote a working program in plain JSON. Along the way we used values, calls, names, functions, decisions, and records, which is most of the core language. Because the program is JSON, you could store it in a database, send it over HTTP, or have another program write it.</p>\n<p>Next, the tutorial <a href=\"#family-tree\">Build a family tree</a> uses the same JSON to ask questions of a logic database. To look up the forms used here, see <a href=\"#special-forms\">Special forms</a>; to learn how names work, read <a href=\"#names-and-scope\">Names, scope, and environments</a>.</p>"
+          "name": "first-program-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Change the prices in `[\"array/make\", 120, 35]` to `40, 35` and the discount disappears."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "What we built"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "We wrote a working program in plain JSON. Along the way we used values, calls, names, functions, decisions, and records, which is most of the core language. Because the program is JSON, you could store it in a database, send it over HTTP, or have another program write it.",
+                    "Next, the tutorial [Build a family tree](#family-tree) uses the same JSON to ask questions of a logic database. To look up the forms used here, see [Special forms](#special-forms); to learn how names work, read [Names, scope, and environments](#names-and-scope)."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

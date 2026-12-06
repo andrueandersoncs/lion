@@ -35,7 +35,7 @@
     "program": [
       "begin",
       ["define", "appTxt", ["repo/read", "packages/metrics/ops/app.lion.json"]],
-      ["define", "srvTxt", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "srvTxt", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
       ["define", "cssTxt", ["repo/read", "packages/ui/src/styles.css"]],
       [
         "cond",

@@ -10,6 +10,7 @@
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { effectiveSchedulePriority, taskSchedulePriorityBucket } from "./worker-procedure-kernel.ts";
 
 export interface WorkScopeLockInput {
   readonly mode: "read" | "write";
@@ -25,7 +26,9 @@ export interface WorkTaskInput {
 }
 
 export interface WorkClaimableTask {
+  readonly createdAtMs?: number | undefined;
   readonly magnitude: string;
+  readonly priorityBucket?: number | undefined;
   readonly taskId: string;
   readonly title: string;
 }
@@ -262,6 +265,8 @@ export interface WorkChildApprovalDecisionRow {
 
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
 
+export const DEFAULT_FOLLOWUP_AGING_MS: number = 14_400_000;
+
 /** Computes the strictly increasing Kleppmann fencing epoch for a new or reclaimed lease. */
 export const nextLeaseEpoch = (currentEpoch: number): number =>
   currentEpoch < 0 ? 1 : (currentEpoch + 1);
@@ -338,14 +343,45 @@ export const advanceWorkClock = async (session: LionRuntimeSession, nowMs: numbe
   return Number((res.revision ?? session.revision));
 };
 
-/** Returns all currently claimable unblocked tasks without an active lease, sorted by taskId. */
-export const queryClaimableWork = async (session: LionRuntimeSession): Promise<readonly WorkClaimableTask[]> => {
+/** Returns all currently claimable unblocked tasks without an active lease, ordered by anti-starvation priority bucket (reconcile 0 < primary/dogfooding & aged follow-ups 1 < fresh follow-ups 2), oldest createdAtMs FIFO, and taskId tie-breaker. */
+export const queryClaimableWork = async (session: LionRuntimeSession, nowMs: number | undefined = undefined, followupAgingMs: number = DEFAULT_FOLLOWUP_AGING_MS): Promise<readonly WorkClaimableTask[]> => {
   const rows = await queryRows(session, ["query", ["work/claimable", "?id", "?title", "?mag"]]);
+  const taskRows = await queryRows(session, ["query", ["work/task", "?id", "?_t", "?_m", "?_st", "?created"]]);
+  const createdById = new Map<string, number>();
+  let maxCreatedAt: number = 0;
+  for (const tr of taskRows) {
+    {
+      const tid = String((tr.id ?? ""));
+      const created = Number((tr.created ?? 0));
+      createdById.set(tid, created);
+      if (created > maxCreatedAt) {
+        maxCreatedAt = created;
+      }
+    }
+  }
+  const refNowMs = nowMs !== undefined ? nowMs : maxCreatedAt;
   const out: WorkClaimableTask[] = [];
   for (const row of rows) {
-    out.push({ "magnitude": String((row.mag ?? "")), "taskId": String((row.id ?? "")), "title": String((row.title ?? "")) });
+    {
+      const taskId = String((row.id ?? ""));
+      const createdAtMs = createdById.get(taskId) ?? 0;
+      const baseBucket = taskSchedulePriorityBucket(taskId.startsWith("reconcile-"), taskId.startsWith("followup-"));
+      const ageMs = Math.max(0, (refNowMs - createdAtMs));
+      const priorityBucket = effectiveSchedulePriority(baseBucket, ageMs, followupAgingMs);
+      out.push({ createdAtMs, "magnitude": String((row.mag ?? "")), priorityBucket, taskId, "title": String((row.title ?? "")) });
+    }
   }
-  out.sort(((a, b) => a.taskId.localeCompare(b.taskId)));
+  out.sort(((a, b) => {
+  const pDiff = (a.priorityBucket ?? 1) - (b.priorityBucket ?? 1);
+  if (pDiff !== 0) {
+    return pDiff;
+  }
+  const cDiff = (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0);
+  if (cDiff !== 0) {
+    return cDiff;
+  }
+  return a.taskId.localeCompare(b.taskId);
+}));
   return out;
 };
 

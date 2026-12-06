@@ -18,13 +18,18 @@
  * - [prove] shouldAutoDrainWorkers never triggers when disabled, empty, overlapping, saturated by external workers, or inside cooldown (proved: true, proof/valid?: true)
  * - [prove] computeAutoDrainSlots always yields slots in [0, 16], never exceeds claimableCount or target headroom, and returns 0 when saturated or empty (proved: true, proof/valid?: true)
  * - [prove] classifyRejectedMergeItem never returns retry_resolve for deleted, 0-ahead, superseded, unmanaged, or non-rejected rows (proved: true, proof/valid?: true)
+ * - [prove] canAcquireConductorLease never steals an active unexpired lease held by another live PID unless forceTake is true (proved: true, proof/valid?: true)
+ * - [prove] shouldRunConductorAutonomy never runs autonomy on passive mirrors or non-conductors (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoFastForwardCheckout never fast-forwards dirty trees, non-main branches, unchanged heads, or while children are active (proved: true, proof/valid?: true)
+ * - [prove] shouldRunScheduledSelfEval never triggers when disabled, overlapping, unchanged since last eval, or before interval elapses (proved: true, proof/valid?: true)
+ * - [prove] detectEvalRegression never flags flat or improved scores and never fires without a positive baseline (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -154,3 +159,23 @@ export const classifyRejectedMergeItem = (status: string, isManagedBranch: boole
   }
   return "manual_only";
 };
+
+/** Fail-closed guard for single-active-conductor Mission Control lease acquisition: permits acquisition iff forced takeover, unowned (ownerPid <= 0), self-renewal (ownerPid == selfPid), dead owner (!ownerAlive), or lease expired (nowMs >= expiresAtMs). */
+export const canAcquireConductorLease = (ownerPid: number, ownerAlive: boolean, nowMs: number, expiresAtMs: number, selfPid: number, forceTake: boolean): boolean =>
+  forceTake || (ownerPid <= 0) || (ownerPid === selfPid) || !(ownerAlive) || (nowMs >= expiresAtMs);
+
+/** Returns true iff this Mission Control instance holds the active conductor lease and is not pinned to passive mirror mode. */
+export const shouldRunConductorAutonomy = (isConductor: boolean, isPassiveMirror: boolean): boolean =>
+  isConductor && !(isPassiveMirror);
+
+/** Fail-closed guard for git-ref-aware self-updating: permits fast-forwarding a working tree to refs/heads/main iff enabled, on a clean main checkout, HEAD differs from refs/heads/main, and activeChildren <= 0. */
+export const shouldAutoFastForwardCheckout = (enabled: boolean, isMainCheckout: boolean, isCleanTree: boolean, headDiffersFromMain: boolean, activeChildren: number): boolean =>
+  enabled && isMainCheckout && isCleanTree && headDiffersFromMain && (activeChildren <= 0);
+
+/** Fail-closed guard for change-gated self-improvement evaluation: triggers iff intervalMin > 0, no eval subprocess is running, main HEAD changed since the last eval, and elapsedMs >= intervalMin * 60000. */
+export const shouldRunScheduledSelfEval = (intervalMin: number, runningEvalCount: number, headChangedSinceLastEval: boolean, elapsedMs: number): boolean =>
+  (intervalMin > 0) && (runningEvalCount <= 0) && headChangedSinceLastEval && (elapsedMs >= (intervalMin * 60_000));
+
+/** Deterministic integer basis-point (0..10000) regression detector: returns true iff a positive baseline exists, toleranceBps >= 0, and currScoreBps + toleranceBps < prevScoreBps. */
+export const detectEvalRegression = (prevScoreBps: number, currScoreBps: number, toleranceBps: number): boolean =>
+  (prevScoreBps > 0) && (toleranceBps >= 0) && ((currScoreBps + toleranceBps) < prevScoreBps);

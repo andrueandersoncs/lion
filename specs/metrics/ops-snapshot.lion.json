@@ -8,8 +8,9 @@
       "from": "node:fs",
       "names": [
         "existsSync",
+        "readFileSync",
         "readdirSync",
-        "readFileSync"
+        "statSync"
       ]
     },
     {
@@ -144,6 +145,17 @@
       "typeNames": [
         "LiveFleetStateSnapshot"
       ]
+    },
+    {
+      "from": "./ops-conductor.ts",
+      "names": [
+        "loadOpsEvalStatus",
+        "readOpsConductorStatus"
+      ],
+      "typeNames": [
+        "OpsConductorStatus",
+        "OpsSelfEvalStatus"
+      ]
     }
   ],
   "interfaces": {
@@ -165,7 +177,7 @@
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
-    "OpsSnapshot": "{\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -941,37 +953,6 @@
             25
           ]
         ]
-      ]
-    },
-    {
-      "name": "readResearchExplorerHtml",
-      "export": true,
-      "doc": "Reads a persisted research explorer HTML file from the shared cross-worktree lion-research-runs directory (falling back to legacy .cache/research-runs) after rejecting path traversal and whitespace.",
-      "params": [
-        ["repoRoot", "string"],
-        ["runIdParam", "string"],
-        ["storePath", "string | undefined = undefined"]
-      ],
-      "returns": "{ readonly error?: string; readonly html?: string; readonly status: number }",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "safeId", ["and", ["number/greaterThan", [".", "runIdParam", "length"], 0], ["not", [".call", "runIdParam", "includes", ["quote", ".."]]], ["not", [".call", "runIdParam", "includes", ["quote", "/"]]], ["not", [".call", "runIdParam", "includes", ["quote", "\\"]]], ["not", [".call", "runIdParam", "includes", ["quote", " "]]]]],
-        ["if", ["not", "safeId"], ["return", { "error": ["quote", "Invalid research run id"], "status": 400 }]],
-        ["define", "sharedDir", ["resolveSharedResearchRunsDir", "repoRoot", "storePath"]],
-        ["define", "legacyDir", ["join", "repoRoot", ["quote", ".cache/research-runs"]]],
-        ["define", "expDirs", ["if", ["=", "sharedDir", "legacyDir"], ["array/make", "sharedDir"], ["array/make", "sharedDir", "legacyDir"]]],
-        [
-          "for-of",
-          "d",
-          "expDirs",
-          [
-            "block",
-            ["define", "expPath", ["join", "d", ["template", "runIdParam", ["quote", ".explorer.html"]]]],
-            ["if", ["existsSync", "expPath"], ["return", { "html": ["readFileSync", "expPath", ["quote", "utf8"]], "status": 200 }]]
-          ]
-        ],
-        ["return", { "error": ["quote", "Interactive explorer not found for run"], "status": 404 }]
       ]
     },
     {
@@ -2336,8 +2317,409 @@
       ]
     },
     {
-      "name": "readOpsBranches",
+      "name": "clearOpsBranchCache",
+      "export": true,
+      "doc": "Clears the TTL + git-ref-invalidated Mission Control branch overview cache (used by tests and after explicit branch mutations).",
+      "params": [],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          ".call",
+          "BRANCH_OVERVIEW_CACHE",
+          "clear"
+        ],
+        [
+          ".call",
+          "GIT_DIR_INFO_CACHE",
+          "clear"
+        ]
+      ]
+    },
+    {
+      "name": "readGitRefSignature",
       "export": false,
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "let",
+          "info",
+          [
+            ".call",
+            "GIT_DIR_INFO_CACHE",
+            "get",
+            "repoRoot"
+          ],
+          "{ readonly commonDir: string; readonly gitDir: string } | undefined"
+        ],
+        [
+          "if",
+          [
+            "=",
+            "info",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "gdRes",
+              [
+                "gitExec",
+                "repoRoot",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "rev-parse"
+                  ],
+                  [
+                    "quote",
+                    "--absolute-git-dir"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "cdRes",
+              [
+                "gitExec",
+                "repoRoot",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "rev-parse"
+                  ],
+                  [
+                    "quote",
+                    "--git-common-dir"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "gd",
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    ".",
+                    "gdRes",
+                    "ok"
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "gdRes",
+                        "stdout"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  ".",
+                  "gdRes",
+                  "stdout"
+                ],
+                [
+                  "join",
+                  "repoRoot",
+                  [
+                    "quote",
+                    ".git"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rawCd",
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    ".",
+                    "cdRes",
+                    "ok"
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "cdRes",
+                        "stdout"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  ".",
+                  "cdRes",
+                  "stdout"
+                ],
+                "gd"
+              ]
+            ],
+            [
+              "define",
+              "cd",
+              [
+                "if",
+                [
+                  ".call",
+                  "rawCd",
+                  "startsWith",
+                  [
+                    "quote",
+                    "/"
+                  ]
+                ],
+                "rawCd",
+                [
+                  "join",
+                  "repoRoot",
+                  "rawCd"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "info",
+              {
+                "commonDir": "cd",
+                "gitDir": "gd"
+              }
+            ],
+            [
+              ".call",
+              "GIT_DIR_INFO_CACHE",
+              "set",
+              "repoRoot",
+              "info"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "paths",
+          [
+            "array/make",
+            [
+              "join",
+              [
+                ".",
+                "info",
+                "gitDir"
+              ],
+              [
+                "quote",
+                "HEAD"
+              ]
+            ],
+            [
+              "join",
+              [
+                ".",
+                "info",
+                "commonDir"
+              ],
+              [
+                "quote",
+                "packed-refs"
+              ]
+            ],
+            [
+              "join",
+              [
+                ".",
+                "info",
+                "commonDir"
+              ],
+              [
+                "quote",
+                "refs/heads"
+              ]
+            ],
+            [
+              "join",
+              [
+                ".",
+                "info",
+                "commonDir"
+              ],
+              [
+                "quote",
+                "refs/heads/main"
+              ]
+            ],
+            [
+              "join",
+              [
+                ".",
+                "info",
+                "commonDir"
+              ],
+              [
+                "quote",
+                "refs/heads/worker"
+              ]
+            ],
+            [
+              "join",
+              [
+                ".",
+                "info",
+                "commonDir"
+              ],
+              [
+                "quote",
+                "refs/heads/research/auto"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parts",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "for-of",
+          "p",
+          "paths",
+          [
+            "try",
+            [
+              "block",
+              [
+                "define",
+                "st",
+                [
+                  "statSync",
+                  "p"
+                ]
+              ],
+              [
+                ".call",
+                "parts",
+                "push",
+                [
+                  "template",
+                  [
+                    ".",
+                    "st",
+                    "mtimeMs"
+                  ],
+                  [
+                    "quote",
+                    ":"
+                  ],
+                  [
+                    ".",
+                    "st",
+                    "size"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    ".call",
+                    "st",
+                    "isFile"
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    [
+                      ".",
+                      "st",
+                      "size"
+                    ],
+                    256
+                  ]
+                ],
+                [
+                  ".call",
+                  "parts",
+                  "push",
+                  [
+                    ".call",
+                    [
+                      "readFileSync",
+                      "p",
+                      [
+                        "quote",
+                        "utf8"
+                      ]
+                    ],
+                    "trim"
+                  ]
+                ]
+              ]
+            ],
+            "stErr",
+            [
+              ".call",
+              "parts",
+              "push",
+              [
+                "quote",
+                "-"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "parts",
+            "join",
+            [
+              "quote",
+              "|"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readOpsBranches",
+      "export": true,
+      "doc": "Reads local research/auto/* and worker/* branches with ahead counts, memoized via BRANCH_OVERVIEW_CACHE (15s TTL + git ref/HEAD + task/merge status invalidation) to avoid repeated git scans on active SSE ticks.",
       "params": [
         [
           "repoRoot",
@@ -2356,58 +2738,6 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "res",
-          [
-            "gitExec",
-            "repoRoot",
-            [
-              "array/make",
-              [
-                "quote",
-                "branch"
-              ],
-              [
-                "quote",
-                "--format=%(refname:short)"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "researchBranches",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "string[]"
-          ]
-        ],
-        [
-          "define",
-          "workerBranches",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "string[]"
-          ]
-        ],
-        [
-          "define",
-          "workerBranchDetails",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "OpsWorkerBranchDetail[]"
-          ]
-        ],
         [
           "define",
           "activeBranches",
@@ -2534,6 +2864,180 @@
                 "branch"
               ]
             ]
+          ]
+        ],
+        [
+          "define",
+          "stateSig",
+          [
+            "template",
+            [
+              "readGitRefSignature",
+              "repoRoot"
+            ],
+            [
+              "quote",
+              "##"
+            ],
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "from",
+                  "activeBranches"
+                ],
+                "sort"
+              ],
+              "join",
+              [
+                "quote",
+                ","
+              ]
+            ],
+            [
+              "quote",
+              "##"
+            ],
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "from",
+                  "queuedBranches"
+                ],
+                "sort"
+              ],
+              "join",
+              [
+                "quote",
+                ","
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nowMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "define",
+          "cached",
+          [
+            ".call",
+            "BRANCH_OVERVIEW_CACHE",
+            "get",
+            "repoRoot"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "!=",
+              "cached",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "cached",
+                "refSig"
+              ],
+              "stateSig"
+            ],
+            [
+              "number/lessThan",
+              "nowMs",
+              [
+                ".",
+                "cached",
+                "expiresAtMs"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              ".",
+              "cached",
+              "summary"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "res",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "branch"
+              ],
+              [
+                "quote",
+                "--format=%(refname:short)"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "researchBranches",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "workerBranches",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "workerBranchDetails",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsWorkerBranchDetail[]"
           ]
         ],
         [
@@ -2737,12 +3241,32 @@
           ]
         ],
         [
-          "return",
+          "define",
+          "summary",
           {
             "researchBranches": "researchBranches",
             "workerBranchDetails": "workerBranchDetails",
             "workerBranches": "workerBranches"
           }
+        ],
+        [
+          ".call",
+          "BRANCH_OVERVIEW_CACHE",
+          "set",
+          "repoRoot",
+          {
+            "expiresAtMs": [
+              "number/add",
+              "nowMs",
+              "OPS_BRANCH_CACHE_TTL_MS"
+            ],
+            "refSig": "stateSig",
+            "summary": "summary"
+          }
+        ],
+        [
+          "return",
+          "summary"
         ]
       ]
     },
@@ -3163,26 +3687,261 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "repoRoot", ["??", [".", "options", "repoRoot"], "REPOSITORY"]],
-        ["define", "resolvedStore", ["resolveSharedProjectDbPath", "repoRoot", [".", "options", "storePath"]]],
-        ["define", "tasks", ["as", ["array/make"], "OpsTaskItem[]"]],
-        ["define", "scopeLocks", ["as", ["array/make"], "OpsScopeLockItem[]"]],
-        ["define", "mergeItems", ["as", ["array/make"], "OpsMergeItem[]"]],
-        ["define", "telemetry", ["as", ["array/make"], "OpsTelemetryItem[]"]],
-        ["define", "frictionEvents", ["as", ["array/make"], "OpsFrictionItem[]"]],
-        ["define", "boardPosts", ["as", ["array/make"], "WorkBoardPostRow[]"]],
-        ["define", "stalledTasks", ["as", ["array/make"], "WorkStalledTaskRow[]"]],
-        ["define", "workBriefs", ["as", ["array/make"], "WorkBriefRow[]"]],
-        ["define", "verificationGates", ["as", ["array/make"], "WorkVerificationGateRow[]"]],
-        ["define", "milestones", ["as", ["array/make"], "WorkMilestoneRow[]"]],
-        ["define", "pendingChildApprovals", ["as", ["array/make"], "WorkChildApprovalPendingRow[]"]],
-        ["define", "childApprovalDecisions", ["as", ["array/make"], "WorkChildApprovalDecisionRow[]"]],
-        ["define", "hbRows", ["as", ["array/make"], "Record<string, unknown>[]"]],
-        ["let", "boardSnapshot", ["as", ["undefined"], "BoardSnapshot | undefined"], "BoardSnapshot | undefined"],
-        ["let", "traceMemory", { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": ["array/make"], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 }, "OpsTraceMemorySummary"],
-        ["let", "claimableCount", 0, "number"],
-        ["define", "ownedHandle", ["=", [".", "options", "handle"], ["undefined"]]],
-        ["define", "handle", ["if", ["!=", [".", "options", "handle"], ["undefined"]], [".", "options", "handle"], ["ts/await", ["openSharedQueueSession", "repoRoot", "resolvedStore", { "readOnly": true }]]]],
+        [
+          "define",
+          "repoRoot",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "repoRoot"
+            ],
+            "REPOSITORY"
+          ]
+        ],
+        [
+          "define",
+          "resolvedStore",
+          [
+            "resolveSharedProjectDbPath",
+            "repoRoot",
+            [
+              ".",
+              "options",
+              "storePath"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tasks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsTaskItem[]"
+          ]
+        ],
+        [
+          "define",
+          "scopeLocks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsScopeLockItem[]"
+          ]
+        ],
+        [
+          "define",
+          "mergeItems",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsMergeItem[]"
+          ]
+        ],
+        [
+          "define",
+          "telemetry",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsTelemetryItem[]"
+          ]
+        ],
+        [
+          "define",
+          "frictionEvents",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "OpsFrictionItem[]"
+          ]
+        ],
+        [
+          "define",
+          "boardPosts",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "WorkBoardPostRow[]"
+          ]
+        ],
+        [
+          "define",
+          "stalledTasks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "WorkStalledTaskRow[]"
+          ]
+        ],
+        [
+          "define",
+          "workBriefs",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "WorkBriefRow[]"
+          ]
+        ],
+        [
+          "define",
+          "verificationGates",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "WorkVerificationGateRow[]"
+          ]
+        ],
+        [
+          "define",
+          "milestones",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "WorkMilestoneRow[]"
+          ]
+        ],
+        [
+          "define",
+          "pendingChildApprovals",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "WorkChildApprovalPendingRow[]"
+          ]
+        ],
+        [
+          "define",
+          "childApprovalDecisions",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "WorkChildApprovalDecisionRow[]"
+          ]
+        ],
+        [
+          "define",
+          "hbRows",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "Record<string, unknown>[]"
+          ]
+        ],
+        [
+          "let",
+          "boardSnapshot",
+          [
+            "as",
+            [
+              "undefined"
+            ],
+            "BoardSnapshot | undefined"
+          ],
+          "BoardSnapshot | undefined"
+        ],
+        [
+          "let",
+          "traceMemory",
+          {
+            "attestationCount": 0,
+            "cleanPassCount": 0,
+            "compiledWorkflowCount": 0,
+            "contaminatedPassCount": 0,
+            "guardrailCount": 0,
+            "pendingProposalCount": 0,
+            "pendingProposals": [
+              "array/make"
+            ],
+            "proceduralCount": 0,
+            "semanticCount": 0,
+            "traceCount": 0
+          },
+          "OpsTraceMemorySummary"
+        ],
+        [
+          "let",
+          "claimableCount",
+          0,
+          "number"
+        ],
+        [
+          "define",
+          "ownedHandle",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "handle"
+            ],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "handle",
+          [
+            "if",
+            [
+              "!=",
+              [
+                ".",
+                "options",
+                "handle"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              ".",
+              "options",
+              "handle"
+            ],
+            [
+              "ts/await",
+              [
+                "openSharedQueueSession",
+                "repoRoot",
+                "resolvedStore",
+                {
+                  "readOnly": true
+                }
+              ]
+            ]
+          ]
+        ],
         [
           "try",
           [
@@ -3921,20 +4680,120 @@
             ],
             [
               "if",
-              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/child_approval_pending"]],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "handle",
+                      "session"
+                    ],
+                    "database"
+                  ],
+                  "relations"
+                ],
+                "has",
+                [
+                  "quote",
+                  "work/child_approval_pending"
+                ]
+              ],
               [
                 "block",
-                ["define", "rawPendingAppr", ["ts/await", ["queryPendingChildApprovals", [".", "handle", "session"]]]],
-                ["for-of", "pa", [".call", "rawPendingAppr", "slice", 0, 20], [".call", "pendingChildApprovals", "push", "pa"]]
+                [
+                  "define",
+                  "rawPendingAppr",
+                  [
+                    "ts/await",
+                    [
+                      "queryPendingChildApprovals",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "pa",
+                  [
+                    ".call",
+                    "rawPendingAppr",
+                    "slice",
+                    0,
+                    20
+                  ],
+                  [
+                    ".call",
+                    "pendingChildApprovals",
+                    "push",
+                    "pa"
+                  ]
+                ]
               ]
             ],
             [
               "if",
-              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/child_approval_decision"]],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "handle",
+                      "session"
+                    ],
+                    "database"
+                  ],
+                  "relations"
+                ],
+                "has",
+                [
+                  "quote",
+                  "work/child_approval_decision"
+                ]
+              ],
               [
                 "block",
-                ["define", "rawApprDecs", ["ts/await", ["queryChildApprovalDecisions", [".", "handle", "session"]]]],
-                ["for-of", "ad", [".call", "rawApprDecs", "slice", 0, 20], [".call", "childApprovalDecisions", "push", "ad"]]
+                [
+                  "define",
+                  "rawApprDecs",
+                  [
+                    "ts/await",
+                    [
+                      "queryChildApprovalDecisions",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "ad",
+                  [
+                    ".call",
+                    "rawApprDecs",
+                    "slice",
+                    0,
+                    20
+                  ],
+                  [
+                    ".call",
+                    "childApprovalDecisions",
+                    "push",
+                    "ad"
+                  ]
+                ]
               ]
             ],
             [
@@ -7664,7 +8523,10 @@
           {
             "boardPosts": "boardPosts",
             "branches": "branches",
-            "budget": ["readResearchBudget", "repoRoot"],
+            "budget": [
+              "readResearchBudget",
+              "repoRoot"
+            ],
             "childApprovalDecisions": "childApprovalDecisions",
             "claimableCount": "claimableCount",
             "fleetState": [
@@ -7714,7 +8576,17 @@
               "repoRoot",
               "resolvedStore"
             ],
-            "board": "boardSnapshot"
+            "board": "boardSnapshot",
+            "conductor": [
+              "readOpsConductorStatus",
+              "repoRoot",
+              "resolvedStore"
+            ],
+            "selfEval": [
+              "loadOpsEvalStatus",
+              "repoRoot",
+              "resolvedStore"
+            ]
           }
         ]
       ]
@@ -7726,6 +8598,40 @@
       "from": "./hot-reload.ts",
       "names": [
         "isLocalPidAlive"
+      ]
+    },
+    {
+      "from": "./research-self-review.ts",
+      "names": [
+        "readResearchExplorerHtml"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "OPS_BRANCH_CACHE_TTL_MS",
+      "export": true,
+      "type": "number",
+      "value": 15000
+    },
+    {
+      "name": "GIT_DIR_INFO_CACHE",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Map<string, { readonly commonDir: string; readonly gitDir: string }>",
+      "value": [
+        "new",
+        "Map<string, { readonly commonDir: string; readonly gitDir: string }>"
+      ]
+    },
+    {
+      "name": "BRANCH_OVERVIEW_CACHE",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }>",
+      "value": [
+        "new",
+        "Map<string, { readonly expiresAtMs: number; readonly refSig: string; readonly summary: OpsBranchSummary }>"
       ]
     }
   ]
