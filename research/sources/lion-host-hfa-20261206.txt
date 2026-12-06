@@ -1,0 +1,48 @@
+Lion high-friction-area host audit, run with @lionlang/cli 0.27.0 built at commit 37b8ed5f (core 0.27.0), 2026-12-06.
+
+=== 1. Friction Registry Audit (policy/friction/*.json) ===
+friction_files_count: 107
+total_friction_lessons: 293
+open_friction_lessons: 1
+high_friction_areas_ge4: 14
+ai_friction_lessons: 11
+ai_human_lessons: 3
+ai_agent_lessons: 8
+ai_invariant_targets: 0
+ai_history_note_targets: 11
+non_ai_friction_lessons: 282
+non_ai_invariant_targets: 23
+ai_lesson_ids: lossy-atif-export-and-unattested-memory-skip-risk, poem-tail-hmac-reopen-recovery, stage2-thin-host-wiring-under-ratchets, decoupled-structural-shadow-proxy-adapter, lion-agent-lacked-confined-write-file-and-local-claude-adapter, agent-reused-tool-call-ids-collided-silently-with-prior-act-done, claude-cli-adapter-needed-strict-mcp-config-for-hermetic-isolation, dogfood-defaulted-to-claude-instead-of-agy-gemini-4-neon, spec-compiler-binary-nullish-coalescing-silently-drops-third-arg, numeric-hex-session-nonce-dropped-by-only-digits-redaction-filter, agy-model-effort-suffix-conflict-and-silent-failed-act-ok-in-dogfood-runner
+
+=== 2. Spec Compiler Fixed-Arity Interop Audit (specs/**/*.lion.json) ===
+total_lion_specs_scanned: 533
+live_3arg_nullish_spec_anomalies: 6
+live_3arg_nullish_files: specs/metrics/research-execute.lion.json, specs/ui/live-shell.lion.json, specs/ui/static-viewer.lion.json
+validateSpecAst_errors_on_3arg_nullish_and_2arg_typeof: 0
+silent_nullish_drop_accepted_by_validator: true
+
+=== 3. Live AgentHost Tool-Call ID Reuse Probe (packages/agent/src/runtime.ts) ===
+non_cli_adapter_turns_invoked: 3
+reused_tool_call_id_turn2_b_file_read: true
+reused_tool_call_id_turn2_disambiguated_id: call_1#t2-1
+reused_tool_call_id_threw: false
+
+=== 4. Live Diagnostic Secret/Nonce Redaction Probe (packages/agent/src/diagnostics.ts) ===
+short_8digit_numeric_extra_secret_leaked: true
+long_12digit_numeric_extra_secret_redacted: true
+redact_session_nonce_prod_callers: 0
+
+=== 5. External AI CLI Contract & Dogfood Runner Audit ===
+total_policy_invariants: 42
+cli_contract_kernel_specs_count: 1
+cli_contract_kernel_specs: specs/rex/cli-contract-kernel.lion.json
+models_ts_passes_effort_on_matching_suffix: false
+agent_runner_passes_effort_on_matching_suffix: true
+agy_effort_contract_diverges_between_models_and_agent_runner: true
+agent_runner_claude_uses_strict_mcp_config: false
+dogfood_emits_success_before_failed_act_check: true
+dogfood_swallows_seed_memory_errors: true
+
+=== 6. Demand-Pull Signal Routing Audit (research-pull-kernel.ts) ===
+classified_domain_for_ai_area: pl_compilers
+ai_area_misrouted_away_from_ai_agents_neurosymbolic: true
