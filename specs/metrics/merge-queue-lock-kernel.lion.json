@@ -6,6 +6,7 @@
   "types": {
     "MergeCommitFailureAction": "\"reject_single\" | \"bisect_batch\"",
     "MergeLockDecision": "\"acquire\" | \"reclaim_stale\" | \"skip_busy\"",
+    "SharedMergeLockWaitDecision": "\"acquire\" | \"reclaim_stale\" | \"wait\" | \"timeout_busy\"",
     "StrandedTestingDecision": "\"requeue\" | \"mark_merged\" | \"mark_rejected\"",
     "WriteLockDecision": "\"acquire\" | \"reclaim_stale\" | \"wait\" | \"timeout_proceed\""
   },
@@ -73,6 +74,30 @@
           ["quote", "reclaim_stale"]
         ],
         ["else", ["quote", "skip_busy"]]
+      ]
+    },
+    {
+      "name": "decideSharedMergeLockWaitAction",
+      "doc": "Fail-closed mutual exclusion decision for callers waiting on the shared <storePath>.merge.lock (such as bun run merge-main coordinating with background merge-queue): acquires when free, reclaims when dead/expired, waits while within maxWaitMs, and fails closed with timeout_busy (NEVER proceeding concurrently while a live fresh holder owns the lock).",
+      "params": [
+        ["lockExists", "boolean"],
+        ["ownerPidAlive", "boolean"],
+        ["lockAgeMs", "number"],
+        ["staleThresholdMs", "number"],
+        ["waitedMs", "number"],
+        ["maxWaitMs", "number"]
+      ],
+      "returns": "SharedMergeLockWaitDecision",
+      "body": [
+        "cond",
+        [["not", "lockExists"], ["quote", "acquire"]],
+        [["not", "ownerPidAlive"], ["quote", "reclaim_stale"]],
+        [
+          ["and", ["number/greaterThan", "staleThresholdMs", 0], ["number/greaterThanOrEqualTo", "lockAgeMs", "staleThresholdMs"]],
+          ["quote", "reclaim_stale"]
+        ],
+        [["number/greaterThanOrEqualTo", "waitedMs", "maxWaitMs"], ["quote", "timeout_busy"]],
+        ["else", ["quote", "wait"]]
       ]
     },
     {
@@ -586,6 +611,49 @@
                 ["=", "?allow", true],
                 ["=", "?match", false]
               ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decideSharedMergeLockWaitAction enforces strict fail-closed mutual exclusion on live fresh locks and reclaims dead or expired locks",
+      "goal": [
+        "and",
+        ["=", ["decideSharedMergeLockWaitAction", false, true, 0, 5, 0, 5], ["quote", "acquire"]],
+        ["=", ["decideSharedMergeLockWaitAction", true, false, 0, 5, 0, 5], ["quote", "reclaim_stale"]],
+        ["=", ["decideSharedMergeLockWaitAction", true, true, 5, 5, 0, 5], ["quote", "reclaim_stale"]],
+        [
+          "not",
+          [
+            "exists",
+            ["?age", "?w"],
+            [
+              "and",
+              ["schema/fits?", "?age", "value/integer?"],
+              ["schema/fits?", "?w", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?age", 0],
+              ["number/lessThanOrEqualTo", "?age", 4],
+              ["number/greaterThanOrEqualTo", "?w", 0],
+              ["number/lessThanOrEqualTo", "?w", 4],
+              ["!=", ["decideSharedMergeLockWaitAction", true, true, "?age", 5, "?w", 5], ["quote", "wait"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?age", "?w"],
+            [
+              "and",
+              ["schema/fits?", "?age", "value/integer?"],
+              ["schema/fits?", "?w", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?age", 0],
+              ["number/lessThanOrEqualTo", "?age", 4],
+              ["number/greaterThanOrEqualTo", "?w", 5],
+              ["number/lessThanOrEqualTo", "?w", 8],
+              ["!=", ["decideSharedMergeLockWaitAction", true, true, "?age", 5, "?w", 5], ["quote", "timeout_busy"]]
             ]
           ]
         ]
