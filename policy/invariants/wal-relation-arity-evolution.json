@@ -9,7 +9,7 @@
     ],
     {
       "certified": true,
-      "description": "Locked WAL-persisted arity of an existing relation in policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, or packages/agent/src/board-ontology.json; never mutate in place (declare a new versioned relation name instead)",
+      "description": "Locked WAL-persisted arity of an existing relation in policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, or packages/metrics/src/message-rules.json; never mutate in place (declare a new versioned relation name instead)",
       "key": [
         "name"
       ]
@@ -25,7 +25,7 @@
     ],
     {
       "certified": true,
-      "description": "Live relation arity declared in policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, or packages/agent/src/board-ontology.json",
+      "description": "Live relation arity declared in policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, or packages/metrics/src/message-rules.json",
       "key": [
         "name",
         "arity",
@@ -686,6 +686,14 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "gone"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "guarantee_error"
       ],
       3
@@ -814,6 +822,22 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "kept"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "kept_alone"
+      ],
+      1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "layer_violation"
       ],
       4
@@ -911,6 +935,14 @@
       [
         "quote",
         "mcp_tool"
+      ],
+      1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "message"
       ],
       1
     ],
@@ -1326,6 +1358,14 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "reads"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "repo_probe_op_consumer"
       ],
       2
@@ -1481,6 +1521,14 @@
         "semantic_union_pattern"
       ],
       2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "several"
+      ],
+      4
     ],
     [
       "locked_policy_relation_arity",
@@ -1758,9 +1806,25 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "stated"
+      ],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "stdlib_fn"
       ],
       1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "to_unify"
+      ],
+      4
     ],
     [
       "locked_policy_relation_arity",
@@ -1785,6 +1849,14 @@
         "tooling_symbol_def"
       ],
       2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "topic_size"
+      ],
+      3
     ],
     [
       "locked_policy_relation_arity",
@@ -1862,9 +1934,25 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "unread"
+      ],
+      1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "unscaled_test_timeout"
       ],
       2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "unstated"
+      ],
+      1
     ],
     [
       "locked_policy_relation_arity",
@@ -1913,6 +2001,14 @@
         "wire_kernel_roundtrip"
       ],
       1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "wordings"
+      ],
+      2
     ],
     [
       "locked_policy_relation_arity",

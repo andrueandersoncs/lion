@@ -1,6 +1,6 @@
 // Generated from specs/metrics/wal-schema-evolution.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.
+ * Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -26,7 +26,7 @@ export interface PolicyRelationArityIssue {
   readonly subject: string;
 }
 
-export const WAL_LOCKED_ONTOLOGY_FILES: readonly string[] = ["policy/work-queue.json", "policy/project-db.json", "packages/agent/src/board-ontology.json"];
+export const WAL_LOCKED_ONTOLOGY_FILES: readonly string[] = ["policy/work-queue.json", "policy/project-db.json", "packages/agent/src/board-ontology.json", "packages/metrics/src/message-rules.json"];
 
 /** Extracts a relation-name -> arity map from a LogicDatabase relations Map (using info.columns.length) or a ReadonlySet<string> (recording UNKNOWN_PERSISTED_ARITY = -1). */
 export const extractExistingRelationArities = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>): ReadonlyMap<string, number> => {
@@ -244,7 +244,7 @@ const collectInternalArityIssues = (node: unknown, relPath: string, declaredArit
   }
 };
 
-/** Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches. */
+/** Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches. */
 export const scanPolicyInvariantRelationArities = (repoRoot: string): { readonly entries: readonly PolicyRelationArityEntry[]; readonly internalIssues: readonly PolicyRelationArityIssue[] } => {
   const relFiles = [] as string[];
   if (existsSync(join(repoRoot, "policy/repo-invariants.json"))) {

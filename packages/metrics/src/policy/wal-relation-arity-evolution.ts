@@ -1,6 +1,6 @@
 // Generated from specs/metrics/policy-wal-relation-arity-evolution.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy extension enforcing shared SQLite WAL relation-arity evolution safety: collects live_policy_relation_arity facts across policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json (checked against locked_policy_relation_arity and cross-file conflicts in Datalog), detects internal rule/fact/invariant arity mismatches, and enforces the runtime WAL arity-evolution guard in packages/metrics/src/mcp-repo.ts.
+ * Modular policy extension enforcing shared SQLite WAL relation-arity evolution safety: collects live_policy_relation_arity facts across policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json (checked against locked_policy_relation_arity and cross-file conflicts in Datalog), detects internal rule/fact/invariant arity mismatches, and enforces the runtime WAL arity-evolution guard in packages/metrics/src/mcp-repo.ts.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -17,7 +17,7 @@ export interface WalRelationArityAudit {
 
 export const REQUIRED_MCP_REPO_ARITY_GUARD_TOKENS: readonly string[] = ["stripDeclaredAndIncompatibleForms", "filterCompatibleFactAtoms", "detectSchemaArityMismatches"];
 
-/** Audits policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json for declared relation arities and internal arity mismatches, and checks packages/metrics/src/mcp-repo.ts for runtime WAL arity-evolution guard tokens. */
+/** Audits policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, packages/agent/src/board-ontology.json, and packages/metrics/src/message-rules.json for declared relation arities and internal arity mismatches, and checks packages/metrics/src/mcp-repo.ts for runtime WAL arity-evolution guard tokens. */
 export const auditWalRelationArityEvolution = (repoRoot: string): WalRelationArityAudit => {
   const scan = scanPolicyInvariantRelationArities(repoRoot);
   const issues = [...(scan.internalIssues)] as PolicyRelationArityIssue[];
