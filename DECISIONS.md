@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 616 questions have been decided, 372 records explain them, and of what the records assert, 1929 hold when Lion is run, 0 are broken, 791 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 617 questions have been decided, 373 records explain them, and of what the records assert, 1933 hold when Lion is run, 0 are broken, 792 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -621,6 +621,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`teamwork-followups-and-guards-design`](#teamwork-followups-and-guards-design) | `ops-child-approval-and-modular-guards` | [Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards](#teamwork-followups-and-guards) |
 | 2026-12-05 | [`agent-trace-memory-stage6-design`](#agent-trace-memory-stage6-design) | `stage6-root-hardening-and-agy-streaming-dogfood` | [Stage 6: Root-cause policy/compiler hardening, zero-Claude cleanup, Agy stream-json + multi-edit, and live Lion vs Agy dogfooding](#agent-trace-memory-stage6) |
 | 2026-12-05 | [`df-lion-agent-unified-workers-and-evals-design`](#df-lion-agent-unified-workers-and-evals-design) | `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research` | [Package and unify headless @lionlang/agent across workers, evals, Mission Control, and quarantined research-runner](#df-lion-agent-unified-workers-and-evals) |
+| 2026-12-05 | [`ui-ssr-and-unified-static-site-architecture`](#ui-ssr-and-unified-static-site-architecture) | `dom-free-ui-ssr-and-unified-static-site` | [DOM-free @lionlang/ui/ssr, unified static compileToHtml, and @lionlang/ui static site migration](#df-ui-ssr-and-unified-static-site) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -15614,6 +15615,39 @@ Recorded 2026-12-05 in `history/notes/df-lion-agent-unified-workers-and-evals.js
 - Holds when Lion is run: `unified-lion-agent-runner-across-metrics-and-ops` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
 - Holds when Lion is run: `quarantined-research-runner-and-anti-slop-gate` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
 - Holds when Lion is run: `agent-headless-formal-spec-and-tla-model` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+
+<a id="ui-ssr-and-unified-static-site-architecture"></a>
+
+## ui-ssr-and-unified-static-site-architecture
+
+Now: `dom-free-ui-ssr-and-unified-static-site`.
+
+- 2026-12-05 `ui-ssr-and-unified-static-site-architecture`: `dom-free-ui-ssr-and-unified-static-site` over `duplicated-static-html-renderers`, `full-core-bundle-on-static-pages`: "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui" (`df-ui-ssr-and-unified-static-site.json`)
+
+<a id="df-ui-ssr-and-unified-static-site"></a>
+
+### DOM-free @lionlang/ui/ssr, unified static compileToHtml, and @lionlang/ui static site migration
+
+Recorded 2026-12-05 in `history/notes/df-ui-ssr-and-unified-static-site.json`.
+
+**Context.** Lion's dogfooding audit (df-ui-ssr-and-unified-static-site) measured that compileToHtml("static") covered only 15/45 (33.33%) UI_KINDS via a duplicate STATIC_HTML_RENDERERS map, vdom.ts DOM coupling forced relative ../../ui/src/ imports in packages/metrics/src/ops-ui.ts and ops-server.ts, and lionlang.dev static pages (index, blog, docs, playground chrome, changelog) hand-built raw HTML alongside an orphaned 535-line docs/constellation.js.
+
+**Decision.** We will export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui with formal proofs and a TLA+ behavioral model.
+
+**Consequences.** Node-only packages import @lionlang/ui/ssr and @lionlang/ui/bindings cleanly without DOM globals or relative path hacks, compileToHtml("static") covers 100% of UI_KINDS (47/47, >3x uplift from 15/45), lionlang.dev static pages render via @lionlang/ui zero-JS SSR preserving SEO/OG/Twitter cards and lightweight chrome scripts, docs/constellation.js is removed, and formal-spec + tla-model certify coverage, XSS escaping, and hydration payload bounds.
+
+**Alternatives considered.**
+
+- Maintain separate STATIC_HTML_RENDERERS and hand-concatenated HTML templates across docs, blog, index, changelog, and playground. Leaves compileToHtml("static") at 15/45 UI_KINDS (33.33%), forces relative ../../ui/src/ imports from Node-only packages, and duplicates XSS escaping and layout semantics across 5 site renderers.
+- Ship the full 775 KB @lionlang/core browser bundle on every static docs, blog, and landing page. Violates df-c-static-site-hydration-and-seo by bloating static pages and hurting SEO/TTI; zero-JS SSR with lightweight DOM-only chrome scripts preserves SEO, OpenGraph, and sub-25 KB interactive hydration.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ui-ssr-and-unified-static-site-architecture`: `dom-free-ui-ssr-and-unified-static-site`. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"
+- Holds when Lion is run: rule `ui-ssr-and-unified-static-site-invariant` holds. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"
+- Holds when Lion is run: `ui-ssr-and-bindings-exports` is `supported`. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml"
+- Holds when Lion is run: `ui-compile-static-unified` is `supported`. "unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS"
+- Holds when Lion is run: `ui-prose-playground-and-static-site` is `supported`. "add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 

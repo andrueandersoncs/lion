@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
-    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <link rel="stylesheet" href="../styles.css?v=20c2d718cd">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c948562ffa"></script>
+    <script type="module" src="../script.js?v=20c2d718cd"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/lion-capability-atlas.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -153,10 +153,10 @@
 </div>
 <h2 id="1-four-interactive-views-powered-live-by-lion-datalog">1. Four Interactive Views Powered Live by Lion Datalog</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Open <strong>Capabilities</strong> in the top navigation bar of <code>lionlang.dev</code> to explore four views backed directly by in-memory Lion Datalog relations (<code>cap_family</code>, <code>pkg_row</code>, <code>ref_section</code>, <code>arch_layer</code>, <code>ui_state</code>) and a live <code>aggregate/sum</code> + <code>proof/prove</code> accounting check:</p><p>- <strong>Capability Atlas (16 Families)</strong>: Filter by pillar (<code>Language &amp; Types</code>, <code>Datalog &amp; Datomic</code>, <code>Lean / Z3 / TLA+</code>, <code>Storage &amp; Cloud</code>, <code>UI, Rex &amp; AI</code>, <code>Self-Hosting, Ops &amp; Quality</code>), filter by workspace package, or search across every feature, symbol, CLI flag, and verified source file path.</p><p>- <strong>Packages &amp; Specs (11 + Python + Skills)</strong>: Visual bar chart of all <code>445</code> declarative specs across packages (<code>@lionlang/metrics</code> 167, <code>@lionlang/core</code> 153 above a 10-file TS host boundary, <code>@lionlang/ui</code> 26, <code>@lionlang/cli</code> 21, <code>@lionlang/repl</code> 19, <code>@lionlang/site-runtime</code> 17, <code>@lionlang/history</code> 14, <code>@lionlang/agent</code> 12, <code>@lionlang/rex</code> 12, <code>@lionlang/typesafe-ai</code> 3, <code>packages/examples</code> 1) plus a clickable Package-to-Capability matrix.</p><p>- <strong>Complete Reference Index (423 Entries)</strong>: Searchable zero-loss drilldowns for all <code>29</code> special forms (+ call dispatch), all <code>207</code> stdlib functions across 15 namespaces (tagged for <code>unsafe</code> and <code>lattice</code>), all <code>28</code> kernel-verified proof certificate kinds (+ release certificate), all <code>29</code> CLI subcommands, all <code>45</code> <code>ui/*</code> primitives &amp; <code>10</code> design-craft skills, all <code>12</code> self-hosted Datalog lint rules, all <code>37</code> modular policy invariants, and all <code>24</code> showcase apps.</p><p>- <strong>Architecture &amp; Audit Notes</strong>: Clickable 3-layer architecture map, the exact 10-file <code>@lionlang/core</code> TypeScript host boundary, live kernel-checked accounting proof, and four code-audit nuances discovered during the sweep.</p></div>
-<div class="blog-code-wrap"><div class="blog-code-label">Checking and formally verifying packages/examples/capability-atlas.json</div><div class="code-block terminal"><pre><code># Verify the Capability Atlas with Lion's static/Datalog linter and formal UI/UX verifier
+<div class="blog-code-wrap"><div class="blog-code-label">Checking and formally verifying packages/examples/capability-atlas.json</div><div class="code-block terminal"><pre><code># Verify the Capability Atlas with Lion&#39;s static/Datalog linter and formal UI/UX verifier
 bun run packages/cli/dist/bin.mjs check packages/examples/capability-atlas.json
 bun run packages/cli/dist/bin.mjs ui verify packages/examples/capability-atlas.json</code></pre></div></div>
-<h2 id="2-dogfooding-lion-s-formal-ui-verification-browser-physics-oracle">2. Dogfooding Lion's Formal UI Verification &amp; Browser Physics Oracle</h2>
+<h2 id="2-dogfooding-lion-s-formal-ui-verification-browser-physics-oracle">2. Dogfooding Lion&#39;s Formal UI Verification &amp; Browser Physics Oracle</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Because the Capability Atlas is authored directly in Lion JSON and registered in <code>specs/site-runtime/site-catalog.lion.json</code>, every build automatically validates it through Lion's entire website verification pipeline: <code>lion check</code> returns <code>0</code> warnings, <code>verifyUiProgram</code> passes all WCAG 2.1 AA/AAA contrast, ARIA, and unified-craft Datalog rules (<code>hardPassed: true</code>, <code>violations: []</code>, <code>0</code> unverified boundaries), <code>bun run policy</code> enforces <code>site-catalog-sync</code>, and Playwright's <code>browser-overflow.test.ts</code> checks every tab across mobile (<code>375px</code>), desktop (<code>1280px</code>), and the 3-pane Lion Studio split for zero container or glyph overflow.</p></div>
 <aside class="blog-callout"><div class="blog-callout-title">Code-verified audit findings fixed and documented</div><p>Running a code-grounded sweep also surfaced two concrete discrepancies that we fixed immediately and guarded with tests: <code>specs/json-schema.lion.json</code> now defines <code>FormNotEqual</code> for <code>!=</code> across <code>SPECIAL_FORM_DEF_NAMES</code>, <code>COMMON_FORMS</code>, and <code>SPECIAL_FORM_DEFS</code> (guarded by a <code>$ref</code> &amp; <code>SPECIAL_FORM_NAMES</code> parity property test), and <code>specs/mod-graph.lion.json</code> now accurately documents all 12 implemented <code>GRAPH_SPECS</code> algorithms. The two remaining architectural notes (<code>modules/quantity.ts</code> dimensional exponent algebra without an SI prefix factor table, and Datomic capabilities spanning <code>db/*</code> alongside <code>snapshot</code>/<code>assuming</code>/<code>exciseDatabase</code>) remain documented transparently inside the Atlas.</p></aside>
 <h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>

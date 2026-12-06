@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
-    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <link rel="stylesheet" href="../styles.css?v=20c2d718cd">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c948562ffa"></script>
+    <script type="module" src="../script.js?v=20c2d718cd"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/dom-free-ui-ssr-and-unified-static-site.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -135,7 +135,7 @@
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">DOM-Free @lionlang/ui/ssr, 100% Static UI_KINDS Coverage, and Migrating lionlang.dev onto @lionlang/ui</h1>
-        <p class="blog-lead">How Lion exported DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings enforced by policy, unified compileToHtml("static") across all 47 UI_KINDS (&gt;3x uplift from 15/45), added ui/prose and ui/playground, and migrated docs, blog, index, playground chrome, and changelog onto zero-JS SSR with formal and TLA+ proofs.</p>
+        <p class="blog-lead">How Lion exported DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings enforced by policy, unified compileToHtml(&quot;static&quot;) across all 47 UI_KINDS (&gt;3x uplift from 15/45), added ui/prose and ui/playground, and migrated docs, blog, index, playground chrome, and changelog onto zero-JS SSR with formal and TLA+ proofs.</p>
         <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">ui</span><span class="blog-tag">ssr</span><span class="blog-tag">dogfooding</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
         <div class="blog-share-bar">
@@ -153,36 +153,36 @@
 </div>
 <h2 id="1-dom-free-lionlang-ui-ssr-and-lionlang-ui-bindings">1. DOM-Free @lionlang/ui/ssr and @lionlang/ui/bindings</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Generated from declarative Lion specs (<code>specs/ui/ssr.lion.json</code>, <code>specs/ui/types.lion.json</code>, <code>specs/ui/lower-ui.lion.json</code>, and <code>specs/ui-vdom-kernel.lion.json</code>), <code>@lionlang/ui/ssr</code> exposes <code>renderUiToHtml(node, options?)</code> and <code>buildStaticPageHtml(options)</code> with zero browser DOM globals or <code>HTMLElement</code> type leakage in its <code>.d.ts</code> surface. <code>packages/metrics/src/policy/dom-boundary-hygiene.ts</code> now audits both <code>packages/ui/src/ssr.ts</code> and <code>packages/ui/src/bindings.ts</code> on every <code>bun run policy</code> run.</p><p>Node-only packages — including Mission Control (<code>packages/metrics/src/ops-ui.ts</code>, <code>ops-server.ts</code>) and Lion's history generator (<code>packages/history/src/pages.ts</code>) — now import <code>@lionlang/ui/bindings</code>, <code>@lionlang/ui/types</code>, and <code>@lionlang/ui/ssr</code> directly over declared workspace dependencies with zero <code>../../ui/src/</code> relative path hacks.</p></div>
-<div class="blog-code-wrap"><div class="blog-code-label">DOM-free static HTML rendering from Node or Bun via @lionlang/ui/ssr</div><div class="code-block"><pre><code>import { buildStaticPageHtml, renderUiToHtml } from "@lionlang/ui/ssr";
-import type { UiNode } from "@lionlang/ui/types";
+<div class="blog-code-wrap"><div class="blog-code-label">DOM-free static HTML rendering from Node or Bun via @lionlang/ui/ssr</div><div class="code-block"><pre><code>import { buildStaticPageHtml, renderUiToHtml } from &quot;@lionlang/ui/ssr&quot;;
+import type { UiNode } from &quot;@lionlang/ui/types&quot;;
 
 const article: UiNode = {
-  $ui: "prose",
+  $ui: &quot;prose&quot;,
   children: [],
   props: {
-    lead: "Zero-JS SSR with full OpenGraph &amp; Twitter cards.",
-    text: ["Rendered via `lowerUiToVNode` + `vnodeToHtml` across all **47** primitives."],
-    title: "DOM-Free Lion UI SSR",
+    lead: &quot;Zero-JS SSR with full OpenGraph &amp; Twitter cards.&quot;,
+    text: [&quot;Rendered via `lowerUiToVNode` + `vnodeToHtml` across all **47** primitives.&quot;],
+    title: &quot;DOM-Free Lion UI SSR&quot;,
   },
 };
 
 const fragment = renderUiToHtml(article);
 const html = buildStaticPageHtml({
   body: article,
-  meta: { description: "Lion UI SSR", ogType: "article", twitterCard: "summary_large_image" },
-  title: "DOM-Free Lion UI SSR",
+  meta: { description: &quot;Lion UI SSR&quot;, ogType: &quot;article&quot;, twitterCard: &quot;summary_large_image&quot; },
+  title: &quot;DOM-Free Lion UI SSR&quot;,
 });
 console.log(fragment.length, html.length);</code></pre></div></div>
-<h2 id="2-unified-compiletohtml-static-across-all-47-ui-kinds">2. Unified compileToHtml("static") Across All 47 UI_KINDS</h2>
+<h2 id="2-unified-compiletohtml-static-across-all-47-ui-kinds">2. Unified compileToHtml(&quot;static&quot;) Across All 47 UI_KINDS</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Removing the 120-line duplicate <code>STATIC_HTML_RENDERERS</code> table in <code>packages/ui/src/compile.ts</code> and delegating directly to <code>vnodeToHtml(lowerUiToVNode(node, { classes: STATIC_UX_CLASSES }))</code> raised static HTML compilation coverage from <code>15 / 45</code> (<code>33.33%</code>) to <code>47 / 47</code> (<code>100%</code>) while preserving every proof gate (<code>verifyUiUx</code>), ARIA contract, and interactive <code>data-ux-action</code> hook.</p><p>Two new site-native primitives — <code>ui/prose</code> (XSS-safe structured paragraphs with inline `<code> </code>code<code> </code><code>, </code><strong>bold</strong><code>, and </code><em>italic</em><code> lowered directly to VNodes) and </code>ui/playground<code> (emitting hydratable runnable Lion code/output blocks) — let </code>render-index.ts<code>, </code>render-blog.ts<code>, </code>build-docs.ts<code>, </code>build-artifacts.ts<code>, </code>history/outputs.json<code>, and </code>docs-model/pages/` share one rendering kernel.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Kernel-checked Lion SMT + interval-bound proof certifying &gt;3x UI_KINDS uplift and &gt;=755 KB static hydration savings</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["define", "coverage_smt", ["proof/smt", {
-    "formula": ["quote", ["and", ["=", "before_cov", 15], ["=", "after_cov", 47], ["=", "after_total", 47], ["number/lessThan", ["number/multiply", "after_cov", 45], ["number/multiply", 3, ["number/multiply", "before_cov", "after_total"]]]]],
-    "sorts": ["quote", {"before_cov": "int", "after_cov": "int", "after_total": "int"}]
+  &quot;begin&quot;,
+  [&quot;define&quot;, &quot;coverage_smt&quot;, [&quot;proof/smt&quot;, {
+    &quot;formula&quot;: [&quot;quote&quot;, [&quot;and&quot;, [&quot;=&quot;, &quot;before_cov&quot;, 15], [&quot;=&quot;, &quot;after_cov&quot;, 47], [&quot;=&quot;, &quot;after_total&quot;, 47], [&quot;number/lessThan&quot;, [&quot;number/multiply&quot;, &quot;after_cov&quot;, 45], [&quot;number/multiply&quot;, 3, [&quot;number/multiply&quot;, &quot;before_cov&quot;, &quot;after_total&quot;]]]]],
+    &quot;sorts&quot;: [&quot;quote&quot;, {&quot;before_cov&quot;: &quot;int&quot;, &quot;after_cov&quot;: &quot;int&quot;, &quot;after_total&quot;: &quot;int&quot;}]
   }]],
-  ["define", "savings", ["proof/bounds", ["number/subtract", 775, "?chrome_kb"], ["and", ["schema/fits?", "?chrome_kb", "value/integer?"], ["number/greaterThanOrEqualTo", "?chrome_kb", 8], ["number/lessThanOrEqualTo", "?chrome_kb", 20]]]],
-  {"uplift_gt_3x": ["object/get", "coverage_smt", "proved"], "uplift_valid": ["proof/valid?", "coverage_smt"], "saves_at_least_755kb": ["proof/valid?", "savings", {"atLeast": 755}]}
+  [&quot;define&quot;, &quot;savings&quot;, [&quot;proof/bounds&quot;, [&quot;number/subtract&quot;, 775, &quot;?chrome_kb&quot;], [&quot;and&quot;, [&quot;schema/fits?&quot;, &quot;?chrome_kb&quot;, &quot;value/integer?&quot;], [&quot;number/greaterThanOrEqualTo&quot;, &quot;?chrome_kb&quot;, 8], [&quot;number/lessThanOrEqualTo&quot;, &quot;?chrome_kb&quot;, 20]]]],
+  {&quot;uplift_gt_3x&quot;: [&quot;object/get&quot;, &quot;coverage_smt&quot;, &quot;proved&quot;], &quot;uplift_valid&quot;: [&quot;proof/valid?&quot;, &quot;coverage_smt&quot;], &quot;saves_at_least_755kb&quot;: [&quot;proof/valid?&quot;, &quot;savings&quot;, {&quot;atLeast&quot;: 755}]}
 ]</code></pre></div></div>
 <h2 id="3-formal-spec-tla-model-and-caveat-gate">3. Formal Spec, TLA+ Model, and Caveat Gate</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>To honor Gate <code>df-c-static-site-hydration-and-seo</code>, static pages emit zero-JS SSR preserving canonical links, OpenGraph, and Twitter/X cards, hydrating interactive controls only with lightweight DOM-only chrome scripts rather than shipping the <code>775</code> KB core bundle. <code>packages/ui/formal-spec.lion.json</code> certifies <code>5 / 5</code> obligations (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code>, <code>proof/valid? = true</code>), while <code>packages/ui/tla-model.lion.json</code> proves inductive safety (<code>proof/invariant</code>), catches a <code>775</code> KB bundle regression via negative <code>proof/bmc</code> counterexample synthesis, proves <code>ssr -&gt; hydrated</code> progress under weak fairness (<code>proof/liveness</code>), and proves refinement (<code>proof/refines</code>).</p></div>

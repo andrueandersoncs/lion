@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
-    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <link rel="stylesheet" href="../styles.css?v=20c2d718cd">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c948562ffa"></script>
+    <script type="module" src="../script.js?v=20c2d718cd"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/mission-control-auto-drain-workers.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -153,7 +153,7 @@
 </div>
 <h2 id="1-bounded-auto-drain-waves-instead-of-uncontrolled-background-daemons">1. Bounded Auto-Drain Waves Instead of Uncontrolled Background Daemons</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Rather than spawning a permanent unbounded <code>--watch</code> daemon on boot (which ignores pause toggles mid-wave and risks double-spawning alongside external CLI workers), Mission Control's 2.5-second <code>runBackgroundTick()</code> calls two kernel-verified functions from <code>specs/metrics/ops-kernel.lion.json</code>:</p><p>- <strong>`shouldAutoDrainWorkers(enabled, claimableCount, runningWorkerProcs, aliveLiveWorkers, targetConcurrency, elapsedMs, cooldownMs)`</strong>: Fails closed unless auto-drain is enabled, <code>claimableCount &gt; 0</code>, no Mission Control worker subprocess is already running (<code>runningWorkerProcs &lt;= 0</code>), <code>aliveLiveWorkers &lt; targetConcurrency</code> (external CLI workers detected via SQLite heartbeats count toward the cap), and the 30-second cooldown has elapsed.</p><p>- <strong>`computeAutoDrainSlots(claimableCount, aliveLiveWorkers, targetConcurrency)`</strong>: Proved unconditionally to lie inside <code>[0, 16]</code>, never exceed <code>claimableCount</code>, and never push <code>aliveLiveWorkers + slots</code> above <code>targetConcurrency</code>.</p><p>Each auto-drain trigger spawns one bounded <code>--concurrency &lt;slots&gt; --once</code> wave honoring your current <strong>Workers</strong> tab configuration (runner, model, effort, strict procedure, verify gate, auto-merge). Pausing <strong>Auto-drain open queue</strong> (or passing <code>--no-auto-drain</code>) stops future waves immediately while letting in-flight work finish cleanly.</p></div>
-<div class="blog-code-wrap"><div class="blog-code-label">Verified external-worker-aware auto-drain slot guard in @lionlang/metrics/ops-kernel</div><div class="code-block"><pre><code>import { computeAutoDrainSlots, shouldAutoDrainWorkers } from "@lionlang/metrics/ops-kernel";
+<div class="blog-code-wrap"><div class="blog-code-label">Verified external-worker-aware auto-drain slot guard in @lionlang/metrics/ops-kernel</div><div class="code-block"><pre><code>import { computeAutoDrainSlots, shouldAutoDrainWorkers } from &quot;@lionlang/metrics/ops-kernel&quot;;
 
 // External CLI worker already occupies 1 of 2 configured slots; 6 open tasks waiting
 const trigger = shouldAutoDrainWorkers(true, 6, 0, 1, 2, 30_000, 30_000);

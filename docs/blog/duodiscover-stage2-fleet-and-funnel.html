@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
-    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <link rel="stylesheet" href="../styles.css?v=20c2d718cd">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c948562ffa"></script>
+    <script type="module" src="../script.js?v=20c2d718cd"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/duodiscover-stage2-fleet-and-funnel.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -156,18 +156,18 @@
 <h2 id="2-stage-2b-per-category-multi-fidelity-gepa-metaoptimize-funnels">2. Stage 2B: Per-Category Multi-Fidelity GEPA &amp; metaOptimize Funnels</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Because a single trimmed repo-wide proxy suffers Amdahl cross-region distortion (validating on only <code>21%</code> of repo tasks in DuoDiscover), Stage 2B scopes screening per targeted failure category across both optimization loops:</p><p>- <strong>GEPA (`gepa-procedure.ts` `yardstickScreenProcedureCandidates` + `runGepaProcedureStep`)</strong>: Screens weak procedure candidates cheaply when a validated per-category yardstick is present and budget <code>&gt;= 8</code> true-eval equivalents, while unconditionally requiring full <code>evaluateCandidatePromotion</code> and <code>pinnedJudgeAllowsPromotion</code> on every surviving candidate.</p><p>- <strong>`metaOptimize` (`packages/agent/src/meta-optimize.ts` `yardstickScreenMetaCandidate`)</strong>: Self-contained with zero reverse dependency on <code>@lionlang/metrics</code>. Runs a cheap 1-round CoW fork pass on <code>yardstick.tasks</code> to prune failing prompt/helper candidates with zero wasted full train/held-out LLM calls while preserving CoW held-out non-regression gating on every survivor.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Runnable Lion proof: multi-worker combine promotion fails closed unless true eval, tests, bisection, and semantic check all pass</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["define", "combine_gate",
-    ["proof/prove",
-      ["not", ["exists", ["?te", "?tests", "?bisect", "?sem"],
-        ["and",
-          ["schema/fits?", "?te", "value/integer?"],
-          ["schema/fits?", "?tests", "value/integer?"],
-          ["schema/fits?", "?bisect", "value/integer?"],
-          ["schema/fits?", "?sem", "value/integer?"],
-          ["or", ["not", ["=", "?te", 1]], ["not", ["=", "?tests", 1]], ["not", ["=", "?bisect", 1]], ["not", ["=", "?sem", 1]]],
-          ["=", ["cond", [["and", ["=", "?te", 1], ["=", "?tests", 1], ["=", "?bisect", 1], ["=", "?sem", 1]], 1], ["else", 0]], 1]]]]]],
-  {"proved": ["object/get", "combine_gate", "proved"], "valid": ["proof/valid?", "combine_gate"]}
+  &quot;begin&quot;,
+  [&quot;define&quot;, &quot;combine_gate&quot;,
+    [&quot;proof/prove&quot;,
+      [&quot;not&quot;, [&quot;exists&quot;, [&quot;?te&quot;, &quot;?tests&quot;, &quot;?bisect&quot;, &quot;?sem&quot;],
+        [&quot;and&quot;,
+          [&quot;schema/fits?&quot;, &quot;?te&quot;, &quot;value/integer?&quot;],
+          [&quot;schema/fits?&quot;, &quot;?tests&quot;, &quot;value/integer?&quot;],
+          [&quot;schema/fits?&quot;, &quot;?bisect&quot;, &quot;value/integer?&quot;],
+          [&quot;schema/fits?&quot;, &quot;?sem&quot;, &quot;value/integer?&quot;],
+          [&quot;or&quot;, [&quot;not&quot;, [&quot;=&quot;, &quot;?te&quot;, 1]], [&quot;not&quot;, [&quot;=&quot;, &quot;?tests&quot;, 1]], [&quot;not&quot;, [&quot;=&quot;, &quot;?bisect&quot;, 1]], [&quot;not&quot;, [&quot;=&quot;, &quot;?sem&quot;, 1]]],
+          [&quot;=&quot;, [&quot;cond&quot;, [[&quot;and&quot;, [&quot;=&quot;, &quot;?te&quot;, 1], [&quot;=&quot;, &quot;?tests&quot;, 1], [&quot;=&quot;, &quot;?bisect&quot;, 1], [&quot;=&quot;, &quot;?sem&quot;, 1]], 1], [&quot;else&quot;, 0]], 1]]]]]],
+  {&quot;proved&quot;: [&quot;object/get&quot;, &quot;combine_gate&quot;, &quot;proved&quot;], &quot;valid&quot;: [&quot;proof/valid?&quot;, &quot;combine_gate&quot;]}
 ]</code></pre></div></div>
 <aside class="blog-callout"><div class="blog-callout-title">19/19 Machine-Verified Stage-2 Guarantees</div><p>Stage 2 ships 19/19 machine-checked guarantees: 6 kernel theorems (<code>fleet-orchestrator-kernel.lion.json</code>), 8 formal proofs (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code> in <code>packages/metrics/fleet/formal-spec.lion.json</code>), and 5 TLA+ checks (<code>proof/invariant</code>, 2 negative <code>proof/bmc</code> counterexamples catching unverified combine shortcuts and over-budget runaway workers, <code>proof/liveness</code> with <code>wf</code>, and <code>proof/refines</code> in <code>packages/metrics/fleet/tla-model.lion.json</code>).</p></aside>
 <h2 id="3-caveats-measured-tradeoffs">3. Caveats &amp; Measured Tradeoffs</h2>

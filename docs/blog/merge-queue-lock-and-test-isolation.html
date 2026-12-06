@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
-    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <link rel="stylesheet" href="../styles.css?v=20c2d718cd">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c948562ffa"></script>
+    <script type="module" src="../script.js?v=20c2d718cd"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/merge-queue-lock-and-test-isolation.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -162,7 +162,7 @@ bun run merge-queue --drain-all --auto-resolve-conflicts</code></pre></div></div
 <div data-ui-key="" data-ui-kind="prose"><p>Two subtle environment-leakage classes accompanied the merge-queue race:</p><p>- <strong>Pre-commit `GIT_DIR` sanitization &amp; kernel-gated bare auto-heal</strong>: <code>specs/metrics/affected-modes.lion.json</code> (<code>spawnAsync</code>) now strips <code>GIT_DIR</code>, <code>GIT_COMMON_DIR</code>, <code>GIT_WORK_TREE</code>, and <code>GIT_INDEX_FILE</code> via <code>cleanGitEnv(process.env)</code> before spawning <code>vitest</code> inside <code>.husky/pre-commit</code>, stopping child <code>git init</code> calls from flipping shared <code>.git/config</code> to <code>core.bare = true</code>. As defense-in-depth, <code>packages/metrics/src/git-env.ts</code> adds <code>healAccidentalBareWorktreeConfig(repoRoot)</code> gated by <code>shouldAutoHealBareWorktree</code> (proved never to modify genuine <code>--bare</code> repositories).</p><p>- <strong>Git-common-dir-scoped `LION_PROJECT_DB` resolution</strong>: <code>resolveSharedProjectDbPath</code> (<code>specs/metrics/project-db-collectors.lion.json</code>) now delegates environment-variable inheritance to <code>shouldUseEnvProjectDb(repoCommonDir, hostCommonDir, envDbPath, repoRoot)</code>. Linked worktrees sharing Lion's <code>--git-common-dir</code> and repo-local overrides (such as <code>proc-eval</code>'s <code>.lion-eval-db.sqlite</code>) keep inheriting <code>LION_PROJECT_DB</code>, while unrelated temporary git repositories in <code>vitest</code> suites automatically isolate to <code>&lt;tmp-repo&gt;/.git/lion-project.sqlite</code>. We also pinned explicit <code>storePath</code> on all three cycles in <code>packages/metrics/src/tests/merge-queue-conflict-resolver.test.ts</code>.</p></div>
 <h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
-<li><strong>Advisory lock scope is local POSIX filesystem per SQLite store</strong>: <code>&lt;storePath&gt;.merge.lock</code> relies on local atomic <code>O_CREAT | O_EXCL</code> (<code>wx</code>) semantics and POSIX <code>process.kill(pid, 0)</code> liveness checks, matching Lion's single-host multi-worktree SQLite WAL model rather than distributed NFS locks.</li>
+<li><strong>Advisory lock scope is local POSIX filesystem per SQLite store</strong>: <code>&lt;storePath&gt;.merge.lock</code> relies on local atomic <code>O_CREAT | O_EXCL</code> (<code>wx</code>) semantics and POSIX <code>process.kill(pid, 0)</code> liveness checks, matching Lion&#39;s single-host multi-worktree SQLite WAL model rather than distributed NFS locks.</li>
 <li><strong>30-minute staleness threshold assumes live merge validations finish within 30 minutes</strong>: A live PID still running a valid batch beyond <code>1_800_000 ms</code> becomes eligible for reclaim; operators with longer custom <code>--validate-cmd</code> runs should split validation or raise the stale window.</li>
 <li><strong><code>resolveSharedProjectDbPath</code> adds one fast <code>git rev-parse --git-common-dir</code> when <code>LION_PROJECT_DB</code> is set</strong>: Cost is ~2 ms per session open and eliminates an entire class of silent cross-repo test database contamination.</li>
 </ul>

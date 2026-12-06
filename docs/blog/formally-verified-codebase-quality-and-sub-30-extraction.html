@@ -4,23 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Formally Proving Whole-Repo Quality in Lion: 87.28% Unified Pareto Health Across 10,380 Files and 397 Specs — Lion Blog</title>
-    <meta name="description" content="How Lion's zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.">
+    <meta name="description" content="How Lion&#39;s zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.">
     <meta name="theme-color" content="#09090b">
     <link rel="canonical" href="https://lionlang.dev/blog/formally-verified-codebase-quality-and-sub-30-extraction.html">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Lion">
     <meta property="og:url" content="https://lionlang.dev/blog/formally-verified-codebase-quality-and-sub-30-extraction.html">
     <meta property="og:title" content="Formally Proving Whole-Repo Quality in Lion: 87.28% Unified Pareto Health Across 10,380 Files and 397 Specs">
-    <meta property="og:description" content="How Lion's zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.">
+    <meta property="og:description" content="How Lion&#39;s zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.">
     <meta property="article:published_time" content="2026-12-04">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Formally Proving Whole-Repo Quality in Lion: 87.28% Unified Pareto Health Across 10,380 Files and 397 Specs">
-    <meta name="twitter:description" content="How Lion's zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.">
+    <meta name="twitter:description" content="How Lion&#39;s zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c948562ffa">
-    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;text y='.9em' font-size='90'&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <link rel="stylesheet" href="../styles.css?v=20c2d718cd">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c948562ffa"></script>
+    <script type="module" src="../script.js?v=20c2d718cd"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/formally-verified-codebase-quality-and-sub-30-extraction.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -135,7 +135,7 @@
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">Formally Proving Whole-Repo Quality in Lion: 87.28% Unified Pareto Health Across 10,380 Files and 397 Specs</h1>
-        <p class="blog-lead">How Lion's zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.</p>
+        <p class="blog-lead">How Lion&#39;s zero-solver Datalog proof engine verifies 18 literal and conceptual quality metrics across 10,380 files, lifts functional module cohesion to 94.10%, eliminates all circular runtime imports and cross-spec clones, and ratchets unextracted TypeScript below 30%.</p>
         <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">quality</span><span class="blog-tag">formal-verification</span><span class="blog-tag">datalog</span><span class="blog-tag">cohesion</span><span class="blog-tag">self-hosting</span></div>
         <div class="blog-share-bar">
@@ -176,7 +176,7 @@ bun run extract --lift packages/metrics/src/timeout.ts</code></pre></div></div>
 <h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Spec-JSON volume vs handwritten host surface:</strong> Extracting 22 <code>@lionlang/metrics</code> modules removed <code>4,168</code> handwritten host LOC (<code>79 -&gt; 57</code> host files) while adding compiled-module spec JSON (<code>0</code> new kernel theorems, since these modules are I/O, AST, and Effect orchestration rather than pure math kernels).</li>
-<li><strong>Spec clone floor parity:</strong> The spec AST clone floor was calibrated from <code>8</code> to <code>15</code> JSON nodes (matching TypeScript's <code>20</code>-node floor to eliminate tiny arithmetic coincidences) while simultaneously tightening <code>CROSS_SPEC_CLONE_CEILING</code> from <code>2</code> to <code>0</code>.</li>
+<li><strong>Spec clone floor parity:</strong> The spec AST clone floor was calibrated from <code>8</code> to <code>15</code> JSON nodes (matching TypeScript&#39;s <code>20</code>-node floor to eliminate tiny arithmetic coincidences) while simultaneously tightening <code>CROSS_SPEC_CLONE_CEILING</code> from <code>2</code> to <code>0</code>.</li>
 <li><strong>Bootstrap boundary preserved:</strong> Stage-0 recovery dependencies (<code>code.ts</code>, <code>sources.ts</code>, <code>git-env.ts</code>, <code>lion.ts</code>, <code>spec-manifest.ts</code>, <code>extract-ts*.ts</code>) intentionally remain handwritten outside spec extraction per <code>extract-cli-bootstrap-hazard</code>.</li>
 <li><strong>Zero <code>@lionlang/core</code> runtime regressions:</strong> Stages 7–8 made <code>0</code> runtime edits to <code>@lionlang/core</code> while locking every monorepo invariant in Datalog.</li>
 </ul>
