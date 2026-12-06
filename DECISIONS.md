@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 613 questions have been decided, 369 records explain them, and of what the records assert, 1908 hold when Lion is run, 0 are broken, 787 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 614 questions have been decided, 370 records explain them, and of what the records assert, 1913 hold when Lion is run, 0 are broken, 788 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -613,6 +613,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
 | 2026-12-05 | [`ops-merge-rejection-ux-and-reconcile-hygiene-design`](#ops-merge-rejection-ux-and-reconcile-hygiene-design) | `verified-merge-rejection-disposition-and-reconcile-hygiene` | [Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections](#ops-merge-rejection-ux-and-reconcile-hygiene) |
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
+| 2026-12-05 | [`dom-free-ui-html-viewport-and-site-chrome-consolidation`](#dom-free-ui-html-viewport-and-site-chrome-consolidation) | `dom-free-ui-html-viewport-and-site-chrome` | [Consolidate DOM-free @lionlang/ui/html, unified viewport controller, VDOM static viewer & compiler, shared proof/share/worker/chrome, and clean REPL workspace](#dom-free-ui-html-viewport-and-site-chrome) |
 | 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
 | 2026-12-05 | [`research-promote-all-stage1-filter-design`](#research-promote-all-stage1-filter-design) | `verified-kernel-shouldSelectRoadmapCandidate` | [Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel](#research-promote-all-stage1-filter) |
@@ -15342,6 +15343,40 @@ Recorded 2026-12-05 in `history/notes/fast-write-time-mirrors-and-git-migration-
 - Holds when Lion is run: `mirrors-verified-kernel-and-tla` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `mirrors-idf-restatements-and-git-migration-arrows` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `mirrors-fast-advice-snapshot-and-pretool-hook` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="dom-free-ui-html-viewport-and-site-chrome-consolidation"></a>
+
+## dom-free-ui-html-viewport-and-site-chrome-consolidation
+
+Now: `dom-free-ui-html-viewport-and-site-chrome`.
+
+- 2026-12-05 `dom-free-ui-html-viewport-and-site-chrome-consolidation`: `dom-free-ui-html-viewport-and-site-chrome` over `duplicated-ui-html-viewport-and-chrome`, `node-imports-browser-vdom`: "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock" (`dom-free-ui-html-viewport-and-site-chrome.json`)
+
+<a id="dom-free-ui-html-viewport-and-site-chrome"></a>
+
+### Consolidate DOM-free @lionlang/ui/html, unified viewport controller, VDOM static viewer & compiler, shared proof/share/worker/chrome, and clean REPL workspace
+
+Recorded 2026-12-05 in `history/notes/dom-free-ui-html-viewport-and-site-chrome.json`.
+
+**Context.** Pillar 9 of the code-redundancy architectural audit (research/runs/code-redundancy/report.md) identified Type-3/Type-4 duplication across @lionlang/ui, @lionlang/repl, @lionlang/rex, @lionlang/site-runtime, and @lionlang/cli: multiple HTML and script-JSON escapers, 3 independent pan/zoom Custom Elements and geometry kernels, separate graph layout pipelines in render-rich.ts and geometry-scene.ts, imperative DOM assembly in static-viewer.ts, partial 15-kind static HTML rendering in compile.ts, duplicated proof certificate inspection, #deflate-raw share codecs, Worker RPC formatting, site chrome, globToRegExp/decodeEntities/slugifyHeading/moldable-inspector helpers, and a tracked 106,756-byte orphan packages/repl/bun.lock.
+
+**Decision.** Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock.
+
+**Consequences.** Collapses HTML/script-JSON escapers onto DOM-free @lionlang/ui/html, unifies all 3 pan/zoom Custom Elements on @lionlang/ui/viewport-kernel + viewport-controller with formal proofs and TLA+ protocol verification, backs static-viewer.ts (zero @lionlang/core or effect imports) and compile.ts (all 45 UI_KINDS) with VDOM IR and unified layoutGraph, shares inspectProofCertificate, share-codec, worker-rpc (preserving CLI load/run aliases), and site chrome, and deletes orphan packages/repl/bun.lock.
+
+**Alternatives considered.**
+
+- Keep per-package HTML escapers, separate Custom Element pan/zoom controllers, and hand-rolled static-viewer/compile HTML strings. Leaves 7 HTML escapers, 5 script-JSON escapers, 3 diverging pan/zoom Custom Elements, 30 unsupported UI_KINDS in compile.ts, duplicated proof/share/worker/chrome code, and the tracked 106 KiB orphan packages/repl/bun.lock.
+- Import @lionlang/ui/vdom directly from Node-only packages. Violates dom-boundary-hygiene.ts because vdom.ts includes browser patchDom; extracting pure DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths preserves strict browser/Node separation.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `dom-free-ui-html-viewport-and-site-chrome-consolidation`: `dom-free-ui-html-viewport-and-site-chrome`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: rule `dom-free-ui-html-viewport-and-site-chrome-invariant` holds. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `dom-free-ui-html-single-source` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `unified-viewport-kernel-and-controller` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `unified-layout-graph-and-vdom-viewer-compile` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `shared-proof-share-worker-and-site-chrome` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
 
 <a id="stale-comp-cycle-baseline-shrink-design"></a>
 
