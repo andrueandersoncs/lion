@@ -30,7 +30,7 @@ const checkParamList = (params: unknown, pointer: string, findings: SpecDefaultC
   for (let i = 0; i < params.length; i += 1) {
     {
       const entry = params[i];
-      if (Array.isArray(entry) && (entry.length === 3) && (typeof (entry[0]) === "string") && (typeof (entry[2]) === "string") && CALL_LIKE_DEFAULT_RE.test((entry[2] as string))) {
+      if (Array.isArray(entry) && (entry.length === 3) && (typeof (entry[0]) === "string") && (entry[0] !== "destr") && (typeof (entry[2]) === "string") && CALL_LIKE_DEFAULT_RE.test((entry[2] as string))) {
         (findings).push({ "at": `${pointer}/${i}`, "defaultExpr": (entry[2] as string), "paramName": (entry[0] as string) });
       }
     }
@@ -46,7 +46,7 @@ const scanSpecNode = (node: unknown, pointer: string, findings: SpecDefaultCallF
     if (head === "quote") {
       return;
     }
-    if (((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn")) && (node.length >= 3)) {
+    if (((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn") || (head === "ts/gen")) && (node.length >= 3)) {
       checkParamList(node[1], `${pointer}/1`, findings);
     }
     for (let i = 0; i < node.length; i += 1) {
