@@ -46,6 +46,12 @@
       ]
     },
     {
+      "from": "./typed-hole-preview",
+      "names": [
+        "buildTypedHolePreviewUi"
+      ]
+    },
+    {
       "from": "./use-editor",
       "typeNames": [
         "EditorStateSnapshot"
@@ -1700,6 +1706,30 @@
                     ".",
                     "evaluation",
                     "error"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  ".",
+                  "evaluation",
+                  "holeReport"
+                ],
+                [
+                  "buildTypedHolePreviewUi",
+                  [
+                    ".",
+                    "evaluation",
+                    "holeReport"
                   ]
                 ]
               ],

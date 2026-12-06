@@ -1,0 +1,90 @@
+{
+  "alternatives": [
+    {
+      "option": "Embed full Hazel contextual modal and gradual type-theoretic hole semantics directly inside @lionlang/core evaluation rules",
+      "rejected": "Violates Lion's core minimality invariant and the mux-c-hole-semantics-core-complexity gate from our moldable-ux research, which explicitly requires 0 @lionlang/core LOC and restricts hole membranes to an opt-in REPL AST-lowering preview layer."
+    },
+    {
+      "option": "Enable hole lowering unconditionally for every REPL run and silently rewrite the canonical Lion JSON document",
+      "rejected": "Breaks mental-model honesty and exact deterministic Lion evaluation by hiding invalid expressions during normal runs instead of gating incomplete-program evaluation behind an explicit opt-in preview toggle that leaves canonical source intact."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models.",
+      "says": {
+        "area": "editor",
+        "because": "Gating typed-hole membranes behind an opt-in AST-lowering preview layer in @lionlang/repl honors the mux-c-hole-semantics-core-complexity caveat (0 @lionlang/core LOC) while giving live feedback for complete expressions around empty holes, invalid Lion sub-expressions, and isolated runtime errors.",
+        "chose": "opt-in-repl-typed-hole-membranes",
+        "decision": "typed-hole-live-incomplete-eval-design",
+        "over": [
+          "core-embedded-modal-hole-semantics",
+          "always-on-silent-ast-rewriting"
+        ]
+      }
+    },
+    {
+      "quote": "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models.",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "typed-hole-kernel-safety",
+            "is": "supported"
+          },
+          {
+            "behavior": "typed-hole-preview-engine",
+            "is": "supported"
+          },
+          {
+            "behavior": "typed-hole-repl-wiring",
+            "is": "supported"
+          },
+          {
+            "behavior": "typed-hole-formal-and-tla-models",
+            "is": "supported"
+          }
+        ],
+        "rule": "typed-hole-live-incomplete-eval-invariant",
+        "statement": "Typed hole membranes in @lionlang/repl operate strictly as an opt-in editor AST-lowering and bounded fault-isolation preview layer with zero @lionlang/core changes, preserving exact @lionlang/core semantics whenever opt-in Hole Preview is off and never mutating canonical Lion JSON silently."
+      }
+    },
+    {
+      "quote": "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models.",
+      "says": {
+        "area": "editor",
+        "behavior": "typed-hole-kernel-safety",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models.",
+      "says": {
+        "area": "editor",
+        "behavior": "typed-hole-preview-engine",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models.",
+      "says": {
+        "area": "editor",
+        "behavior": "typed-hole-repl-wiring",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models.",
+      "says": {
+        "area": "editor",
+        "behavior": "typed-hole-formal-and-tla-models",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Promotes moldable-ux research candidate typed-hole-live-incomplete-eval to built status (flipping live capability probe cap-mux-typed-hole-membranes automatically) with zero @lionlang/core changes, formally verified opt-in AST-lowering membranes, live partial evaluation and scope inspection in @lionlang/repl, Lion formal-spec and TLA+ models, and property-based test coverage.",
+  "context": "Our moldable-ux research run identified Hazel's typed-hole live incomplete evaluation model as an opt-in REPL preview adoption, gated on mux-c-hole-semantics-core-complexity so hole membranes live strictly in an editor AST-lowering layer in @lionlang/repl without adding complexity to @lionlang/core.",
+  "decision": "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models.",
+  "title": "Opt-in typed hole membranes for live incomplete evaluation in @lionlang/repl"
+}

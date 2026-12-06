@@ -7,6 +7,7 @@
 
 import { isRecord, type UiNode } from "@lionlang/ui/types";
 import { classifyVerdictTone, computeViewMatchScore, matchesMoldableRule, type MoldableTone, type MoldableViewKind, selectPrimaryMoldableKind } from "./moldable-views-kernel";
+import { isTypedHoleValue } from "./typed-hole-preview";
 import { ui } from "./ui-helpers";
 
 export interface MoldableViewRule {
@@ -104,6 +105,9 @@ const formatCell = (value: unknown): string => {
   }
   if ((value === null) || (value === undefined)) {
     return "—";
+  }
+  if (isTypedHoleValue(value)) {
+    return `?${value.label} : ${value.expectedType}`;
   }
   return JSON.stringify(value);
 };

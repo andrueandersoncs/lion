@@ -1,0 +1,104 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "typed-hole-live-incomplete-eval",
+      "2026-12-06",
+      "Typed Hole Membranes in @lionlang/repl: Live Feedback Around Incomplete Lion Programs",
+      "Hazel-inspired opt-in typed hole membranes in @lionlang/repl: pure AST lowering and bounded runtime-error isolation keep complete expressions and Datalog queries evaluating live around missing or erroneous sub-expressions with 0 @lionlang/core LOC, 16 formal/TLA+ proofs, and verified @lionlang/ui views.",
+      [
+        "quote",
+        ["repl", "moldable-ux", "typed-holes", "formal-verification", "tla-plus"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "When you are halfway through authoring a Lion program — an unfinished `[\"hole\", \"discount\", \"number\"]`, a half-typed `[\"define\"]`, or a divide-by-zero in one sibling binding — traditional strict evaluation aborts atomically and leaves the entire output dock blank. Inspired by the Future of Programming Lab's *Hazel* (*Live Functional Programming Organized Around Typed Holes*) from our `moldable-ux` research run, we just shipped **opt-in typed hole membranes** in `@lionlang/repl`, closing the final Stage-1 candidate of the `moldable-ux` roadmap (`3/3` built) with **zero `@lionlang/core` changes**.",
+              "Every pure rule of the membrane pipeline is authored in Lion (`specs/repl/typed-hole-kernel.lion.json` with `7` kernel-checked theorems and `specs/repl/typed-hole-preview.lion.json`), backed by an executable Lion formal specification (`packages/repl/typed-hole/formal-spec.lion.json`) and a full TLA+ behavioral model (`packages/repl/typed-hole/tla-model.lion.json`) proving that holes can never leak into strict core evaluation when opt-in Hole Preview is off."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Strictly opt-in REPL AST-lowering preview layer",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Verified Proofs",
+                "note": "7 kernel theorems + 5 formal-spec checks + 4 TLA+ proofs",
+                "value": "16 proved"
+              },
+              {
+                "label": "Live Probe Flip",
+                "note": "cap-mux-typed-hole-membranes passed — moldable-ux 3/3 built",
+                "value": "1 -> 0"
+              },
+              {
+                "label": "UI Verification",
+                "note": "Standalone hole cards & composed Moldable views pass verifyUiTree",
+                "value": "0 violations"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Opt-in AST Lowering, Runtime Membranes, and Live Scope Capture"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Our `moldable-ux` research flagged `mux-c-hole-semantics-core-complexity`: embedding full contextual modal and gradual type-theoretic hole semantics directly inside `@lionlang/core` would violate Lion's core minimality invariant. Instead, `shouldAllowPreviewRun(parseStatus, holePreviewEnabled)` gates incomplete-program evaluation behind an explicit **Holes** opt-in toggle in `@lionlang/repl` (off by default). With Hole Preview off, `@lionlang/repl` runs exact `@lionlang/core` semantics untouched.",
+              "When opt-in Hole Preview is enabled, `lowerAstWithTypedHoles` walks the parsed AST without mutating canonical Lion JSON: explicit holes (`\"?\"`, `\"??\"`, `[\"hole\", name, type]`, `{ \"$hole\": ... }`), structural `invalid-call` nodes (like a half-typed `[\"define\"]`), incomplete Datalog `fact`/`rule` forms, and strict calls consuming hole-bound variables are lowered into quoted `TypedHoleClosure` membranes (`empty`, `non_empty_error`, `propagated`). A bounded fault-isolation pass (`evaluateWithTypedHolePreview`, capped at `DEFAULT_MAX_MEMBRANES = 32`) catches isolated runtime errors like division-by-zero into `runtime_error` membranes while capturing live evaluated `define` bindings in scope at every hole."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"unit_price\", 48],\n  [\"define\", \"qty\", 4],\n  [\"define\", \"subtotal\", [\"number/multiply\", \"unit_price\", \"qty\"]],\n  [\"define\", \"discount\", [\"hole\", \"discount\", \"number\"]],\n  [\"define\", \"total\", [\"number/subtract\", \"subtotal\", \"discount\"]],\n  {\n    \"subtotal\": \"subtotal\",\n    \"discount\": \"discount\",\n    \"total\": \"total\",\n    \"summary\": [\"string/concat\", \"Live subtotal before discount: \", [\"number/toString\", \"subtotal\"]]\n  }\n]",
+            "kind": "code",
+            "label": "With Opt-in Hole Preview enabled, subtotal (192) and summary evaluate live while ?discount : number and its propagated total membrane report live scope bindings and one-click Fill with 0 actions",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Deep Composition with Datalog, Moldable Views, and Formal / TLA+ Proofs"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Typed hole membranes compose seamlessly across the REPL: in an incomplete Datalog program where one `fact` contains `[\"hole\", \"latency_ms\", \"number\"]`, the incomplete fact is isolated behind a membrane while all complete `relation`, `fact`, and `find` statements execute live — automatically feeding complete rows straight into `@lionlang/repl`'s **Moldable Contextual Inspector** (`Metric Bars` + `Table`). Inside Moldable cells, typed-hole values render cleanly as `?label : expectedType` with zero layout overflow (`verifyUiTree` = `0` violations). Each hole card also offers **Select node** (jumping in the Fold Map graph) and **Fill with `<literal>`** (applying an explicit undoable edit via `fillHoleAtPointer`).",
+              "Under `packages/repl/typed-hole/`, `formal-spec.lion.json` proves membrane-budget termination (`proof/prove`), opt-in strict gating (`proof/smt`), `invalid-json` rejection (`proof/smt`), bounded remaining budget (`proof/bounds` + `proof/valid?`), and zero core LOC delta (`proof/prove`). Its sibling `tla-model.lion.json` models the 4-phase opt-in lifecycle (`strict_exact -> preview_with_holes -> filling_holes -> complete_exact`), proving inductive safety (`proof/invariant`: `leakedToStrict = 0` and `optIn = 0 => holes = 0`), catching an injected buggy always-on runner via a 2-state counterexample (`proof/bmc`), proving hole-filling progress under weak fairness (`proof/liveness`), and proving stuttering-invariant refinement (`proof/refines`)."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Toggle the Holes switch in the @lionlang/repl toolbar (or pick any \"Holes:\" demo from the Inspectors menu) to inspect live partial values, live in-scope bindings, and one-click typed starter fills without ever altering @lionlang/core semantics.",
+            "title": "Mental-model honest opt-in preview",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & tradeoffs"
+          },
+          {
+            "items": [
+              "**Core complexity gate (`mux-c-hole-semantics-core-complexity`)**: Full Hazel contextual modal gradual typing is intentionally omitted from `@lionlang/core` (`0` core LOC). Expected types are inferred locally from explicit annotations and core operator namespaces (`number/*`, `string/*`, `boolean/*`, `array/*`, `object/*`).",
+              "**Valid JSON boundary**: Typed hole membranes isolate explicit holes, `invalid-lion` structural errors (like `[\"define\"]`), and runtime errors once JSON parses; raw syntax-broken JSON (`invalid-json`) remains blocked from execution so preview never guesses corrupted syntax.",
+              "**Finite isolation cap (`DEFAULT_MAX_MEMBRANES = 32`)**: Programs exceeding 32 isolated membranes stop lowering further holes cleanly and display a `Membrane cap reached` warning so preview evaluation is guaranteed to terminate."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]
