@@ -8,10 +8,22 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary } from "effect";
 import { computeSharedVitestConfig } from "../../../../vitest.shared.ts";
 import { parseAffectedArgs } from "../../affected.ts";
-import { resolveSpecArgs, selectSpecs } from "../../extract.ts";
+import {
+  collectExtractedMutationWarnings,
+  formatExtractedMutationWarnings,
+  resolveSpecArgs,
+  selectSpecs,
+} from "../../extract.ts";
 import { formatReanchorReport } from "../../mutate.ts";
 import type { ReachMap } from "../affected.ts";
 import { expandSpecTargets, mapPackagesOf } from "../affected-cli.ts";
+import {
+  findMutatedSourceParseErrors,
+  findStaleMutations,
+  type MutatedSourceParseError,
+  type Mutation,
+  type StaleMutationAnchor,
+} from "../mutation.ts";
 import { REPOSITORY } from "../sources.ts";
 import { between, element, word } from "./generators.ts";
 
@@ -164,6 +176,250 @@ describe("metrics CLI entrypoints (affected.ts & extract.ts)", () => {
       if (high / cpuCount > 1.5) {
         expect(cHigh.maxWorkers).toBeDefined();
         expect(cHigh.maxWorkers).toBeGreaterThanOrEqual(2);
+      }
+    }
+  );
+
+  it.prop(
+    "formatExtractedMutationWarnings emits deterministic sorted stale and parse-error warning blocks iff non-empty",
+    {
+      parseEntries: Arbitrary.array(
+        Arbitrary.all({
+          diagCount: between(0, 3),
+          fileIdx: between(0, 3),
+          slug: word,
+        }),
+        { maxLength: 6 }
+      ),
+      staleEntries: Arbitrary.array(
+        Arbitrary.all({
+          fileIdx: between(0, 3),
+          matches: element([0, 2]),
+          slug: word,
+        }),
+        { maxLength: 6 }
+      ),
+    },
+    ({ parseEntries, staleEntries }) => {
+      const staleAnchors: StaleMutationAnchor[] = staleEntries.map(
+        (entry, idx) => ({
+          file: `packages/metrics/src/stale_${entry.fileIdx}.ts`,
+          matches: entry.matches,
+          name: `stale-${idx}-${entry.slug}`,
+        })
+      );
+      const parseErrors: MutatedSourceParseError[] = parseEntries.map(
+        (entry, idx) => {
+          const file = `packages/metrics/src/parse_${entry.fileIdx}.ts`;
+          const diagnostics = Array.from(
+            { length: entry.diagCount },
+            (_, dIdx) => `${file}:${dIdx + 1}: syntax error ${dIdx}`
+          );
+          return {
+            diagnostics,
+            file,
+            name: `parse-${idx}-${entry.slug}`,
+          };
+        }
+      );
+
+      const lines = formatExtractedMutationWarnings(staleAnchors, parseErrors);
+      const reversed = formatExtractedMutationWarnings(
+        [...staleAnchors].reverse(),
+        [...parseErrors].reverse()
+      );
+      expect(lines).toEqual(reversed);
+
+      const joined = lines.join("\n");
+      if (staleAnchors.length === 0 && parseErrors.length === 0) {
+        expect(lines).toEqual([]);
+        return;
+      }
+
+      const staleFiles = new Set(staleAnchors.map((a) => a.file));
+      const parseFiles = new Set(parseErrors.map((e) => e.file));
+
+      if (staleAnchors.length > 0) {
+        expect(joined).toContain(
+          `[WARN] ${staleAnchors.length} stale mutation anchor(s) across ${staleFiles.size} extracted file(s) in packages/metrics/src/mutations.ts:`
+        );
+        for (const file of staleFiles) {
+          const count = staleAnchors.filter((a) => a.file === file).length;
+          expect(lines).toContain(`  ${file}: ${count} stale`);
+        }
+      } else {
+        expect(joined).not.toContain("stale mutation anchor(s)");
+      }
+
+      if (parseErrors.length > 0) {
+        expect(joined).toContain(
+          `[WARN] ${parseErrors.length} mutated source parse error(s) across ${parseFiles.size} extracted file(s) in packages/metrics/src/mutations.ts:`
+        );
+        for (const file of parseFiles) {
+          const count = parseErrors.filter((e) => e.file === file).length;
+          expect(lines).toContain(`  ${file}: ${count} parse error(s)`);
+        }
+        for (const err of parseErrors) {
+          const expectedDiag =
+            err.diagnostics[0] ?? "TypeScript parse diagnostic";
+          const expectedExtra =
+            err.diagnostics.length > 1
+              ? ` (+${err.diagnostics.length - 1} more)`
+              : "";
+          expect(lines).toContain(
+            `    - ${err.name}: ${expectedDiag}${expectedExtra}`
+          );
+        }
+      } else {
+        expect(joined).not.toContain("mutated source parse error(s)");
+      }
+    }
+  );
+
+  it.prop(
+    "collectExtractedMutationWarnings surfaces findMutatedSourceParseErrors alongside findStaleMutations strictly for extracted targets",
+    {
+      cases: Arbitrary.array(
+        Arbitrary.all({
+          ext: element([".ts", ".tsx", ".json"] as const),
+          inTarget: element([false, true]),
+          kind: element([
+            "valid",
+            "stale",
+            "unclosed-brace",
+            "unclosed-paren",
+          ] as const),
+          slug: word,
+          val: between(1, 50),
+        }),
+        { maxLength: 8, minLength: 1 }
+      ),
+    },
+    ({ cases }) => {
+      const files = new Map<string, string>();
+      const targets = new Set<string>();
+      const mutations: Mutation[] = cases.map((entry, idx) => {
+        const file = `packages/metrics/src/synth_${idx}${entry.ext}`;
+        if (entry.inTarget) {
+          targets.add(file);
+        }
+        if (entry.ext === ".json") {
+          files.set(file, `{"v": ${entry.val}}`);
+          return {
+            file,
+            find:
+              entry.kind === "stale" ? "missing_json_anchor" : `${entry.val}`,
+            name: `json-${idx}-${entry.kind}`,
+            replace: "{",
+          };
+        }
+        const anchor = `({ value: arg + ${entry.val} })`;
+        files.set(
+          file,
+          `export const fn_${entry.slug} = (arg: number) => ${anchor};\n`
+        );
+        let replace: string;
+        switch (entry.kind) {
+          case "valid":
+            replace = `({ value: arg - ${entry.val} })`;
+            break;
+          case "unclosed-brace":
+            replace = `({ value: arg + ${entry.val},`;
+            break;
+          case "unclosed-paren":
+            replace = `({ value: arg + ${entry.val} }`;
+            break;
+          default:
+            replace = "({ broken";
+            break;
+        }
+        return {
+          file,
+          find: entry.kind === "stale" ? "missing_ts_anchor" : anchor,
+          name: `ts-${idx}-${entry.kind}`,
+          replace,
+        };
+      });
+
+      const mutationMod = {
+        findMutatedSourceParseErrors,
+        findStaleMutations,
+      };
+      const readText = (file: string) => files.get(file);
+
+      expect(
+        collectExtractedMutationWarnings(
+          mutationMod,
+          mutations,
+          ".",
+          new Set(),
+          readText
+        )
+      ).toEqual({
+        parseErrors: [],
+        staleAnchors: [],
+        warnings: [],
+      });
+
+      const collected = collectExtractedMutationWarnings(
+        mutationMod,
+        mutations,
+        ".",
+        targets,
+        readText
+      );
+
+      const expectedStaleNames = cases
+        .map((entry, idx) => ({
+          entry,
+          name:
+            entry.ext === ".json"
+              ? `json-${idx}-${entry.kind}`
+              : `ts-${idx}-${entry.kind}`,
+        }))
+        .filter(({ entry }) => entry.inTarget && entry.kind === "stale")
+        .map(({ name }) => name);
+
+      const expectedParseNames = cases
+        .map((entry, idx) => ({
+          entry,
+          name:
+            entry.ext === ".json"
+              ? `json-${idx}-${entry.kind}`
+              : `ts-${idx}-${entry.kind}`,
+        }))
+        .filter(
+          ({ entry }) =>
+            entry.inTarget &&
+            entry.ext !== ".json" &&
+            (entry.kind === "unclosed-brace" || entry.kind === "unclosed-paren")
+        )
+        .map(({ name }) => name);
+
+      expect(collected.staleAnchors.map((a) => a.name)).toEqual(
+        expectedStaleNames
+      );
+      expect(collected.parseErrors.map((e) => e.name)).toEqual(
+        expectedParseNames
+      );
+
+      const joined = collected.warnings.join("\n");
+      if (expectedStaleNames.length > 0) {
+        expect(joined).toContain(
+          `[WARN] ${expectedStaleNames.length} stale mutation anchor(s)`
+        );
+      } else {
+        expect(joined).not.toContain("stale mutation anchor(s)");
+      }
+      if (expectedParseNames.length > 0) {
+        expect(joined).toContain(
+          `[WARN] ${expectedParseNames.length} mutated source parse error(s)`
+        );
+        for (const err of collected.parseErrors) {
+          expect(joined).toContain(`- ${err.name}: ${err.diagnostics[0]}`);
+        }
+      } else {
+        expect(joined).not.toContain("mutated source parse error(s)");
       }
     }
   );
