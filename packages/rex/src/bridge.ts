@@ -8,6 +8,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { Duplex } from "node:stream";
 import { createRexClient, defaultRexSocketPath, removeRexLuaConfig, type RexClient, setupRexLuaConfig, verifyRexLiveContracts, verifyRexSocketOwnership } from "./client.ts";
 import { type RexCanvasEdgeFact, type RexCanvasTileFact, RexWorkspaceConductor } from "./conductor.ts";
 import { streamRexEvents } from "./events.ts";
@@ -15,12 +16,15 @@ import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMet
 import { renderLionRexLuaPlugin } from "./lua-kernel.ts";
 import { chooseRexAttachmentTier, isControlFrameWithinCeiling, isDataFrameWithinCeiling, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_MIRROR_PER_PANE_BYTES, REX_MIRROR_TOTAL_BYTES, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV } from "./protocol-kernel.ts";
 import { capVtChunk, chooseVtStreamMode, REX_VT_BUFFER_MAX_BYTES, stripUnsafeOsc52 } from "./vt-kernel.ts";
+import { classifyPtyTransportState, extractWsAuthTokenFromSubprotocol, hasTerminalV1Subprotocol, REX_BRIDGE_PTY_FRAME_DELTA, REX_BRIDGE_PTY_FRAME_MODE, REX_BRIDGE_PTY_FRAME_SNAPSHOT, REX_DATA_SUBPROTOCOL, REX_PTY_CHUNK_MAX_BYTES, REX_PTY_FLUSH_INTERVAL_MS, REX_PTY_TARGET_LATENCY_MS } from "./pty-stream-kernel.ts";
+import { computeWsAcceptKey, createWsFrameDecoder, encodeBridgePtyFrame, encodeWsFrame, openRexDataStream, type RexDataEndpoint, type RexDataStreamHandle, sanitizePtyDeltaChunk } from "./pty-stream-transport.ts";
 
 export interface RexBridgeOptions {
   readonly authToken?: string;
   readonly client?: RexClient;
   readonly conductor?: RexWorkspaceConductor;
   readonly corsOrigins?: readonly string[];
+  readonly dataEndpoint?: RexDataEndpoint;
   readonly host?: string;
   readonly port?: number;
   readonly seedDemoIfNoServer?: boolean;
@@ -52,6 +56,8 @@ export interface RexCliActionOptions {
 }
 
 const BLOCK_ACTION_RE = /^\/rex\/block\/([^/]+)\/([^/]+)\/(format|write|focus|stream)$/;
+
+const BLOCK_PTY_WS_RE = /^\/rex\/block\/([^/]+)\/([^/]+)\/pty$/;
 
 export const listenHttpServer = (server: Server, port: number, host: string): Promise<void> =>
   new Promise<void>(((resolve, reject) => {
@@ -104,6 +110,170 @@ const extractToken = (req: IncomingMessage): string => {
   return "";
 };
 
+const rejectWsUpgrade = (socket: Duplex, status: number, reason: string): void => {
+  socket.write(`HTTP/1.1 ${status} ${reason}\r\nConnection: close\r\n\r\n`);
+  socket.destroy();
+};
+
+const resolveDataEndpointOk = (endpoint: RexDataEndpoint | undefined): boolean => {
+  if ((endpoint !== undefined) && (endpoint.port !== undefined) && (endpoint.port > 0)) {
+    return true;
+  }
+  if ((endpoint !== undefined) && (endpoint.socketPath !== undefined) && (endpoint.socketPath.length > 0)) {
+    return verifyRexSocketOwnership(endpoint.socketPath);
+  }
+  return verifyRexSocketOwnership(defaultRexSocketPath());
+};
+
+const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: string, sessionId: string, blockId: string, mirrorKey: string, connected: boolean, tier: "tier1-documented" | "tier2-live", client: RexClient, conductor: RexWorkspaceConductor, mirrorCache: Map<string, string>, activePtySockets: Set<Duplex>, dataEndpoint: RexDataEndpoint | undefined): Promise<void> => {
+  const acceptKey = computeWsAcceptKey(wsKey);
+  socket.write(`${"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "}${acceptKey}${"\r\nSec-WebSocket-Protocol: "}${REX_DATA_SUBPROTOCOL}${"\r\n\r\n"}`);
+  activePtySockets.add(socket);
+  let closed = false;
+  let upstream = null as RexDataStreamHandle | null;
+  const sendPtyFrame = (frameType: number, payloadUtf8: string) => {
+  if (closed || socket.destroyed) {
+    return;
+  }
+  try {
+    {
+      socket.write(encodeWsFrame(2, encodeBridgePtyFrame(frameType, payloadUtf8), false));
+    }
+  } catch (_err) {
+    {
+
+    }
+  }
+};
+  const pushSnapshotOnce = async () => {
+  let screen = mirrorCache.get(mirrorKey) ?? "";
+  if (connected) {
+    {
+      try {
+        {
+          const captured = await client.captureTerminalFormat(sessionId, blockId, "vt");
+          screen = sanitizePtyDeltaChunk(captured);
+        }
+      } catch (_err) {
+        {
+          screen = sanitizePtyDeltaChunk(screen);
+        }
+      }
+    }
+  } else {
+    {
+      screen = sanitizePtyDeltaChunk(screen);
+    }
+  }
+  if (screen.length > 0) {
+    sendPtyFrame(REX_BRIDGE_PTY_FRAME_SNAPSHOT, screen);
+  }
+};
+  const cleanup = () => {
+  if (closed) {
+    return;
+  }
+  closed = true;
+  upstream?.close();
+  upstream = null;
+  return activePtySockets.delete(socket);
+};
+  const handleClientInput = async (rawJson: string) => {
+  try {
+    {
+      const msg = JSON.parse(rawJson) as { readonly approved?: boolean; readonly data?: string; readonly type?: string };
+      if (msg.type !== "input") {
+        return;
+      }
+      const data = msg.data ?? "";
+      const decision = await conductor.proposeWrite(`pty-ws-${Date.now()}`, blockId, data, (msg.approved === true));
+      if (!(decision.allowed)) {
+        {
+          sendPtyFrame(REX_BRIDGE_PTY_FRAME_MODE, JSON.stringify({ decision, "error": "unsafe_rex_write", "type": "write_denied" }));
+          return;
+        }
+      }
+      if (connected) {
+        {
+          await client.writeTerminal(sessionId, blockId, data);
+        }
+      } else {
+        {
+          sendPtyFrame(REX_BRIDGE_PTY_FRAME_DELTA, sanitizePtyDeltaChunk(`\r\n[38;2;56;189;248m>[0m ${data.trim()}`));
+        }
+      }
+    }
+  } catch (_err) {
+    {
+
+    }
+  }
+};
+  const decoder = createWsFrameDecoder(REX_DATA_MAX_BYTES, ((opcode: number, payload: Buffer) => {
+  if (opcode === 9) {
+    {
+      socket.write(encodeWsFrame(10, payload, false));
+      return;
+    }
+  }
+  if (opcode === 8) {
+    {
+      cleanup();
+      socket.end();
+      return;
+    }
+  }
+  if (opcode === 1) {
+    (handleClientInput(payload.toString("utf8"))).catch((() => "undefined"));
+  }
+}), (() => {
+  cleanup();
+  return socket.destroy();
+}));
+  socket.on("data", ((chunk: Buffer) => decoder.push(chunk)));
+  socket.on("close", cleanup);
+  socket.on("error", cleanup);
+  if (head.byteLength > 0) {
+    decoder.push(head);
+  }
+  let ticketIssued = false;
+  let wsHandshakeOk = false;
+  let fallbackReason = "";
+  if (connected && (tier === "tier2-live")) {
+    {
+      try {
+        {
+          const ticketRes = (await client.callApi("data.connect", { "block_id": blockId, "data_ref_id": "terminal", "session_id": sessionId, "subprotocol": REX_DATA_SUBPROTOCOL })) as { readonly ticket?: string };
+          const ticket = (typeof ticketRes?.ticket) === "string" ? (ticketRes.ticket as string) : "";
+          ticketIssued = ticket.length > 0;
+          if (ticketIssued) {
+            {
+              const endpoint = dataEndpoint ?? { "socketPath": defaultRexSocketPath() };
+              upstream = await openRexDataStream({ endpoint, "flushIntervalMs": REX_PTY_FLUSH_INTERVAL_MS, "onChunk": ((chunk: string) => sendPtyFrame(REX_BRIDGE_PTY_FRAME_DELTA, chunk)), "onClose": ((reason: string) => {
+  if (!(closed)) {
+    sendPtyFrame(REX_BRIDGE_PTY_FRAME_MODE, JSON.stringify({ "block_id": blockId, "mode": "tier1-vt-snapshot", reason, "session_id": sessionId, "tier": "tier1-documented", "transport": "sse-vt-snapshot", "type": "mode" }));
+  }
+}), "onGhosttySnapshot": (() => (pushSnapshotOnce()).catch((() => "undefined"))), "subprotocol": REX_DATA_SUBPROTOCOL, ticket });
+              wsHandshakeOk = true;
+            }
+          }
+        }
+      } catch (err) {
+        {
+          wsHandshakeOk = false;
+          fallbackReason = err instanceof Error ? err.message : String(err);
+        }
+      }
+    }
+  }
+  const transport = classifyPtyTransportState(connected, tier, ticketIssued, wsHandshakeOk, wsHandshakeOk);
+  const mode = chooseVtStreamMode(connected, tier, ticketIssued, wsHandshakeOk);
+  sendPtyFrame(REX_BRIDGE_PTY_FRAME_MODE, JSON.stringify({ "block_id": blockId, "chunkCapBytes": REX_PTY_CHUNK_MAX_BYTES, "flushIntervalMs": REX_PTY_FLUSH_INTERVAL_MS, mode, "reason": fallbackReason, "session_id": sessionId, "targetLatencyMs": REX_PTY_TARGET_LATENCY_MS, ticketIssued, tier, transport, "type": "mode" }));
+  if (transport !== "binary-pty-live") {
+    await pushSnapshotOnce();
+  }
+};
+
 export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<RexBridgeHandle> => {
   const host = options.host ?? "127.0.0.1";
   if (!(isLocalBindHost(host))) {
@@ -116,6 +286,7 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const client = options.client ?? createRexClient({ "autostart": false });
   const conductor = options.conductor ?? (await RexWorkspaceConductor.create());
   const sseClients = new Set<ServerResponse>();
+  const activePtySockets = new Set<Duplex>();
   const mirrorCache = new Map<string, string>();
   let mirrorTotalBytes = 0;
   let lastApiRev = null as number | null;
@@ -288,7 +459,7 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const syncFromRex = async () => {
   const ver = await client.version();
   lastApiRev = ver.apiRevision;
-  const sockOk = verifyRexSocketOwnership(defaultRexSocketPath());
+  const sockOk = resolveDataEndpointOk(options.dataEndpoint);
   try {
     {
       const listed = (await client.listSessions()) as {
@@ -636,6 +807,51 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   server.requestTimeout = LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
   server.keepAliveTimeout = LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
   server.maxConnections = LOOPBACK_HTTP_MAX_CONNECTIONS;
+  server.on("upgrade", ((req: IncomingMessage, socket: Duplex, head: Buffer) => {
+  const url = new URL((req.url ?? "/"), `http://${host}`);
+  const pathname = url.pathname;
+  const hostHdr = (typeof req.headers.host) === "string" ? req.headers.host : "";
+  const originHdr = (typeof req.headers.origin) === "string" ? req.headers.origin : "";
+  const rawSecFetch = req.headers["sec-fetch-site"];
+  const secFetchSite = (typeof rawSecFetch) === "string" ? rawSecFetch : "";
+  const rawWsProto = req.headers["sec-websocket-protocol"];
+  const wsProtoHdr = (typeof rawWsProto) === "string" ? rawWsProto : "";
+  const rawWsKey = req.headers["sec-websocket-key"];
+  const wsKey = (typeof rawWsKey) === "string" ? rawWsKey : "";
+  const hostOk = isExactLoopbackHostHeader(hostHdr, boundPort);
+  const crossSite = isCrossSiteFetchMetadata(secFetchSite);
+  const hasOrigin = (originHdr.trim()).length > 0;
+  const originSame = hasOrigin && isSameLoopbackOrigin(originHdr, boundPort);
+  const originAllowedCors = hasOrigin && isAllowedCorsOrigin(originHdr, allowedCors);
+  const bearerTok = extractToken(req);
+  const subprotoTok = extractWsAuthTokenFromSubprotocol(wsProtoHdr);
+  const presentedTok = bearerTok.length > 0 ? bearerTok : subprotoTok;
+  const tokenOk = tokensMatch(authToken, presentedTok);
+  const verdict = classifyLoopbackHttpAdmission(hostOk, crossSite, hasOrigin, originSame, originAllowedCors, true, tokenOk);
+  if (verdict !== "admit") {
+    {
+      rejectWsUpgrade(socket, loopbackAdmissionStatusCode(verdict), verdict);
+      return;
+    }
+  }
+  const ptyMatch = pathname.match(BLOCK_PTY_WS_RE);
+  if (ptyMatch === null) {
+    {
+      rejectWsUpgrade(socket, 404, "Not Found");
+      return;
+    }
+  }
+  if ((wsKey.length === 0) || !(hasTerminalV1Subprotocol(wsProtoHdr))) {
+    {
+      rejectWsUpgrade(socket, 400, "Bad Request");
+      return;
+    }
+  }
+  const sessionId = decodeURIComponent((ptyMatch[1] ?? ""));
+  const blockId = decodeURIComponent((ptyMatch[2] ?? ""));
+  const mirrorKey = `${sessionId}/${blockId}`;
+  return (attachPtySocketSession(socket, head, wsKey, sessionId, blockId, mirrorKey, lastConnected, lastTier, client, conductor, mirrorCache, activePtySockets, options.dataEndpoint)).catch((() => socket.destroy()));
+}));
   await listenHttpServer(server, port, host);
   const address = server.address() as AddressInfo;
   boundPort = address.port;
@@ -647,6 +863,12 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
     }
   }
   sseClients.clear();
+  for (const sock of activePtySockets) {
+    {
+      sock.destroy();
+    }
+  }
+  activePtySockets.clear();
   return await new Promise<void>(((resolve) => server.close((() => resolve()))));
 }), conductor, host, "port": boundPort, syncFromRex, "url": `http://${host}:${boundPort}` };
 };

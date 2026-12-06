@@ -28,6 +28,8 @@
     "./osc": "./dist/osc.mjs",
     "./osc-kernel": "./dist/osc-kernel.mjs",
     "./protocol-kernel": "./dist/protocol-kernel.mjs",
+    "./pty-stream-kernel": "./dist/pty-stream-kernel.mjs",
+    "./pty-stream-transport": "./dist/pty-stream-transport.mjs",
     "./shell-adapter": "./dist/shell-adapter.mjs",
     "./supervision-kernel": "./dist/supervision-kernel.mjs",
     "./vt-kernel": "./dist/vt-kernel.mjs",

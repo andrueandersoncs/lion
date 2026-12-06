@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 646 questions have been decided, 402 records explain them, and of what the records assert, 2062 hold when Lion is run, 0 are broken, 821 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 647 questions have been decided, 403 records explain them, and of what the records assert, 2066 hold when Lion is run, 0 are broken, 822 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -652,6 +652,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`dogfood-agent-resilience-and-self-repair-handoff`](#dogfood-agent-resilience-and-self-repair-handoff) | `fix-dogfood-eval-regression-ready` | [Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions](#fix-dogfood-eval-regression) |
 | 2026-12-06 | [`ops-proof-cache-and-merge-driver-design`](#ops-proof-cache-and-merge-driver-design) | `content-hash-single-flight-cache-and-ast-union-merge-driver` | [Cross-worker content-hash cache and AST-union merge driver for ops formal-spec and tla-model](#ops-proof-cache-and-merge-driver) |
 | 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
+| 2026-12-06 | [`rex-wave5-binary-pty-streaming-design`](#rex-wave5-binary-pty-streaming-design) | `spec-extracted-binary-pty-streaming-over-rex-data-v1` | [Wave 5: real-time binary PTY streaming (data.connect / rex.data.terminal.v1) for <lion-rex-canvas>](#rex-wave5-binary-pty-streaming) |
 
 <a id="program-representation"></a>
 
@@ -16680,3 +16681,37 @@ Recorded 2026-12-06 in `history/notes/ops-eval-window-and-m-friction.json`.
 - Stated, not checked by running Lion: decided `ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
 - Holds when Lion is run: rule `ops-eval-window-and-m-friction-invariant` holds. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
 - Holds when Lion is run: `ops-eval-window-and-m-friction-ready` is `supported`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
+
+<a id="rex-wave5-binary-pty-streaming-design"></a>
+
+## rex-wave5-binary-pty-streaming-design
+
+Now: `spec-extracted-binary-pty-streaming-over-rex-data-v1`.
+
+- 2026-12-06 `rex-wave5-binary-pty-streaming-design`: `spec-extracted-binary-pty-streaming-over-rex-data-v1` over `high-frequency-sse-format-vt-polling`, `query-token-ws-auth-with-third-party-deps`: "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/" (`rex-wave5-binary-pty-streaming.json`)
+
+<a id="rex-wave5-binary-pty-streaming"></a>
+
+### Wave 5: real-time binary PTY streaming (data.connect / rex.data.terminal.v1) for <lion-rex-canvas>
+
+Recorded 2026-12-06 in `history/notes/rex-wave5-binary-pty-streaming.json`.
+
+**Context.** Wave 4 introduced interactive xterm.js terminal tiles inside <lion-rex-canvas>'s opaque ui/island, but its bridge stream endpoint discarded the data.connect ticket and polled com.superlogical.terminal.format (?format=vt) once per second (1 Hz), resetting xterm.js on every tick. Wave 5 upgrades the bridge and <lion-rex-canvas> to true sub-50ms real-time binary PTY streaming over Rex's ticketed /api/data (rex.data.terminal.v1) channel.
+
+**Decision.** Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/, adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering, enforcing single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback, and verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post.
+
+**Consequences.** Upgrades <lion-rex-canvas> terminal tiles from 1 Hz full-reset SSE snapshots to sub-50ms incremental binary PTY streaming over Rex's ticketed data.connect / rex.data.terminal.v1 channel with 0 new npm dependencies, 0 new handwritten host files in @lionlang/rex, 0 @lionlang/core changes, 0 JournaledDatabase writes on PTY frames, and 6 kernel-verified Lion formal & TLA+ proofs.
+
+**Alternatives considered.**
+
+- Keep 1 Hz SSE ?format=vt polling in <lion-rex-canvas> and shorten the poll interval to 50ms. 20 Hz subprocess `rex api call block.method` polling wastes CPU, loses incremental cursor/TUI state on full-screen `term.reset()`, and bypasses Rex's ticketed `/api/data` `rex.data.terminal.v1` binary stream.
+- Add third-party WebSocket npm dependencies or pass bridge bearer tokens in WebSocket query strings (?token=). Adding npm packages breaks frozen-lockfile minimal dependency hygiene, and query-string tokens violate the verified `loopback-http-guard-hardening-invariant`; spec-extracted RFC 6455 framing + `Sec-WebSocket-Protocol` bearer auth preserves 0 new deps and 4-predicate loopback security.
+- Write live PTY output chunks into JournaledDatabase. Violates the 1,800x–3,600x journal isolation boundary and causes unbounded journal churn during 60fps terminal output.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `rex-wave5-binary-pty-streaming-design`: `spec-extracted-binary-pty-streaming-over-rex-data-v1`. "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/"
+- Holds when Lion is run: rule `rex-wave5-binary-pty-streaming-invariant` holds. "enforcing single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback"
+- Holds when Lion is run: `rex-wave5-binary-pty-kernel-and-transport` is `supported`. "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/"
+- Holds when Lion is run: `rex-wave5-bridge-and-canvas-pty-upgrade` is `supported`. "adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering"
+- Holds when Lion is run: `rex-wave5-tla-formal-proofs-and-docs` is `supported`. "verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post"

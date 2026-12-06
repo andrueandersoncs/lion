@@ -7,6 +7,7 @@
 
 import { REX_OFFLINE_DEMO_EDGES, REX_OFFLINE_DEMO_TILES, type RexCanvasEdgeView, type RexCanvasTileView } from "./canvas-kernel.ts";
 import { isSafeRexWriteTarget } from "./protocol-kernel.ts";
+import { REX_DATA_SUBPROTOCOL, REX_WS_AUTH_SUBPROTOCOL_PREFIX } from "./pty-stream-kernel.ts";
 
 export interface RexCanvasAttentionEntry {
   readonly block_id: string;
@@ -61,6 +62,8 @@ interface BridgePayloadShape {
   readonly tiles?: readonly RexCanvasTileView[];
 }
 
+const HTTP_SCHEME_RE = /^http/i;
+
 const TRAILING_SLASHES_RE = /\/+$/;
 
 export const REX_XTERM_DARK_THEME: Readonly<Record<string, string>> = { "background": "#0b1120", "black": "#0f172a", "blue": "#60a5fa", "cursor": "#38bdf8", "cyan": "#38bdf8", "foreground": "#e2e8f0", "green": "#34d399", "magenta": "#c4b5fd", "red": "#f87171", "selectionBackground": "rgba(56, 189, 248, 0.28)", "white": "#e2e8f0", "yellow": "#fbbf24" };
@@ -68,18 +71,40 @@ export const REX_XTERM_DARK_THEME: Readonly<Record<string, string>> = { "backgro
 export const normalizeBridgeBaseUrl = (url: string): string =>
   url.replace(TRAILING_SLASHES_RE, "");
 
-export const formatVtModeBadge = (mode: "demo-vt" | "tier1-vt-snapshot" | "tier2-vt-live" | undefined, connected: boolean, tier: "tier1-documented" | "tier2-live"): string => {
-  if (mode === "tier2-vt-live") {
-    return "VT · Live";
+/** Converts a bridge HTTP(S) base URL into the canonical WS(S) /rex/block/:session/:block/pty endpoint with zero query-string token leakage. */
+export const buildBridgePtyWsUrl = (bridgeUrl: string, sessionId: string, blockId: string): string => {
+  const base = normalizeBridgeBaseUrl(bridgeUrl);
+  const wsBase = base.replace(HTTP_SCHEME_RE, "ws");
+  return `${wsBase}/rex/block/${encodeURIComponent(sessionId)}/${encodeURIComponent(blockId)}/pty`;
+};
+
+/** Builds RFC 6455 Sec-WebSocket-Protocol offers carrying rex.data.terminal.v1 and optional lion.auth.<token>. */
+export const buildBridgePtyWsProtocols = (token: string | undefined): readonly string[] =>
+  ((typeof token) === "string") && (token.length > 0) ? [REX_DATA_SUBPROTOCOL, `${REX_WS_AUTH_SUBPROTOCOL_PREFIX}${token}`] : [REX_DATA_SUBPROTOCOL];
+
+/** Decodes a bridge-to-browser binary PTY WebSocket frame [frameType, ...utf8Payload]. */
+export const decodeBridgePtyBinaryFrame = (bytes: Uint8Array): { readonly frameType: number; readonly text: string } => {
+  if (bytes.byteLength === 0) {
+    return { "frameType": 0, "text": "" };
   }
-  if (mode === "tier1-vt-snapshot") {
+  const frameType = bytes[0] ?? 0;
+  const decoder = new TextDecoder("utf-8");
+  const text = decoder.decode(bytes.subarray(1));
+  return { frameType, text };
+};
+
+export const formatVtModeBadge = (mode: "demo-vt" | "tier1-vt-snapshot" | "tier2-vt-live" | undefined, connected: boolean, tier: "tier1-documented" | "tier2-live", transport: "binary-pty-live" | "sse-vt-snapshot" | "demo-vt" | undefined = undefined): string => {
+  if ((transport === "binary-pty-live") || (mode === "tier2-vt-live")) {
+    return "PTY · Live";
+  }
+  if ((transport === "sse-vt-snapshot") || (mode === "tier1-vt-snapshot")) {
     return "VT · Snap";
   }
   if ((mode === "demo-vt") || !(connected)) {
     return "VT · Demo";
   }
   if (tier === "tier2-live") {
-    return "VT · Live";
+    return "PTY · Live";
   }
   return "VT · Snap";
 };

@@ -2185,6 +2185,14 @@
       "target": "packages/rex/src/protocol-kernel.ts"
     },
     {
+      "spec": "specs/rex/pty-stream-kernel.lion.json",
+      "target": "packages/rex/src/pty-stream-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/pty-stream-transport.lion.json",
+      "target": "packages/rex/src/pty-stream-transport.ts"
+    },
+    {
       "spec": "specs/rex/shell-adapter.lion.json",
       "target": "packages/rex/src/shell-adapter.ts"
     },
@@ -3004,6 +3012,8 @@
     "packages/rex/src/osc-kernel.ts",
     "packages/rex/src/osc.ts",
     "packages/rex/src/protocol-kernel.ts",
+    "packages/rex/src/pty-stream-kernel.ts",
+    "packages/rex/src/pty-stream-transport.ts",
     "packages/rex/src/shell-adapter.ts",
     "packages/rex/src/supervision-kernel.ts",
     "packages/rex/src/vt-kernel.ts",
