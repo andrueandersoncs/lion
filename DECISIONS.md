@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 624 questions have been decided, 380 records explain them, and of what the records assert, 1967 hold when Lion is run, 0 are broken, 799 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 626 questions have been decided, 382 records explain them, and of what the records assert, 1974 hold when Lion is run, 0 are broken, 801 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -629,6 +629,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`columnar-block-compression-in-prolly-spines-design`](#columnar-block-compression-in-prolly-spines-design) | `version-tagged-columnar-deflate-block-codec-at-object-store-boundary` | [Columnar block compression in Prolly spines and ObjectStoreBlockStore](#columnar-block-compression-in-prolly-spines) |
 | 2026-12-06 | [`docs-model-ui-prose-migration-design`](#docs-model-ui-prose-migration-design) | `declarative-ui-prose-docs-model` | [Migrate all docs-model/pages raw HTML blocks to declarative ui/prose and ui/* blocks](#docs-model-ui-prose-migration) |
 | 2026-12-06 | [`mutation-stale-ceiling-locked-at-zero`](#mutation-stale-ceiling-locked-at-zero) | `zero-mutation-stale-ceiling-probe-and-balanced-property-test` | [Lock mutation_stale_ceiling at zero across all 842 catalog mutations](#mutation-stale-ceiling-zero) |
+| 2026-12-06 | [`spec-unused-symbols-invariant-design`](#spec-unused-symbols-invariant-design) | `shared-lion-verified-unused-spec-symbol-guard` | [Enforce no unused imports or non-exported constants across Lion specs](#spec-unused-symbols-invariant) |
+| 2026-12-06 | [`spec-unused-private-functions-invariant-design`](#spec-unused-private-functions-invariant-design) | `unified-private-const-and-function-liveness-fixpoint` | [Enforce no unused non-exported helper functions across Lion specs](#spec-unused-private-functions-invariant) |
 | 2026-12-06 | [`spec-unused-imports-constants-design`](#spec-unused-imports-constants-design) | `modular-policy-spec-unused-imports-constants` | [Enforce no unused spec imports and private constants repo-wide](#spec-unused-imports-constants) |
 
 <a id="program-representation"></a>
@@ -15893,6 +15895,71 @@ Recorded 2026-12-06 in `history/notes/mutation-stale-ceiling-zero.json`.
 
 - Stated, not checked by running Lion: decided `mutation-stale-ceiling-locked-at-zero`: `zero-mutation-stale-ceiling-probe-and-balanced-property-test`. "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run."
 - Holds when Lion is run: rule `policy-enforces-zero-mutation-stale-ceiling` holds. "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run."
+
+<a id="spec-unused-symbols-invariant-design"></a>
+
+## spec-unused-symbols-invariant-design
+
+Now: `shared-lion-verified-unused-spec-symbol-guard`.
+
+- 2026-12-06 `spec-unused-symbols-invariant-design`: `shared-lion-verified-unused-spec-symbol-guard` over `manual-spec-cleanup-only`, `duplicated-policy-and-extractor-scanners`: "Implement a verified Lion kernel (specs/metrics/spec-unused-symbols-kernel.lion.json) and zero-I/O analyzer (specs/metrics/spec-unused-symbols.lion.json), wire it into validateSpecAst (specs/metrics/spec-grammar-rules.lion.json) and a modular policy invariant (policy/invariants/spec-unused-symbols.json + specs/metrics/policy-spec-unused-symbols.lion.json)" (`spec-unused-symbols-invariant.json`)
+
+<a id="spec-unused-symbols-invariant"></a>
+
+### Enforce no unused imports or non-exported constants across Lion specs
+
+Recorded 2026-12-06 in `history/notes/spec-unused-symbols-invariant.json`.
+
+**Context.** Because compiler-generated TypeScript targets under specs/**/*.lion.json are excluded from Biome in biome.jsonc, dead imports and unused non-exported constants accumulated silently across 46 Lion specs. Point-fixing individual specs (such as render-blog.lion.json) leaves the entire problem class open to regression.
+
+**Decision.** Implement a verified Lion kernel (specs/metrics/spec-unused-symbols-kernel.lion.json) and zero-I/O analyzer (specs/metrics/spec-unused-symbols.lion.json), wire it into validateSpecAst (specs/metrics/spec-grammar-rules.lion.json) and a modular policy invariant (policy/invariants/spec-unused-symbols.json + specs/metrics/policy-spec-unused-symbols.lion.json), prune existing dead symbols across all specs, and verify with property-based tests and TLA+/proof checks.
+
+**Consequences.** Every bun run extract and bun run policy invocation fails closed on unused imports (plain, aliased, default, type) and unused non-exported constants across specs/**/*.lion.json while honoring top-level statements, compiler-implicit Effect/ownGet references, and _-prefixed side-effect registration bindings.
+
+**Alternatives considered.**
+
+- Remove unused symbols case-by-case without an invariant or extractor guard. Generated TypeScript targets are excluded from Biome in biome.jsonc, so unused imports and dead non-exported constants silently re-accumulate across specs/**/*.lion.json.
+- Implement separate ad-hoc scanners in policy and in extract-ts. Duplicating spec AST traversal between extractor and policy risks semantic drift on aliased imports, top-level statements, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect bindings.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-unused-symbols-invariant-design`: `shared-lion-verified-unused-spec-symbol-guard`. "Implement a verified Lion kernel (specs/metrics/spec-unused-symbols-kernel.lion.json) and zero-I/O analyzer (specs/metrics/spec-unused-symbols.lion.json), wire it into validateSpecAst (specs/metrics/spec-grammar-rules.lion.json) and a modular policy invariant (policy/invariants/spec-unused-symbols.json + specs/metrics/policy-spec-unused-symbols.lion.json)"
+- Holds when Lion is run: rule `spec-unused-symbols-invariant-rule` holds. "Every bun run extract and bun run policy invocation fails closed on unused imports (plain, aliased, default, type) and unused non-exported constants across specs/**/*.lion.json"
+- Holds when Lion is run: `spec-unused-symbols-kernel-verified` is `supported`. "Implement a verified Lion kernel (specs/metrics/spec-unused-symbols-kernel.lion.json)"
+- Holds when Lion is run: `spec-unused-symbols-extractor-and-policy` is `supported`. "wire it into validateSpecAst (specs/metrics/spec-grammar-rules.lion.json) and a modular policy invariant (policy/invariants/spec-unused-symbols.json + specs/metrics/policy-spec-unused-symbols.lion.json)"
+
+<a id="spec-unused-private-functions-invariant-design"></a>
+
+## spec-unused-private-functions-invariant-design
+
+Now: `unified-private-const-and-function-liveness-fixpoint`.
+
+- 2026-12-06 `spec-unused-private-functions-invariant-design`: `unified-private-const-and-function-liveness-fixpoint` over `separate-function-only-dead-code-pass`, `underscore-prefix-exemption-for-functions`: "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved shouldFlagUnusedFunction and joint fixpoint predicates, unify private constant and private function liveness propagation in specs/metrics/spec-unused-symbols.lion.json, update policy/invariants/spec-unused-symbols.json" (`spec-unused-private-functions-invariant.json`)
+
+<a id="spec-unused-private-functions-invariant"></a>
+
+### Enforce no unused non-exported helper functions across Lion specs
+
+Recorded 2026-12-06 in `history/notes/spec-unused-private-functions-invariant.json`.
+
+**Context.** The spec-unused-symbols invariant previously seeded liveRefs from every function in spec.functions regardless of export visibility. As a result, unreferenced non-exported helper functions (such as buildMiddleTextPreview in specs/agent/runtime-helpers.lion.json) remained undetected and could keep otherwise-dead private constants and imports alive.
+
+**Decision.** Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved shouldFlagUnusedFunction and joint fixpoint predicates, unify private constant and private function liveness propagation in specs/metrics/spec-unused-symbols.lion.json, update policy/invariants/spec-unused-symbols.json, prune existing dead non-exported helper functions across specs/**/*.lion.json, and verify with property-based tests and TLA+/proof models.
+
+**Consequences.** Dead non-exported helper functions — including self-recursive or mutually recursive dead cycles, as well as any private constants or imports referenced only by dead helpers — fail closed in both bun run extract and bun run policy while preserving live helpers referenced from exports, statements, classes, theorems, exportNames, type expressions, or live constants.
+
+**Alternatives considered.**
+
+- Check private helper functions in a separate second pass that still treats all functions as live roots for imports and constants. Treating dead non-exported helper functions as live roots would hide dead imports and dead private constants referenced only inside unreachable helper functions.
+- Exempt underscore-prefixed private helper functions the same way as underscore-prefixed constants. Unlike module-init constants that evaluate for side effects, function declarations never execute at module load time; an unreferenced non-exported function has zero side effects regardless of name prefix.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-unused-private-functions-invariant-design`: `unified-private-const-and-function-liveness-fixpoint`. "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved shouldFlagUnusedFunction and joint fixpoint predicates, unify private constant and private function liveness propagation in specs/metrics/spec-unused-symbols.lion.json, update policy/invariants/spec-unused-symbols.json"
+- Holds when Lion is run: rule `spec-unused-private-functions-invariant-rule` holds. "Dead non-exported helper functions — including self-recursive or mutually recursive dead cycles, as well as any private constants or imports referenced only by dead helpers — fail closed in both bun run extract and bun run policy"
+- Holds when Lion is run: `spec-unused-private-functions-kernel-verified` is `supported`. "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved shouldFlagUnusedFunction and joint fixpoint predicates"
+- Holds when Lion is run: `spec-unused-private-functions-unified-fixpoint` is `supported`. "unify private constant and private function liveness propagation in specs/metrics/spec-unused-symbols.lion.json, update policy/invariants/spec-unused-symbols.json"
+- Holds when Lion is run: `spec-unused-private-functions-repo-clean` is `supported`. "prune existing dead non-exported helper functions across specs/**/*.lion.json"
 
 <a id="spec-unused-imports-constants-design"></a>
 

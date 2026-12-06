@@ -1678,7 +1678,7 @@
       "pkg_row",
       "@lionlang/metrics",
       0,
-      236,
+      239,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -4404,9 +4404,9 @@
     [
       "ref_section",
       "policy",
-      "47 Modular Policy Invariants + 69 Core Invariants",
+      "48 Modular Policy Invariants + 69 Core Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      47,
+      48,
       [
         "quote",
         [
@@ -4767,6 +4767,17 @@
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "spec-unused-imports-constants",
                 "searchText": "spec-unused-imports-constants auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (1)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "spec-unused-symbols",
+                "searchText": "spec-unused-symbols auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
                 "tag": ""
               }
             ],
@@ -5215,10 +5226,10 @@
           "=",
           [
             "number/add",
-            132,
-            454
+            133,
+            456
           ],
-          586
+          589
         ],
         [
           "=",
@@ -6089,7 +6100,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "586 Specs · 702 Theorems",
+                    "label": "589 Specs · 712 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6102,7 +6113,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 586 SPECS · 702 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 589 SPECS · 712 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6132,7 +6143,7 @@
             [
               "ui/metric",
               {
-                "caption": "132 verified-kernel · 454 compiled-module",
+                "caption": "133 verified-kernel · 456 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -6155,7 +6166,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "451"
+                "value": "452"
               }
             ]
           ],
@@ -6189,7 +6200,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "451",
+                    "badge": "452",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6922,7 +6933,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "586 declarative Lion specs (132 verified-kernel + 454 compiled-module) carrying 702 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "589 declarative Lion specs (133 verified-kernel + 456 compiled-module) carrying 712 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7828,7 +7839,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (132 + 454 = 586 specs, 161 + 10 = 171 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (133 + 456 = 589 specs, 161 + 10 = 171 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [
