@@ -183,6 +183,8 @@
 - Lion formal proofs, TLA+ models, and property-based tests (`ops-auto-integrate-formal-and-tla-proofs` is `supported`)
 - research-execute, research-runner (`research-execute-auto-land-and-cleanup` is `supported`)
 - research-runner-kernel (`research-runner-kernel-auto-land-cleanup` is `supported`)
+- Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-ready` is `supported`)
+- Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix. (`lion-agent-dogfood-formal-and-tla-verified` is `supported`)
 
 ### Documentation
 
@@ -286,6 +288,7 @@
 - guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant (`wal-relation-arity-evolution-guard-design`: `verified-wal-arity-guard-and-policy-invariant` over `name-only-strip-and-manual-discipline`, `destructive-wal-reset`)
 - Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post. (`worker-anti-starvation-and-followup-depth-design`: `depth-1-followups-and-fifo-aging-scheduler` over `lexicographical-unbounded-followup-chains`, `static-priority-without-aging`)
 - 12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control (`auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup` over `manual-staged-hitl-merge-and-manual-branch-cleanup`, `direct-execution-on-main`)
+- Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` over `leave-4k-threshold-compaction-and-16-step-cap`)
 
 ### Rules
 
@@ -397,6 +400,7 @@
 - guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant (rule `wal-relation-arity-evolution-guard-invariant`)
 - Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs. (rule `worker-anti-starvation-and-followup-depth-invariant`)
 - 12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control (rule `auto-integrate-research-branches-invariant`)
+- Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks. (rule `lion-agent-cli-context-and-step-preservation-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

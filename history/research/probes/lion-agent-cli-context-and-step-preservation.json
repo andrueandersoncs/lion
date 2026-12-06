@@ -1,0 +1,164 @@
+[
+  {
+    "area": "ai",
+    "case": "lion-agent-cli-context-and-step-preservation-ready",
+    "program": [
+      "begin",
+      [
+        "define",
+        "dogfood",
+        [
+          "repo/read",
+          "packages/agent/src/dogfood-runner.ts"
+        ]
+      ],
+      [
+        "define",
+        "models",
+        [
+          "repo/read",
+          "packages/agent/src/models.ts"
+        ]
+      ],
+      [
+        "define",
+        "worker",
+        [
+          "repo/read",
+          "packages/metrics/src/worker-cli.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "dogfood",
+              "export const computeDogfoodReconcileMaxSteps"
+            ],
+            [
+              "string/includes",
+              "dogfood",
+              "export const clampDogfoodMaxTurns"
+            ],
+            [
+              "string/includes",
+              "dogfood",
+              "export const clampDogfoodBudgetCents"
+            ],
+            [
+              "string/includes",
+              "dogfood",
+              "overflow_only"
+            ],
+            [
+              "string/includes",
+              "dogfood",
+              "SUBQ_DEFAULT_COMPACT_THRESHOLD"
+            ],
+            [
+              "string/includes",
+              "dogfood",
+              "computeDogfoodReconcileMaxSteps(maxTurns)"
+            ],
+            [
+              "string/includes",
+              "models",
+              "export const formatCliModelPromptBody"
+            ],
+            [
+              "string/includes",
+              "models",
+              "export const buildFallbackCompactionSummary"
+            ],
+            [
+              "string/includes",
+              "models",
+              "COMPACTED CONVERSATION SUMMARY:"
+            ],
+            [
+              "string/includes",
+              "models",
+              "Tool calls requested:"
+            ],
+            [
+              "string/includes",
+              "worker",
+              "\"boardStorePath\": storePath"
+            ]
+          ],
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "area": "ai",
+    "case": "lion-agent-dogfood-formal-and-tla-verified",
+    "program": [
+      "begin",
+      [
+        "define",
+        "formal",
+        [
+          "repo/read",
+          "packages/metrics/ops/formal-spec.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "tla",
+        [
+          "repo/read",
+          "packages/metrics/ops/tla-model.lion.json"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "formal",
+              "dogfood_reconcile_steps_and_budget_sound"
+            ],
+            [
+              "string/includes",
+              "tla",
+              "lion_cli_context_preservation_safety"
+            ],
+            [
+              "string/includes",
+              "tla",
+              "lion_cli_compaction_amnesia_bug_caught"
+            ]
+          ],
+          [
+            "quote",
+            "supported"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
+    ]
+  }
+]
