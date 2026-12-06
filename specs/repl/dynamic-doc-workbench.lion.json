@@ -1,0 +1,459 @@
+{
+  "module": "repl-dynamic-doc-workbench",
+  "target": "packages/repl/src/editor/dynamic-doc-workbench.ts",
+  "tier": "compiled-module",
+  "description": "Potluck-inspired gradual-enrichment dynamic document workbench for @lionlang/repl: demo presets, pure ambiguity-gated reducer, deterministic Lion JSON handoff into the Fold Map editor, and verified @lionlang/ui dialog renderer.",
+  "imports": [
+    {
+      "from": "@lionlang/ui/dynamic-document",
+      "names": [
+        "BUILTIN_PATTERN_SEARCHES",
+        "buildDynamicDocumentUi",
+        "evaluateDynamicDocument",
+        "parseFieldInput"
+      ],
+      "typeNames": [
+        "DynamicDocumentSnapshot",
+        "DynamicFactSuggestion",
+        "DynamicFieldValue",
+        "DynamicFormulaMode",
+        "DynamicPatternSearch",
+        "SuggestionOverride"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/dynamic-document-kernel",
+      "names": ["nextSuggestionStatus"]
+    },
+    {
+      "from": "@lionlang/ui/types",
+      "typeNames": ["UiNode"]
+    },
+    {
+      "from": "./ui-helpers",
+      "names": ["ui"]
+    }
+  ],
+  "interfaces": {
+    "DynamicDocPreset": "{\n  readonly description: string;\n  readonly id: string;\n  readonly label: string;\n  readonly text: string;\n}",
+    "DynamicDocWorkbenchState": "{\n  readonly editDraft: Readonly<Record<string, string>>;\n  readonly editingId: string | undefined;\n  readonly formulaMode: DynamicFormulaMode;\n  readonly overrides: Readonly<Record<string, SuggestionOverride>>;\n  readonly presetId: string;\n  readonly searches: readonly DynamicPatternSearch[];\n  readonly snapshot: DynamicDocumentSnapshot;\n  readonly text: string;\n  readonly title: string;\n}",
+    "DynamicDocAction": "{\n  readonly field?: string | undefined;\n  readonly mode?: string | undefined;\n  readonly presetId?: string | undefined;\n  readonly searchId?: string | undefined;\n  readonly suggestionId?: string | undefined;\n  readonly type: string;\n  readonly value?: unknown;\n}"
+  },
+  "constants": [
+    {
+      "name": "DYNAMIC_DOC_DEMO_PRESETS",
+      "export": true,
+      "type": "readonly DynamicDocPreset[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "description": ["quote", "Latency budget & sprint checklist with an intentional duplicate metric demonstrating the ambiguity gate"],
+          "id": ["quote", "sprint-budget"],
+          "label": ["quote", "Sprint Budget Notes"],
+          "text": [
+            "quote",
+            "Q4 Latency & Release Notes\nparser_ms: 14 ms\nevaluator_ms: 28 ms\nrenderer_ms: 12 ms\nparser_ms: 19 ms\n- [x] Verify dynamic-document kernel proofs @alice\n- [ ] Review ambiguous parser_ms measurement @bob\n#caveat Keep prose parses as editable suggestions before committing Lion JSON"
+          ]
+        },
+        {
+          "description": ["quote", "Architecture field notes with arrows & dated milestones that activate Moldable Dependency Graph views when run"],
+          "id": ["quote", "architecture-notes"],
+          "label": ["quote", "Architecture Flow Notes"],
+          "text": [
+            "quote",
+            "Gradual Enrichment Architecture\nfreeform_notes -> pattern_search : extracts\npattern_search -> suggestion_gate : flags_ambiguity\nsuggestion_gate -> lion_program : commits_exact\nlion_program -> moldable_view : inspects\n2026-12-04: Pilot moldable-ux research run\n2026-12-06: Ship gradual enrichment dynamic documents"
+          ]
+        },
+        {
+          "description": ["quote", "Potluck-style personal software note tracking batch quantities and tasks with live share annotations"],
+          "id": ["quote", "personal-batch"],
+          "label": ["quote", "Potluck Batch Scaling"],
+          "text": [
+            "quote",
+            "Coffee Roast Allocation\nethiopia_g: 450 g\ncolombia_g: 300 g\nguate_g: 250 g\n- [x] Calibrate grinder @barista\n- [ ] Log extraction yield @barista\n#note Share badges update live as gram counts change"
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "recomputeState",
+      "export": false,
+      "runtimeOnly": true,
+      "doc": "Re-evaluates the dynamic document snapshot deterministically from workbench fields.",
+      "params": [
+        ["presetId", "string"],
+        ["title", "string"],
+        ["text", "string"],
+        ["searches", "readonly DynamicPatternSearch[]"],
+        ["overrides", "Readonly<Record<string, SuggestionOverride>>"],
+        ["formulaMode", "DynamicFormulaMode"],
+        ["editingId", "string | undefined"],
+        ["editDraft", "Readonly<Record<string, string>>"]
+      ],
+      "returns": "DynamicDocWorkbenchState",
+      "body": [
+        "begin",
+        [
+          "define",
+          "snapshot",
+          [
+            "evaluateDynamicDocument",
+            {
+              "formulaMode": "formulaMode",
+              "overrides": "overrides",
+              "searches": "searches",
+              "text": "text",
+              "title": "title"
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "editDraft": "editDraft",
+            "editingId": "editingId",
+            "formulaMode": "formulaMode",
+            "overrides": "overrides",
+            "presetId": "presetId",
+            "searches": "searches",
+            "snapshot": "snapshot",
+            "text": "text",
+            "title": "title"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "createDynamicDocWorkbenchState",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Creates an initial gradual-enrichment workbench state from a built-in Potluck preset (default: sprint-budget).",
+      "params": [["presetId", "string", "sprint-budget"]],
+      "returns": "DynamicDocWorkbenchState",
+      "body": [
+        "begin",
+        [
+          "define",
+          "preset",
+          [
+            "??",
+            [".call", "DYNAMIC_DOC_DEMO_PRESETS", "find", ["lambda", [["p", "DynamicDocPreset"]], ["=", [".", "p", "id"], "presetId"]]],
+            ["index", "DYNAMIC_DOC_DEMO_PRESETS", 0]
+          ]
+        ],
+        ["define", "chosenId", ["if", ["not", ["=", "preset", ["undefined"]]], [".", "preset", "id"], ["quote", "custom"]]],
+        ["define", "chosenTitle", ["if", ["not", ["=", "preset", ["undefined"]]], [".", "preset", "label"], ["quote", "Dynamic Document Notes"]]],
+        ["define", "chosenText", ["if", ["not", ["=", "preset", ["undefined"]]], [".", "preset", "text"], ["quote", ""]]],
+        [
+          "return",
+          [
+            "recomputeState",
+            "chosenId",
+            "chosenTitle",
+            "chosenText",
+            "BUILTIN_PATTERN_SEARCHES",
+            {},
+            ["quote", "preview-all"],
+            ["undefined"],
+            {}
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findSuggestionById",
+      "export": false,
+      "runtimeOnly": true,
+      "doc": "Looks up a suggestion in the current snapshot by ID.",
+      "params": [
+        ["state", "DynamicDocWorkbenchState"],
+        ["suggestionId", "string | undefined"]
+      ],
+      "returns": "DynamicFactSuggestion | undefined",
+      "body": [
+        "cond",
+        [["=", "suggestionId", ["undefined"]], ["undefined"]],
+        [
+          "else",
+          [".call", [".", [".", "state", "snapshot"], "suggestions"], "find", ["lambda", [["s", "DynamicFactSuggestion"]], ["=", [".", "s", "id"], "suggestionId"]]]
+        ]
+      ]
+    },
+    {
+      "name": "reduceDynamicDocAction",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Pure reducer handling live text edits, ambiguity-gated suggestion acceptance, inline field editing, rejection/reset, search toggles, and formula mode changes.",
+      "params": [
+        ["state", "DynamicDocWorkbenchState"],
+        ["action", "DynamicDocAction"]
+      ],
+      "returns": "DynamicDocWorkbenchState",
+      "body": [
+        "begin",
+        ["define", "t", [".", "action", "type"]],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-preset"]],
+          [
+            "return",
+            ["createDynamicDocWorkbenchState", ["??", [".", "action", "presetId"], ["quote", "sprint-budget"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-text"]],
+          [
+            "return",
+            [
+              "recomputeState",
+              [".", "state", "presetId"],
+              [".", "state", "title"],
+              ["ts/call", ["global", "String"], ["??", [".", "action", "value"], ["quote", ""]]],
+              [".", "state", "searches"],
+              [".", "state", "overrides"],
+              [".", "state", "formulaMode"],
+              ["undefined"],
+              {}
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-accept"]],
+          [
+            "begin",
+            ["define", "target", ["findSuggestionById", "state", [".", "action", "suggestionId"]]],
+            ["if", ["=", "target", ["undefined"]], ["return", "state"]],
+            ["define", "nextStatus", ["nextSuggestionStatus", [".", "target", "status"], ["quote", "accept"], [".", "target", "ambiguous"]]],
+            ["if", ["=", "nextStatus", [".", "target", "status"]], ["return", "state"]],
+            ["define", "nextOverrides", ["as", ["object/spread", ["...", [".", "state", "overrides"]]], "Record<string, SuggestionOverride>"]],
+            ["set!", ["index", "nextOverrides", [".", "target", "id"]], { "fields": [".", "target", "fields"], "status": "nextStatus" }],
+            ["return", ["recomputeState", [".", "state", "presetId"], [".", "state", "title"], [".", "state", "text"], [".", "state", "searches"], "nextOverrides", [".", "state", "formulaMode"], [".", "state", "editingId"], [".", "state", "editDraft"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-accept-safe"]],
+          [
+            "begin",
+            ["define", "nextOverrides", ["as", ["object/spread", ["...", [".", "state", "overrides"]]], "Record<string, SuggestionOverride>"]],
+            [
+              "for-of",
+              "s",
+              [".", [".", "state", "snapshot"], "suggestions"],
+              [
+                "if",
+                ["and", ["=", [".", "s", "status"], ["quote", "suggested"]], ["not", [".", "s", "ambiguous"]]],
+                [
+                  "set!",
+                  ["index", "nextOverrides", [".", "s", "id"]],
+                  { "fields": [".", "s", "fields"], "status": ["nextSuggestionStatus", [".", "s", "status"], ["quote", "accept"], [".", "s", "ambiguous"]] }
+                ]
+              ]
+            ],
+            ["return", ["recomputeState", [".", "state", "presetId"], [".", "state", "title"], [".", "state", "text"], [".", "state", "searches"], "nextOverrides", [".", "state", "formulaMode"], [".", "state", "editingId"], [".", "state", "editDraft"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-start-edit"]],
+          [
+            "begin",
+            ["define", "target", ["findSuggestionById", "state", [".", "action", "suggestionId"]]],
+            ["if", ["=", "target", ["undefined"]], ["return", "state"]],
+            ["define", "draft", ["as", {}, "Record<string, string>"]],
+            [
+              "for-of",
+              "col",
+              [".", "target", "columns"],
+              [
+                "begin",
+                ["define", "fv", ["index", [".", "target", "fields"], "col"]],
+                ["set!", ["index", "draft", "col"], ["if", ["=", "fv", ["undefined"]], ["quote", ""], ["ts/call", ["global", "String"], "fv"]]]
+              ]
+            ],
+            ["return", ["object/spread", ["...", "state"], { "editDraft": "draft", "editingId": [".", "target", "id"] }]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-edit-field"]],
+          [
+            "begin",
+            ["define", "f", [".", "action", "field"]],
+            ["if", ["or", ["=", "f", ["undefined"]], ["=", [".", "state", "editingId"], ["undefined"]]], ["return", "state"]],
+            ["define", "nextDraft", ["as", ["object/spread", ["...", [".", "state", "editDraft"]]], "Record<string, string>"]],
+            ["set!", ["index", "nextDraft", "f"], ["ts/call", ["global", "String"], ["??", [".", "action", "value"], ["quote", ""]]]],
+            ["return", ["object/spread", ["...", "state"], { "editDraft": "nextDraft" }]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-save-edit"]],
+          [
+            "begin",
+            ["define", "target", ["findSuggestionById", "state", ["??", [".", "action", "suggestionId"], [".", "state", "editingId"]]]],
+            ["if", ["=", "target", ["undefined"]], ["return", "state"]],
+            ["define", "merged", ["as", {}, "Record<string, DynamicFieldValue>"]],
+            [
+              "for-of",
+              "col",
+              [".", "target", "columns"],
+              [
+                "begin",
+                ["define", "prevVal", ["index", [".", "target", "fields"], "col"]],
+                ["define", "draftVal", ["index", [".", "state", "editDraft"], "col"]],
+                [
+                  "set!",
+                  ["index", "merged", "col"],
+                  ["if", ["not", ["=", "draftVal", ["undefined"]]], ["parseFieldInput", "draftVal", "prevVal"], ["??", "prevVal", ["quote", ""]]]
+                ]
+              ]
+            ],
+            ["define", "nextStatus", ["nextSuggestionStatus", [".", "target", "status"], ["quote", "edit"], [".", "target", "ambiguous"]]],
+            ["define", "nextOverrides", ["as", ["object/spread", ["...", [".", "state", "overrides"]]], "Record<string, SuggestionOverride>"]],
+            ["set!", ["index", "nextOverrides", [".", "target", "id"]], { "fields": "merged", "status": "nextStatus" }],
+            ["return", ["recomputeState", [".", "state", "presetId"], [".", "state", "title"], [".", "state", "text"], [".", "state", "searches"], "nextOverrides", [".", "state", "formulaMode"], ["undefined"], {}]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-cancel-edit"]],
+          ["return", ["object/spread", ["...", "state"], { "editDraft": {}, "editingId": ["undefined"] }]]
+        ],
+        [
+          "if",
+          ["or", ["=", "t", ["quote", "dynamic-doc-reject"]], ["=", "t", ["quote", "dynamic-doc-reset"]]],
+          [
+            "begin",
+            ["define", "target", ["findSuggestionById", "state", [".", "action", "suggestionId"]]],
+            ["if", ["=", "target", ["undefined"]], ["return", "state"]],
+            ["define", "verb", ["if", ["=", "t", ["quote", "dynamic-doc-reject"]], ["quote", "reject"], ["quote", "reset"]]],
+            ["define", "nextStatus", ["nextSuggestionStatus", [".", "target", "status"], "verb", [".", "target", "ambiguous"]]],
+            ["define", "nextOverrides", ["as", ["object/spread", ["...", [".", "state", "overrides"]]], "Record<string, SuggestionOverride>"]],
+            ["set!", ["index", "nextOverrides", [".", "target", "id"]], { "fields": [".", "target", "fields"], "status": "nextStatus" }],
+            ["return", ["recomputeState", [".", "state", "presetId"], [".", "state", "title"], [".", "state", "text"], [".", "state", "searches"], "nextOverrides", [".", "state", "formulaMode"], ["undefined"], {}]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-toggle-search"]],
+          [
+            "begin",
+            ["define", "sid", [".", "action", "searchId"]],
+            ["if", ["=", "sid", ["undefined"]], ["return", "state"]],
+            [
+              "define",
+              "nextSearches",
+              [
+                ".call",
+                [".", "state", "searches"],
+                "map",
+                [
+                  "lambda",
+                  [["srch", "DynamicPatternSearch"]],
+                  ["cond", [["=", [".", "srch", "id"], "sid"], ["object/spread", ["...", "srch"], { "enabled": ["not", [".", "srch", "enabled"]] }]], ["else", "srch"]]
+                ]
+              ]
+            ],
+            ["return", ["recomputeState", [".", "state", "presetId"], [".", "state", "title"], [".", "state", "text"], "nextSearches", [".", "state", "overrides"], [".", "state", "formulaMode"], ["undefined"], {}]]
+          ]
+        ],
+        [
+          "if",
+          ["=", "t", ["quote", "dynamic-doc-formula-mode"]],
+          [
+            "begin",
+            ["define", "nextMode", ["as", ["if", ["=", [".", "action", "mode"], ["quote", "committed-only"]], ["quote", "committed-only"], ["quote", "preview-all"]], "DynamicFormulaMode"]],
+            ["return", ["recomputeState", [".", "state", "presetId"], [".", "state", "title"], [".", "state", "text"], [".", "state", "searches"], [".", "state", "overrides"], "nextMode", [".", "state", "editingId"], [".", "state", "editDraft"]]]
+          ]
+        ],
+        ["return", "state"]
+      ]
+    },
+    {
+      "name": "buildDynamicDocDialogUi",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Renders the @lionlang/repl Gradual Enrichment Dynamic Document workbench inside an accessible native @lionlang/ui dialog.",
+      "params": [
+        ["open", "boolean"],
+        ["state", "DynamicDocWorkbenchState"]
+      ],
+      "returns": "UiNode",
+      "body": [
+        "begin",
+        [
+          "define",
+          "presetBtns",
+          [
+            ".call",
+            "DYNAMIC_DOC_DEMO_PRESETS",
+            "map",
+            [
+              "lambda",
+              [["preset", "DynamicDocPreset"]],
+              [
+                "ui",
+                ["quote", "button"],
+                {
+                  "action": { "presetId": [".", "preset", "id"], "type": ["quote", "dynamic-doc-preset"] },
+                  "id": ["template", ["quote", "dyndoc-preset-"], [".", "preset", "id"]],
+                  "label": [".", "preset", "label"],
+                  "variant": ["if", ["=", [".", "preset", "id"], [".", "state", "presetId"]], ["quote", "secondary"], ["quote", "ghost"]]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "body",
+          [
+            "if",
+            "open",
+            [
+              "array/make",
+              [
+                "ui",
+                ["quote", "row"],
+                { "gap": ["quote", "sm"], "id": ["quote", "dyndoc-preset-bar"] },
+                ["spread", "presetBtns"],
+                ["ui", ["quote", "button"], { "action": { "type": ["quote", "dynamic-doc-close"] }, "id": ["quote", "dyndoc-close-btn"], "label": ["quote", "Close"], "variant": ["quote", "ghost"] }]
+              ],
+              [
+                "buildDynamicDocumentUi",
+                [".", "state", "snapshot"],
+                {
+                  "editDraft": [".", "state", "editDraft"],
+                  "editingId": [".", "state", "editingId"],
+                  "showControls": true
+                }
+              ]
+            ],
+            ["array/make"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ui",
+            ["quote", "dialog"],
+            {
+              "className": ["quote", "dynamic-doc-dialog"],
+              "closeAction": { "type": ["quote", "dynamic-doc-close"] },
+              "id": ["quote", "repl-dynamic-doc-dialog"],
+              "open": "open",
+              "title": ["quote", "Dynamic Document Enrichment"]
+            },
+            ["spread", "body"]
+          ]
+        ]
+      ]
+    }
+  ]
+}
