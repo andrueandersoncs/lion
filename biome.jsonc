@@ -514,6 +514,7 @@
       "!packages/metrics/src/semantic-merge-engines.ts",
       "!packages/metrics/src/skill-eval.ts",
       "!packages/metrics/src/spec-dsl-hints.ts",
+      "!packages/metrics/src/spec-expr-refs.ts",
       "!packages/metrics/src/spec-grammar-helpers.ts",
       "!packages/metrics/src/spec-grammar-rules.ts",
       "!packages/metrics/src/spec-lift-helpers.ts",

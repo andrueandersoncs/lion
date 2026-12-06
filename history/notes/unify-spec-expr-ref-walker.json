@@ -1,0 +1,49 @@
+{
+  "alternatives": [
+    {
+      "option": "Patch generic slicing and ts/raw tokenization independently in each of the three copy-pasted AST walkers",
+      "rejected": "Leaves ~520 lines of duplicated expression-walker logic across three specs so every new Lion Spec DSL form drifts again."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json.",
+      "says": {
+        "area": "record",
+        "because": "Three separate copies of the spec expression reference walker drifted repeatedly on generic method calls, generic call heads, and ts/raw tokenization, creating five redundant follow-up tickets.",
+        "chose": "single-shared-spec-expr-refs-walker",
+        "decision": "unify-spec-expr-ref-walker-design",
+        "over": [
+          "three-way-walker-patches"
+        ]
+      }
+    },
+    {
+      "quote": "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization.",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "unify-spec-expr-ref-walker-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "unify-spec-expr-ref-walker-invariant",
+        "statement": "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
+      }
+    },
+    {
+      "quote": "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization.",
+      "says": {
+        "area": "record",
+        "behavior": "unify-spec-expr-ref-walker-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates three-way AST-walker drift permanently, cuts 520 net lines of generated TypeScript across the spec-unused modules with 0 @lionlang/core LOC, closes five open follow-up tasks in one unified change, and certifies generic `<` slicing with kernel theorems, TLA+ checks, and property-based tests.",
+  "context": "Three specs (spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types) each maintained a copy-pasted ~220-line AST reference walker, causing recurring drift on generic .call/ts/opt-mcall method slicing, generic call-head slicing before typeOut, and ts/raw/type/expr/stmt tokenization.",
+  "decision": "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json. spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization.",
+  "title": "Unify spec expression reference walker across unused-symbol analyzers"
+}
