@@ -844,11 +844,40 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
       expect(errs.some((e) => e.includes("function.numericMode"))).toBe(true);
       expect(errs.some((e) => e.includes("theorem.kind"))).toBe(true);
       expect(errs.some((e) => e.includes("barrelRegistry.kind"))).toBe(true);
+      for (const e of errs) {
+        expect(e).not.toContain("undefined");
+        expect(
+          e.includes("(did you mean ") ||
+            e.includes("(allowed: ") ||
+            e.includes("(use ")
+        ).toBe(true);
+      }
       if (badKind === "getter") {
         expect(
           errs.some((e) => e.includes('use "get" instead of "getter"'))
         ).toBe(true);
       }
+      if (badKind === "invalidKind") {
+        expect(
+          errs.some(
+            (e) =>
+              e.includes("classMethod.kind") &&
+              e.includes("(allowed: constructor, get, method, set)")
+          )
+        ).toBe(true);
+      }
+      const typoSpec = {
+        ...badSpec,
+        tier: "verifed-kernel",
+      } as unknown as LionModuleSpec;
+      const typoErrs = validateSpecExpressions(typoSpec);
+      expect(
+        typoErrs.some(
+          (e) =>
+            e.includes("module.tier") &&
+            e.includes('(did you mean "verified-kernel"?)')
+        )
+      ).toBe(true);
 
       const methodSpec = {
         classes: [

@@ -6600,7 +6600,15 @@
             [
               "emitBlockBody",
               "args",
-              "env",
+              [
+                "object/remove",
+                [
+                  "object/remove",
+                  "env",
+                  "returnType"
+                ],
+                "returnAsNumber"
+              ],
               "  ",
               null
             ],
