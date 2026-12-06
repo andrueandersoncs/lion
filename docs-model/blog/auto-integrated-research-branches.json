@@ -1,0 +1,93 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "auto-integrated-research-branches",
+      "2026-12-06",
+      "Automatic Research Branch Integration, Sound Coverage Checks, and Fail-Closed Cleanup",
+      "Verified 12/12 autonomous research runs no longer sit staged in git or Mission Control: Lion now automatically lands research/auto/* branches onto main via the speculative merge queue, eliminates silent follow-up slug drops in merge-queue recovery, prunes integrated research branches only after verified ancestry, and proves safety and liveness in Lion formal/TLA+ models with 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["research", "merge-queue", "mission-control", "formal-verification", "tla-plus"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Even after enabling `allowAutoMergeToMain: true` in `research/charter.json`, autonomous research runs still lingered as `Staged Research Branches` in Mission Control and local git. Auditing the full lifecycle exposed five coupled root causes belonging to one structural gap: half-migrated staging-vs-auto-merge semantics across the executor, recovery layer, snapshot scanner, conductor loop, and UI.",
+              "Every piece of that class is now closed at the root across Lion's declarative specs (`specs/metrics/*.lion.json`) and pure-Lion Mission Control (`packages/metrics/ops/{app,formal-spec,tla-model}.lion.json`) with **`0` lines touched in `@lionlang/core`**."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Strictly in @lionlang/metrics specs & ops app",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Research Kernel Theorems",
+                "note": "isResearchBranchCoveredByTarget, shouldPruneMergedResearchBranch, selectResearchLandingPhase",
+                "value": "7/7 proved"
+              },
+              {
+                "label": "Mission Control Formal Suite",
+                "note": "proof/prove + proof/smt + TLA+ invariant/neg-BMC/WF-liveness/refines",
+                "value": "124/124 ok"
+              },
+              {
+                "label": "Lingering Research Branches",
+                "note": "Auto-merged and pruned on verified ancestry",
+                "value": "0 staged"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "What Changed Across the Research Integration Pipeline"
+          },
+          {
+            "items": [
+              "**Direct speculative auto-landing after 12/12 gates (`specs/metrics/research-execute.lion.json`, `specs/metrics/research-runner.lion.json`)**: `executeAutonomousResearchLead` now enqueues `mq-res-<runId>` and immediately drives `runGitSpeculativeMergeCycle` (`autoResolveConflicts: true`, `drainAll: true`) onto `main`, updates `finalReport.phase` via `selectResearchLandingPhase` (`merged` / `queued` / `staged` / `failed`), records `mergedSha` and `branchDeleted`, and updates `research/inbox.json` to match. Explicit opt-out remains available via `--no-auto-land`, and failing runs (`ok = false`) never merge.",
+              "**Sound follow-up slug coverage (`specs/metrics/research-runner-kernel.lion.json`, `specs/metrics/merge-queue-recovery.lion.json`)**: Previously `isResearchRunCoveredOnTarget` checked only whether `main:research/runs/<slug>/report.md` existed, silently marking follow-up runs on the same slug (such as a deeper `high-friction-area` iteration) as `merged` without merging their new notes or probes. `isResearchBranchCoveredByTarget` now requires `report.md` on `targetBranch`, `report.md` NOT already present at `merge-base`, and every newly added `research/` file on the branch present on `targetBranch`.",
+              "**Fail-closed research branch pruning (`pruneMergedResearchBranches`)**: Guarded by `shouldPruneMergedResearchBranch(isSafeResearchBranch, hasActiveWorktree, isMergedIntoTarget, isCoveredOnTarget)`, both `recoverStaleMergeQueueItems` and `reconcileMergedBranchesInDb` now delete local `research/auto/*` branches once merged into `main` and not checked out in any active worktree.",
+              "**Self-healing Mission Control conductor & lifecycle UI (`ops-snapshot`, `ops-server`, `packages/metrics/ops/app.lion.json`)**: `ops-snapshot` excludes 0-ahead already-merged `research/auto/*` branches from pending lists and upgrades settled runs to `phase: \"merged\"`. The active conductor auto-prunes merged research branches and auto-enqueues any stranded unmerged 12/12 branch when **Auto-land** is enabled, while Mission Control renders **Pending Research Branches** and **4. Merged / Merged onto main** instead of legacy staged prompts."
+            ],
+            "kind": "list",
+            "ordered": false
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Formal Safety, Negative BMC, and Liveness Proofs"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "In `packages/metrics/ops/formal-spec.lion.json` and `packages/metrics/ops/tla-model.lion.json`, Lion's proof kernel verifies `research_branch_prune_fail_closed_proof` and `research_followup_slug_never_silently_dropped_proof` (`proof/prove`), proves the TLA+ safety invariant `merged <= verified12 && branchDeleted <= merged && unsafeDelete == 0` (`proof/invariant`), catches an injected premature-pruning bug via negative `proof/bmc`, proves under weak fairness `WF(enqueue_merge, speculative_merge, prune_branch)` that every 12/12 verified run eventually lands and cleans up (`proof/liveness`), and proves stuttering refinement (`proof/refines`)."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Lock contention defers cleanly to `queued`**: When another `merge-queue` process already holds `lion-merge-queue.lock`, `executeAutonomousResearchLead` exits with `phase: \"queued\"` rather than blocking, leaving the branch in `work/merge_item` for the active or next conductor sweep to drain and delete.",
+              "**Rejected merge items are not infinitely re-enqueued**: Mission Control's stranded-branch auto-enqueuer skips any `research/auto/*` branch whose current `headSha` already has a `rejected` merge item so real handwritten conflicts wait for repair or conflict resolution instead of spinning."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

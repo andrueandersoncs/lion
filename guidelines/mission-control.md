@@ -43,7 +43,7 @@ bun run ops --once-snapshot --json       # print one live snapshot and exit
 2. **Queue**: Enqueue tasks with `blockedBy` DAG edges, inspect the dependency graph, trigger per-task **Run**, and inspect `work/scope_lock`s.
 3. **Workers**: Monitor **Active Workers** + streaming logs, toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slots, release leases, retry/archive run reports, and review **Friction Events**.
 4. **Researchers**: Submit primary + companion **Related URLs** via **Research Inbox**, track charter budget & optional schedules, inspect live phase pills + 12-gate scorecards + Markdown reports + interactive Research Explorer, view the 9×6 MAP-Elites frontier, and promote open **Adoption Roadmap** items.
-5. **Merge**: Toggle **Auto-land queued branches**, drain or dry-run the speculative merge queue, inspect rejection details (`conflict (retryable)` with **Auto-Resolve & Merge** vs muted `already landed` / `closed (gone)`), click **Prune Closed** to retract historical non-actionable rows, and manage staged `research/auto/*` and `worker/*` branches.
+5. **Merge**: Toggle **Auto-land queued branches**, drain or dry-run the speculative merge queue, inspect rejection details (`conflict (retryable)` with **Auto-Resolve & Merge** vs muted `already landed` / `closed (gone)`), click **Prune Closed** to retract historical non-actionable rows, and monitor any pending `research/auto/*` or `worker/*` branches awaiting automatic integration.
 6. **Proofs**: Inspect all 75+ live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`) and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`).
 
 ## 5. Speculative Merge Queue Rejection Dispositions
