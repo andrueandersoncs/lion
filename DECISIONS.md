@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 646 questions have been decided, 402 records explain them, and of what the records assert, 2062 hold when Lion is run, 0 are broken, 821 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 651 questions have been decided, 404 records explain them, and of what the records assert, 2079 hold when Lion is run, 0 are broken, 826 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -649,6 +649,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`structural-json-merge-and-lock-sync-design`](#structural-json-merge-and-lock-sync-design) | `universal-lion-json-merge-and-lock-sync` | [Universal structural Lion/JSON 3-way merge, modular ops proof shards, shared merge-main lock coordination, and AGENTS.md structural-solutions mandate](#structural-json-merge-and-lock-sync) |
 | 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
 | 2026-12-06 | [`ops-control-plane-ceiling-split-design`](#ops-control-plane-ceiling-split-design) | `split-ops-control-plane-tests-below-850` | [Split ops-control-plane.test.ts into cohesive fixture, kernel/UI, and live-server test modules below 850 lines](#ops-control-plane-ceiling-split) |
+| 2026-12-06 | [`ops-ceiling-headroom-design`](#ops-ceiling-headroom-design) | `ops-ceiling-headroom-splits` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
+| 2026-12-06 | [`ops-qa-verify-and-alignment-loop-design`](#ops-qa-verify-and-alignment-loop-design) | `ops-qa-verify-cards-and-principle-loop` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
+| 2026-12-06 | [`ops-self-eval-alignment-design`](#ops-self-eval-alignment-design) | `ops-self-eval-alignment-integration` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
+| 2026-12-06 | [`ops-temp-worktree-hygiene-design`](#ops-temp-worktree-hygiene-design) | `ops-temp-worktree-and-branch-hygiene` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
+| 2026-12-06 | [`agent-trace-memory-stage8-design`](#agent-trace-memory-stage8-design) | `stage8-spec-guard-parallel-tools-and-live-ops-eval-loop` | [Stage 8: Unresolved-constant spec guard, ceiling relief, verified parallel read tool batching, default --runner lion dogfooding, and live Mission Control jaz-eval staging](#agent-trace-memory-stage8) |
 | 2026-12-06 | [`dogfood-agent-resilience-and-self-repair-handoff`](#dogfood-agent-resilience-and-self-repair-handoff) | `fix-dogfood-eval-regression-ready` | [Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions](#fix-dogfood-eval-regression) |
 | 2026-12-06 | [`ops-proof-cache-and-merge-driver-design`](#ops-proof-cache-and-merge-driver-design) | `content-hash-single-flight-cache-and-ast-union-merge-driver` | [Cross-worker content-hash cache and AST-union merge driver for ops formal-spec and tla-model](#ops-proof-cache-and-merge-driver) |
 | 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
@@ -16585,6 +16590,107 @@ Recorded 2026-12-06 in `history/notes/ops-control-plane-ceiling-split.json`.
 - Stated, not checked by running Lion: decided `ops-control-plane-ceiling-split-design`: `split-ops-control-plane-tests-below-850`. "Split packages/metrics/src/tests/ops-control-plane.test.ts (994/1000) into cohesive fixture, kernel/UI, and live-server test modules below 850 lines each while confirming packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000) stay below 850 lines."
 - Holds when Lion is run: rule `ops-control-plane-ceiling-split-invariant` holds. "All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling."
 - Holds when Lion is run: `ops-control-plane-and-ceiling-targets-under-850` is `supported`. "All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling."
+
+<a id="ops-ceiling-headroom-design"></a>
+
+## ops-ceiling-headroom-design
+
+Now: `ops-ceiling-headroom-splits`.
+
+- 2026-12-06 `ops-ceiling-headroom-design`: `ops-ceiling-headroom-splits` over `raise-policy-ceilings`: "split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom" (`ops-qa-verify-hygiene-and-ceiling-headroom.json`)
+
+<a id="ops-qa-verify-hygiene-and-ceiling-headroom"></a>
+
+### Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom
+
+Recorded 2026-12-06 in `history/notes/ops-qa-verify-hygiene-and-ceiling-headroom.json`.
+
+**Context.** After unifying the Work Queue with selective UI/CLI live QA and honest Intent Alignment measurement, three concrete operational gaps remained: (1) Awaiting Live Manual QA items lacked exact landed files, diff stats, and 10-second live verification commands, and misalignment signals did not yet propose draft User Principles or feed Self-Improvement Eval; (2) crashed merge-queue/worker temp worktrees in /tmp accumulated over time; and (3) work-queue.ts (992/1000), ops-control-plane.test.ts (994/1000), and extract-ts-core.ts (2584/2600) sat above 99% of their policy ceilings.
+
+**Decision.** We will enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback, wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop, prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene, split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom, and verify all four upgrades with formal Lion proofs, TLA+ models, property-based tests, updated docs, and a live blog post.
+
+**Consequences.** Operators verify landed UI/CLI tasks in ~10 seconds, approve or dismiss auto-proposed principles in one click, monitor honest alignment health in Self-Eval, never accumulate orphaned /tmp worktrees, and enjoy >150 lines of ceiling headroom across work-queue.ts, ops-control-plane.test.ts, and extract-ts-core.ts with 0 LOC in @lionlang/core.
+
+**Alternatives considered.**
+
+- Leave QA cards bare without verification targets, require manual principle authoring after every misalignment, clean temp worktrees manually, and leave tight >99% file ceilings untouched. Forces operators to hunt git diffs for live QA, breaks the feedback loop from misalignment to worker prompts, lets orphaned /tmp worktrees accumulate after crashes, and causes frequent 1,000-line ceiling collisions during concurrent merges.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-qa-verify-and-alignment-loop-design`: `ops-qa-verify-cards-and-principle-loop`. "enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback"
+- Stated, not checked by running Lion: decided `ops-self-eval-alignment-design`: `ops-self-eval-alignment-integration`. "wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop"
+- Stated, not checked by running Lion: decided `ops-temp-worktree-hygiene-design`: `ops-temp-worktree-and-branch-hygiene`. "prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene"
+- Stated, not checked by running Lion: decided `ops-ceiling-headroom-design`: `ops-ceiling-headroom-splits`. "split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom"
+- Holds when Lion is run: rule `ops-qa-verify-hygiene-and-ceiling-headroom-invariant` holds. "verify all four upgrades with formal Lion proofs, TLA+ models, property-based tests, updated docs, and a live blog post"
+- Holds when Lion is run: `ops-qa-verify-cards-and-principle-loop` is `supported`. "enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback"
+- Holds when Lion is run: `ops-self-eval-alignment-integration` is `supported`. "wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop"
+- Holds when Lion is run: `ops-temp-worktree-and-branch-hygiene` is `supported`. "prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene"
+- Holds when Lion is run: `ops-ceiling-headroom-splits` is `supported`. "split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom"
+
+<a id="ops-qa-verify-and-alignment-loop-design"></a>
+
+## ops-qa-verify-and-alignment-loop-design
+
+Now: `ops-qa-verify-cards-and-principle-loop`.
+
+- 2026-12-06 `ops-qa-verify-and-alignment-loop-design`: `ops-qa-verify-cards-and-principle-loop` over `manual-diff-hunting-and-unclosed-alignment`: "enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback" (`ops-qa-verify-hygiene-and-ceiling-headroom.json`)
+
+<a id="ops-self-eval-alignment-design"></a>
+
+## ops-self-eval-alignment-design
+
+Now: `ops-self-eval-alignment-integration`.
+
+- 2026-12-06 `ops-self-eval-alignment-design`: `ops-self-eval-alignment-integration` over `quality-only-self-eval`: "wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop" (`ops-qa-verify-hygiene-and-ceiling-headroom.json`)
+
+<a id="ops-temp-worktree-hygiene-design"></a>
+
+## ops-temp-worktree-hygiene-design
+
+Now: `ops-temp-worktree-and-branch-hygiene`.
+
+- 2026-12-06 `ops-temp-worktree-hygiene-design`: `ops-temp-worktree-and-branch-hygiene` over `manual-worktree-cleanup`: "prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene" (`ops-qa-verify-hygiene-and-ceiling-headroom.json`)
+
+<a id="agent-trace-memory-stage8-design"></a>
+
+## agent-trace-memory-stage8-design
+
+Now: `stage8-spec-guard-parallel-tools-and-live-ops-eval-loop`.
+
+- 2026-12-06 `agent-trace-memory-stage8-design`: `stage8-spec-guard-parallel-tools-and-live-ops-eval-loop` over `defer-unresolved-constant-guard-and-ceiling-splits`, `keep-sequential-tools-and-manual-cli-jaz-eval`: "Implement Stage 8 (Option C) eliminating the moved-constant string-literal bug class in Lion specs, relieving four near-ceiling modules, shipping verified parallel read-only tool batching and default --runner lion dogfooding in @lionlang/agent, and wiring live jaz-eval --stage-proposals into Mission Control strictly outside @lionlang/core" (`agent-trace-memory-stage8.json`)
+
+<a id="agent-trace-memory-stage8"></a>
+
+### Stage 8: Unresolved-constant spec guard, ceiling relief, verified parallel read tool batching, default --runner lion dogfooding, and live Mission Control jaz-eval staging
+
+Recorded 2026-12-06 in `history/notes/agent-trace-memory-stage8.json`.
+
+**Context.** Stage 7 landed persistent bidirectional Agy stream-json + --json-schema + --resume sessions (cutting uncached input -49.9%, boosting cache reuse to 69.1%, and speeding up --runner lion -27.5% to 26.8s vs raw agy's 20.2s) and wired bun run jaz-eval --stage-proposals to Mission Control's SQLite DB. Four concrete friction & leverage gaps remained: (1) moving constants across Lion specs could silently emit unresolved SCREAMING_SNAKE_CASE names as JS string literals, (2) work-queue.ts (999/1000), ops-control-plane.test.ts (994/1000), ops-snapshot.ts (993/1000), and models.ts (910/1000) sat near the 1000-LOC policy cap, (3) @lionlang/agent still executed multi-read tool waves sequentially and workers/research/Mission Control still defaulted to --runner agy instead of dogfooding --runner lion, and (4) Mission Control had no API/UI control to launch live jaz-eval --stage-proposals cycles.
+
+**Decision.** Implement Stage 8 (Option C) eliminating the moved-constant string-literal bug class in Lion specs, relieving four near-ceiling modules, shipping verified parallel read-only tool batching and default --runner lion dogfooding in @lionlang/agent, and wiring live jaz-eval --stage-proposals into Mission Control strictly outside @lionlang/core. Specifically: specs/metrics/spec-unresolved-constant-kernel.lion.json proves isScreamingConstantName and shouldFlagUnresolvedConstant in Lion, specs/metrics/spec-unresolved-constants.lion.json implements findUnresolvedSpecConstants wired into specs/metrics/spec-grammar-rules.lion.json, and policy/invariants/spec-unresolved-constants.json + specs/metrics/policy-spec-unresolved-constants.lion.json enforce zero unresolved moved constants across all specs/**/*.lion.json. Acyclic helper splits trim work-queue.ts, ops-snapshot.ts, ops-control-plane.test.ts, and models.ts below 800 LOC each and clean the stale agy/claude comment in specs/metrics/research-execute.lion.json. specs/agent/tool-batch-kernel.lion.json proves isReadOnlyParallelTool and canPrefetchReadOnlyBatch in Lion, and specs/agent/runtime.lion.json prefetches multi-read tool waves concurrently while preserving deterministic act.id journal commits without modifying @lionlang/core. specs/metrics/worker-cli.lion.json, specs/metrics/research-execute.lion.json, and specs/metrics/ops-ui.lion.json graduate --runner lion (Antigravity agy + Gemini 4 Neon) to the default worker, research, and Mission Control runner while preserving explicit --runner agy baselines. specs/metrics/ops-kernel.lion.json, specs/metrics/ops-server.lion.json, packages/metrics/ops/app.lion.json, packages/metrics/ops/formal-spec.lion.json, and packages/metrics/ops/tla-model.lion.json wire the authenticated run-jaz-eval action and Trace-Memory / Meta-Optimize staging controls into Mission Control with formal proofs and TLA+ checks. specs/metrics/mutations.lion.json adds Stage-8 mutation anchors covering findUnresolvedSpecConstants, canPrefetchReadOnlyBatch, buildOpsJazEvalArgs, and default lion runner selection.
+
+**Consequences.** Zero changes to @lionlang/core, package.json, or bun.lock. Permanently prevents silent moved-constant string-literal emission across all 600+ Lion specs via extractor + Datalog policy gates, restores >=200 LOC headroom on four razor-thin files (work-queue.ts, ops-snapshot.ts, ops-control-plane.test.ts, models.ts), accelerates multi-read @lionlang/agent turns via formally verified parallel tool prefetching, graduates --runner lion to the default worker/research/Mission Control runner on Antigravity agy + Gemini 4 Neon, and closes the live Trace-Memory & Meta-Optimize -> Mission Control curation loop via one-click UI & authenticated API.
+
+**Alternatives considered.**
+
+- Leave unresolved SCREAMING_SNAKE_CASE moved constants to fail late at tsc/runtime and keep work-queue.ts (999 LOC), ops-snapshot.ts (993 LOC), ops-control-plane.test.ts (994 LOC), and models.ts (910 LOC) near the 1000-LOC policy ceiling. Splitting Lion specs twice hit silent string-literal emission for moved constants (DEFAULT_MERGE_REGEN_CMD, SUBQ_MIN_RECOMMENDED_MAX_TOKENS), and work-queue.ts and ops-snapshot.ts have only 1-7 lines before violating bun run policy on the next Mission Control edit.
+- Keep --runner agy as the default worker/research runner, run multi-read agent tool waves sequentially, and trigger jaz-eval --stage-proposals only manually from the CLI. Defaulting Mission Control, workers, and research to --runner lion (backed exclusively by Antigravity agy + Gemini 4 Neon) dogfoods @lionlang/agent end-to-end with ATIF-v1.6 provenance, parallel read-only tool batching narrows the remaining latency gap vs raw agy without touching @lionlang/core, and Mission Control's run-jaz-eval action closes the live trace-memory and meta-optimize curation loop in one click.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-trace-memory-stage8-design`: `stage8-spec-guard-parallel-tools-and-live-ops-eval-loop`. "Implement Stage 8 (Option C) eliminating the moved-constant string-literal bug class in Lion specs, relieving four near-ceiling modules, shipping verified parallel read-only tool batching and default --runner lion dogfooding in @lionlang/agent, and wiring live jaz-eval --stage-proposals into Mission Control strictly outside @lionlang/core"
+- Holds when Lion is run: rule `ops-live-jaz-eval-staging-api-and-ui-rule` holds. "specs/metrics/ops-kernel.lion.json, specs/metrics/ops-server.lion.json, packages/metrics/ops/app.lion.json, packages/metrics/ops/formal-spec.lion.json, and packages/metrics/ops/tla-model.lion.json wire the authenticated run-jaz-eval action and Trace-Memory / Meta-Optimize staging controls into Mission Control with formal proofs and TLA+ checks."
+- Holds when Lion is run: `ops-live-jaz-eval-staging-api-and-ui` is `supported`. "specs/metrics/ops-kernel.lion.json, specs/metrics/ops-server.lion.json, packages/metrics/ops/app.lion.json, packages/metrics/ops/formal-spec.lion.json, and packages/metrics/ops/tla-model.lion.json wire the authenticated run-jaz-eval action and Trace-Memory / Meta-Optimize staging controls into Mission Control with formal proofs and TLA+ checks."
+- Holds when Lion is run: rule `metrics-stage8-mutation-anchors-rule` holds. "specs/metrics/mutations.lion.json adds Stage-8 mutation anchors covering findUnresolvedSpecConstants, canPrefetchReadOnlyBatch, buildOpsJazEvalArgs, and default lion runner selection."
+- Holds when Lion is run: `metrics-stage8-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-8 mutation anchors covering findUnresolvedSpecConstants, canPrefetchReadOnlyBatch, buildOpsJazEvalArgs, and default lion runner selection."
+- Holds when Lion is run: rule `metrics-unresolved-constant-spec-guard-rule` holds. "specs/metrics/spec-unresolved-constant-kernel.lion.json proves isScreamingConstantName and shouldFlagUnresolvedConstant in Lion, specs/metrics/spec-unresolved-constants.lion.json implements findUnresolvedSpecConstants wired into specs/metrics/spec-grammar-rules.lion.json, and policy/invariants/spec-unresolved-constants.json + specs/metrics/policy-spec-unresolved-constants.lion.json enforce zero unresolved moved constants across all specs/**/*.lion.json."
+- Holds when Lion is run: `metrics-unresolved-constant-spec-guard` is `supported`. "specs/metrics/spec-unresolved-constant-kernel.lion.json proves isScreamingConstantName and shouldFlagUnresolvedConstant in Lion, specs/metrics/spec-unresolved-constants.lion.json implements findUnresolvedSpecConstants wired into specs/metrics/spec-grammar-rules.lion.json, and policy/invariants/spec-unresolved-constants.json + specs/metrics/policy-spec-unresolved-constants.lion.json enforce zero unresolved moved constants across all specs/**/*.lion.json."
+- Holds when Lion is run: rule `metrics-and-agent-ceiling-headroom-relieved-rule` holds. "Acyclic helper splits trim work-queue.ts, ops-snapshot.ts, ops-control-plane.test.ts, and models.ts below 800 LOC each and clean the stale agy/claude comment in specs/metrics/research-execute.lion.json."
+- Holds when Lion is run: `metrics-and-agent-ceiling-headroom-relieved` is `supported`. "Acyclic helper splits trim work-queue.ts, ops-snapshot.ts, ops-control-plane.test.ts, and models.ts below 800 LOC each and clean the stale agy/claude comment in specs/metrics/research-execute.lion.json."
+- Holds when Lion is run: rule `agent-verified-parallel-read-tool-batching-rule` holds. "specs/agent/tool-batch-kernel.lion.json proves isReadOnlyParallelTool and canPrefetchReadOnlyBatch in Lion, and specs/agent/runtime.lion.json prefetches multi-read tool waves concurrently while preserving deterministic act.id journal commits without modifying @lionlang/core."
+- Holds when Lion is run: `agent-verified-parallel-read-tool-batching` is `supported`. "specs/agent/tool-batch-kernel.lion.json proves isReadOnlyParallelTool and canPrefetchReadOnlyBatch in Lion, and specs/agent/runtime.lion.json prefetches multi-read tool waves concurrently while preserving deterministic act.id journal commits without modifying @lionlang/core."
+- Holds when Lion is run: rule `metrics-dogfood-lion-runner-default-rule` holds. "specs/metrics/worker-cli.lion.json, specs/metrics/research-execute.lion.json, and specs/metrics/ops-ui.lion.json graduate --runner lion (Antigravity agy + Gemini 4 Neon) to the default worker, research, and Mission Control runner while preserving explicit --runner agy baselines."
+- Holds when Lion is run: `metrics-dogfood-lion-runner-default` is `supported`. "specs/metrics/worker-cli.lion.json, specs/metrics/research-execute.lion.json, and specs/metrics/ops-ui.lion.json graduate --runner lion (Antigravity agy + Gemini 4 Neon) to the default worker, research, and Mission Control runner while preserving explicit --runner agy baselines."
 
 <a id="dogfood-agent-resilience-and-self-repair-handoff"></a>
 

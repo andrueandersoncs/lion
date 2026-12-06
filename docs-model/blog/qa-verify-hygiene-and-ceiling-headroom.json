@@ -1,0 +1,90 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "qa-verify-hygiene-and-ceiling-headroom",
+      "2026-12-06",
+      "10-Second Live QA Cards, Closed-Loop Principle Proposals, Safe Temp-Worktree Hygiene, and Policy Ceiling Headroom",
+      "Lion Mission Control now enriches every awaiting_qa UI/CLI item with exact landed files, git shortstat diffs, and deterministic 10-second verification commands, auto-proposes draft User Principles from misalignment feedback, integrates Intent Alignment into Self-Eval, prunes orphaned /tmp worktrees fail-closed, and restores 250–515 lines of ceiling headroom across work-queue.ts, ops-control-plane tests, and extract-ts-core.ts with 0 LOC added to @lionlang/core.",
+      [
+        "quote",
+        ["ops", "alignment", "qa", "hygiene", "formal-verification", "tla-plus"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Selective live QA only minimizes human intervention when each UI, user-facing, or CLI check takes seconds rather than minutes, and when every misalignment teaches the fleet permanently. Meanwhile, nonstop autonomous worktree merges require automatic crash recovery for orphaned `/tmp` worktrees and durable modular headroom below policy ceilings.",
+              "Today we ship all three upgrades in one verified pass — backed by **167/167** machine-checked Lion formal proofs and TLA+ models (**35** verified `ops-kernel` theorems) with **0 LOC** added to `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Zero runtime or complexity cost added to @lionlang/core",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Formal & TLA+ Checks",
+                "note": "Added 6 new proofs for self-eval honesty, principle isolation & worktree safety",
+                "value": "167/167 ok"
+              },
+              {
+                "label": "work-queue.ts Split",
+                "note": "Extracted HITL helpers into work-queue-hitl.lion.json with re-exports (992 -> 747)",
+                "value": "253 LOC free"
+              },
+              {
+                "label": "extract-ts-core.ts Split",
+                "note": "Moved pure type-inference & coercion helpers to extract-ts-barrel.ts (2583 -> 2297)",
+                "value": "303 LOC free"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Actionable 10-Second QA Verification Cards & Closed-Loop Principle Proposals"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every landed UI, user-facing, or CLI task pausing in **Awaiting Live Manual QA** now runs `inspectLandedQaCommit` against its landed `main` commit SHA to display exact `changedFiles`, git `--shortstat` `diffStat`, and a deterministic **Verify Live (10s)** URL or CLI command computed by the verified kernel `buildQaVerificationTarget`.",
+              "Whenever you click **Fail QA** or **Flag Misalignment** with `wrong_intent` or `mental_model_gap`, `proposePrincipleFromFeedback` synthesizes a deduplicated draft `work/user_principle` (`status = \"proposed\"`) without ever leaking it into worker prompts until you click **Adopt Principle** (proved via SMT `proposed_principle_prompt_isolation` and TLA+ `proposed_principle_adoption_safety`).",
+              "Inside the change-gated **Self-Improvement Eval Loop**, `checkAlignmentEvalHealth` evaluates live Project DB **Intent Alignment** and **First-Pass Live QA** through `detectAlignmentEvalRegression` — strictly requiring `>= 3` human verdicts so unmeasured states never trigger false alarms — and enqueues at most one deduplicated `fix-alignment-regression-<sha>` task on genuine regressions."
+            ]
+          },
+          {
+            "code": "import { buildQaVerificationTarget, canPruneTempWorktree, detectAlignmentEvalRegression } from \"@lionlang/metrics/ops-kernel\";\n\nconst target = buildQaVerificationTarget(\"ui\", \"packages/metrics/ops/app.lion.json\", 3040);\n// -> \"Open http://127.0.0.1:3040/ (Mission Control live UI)\"\n\nconst unmeasuredReg = detectAlignmentEvalRegression(-1, -1, 0, 0, 3, 80); // false (never alarms unmeasured)\nconst realReg = detectAlignmentEvalRegression(60, 100, 3, 2, 3, 80);       // true (3 real verdicts < 80%)\n\nconst safeToPrune = canPruneTempWorktree(\"/tmp/lion-mq-wt-abc\", \"/tmp\", true, false, 0, false, 1_200_000, 900_000, true); // true\nconst unsafeActive = canPruneTempWorktree(\"/tmp/lion-worker-wt-x\", \"/tmp\", false, true, 1, false, 1_200_000, 900_000, true); // false\nvoid target;\nvoid unmeasuredReg;\nvoid realReg;\nvoid safeToPrune;\nvoid unsafeActive;",
+            "kind": "code",
+            "label": "Verified 10s QA targets, honest alignment self-eval, and fail-closed temp-worktree pruning",
+            "lang": "typescript"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Fail-Closed Temp-Worktree Hygiene & Durable Ceiling Headroom"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Crashed merge-queue and worker runs can strand detached `/tmp/lion-mq-*` or merged `/tmp/lion-worker-wt-*` directories. `pruneStaleTempWorktrees` now runs automatically during merge-queue recovery and on Mission Control's 5-minute background sweep, strictly guarded by `canPruneTempWorktree` (SMT-verified and TLA+ BMC-verified to never touch non-`/tmp` paths, active leases, fresh directories below 15 minutes, or unmerged branches ahead of `main`).",
+              "Finally, we eliminated three >99%-full policy ceilings at the structural level without raising a single limit: extracting `specs/metrics/work-queue-hitl.lion.json` (with `reExports` in `work-queue.lion.json`, dropping `work-queue.ts` from 992 to 747 lines with 0 cross-spec clones), keeping `ops-control-plane.test.ts` cleanly split with `ops-control-plane-server.test.ts`, and moving pure type-inference/coercion helpers from `extract-ts-core.ts` into `extract-ts-barrel.ts` (2583 to 2297 lines, preserving 100% Stage-0/Stage-1/Stage-2 parity across all 602 specs)."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Open Lion Mission Control (`bun run ops`) to verify landed UI/CLI items with 10-second live targets, adopt or dismiss proposed User Principles in one click, and inspect all 167/167 live formal proofs on the Proofs tab.",
+            "title": "Faster Live QA, Self-Healing Hygiene, Durable Headroom"
+          }
+        ]
+      ]
+    ]
+  ]
+]

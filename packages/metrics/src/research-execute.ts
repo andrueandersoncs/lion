@@ -1,6 +1,6 @@
 // Generated from specs/metrics/research-execute.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * End-to-end autonomous branch-isolated deep research executor with arXiv/URL metadata hydration, SSRF-safe primary source prefetch, headless agy/claude execution, 12-gate mechanical quality auditing, automatic self-repair, and structured run reporting.
+ * End-to-end autonomous branch-isolated deep research executor with arXiv/URL metadata hydration, SSRF-safe primary source prefetch, headless agy/lion execution, 12-gate mechanical quality auditing, automatic self-repair, and structured run reporting.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -528,7 +528,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   if (options.executeAgent !== undefined) {
     return await options.executeAgent({ branchName, isRepair, prefix, prompt, slug, "worktreeDir": wtDir });
   }
-  const runnerKind = options.runner ?? "agy";
+  const runnerKind = options.runner ?? "lion";
   const modelId = (modelOverride ?? options.model) ?? DEFAULT_RESEARCH_MODEL;
   process.stderr.write(`[research] launching ${runnerKind} (${modelId}) ${isRepair ? "self-repair pass" : "deep research pass"}...\n`);
   const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": branchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? "-repair" : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });

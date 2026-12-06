@@ -491,9 +491,9 @@
             "gemini-4-neon-high"
           ],
           "researchRunner": [
-            "quote",
-            "agy"
-          ],
+              "quote",
+              "lion"
+            ],
           "researchScheduleMin": [
             "quote",
             "60"
@@ -537,9 +537,9 @@
           ],
           "workerOnce": true,
           "workerRunner": [
-            "quote",
-            "agy"
-          ],
+              "quote",
+              "lion"
+            ],
           "workerStrictProcedure": true,
           "workerTimeoutSec": [
             "quote",

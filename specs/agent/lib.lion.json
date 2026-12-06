@@ -110,6 +110,14 @@
       "typeNames": [
         "CompiledWorkflowGraph"
       ]
+    },
+    {
+      "from": "./tool-batch-kernel.ts",
+      "names": [
+        "canPrefetchReadOnlyBatch",
+        "clampToolBatchConcurrency",
+        "isReadOnlyParallelTool"
+      ]
     }
   ],
   "functions": [],

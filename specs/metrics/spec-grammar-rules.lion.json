@@ -37,6 +37,14 @@
         "findUnusedSpecSymbols",
         "formatUnusedSpecSymbolDiagnostic"
       ]
+    },
+    {
+      "from": "./spec-unresolved-constants.ts",
+      "fromSpec": "specs/metrics/spec-unresolved-constants.lion.json",
+      "names": [
+        "findUnresolvedSpecConstants",
+        "formatUnresolvedSpecConstantDiagnostic"
+      ]
     }
   ],
   "types": {
@@ -10218,6 +10226,23 @@
             [
               "formatUnusedSpecSymbolDiagnostic",
               "unused"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "unresolved",
+          [
+            "findUnresolvedSpecConstants",
+            "spec"
+          ],
+          [
+            ".call",
+            "errors",
+            "push",
+            [
+              "formatUnresolvedSpecConstantDiagnostic",
+              "unresolved"
             ]
           ]
         ],

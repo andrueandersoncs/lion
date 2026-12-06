@@ -1,0 +1,103 @@
+[
+  {
+    "area": "metrics",
+    "case": "ops-qa-verify-cards-and-principle-loop",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", ["quote", "specs/metrics/ops-kernel.lion.json"]]],
+      ["define", "align", ["repo/read", ["quote", "specs/metrics/ops-alignment.lion.json"]]],
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kern", ["quote", ["buildQaVerificationTarget", "shouldProposePrincipleFromMismatch", "adopt-user-principle", "dismiss-user-principle"]]],
+            ["repo/includes-tokens?", "align", ["quote", ["verifyTarget", "diffStat", "changedFiles", "proposePrincipleFromFeedback", "adoptUserPrinciple", "dismissUserPrinciple"]]],
+            ["repo/includes-tokens?", "app", ["quote", ["ops-proposed-principles", "adopt-user-principle", "dismiss-user-principle", "verifyTarget", "diffStat"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-self-eval-alignment-integration",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", ["quote", "specs/metrics/ops-kernel.lion.json"]]],
+      ["define", "condSpec", ["repo/read", ["quote", "specs/metrics/ops-conductor.lion.json"]]],
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kern", ["quote", ["detectAlignmentEvalRegression"]]],
+            ["repo/includes-tokens?", "condSpec", ["quote", ["detectAlignmentEvalRegression", "alignmentScorePct", "firstPassQaPct", "alignmentRegressed", "fix-alignment-regression-"]]],
+            ["repo/includes-tokens?", "app", ["quote", ["alignmentScorePct", "firstPassQaPct"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-temp-worktree-and-branch-hygiene",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", ["quote", "specs/metrics/ops-kernel.lion.json"]]],
+      ["define", "rec", ["repo/read", ["quote", "specs/metrics/merge-queue-recovery.lion.json"]]],
+      ["define", "formal", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
+      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kern", ["quote", ["canPruneTempWorktree"]]],
+            ["repo/includes-tokens?", "rec", ["quote", ["pruneStaleTempWorktrees", "canPruneTempWorktree"]]],
+            ["repo/includes-tokens?", "formal", ["quote", ["temp_worktree_hygiene_fail_closed", "alignment_eval_regression_honesty"]]],
+            ["repo/includes-tokens?", "tla", ["quote", ["proposed_principle_adoption_safety", "temp_worktree_prune_safety"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-ceiling-headroom-splits",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", ["quote", "packages/metrics/src/work-queue.ts"]]],
+      ["define", "hitl", ["repo/read", ["quote", "specs/metrics/work-queue-hitl.lion.json"]]],
+      ["define", "testA", ["repo/read", ["quote", "packages/metrics/src/tests/ops-control-plane.test.ts"]]],
+      ["define", "testB", ["repo/read", ["quote", "packages/metrics/src/tests/ops-control-plane-server.test.ts"]]],
+      ["define", "exCore", ["repo/read", ["quote", "packages/metrics/src/extract-ts-core.ts"]]],
+      ["define", "wqLines", ["array/length", ["string/split", "wq", ["quote", "\n"]]]],
+      ["define", "testALines", ["array/length", ["string/split", "testA", ["quote", "\n"]]]],
+      ["define", "exCoreLines", ["array/length", ["string/split", "exCore", ["quote", "\n"]]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/lessThan", "wqLines", 900],
+            ["number/lessThan", "testALines", 850],
+            ["number/lessThan", "exCoreLines", 2480],
+            ["repo/includes-tokens?", "hitl", ["quote", ["recordWorkBrief", "decideWorkChildApproval", "recordWorkMilestone"]]],
+            ["repo/includes-tokens?", "testB", ["quote", ["describe"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

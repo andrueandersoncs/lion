@@ -11072,6 +11072,641 @@
         ],
         [
           "define",
+          "reconcileWithParallelReads",
+          [
+            "lambda",
+            [
+              [
+                "maxSteps",
+                "number"
+              ]
+            ],
+            [
+              "effect/gen",
+              [
+                "define",
+                "cap",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "max",
+                  1,
+                  "maxSteps"
+                ]
+              ],
+              [
+                "define",
+                "executed",
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "ActOutcome[]"
+                ]
+              ],
+              [
+                "for-range",
+                "step",
+                0,
+                "cap",
+                [
+                  "block",
+                  [
+                    "define",
+                    "proposals",
+                    [
+                      "yield*",
+                      [
+                        "listProposedActs",
+                        "journal",
+                        "protocol"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "proposals",
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "return",
+                      {
+                        "executed": "executed",
+                        "revision": [
+                          ".",
+                          "journal",
+                          "revision"
+                        ],
+                        "status": [
+                          "as",
+                          [
+                            "quote",
+                            "idle"
+                          ],
+                          "\"idle\""
+                        ],
+                        "steps": "step"
+                      }
+                    ]
+                  ],
+                  [
+                    "define",
+                    "allRead",
+                    [
+                      ".call",
+                      "proposals",
+                      "every",
+                      [
+                        "lambda",
+                        [
+                          "p"
+                        ],
+                        [
+                          "and",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "p",
+                              "kind"
+                            ],
+                            [
+                              "quote",
+                              "tool"
+                            ]
+                          ],
+                          [
+                            "isReadOnlyParallelTool",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  [
+                                    "as",
+                                    [
+                                      "??",
+                                      [
+                                        ".",
+                                        "p",
+                                        "payload"
+                                      ],
+                                      {}
+                                    ],
+                                    "{ readonly tool?: string }"
+                                  ],
+                                  "tool"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "anyMut",
+                    [
+                      ".call",
+                      "proposals",
+                      "some",
+                      [
+                        "lambda",
+                        [
+                          "p"
+                        ],
+                        [
+                          "or",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "p",
+                              "kind"
+                            ],
+                            [
+                              "quote",
+                              "tool"
+                            ]
+                          ],
+                          [
+                            "boolean/not",
+                            [
+                              "isReadOnlyParallelTool",
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                [
+                                  "??",
+                                  [
+                                    ".",
+                                    [
+                                      "as",
+                                      [
+                                        "??",
+                                        [
+                                          ".",
+                                          "p",
+                                          "payload"
+                                        ],
+                                        {}
+                                      ],
+                                      "{ readonly tool?: string }"
+                                    ],
+                                    "tool"
+                                  ],
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "let",
+                    "stepHandlers",
+                    "handlers",
+                    "ActHandlers"
+                  ],
+                  [
+                    "if",
+                    [
+                      "canPrefetchReadOnlyBatch",
+                      [
+                        ".",
+                        "proposals",
+                        "length"
+                      ],
+                      "allRead",
+                      "anyMut"
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "concurrency",
+                        [
+                          "clampToolBatchConcurrency",
+                          [
+                            ".",
+                            "proposals",
+                            "length"
+                          ],
+                          8
+                        ]
+                      ],
+                      [
+                        "define",
+                        "prefetched",
+                        [
+                          "new",
+                          "Map<string, Exit.Exit<unknown, Error>>"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "exits",
+                        [
+                          "yield*",
+                          [
+                            ".call",
+                            "Effect",
+                            "forEach",
+                            "proposals",
+                            [
+                              "lambda",
+                              [
+                                "p"
+                              ],
+                              [
+                                "begin",
+                                [
+                                  "define",
+                                  "rec",
+                                  [
+                                    "as",
+                                    [
+                                      "??",
+                                      [
+                                        ".",
+                                        "p",
+                                        "payload"
+                                      ],
+                                      {}
+                                    ],
+                                    "{ readonly args?: Record<string, unknown>; readonly tool?: string }"
+                                  ]
+                                ],
+                                [
+                                  "return",
+                                  [
+                                    ".call",
+                                    "Effect",
+                                    "map",
+                                    [
+                                      ".call",
+                                      "Effect",
+                                      "exit",
+                                      [
+                                        "executeGuardedTool",
+                                        [
+                                          "??",
+                                          [
+                                            ".",
+                                            "rec",
+                                            "tool"
+                                          ],
+                                          [
+                                            "quote",
+                                            ""
+                                          ]
+                                        ],
+                                        [
+                                          "??",
+                                          [
+                                            ".",
+                                            "rec",
+                                            "args"
+                                          ],
+                                          {}
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "lambda",
+                                      [
+                                        "ex"
+                                      ],
+                                      {
+                                        "ex": "ex",
+                                        "id": [
+                                          ".",
+                                          "p",
+                                          "id"
+                                        ]
+                                      }
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            {
+                              "concurrency": "concurrency"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "for-of",
+                        "pair",
+                        "exits",
+                        [
+                          ".call",
+                          "prefetched",
+                          "set",
+                          [
+                            ".",
+                            "pair",
+                            "id"
+                          ],
+                          [
+                            ".",
+                            "pair",
+                            "ex"
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "stepHandlers",
+                        [
+                          "object/spread",
+                          [
+                            "...",
+                            "handlers"
+                          ],
+                          [
+                            "prop",
+                            "tool",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "payload",
+                                  "unknown"
+                                ],
+                                [
+                                  "ctx",
+                                  "{ readonly id: string }"
+                                ]
+                              ],
+                              [
+                                "begin",
+                                [
+                                  "define",
+                                  "cached",
+                                  [
+                                    ".call",
+                                    "prefetched",
+                                    "get",
+                                    [
+                                      ".",
+                                      "ctx",
+                                      "id"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "if",
+                                  [
+                                    "!=",
+                                    "cached",
+                                    [
+                                      "undefined"
+                                    ]
+                                  ],
+                                  [
+                                    "block",
+                                    [
+                                      ".call",
+                                      "prefetched",
+                                      "delete",
+                                      [
+                                        ".",
+                                        "ctx",
+                                        "id"
+                                      ]
+                                    ],
+                                    [
+                                      "return",
+                                      [
+                                        "cond",
+                                        [
+                                          [
+                                            ".call",
+                                            "Exit",
+                                            "isSuccess",
+                                            "cached"
+                                          ],
+                                          [
+                                            ".call",
+                                            "Effect",
+                                            "succeed",
+                                            [
+                                              ".",
+                                              "cached",
+                                              "value"
+                                            ]
+                                          ]
+                                        ],
+                                        [
+                                          "else",
+                                          [
+                                            ".call",
+                                            "Effect",
+                                            "failCause",
+                                            [
+                                              ".",
+                                              "cached",
+                                              "cause"
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "rec",
+                                  [
+                                    "as",
+                                    "payload",
+                                    "{ readonly args?: Record<string, unknown>; readonly tool?: string }"
+                                  ]
+                                ],
+                                [
+                                  "return",
+                                  [
+                                    "executeGuardedTool",
+                                    [
+                                      "??",
+                                      [
+                                        ".",
+                                        "rec",
+                                        "tool"
+                                      ],
+                                      [
+                                        "quote",
+                                        ""
+                                      ]
+                                    ],
+                                    [
+                                      "??",
+                                      [
+                                        ".",
+                                        "rec",
+                                        "args"
+                                      ],
+                                      {}
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "res",
+                    [
+                      "yield*",
+                      [
+                        "reconcileOnce",
+                        "journal",
+                        "stepHandlers",
+                        "protocol"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      ".",
+                      "res",
+                      "idle"
+                    ],
+                    [
+                      "return",
+                      {
+                        "executed": "executed",
+                        "revision": [
+                          ".",
+                          "journal",
+                          "revision"
+                        ],
+                        "status": [
+                          "as",
+                          [
+                            "quote",
+                            "idle"
+                          ],
+                          "\"idle\""
+                        ],
+                        "steps": "step"
+                      }
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "item",
+                    [
+                      ".",
+                      "res",
+                      "executed"
+                    ],
+                    [
+                      ".call",
+                      "executed",
+                      "push",
+                      "item"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "remaining",
+                [
+                  "yield*",
+                  [
+                    "listProposedActs",
+                    "journal",
+                    "protocol"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "executed": "executed",
+                  "revision": [
+                    ".",
+                    "journal",
+                    "revision"
+                  ],
+                  "status": [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          ".",
+                          "remaining",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        "as",
+                        [
+                          "quote",
+                          "idle"
+                        ],
+                        "\"idle\""
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "as",
+                        [
+                          "quote",
+                          "bounded"
+                        ],
+                        "\"bounded\""
+                      ]
+                    ]
+                  ],
+                  "steps": "cap"
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "osc7501",
           [
             "createOsc7501Reporter",
@@ -11387,21 +12022,16 @@
                     "Effect",
                     "runPromise",
                     [
-                      "reconcileUntilIdle",
-                      "journal",
-                      "handlers",
-                      {
-                        "maxSteps": [
-                          "??",
-                          [
-                            ".",
-                            "submitOptions",
-                            "maxSteps"
-                          ],
-                          16
+                      "reconcileWithParallelReads",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "submitOptions",
+                          "maxSteps"
                         ],
-                        "protocol": "protocol"
-                      }
+                        16
+                      ]
                     ]
                   ]
                 ]
@@ -12799,21 +13429,16 @@
                         "Effect",
                         "runPromise",
                         [
-                          "reconcileUntilIdle",
-                          "journal",
-                          "handlers",
-                          {
-                            "maxSteps": [
-                              "??",
-                              [
-                                ".",
-                                "resumeOptions",
-                                "maxSteps"
-                              ],
-                              16
+                          "reconcileWithParallelReads",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "resumeOptions",
+                              "maxSteps"
                             ],
-                            "protocol": "protocol"
-                          }
+                            16
+                          ]
                         ]
                       ]
                     ]
@@ -13959,21 +14584,16 @@
                         "Effect",
                         "runPromise",
                         [
-                          "reconcileUntilIdle",
-                          "journal",
-                          "handlers",
-                          {
-                            "maxSteps": [
-                              "??",
-                              [
-                                ".",
-                                "decideOptions",
-                                "maxSteps"
-                              ],
-                              16
+                          "reconcileWithParallelReads",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "decideOptions",
+                              "maxSteps"
                             ],
-                            "protocol": "protocol"
-                          }
+                            16
+                          ]
                         ]
                       ]
                     ]
@@ -15486,9 +16106,10 @@
     {
       "from": "@lionlang/core/logic/reconcile",
       "names": [
+        "listProposedActs",
         "previewActs",
         "quoteData",
-        "reconcileUntilIdle"
+        "reconcileOnce"
       ],
       "typeNames": [
         "ActHandlers",
@@ -15527,6 +16148,7 @@
       "from": "effect",
       "names": [
         "Effect",
+        "Exit",
         "Semaphore"
       ]
     },
@@ -15756,6 +16378,14 @@
         "CompileWorkflowResult",
         "DispatchWorkflowResult",
         "HostDispatchWorkflowRequest"
+      ]
+    },
+    {
+      "from": "./tool-batch-kernel.ts",
+      "names": [
+        "canPrefetchReadOnlyBatch",
+        "clampToolBatchConcurrency",
+        "isReadOnlyParallelTool"
       ]
     }
   ],

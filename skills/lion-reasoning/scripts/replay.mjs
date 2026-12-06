@@ -38,8 +38,11 @@ export const programOf = (steps, versions) => [
   "replayed",
 ];
 
+const replayTempNonce = () =>
+  `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
 const firstFailing = (folder, names) => {
-  const building = join(folder, "model.finding.json");
+  const building = join(folder, `model.${replayTempNonce()}.finding.json`);
   rmSync(building, { force: true });
   try {
     for (const name of names) {
@@ -63,24 +66,28 @@ export const replay = (folder) => {
   const names = stepNames(folder);
   const steps = names.map((name) => readJson(join(folder, "steps", name)));
   const root = projectRoot(folder);
-  const building = join(folder, "model.building.json");
+  const building = join(folder, `model.${replayTempNonce()}.building.json`);
   rmSync(building, { force: true });
-  const result = runProgram(
-    programOf(steps, (watched) => versionsNow(folder, root, watched)),
-    building,
-    { keep: true }
-  );
-  if (!result.ok) {
+  try {
+    const result = runProgram(
+      programOf(steps, (watched) => versionsNow(folder, root, watched)),
+      building,
+      { keep: true }
+    );
+    if (!result.ok) {
+      rmSync(building, { force: true });
+      const failing = firstFailing(folder, names);
+      return {
+        error: failing?.error ?? result.error,
+        ok: false,
+        step: failing?.name,
+      };
+    }
+    renameSync(building, join(folder, "model.json"));
+    return { ok: true, steps: names.length };
+  } finally {
     rmSync(building, { force: true });
-    const failing = firstFailing(folder, names);
-    return {
-      error: failing?.error ?? result.error,
-      ok: false,
-      step: failing?.name,
-    };
   }
-  renameSync(building, join(folder, "model.json"));
-  return { ok: true, steps: names.length };
 };
 
 const main = () => {

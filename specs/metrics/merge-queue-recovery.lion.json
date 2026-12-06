@@ -10,6 +10,9 @@
         "existsSync",
         "mkdirSync",
         "readFileSync",
+        "realpathSync",
+        "rmSync",
+        "statSync",
         "unlinkSync",
         "writeFileSync"
       ]
@@ -63,15 +66,34 @@
       "names": [
         "shouldPruneOrphanWorkerBranch"
       ]
+    },
+    {
+      "from": "node:os",
+      "names": [
+        "tmpdir"
+      ]
+    },
+    {
+      "from": "./ops-kernel.ts",
+      "names": [
+        "canPruneTempWorktree"
+      ]
     }
   ],
   "interfaces": {
     "MergeQueueBranchState": "{\n  readonly ahead: number;\n  readonly exists: boolean;\n  readonly mergedIntoTarget: boolean;\n}",
     "MergeQueueLockHandle": "{\n  readonly acquired: boolean;\n  readonly lockPath: string;\n}",
-    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms: readonly string[];\n  readonly prunedRejections?: readonly string[] | undefined;\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
+    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms: readonly string[];\n  readonly prunedRejections?: readonly string[] | undefined;\n  readonly prunedWorktrees?: readonly string[] | undefined;\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
     "AutoPushResult": "{\n  readonly error?: string | undefined;\n  readonly pushed: boolean;\n}"
   },
-  "constants": [],
+  "constants": [
+    {
+      "name": "DEFAULT_TEMP_WORKTREE_MIN_AGE_MS",
+      "export": true,
+      "type": "number",
+      "value": 900000
+    }
+  ],
   "functions": [
     {
       "name": "normalizeBranchSlug",
@@ -1324,11 +1346,79 @@
             ],
             [
               "if",
-              [".call", [".", [".", [".", "readH", "session"], "database"], "relations"], "has", ["quote", "work/merge_rejection"]],
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "readH",
+                      "session"
+                    ],
+                    "database"
+                  ],
+                  "relations"
+                ],
+                "has",
+                [
+                  "quote",
+                  "work/merge_rejection"
+                ]
+              ],
               [
                 "set!",
                 "rejRows",
-                ["ts/await", ["queryRows", [".", "readH", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_rejection"], ["quote", "?branch"], ["quote", "?_iid"], ["quote", "?_ep"], ["quote", "?_rsn"], ["quote", "?_cf"], ["quote", "?_ts"]]]]]
+                [
+                  "ts/await",
+                  [
+                    "queryRows",
+                    [
+                      ".",
+                      "readH",
+                      "session"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "query"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "work/merge_rejection"
+                        ],
+                        [
+                          "quote",
+                          "?branch"
+                        ],
+                        [
+                          "quote",
+                          "?_iid"
+                        ],
+                        [
+                          "quote",
+                          "?_ep"
+                        ],
+                        [
+                          "quote",
+                          "?_rsn"
+                        ],
+                        [
+                          "quote",
+                          "?_cf"
+                        ],
+                        [
+                          "quote",
+                          "?_ts"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ],
             [
@@ -2450,7 +2540,10 @@
         [
           "define",
           "liveRejectedBranches",
-          ["new", "Set<string>"]
+          [
+            "new",
+            "Set<string>"
+          ]
         ],
         [
           "for-of",
@@ -2458,8 +2551,62 @@
           "itemRows",
           [
             "if",
-            ["=", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]], ["quote", "rejected"]],
-            [".call", "liveRejectedBranches", "add", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "branch"]], ["quote", ""]]]]
+            [
+              "=",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "status"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                "rejected"
+              ]
+            ],
+            [
+              ".call",
+              "liveRejectedBranches",
+              "add",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "branch"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -2474,8 +2621,41 @@
           "rejRows",
           [
             "if",
-            ["not", [".call", "liveRejectedBranches", "has", ["ts/call", ["global", "String"], ["??", ["index", "rj", ["quote", "branch"]], ["quote", ""]]]]],
-            ["set!", "hasOrphanRejections", true]
+            [
+              "not",
+              [
+                ".call",
+                "liveRejectedBranches",
+                "has",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "rj",
+                      [
+                        "quote",
+                        "branch"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "hasOrphanRejections",
+              true
+            ]
           ]
         ],
         [
@@ -2626,13 +2806,32 @@
                   [
                     "define",
                     "prRes",
-                    ["ts/await", ["pruneOrphanMergeRejections", [".", "h", "session"]]]
+                    [
+                      "ts/await",
+                      [
+                        "pruneOrphanMergeRejections",
+                        [
+                          ".",
+                          "h",
+                          "session"
+                        ]
+                      ]
+                    ]
                   ],
                   [
                     "for-of",
                     "pbr",
-                    [".", "prRes", "pruned"],
-                    [".call", "prunedRejections", "push", "pbr"]
+                    [
+                      ".",
+                      "prRes",
+                      "pruned"
+                    ],
+                    [
+                      ".call",
+                      "prunedRejections",
+                      "push",
+                      "pbr"
+                    ]
                   ]
                 ]
               ]
@@ -2652,6 +2851,131 @@
               "quote",
               "done"
             ]
+          ]
+        ],
+        [
+          "define",
+          "activeWorkerBranches",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "tr",
+          "taskRows",
+          [
+            "block",
+            [
+              "define",
+              "tst",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "tr",
+                    [
+                      "quote",
+                      "status"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  "tst",
+                  [
+                    "quote",
+                    "claimed"
+                  ]
+                ],
+                [
+                  "=",
+                  "tst",
+                  [
+                    "quote",
+                    "merging"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "activeWorkerBranches",
+                "add",
+                [
+                  "normalizeBranchSlug",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "tr",
+                        [
+                          "quote",
+                          "id"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "wtHygiene",
+          [
+            "if",
+            "lockHeld",
+            [
+              "pruneStaleTempWorktrees",
+              "repoRoot",
+              "targetBranch",
+              "activeWorkerBranches",
+              false
+            ],
+            {
+              "prunedBranches": [
+                "as",
+                [
+                  "array/make"
+                ],
+                "readonly string[]"
+              ],
+              "prunedPaths": [
+                "as",
+                [
+                  "array/make"
+                ],
+                "readonly string[]"
+              ]
+            }
           ]
         ],
         [
@@ -2697,7 +3021,12 @@
             "prunedPhantoms": "prunedPhantoms",
             "prunedRejections": "prunedRejections",
             "recoveredTesting": "recoveredTesting",
-            "supersededMerged": "supersededMerged"
+            "supersededMerged": "supersededMerged",
+            "prunedWorktrees": [
+              ".",
+              "wtHygiene",
+              "prunedPaths"
+            ]
           }
         ]
       ]
@@ -4346,7 +4675,17 @@
                     ]
                   ]
                 ],
-                ["ts/await", ["pruneOrphanMergeRejections", [".", "h", "session"]]]
+                [
+                  "ts/await",
+                  [
+                    "pruneOrphanMergeRejections",
+                    [
+                      ".",
+                      "h",
+                      "session"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -5315,6 +5654,754 @@
         ],
         [
           "return"
+        ]
+      ]
+    },
+    {
+      "name": "pruneStaleTempWorktrees",
+      "doc": "Fail-closed hygiene sweep that removes orphaned Lion temporary worktrees strictly under os.tmpdir() matching lion-mq-*/lion-worker-wt-*/lion-res-wt-* prefixes using canPruneTempWorktree, plus deletes any associated merged 0-ahead worker/* branches.",
+      "export": true,
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string",
+          "main"
+        ],
+        [
+          "activeBranches",
+          "ReadonlySet<string>",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "mergeLockActive",
+          "boolean",
+          false
+        ],
+        [
+          "minAgeMs",
+          "number",
+          "DEFAULT_TEMP_WORKTREE_MIN_AGE_MS"
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "tmpRootOverride",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "returns": "{ readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "prunedPaths",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "prunedBranches",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "let",
+          "tmpRoot",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
+        [
+          "if",
+          [
+            "!=",
+            "tmpRootOverride",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "set!",
+            "tmpRoot",
+            "tmpRootOverride"
+          ],
+          [
+            "try",
+            [
+              "set!",
+              "tmpRoot",
+              [
+                "realpathSync",
+                [
+                  "tmpdir"
+                ]
+              ]
+            ],
+            "_tErr",
+            [
+              "set!",
+              "tmpRoot",
+              [
+                "tmpdir"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "wtRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "worktree"
+              ],
+              [
+                "quote",
+                "list"
+              ],
+              [
+                "quote",
+                "--porcelain"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "wtRes",
+              "ok"
+            ]
+          ],
+          [
+            "return",
+            {
+              "prunedBranches": "prunedBranches",
+              "prunedPaths": "prunedPaths"
+            }
+          ]
+        ],
+        [
+          "define",
+          "entries",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ branch: string; detached: boolean; path: string }[]"
+          ]
+        ],
+        [
+          "let",
+          "cur",
+          [
+            "undefined"
+          ],
+          "{ branch: string; detached: boolean; path: string } | undefined"
+        ],
+        [
+          "for-of",
+          "rawLine",
+          [
+            ".call",
+            [
+              ".",
+              "wtRes",
+              "stdout"
+            ],
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "line",
+              [
+                ".call",
+                "rawLine",
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "line",
+                "startsWith",
+                [
+                  "quote",
+                  "worktree "
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "cur",
+                  {
+                    "branch": [
+                      "quote",
+                      ""
+                    ],
+                    "detached": false,
+                    "path": [
+                      ".call",
+                      "line",
+                      "slice",
+                      9
+                    ]
+                  }
+                ],
+                [
+                  ".call",
+                  "entries",
+                  "push",
+                  "cur"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    "cur",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "line",
+                    "startsWith",
+                    [
+                      "quote",
+                      "branch refs/heads/"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  [
+                    ".",
+                    "cur",
+                    "branch"
+                  ],
+                  [
+                    ".call",
+                    "line",
+                    "slice",
+                    18
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      "cur",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "line",
+                      [
+                        "quote",
+                        "detached"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    [
+                      ".",
+                      "cur",
+                      "detached"
+                    ],
+                    true
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "ent",
+          "entries",
+          [
+            "block",
+            [
+              "define",
+              "dirExists",
+              [
+                "existsSync",
+                [
+                  ".",
+                  "ent",
+                  "path"
+                ]
+              ]
+            ],
+            [
+              "let",
+              "ageMs",
+              "minAgeMs",
+              "number"
+            ],
+            [
+              "if",
+              "dirExists",
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "define",
+                    "st",
+                    [
+                      "statSync",
+                      [
+                        ".",
+                        "ent",
+                        "path"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "delta",
+                    [
+                      "number/subtract",
+                      "nowMs",
+                      [
+                        ".",
+                        "st",
+                        "mtimeMs"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "ageMs",
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        "delta",
+                        0
+                      ],
+                      "delta",
+                      0
+                    ]
+                  ]
+                ],
+                "_sErr",
+                [
+                  "set!",
+                  "ageMs",
+                  0
+                ]
+              ]
+            ],
+            [
+              "define",
+              "hasActiveLease",
+              [
+                "if",
+                [
+                  ".",
+                  "ent",
+                  "detached"
+                ],
+                "mergeLockActive",
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "ent",
+                        "branch"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "or",
+                    [
+                      ".call",
+                      "activeBranches",
+                      "has",
+                      [
+                        ".",
+                        "ent",
+                        "branch"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "activeBranches",
+                      "has",
+                      [
+                        "normalizeBranchSlug",
+                        [
+                          ".",
+                          "ent",
+                          "branch"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "let",
+              "ahead",
+              0,
+              "number"
+            ],
+            [
+              "let",
+              "merged",
+              false,
+              "boolean"
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    ".",
+                    "ent",
+                    "detached"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "ent",
+                      "branch"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "bSt",
+                  [
+                    "inspectBranchState",
+                    "repoRoot",
+                    "targetBranch",
+                    [
+                      ".",
+                      "ent",
+                      "branch"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "ahead",
+                  [
+                    ".",
+                    "bSt",
+                    "ahead"
+                  ]
+                ],
+                [
+                  "set!",
+                  "merged",
+                  [
+                    ".",
+                    "bSt",
+                    "mergedIntoTarget"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "canPruneTempWorktree",
+                  [
+                    ".",
+                    "ent",
+                    "path"
+                  ],
+                  "tmpRoot",
+                  [
+                    ".",
+                    "ent",
+                    "detached"
+                  ],
+                  "hasActiveLease",
+                  "ahead",
+                  "merged",
+                  "ageMs",
+                  "minAgeMs",
+                  "dirExists"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "rmRes",
+              [
+                "gitExec",
+                "repoRoot",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "worktree"
+                  ],
+                  [
+                    "quote",
+                    "remove"
+                  ],
+                  [
+                    "quote",
+                    "--force"
+                  ],
+                  [
+                    ".",
+                    "ent",
+                    "path"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".",
+                  "rmRes",
+                  "ok"
+                ]
+              ],
+              [
+                "try",
+                [
+                  "if",
+                  [
+                    "existsSync",
+                    [
+                      ".",
+                      "ent",
+                      "path"
+                    ]
+                  ],
+                  [
+                    "rmSync",
+                    [
+                      ".",
+                      "ent",
+                      "path"
+                    ],
+                    {
+                      "force": true,
+                      "recursive": true
+                    }
+                  ]
+                ],
+                "_rmErr",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "prunedPaths",
+              "push",
+              [
+                ".",
+                "ent",
+                "path"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    ".",
+                    "ent",
+                    "detached"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "ent",
+                    "branch"
+                  ],
+                  "startsWith",
+                  [
+                    "quote",
+                    "worker/"
+                  ]
+                ],
+                "merged",
+                [
+                  "number/lessThanOrEqualTo",
+                  "ahead",
+                  0
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "delBr",
+                  [
+                    "gitExec",
+                    "repoRoot",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "branch"
+                      ],
+                      [
+                        "quote",
+                        "-D"
+                      ],
+                      [
+                        ".",
+                        "ent",
+                        "branch"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "delBr",
+                    "ok"
+                  ],
+                  [
+                    ".call",
+                    "prunedBranches",
+                    "push",
+                    [
+                      ".",
+                      "ent",
+                      "branch"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "prunedPaths",
+              "length"
+            ],
+            0
+          ],
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "worktree"
+              ],
+              [
+                "quote",
+                "prune"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "prunedBranches": "prunedBranches",
+            "prunedPaths": "prunedPaths"
+          }
         ]
       ]
     }

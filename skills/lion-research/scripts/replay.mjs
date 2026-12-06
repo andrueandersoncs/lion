@@ -147,7 +147,12 @@ export const computeReplayCacheKey = (
     hash.update(`repo:${repoFingerprint}\n`);
   }
   for (const file of [...stepPaths, ...extraPaths]) {
-    hash.update(`file:${file}\n`);
+    const cacheLabel =
+      basename(file).startsWith("live-probes.") &&
+      file.endsWith(".building.json")
+        ? "live-probes.building.json"
+        : file;
+    hash.update(`file:${cacheLabel}\n`);
     if (existsSync(file)) {
       hash.update(readFileSync(file));
     } else {
@@ -307,16 +312,22 @@ const isReplayCacheHit = (cacheKey) => {
 };
 
 const writeReplayCache = (cacheKey, stepCount) => {
+  const tmpCacheFile = join(
+    REPLAY_CACHE_DIR,
+    `replay-cache.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`
+  );
   try {
     mkdirSync(REPLAY_CACHE_DIR, { recursive: true });
     const modelSha256 = createHash("sha256")
       .update(readFileSync("model.json"))
       .digest("hex");
     writeFileSync(
-      REPLAY_CACHE_FILE,
+      tmpCacheFile,
       `${JSON.stringify({ cacheKey, modelSha256, steps: stepCount }, null, 2)}\n`
     );
+    renameSync(tmpCacheFile, REPLAY_CACHE_FILE);
   } catch {
+    rmSync(tmpCacheFile, { force: true });
     // Non-fatal: cache write failure does not affect model.json validity.
   }
 };
@@ -348,65 +359,70 @@ const main = () => {
     console.error("There are no step files in steps/.");
     process.exit(1);
   }
+  const runNonce = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  mkdirSync(REPLAY_CACHE_DIR, { recursive: true });
   let liveStepPath;
+  const building = join(REPLAY_CACHE_DIR, `model.${runNonce}.building.json`);
   const capDir = join("probes", "capabilities");
   const liveRunner = join(
     dirname(fileURLToPath(import.meta.url)),
     "live-probes.mjs"
   );
-  if (
-    existsSync(capDir) &&
-    existsSync(liveRunner) &&
-    readdirSync(capDir).some((file) => file.endsWith(".json"))
-  ) {
-    liveStepPath = "live-probes.building.json";
-    const repoRoot = resolve(process.cwd(), "..");
-    const probed = spawnSync(
-      "bun",
-      [liveRunner, "--repo", repoRoot, "--out", liveStepPath],
-      { encoding: "utf8" }
-    );
-    if (probed.status !== 0) {
-      rmSync(liveStepPath, { force: true });
-      console.error(
-        probed.stderr || probed.stdout || "Live capability probes failed."
+  try {
+    if (
+      existsSync(capDir) &&
+      existsSync(liveRunner) &&
+      readdirSync(capDir).some((file) => file.endsWith(".json"))
+    ) {
+      liveStepPath = join(
+        REPLAY_CACHE_DIR,
+        `live-probes.${runNonce}.building.json`
       );
+      const repoRoot = resolve(process.cwd(), "..");
+      const probed = spawnSync(
+        "bun",
+        [liveRunner, "--repo", repoRoot, "--out", liveStepPath],
+        { encoding: "utf8" }
+      );
+      if (probed.status !== 0) {
+        console.error(
+          probed.stderr || probed.stdout || "Live capability probes failed."
+        );
+        process.exit(1);
+      }
+      stepPaths.push(liveStepPath);
+    }
+    const repoRoot = resolve(process.cwd(), "..");
+    const cliBin = resolve(process.cwd(), "../packages/cli/dist/bin.mjs");
+    const repoFingerprint = computeRepoFingerprint(repoRoot);
+    const cacheKey = computeReplayCacheKey(
+      stepPaths,
+      existsSync(cliBin) ? [cliBin] : [],
+      repoFingerprint
+    );
+    if (!noCache && isReplayCacheHit(cacheKey)) {
+      console.log(
+        `model.json up to date from ${stepPaths.length} steps (sha256 cache hit).`
+      );
+      return;
+    }
+    const result = replaySteps(stepPaths, building);
+    if (!result.ok) {
+      console.error(result.output);
+      console.error(`Stopped at ${result.step}. model.json is as it was.`);
       process.exit(1);
     }
-    stepPaths.push(liveStepPath);
-  }
-  const repoRoot = resolve(process.cwd(), "..");
-  const cliBin = resolve(process.cwd(), "../packages/cli/dist/bin.mjs");
-  const repoFingerprint = computeRepoFingerprint(repoRoot);
-  const cacheKey = computeReplayCacheKey(
-    stepPaths,
-    existsSync(cliBin) ? [cliBin] : [],
-    repoFingerprint
-  );
-  if (!noCache && isReplayCacheHit(cacheKey)) {
+    renameSync(building, "model.json");
+    writeReplayCache(cacheKey, stepPaths.length);
+    console.log(
+      `model.json rebuilt from ${stepPaths.length} steps (${result.mode}).`
+    );
+  } finally {
     if (liveStepPath) {
       rmSync(liveStepPath, { force: true });
     }
-    console.log(
-      `model.json up to date from ${stepPaths.length} steps (sha256 cache hit).`
-    );
-    return;
+    rmSync(building, { force: true });
   }
-  const building = "model.building.json";
-  const result = replaySteps(stepPaths, building);
-  if (liveStepPath) {
-    rmSync(liveStepPath, { force: true });
-  }
-  if (!result.ok) {
-    console.error(result.output);
-    console.error(`Stopped at ${result.step}. model.json is as it was.`);
-    process.exit(1);
-  }
-  renameSync(building, "model.json");
-  writeReplayCache(cacheKey, stepPaths.length);
-  console.log(
-    `model.json rebuilt from ${stepPaths.length} steps (${result.mode}).`
-  );
 };
 
 if (isMain(import.meta.url)) {

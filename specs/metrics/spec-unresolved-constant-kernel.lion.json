@@ -1,0 +1,425 @@
+{
+  "module": "metrics-spec-unresolved-constant-kernel",
+  "target": "packages/metrics/src/spec-unresolved-constant-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure predicates for detecting unresolved SCREAMING_SNAKE_CASE constant identifiers in Lion module specs before they silently compile into JS string literals.",
+  "imports": [],
+  "constants": [],
+  "functions": [
+    {
+      "name": "isAsciiUpperCode",
+      "export": true,
+      "doc": "Returns true iff code is an ASCII uppercase letter A-Z (65..90).",
+      "params": [
+        [
+          "code",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThanOrEqualTo",
+          "code",
+          65
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "code",
+          90
+        ]
+      ]
+    },
+    {
+      "name": "isAsciiDigitCode",
+      "export": true,
+      "doc": "Returns true iff code is an ASCII digit 0-9 (48..57).",
+      "params": [
+        [
+          "code",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThanOrEqualTo",
+          "code",
+          48
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          "code",
+          57
+        ]
+      ]
+    },
+    {
+      "name": "isScreamingConstCharCode",
+      "export": true,
+      "doc": "Returns true iff code is valid in a SCREAMING_SNAKE_CASE constant name (A-Z, 0-9, or '_').",
+      "params": [
+        [
+          "code",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "isAsciiUpperCode",
+          "code"
+        ],
+        [
+          "isAsciiDigitCode",
+          "code"
+        ],
+        [
+          "=",
+          "code",
+          95
+        ]
+      ]
+    },
+    {
+      "name": "isScreamingConstantName",
+      "export": true,
+      "doc": "Returns true iff name has length >= 3, contains an underscore, and is a valid SCREAMING_SNAKE_CASE identifier starting with A-Z.",
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            [
+              "number/lessThan",
+              [
+                "string/length",
+                "name"
+              ],
+              3
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "name",
+                [
+                  "quote",
+                  "_"
+                ]
+              ]
+            ]
+          ],
+          false
+        ],
+        [
+          "else",
+          [
+            "and",
+            [
+              "string/includes",
+              [
+                "quote",
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+              ],
+              [
+                "string/slice",
+                "name",
+                0,
+                1
+              ]
+            ],
+            [
+              "=",
+              "name",
+              [
+                "string/toUpperCase",
+                "name"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractDottedBaseName",
+      "export": true,
+      "doc": "Extracts the leading root identifier before the first '.' in a dotted reference string, or returns raw unchanged.",
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "dotIdx",
+          [
+            "string/indexOf",
+            "raw",
+            [
+              "quote",
+              "."
+            ]
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "number/greaterThan",
+              "dotIdx",
+              0
+            ],
+            [
+              "string/slice",
+              "raw",
+              0,
+              "dotIdx"
+            ]
+          ],
+          [
+            "else",
+            "raw"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnresolvedConstant",
+      "export": true,
+      "doc": "Returns true iff an expression string matches SCREAMING_SNAKE_CASE constant conventions and is neither in lexical/module scope nor a known JS/POSIX builtin.",
+      "params": [
+        [
+          "isScreaming",
+          "boolean"
+        ],
+        [
+          "isInScope",
+          "boolean"
+        ],
+        [
+          "isBuiltin",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isScreaming",
+        [
+          "not",
+          "isInScope"
+        ],
+        [
+          "not",
+          "isBuiltin"
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "shouldFlagUnresolvedConstant never flags symbols in scope or known builtins",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?s",
+            "?inScope",
+            "?builtin"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?s",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?inScope",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?builtin",
+              "value/boolean?"
+            ],
+            [
+              "or",
+              [
+                "=",
+                "?inScope",
+                true
+              ],
+              [
+                "=",
+                "?builtin",
+                true
+              ],
+              [
+                "=",
+                "?s",
+                false
+              ]
+            ],
+            [
+              "=",
+              [
+                "shouldFlagUnresolvedConstant",
+                "?s",
+                "?inScope",
+                "?builtin"
+              ],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnresolvedConstant always flags unresolved non-builtin screaming constants",
+      "kind": "prove",
+      "goal": [
+        "=",
+        [
+          "shouldFlagUnresolvedConstant",
+          true,
+          false,
+          false
+        ],
+        true
+      ]
+    },
+    {
+      "name": "isAsciiUpperCode and isAsciiDigitCode are strictly disjoint and imply isScreamingConstCharCode",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?c"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "isAsciiUpperCode",
+                  "?c"
+                ],
+                [
+                  "isAsciiDigitCode",
+                  "?c"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "isAsciiUpperCode",
+                  "?c"
+                ],
+                [
+                  "not",
+                  [
+                    "isScreamingConstCharCode",
+                    "?c"
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "isAsciiDigitCode",
+                  "?c"
+                ],
+                [
+                  "not",
+                  [
+                    "isScreamingConstCharCode",
+                    "?c"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isScreamingConstantName rejects short strings or strings lacking underscore",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isScreamingConstantName",
+            [
+              "quote",
+              "A_"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isScreamingConstantName",
+            [
+              "quote",
+              "FOOBAR"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isScreamingConstantName",
+            [
+              "quote",
+              "_PRIVATE_CONST"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isScreamingConstantName",
+            [
+              "quote",
+              "DEFAULT_MERGE_REGEN_CMD"
+            ]
+          ],
+          true
+        ]
+      ]
+    }
+  ]
+}

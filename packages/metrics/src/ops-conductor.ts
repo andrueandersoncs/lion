@@ -10,10 +10,11 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, 
 import { basename, dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
-import { canAcquireConductorLease, computeRollingBaselineBps, detectEvalRegression, detectProcEvalRegression, shouldAutoCompactSharedDb, shouldAutoHarvestResearchInbox, shouldEnqueueCeilingSplitTask, shouldRunScheduledSelfEval } from "./ops-kernel.ts";
+import { canAcquireConductorLease, computeRollingBaselineBps, detectAlignmentEvalRegression, detectEvalRegression, detectProcEvalRegression, shouldAutoCompactSharedDb, shouldAutoHarvestResearchInbox, shouldEnqueueCeilingSplitTask, shouldRunScheduledSelfEval } from "./ops-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { compactSharedQueue, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { enqueueWorkTask, queryRows } from "./work-queue.ts";
+import { enqueueWorkTask, queryChildApprovalDecisions, queryRows, queryWorkBriefs } from "./work-queue.ts";
+import { collectOpsAlignmentSnapshot } from "./ops-alignment.ts";
 
 export interface OpsConductorLeaseRecord {
   readonly acquiredAtMs: number;
@@ -36,8 +37,15 @@ export interface OpsConductorStatus {
 }
 
 export interface OpsSelfEvalEntry {
+  readonly alignmentRegressed?: boolean | undefined;
+  readonly alignmentScorePct?: number | null | undefined;
+  readonly alignmentVerdicts?: number | undefined;
+  readonly ceilingWarningCount?: number | undefined;
   readonly checkedAt: string;
+  readonly enqueuedAlignmentTaskId?: string | undefined;
+  readonly enqueuedCeilingTaskId?: string | undefined;
   readonly enqueuedTaskId: string | undefined;
+  readonly firstPassQaPct?: number | null | undefined;
   readonly headSha: string;
   readonly healthBps: number;
   readonly healthPct: number;
@@ -48,9 +56,8 @@ export interface OpsSelfEvalEntry {
   readonly procPassPct: number;
   readonly procRollingBaselineBps?: number | undefined;
   readonly procTaskCount: number;
+  readonly proposedPrinciplesCount?: number | undefined;
   readonly regressionDetected: boolean;
-  readonly ceilingWarningCount?: number | undefined;
-  readonly enqueuedCeilingTaskId?: string | undefined;
   readonly regressionSummary: string;
   readonly tightestCeilingSubject?: string | undefined;
   readonly tightestCeilingUsedPct?: number | undefined;
@@ -123,6 +130,10 @@ export const DEFAULT_DB_COMPACT_REV_THRESHOLD: number = 200;
 export const DEFAULT_DB_COMPACT_COOLDOWN_MS: number = 1_800_000;
 
 export const DEFAULT_CEILING_SPLIT_THRESHOLD_BPS: number = 9800;
+
+export const DEFAULT_ALIGNMENT_EVAL_MIN_VERDICTS: number = 3;
+
+export const DEFAULT_ALIGNMENT_EVAL_THRESHOLD_PCT: number = 80;
 
 /** Resolves the shared cross-worktree PID+TTL Mission Control conductor lease path next to the shared Project DB. */
 export const resolveOpsConductorLeasePath = (repoRoot: string, storePath: string | undefined = undefined): string =>
@@ -430,7 +441,25 @@ export const runOpsSelfEvalCycle = async (repoRoot: string, storePath: string | 
   const procFailedCount = rawTasks !== undefined ? (rawTasks.filter(((t: Record<string, unknown>) => t["passed"] !== true))).length : undefined;
   const entry = await recordAndCheckOpsSelfEval(repoRoot, storePath, headSha, healthPct, procPassPct, procTaskCount, toleranceBps, true, procFailedCount);
   const ceilRes = await checkPolicyCeilingHeadroom(repoRoot, storePath, DEFAULT_CEILING_SPLIT_THRESHOLD_BPS, true);
-  return { ...(entry), "ceilingWarningCount": ceilRes.warningCount, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
+  const alignRes = await checkAlignmentEvalHealth(repoRoot, storePath, headSha, DEFAULT_ALIGNMENT_EVAL_MIN_VERDICTS, DEFAULT_ALIGNMENT_EVAL_THRESHOLD_PCT, true);
+  const enriched = { ...(entry), "alignmentRegressed": alignRes.alignmentRegressed, "alignmentScorePct": alignRes.alignmentScorePct, "alignmentVerdicts": alignRes.alignmentVerdicts, "ceilingWarningCount": ceilRes.warningCount, "enqueuedAlignmentTaskId": alignRes.enqueuedAlignmentTaskId, "enqueuedCeilingTaskId": ceilRes.enqueuedTaskId, "firstPassQaPct": alignRes.firstPassQaPct, "proposedPrinciplesCount": alignRes.proposedPrinciplesCount, "regressionDetected": entry.regressionDetected || alignRes.alignmentRegressed, "tightestCeilingSubject": ceilRes.tightestSubject, "tightestCeilingUsedPct": ceilRes.tightestUsedPctBps > 0 ? (ceilRes.tightestUsedPctBps / 100) : undefined };
+  try {
+    {
+      const histPath = resolveOpsEvalHistoryPath(repoRoot, storePath);
+      const prevEntries = [...(readOpsEvalEntries(histPath))];
+      if (prevEntries.length > 0) {
+        {
+          prevEntries[(prevEntries.length - 1)] = enriched;
+          const tmp = `${histPath}.tmp-${process.pid}`;
+          writeFileSync(tmp, `${JSON.stringify(prevEntries, null, 2)}\n`, "utf8");
+          renameSync(tmp, histPath);
+        }
+      }
+    }
+  } catch (_pErr) {
+    undefined;
+  }
+  return enriched;
 };
 
 /** Evaluates whether Mission Control should launch a change-gated self-improvement eval cycle on the current tick. */
@@ -684,4 +713,50 @@ export const readFrontierMatrix = (repoRoot: string): OpsFrontierSummary => {
   }
   const totalNiches = domains.length * levels.length;
   return { coveredNiches, domains, levels, rows, totalNiches, "uncoveredNiches": (totalNiches - coveredNiches) };
+};
+
+/** Evaluates real Project DB Intent Alignment and First-Pass Live QA trends using detectAlignmentEvalRegression (strictly gated on minVerdicts so unmeasured states never alarm) and enqueues at most one deduplicated fix-alignment-regression-<shortSha> task on regression. */
+export const checkAlignmentEvalHealth = async (repoRoot: string, storePath: string | undefined = undefined, headSha = "", minVerdicts: number = DEFAULT_ALIGNMENT_EVAL_MIN_VERDICTS, thresholdPct: number = DEFAULT_ALIGNMENT_EVAL_THRESHOLD_PCT, autoEnqueue = true): Promise<{ readonly alignmentRegressed: boolean; readonly alignmentScorePct: number | null; readonly alignmentVerdicts: number; readonly enqueuedAlignmentTaskId?: string | undefined; readonly firstPassQaPct: number | null; readonly proposedPrinciplesCount: number }> => {
+  let alignmentScorePct: number | null = null;
+  let firstPassQaPct: number | null = null;
+  let alignmentVerdicts: number = 0;
+  let qaReviewCount: number = 0;
+  let proposedPrinciplesCount: number = 0;
+  let alignmentRegressed: boolean = false;
+  let enqueuedAlignmentTaskId: string | undefined = undefined;
+  try {
+    {
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  const tRows = await queryRows(h.session, ["query", ["work/task", "?id", "?title", "?_m", "?st", "?_ts"]]);
+  const tasks = tRows.map(((r: Record<string, unknown>) => ({ "id": String((r["id"] ?? "")), "status": String((r["st"] ?? "open")), "title": String((r["title"] ?? "")) })));
+  const briefs = h.session.database.relations.has("work/brief") ? (await queryWorkBriefs(h.session)) : [];
+  const cDecs = h.session.database.relations.has("work/child_approval_decision") ? (await queryChildApprovalDecisions(h.session)) : [];
+  const snap = await collectOpsAlignmentSnapshot(h.session, tasks, briefs, cDecs, repoRoot);
+  alignmentScorePct = snap.intentAlignmentPct;
+  firstPassQaPct = snap.firstPassQaPct;
+  alignmentVerdicts = snap.ratedDecisions;
+  qaReviewCount = snap.recentReviews.length;
+  proposedPrinciplesCount = snap.proposedPrinciplesCount;
+  const alignNum = alignmentScorePct !== null ? alignmentScorePct : -1;
+  const fpNum = firstPassQaPct !== null ? firstPassQaPct : -1;
+  alignmentRegressed = detectAlignmentEvalRegression(alignNum, fpNum, alignmentVerdicts, qaReviewCount, minVerdicts, thresholdPct);
+  if (alignmentRegressed && autoEnqueue) {
+    {
+      const shortSha = ((headSha.length > 0 ? headSha : "head")).slice(0, 8);
+      const tid = `fix-alignment-regression-${shortSha}`;
+      const ex = await queryRows(h.session, ["query", ["work/task", ["quote", tid], "?_t", "?_m", "?_s", "?_ts"]]);
+      if (ex.length === 0) {
+        {
+          await enqueueWorkTask(h.session, { "id": tid, "magnitude": "M", "title": `Investigate and fix Intent Alignment / First-Pass QA regression at ${shortSha} (alignment=${alignmentScorePct ?? -1}%, firstPassQa=${firstPassQaPct ?? -1}%, verdicts=${alignmentVerdicts})` });
+          enqueuedAlignmentTaskId = tid;
+        }
+      }
+    }
+  }
+}));
+    }
+  } catch (_alErr) {
+    undefined;
+  }
+  return { alignmentRegressed, alignmentScorePct, alignmentVerdicts, enqueuedAlignmentTaskId, firstPassQaPct, proposedPrinciplesCount };
 };

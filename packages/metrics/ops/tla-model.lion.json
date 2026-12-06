@@ -24644,58 +24644,230 @@
       {
         "init": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "wallExpired"], 0],
-            ["=", ["object/get", "s", "clockSynced"], 1],
-            ["=", ["object/get", "s", "ghostAlive"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "wallExpired"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "clockSynced"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "ghostAlive"
+              ],
+              0
+            ]
           ]
         ],
         "invariant": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "wallExpired"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "wallExpired"], 1],
-            ["number/greaterThanOrEqualTo", ["object/get", "s", "clockSynced"], 0],
-            ["number/lessThanOrEqualTo", ["object/get", "s", "clockSynced"], 1],
-            ["=", ["object/get", "s", "ghostAlive"], 0]
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "wallExpired"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "wallExpired"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "clockSynced"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "clockSynced"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "ghostAlive"
+              ],
+              0
+            ]
           ]
         ],
         "next": [
           "lambda",
-          ["s", "s2"],
+          [
+            "s",
+            "s2"
+          ],
           [
             "and",
-            ["=", ["object/get", "s2", "ghostAlive"], 0],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "ghostAlive"
+              ],
+              0
+            ],
             [
               "or",
               [
                 "and",
-                ["=", ["object/get", "s", "wallExpired"], 0],
-                ["=", ["object/get", "s2", "wallExpired"], 1],
-                ["=", ["object/get", "s2", "clockSynced"], 0]
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    "wallExpired"
+                  ],
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "wallExpired"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "clockSynced"
+                  ],
+                  0
+                ]
               ],
               [
                 "and",
-                ["=", ["object/get", "s", "wallExpired"], 1],
-                ["=", ["object/get", "s", "clockSynced"], 0],
-                ["=", ["object/get", "s2", "wallExpired"], 1],
-                ["=", ["object/get", "s2", "clockSynced"], 1]
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    "wallExpired"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    "clockSynced"
+                  ],
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "wallExpired"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "clockSynced"
+                  ],
+                  1
+                ]
               ],
               [
                 "and",
-                ["=", ["object/get", "s", "wallExpired"], 1],
-                ["=", ["object/get", "s", "clockSynced"], 1],
-                ["=", ["object/get", "s2", "wallExpired"], 0],
-                ["=", ["object/get", "s2", "clockSynced"], 1]
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    "wallExpired"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    "clockSynced"
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "wallExpired"
+                  ],
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s2",
+                    "clockSynced"
+                  ],
+                  1
+                ]
               ]
             ]
           ]
         ],
-        "vars": ["array/make", "wallExpired", "clockSynced", "ghostAlive"]
+        "vars": [
+          "array/make",
+          "wallExpired",
+          "clockSynced",
+          "ghostAlive"
+        ]
       }
     ]
   ],
@@ -24708,32 +24880,116 @@
         "depth": 2,
         "init": [
           "lambda",
-          ["s"],
+          [
+            "s"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "wallExpired"], 1],
-            ["=", ["object/get", "s", "clockSynced"], 0],
-            ["=", ["object/get", "s", "ghostAlive"], 0]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "wallExpired"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "clockSynced"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "ghostAlive"
+              ],
+              0
+            ]
           ]
         ],
         "next": [
           "lambda",
-          ["s", "s2"],
+          [
+            "s",
+            "s2"
+          ],
           [
             "and",
-            ["=", ["object/get", "s", "wallExpired"], 1],
-            ["=", ["object/get", "s", "clockSynced"], 0],
-            ["=", ["object/get", "s2", "wallExpired"], 1],
-            ["=", ["object/get", "s2", "clockSynced"], 0],
-            ["=", ["object/get", "s2", "ghostAlive"], 1]
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "wallExpired"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "clockSynced"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "wallExpired"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "clockSynced"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "ghostAlive"
+              ],
+              1
+            ]
           ]
         ],
         "property": [
           "lambda",
-          ["s"],
-          ["=", ["object/get", "s", "ghostAlive"], 0]
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "ghostAlive"
+            ],
+            0
+          ]
         ],
-        "vars": ["array/make", "wallExpired", "clockSynced", "ghostAlive"]
+        "vars": [
+          "array/make",
+          "wallExpired",
+          "clockSynced",
+          "ghostAlive"
+        ]
       }
     ]
   ],
@@ -24742,12 +24998,48 @@
     "clock_catch22_reclaim_step",
     [
       "lambda",
-      ["s", "act"],
+      [
+        "s",
+        "act"
+      ],
       [
         "cond",
-        [["and", ["=", "s", 0], ["=", "act", "advance_clock_on_wall_expiry"]], 1],
-        [["and", ["=", "s", 1], ["=", "act", "reclaim_lease"]], 2],
-        ["else", "s"]
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              0
+            ],
+            [
+              "=",
+              "act",
+              "advance_clock_on_wall_expiry"
+            ]
+          ],
+          1
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "s",
+              1
+            ],
+            [
+              "=",
+              "act",
+              "reclaim_lease"
+            ]
+          ],
+          2
+        ],
+        [
+          "else",
+          "s"
+        ]
       ]
     ]
   ],
@@ -24757,12 +25049,1446 @@
     [
       "proof/liveness",
       {
-        "actions": ["array/make", "advance_clock_on_wall_expiry", "reclaim_lease"],
-        "init": ["array/make", 0],
+        "actions": [
+          "array/make",
+          "advance_clock_on_wall_expiry",
+          "reclaim_lease"
+        ],
+        "init": [
+          "array/make",
+          0
+        ],
         "p": 0,
         "q": 2,
         "step": "clock_catch22_reclaim_step",
-        "wf": ["array/make", "advance_clock_on_wall_expiry", "reclaim_lease"]
+        "wf": [
+          "array/make",
+          "advance_clock_on_wall_expiry",
+          "reclaim_lease"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_jaz_eval_staging_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "running"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "pending"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "approved"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "humanReviewed"
+              ],
+              0
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "running"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "running"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "pending"
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "approved"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "approved"
+              ],
+              [
+                "object/get",
+                "s",
+                "humanReviewed"
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "running"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "running"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "pending"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "pending"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "approved"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "approved"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanReviewed"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "humanReviewed"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "running"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "running"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "pending"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "pending"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "approved"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "approved"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanReviewed"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "humanReviewed"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  "object/get",
+                  "s",
+                  "pending"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "running"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "running"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "pending"
+                ],
+                [
+                  "number/subtract",
+                  [
+                    "object/get",
+                    "s",
+                    "pending"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "approved"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "approved"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanReviewed"
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    "humanReviewed"
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ],
+        "vars": {
+          "approved": "value/integer?",
+          "humanReviewed": "value/integer?",
+          "pending": "value/integer?",
+          "running": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_jaz_eval_overlap_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 4,
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "running"
+            ],
+            0
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s2",
+              "running"
+            ],
+            [
+              "number/add",
+              [
+                "object/get",
+                "s",
+                "running"
+              ],
+              1
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            [
+              "object/get",
+              "s",
+              "running"
+            ],
+            1
+          ]
+        ],
+        "vars": {
+          "running": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_jaz_eval_step",
+    [
+      "lambda",
+      [
+        "s",
+        "act"
+      ],
+      [
+        "cond",
+        [
+          [
+            "=",
+            "act",
+            "stutter"
+          ],
+          "s"
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "act",
+              "spawn_eval"
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              0
+            ]
+          ],
+          {
+            "phase": 1
+          }
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "act",
+              "stage_pending"
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              1
+            ]
+          ],
+          {
+            "phase": 2
+          }
+        ],
+        [
+          [
+            "and",
+            [
+              "=",
+              "act",
+              "human_approve"
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "phase"
+              ],
+              2
+            ]
+          ],
+          {
+            "phase": 3
+          }
+        ],
+        [
+          "else",
+          null
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ops_jaz_eval_staging_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "stutter",
+          "spawn_eval",
+          "stage_pending",
+          "human_approve"
+        ],
+        "init": [
+          "array/make",
+          {
+            "phase": 0
+          }
+        ],
+        "p": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "phase"
+            ],
+            1
+          ]
+        ],
+        "q": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "=",
+            [
+              "object/get",
+              "s",
+              "phase"
+            ],
+            3
+          ]
+        ],
+        "step": "ops_jaz_eval_step",
+        "wf": [
+          "array/make",
+          "stage_pending",
+          "human_approve"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_jaz_eval_staging_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": [
+            "array/make",
+            0
+          ],
+          "step": [
+            "lambda",
+            [
+              "a1",
+              "a2"
+            ],
+            [
+              "or",
+              [
+                "=",
+                "a2",
+                "a1"
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "a1",
+                  0
+                ],
+                [
+                  "=",
+                  "a2",
+                  1
+                ]
+              ]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "spawn_eval",
+            "stage_pending",
+            "human_approve"
+          ],
+          "init": [
+            "array/make",
+            {
+              "phase": 0
+            }
+          ],
+          "step": "ops_jaz_eval_step"
+        },
+        "map": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "phase"
+                ],
+                3
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        "maxStates": 50
+      }
+    ]
+  ],
+  [
+    "define",
+    "proposed_principle_adoption_safety_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "st"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "humanAdopted"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "injected"
+              ],
+              0
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "st"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "st"
+              ],
+              3
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "humanAdopted"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "humanAdopted"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "injected"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "injected"
+              ],
+              1
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "injected"
+              ],
+              [
+                "object/get",
+                "s",
+                "humanAdopted"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  "injected"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "injected"
+                ]
+              ],
+              [
+                "object/get",
+                "s",
+                "st"
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "st"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "st"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanAdopted"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "humanAdopted"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "injected"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "st"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "st"
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanAdopted"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "injected"
+                ],
+                1
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "st"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "st"
+                ],
+                3
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanAdopted"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "humanAdopted"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "injected"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "st"
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "st"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "humanAdopted"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "humanAdopted"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "injected"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "st",
+          "humanAdopted",
+          "injected"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "temp_worktree_prune_safety_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "leaseActive"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "unmerged"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "pruned"
+              ],
+              0
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "leaseActive"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "leaseActive"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "unmerged"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "unmerged"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "pruned"
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                "pruned"
+              ],
+              1
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  "pruned"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "leaseActive"
+                ]
+              ],
+              1
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  "pruned"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "unmerged"
+                ]
+              ],
+              1
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "unmerged"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "pruned"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "leaseActive"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "leaseActive"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "unmerged"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "pruned"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "leaseActive"
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "pruned"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "leaseActive"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "unmerged"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "unmerged"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "pruned"
+                ],
+                0
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "leaseActive"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "unmerged"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  "pruned"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "leaseActive"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "unmerged"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  "pruned"
+                ],
+                1
+              ]
+            ]
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "leaseActive",
+          "unmerged",
+          "pruned"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "active_worktree_prune_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "leaseActive"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "unmerged"
+              ],
+              1
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "pruned"
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                "pruned"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "leaseActive"
+              ],
+              [
+                "object/get",
+                "s",
+                "leaseActive"
+              ]
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "unmerged"
+              ],
+              [
+                "object/get",
+                "s",
+                "unmerged"
+              ]
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s2",
+                "pruned"
+              ],
+              1
+            ]
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "leaseActive",
+          "unmerged",
+          "pruned"
+        ],
+        "property": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  "pruned"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "leaseActive"
+                ]
+              ],
+              1
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  "pruned"
+                ],
+                [
+                  "object/get",
+                  "s",
+                  "unmerged"
+                ]
+              ],
+              1
+            ]
+          ]
+        ]
       }
     ]
   ],
@@ -28394,10 +30120,27 @@
         "quote",
         "Wall-clock lease expiry detection prevents stale work/clock from synthesizing ghost alive workers"
       ],
-      "holds": ["=", ["object/get", "clock_catch22_reclaim_safety", "proved"], true],
-      "kind": ["quote", "TLA+ proof/invariant"],
-      "name": ["quote", "clock_catch22_reclaim_safety"],
-      "valid": ["proof/valid?", "clock_catch22_reclaim_safety"]
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "clock_catch22_reclaim_safety",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "clock_catch22_reclaim_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "clock_catch22_reclaim_safety"
+      ]
     },
     {
       "detail": [
@@ -28406,22 +30149,280 @@
       ],
       "holds": [
         "and",
-        ["=", ["object/get", "stale_clock_catch22_deadlock_bmc", "proved"], false],
-        ["number/greaterThan", ["array/length", ["object/get", "stale_clock_catch22_deadlock_bmc", "trace"]], 0]
+        [
+          "=",
+          [
+            "object/get",
+            "stale_clock_catch22_deadlock_bmc",
+            "proved"
+          ],
+          false
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "object/get",
+              "stale_clock_catch22_deadlock_bmc",
+              "trace"
+            ]
+          ],
+          0
+        ]
       ],
-      "kind": ["quote", "TLA+ proof/bmc (neg)"],
-      "name": ["quote", "stale_clock_catch22_deadlock_caught"],
-      "valid": ["=", ["object/get", "stale_clock_catch22_deadlock_bmc", "phase"], ["quote", "property"]]
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "stale_clock_catch22_deadlock_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "stale_clock_catch22_deadlock_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
+      ]
     },
     {
       "detail": [
         "quote",
         "Under WF(advance_clock_on_wall_expiry, reclaim_lease), every wall-clock-expired lease advances work/clock and frees the worker slot"
       ],
-      "holds": ["=", ["object/get", "clock_catch22_reclaim_liveness", "holds"], true],
-      "kind": ["quote", "TLA+ proof/liveness"],
-      "name": ["quote", "clock_catch22_reclaim_liveness"],
-      "valid": ["proof/valid?", "clock_catch22_reclaim_liveness"]
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "clock_catch22_reclaim_liveness",
+          "holds"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/liveness"
+      ],
+      "name": [
+        "quote",
+        "clock_catch22_reclaim_liveness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "clock_catch22_reclaim_liveness"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Mission Control jaz-eval staging never overlaps concurrent eval processes (running <= 1) and never approves proposals without human review"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_jaz_eval_staging_safety",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "ops_jaz_eval_staging_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "ops_jaz_eval_staging_safety"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Injected overlap bug omitting running <= 0 guard is caught by bounded model checking (running reaches 2)"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_jaz_eval_overlap_bug_bmc",
+          "proved"
+        ],
+        false
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "ops_jaz_eval_overlap_bug_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "ops_jaz_eval_overlap_bug_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(stage_pending, human_approve), every launched jaz-eval run progresses to staged pending proposal and operator decision"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_jaz_eval_staging_liveness",
+          "holds"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/liveness"
+      ],
+      "name": [
+        "quote",
+        "ops_jaz_eval_staging_liveness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "ops_jaz_eval_staging_liveness"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Concrete 4-phase jaz-eval staging lifecycle stuttering-refines abstract 2-state unapproved -> approved contract"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_jaz_eval_staging_refines",
+          "refines"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/refines"
+      ],
+      "name": [
+        "quote",
+        "ops_jaz_eval_staging_refinement"
+      ],
+      "valid": [
+        "proof/valid?",
+        "ops_jaz_eval_staging_refines"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "TLA+ safety invariant proves draft proposed principles never inject into worker prompts until explicit human adoption"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "proposed_principle_adoption_safety_inv",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "proposed_principle_adoption_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "proposed_principle_adoption_safety_inv"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "TLA+ safety invariant proves stale temp-worktree hygiene never removes an active leased or unmerged worker worktree"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "temp_worktree_prune_safety_inv",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "temp_worktree_prune_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "temp_worktree_prune_safety_inv"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative TLA+ BMC catches an injected buggy temp-worktree pruner that ignores active lease or unmerged commit guards"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "active_worktree_prune_bug_bmc",
+          "proved"
+        ],
+        false
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "active_worktree_prune_bug_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "active_worktree_prune_bug_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
+      ]
     }
   ]
 ]

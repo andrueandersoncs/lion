@@ -1,0 +1,121 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave QA cards bare without verification targets, require manual principle authoring after every misalignment, clean temp worktrees manually, and leave tight >99% file ceilings untouched",
+      "rejected": "Forces operators to hunt git diffs for live QA, breaks the feedback loop from misalignment to worker prompts, lets orphaned /tmp worktrees accumulate after crashes, and causes frequent 1,000-line ceiling collisions during concurrent merges."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback",
+      "says": {
+        "area": "metrics",
+        "because": "10-second live verification guides plus human-adopted principle proposals close the alignment loop without adding friction or letting workers inject unapproved rules.",
+        "chose": "ops-qa-verify-cards-and-principle-loop",
+        "decision": "ops-qa-verify-and-alignment-loop-design",
+        "over": [
+          "manual-diff-hunting-and-unclosed-alignment"
+        ]
+      }
+    },
+    {
+      "quote": "wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop",
+      "says": {
+        "area": "metrics",
+        "because": "Tracking alignment alongside quality and proc-eval prevents silent intent drift while gating strictly on minimum real human verdict counts so unmeasured states never trigger false alarms.",
+        "chose": "ops-self-eval-alignment-integration",
+        "decision": "ops-self-eval-alignment-design",
+        "over": [
+          "quality-only-self-eval"
+        ]
+      }
+    },
+    {
+      "quote": "prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene",
+      "says": {
+        "area": "metrics",
+        "because": "Crash-safe temp-worktree and merged-branch cleanup prevents unbounded detached worktree accumulation without ever touching active leases, non-tmp worktrees, or unmerged work.",
+        "chose": "ops-temp-worktree-and-branch-hygiene",
+        "decision": "ops-temp-worktree-hygiene-design",
+        "over": [
+          "manual-worktree-cleanup"
+        ]
+      }
+    },
+    {
+      "quote": "split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom",
+      "says": {
+        "area": "metrics",
+        "because": "Modular splits with re-exports restore >150 lines of headroom across >99%-full files with zero breaking imports and 0 LOC added to @lionlang/core.",
+        "chose": "ops-ceiling-headroom-splits",
+        "decision": "ops-ceiling-headroom-design",
+        "over": [
+          "raise-policy-ceilings"
+        ]
+      }
+    },
+    {
+      "quote": "verify all four upgrades with formal Lion proofs, TLA+ models, property-based tests, updated docs, and a live blog post",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-qa-verify-cards-and-principle-loop",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-self-eval-alignment-integration",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-temp-worktree-and-branch-hygiene",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-ceiling-headroom-splits",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-qa-verify-hygiene-and-ceiling-headroom-invariant",
+        "statement": "Mission Control enriches Awaiting Live Manual QA with 10s verification targets and human-gated principle proposals, wires honest alignment health into self-eval, prunes orphaned /tmp worktrees fail-closed, keeps work-queue.ts/ops-control-plane.test.ts/extract-ts-core.ts comfortably below policy ceilings, and verifies all guarantees with formal proofs, TLA+ models, and property tests with 0 LOC in @lionlang/core."
+      }
+    },
+    {
+      "quote": "enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-qa-verify-cards-and-principle-loop",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-self-eval-alignment-integration",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-temp-worktree-and-branch-hygiene",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-ceiling-headroom-splits",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Operators verify landed UI/CLI tasks in ~10 seconds, approve or dismiss auto-proposed principles in one click, monitor honest alignment health in Self-Eval, never accumulate orphaned /tmp worktrees, and enjoy >150 lines of ceiling headroom across work-queue.ts, ops-control-plane.test.ts, and extract-ts-core.ts with 0 LOC in @lionlang/core.",
+  "context": "After unifying the Work Queue with selective UI/CLI live QA and honest Intent Alignment measurement, three concrete operational gaps remained: (1) Awaiting Live Manual QA items lacked exact landed files, diff stats, and 10-second live verification commands, and misalignment signals did not yet propose draft User Principles or feed Self-Improvement Eval; (2) crashed merge-queue/worker temp worktrees in /tmp accumulated over time; and (3) work-queue.ts (992/1000), ops-control-plane.test.ts (994/1000), and extract-ts-core.ts (2584/2600) sat above 99% of their policy ceilings.",
+  "decision": "We will enrich Awaiting Live Manual QA cards with exact landed files, shortstat diff, and deterministic 10s verification targets while auto-proposing draft User Principles on wrong_intent or mental_model_gap feedback, wire Intent Alignment and First-Pass QA trend checks into Mission Control's change-gated Self-Improvement Eval Loop, prune orphaned /tmp merge and worker worktrees fail-closed via canPruneTempWorktree in merge-queue recovery and Mission Control background hygiene, split work-queue HITL helpers into specs/metrics/work-queue-hitl.lion.json and split ops-control-plane.test.ts and extract-ts-core helpers for durable policy ceiling headroom, and verify all four upgrades with formal Lion proofs, TLA+ models, property-based tests, updated docs, and a live blog post.",
+  "title": "Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom"
+}

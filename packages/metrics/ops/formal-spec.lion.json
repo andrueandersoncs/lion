@@ -6243,7 +6243,7 @@
   ],
   [
     "define",
-    "ops_proof_cache_key_soundness_proof",
+    "queue_fair_share_display_order_sound_proof",
     [
       "proof/prove",
       [
@@ -6251,203 +6251,93 @@
         [
           "exists",
           [
-            "?force",
-            "?disabled",
-            "?progMatch",
-            "?coreMatch",
-            "?entryValid"
+            "?oa",
+            "?ob",
+            "?ga",
+            "?gb"
           ],
           [
             "and",
             [
               "schema/fits?",
-              "?force",
-              "value/boolean?"
+              "?oa",
+              "value/integer?"
             ],
             [
               "schema/fits?",
-              "?disabled",
-              "value/boolean?"
+              "?ob",
+              "value/integer?"
             ],
             [
               "schema/fits?",
-              "?progMatch",
-              "value/boolean?"
+              "?ga",
+              "value/integer?"
             ],
             [
               "schema/fits?",
-              "?coreMatch",
-              "value/boolean?"
-            ],
-            [
-              "schema/fits?",
-              "?entryValid",
-              "value/boolean?"
+              "?gb",
+              "value/integer?"
             ],
             [
               "or",
               [
                 "and",
                 [
-                  "or",
-                  "?force",
-                  "?disabled",
-                  [
-                    "not",
-                    "?progMatch"
-                  ],
-                  [
-                    "not",
-                    "?coreMatch"
-                  ],
-                  [
-                    "not",
-                    "?entryValid"
-                  ]
+                  "=",
+                  "?ga",
+                  1
                 ],
                 [
-                  "and",
+                  "=",
+                  "?gb",
+                  1
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?oa",
+                  1
+                ],
+                [
+                  "number/lessThan",
+                  "?oa",
+                  "?ob"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
                   [
-                    "not",
-                    "?force"
+                    "number/subtract",
+                    "?oa",
+                    "?ob"
                   ],
-                  [
-                    "not",
-                    "?disabled"
-                  ],
-                  "?progMatch",
-                  "?coreMatch",
-                  "?entryValid"
+                  0
                 ]
               ],
               [
                 "and",
                 [
-                  "not",
-                  "?force"
+                  "=",
+                  "?ga",
+                  1
                 ],
                 [
-                  "not",
-                  "?disabled"
+                  "number/greaterThanOrEqualTo",
+                  "?gb",
+                  2
                 ],
-                "?progMatch",
-                "?coreMatch",
-                "?entryValid",
                 [
-                  "not",
+                  "number/greaterThanOrEqualTo",
                   [
-                    "and",
-                    [
-                      "not",
-                      "?force"
-                    ],
-                    [
-                      "not",
-                      "?disabled"
-                    ],
-                    "?progMatch",
-                    "?coreMatch",
-                    "?entryValid"
-                  ]
+                    "number/subtract",
+                    "?ga",
+                    "?gb"
+                  ],
+                  0
                 ]
               ]
             ]
           ]
         ]
       ]
-    ]
-  ],
-  [
-    "define",
-    "ops_proof_merge_conflict_fail_closed_smt",
-    [
-      "proof/smt",
-      {
-        "formula": [
-          "quote",
-          [
-            "and",
-            [
-              "number/greaterThanOrEqualTo",
-              "diverged",
-              0
-            ],
-            [
-              "number/lessThanOrEqualTo",
-              "diverged",
-              1
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "dangling_ref",
-              0
-            ],
-            [
-              "number/lessThanOrEqualTo",
-              "dangling_ref",
-              1
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "has_cycle",
-              0
-            ],
-            [
-              "number/lessThanOrEqualTo",
-              "has_cycle",
-              1
-            ],
-            [
-              "=",
-              "merge_ok",
-              1
-            ],
-            [
-              "=",
-              "faults",
-              [
-                "number/add",
-                "diverged",
-                "dangling_ref"
-              ]
-            ],
-            [
-              "=",
-              "total_faults",
-              [
-                "number/add",
-                "faults",
-                "has_cycle"
-              ]
-            ],
-            [
-              "number/lessThanOrEqualTo",
-              [
-                "number/add",
-                "merge_ok",
-                "total_faults"
-              ],
-              1
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              "total_faults",
-              1
-            ]
-          ]
-        ],
-        "sorts": [
-          "quote",
-          {
-            "dangling_ref": "int",
-            "diverged": "int",
-            "faults": "int",
-            "has_cycle": "int",
-            "merge_ok": "int",
-            "total_faults": "int"
-          }
-        ]
-      }
     ]
   ],
   [
@@ -6730,7 +6620,74 @@
   ],
   [
     "define",
-    "queue_fair_share_display_order_sound_proof",
+    "ops_detect_alignment_eval_reg",
+    [
+      "lambda",
+      [
+        "a",
+        "q",
+        "vc",
+        "qc",
+        "mv",
+        "th"
+      ],
+      [
+        "and",
+        [
+          "number/greaterThan",
+          "mv",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "th",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "vc",
+          "mv"
+        ],
+        [
+          "or",
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              "a",
+              0
+            ],
+            [
+              "number/lessThan",
+              "a",
+              "th"
+            ]
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              "qc",
+              "mv"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "q",
+              0
+            ],
+            [
+              "number/lessThan",
+              "q",
+              "th"
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "alignment_eval_regression_honesty_proof",
     [
       "proof/prove",
       [
@@ -6738,87 +6695,661 @@
         [
           "exists",
           [
-            "?oa",
-            "?ob",
-            "?ga",
-            "?gb"
+            "?a",
+            "?q",
+            "?vc",
+            "?qc",
+            "?mv",
+            "?th"
           ],
           [
             "and",
             [
               "schema/fits?",
-              "?oa",
+              "?a",
               "value/integer?"
             ],
             [
               "schema/fits?",
-              "?ob",
+              "?q",
               "value/integer?"
             ],
             [
               "schema/fits?",
-              "?ga",
+              "?vc",
               "value/integer?"
             ],
             [
               "schema/fits?",
-              "?gb",
+              "?qc",
               "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?mv",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?th",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "=",
+                [
+                  "ops_detect_alignment_eval_reg",
+                  -1,
+                  -1,
+                  "?vc",
+                  "?qc",
+                  "?mv",
+                  "?th"
+                ],
+                true
+              ],
+              [
+                "and",
+                [
+                  "number/lessThan",
+                  "?vc",
+                  "?mv"
+                ],
+                [
+                  "=",
+                  [
+                    "ops_detect_alignment_eval_reg",
+                    "?a",
+                    "?q",
+                    "?vc",
+                    "?qc",
+                    "?mv",
+                    "?th"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?a",
+                  "?th"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?q",
+                  "?th"
+                ],
+                [
+                  "=",
+                  [
+                    "ops_detect_alignment_eval_reg",
+                    "?a",
+                    "?q",
+                    "?vc",
+                    "?qc",
+                    "?mv",
+                    "?th"
+                  ],
+                  true
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "temp_worktree_hygiene_fail_closed_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            [
+              ">=",
+              "in_tmp",
+              0
+            ],
+            [
+              "<=",
+              "in_tmp",
+              1
+            ],
+            [
+              ">=",
+              "lion_prefix",
+              0
+            ],
+            [
+              "<=",
+              "lion_prefix",
+              1
+            ],
+            [
+              ">=",
+              "active_lease",
+              0
+            ],
+            [
+              "<=",
+              "active_lease",
+              1
+            ],
+            [
+              ">=",
+              "detached",
+              0
+            ],
+            [
+              "<=",
+              "detached",
+              1
+            ],
+            [
+              ">=",
+              "ahead",
+              0
+            ],
+            [
+              "<=",
+              "ahead",
+              10
+            ],
+            [
+              "=",
+              "in_tmp",
+              1
+            ],
+            [
+              "=",
+              "lion_prefix",
+              1
+            ],
+            [
+              "=",
+              "active_lease",
+              0
+            ],
+            [
+              "or",
+              [
+                "=",
+                "detached",
+                1
+              ],
+              [
+                "=",
+                "ahead",
+                0
+              ]
+            ],
+            [
+              "or",
+              [
+                "=",
+                "active_lease",
+                1
+              ],
+              [
+                "=",
+                "in_tmp",
+                0
+              ],
+              [
+                "=",
+                "lion_prefix",
+                0
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "detached",
+                  0
+                ],
+                [
+                  ">",
+                  "ahead",
+                  0
+                ]
+              ]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "in_tmp": "Int",
+            "lion_prefix": "Int",
+            "active_lease": "Int",
+            "detached": "Int",
+            "ahead": "Int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "proposed_principle_prompt_isolation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            [
+              ">=",
+              "state",
+              -1
+            ],
+            [
+              "<=",
+              "state",
+              2
+            ],
+            [
+              ">=",
+              "actor_is_human",
+              0
+            ],
+            [
+              "<=",
+              "actor_is_human",
+              1
+            ],
+            [
+              ">=",
+              "injected",
+              0
+            ],
+            [
+              "<=",
+              "injected",
+              1
+            ],
+            [
+              "or",
+              [
+                "=",
+                "injected",
+                0
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "state",
+                  1
+                ],
+                [
+                  "=",
+                  "actor_is_human",
+                  1
+                ]
+              ]
+            ],
+            [
+              "=",
+              "injected",
+              1
+            ],
+            [
+              "or",
+              [
+                "=",
+                "state",
+                2
+              ],
+              [
+                "=",
+                "state",
+                0
+              ],
+              [
+                "=",
+                "state",
+                -1
+              ],
+              [
+                "=",
+                "actor_is_human",
+                0
+              ]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "state": "Int",
+            "actor_is_human": "Int",
+            "injected": "Int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_proof_cache_key_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?force",
+            "?disabled",
+            "?progMatch",
+            "?coreMatch",
+            "?entryValid"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?force",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?disabled",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?progMatch",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?coreMatch",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?entryValid",
+              "value/boolean?"
             ],
             [
               "or",
               [
                 "and",
                 [
-                  "=",
-                  "?ga",
-                  1
-                ],
-                [
-                  "=",
-                  "?gb",
-                  1
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?oa",
-                  1
-                ],
-                [
-                  "number/lessThan",
-                  "?oa",
-                  "?ob"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
+                  "or",
+                  "?force",
+                  "?disabled",
                   [
-                    "number/subtract",
-                    "?oa",
-                    "?ob"
+                    "not",
+                    "?progMatch"
                   ],
-                  0
+                  [
+                    "not",
+                    "?coreMatch"
+                  ],
+                  [
+                    "not",
+                    "?entryValid"
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "not",
+                    "?force"
+                  ],
+                  [
+                    "not",
+                    "?disabled"
+                  ],
+                  "?progMatch",
+                  "?coreMatch",
+                  "?entryValid"
                 ]
               ],
               [
                 "and",
                 [
-                  "=",
-                  "?ga",
+                  "not",
+                  "?force"
+                ],
+                [
+                  "not",
+                  "?disabled"
+                ],
+                "?progMatch",
+                "?coreMatch",
+                "?entryValid",
+                [
+                  "not",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "?force"
+                    ],
+                    [
+                      "not",
+                      "?disabled"
+                    ],
+                    "?progMatch",
+                    "?coreMatch",
+                    "?entryValid"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ops_proof_merge_conflict_fail_closed_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              "diverged",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "diverged",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "dangling_ref",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "dangling_ref",
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "has_cycle",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "has_cycle",
+              1
+            ],
+            [
+              "=",
+              "merge_ok",
+              1
+            ],
+            [
+              "=",
+              "faults",
+              [
+                "number/add",
+                "diverged",
+                "dangling_ref"
+              ]
+            ],
+            [
+              "=",
+              "total_faults",
+              [
+                "number/add",
+                "faults",
+                "has_cycle"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                "merge_ok",
+                "total_faults"
+              ],
+              1
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "total_faults",
+              1
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "dangling_ref": "int",
+            "diverged": "int",
+            "faults": "int",
+            "has_cycle": "int",
+            "merge_ok": "int",
+            "total_faults": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ops_jaz_eval_staging_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?running",
+            "?valid_suite",
+            "?is_neon",
+            "?stage_flag"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?running",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?valid_suite",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?is_neon",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?stage_flag",
+              "value/integer?"
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    [
+                      "number/lessThanOrEqualTo",
+                      "?running",
+                      0
+                    ],
+                    [
+                      "=",
+                      "?valid_suite",
+                      1
+                    ],
+                    [
+                      "=",
+                      "?is_neon",
+                      1
+                    ],
+                    [
+                      "=",
+                      "?stage_flag",
+                      1
+                    ]
+                  ],
                   1
                 ],
                 [
-                  "number/greaterThanOrEqualTo",
-                  "?gb",
-                  2
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "number/subtract",
-                    "?ga",
-                    "?gb"
-                  ],
+                  "else",
                   0
+                ]
+              ],
+              1
+            ],
+            [
+              "or",
+              [
+                "number/greaterThan",
+                "?running",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "?valid_suite",
+                  1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "?is_neon",
+                  1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "?stage_flag",
+                  1
                 ]
               ]
             ]
@@ -8464,13 +8995,13 @@
     {
       "detail": [
         "quote",
-        "Cross-worker ops proof cache serves a cached verdict iff force=false, disk cache enabled, exact program SHA-256 and @lionlang/core source hash match, and entry payload is well-formed"
+        "Mission Control #queue display comparator strictly preserves live fair-share scheduleOrder among claimable rows and always places claimable open rows ahead of blocked, quarantined, and done rows"
       ],
       "holds": [
         "=",
         [
           "object/get",
-          "ops_proof_cache_key_soundness_proof",
+          "queue_fair_share_display_order_sound_proof",
           "proved"
         ],
         true
@@ -8481,42 +9012,11 @@
       ],
       "name": [
         "quote",
-        "ops_proof_cache_key_soundness"
+        "queue_fair_share_display_order_sound"
       ],
       "valid": [
         "proof/valid?",
-        "ops_proof_cache_key_soundness_proof"
-      ]
-    },
-    {
-      "detail": [
-        "quote",
-        "AST-union 3-way merge driver for ops/{formal-spec,tla-model}.lion.json fails closed whenever same-name definitions/checks diverge, a deleted define is still referenced, or defines cycle (UNSAT)"
-      ],
-      "holds": [
-        "=",
-        [
-          "object/get",
-          "ops_proof_merge_conflict_fail_closed_smt",
-          "satisfiable"
-        ],
-        false
-      ],
-      "kind": [
-        "quote",
-        "proof/smt"
-      ],
-      "name": [
-        "quote",
-        "ops_proof_merge_conflict_fail_closed"
-      ],
-      "valid": [
-        "proof/valid?",
-        [
-          "object/get",
-          "ops_proof_merge_conflict_fail_closed_smt",
-          "proof"
-        ]
+        "queue_fair_share_display_order_sound_proof"
       ]
     },
     {
@@ -8576,13 +9076,122 @@
     {
       "detail": [
         "quote",
-        "Mission Control #queue display comparator strictly preserves live fair-share scheduleOrder among claimable rows and always places claimable open rows ahead of blocked, quarantined, and done rows"
+        "detectAlignmentEvalRegression never fires on unmeasured (-1), below minVerdicts, or healthy scores >= threshold"
+      ],
+      "holds": [
+        "and",
+        [
+          "=",
+          [
+            "object/get",
+            "alignment_eval_regression_honesty_proof",
+            [
+              "quote",
+              "proved"
+            ],
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "ops_detect_alignment_eval_reg",
+            60,
+            100,
+            3,
+            2,
+            3,
+            80
+          ],
+          true
+        ]
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "alignment_eval_regression_honesty"
+      ],
+      "valid": [
+        "proof/valid?",
+        "alignment_eval_regression_honesty_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "SMT proves canPruneTempWorktree cannot prune active leases, non-tmp paths, non-Lion prefixes, or live unmerged worker branches ahead of main"
       ],
       "holds": [
         "=",
         [
           "object/get",
-          "queue_fair_share_display_order_sound_proof",
+          "temp_worktree_hygiene_fail_closed_smt",
+          [
+            "quote",
+            "satisfiable"
+          ],
+          true
+        ],
+        false
+      ],
+      "kind": [
+        "quote",
+        "proof/smt"
+      ],
+      "name": [
+        "quote",
+        "temp_worktree_hygiene_fail_closed"
+      ],
+      "valid": [
+        "proof/valid?",
+        "temp_worktree_hygiene_fail_closed_smt"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "SMT proves proposed/paused/dismissed or worker-forged principles can never be injected into autonomous worker prompts"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "proposed_principle_prompt_isolation_smt",
+          [
+            "quote",
+            "satisfiable"
+          ],
+          true
+        ],
+        false
+      ],
+      "kind": [
+        "quote",
+        "proof/smt"
+      ],
+      "name": [
+        "quote",
+        "proposed_principle_prompt_isolation"
+      ],
+      "valid": [
+        "proof/valid?",
+        "proposed_principle_prompt_isolation_smt"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Cross-worker ops proof cache serves a cached verdict iff force=false, disk cache enabled, exact program SHA-256 and @lionlang/core source hash match, and entry payload is well-formed"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_proof_cache_key_soundness_proof",
           "proved"
         ],
         true
@@ -8593,11 +9202,69 @@
       ],
       "name": [
         "quote",
-        "queue_fair_share_display_order_sound"
+        "ops_proof_cache_key_soundness"
       ],
       "valid": [
         "proof/valid?",
-        "queue_fair_share_display_order_sound_proof"
+        "ops_proof_cache_key_soundness_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "AST-union 3-way merge driver for ops/{formal-spec,tla-model}.lion.json fails closed whenever same-name definitions/checks diverge, a deleted define is still referenced, or defines cycle (UNSAT)"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_proof_merge_conflict_fail_closed_smt",
+          "satisfiable"
+        ],
+        false
+      ],
+      "kind": [
+        "quote",
+        "proof/smt"
+      ],
+      "name": [
+        "quote",
+        "ops_proof_merge_conflict_fail_closed"
+      ],
+      "valid": [
+        "proof/valid?",
+        [
+          "object/get",
+          "ops_proof_merge_conflict_fail_closed_smt",
+          "proof"
+        ]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Mission Control run-jaz-eval fails closed whenever another eval is running, suite is invalid, model is non-Neon, or --stage-proposals is omitted"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "ops_jaz_eval_staging_sound_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "ops_jaz_eval_staging_sound"
+      ],
+      "valid": [
+        "proof/valid?",
+        "ops_jaz_eval_staging_sound_proof"
       ]
     }
   ]

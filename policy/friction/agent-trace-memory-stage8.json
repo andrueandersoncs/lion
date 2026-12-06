@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "moved-constant-emitted-as-string-literal-in-runtime-only-spec",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/agent-trace-memory-stage8.json",
+      "probe:metrics-unresolved-constant-spec-guard"
+    ],
+    [
+      "friction_lesson",
+      "work-queue-and-ops-snapshot-reached-993-to-999-loc-policy-ceiling",
+      "human",
+      "metrics",
+      "promoted",
+      "history/notes/agent-trace-memory-stage8.json",
+      "probe:metrics-and-agent-ceiling-headroom-relieved"
+    ],
+    [
+      "friction_lesson",
+      "sequential-multi-read-tool-waves-and-agy-default-delayed-lion-agent-dogfooding",
+      "agent",
+      "ai",
+      "promoted",
+      "history/notes/agent-trace-memory-stage8.json",
+      "probe:agent-verified-parallel-read-tool-batching"
+    ]
+  ]
+]

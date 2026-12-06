@@ -23063,6 +23063,122 @@
               "src/tests/unified-lion-agent-runner.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-spec-unresolved-constants: findUnresolvedSpecConstants skips unresolved constant check"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/spec-unresolved-constants.ts"
+          ],
+          "find": [
+            "quote",
+            "if (shouldFlagUnresolvedConstant(isScreaming, scope.has(base), BUILTIN_SCREAMING_CONSTANTS.has(base))) {"
+          ],
+          "replace": [
+            "quote",
+            "if (false && shouldFlagUnresolvedConstant(isScreaming, scope.has(base), BUILTIN_SCREAMING_CONSTANTS.has(base))) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/policy-spec-unresolved-constants.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-tool-batch-kernel: canPrefetchReadOnlyBatch allows mutating tool batch"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/tool-batch-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "(pendingCount >= 2) && allToolsReadOnly && !(anyMutationPresent);"
+          ],
+          "replace": [
+            "quote",
+            "(pendingCount >= 2) && allToolsReadOnly;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/tool-batch-parallel.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-ops-kernel: buildOpsJazEvalArgs omits stage-proposals flag"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "const baseArgs = [\"run\", \"jaz-eval\", \"--suite\", suite, \"--provider\", \"agy\", \"--model\", model, \"--rounds\", \"1\", \"--stage-proposals\"];"
+          ],
+          "replace": [
+            "quote",
+            "const baseArgs = [\"run\", \"jaz-eval\", \"--suite\", suite, \"--provider\", \"agy\", \"--model\", model, \"--rounds\", \"1\"];"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/ops-jaz-eval.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-ops-ui: createDefaultOpsUiState reverts workerRunner to agy"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-ui.ts"
+          ],
+          "find": [
+            "quote",
+            "\"workerOnce\": true, \"workerRunner\": \"lion\", \"workerStrictProcedure\": true"
+          ],
+          "replace": [
+            "quote",
+            "\"workerOnce\": true, \"workerRunner\": \"agy\", \"workerStrictProcedure\": true"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/ops-jaz-eval.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true

@@ -5,13 +5,15 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { completeMergedWorkTask, dismissMergeItem, enqueueMergeItem, extractTaskIdFromMergeItem, pruneOrphanMergeRejections, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
 import { assertBranchIsolatedSafety, isResearchBranchCoveredByTarget, shouldPruneMergedResearchBranch } from "./research-runner-kernel.ts";
 import { shouldPruneOrphanWorkerBranch } from "./worker-procedure-kernel.ts";
+import { tmpdir } from "node:os";
+import { canPruneTempWorktree } from "./ops-kernel.ts";
 
 export interface MergeQueueBranchState {
   readonly ahead: number;
@@ -29,6 +31,7 @@ export interface MergeQueueRecoveryReport {
   readonly prunedBranches?: readonly string[] | undefined;
   readonly prunedPhantoms: readonly string[];
   readonly prunedRejections?: readonly string[] | undefined;
+  readonly prunedWorktrees?: readonly string[] | undefined;
   readonly recoveredTesting: readonly string[];
   readonly supersededMerged: readonly string[];
 }
@@ -37,6 +40,8 @@ export interface AutoPushResult {
   readonly error?: string | undefined;
   readonly pushed: boolean;
 }
+
+export const DEFAULT_TEMP_WORKTREE_MIN_AGE_MS: number = 900_000;
 
 /** Normalizes a worker, research/auto, or reconcile branch name into a canonical slug so repeated attempts and post-merge dedup share one identity. */
 export const normalizeBranchSlug = (branch: string): string => {
@@ -341,8 +346,18 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
   for (const doneTid of tasksToComplete) {
     taskStatusById.set(doneTid, "done");
   }
+  const activeWorkerBranches = new Set<string>();
+  for (const tr of taskRows) {
+    {
+      const tst = String((tr["status"] ?? ""));
+      if ((tst === "claimed") || (tst === "merging")) {
+        activeWorkerBranches.add(normalizeBranchSlug(String((tr["id"] ?? ""))));
+      }
+    }
+  }
+  const wtHygiene = lockHeld ? pruneStaleTempWorktrees(repoRoot, targetBranch, activeWorkerBranches, false) : { "prunedBranches": ([] as readonly string[]), "prunedPaths": ([] as readonly string[]) };
   const prunedBranches = lockHeld ? [...(pruneSupersededWorkerBranches(repoRoot, targetBranch, taskStatusById)), ...(pruneMergedResearchBranches(repoRoot, targetBranch))] : ([] as readonly string[]);
-  return { closedReconciles, prunedBranches, prunedPhantoms, prunedRejections, recoveredTesting, supersededMerged };
+  return { closedReconciles, prunedBranches, prunedPhantoms, prunedRejections, recoveredTesting, supersededMerged, "prunedWorktrees": wtHygiene.prunedPaths };
 };
 
 /** Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent. */
@@ -626,4 +641,94 @@ export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newS
     gitExec(checkedOutWt, ["reset", "--hard", newSha]);
   }
   return;
+};
+
+/** Fail-closed hygiene sweep that removes orphaned Lion temporary worktrees strictly under os.tmpdir() matching lion-mq-*\/lion-worker-wt-*\/lion-res-wt-* prefixes using canPruneTempWorktree, plus deletes any associated merged 0-ahead worker/* branches. */
+export const pruneStaleTempWorktrees = (repoRoot: string, targetBranch = "main", activeBranches: ReadonlySet<string> = new Set<string>(), mergeLockActive = false, minAgeMs: number = DEFAULT_TEMP_WORKTREE_MIN_AGE_MS, nowMs: number = Date.now(), tmpRootOverride: string | undefined = undefined): { readonly prunedBranches: readonly string[]; readonly prunedPaths: readonly string[] } => {
+  const prunedPaths = [] as string[];
+  const prunedBranches = [] as string[];
+  let tmpRoot: string = "";
+  if (tmpRootOverride !== undefined) {
+    tmpRoot = tmpRootOverride;
+  } else {
+    try {
+      tmpRoot = realpathSync(tmpdir());
+    } catch (_tErr) {
+      tmpRoot = tmpdir();
+    }
+  }
+  const wtRes = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+  if (!(wtRes.ok)) {
+    return { prunedBranches, prunedPaths };
+  }
+  const entries = [] as { branch: string; detached: boolean; path: string }[];
+  let cur: { branch: string; detached: boolean; path: string } | undefined = undefined;
+  for (const rawLine of wtRes.stdout.split("\n")) {
+    {
+      const line = rawLine.trim();
+      if (line.startsWith("worktree ")) {
+        {
+          cur = { "branch": "", "detached": false, "path": line.slice(9) };
+          entries.push(cur);
+        }
+      } else if ((cur !== undefined) && line.startsWith("branch refs/heads/")) {
+        cur.branch = line.slice(18);
+      } else if ((cur !== undefined) && (line === "detached")) {
+        cur.detached = true;
+      }
+    }
+  }
+  for (const ent of entries) {
+    {
+      const dirExists = existsSync(ent.path);
+      let ageMs: number = minAgeMs;
+      if (dirExists) {
+        try {
+          {
+            const st = statSync(ent.path);
+            const delta = nowMs - st.mtimeMs;
+            ageMs = delta > 0 ? delta : 0;
+          }
+        } catch (_sErr) {
+          ageMs = 0;
+        }
+      }
+      const hasActiveLease = ent.detached ? mergeLockActive : ((ent.branch.length > 0) && (activeBranches.has(ent.branch) || activeBranches.has(normalizeBranchSlug(ent.branch))));
+      let ahead: number = 0;
+      let merged: boolean = false;
+      if (!(ent.detached) && (ent.branch.length > 0)) {
+        {
+          const bSt = inspectBranchState(repoRoot, targetBranch, ent.branch);
+          ahead = bSt.ahead;
+          merged = bSt.mergedIntoTarget;
+        }
+      }
+      if (!(canPruneTempWorktree(ent.path, tmpRoot, ent.detached, hasActiveLease, ahead, merged, ageMs, minAgeMs, dirExists))) {
+        continue;
+      }
+      const rmRes = gitExec(repoRoot, ["worktree", "remove", "--force", ent.path]);
+      if (!(rmRes.ok)) {
+        try {
+          if (existsSync(ent.path)) {
+            rmSync(ent.path, { "force": true, "recursive": true });
+          }
+        } catch (_rmErr) {
+          undefined;
+        }
+      }
+      prunedPaths.push(ent.path);
+      if (!(ent.detached) && ent.branch.startsWith("worker/") && merged && (ahead <= 0)) {
+        {
+          const delBr = gitExec(repoRoot, ["branch", "-D", ent.branch]);
+          if (delBr.ok) {
+            prunedBranches.push(ent.branch);
+          }
+        }
+      }
+    }
+  }
+  if (prunedPaths.length > 0) {
+    gitExec(repoRoot, ["worktree", "prune"]);
+  }
+  return { prunedBranches, prunedPaths };
 };

@@ -31,6 +31,7 @@
       ["define", "rp", ["repo/read", ["quote", "packages/metrics/src/research-promote.ts"]]],
       ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
       ["define", "sn", ["repo/read", ["quote", "packages/metrics/src/ops-snapshot.ts"]]],
+      ["define", "snr", ["repo/read", ["quote", "packages/metrics/src/ops-snapshot-readers.ts"]]],
       [
         "cond",
         [
@@ -39,7 +40,11 @@
             ["repo/includes-tokens?", "pk", ["quote", ["computeJaccardPermille", "isSemanticallyDuplicateTask"]]],
             ["repo/includes-tokens?", "rp", ["quote", ["isSemanticallyDuplicateTask", "skipped_duplicate"]]],
             ["repo/includes-tokens?", "mq", ["quote", ["finalizeLandedResearchBranch"]]],
-            ["repo/includes-tokens?", "sn", ["quote", ["resolveSharedResearchRunsDir", "selfReviewVerdict"]]]
+            [
+              "or",
+              ["repo/includes-tokens?", "sn", ["quote", ["resolveSharedResearchRunsDir", "selfReviewVerdict"]]],
+              ["repo/includes-tokens?", "snr", ["quote", ["resolveSharedResearchRunsDir", "selfReviewVerdict"]]]
+            ]
           ],
           ["quote", "supported"]
         ],

@@ -50,7 +50,9 @@
     {
       "from": "./merge-queue-recovery.ts",
       "names": [
-        "pruneMergedResearchBranches"
+        "pruneMergedResearchBranches",
+        "pruneStaleTempWorktrees",
+        "resolveMergeLockDir"
       ]
     },
     {
@@ -128,10 +130,24 @@
       "from": "./ops-alignment.ts",
       "names": [
         "addUserPrinciple",
+        "adoptUserPrinciple",
         "approveTaskQa",
+        "dismissUserPrinciple",
         "failTaskQa",
         "recordIntentSignal",
         "toggleUserPrinciple"
+      ]
+    },
+    {
+      "from": "node:fs",
+      "names": [
+        "existsSync"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "join"
       ]
     }
   ],
@@ -141,62 +157,19 @@
     "OpsQueueInboxActionContext": "{\n  readonly drafts: OpsUiState[\"drafts\"];\n  readonly repoRoot: string;\n  readonly storePath: string | undefined;\n}",
     "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n}"
   },
-  "constants": [],
+  "constants": [
+    {
+      "name": "LAST_TEMP_WT_HYGIENE_MS",
+      "doc": "Per-repo timestamp throttle (5 min) so background temp-worktree hygiene never runs git worktree list on every 2.5s tick.",
+      "export": false,
+      "type": "Map<string, number>",
+      "value": [
+        "new",
+        "Map<string, number>"
+      ]
+    }
+  ],
   "functions": [
-    {
-      "name": "selectManagedProcEvictionIndex",
-      "doc": "Selects the oldest non-running process index (scanning newest-first array from tail) to evict from Mission Control's managed subprocess ring buffer, returning -1 when within maxEntries or when every entry is still running.",
-      "export": true,
-      "runtimeOnly": true,
-      "params": [
-        ["statuses", "readonly string[]"],
-        ["maxEntries", "number"]
-      ],
-      "returns": "number",
-      "body": [
-        "begin",
-        ["define", "total", [".", "statuses", "length"]],
-        ["if", ["or", ["number/lessThanOrEqualTo", "maxEntries", 0], ["number/lessThanOrEqualTo", "total", "maxEntries"]], ["return", -1]],
-        ["let", "i", ["number/subtract", "total", 1], "number"],
-        [
-          "while",
-          ["number/greaterThanOrEqualTo", "i", 0],
-          [
-            "begin",
-            ["if", ["!=", ["index", "statuses", "i"], ["quote", "running"]], ["return", ["if", ["shouldEvictManagedProc", "total", "maxEntries", "i"], "i", -1]]],
-            ["set!", "i", ["number/subtract", "i", 1]]
-          ]
-        ],
-        ["return", -1]
-      ]
-    },
-    {
-      "name": "trimManagedProcs",
-      "export": true,
-      "doc": "Trims finished (exited/stopped) entries oldest-first from Mission Control's newest-first managed subprocess buffer without ever evicting a still-running worker or merge process.",
-      "params": [
-        ["procs", "ManagedProcRecord[]"],
-        ["maxEntries", "number", 20]
-      ],
-      "returns": "number",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["let", "removed", 0, "number"],
-        [
-          "while",
-          ["number/greaterThan", [".", "procs", "length"], "maxEntries"],
-          [
-            "begin",
-            ["define", "idx", ["selectManagedProcEvictionIndex", [".call", "procs", "map", ["lambda", [["p", "ManagedProcRecord"]], [".", "p", "status"]]], "maxEntries"]],
-            ["if", ["number/lessThan", "idx", 0], ["break"]],
-            [".call", "procs", "splice", "idx", 1],
-            ["set!", "removed", ["number/add", "removed", 1]]
-          ]
-        ],
-        ["return", "removed"]
-      ]
-    },
     {
       "name": "spawnOpsManagedProcess",
       "export": true,
@@ -4350,6 +4323,179 @@
           ]
         ],
         [
+          "define",
+          "wtNowMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "define",
+          "lastWtMs",
+          [
+            "??",
+            [
+              ".call",
+              "LAST_TEMP_WT_HYGIENE_MS",
+              "get",
+              "repoRoot"
+            ],
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThanOrEqualTo",
+            [
+              "number/subtract",
+              "wtNowMs",
+              "lastWtMs"
+            ],
+            300000
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "LAST_TEMP_WT_HYGIENE_MS",
+              "set",
+              "repoRoot",
+              "wtNowMs"
+            ],
+            [
+              "define",
+              "activeWtBr",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "for-of",
+              "lw",
+              [
+                "??",
+                [
+                  ".",
+                  "snap",
+                  "liveWorkers"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "lw",
+                      "branch"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  ".call",
+                  "activeWtBr",
+                  "add",
+                  [
+                    ".",
+                    "lw",
+                    "branch"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "mqLockPath",
+              [
+                "join",
+                [
+                  "resolveMergeLockDir",
+                  "repoRoot",
+                  "storePath"
+                ],
+                [
+                  "quote",
+                  "lion-merge-queue.lock"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "wtPruned",
+              [
+                "pruneStaleTempWorktrees",
+                "repoRoot",
+                [
+                  "quote",
+                  "main"
+                ],
+                "activeWtBr",
+                [
+                  "existsSync",
+                  "mqLockPath"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "wtPruned",
+                      "prunedPaths"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "wtPruned",
+                      "prunedBranches"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "block",
+                [
+                  "clearOpsBranchCache"
+                ],
+                [
+                  "set!",
+                  "changed",
+                  true
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "if",
           [
             "not",
@@ -5777,10 +5923,436 @@
           ]
         ],
         [
+          "if",
+          [
+            "=",
+            "type",
+            [
+              "quote",
+              "adopt-user-principle"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "pid",
+              [
+                ".call",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "action",
+                      [
+                        "quote",
+                        "principleId"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "pid",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "quote",
+                    "Missing principleId for adopt-user-principle."
+                  ]
+                ]
+              ]
+            ],
+            [
+              "ts/await",
+              [
+                "withSharedQueueRetry",
+                "repoRoot",
+                "storePath",
+                [
+                  "ts/async-lambda",
+                  [
+                    [
+                      "h",
+                      "SharedQueueSessionHandle"
+                    ]
+                  ],
+                  [
+                    "ts/await",
+                    [
+                      "adoptUserPrinciple",
+                      [
+                        ".",
+                        "h",
+                        "session"
+                      ],
+                      "pid"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "message": [
+                  "template",
+                  "Adopted principle ",
+                  "pid",
+                  " — now active in all autonomous worker prompts."
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "type",
+            [
+              "quote",
+              "dismiss-user-principle"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "pid",
+              [
+                ".call",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "action",
+                      [
+                        "quote",
+                        "principleId"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "pid",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "quote",
+                    "Missing principleId for dismiss-user-principle."
+                  ]
+                ]
+              ]
+            ],
+            [
+              "ts/await",
+              [
+                "withSharedQueueRetry",
+                "repoRoot",
+                "storePath",
+                [
+                  "ts/async-lambda",
+                  [
+                    [
+                      "h",
+                      "SharedQueueSessionHandle"
+                    ]
+                  ],
+                  [
+                    "ts/await",
+                    [
+                      "dismissUserPrinciple",
+                      [
+                        ".",
+                        "h",
+                        "session"
+                      ],
+                      "pid"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "message": [
+                  "template",
+                  "Dismissed proposed principle ",
+                  "pid",
+                  "."
+                ]
+              }
+            ]
+          ]
+        ],
+        [
           "return",
           [
             "undefined"
           ]
+        ]
+      ]
+    },
+    {
+      "name": "selectManagedProcEvictionIndex",
+      "doc": "Selects the oldest non-running process index (scanning newest-first array from tail) to evict from Mission Control's managed subprocess ring buffer, returning -1 when within maxEntries or when every entry is still running.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "statuses",
+          "readonly string[]"
+        ],
+        [
+          "maxEntries",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "total",
+          [
+            ".",
+            "statuses",
+            "length"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "number/lessThanOrEqualTo",
+              "maxEntries",
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "total",
+              "maxEntries"
+            ]
+          ],
+          [
+            "return",
+            -1
+          ]
+        ],
+        [
+          "let",
+          "i",
+          [
+            "number/subtract",
+            "total",
+            1
+          ],
+          "number"
+        ],
+        [
+          "while",
+          [
+            "number/greaterThanOrEqualTo",
+            "i",
+            0
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "!=",
+                [
+                  "index",
+                  "statuses",
+                  "i"
+                ],
+                [
+                  "quote",
+                  "running"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "if",
+                  [
+                    "shouldEvictManagedProc",
+                    "total",
+                    "maxEntries",
+                    "i"
+                  ],
+                  "i",
+                  -1
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "i",
+              [
+                "number/subtract",
+                "i",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          -1
+        ]
+      ]
+    },
+    {
+      "name": "trimManagedProcs",
+      "export": true,
+      "doc": "Trims finished (exited/stopped) entries oldest-first from Mission Control's newest-first managed subprocess buffer without ever evicting a still-running worker or merge process.",
+      "params": [
+        [
+          "procs",
+          "ManagedProcRecord[]"
+        ],
+        [
+          "maxEntries",
+          "number",
+          20
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "let",
+          "removed",
+          0,
+          "number"
+        ],
+        [
+          "while",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "procs",
+              "length"
+            ],
+            "maxEntries"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "idx",
+              [
+                "selectManagedProcEvictionIndex",
+                [
+                  ".call",
+                  "procs",
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "p",
+                        "ManagedProcRecord"
+                      ]
+                    ],
+                    [
+                      ".",
+                      "p",
+                      "status"
+                    ]
+                  ]
+                ],
+                "maxEntries"
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/lessThan",
+                "idx",
+                0
+              ],
+              [
+                "break"
+              ]
+            ],
+            [
+              ".call",
+              "procs",
+              "splice",
+              "idx",
+              1
+            ],
+            [
+              "set!",
+              "removed",
+              [
+                "number/add",
+                "removed",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "removed"
         ]
       ]
     }

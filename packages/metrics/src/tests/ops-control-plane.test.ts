@@ -218,6 +218,11 @@ describe("Lion Mission Control (ops-kernel, ops-ui, formal proofs)", () => {
       "external_worker_log_tail_liveness",
       "auto_land_and_reconcile_safety",
       "auto_land_liveness",
+      "ops_jaz_eval_staging_sound",
+      "ops_jaz_eval_staging_safety",
+      "ops_jaz_eval_overlap_bug_caught",
+      "ops_jaz_eval_staging_liveness",
+      "ops_jaz_eval_staging_refinement",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
