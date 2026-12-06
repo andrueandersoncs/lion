@@ -8,6 +8,7 @@
 import { nearestNameInSorted } from "@lionlang/core/evaluation/edit-distance-kernel";
 import { type LionModuleSpec, STATEMENT_ONLY_FORMS, SUPPORTED_SPEC_OPERATORS } from "./extract-ts-core.ts";
 import { bindingsFromDecl, extractBoundNames, findConstReassignments, SKIP_SPEC_HEADS } from "./spec-grammar-helpers.ts";
+import { findUnusedSpecSymbols, formatUnusedSpecSymbolDiagnostic } from "./spec-unused-symbols.ts";
 
 export { bindingsFromDecl, extractBoundNames, findBareUndefinedOrNullStrings, findConstReassignments } from "./spec-grammar-helpers.ts";
 
@@ -774,6 +775,9 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
         errors.push(ce);
       }
     }
+  }
+  for (const unused of findUnusedSpecSymbols(spec)) {
+    errors.push(formatUnusedSpecSymbolDiagnostic(unused));
   }
   return errors;
 };

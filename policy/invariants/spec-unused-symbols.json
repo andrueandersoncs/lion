@@ -1,0 +1,31 @@
+[
+  "begin",
+  [
+    "relation",
+    "spec_unused_symbol",
+    ["spec_ref", "detail"],
+    {
+      "certified": true,
+      "description": "Unused value/type/default import, unused non-exported constant, or unused non-exported helper function declared in specs/**/*.lion.json (accounting for top-level statements, aliased imports, theorems, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect constant bindings)",
+      "key": ["spec_ref", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "spec-unused-symbol",
+      "prune or use the unused symbol in {subject} ({detail}) and re-run `bun run extract --changed`"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "spec-unused-symbol",
+      "?spec_ref",
+      "?detail"
+    ],
+    ["spec_unused_symbol", "?spec_ref", "?detail"]
+  ]
+]

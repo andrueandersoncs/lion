@@ -28,6 +28,14 @@
         "extractBoundNames",
         "findConstReassignments"
       ]
+    },
+    {
+      "from": "./spec-unused-symbols.ts",
+      "fromSpec": "specs/metrics/spec-unused-symbols.lion.json",
+      "names": [
+        "findUnusedSpecSymbols",
+        "formatUnusedSpecSymbolDiagnostic"
+      ]
     }
   ],
   "types": {
@@ -9698,6 +9706,23 @@
                 "push",
                 "ce"
               ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "unused",
+          [
+            "findUnusedSpecSymbols",
+            "spec"
+          ],
+          [
+            ".call",
+            "errors",
+            "push",
+            [
+              "formatUnusedSpecSymbolDiagnostic",
+              "unused"
             ]
           ]
         ],

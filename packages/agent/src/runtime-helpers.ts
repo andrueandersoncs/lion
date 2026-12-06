@@ -261,18 +261,6 @@ export const normalizeMemoryPrefix = (prefix: string): string => {
   return prefix.endsWith("/") ? prefix : `${prefix}/`;
 };
 
-const buildMiddleTextPreview = (serialized: string, maxChars: number, spillRef: string, keepBudget: number): string => {
-  const budget = Math.max(0, keepBudget);
-  const headLen = Math.ceil((budget / 2));
-  const tailLen = Math.floor((budget / 2));
-  const removed = Math.max(0, ((serialized.length - headLen) - tailLen));
-  const marker = `\n…[${removed} chars truncated${spillRef}]…\n`;
-  if (budget === 0) {
-    return marker.slice(0, maxChars);
-  }
-  return `${serialized.slice(0, headLen)}${marker}${serialized.slice((serialized.length - tailLen))}`;
-};
-
 /** Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions. */
 export const isJournalStore = (value: unknown): value is JournalStore =>
   ((typeof value) === "object") && (value !== null) && ("append" in value) && ("readRange" in value);
