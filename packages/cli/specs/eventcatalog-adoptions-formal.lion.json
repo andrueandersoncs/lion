@@ -1,0 +1,247 @@
+[
+  "begin",
+  [
+    "define",
+    "ssrf_ref_blocking_exhaustive",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?has_scheme", "?has_traversal", "?is_abs", "?has_space", "?is_internal"],
+          [
+            "and",
+            ["schema/fits?", "?has_scheme", "value/integer?"],
+            ["schema/fits?", "?has_traversal", "value/integer?"],
+            ["schema/fits?", "?is_abs", "value/integer?"],
+            ["schema/fits?", "?has_space", "value/integer?"],
+            ["schema/fits?", "?is_internal", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?has_scheme", 0],
+            ["number/lessThanOrEqualTo", "?has_scheme", 1],
+            ["number/greaterThanOrEqualTo", "?has_traversal", 0],
+            ["number/lessThanOrEqualTo", "?has_traversal", 1],
+            ["number/greaterThanOrEqualTo", "?is_abs", 0],
+            ["number/lessThanOrEqualTo", "?is_abs", 1],
+            ["number/greaterThanOrEqualTo", "?has_space", 0],
+            ["number/lessThanOrEqualTo", "?has_space", 1],
+            ["number/greaterThanOrEqualTo", "?is_internal", 0],
+            ["number/lessThanOrEqualTo", "?is_internal", 1],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?is_internal", 1], ["=", "?has_space", 0]], 1],
+                [["or", ["=", "?has_scheme", 1], ["=", "?has_traversal", 1], ["=", "?is_abs", 1], ["=", "?has_space", 1]], 0],
+                ["else", 1]
+              ],
+              1
+            ],
+            [
+              "and",
+              ["=", "?is_internal", 0],
+              ["or", ["=", "?has_scheme", 1], ["=", "?has_traversal", 1], ["=", "?is_abs", 1], ["=", "?has_space", 1]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "directional_compat_asymmetry_exhaustive",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?old_sub_new", "?new_sub_old", "?known", "?strat"],
+          [
+            "and",
+            ["schema/fits?", "?old_sub_new", "value/integer?"],
+            ["schema/fits?", "?new_sub_old", "value/integer?"],
+            ["schema/fits?", "?known", "value/integer?"],
+            ["schema/fits?", "?strat", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?old_sub_new", 0],
+            ["number/lessThanOrEqualTo", "?old_sub_new", 1],
+            ["number/greaterThanOrEqualTo", "?new_sub_old", 0],
+            ["number/lessThanOrEqualTo", "?new_sub_old", 1],
+            ["number/greaterThanOrEqualTo", "?known", 0],
+            ["number/lessThanOrEqualTo", "?known", 1],
+            ["number/greaterThanOrEqualTo", "?strat", 0],
+            ["number/lessThanOrEqualTo", "?strat", 3],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?known", 0],
+                ["number/lessThan", "?strat", 3],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "cond",
+                      [["=", "?strat", 3], 1],
+                      [["=", "?known", 0], 2],
+                      [["=", "?strat", 0], "?old_sub_new"],
+                      [["=", "?strat", 1], "?new_sub_old"],
+                      ["else", ["cond", [["and", ["=", "?old_sub_new", 1], ["=", "?new_sub_old", 1]], 1], ["else", 0]]]
+                    ],
+                    2
+                  ]
+                ]
+              ],
+              [
+                "and",
+                ["=", "?known", 1],
+                ["=", "?old_sub_new", 1],
+                ["=", "?new_sub_old", 0],
+                ["=", "?strat", 1],
+                [
+                  "=",
+                  [
+                    "cond",
+                    [["=", "?strat", 3], 1],
+                    [["=", "?known", 0], 2],
+                    [["=", "?strat", 0], "?old_sub_new"],
+                    [["=", "?strat", 1], "?new_sub_old"],
+                    ["else", ["cond", [["and", ["=", "?old_sub_new", 1], ["=", "?new_sub_old", 1]], 1], ["else", 0]]]
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "mcp_scope_zero_leak_exhaustive",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?scope_all", "?from_in", "?to_in"],
+          [
+            "and",
+            ["schema/fits?", "?scope_all", "value/integer?"],
+            ["schema/fits?", "?from_in", "value/integer?"],
+            ["schema/fits?", "?to_in", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?scope_all", 0],
+            ["number/lessThanOrEqualTo", "?scope_all", 1],
+            ["number/greaterThanOrEqualTo", "?from_in", 0],
+            ["number/lessThanOrEqualTo", "?from_in", 1],
+            ["number/greaterThanOrEqualTo", "?to_in", 0],
+            ["number/lessThanOrEqualTo", "?to_in", 1],
+            ["=", "?scope_all", 0],
+            ["=", "?from_in", 0],
+            ["=", "?to_in", 0],
+            [
+              "=",
+              [
+                "cond",
+                [["=", "?scope_all", 1], 1],
+                [["or", ["=", "?from_in", 1], ["=", "?to_in", 1]], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "progressive_zoom_and_swimlane_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "rank_overview", 0],
+            ["=", "rank_services", 1],
+            ["=", "rank_full", 2],
+            ["number/greaterThanOrEqualTo", "lane_x0", 0],
+            ["number/greaterThan", "lane_w", 0],
+            ["number/greaterThanOrEqualTo", "lane_gap", 0],
+            ["=", "lane_x1", ["number/add", "lane_x0", ["number/add", "lane_w", "lane_gap"]]],
+            [
+              "or",
+              ["number/greaterThanOrEqualTo", "rank_overview", "rank_services"],
+              ["number/greaterThanOrEqualTo", "rank_services", "rank_full"],
+              ["number/greaterThan", ["number/add", "lane_x0", "lane_w"], "lane_x1"]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "lane_gap": "int",
+            "lane_w": "int",
+            "lane_x0": "int",
+            "lane_x1": "int",
+            "rank_full": "int",
+            "rank_overview": "int",
+            "rank_services": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "swimlane_column_bounds",
+    [
+      "proof/bounds",
+      ["number/add", 48, ["number/multiply", "?lanes", 264]],
+      [
+        "and",
+        ["schema/fits?", "?lanes", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?lanes", 1],
+        ["number/lessThanOrEqualTo", "?lanes", 32]
+      ]
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "holds": ["=", ["object/get", "ssrf_ref_blocking_exhaustive", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "ssrf_ref_blocking_exhaustive"],
+      "valid": ["proof/valid?", "ssrf_ref_blocking_exhaustive"]
+    },
+    {
+      "holds": ["=", ["object/get", "directional_compat_asymmetry_exhaustive", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "directional_compat_asymmetry_exhaustive"],
+      "valid": ["proof/valid?", "directional_compat_asymmetry_exhaustive"]
+    },
+    {
+      "holds": ["=", ["object/get", "mcp_scope_zero_leak_exhaustive", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "mcp_scope_zero_leak_exhaustive"],
+      "valid": ["proof/valid?", "mcp_scope_zero_leak_exhaustive"]
+    },
+    {
+      "holds": ["=", ["object/get", "progressive_zoom_and_swimlane_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "progressive_zoom_and_swimlane_smt"],
+      "valid": ["proof/valid?", ["object/get", "progressive_zoom_and_swimlane_smt", "proof"]]
+    },
+    {
+      "holds": ["proof/valid?", "swimlane_column_bounds", { "atLeast": 312, "atMost": 8496 }],
+      "kind": ["quote", "proof/bounds"],
+      "name": ["quote", "swimlane_column_bounds"],
+      "valid": ["proof/valid?", "swimlane_column_bounds", { "atLeast": 312, "atMost": 8496 }]
+    }
+  ]
+]

@@ -101,6 +101,14 @@
       "target": "packages/cli/src/arch-commands.ts"
     },
     {
+      "spec": "specs/cli/arch-diff-kernel.lion.json",
+      "target": "packages/cli/src/arch-diff-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/arch-diff.lion.json",
+      "target": "packages/cli/src/arch-diff.ts"
+    },
+    {
       "spec": "specs/cli/arch-kernel.lion.json",
       "target": "packages/cli/src/arch-kernel.ts"
     },
@@ -127,6 +135,14 @@
     {
       "spec": "specs/cli/citation-ingest.lion.json",
       "target": "packages/cli/src/citation-ingest.ts"
+    },
+    {
+      "spec": "specs/cli/contract-ingest-kernel.lion.json",
+      "target": "packages/cli/src/contract-ingest-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/contract-ingest.lion.json",
+      "target": "packages/cli/src/contract-ingest.ts"
     },
     {
       "spec": "specs/cli/db-diff-ops.lion.json",
@@ -163,6 +179,14 @@
     {
       "spec": "specs/cli/mcp-protocol.lion.json",
       "target": "packages/cli/src/mcp-protocol.ts"
+    },
+    {
+      "spec": "specs/cli/mcp-scope-kernel.lion.json",
+      "target": "packages/cli/src/mcp-scope-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/mcp-ui-resources.lion.json",
+      "target": "packages/cli/src/mcp-ui-resources.ts"
     },
     {
       "spec": "specs/cli/memory-commands.lion.json",
@@ -2021,6 +2045,10 @@
       "target": "packages/typesafe-ai/src/shadow-proxy.ts"
     },
     {
+      "spec": "specs/ui/arch-zoom-kernel.lion.json",
+      "target": "packages/ui/src/arch-zoom-kernel.ts"
+    },
+    {
       "spec": "specs/ui/artifact.lion.json",
       "target": "packages/ui/src/artifact.ts"
     },
@@ -2159,6 +2187,8 @@
     "packages/agent/src/workflow-compiler.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/arch-commands.ts",
+    "packages/cli/src/arch-diff-kernel.ts",
+    "packages/cli/src/arch-diff.ts",
     "packages/cli/src/arch-kernel.ts",
     "packages/cli/src/arch-ops.ts",
     "packages/cli/src/ast-commands.ts",
@@ -2166,6 +2196,8 @@
     "packages/cli/src/ast-transform-ops.ts",
     "packages/cli/src/citation-ingest-kernel.ts",
     "packages/cli/src/citation-ingest.ts",
+    "packages/cli/src/contract-ingest-kernel.ts",
+    "packages/cli/src/contract-ingest.ts",
     "packages/cli/src/db-diff-ops.ts",
     "packages/cli/src/hook-commands.ts",
     "packages/cli/src/hook-install.ts",
@@ -2175,6 +2207,8 @@
     "packages/cli/src/ingest.ts",
     "packages/cli/src/mcp-memory-tools.ts",
     "packages/cli/src/mcp-protocol.ts",
+    "packages/cli/src/mcp-scope-kernel.ts",
+    "packages/cli/src/mcp-ui-resources.ts",
     "packages/cli/src/memory-commands.ts",
     "packages/cli/src/memory-vector-index.ts",
     "packages/cli/src/ossie-kernel.ts",
@@ -2639,6 +2673,7 @@
     "packages/typesafe-ai/src/index.ts",
     "packages/typesafe-ai/src/shadow-kernel.ts",
     "packages/typesafe-ai/src/shadow-proxy.ts",
+    "packages/ui/src/arch-zoom-kernel.ts",
     "packages/ui/src/artifact.ts",
     "packages/ui/src/barrel.ts",
     "packages/ui/src/bindings.ts",

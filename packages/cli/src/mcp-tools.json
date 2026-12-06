@@ -43,6 +43,10 @@
         },
         "program": {
           "description": "Lion JSON expression to evaluate read-only."
+        },
+        "scopeDomain": {
+          "description": "Optional domain slug isolating read evaluation via Lion db/filter.",
+          "type": "string"
         }
       },
       "required": ["program"],
