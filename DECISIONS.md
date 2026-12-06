@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 618 questions have been decided, 374 records explain them, and of what the records assert, 1937 hold when Lion is run, 0 are broken, 793 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 619 questions have been decided, 375 records explain them, and of what the records assert, 1941 hold when Lion is run, 0 are broken, 794 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -622,6 +622,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage6-design`](#agent-trace-memory-stage6-design) | `stage6-root-hardening-and-agy-streaming-dogfood` | [Stage 6: Root-cause policy/compiler hardening, zero-Claude cleanup, Agy stream-json + multi-edit, and live Lion vs Agy dogfooding](#agent-trace-memory-stage6) |
 | 2026-12-05 | [`df-lion-agent-unified-workers-and-evals-design`](#df-lion-agent-unified-workers-and-evals-design) | `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research` | [Package and unify headless @lionlang/agent across workers, evals, Mission Control, and quarantined research-runner](#df-lion-agent-unified-workers-and-evals) |
 | 2026-12-05 | [`ui-ssr-and-unified-static-site-architecture`](#ui-ssr-and-unified-static-site-architecture) | `dom-free-ui-ssr-and-unified-static-site` | [DOM-free @lionlang/ui/ssr, unified static compileToHtml, and @lionlang/ui static site migration](#df-ui-ssr-and-unified-static-site) |
+| 2026-12-05 | [`asof-and-inequality-range-joins-design`](#asof-and-inequality-range-joins-design) | `threshold-gated-asof-iejoin-window-tree-specs` | [Partitioned sort-merge ASOF join, two-inequality IEJoin, and fanout-16 Window Segment Tree](#asof-and-inequality-range-joins) |
 | 2026-12-05 | [`analytical-aggregates-and-lattice-sketches-design`](#analytical-aggregates-and-lattice-sketches-design) | `exact-analytical-aggregates-with-opt-in-hll-separation` | [Exact rational analytical aggregates and opt-in HyperLogLog lattice sketches](#analytical-aggregates-and-lattice-sketches) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
@@ -15649,6 +15650,39 @@ Recorded 2026-12-05 in `history/notes/df-ui-ssr-and-unified-static-site.json`.
 - Holds when Lion is run: `ui-ssr-and-bindings-exports` is `supported`. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml"
 - Holds when Lion is run: `ui-compile-static-unified` is `supported`. "unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS"
 - Holds when Lion is run: `ui-prose-playground-and-static-site` is `supported`. "add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"
+
+<a id="asof-and-inequality-range-joins-design"></a>
+
+## asof-and-inequality-range-joins-design
+
+Now: `threshold-gated-asof-iejoin-window-tree-specs`.
+
+- 2026-12-05 `asof-and-inequality-range-joins-design`: `threshold-gated-asof-iejoin-window-tree-specs` over `quadratic-nested-loops`, `separate-vectorized-engine`: "Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json)" (`asof-and-inequality-range-joins.json`)
+
+<a id="asof-and-inequality-range-joins"></a>
+
+### Partitioned sort-merge ASOF join, two-inequality IEJoin, and fanout-16 Window Segment Tree
+
+Recorded 2026-12-05 in `history/notes/asof-and-inequality-range-joins.json`.
+
+**Context.** DuckDB deep research (research/runs/duckdb/report.md) measured 4.57x 2x-N quadratic scaling on Lion Datalog ASOF argMax rules and 3.25x 2x-N scaling on two-inequality interval overlaps, and identified DuckDB's fanout-16 Window Segment Tree for O(log_16 N) associative sliding-window aggregation with holistic-aggregate rejection.
+
+**Decision.** Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json) with formal Lion proofs and TLA+ behavioral models, and wire them with threshold gating and incremental fallback directly into specs/model.lion.json and specs/weights.lion.json.
+
+**Consequences.** Eliminates quadratic scaling for ASOF nearest-preceding temporal joins, two-inequality interval overlaps (IEJoin), and associative sliding-window aggregates while preserving exact BigInt/Rational arithmetic, canonical slot order, why provenance, and incremental maintenance.
+
+**Alternatives considered.**
+
+- Keep quadratic nested-loop evaluation for ASOF argMax, two-inequality interval overlaps, and sliding-window range aggregates. Leaves 3.25x-4.57x 2x-N quadratic scaling on temporal joins, interval overlaps, and sliding windows.
+- Add separate SQL-style syntax or a second vectorized engine in @lionlang/core. Violates Lion's single-engine simplicity (Goal #2) and JSON-Lisp syntax invariants.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `asof-and-inequality-range-joins-design`: `threshold-gated-asof-iejoin-window-tree-specs`. "Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json)"
+- Holds when Lion is run: rule `asof-and-inequality-range-joins-invariant` holds. "wire them with threshold gating and incremental fallback directly into specs/model.lion.json and specs/weights.lion.json."
+- Holds when Lion is run: `asof-join-spec-and-hook` is `supported`. "specs/asof-join.lion.json"
+- Holds when Lion is run: `iejoin-spec-and-hook` is `supported`. "specs/iejoin.lion.json"
+- Holds when Lion is run: `window-segment-tree-spec-and-hook` is `supported`. "specs/window-segment-tree.lion.json"
 
 <a id="analytical-aggregates-and-lattice-sketches-design"></a>
 

@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=f4a4e8c252">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=acd320d8ca">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=f4a4e8c252"></script>
+    <script type="module" src="../script.js?v=acd320d8ca"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/asof-iejoin-window-segment-tree.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Temporal nearest-preceding lookups (ASOF joins), two-inequality interval overlaps, and sliding-window range aggregates are classic quadratic traps in relational engines. In our DuckDB deep-research benchmark (<code>research/probes/duckdb/run.mjs</code>), Lion's naive nested-loop evaluation scaled at <strong>3.25x</strong> on 2x-N interval overlaps (<code>283.86 ms -&gt; 923.19 ms</code> at 800 intervals) and <strong>4.57x</strong> on 2x-N ASOF <code>argMax</code> rules (<code>58.15 ms -&gt; 265.81 ms</code> at 600 events).</p>
-<p>We eliminated all three quadratic traps directly inside Lion's single Datalog engine via three declarative Lion specs — <code>specs/asof-join.lion.json</code>, <code>specs/iejoin.lion.json</code>, and <code>specs/window-segment-tree.lion.json</code> — with zero new surface syntax, threshold-gated activation, operator-domain validation, exact arbitrary-precision <code>BigInt</code>/Rational arithmetic, <code>why</code> provenance, <code>assuming</code> incremental fallback, and kernel-verified formal proofs plus TLA+ behavioral models.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Temporal nearest-preceding lookups (ASOF joins), two-inequality interval overlaps, and sliding-window range aggregates are classic quadratic traps in relational engines. In our DuckDB deep-research benchmark (<code>research/probes/duckdb/run.mjs</code>), Lion's naive nested-loop evaluation scaled at <strong>3.25x</strong> on 2x-N interval overlaps (<code>283.86 ms -&gt; 923.19 ms</code> at 800 intervals) and <strong>4.57x</strong> on 2x-N ASOF <code>argMax</code> rules (<code>58.15 ms -&gt; 265.81 ms</code> at 600 events).</p><p>We eliminated all three quadratic traps directly inside Lion's single Datalog engine via three declarative Lion specs — <code>specs/asof-join.lion.json</code>, <code>specs/iejoin.lion.json</code>, and <code>specs/window-segment-tree.lion.json</code> — with zero new surface syntax, threshold-gated activation, operator-domain validation, exact arbitrary-precision <code>BigInt</code>/Rational arithmetic, <code>why</code> provenance, <code>assuming</code> incremental fallback, and kernel-verified formal proofs plus TLA+ behavioral models.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">109x faster</div><div class="blog-metric-label">IEJoin Interval Overlap (800)</div><div class="blog-metric-note">923.19 ms -&gt; 8.44 ms on research/probes/duckdb/run.mjs</div></div>
 <div class="blog-metric"><div class="blog-metric-value">33.8x faster</div><div class="blog-metric-label">ASOF Temporal Join (600)</div><div class="blog-metric-note">265.81 ms -&gt; 7.86 ms; 2x-N scaling cut from 4.57x to 2.14x</div></div>
@@ -153,25 +152,24 @@
 <div class="blog-metric"><div class="blog-metric-value">100% proof/valid?</div><div class="blog-metric-label">Formal &amp; TLA+ Verification</div><div class="blog-metric-note">5 new spec theorems + proof/prove, proof/smt, proof/bounds, invariant, bmc, liveness (WF), refines</div></div>
 </div>
 <h2 id="1-partitioned-sort-merge-asof-join">1. Partitioned Sort-Merge ASOF Join</h2>
-<p><code>specs/asof-join.lion.json</code> detects flat two-atom <code>argMax</code>/<code>argMin</code>/<code>max</code>/<code>min</code> rules with one temporal inequality (<code>&lt;=</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&gt;</code>) and shared equality partition keys. Above <code>ASOF_THRESHOLD = 16</code> on homogeneously ordered columns matching the operator's domain (<code>asofOpKind</code>), it partitions both sides by equality keys, sorts each partition by the order column, and runs a linear two-pointer sort-merge scan.</p>
-<p>To guarantee 100% semantic equivalence with naive evaluation, the merge emits all right-hand tuples tied at the exact nearest order key (preserving <code>argMax</code>/<code>argMin</code> payload tie-breaking), sorts results in canonical <code>(leftSlot, rightSlot)</code> order, preserves <code>why</code> derivation trees, and re-derives cleanly in <code>followRows</code> when <code>assuming</code> adds or retracts facts.</p>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/asof-join.lion.json</code> detects flat two-atom <code>argMax</code>/<code>argMin</code>/<code>max</code>/<code>min</code> rules with one temporal inequality (<code>&lt;=</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&gt;</code>) and shared equality partition keys. Above <code>ASOF_THRESHOLD = 16</code> on homogeneously ordered columns matching the operator's domain (<code>asofOpKind</code>), it partitions both sides by equality keys, sorts each partition by the order column, and runs a linear two-pointer sort-merge scan.</p><p>To guarantee 100% semantic equivalence with naive evaluation, the merge emits all right-hand tuples tied at the exact nearest order key (preserving <code>argMax</code>/<code>argMin</code> payload tie-breaking), sorts results in canonical <code>(leftSlot, rightSlot)</code> order, preserves <code>why</code> derivation trees, and re-derives cleanly in <code>followRows</code> when <code>assuming</code> adds or retracts facts.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Standard Lion Datalog ASOF rule — automatically accelerated by partitioned sort-merge</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "ev", ["id", "sym", "t"]],
-  ["relation", "qt", ["sym", "t", "price"]],
-  ["relation", "asof_price", ["id", "price"]],
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;ev&quot;, [&quot;id&quot;, &quot;sym&quot;, &quot;t&quot;]],
+  [&quot;relation&quot;, &quot;qt&quot;, [&quot;sym&quot;, &quot;t&quot;, &quot;price&quot;]],
+  [&quot;relation&quot;, &quot;asof_price&quot;, [&quot;id&quot;, &quot;price&quot;]],
   [
-    "rule",
-    ["asof_price", "?id", ["aggregate/argMax", ["array/make", "?qt", "?p"]]],
-    ["ev", "?id", "?sym", "?et"],
-    ["qt", "?sym", "?qt", "?p"],
-    ["number/lessThanOrEqualTo", "?qt", "?et"]
+    &quot;rule&quot;,
+    [&quot;asof_price&quot;, &quot;?id&quot;, [&quot;aggregate/argMax&quot;, [&quot;array/make&quot;, &quot;?qt&quot;, &quot;?p&quot;]]],
+    [&quot;ev&quot;, &quot;?id&quot;, &quot;?sym&quot;, &quot;?et&quot;],
+    [&quot;qt&quot;, &quot;?sym&quot;, &quot;?qt&quot;, &quot;?p&quot;],
+    [&quot;number/lessThanOrEqualTo&quot;, &quot;?qt&quot;, &quot;?et&quot;]
   ]
 ]</code></pre></div></div>
 <h2 id="2-two-inequality-iejoin-with-two-level-bitset">2. Two-Inequality IEJoin with Two-Level Bitset</h2>
-<p><code>specs/iejoin.lion.json</code> hooks into <code>model.ts</code>'s <code>flow</code> evaluator alongside Generic Join. Whenever two contiguous plain relation goals are followed by two cross-atom inequalities (such as interval overlap <code>s1 &lt;= e2</code> and <code>s2 &lt;= e1</code>) on relations meeting <code>IEJOIN_THRESHOLD = 16</code>, it partitions by any shared equality keys, validates homogeneous operator domains, sorts <code>L1</code>/<code>R1</code> and <code>R2</code>, sweeps a monotonic pointer that activates bits in a two-level <code>Uint32Array</code> bitset, and scans only the binary-searched <code>R2</code> window — restoring exact canonical <code>(leftSlot, rightSlot)</code> order.</p>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/iejoin.lion.json</code> hooks into <code>model.ts</code>'s <code>flow</code> evaluator alongside Generic Join. Whenever two contiguous plain relation goals are followed by two cross-atom inequalities (such as interval overlap <code>s1 &lt;= e2</code> and <code>s2 &lt;= e1</code>) on relations meeting <code>IEJOIN_THRESHOLD = 16</code>, it partitions by any shared equality keys, validates homogeneous operator domains, sorts <code>L1</code>/<code>R1</code> and <code>R2</code>, sweeps a monotonic pointer that activates bits in a two-level <code>Uint32Array</code> bitset, and scans only the binary-searched <code>R2</code> window — restoring exact canonical <code>(leftSlot, rightSlot)</code> order.</p></div>
 <h2 id="3-fanout-16-window-segment-tree">3. Fanout-16 Window Segment Tree</h2>
-<p><code>specs/window-segment-tree.lion.json</code> implements a flat fanout-16 segment tree (<code>TREE_FANOUT = 16</code>, <code>WINDOW_TREE_THRESHOLD = 32</code>) supporting both <code>slidingWindowAggregate</code> and two-atom range-bounded Datalog aggregate rules (<code>lo &lt;= t &lt;= hi</code>). It accelerates exact associative aggregates (<code>sum</code>, <code>min</code>, <code>max</code>, <code>count</code>, <code>mean</code> via exact <code>(total, n)</code> monoid states, <code>argMax</code>, <code>argMin</code>, <code>union</code>, <code>shortest</code>, and solver-certified <code>aci</code> custom merges) in O(log_16 N) per frame while explicitly rejecting holistic aggregates (<code>median</code>, <code>countUnique</code>, <code>unique</code>, <code>collect</code>) to fall back safely.</p>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/window-segment-tree.lion.json</code> implements a flat fanout-16 segment tree (<code>TREE_FANOUT = 16</code>, <code>WINDOW_TREE_THRESHOLD = 32</code>) supporting both <code>slidingWindowAggregate</code> and two-atom range-bounded Datalog aggregate rules (<code>lo &lt;= t &lt;= hi</code>). It accelerates exact associative aggregates (<code>sum</code>, <code>min</code>, <code>max</code>, <code>count</code>, <code>mean</code> via exact <code>(total, n)</code> monoid states, <code>argMax</code>, <code>argMin</code>, <code>union</code>, <code>shortest</code>, and solver-certified <code>aci</code> custom merges) in O(log_16 N) per frame while explicitly rejecting holistic aggregates (<code>median</code>, <code>countUnique</code>, <code>unique</code>, <code>collect</code>) to fall back safely.</p></div>
 <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Benchmark (`research/probes/duckdb/run.mjs`)</th><th>Before (Naive)</th><th>After (Spec Kernels)</th><th>Speedup / Scaling</th></tr></thead><tbody>
 <tr><td><strong>IEJoin interval overlap (800)</strong></td><td>923.19 ms (3.25x 2x-N)</td><td><strong>8.44 ms</strong></td><td><strong>109x faster</strong></td></tr>
 <tr><td><strong>ASOF nearest-preceding (300)</strong></td><td>58.15 ms</td><td><strong>3.68 ms</strong></td><td><strong>15.8x faster</strong></td></tr>
@@ -197,7 +195,7 @@
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
