@@ -668,3 +668,58 @@ describe("re-anchored compile, strata, begin, asking, and logic mutation anchors
     }
   );
 });
+
+describe("re-anchored final singleton mutation anchors", () => {
+  const targetFiles = [
+    "packages/core/src/logic/query-options.ts",
+    "packages/core/src/logic/query-options-kernel.ts",
+    "packages/core/src/logic/terms.ts",
+    "packages/core/src/evaluation/special-forms/match.ts",
+    "packages/core/src/logic/snapshot-write.ts",
+    "packages/core/src/evaluation/special-forms/define.ts",
+    "packages/core/src/evaluation/base-forms/primitive.ts",
+    "packages/core/src/evaluation/edit-distance-kernel.ts",
+    "packages/core/src/modules/lib/numerals.ts",
+    "packages/core/src/modules/quantity.ts",
+    "packages/core/src/logic/induction.ts",
+    "packages/core/src/logic/aggregates.ts",
+  ] as const;
+  const targetFileSet = new Set<string>(targetFiles);
+  const sources = new Map<string, string>(
+    targetFiles.map((file) => [
+      file,
+      readFileSync(join(REPOSITORY, file), "utf8"),
+    ])
+  );
+  const targetMutations = MUTATIONS.filter((m) => targetFileSet.has(m.file));
+
+  it.prop(
+    "every mutation anchor in the 10 re-anchored singleton modules matches extracted source uniquely and mutates it",
+    {
+      mutation: element(targetMutations),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const source = sources.get(mutation.file) as string;
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset across the 10 re-anchored singleton modules",
+    {
+      indices: Arbitrary.array(between(0, targetMutations.length - 1), {
+        maxLength: 24,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => targetMutations[idx] as (typeof targetMutations)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY, targetFileSet)).toEqual([]);
+    }
+  );
+});
