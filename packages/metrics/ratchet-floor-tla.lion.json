@@ -1,0 +1,497 @@
+[
+  "begin",
+  [
+    "define",
+    "cardinality_only_key_swap_refutation",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?retained", "?removed", "?added"],
+          [
+            "and",
+            ["schema/fits?", "?retained", "value/integer?"],
+            ["schema/fits?", "?removed", "value/integer?"],
+            ["schema/fits?", "?added", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?retained", 0],
+            ["number/greaterThanOrEqualTo", "?removed", 0],
+            ["number/greaterThanOrEqualTo", "?added", 0],
+            [
+              "number/lessThanOrEqualTo",
+              ["number/add", "?retained", "?added"],
+              ["number/add", "?retained", "?removed"]
+            ],
+            ["number/greaterThanOrEqualTo", "?added", 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "baseline_guard_exhaustive_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?hash_ok", "?is_retract", "?widened", "?has_override", "?all_cited"],
+          [
+            "and",
+            ["schema/fits?", "?hash_ok", "value/integer?"],
+            ["schema/fits?", "?is_retract", "value/integer?"],
+            ["schema/fits?", "?widened", "value/integer?"],
+            ["schema/fits?", "?has_override", "value/integer?"],
+            ["schema/fits?", "?all_cited", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?hash_ok", 0],
+            ["number/lessThanOrEqualTo", "?hash_ok", 1],
+            ["number/greaterThanOrEqualTo", "?is_retract", 0],
+            ["number/lessThanOrEqualTo", "?is_retract", 1],
+            ["number/greaterThanOrEqualTo", "?widened", 0],
+            ["number/lessThanOrEqualTo", "?widened", 1],
+            ["number/greaterThanOrEqualTo", "?has_override", 0],
+            ["number/lessThanOrEqualTo", "?has_override", 1],
+            ["number/greaterThanOrEqualTo", "?all_cited", 0],
+            ["number/lessThanOrEqualTo", "?all_cited", 1],
+            [
+              "=",
+              [
+                "cond",
+                [["=", "?hash_ok", 0], 0],
+                [["and", ["=", "?is_retract", 1], ["or", ["=", "?has_override", 0], ["=", "?all_cited", 0]]], 0],
+                [["and", ["=", "?widened", 1], ["or", ["=", "?has_override", 0], ["=", "?all_cited", 0]]], 0],
+                ["else", 1]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["=", "?hash_ok", 0],
+              ["and", ["=", "?is_retract", 1], ["=", "?has_override", 0]],
+              ["and", ["=", "?is_retract", 1], ["=", "?all_cited", 0]],
+              ["and", ["=", "?widened", 1], ["=", "?has_override", 0]],
+              ["and", ["=", "?widened", 1], ["=", "?all_cited", 0]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ratchet_arithmetic_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "qr_ceilings", 6],
+            ["=", "ohb_ceilings", 44],
+            ["=", "pm_ceilings", 2],
+            ["=", "tf_ceilings", 10],
+            ["=", "total_ceilings", ["number/add", "qr_ceilings", "ohb_ceilings", "pm_ceilings", "tf_ceilings"]],
+            ["number/greaterThanOrEqualTo", "prev_ceiling", 0],
+            ["number/lessThanOrEqualTo", "curr_ceiling", "prev_ceiling"],
+            ["number/greaterThanOrEqualTo", "curr_floor", "prev_floor"],
+            [
+              "or",
+              ["!=", "total_ceilings", 62],
+              ["number/greaterThan", "curr_ceiling", "prev_ceiling"],
+              ["number/lessThan", "curr_floor", "prev_floor"]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "curr_ceiling": "int",
+            "curr_floor": "int",
+            "ohb_ceilings": "int",
+            "pm_ceilings": "int",
+            "prev_ceiling": "int",
+            "prev_floor": "int",
+            "qr_ceilings": "int",
+            "tf_ceilings": "int",
+            "total_ceilings": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "debt_burn_down_pct_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", ["number/multiply", 100, ["number/subtract", 62, "?remaining"]], 62],
+      [
+        "and",
+        ["schema/fits?", "?remaining", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?remaining", 0],
+        ["number/lessThanOrEqualTo", "?remaining", 62]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "shrink_only_baseline_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "init_debt": "value/integer?",
+          "curr_base": "value/integer?",
+          "fixed_total": "value/integer?",
+          "added_outside": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "init_debt"], 0],
+            ["=", ["object/get", "s", "curr_base"], ["object/get", "s", "init_debt"]],
+            ["=", ["object/get", "s", "fixed_total"], 0],
+            ["=", ["object/get", "s", "added_outside"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "init_debt"], ["object/get", "s", "init_debt"]],
+            ["=", ["object/get", "s2", "added_outside"], ["object/get", "s", "added_outside"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s2", "curr_base"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s2", "curr_base"], ["object/get", "s", "curr_base"]],
+            [
+              "=",
+              ["number/add", ["object/get", "s2", "curr_base"], ["object/get", "s2", "fixed_total"]],
+              ["number/add", ["object/get", "s", "curr_base"], ["object/get", "s", "fixed_total"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "init_debt"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "curr_base"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "fixed_total"], 0],
+            [
+              "=",
+              ["number/add", ["object/get", "s", "curr_base"], ["object/get", "s", "fixed_total"]],
+              ["object/get", "s", "init_debt"]
+            ],
+            ["=", ["object/get", "s", "added_outside"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "curr_base"], ["object/get", "s", "init_debt"]],
+            ["=", ["object/get", "s", "added_outside"], 0]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "invariant_floor_anti_demotion_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "ever_verified": "value/integer?",
+          "is_active": "value/integer?",
+          "cited_decisions": "value/integer?",
+          "gate_passes": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "ever_verified"], 0],
+            ["=", ["object/get", "s", "is_active"], 0],
+            ["=", ["object/get", "s", "cited_decisions"], 0],
+            ["=", ["object/get", "s", "gate_passes"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "ever_verified"], 1],
+              ["=", ["object/get", "s2", "is_active"], 1],
+              ["=", ["object/get", "s2", "cited_decisions"], ["object/get", "s", "cited_decisions"]],
+              ["=", ["object/get", "s2", "gate_passes"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "ever_verified"], 1],
+              ["=", ["object/get", "s2", "ever_verified"], 1],
+              ["=", ["object/get", "s2", "is_active"], 0],
+              ["=", ["object/get", "s2", "cited_decisions"], ["number/add", ["object/get", "s", "cited_decisions"], 1]],
+              ["=", ["object/get", "s2", "gate_passes"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "ever_verified"], 1],
+              ["=", ["object/get", "s2", "ever_verified"], 1],
+              ["=", ["object/get", "s2", "is_active"], 0],
+              ["=", ["object/get", "s2", "cited_decisions"], ["object/get", "s", "cited_decisions"]],
+              ["=", ["object/get", "s2", "gate_passes"], 0]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "ever_verified"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "ever_verified"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "is_active"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "is_active"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "cited_decisions"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "gate_passes"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "gate_passes"], 1],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                ["object/get", "s", "ever_verified"],
+                ["number/subtract", 1, ["object/get", "s", "is_active"]],
+                ["object/get", "s", "gate_passes"]
+              ],
+              ["number/add", 2, ["object/get", "s", "cited_decisions"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "number/lessThanOrEqualTo",
+            [
+              "number/add",
+              ["object/get", "s", "ever_verified"],
+              ["number/subtract", 1, ["object/get", "s", "is_active"]],
+              ["object/get", "s", "gate_passes"]
+            ],
+            ["number/add", 2, ["object/get", "s", "cited_decisions"]]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "injected_retract_bypass_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "vars": {
+          "ever_verified": "value/integer?",
+          "is_active": "value/integer?",
+          "gate_passes": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "ever_verified"], 0],
+            ["=", ["object/get", "s", "is_active"], 0],
+            ["=", ["object/get", "s", "gate_passes"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "ever_verified"], 0],
+              ["=", ["object/get", "s2", "ever_verified"], 1],
+              ["=", ["object/get", "s2", "is_active"], 1],
+              ["=", ["object/get", "s2", "gate_passes"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "ever_verified"], 1],
+              ["=", ["object/get", "s", "is_active"], 1],
+              ["=", ["object/get", "s2", "ever_verified"], 1],
+              ["=", ["object/get", "s2", "is_active"], 0],
+              ["=", ["object/get", "s2", "gate_passes"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "number/lessThanOrEqualTo",
+            [
+              "number/add",
+              ["object/get", "s", "ever_verified"],
+              ["number/subtract", 1, ["object/get", "s", "is_active"]],
+              ["object/get", "s", "gate_passes"]
+            ],
+            2
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "floor_lifecycle_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["boolean/and", ["=", "action", "verify_baseline"], ["=", "s", "init"]], "verified"],
+        [["boolean/and", ["=", "action", "shrink_or_tighten"], ["=", "s", "verified"]], "verified"],
+        [["boolean/and", ["=", "action", "rename_same_target"], ["=", "s", "verified"]], "renamed"],
+        [["boolean/and", ["=", "action", "confirm_renamed"], ["=", "s", "renamed"]], "verified"],
+        [["boolean/and", ["=", "action", "uncited_widen_or_delete"], ["=", "s", "verified"]], "blocked"],
+        [["boolean/and", ["=", "action", "hash_tamper_or_retract"], ["=", "s", "verified"]], "blocked"],
+        [["boolean/and", ["=", "action", "retry_without_citation"], ["=", "s", "blocked"]], "blocked"],
+        [["boolean/and", ["=", "action", "remediate_back_within_floor"], ["=", "s", "blocked"]], "verified"],
+        [["boolean/and", ["=", "action", "cite_history_decision"], ["=", "s", "blocked"]], "retired_with_citation"],
+        [["boolean/and", ["=", "action", "reverify_after_citation"], ["=", "s", "retired_with_citation"]], "verified"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "floor_lifecycle_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "admit"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "admit"], ["=", "a2", "admit"]],
+              ["and", ["=", "a1", "admit"], ["=", "a2", "reject"]],
+              ["and", ["=", "a1", "reject"], ["=", "a2", "reject"]],
+              ["and", ["=", "a1", "reject"], ["=", "a2", "admit"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "verify_baseline",
+            "shrink_or_tighten",
+            "rename_same_target",
+            "confirm_renamed",
+            "uncited_widen_or_delete",
+            "hash_tamper_or_retract",
+            "retry_without_citation",
+            "remediate_back_within_floor",
+            "cite_history_decision",
+            "reverify_after_citation"
+          ],
+          "init": ["array/make", "init"],
+          "step": "floor_lifecycle_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "blocked"], "reject"], ["else", "admit"]]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "blocked_recovery_liveness_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "verify_baseline",
+          "shrink_or_tighten",
+          "rename_same_target",
+          "confirm_renamed",
+          "uncited_widen_or_delete",
+          "hash_tamper_or_retract",
+          "retry_without_citation",
+          "remediate_back_within_floor",
+          "cite_history_decision",
+          "reverify_after_citation"
+        ],
+        "init": ["array/make", "init"],
+        "p": "blocked",
+        "q": "verified",
+        "step": "floor_lifecycle_step",
+        "wf": ["array/make", "remediate_back_within_floor", "reverify_after_citation"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "blocked_recovery_liveness_no_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "verify_baseline",
+          "shrink_or_tighten",
+          "rename_same_target",
+          "confirm_renamed",
+          "uncited_widen_or_delete",
+          "hash_tamper_or_retract",
+          "retry_without_citation",
+          "remediate_back_within_floor",
+          "cite_history_decision",
+          "reverify_after_citation"
+        ],
+        "init": ["array/make", "init"],
+        "p": "blocked",
+        "q": "verified",
+        "step": "floor_lifecycle_step"
+      }
+    ]
+  ],
+  {
+    "cardinality_key_swap_proved_safe": ["object/get", "cardinality_only_key_swap_refutation", "proved"],
+    "cardinality_key_swap_counterexample": ["object/get", "cardinality_only_key_swap_refutation", "counterexample"],
+    "baseline_guard_safety_valid": ["proof/valid?", "baseline_guard_exhaustive_safety"],
+    "ratchet_arithmetic_smt_unsat": ["boolean/not", ["object/get", "ratchet_arithmetic_smt", "satisfiable"]],
+    "ratchet_arithmetic_smt_valid": ["proof/valid?", "ratchet_arithmetic_smt"],
+    "debt_burn_down_bounds_valid": ["proof/valid?", "debt_burn_down_pct_bounds", { "atLeast": 0, "atMost": 100 }],
+    "shrink_only_invariant_valid": ["proof/valid?", ["object/get", "shrink_only_baseline_invariant", "proof"]],
+    "invariant_floor_valid": ["proof/valid?", ["object/get", "invariant_floor_anti_demotion_invariant", "proof"]],
+    "injected_retract_bug_caught": ["boolean/not", ["object/get", "injected_retract_bypass_bmc", "proved"]],
+    "injected_retract_bug_trace_len": ["array/length", ["object/get", "injected_retract_bypass_bmc", "trace"]],
+    "floor_lifecycle_refines_valid": ["proof/valid?", "floor_lifecycle_refines"],
+    "blocked_recovery_liveness_wf_valid": ["proof/valid?", "blocked_recovery_liveness_wf"],
+    "blocked_recovery_liveness_no_wf_proved": ["object/get", "blocked_recovery_liveness_no_wf", "proved"]
+  }
+]

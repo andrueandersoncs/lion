@@ -126,6 +126,39 @@ export const countActiveComputeSlots = (slotDir: string, staleMs: number = DEFAU
   return live;
 };
 
+/** Reclaims dead-PID/stale slots in slotDir and returns the number of live slots owned by the specified label (e.g. merge-queue). */
+export const countActiveLabeledComputeSlots = (slotDir: string, label: string, staleMs: number = DEFAULT_STALE_MS, nowMs: number = Date.now()): number => {
+  if (!(existsSync(slotDir))) {
+    return 0;
+  }
+  let live = 0;
+  for (const entry of readdirSync(slotDir)) {
+    if (!(entry.startsWith("slot-"))) {
+      continue;
+    }
+    const full = join(slotDir, entry);
+    if (isSlotStale(full, staleMs, nowMs)) {
+      {
+        rmSync(full, { "force": true, "recursive": true });
+        continue;
+      }
+    }
+    try {
+      const metaPath = join(full, "owner.json");
+      if (!(existsSync(metaPath))) {
+        continue;
+      }
+      const meta = JSON.parse(readFileSync(metaPath, "utf8")) as { readonly label?: string };
+      if (meta.label === label) {
+        live += 1;
+      }
+    } catch (readErr) {
+      undefined;
+    }
+  }
+  return live;
+};
+
 /** Acquires one bounded cross-worktree compute slot under slotDir. */
 export const acquireComputeSlot = async (slotDir: string, options: AcquireComputeSlotOptions = {  }): Promise<ComputeSlotLease> => {
   const maxSlots = Math.max(1, Math.floor((options.maxSlots ?? defaultMaxComputeSlots())));

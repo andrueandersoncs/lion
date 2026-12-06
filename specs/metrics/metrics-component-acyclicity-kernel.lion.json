@@ -1,0 +1,220 @@
+{
+  "module": "metrics-component-acyclicity-kernel",
+  "target": "packages/metrics/src/metrics-component-acyclicity-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified stratification kernel proving that ordering @lionlang/metrics intra-package components into layers metrics/(root) = 0, metrics/policy = 1, and metrics/(top) = 2 with strictly downward/intra-layer edges (srcLayer >= tgtLayer) eliminates all 2-cycles and 3-cycles between metrics components.",
+  "constants": [
+    {
+      "name": "METRICS_EXTERNAL_LAYER",
+      "export": true,
+      "type": "number",
+      "value": -1
+    },
+    {
+      "name": "METRICS_ROOT_LAYER",
+      "export": true,
+      "type": "number",
+      "value": 0
+    },
+    {
+      "name": "METRICS_POLICY_LAYER",
+      "export": true,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "name": "METRICS_TOP_LAYER",
+      "export": true,
+      "type": "number",
+      "value": 2
+    }
+  ],
+  "functions": [
+    {
+      "name": "isMetricsComponentEdgeAllowed",
+      "doc": "True iff an intra-package metrics component edge stays within the same layer or points strictly downward (srcLayer >= tgtLayer).",
+      "export": true,
+      "params": [
+        ["srcLayer", "number"],
+        ["tgtLayer", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/greaterThanOrEqualTo", "srcLayer", "tgtLayer"]
+    },
+    {
+      "name": "isDisallowedMetricsComponentEdge",
+      "doc": "True iff an intra-package metrics component edge points upward (srcLayer < tgtLayer), e.g., metrics/(root) [0] importing metrics/policy [1].",
+      "export": true,
+      "params": [
+        ["srcLayer", "number"],
+        ["tgtLayer", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/lessThan", "srcLayer", "tgtLayer"]
+    },
+    {
+      "name": "metricsCycleEdgeCountAfterRemoval",
+      "doc": "Remaining upward edges after removing `removed` upward imports, clamped at zero.",
+      "export": true,
+      "params": [
+        ["upwardEdges", "number"],
+        ["removed", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThan", "upwardEdges", "removed"],
+          ["number/subtract", "upwardEdges", "removed"]
+        ],
+        ["else", 0]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "upward-metrics-root-to-policy-is-disallowed",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?src", "?tgt"],
+          [
+            "and",
+            ["schema/fits?", "?src", "value/integer?"],
+            ["schema/fits?", "?tgt", "value/integer?"],
+            ["=", "?src", "METRICS_ROOT_LAYER"],
+            ["=", "?tgt", "METRICS_POLICY_LAYER"],
+            [
+              "or",
+              ["not", ["isDisallowedMetricsComponentEdge", "?src", "?tgt"]],
+              ["isMetricsComponentEdgeAllowed", "?src", "?tgt"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "downward-and-intra-edges-allowed",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?src", "?tgt"],
+          [
+            "and",
+            ["schema/fits?", "?src", "value/integer?"],
+            ["schema/fits?", "?tgt", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?tgt", 0],
+            ["number/lessThanOrEqualTo", "?tgt", "?src"],
+            ["number/lessThanOrEqualTo", "?src", 2],
+            [
+              "or",
+              ["not", ["isMetricsComponentEdgeAllowed", "?src", "?tgt"]],
+              ["isDisallowedMetricsComponentEdge", "?src", "?tgt"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "strict-stratification-forbids-2-cycles",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/lessThanOrEqualTo", "?a", 2],
+            ["number/greaterThanOrEqualTo", "?b", 0],
+            ["number/lessThanOrEqualTo", "?b", 2],
+            ["!=", "?a", "?b"],
+            ["isMetricsComponentEdgeAllowed", "?a", "?b"],
+            ["isMetricsComponentEdgeAllowed", "?b", "?a"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "strict-stratification-forbids-3-cycles",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/lessThanOrEqualTo", "?a", 2],
+            ["number/greaterThanOrEqualTo", "?b", 0],
+            ["number/lessThanOrEqualTo", "?b", 2],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThanOrEqualTo", "?c", 2],
+            ["!=", "?a", "?b"],
+            ["!=", "?b", "?c"],
+            ["!=", "?c", "?a"],
+            ["isMetricsComponentEdgeAllowed", "?a", "?b"],
+            ["isMetricsComponentEdgeAllowed", "?b", "?c"],
+            ["isMetricsComponentEdgeAllowed", "?c", "?a"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "allowed-and-disallowed-are-complements",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?src", "?tgt"],
+          [
+            "and",
+            ["schema/fits?", "?src", "value/integer?"],
+            ["schema/fits?", "?tgt", "value/integer?"],
+            ["=", ["isMetricsComponentEdgeAllowed", "?src", "?tgt"], ["isDisallowedMetricsComponentEdge", "?src", "?tgt"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "edge-removal-monotonically-shrinks-toward-zero",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?u", "?r"],
+          [
+            "and",
+            ["schema/fits?", "?u", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?u", 0],
+            ["number/greaterThanOrEqualTo", "?r", 0],
+            [
+              "or",
+              ["number/lessThan", ["metricsCycleEdgeCountAfterRemoval", "?u", "?r"], 0],
+              ["number/greaterThan", ["metricsCycleEdgeCountAfterRemoval", "?u", "?r"], "?u"],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?r", "?u"],
+                ["!=", ["metricsCycleEdgeCountAfterRemoval", "?u", "?r"], 0]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

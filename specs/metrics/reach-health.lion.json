@@ -2,13 +2,47 @@
   "module": "metrics-reach-health",
   "target": "packages/metrics/src/reach-health.ts",
   "tier": "compiled-module",
-  "description": "Pure leaf analyzers for reach-map health and isolation invariants.",
+  "description": "Pure leaf analyzers for reach-map health, isolation invariants, advisory unreached production-file mass, and gitignored read-trace context economy calibration.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["appendFileSync", "existsSync", "mkdirSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join", "relative", "resolve"]
+    },
+    {
+      "from": "./reach-health-kernel.ts",
+      "names": [
+        "classifyReadTraceOutcome",
+        "computeReadTraceCoveragePercent",
+        "computeUnreachedFileCount",
+        "isStrictlyAfterSnapshot"
+      ],
+      "typeNames": ["ReadTraceOutcome"]
+    }
+  ],
   "interfaces": {
     "ReachEntryLike": "{\n  readonly package: string;\n  readonly reaches: readonly string[];\n  readonly repository: boolean;\n  readonly seconds: number;\n  readonly test: string;\n}",
     "ReachMapLike": "{\n  readonly tests: readonly ReachEntryLike[];\n}",
     "TestStraggler": "{\n  readonly package: string;\n  readonly packageSeconds: number;\n  readonly reasons: readonly (\"duration\" | \"share\")[];\n  readonly seconds: number;\n  readonly share: number;\n  readonly test: string;\n}",
     "StragglerBudget": "{\n  readonly maxPackageShare?: number | undefined;\n  readonly maxSeconds?: number | undefined;\n  readonly minPackageSecondsForShare?: number | undefined;\n}",
-    "ReachIsolationViolation": "{\n  readonly reached: string;\n  readonly test: string;\n}"
+    "ReachIsolationViolation": "{\n  readonly reached: string;\n  readonly test: string;\n}",
+    "ProductionFileInput": "{\n  readonly path: string;\n  readonly component?: string | undefined;\n  readonly lines?: number | undefined;\n  readonly symbols?: number | undefined;\n  readonly text?: string | undefined;\n}",
+    "MassTotals": "{\n  readonly files: number;\n  readonly lines: number;\n  readonly symbols: number;\n}",
+    "ComponentMassSummary": "{\n  readonly component: string;\n  readonly totalMass: MassTotals;\n  readonly unreachedMass: MassTotals;\n  readonly unreachedPaths: readonly string[];\n}",
+    "UnreachedMassReport": "{\n  readonly advisory: true;\n  readonly totalMass: MassTotals;\n  readonly unreachedMass: MassTotals;\n  readonly reachedFileCount: number;\n  readonly testFileCount: number;\n  readonly unknownReachChecks: readonly string[];\n  readonly components: readonly ComponentMassSummary[];\n}",
+    "ImportEdgeLike": "{\n  readonly from: string;\n  readonly to: string;\n}",
+    "PredictedContextEntry": "{\n  readonly path: string;\n  readonly reasons: readonly string[];\n  readonly bytes: number;\n  readonly tokens: number;\n}",
+    "ReadTraceClosurePrediction": "{\n  readonly changed: readonly string[];\n  readonly predicted: readonly string[];\n  readonly entries: readonly PredictedContextEntry[];\n  readonly totalTokens: number;\n}",
+    "ReadTraceReadEvent": "{\n  readonly kind: \"read\";\n  readonly sessionId: string;\n  readonly path: string;\n  readonly at: number;\n}",
+    "ReadTraceSnapshot": "{\n  readonly kind: \"snapshot\";\n  readonly sessionId: string;\n  readonly at: number;\n  readonly patch: readonly string[];\n  readonly read: readonly string[];\n  readonly predicted: readonly string[];\n}",
+    "ReadTraceDefectRecord": "{\n  readonly id: string;\n  readonly at: number;\n  readonly files: readonly string[];\n}",
+    "ReadTraceRunRecord": "{\n  readonly id: string;\n  readonly at: number;\n  readonly passed: boolean;\n  readonly files: readonly string[];\n}",
+    "ReadTraceCalibrationEntry": "{\n  readonly sessionId: string;\n  readonly at: number;\n  readonly patch: readonly string[];\n  readonly predicted: readonly string[];\n  readonly read: readonly string[];\n  readonly overlap: readonly string[];\n  readonly readOutside: readonly string[];\n  readonly predictedUnread: readonly string[];\n  readonly coverage: number;\n  readonly coveragePercent: number;\n  readonly precision: number;\n  readonly coveredAllRead: boolean;\n  readonly outcome: ReadTraceOutcome;\n  readonly matchingDefectIds: readonly string[];\n  readonly matchingRunIds: readonly string[];\n}",
+    "ReadTraceOutcomeSummary": "{\n  readonly count: number;\n  readonly fullCoverageCount: number;\n  readonly meanCoverage: number;\n}",
+    "ReadTraceCalibrationReport": "{\n  readonly entries: readonly ReadTraceCalibrationEntry[];\n  readonly byOutcome: Readonly<Record<ReadTraceOutcome, ReadTraceOutcomeSummary>>;\n  readonly totalSnapshots: number;\n}"
   },
   "constants": [
     {
@@ -813,6 +847,579 @@
               ]
             ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeRepoRelPath",
+      "export": false,
+      "params": [["rawPath", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "s", [".call", [".call", "rawPath", "trim"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+        ["while", [".call", "s", "startsWith", ["quote", "./"]], ["set!", "s", [".call", "s", "slice", 2]]],
+        ["return", "s"]
+      ]
+    },
+    {
+      "name": "isTestFilePath",
+      "doc": "Returns true iff a normalized repository path is a test detector file rather than production mass.",
+      "export": true,
+      "params": [["filePath", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "norm", ["normalizeRepoRelPath", "filePath"]],
+        [
+          "return",
+          [
+            "or",
+            [".call", "norm", "includes", ["quote", "/tests/"]],
+            [".call", "norm", "includes", ["quote", "/__tests__/"]],
+            [".call", "norm", "includes", ["quote", ".test."]],
+            [".call", "norm", "includes", ["quote", ".spec."]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "inferComponentName",
+      "export": false,
+      "params": [["filePath", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "norm", ["normalizeRepoRelPath", "filePath"]],
+        ["define", "parts", [".call", "norm", "split", ["quote", "/"]]],
+        ["if", ["and", ["=", ["index", "parts", 0], ["quote", "packages"]], ["number/greaterThanOrEqualTo", [".", "parts", "length"], 2]], ["return", ["template", "packages/", ["index", "parts", 1], ""]]],
+        ["if", ["number/greaterThanOrEqualTo", [".", "parts", "length"], 2], ["return", ["??", ["index", "parts", 0], ["quote", "(root)"]]]],
+        ["return", ["quote", "(root)"]]
+      ]
+    },
+    {
+      "name": "countTopLevelSymbols",
+      "doc": "Counts top-level TypeScript/JavaScript declarations in source text via a fast linear scan.",
+      "export": true,
+      "params": [["sourceText", "string"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "sourceText", "length"], 0], ["return", 0]],
+        ["define", "lines", [".call", "sourceText", "split", ["regex", "\\r?\\n", ""]]],
+        ["define", "declRe", ["regex", "^(?:export\\s+(?:default\\s+)?)?(?:declare\\s+)?(?:async\\s+)?(?:const|let|var|function|class|interface|type|enum)\\b", ""]],
+        ["let", "count", 0],
+        [
+          "for-of",
+          "line",
+          "lines",
+          [
+            "if",
+            [".call", "declRe", "test", "line"],
+            ["set!", "count", ["number/add", "count", 1]]
+          ]
+        ],
+        ["return", "count"]
+      ]
+    },
+    {
+      "name": "computeUnreachedMass",
+      "doc": "Computes advisory total and unreached production-file mass (files, lines, symbols) grouped by component sorted unreached-first, keeping tests as separate detectors and reporting unknown-reach checks separately rather than as zero-reach.",
+      "export": true,
+      "params": [
+        ["map", "ReachMapLike"],
+        ["productionFiles", "readonly ProductionFileInput[]"],
+        ["testFiles", "readonly string[]", ["array/make"]]
+      ],
+      "returns": "UnreachedMassReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "reachedSet", ["new", "Set<string>"]],
+        ["define", "unknownReachSet", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "entry",
+          [".", "map", "tests"],
+          [
+            "if",
+            ["=", [".", [".", "entry", "reaches"], "length"], 0],
+            ["stmt", [".call", "unknownReachSet", "add", [".", "entry", "test"]]],
+            [
+              "for-of",
+              "r",
+              [".", "entry", "reaches"],
+              ["stmt", [".call", "reachedSet", "add", ["normalizeRepoRelPath", "r"]]]
+            ]
+          ]
+        ],
+        ["define", "testSet", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "tf",
+          "testFiles",
+          ["stmt", [".call", "testSet", "add", ["normalizeRepoRelPath", "tf"]]]
+        ],
+        ["define", "seenProd", ["new", "Set<string>"]],
+        ["define", "byComp", ["new", "Map<string, { totalFiles: number; totalLines: number; totalSymbols: number; unreachedFiles: number; unreachedLines: number; unreachedSymbols: number; unreachedPaths: string[] }>"]],
+        ["let", "totalFiles", 0],
+        ["let", "totalLines", 0],
+        ["let", "totalSymbols", 0],
+        ["let", "reachedProdFiles", 0],
+        ["let", "unreachedLines", 0],
+        ["let", "unreachedSymbols", 0],
+        [
+          "for-of",
+          "item",
+          "productionFiles",
+          [
+            "block",
+            ["define", "normPath", ["normalizeRepoRelPath", [".", "item", "path"]]],
+            ["if", ["=", [".", "normPath", "length"], 0], ["continue"]],
+            [
+              "if",
+              ["isTestFilePath", "normPath"],
+              ["block", ["stmt", [".call", "testSet", "add", "normPath"]], ["continue"]]
+            ],
+            ["if", [".call", "seenProd", "has", "normPath"], ["continue"]],
+            ["stmt", [".call", "seenProd", "add", "normPath"]],
+            ["define", "comp", ["??", [".", "item", "component"], ["inferComponentName", "normPath"]]],
+            ["define", "rawText", ["??", [".", "item", "text"], ["quote", ""]]],
+            ["define", "lineCount", ["??", [".", "item", "lines"], ["cond", [["=", [".", "rawText", "length"], 0], 0], ["else", [".", [".call", "rawText", "split", ["regex", "\\r?\\n", ""]], "length"]]]]],
+            ["define", "symCount", ["??", [".", "item", "symbols"], ["countTopLevelSymbols", "rawText"]]],
+            ["define", "isReached", [".call", "reachedSet", "has", "normPath"]],
+            ["let", "acc", [".call", "byComp", "get", "comp"]],
+            [
+              "if",
+              ["=", "acc", ["undefined"]],
+              [
+                "block",
+                ["set!", "acc", { "totalFiles": 0, "totalLines": 0, "totalSymbols": 0, "unreachedFiles": 0, "unreachedLines": 0, "unreachedSymbols": 0, "unreachedPaths": ["as", ["array/make"], "string[]"] }],
+                ["stmt", [".call", "byComp", "set", "comp", "acc"]]
+              ]
+            ],
+            ["set!", [".", "acc", "totalFiles"], ["number/add", [".", "acc", "totalFiles"], 1]],
+            ["set!", [".", "acc", "totalLines"], ["number/add", [".", "acc", "totalLines"], "lineCount"]],
+            ["set!", [".", "acc", "totalSymbols"], ["number/add", [".", "acc", "totalSymbols"], "symCount"]],
+            ["set!", "totalFiles", ["number/add", "totalFiles", 1]],
+            ["set!", "totalLines", ["number/add", "totalLines", "lineCount"]],
+            ["set!", "totalSymbols", ["number/add", "totalSymbols", "symCount"]],
+            [
+              "if",
+              "isReached",
+              ["set!", "reachedProdFiles", ["number/add", "reachedProdFiles", 1]],
+              [
+                "block",
+                ["set!", [".", "acc", "unreachedFiles"], ["number/add", [".", "acc", "unreachedFiles"], 1]],
+                ["set!", [".", "acc", "unreachedLines"], ["number/add", [".", "acc", "unreachedLines"], "lineCount"]],
+                ["set!", [".", "acc", "unreachedSymbols"], ["number/add", [".", "acc", "unreachedSymbols"], "symCount"]],
+                ["stmt", [".call", [".", "acc", "unreachedPaths"], "push", "normPath"]],
+                ["set!", "unreachedLines", ["number/add", "unreachedLines", "lineCount"]],
+                ["set!", "unreachedSymbols", ["number/add", "unreachedSymbols", "symCount"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "components", ["as", ["array/make"], "ComponentMassSummary[]"]],
+        [
+          "for-of",
+          "pair",
+          [".call", "byComp", "entries"],
+          [
+            "block",
+            ["define", "compName", ["index", "pair", 0]],
+            ["define", "acc", ["index", "pair", 1]],
+            ["stmt", [".call", [".", "acc", "unreachedPaths"], "sort"]],
+            [
+              "stmt",
+              [
+                ".call",
+                "components",
+                "push",
+                {
+                  "component": "compName",
+                  "totalMass": { "files": [".", "acc", "totalFiles"], "lines": [".", "acc", "totalLines"], "symbols": [".", "acc", "totalSymbols"] },
+                  "unreachedMass": { "files": [".", "acc", "unreachedFiles"], "lines": [".", "acc", "unreachedLines"], "symbols": [".", "acc", "unreachedSymbols"] },
+                  "unreachedPaths": [".", "acc", "unreachedPaths"]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "stmt",
+          [
+            ".call",
+            "components",
+            "sort",
+            [
+              "lambda",
+              ["a", "b"],
+              [
+                "or",
+                ["number/subtract", [".", [".", "b", "unreachedMass"], "files"], [".", [".", "a", "unreachedMass"], "files"]],
+                ["number/subtract", [".", [".", "b", "unreachedMass"], "lines"], [".", [".", "a", "unreachedMass"], "lines"]],
+                [".call", [".", "a", "component"], "localeCompare", [".", "b", "component"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "unreachedFileCount", ["computeUnreachedFileCount", "totalFiles", "reachedProdFiles"]],
+        [
+          "return",
+          {
+            "advisory": ["as", true, "const"],
+            "components": "components",
+            "reachedFileCount": "reachedProdFiles",
+            "testFileCount": [".", "testSet", "size"],
+            "totalMass": { "files": "totalFiles", "lines": "totalLines", "symbols": "totalSymbols" },
+            "unknownReachChecks": [".call", ["array/make", ["spread", "unknownReachSet"]], "sort"],
+            "unreachedMass": { "files": "unreachedFileCount", "lines": "unreachedLines", "symbols": "unreachedSymbols" }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "sanitizeReadTraceSessionId",
+      "export": false,
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cleaned", [".call", [".call", "raw", "trim"], "replace", ["regex", "[^a-zA-Z0-9._-]", "g"], ["quote", "_"]]],
+        ["define", "safe", [".call", "cleaned", "replace", ["regex", "^\\.+", ""], ["quote", ""]]],
+        ["define", "nonEmpty", ["cond", [["=", [".", "safe", "length"], 0], ["quote", "default"]], ["else", "safe"]]],
+        ["return", [".call", "nonEmpty", "slice", 0, 64]]
+      ]
+    },
+    {
+      "name": "readTraceCachePath",
+      "doc": "Returns the gitignored per-session read-trace JSONL path strictly confined under .lion/cache/traces/.",
+      "export": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["sessionId", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tracesDir", ["join", ["resolve", "repoRoot"], ["quote", ".lion"], ["quote", "cache"], ["quote", "traces"]]],
+        ["define", "fileName", ["template", "", ["sanitizeReadTraceSessionId", "sessionId"], ".jsonl"]],
+        ["define", "fullPath", ["resolve", "tracesDir", "fileName"]],
+        ["define", "rel", ["relative", "tracesDir", "fullPath"]],
+        ["if", ["or", [".call", "rel", "startsWith", ["quote", ".."]], [".call", "rel", "includes", ["quote", "/"]]], ["throw", ["new", "Error", ["template", "Refusing readTrace path outside .lion/cache/traces/: ", "sessionId", ""]]]],
+        ["return", "fullPath"]
+      ]
+    },
+    {
+      "name": "appendReadTraceRead",
+      "doc": "Appends a single file-read event to the gitignored session read trace under .lion/cache/traces/ if the target file is confined inside repoRoot.",
+      "export": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["sessionId", "string"],
+        ["filePath", "string"],
+        ["at", "number", [".call", ["global", "Date"], "now"]]
+      ],
+      "returns": "ReadTraceReadEvent | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "rootAbs", ["resolve", "repoRoot"]],
+        ["define", "targetAbs", ["resolve", "rootAbs", "filePath"]],
+        ["define", "relRaw", ["relative", "rootAbs", "targetAbs"]],
+        ["if", ["or", ["=", [".", "relRaw", "length"], 0], [".call", "relRaw", "startsWith", ["quote", ".."]]], ["return", ["undefined"]]],
+        ["define", "normRel", ["normalizeRepoRelPath", "relRaw"]],
+        ["define", "tracePath", ["readTraceCachePath", "rootAbs", "sessionId"]],
+        ["stmt", ["mkdirSync", ["dirname", "tracePath"], { "recursive": true }]],
+        ["define", "event", ["as", { "at": "at", "kind": ["quote", "read"], "path": "normRel", "sessionId": "sessionId" }, "ReadTraceReadEvent"]],
+        ["stmt", ["appendFileSync", "tracePath", ["template", "", [".call", ["global", "JSON"], "stringify", "event"], "\n"], ["quote", "utf8"]]],
+        ["return", "event"]
+      ]
+    },
+    {
+      "name": "recordReadTraceSnapshot",
+      "doc": "Appends a read-trace snapshot (patch, files read, predicted closure, timestamp) to gitignored .lion/cache/traces/<session>.jsonl.",
+      "export": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["sessionId", "string"],
+        ["patch", "readonly string[]"],
+        ["readFiles", "readonly string[]"],
+        ["predictedFiles", "readonly string[]"],
+        ["at", "number", [".call", ["global", "Date"], "now"]]
+      ],
+      "returns": "ReadTraceSnapshot",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tracePath", ["readTraceCachePath", "repoRoot", "sessionId"]],
+        ["stmt", ["mkdirSync", ["dirname", "tracePath"], { "recursive": true }]],
+        ["define", "normList", ["lambda", [["xs", "readonly string[]"]], [".call", ["array/make", ["spread", ["new", "Set", [".call", "xs", "map", "normalizeRepoRelPath"]]]], "sort"]]],
+        ["define", "snapshot", ["as", { "at": "at", "kind": ["quote", "snapshot"], "patch": ["normList", "patch"], "predicted": ["normList", "predictedFiles"], "read": ["normList", "readFiles"], "sessionId": "sessionId" }, "ReadTraceSnapshot"]],
+        ["stmt", ["appendFileSync", "tracePath", ["template", "", [".call", ["global", "JSON"], "stringify", "snapshot"], "\n"], ["quote", "utf8"]]],
+        ["return", "snapshot"]
+      ]
+    },
+    {
+      "name": "loadReadTraceSnapshots",
+      "doc": "Loads all read-trace snapshots from gitignored .lion/cache/traces/*.jsonl sorted deterministically by timestamp then sessionId.",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly ReadTraceSnapshot[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tracesDir", ["join", ["resolve", "repoRoot"], ["quote", ".lion"], ["quote", "cache"], ["quote", "traces"]]],
+        ["if", ["not", ["existsSync", "tracesDir"]], ["return", ["array/make"]]],
+        ["define", "snapshots", ["as", ["array/make"], "ReadTraceSnapshot[]"]],
+        ["define", "files", [".call", [".call", ["readdirSync", "tracesDir"], "filter", ["lambda", ["f"], [".call", "f", "endsWith", ["quote", ".jsonl"]]]], "sort"]],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "try",
+            [
+              "block",
+              ["define", "lines", [".call", ["readFileSync", ["join", "tracesDir", "file"], ["quote", "utf8"]], "split", ["regex", "\\r?\\n", ""]]],
+              [
+                "for-of",
+                "line",
+                "lines",
+                [
+                  "block",
+                  ["define", "trimmed", [".call", "line", "trim"]],
+                  ["if", ["=", [".", "trimmed", "length"], 0], ["continue"]],
+                  [
+                    "try",
+                    [
+                      "block",
+                      ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "trimmed"], "Partial<ReadTraceSnapshot>"]],
+                      [
+                        "if",
+                        ["and", ["=", [".", "parsed", "kind"], ["quote", "snapshot"]], ["=", ["typeof", [".", "parsed", "at"]], ["quote", "number"]], [".call", ["global", "Array"], "isArray", [".", "parsed", "patch"]], [".call", ["global", "Array"], "isArray", [".", "parsed", "read"]], [".call", ["global", "Array"], "isArray", [".", "parsed", "predicted"]]],
+                        ["stmt", [".call", "snapshots", "push", ["as", "parsed", "ReadTraceSnapshot"]]]
+                      ]
+                    ],
+                    "parseErr",
+                    ["block"]
+                  ]
+                ]
+              ]
+            ],
+            "readErr",
+            ["block"]
+          ]
+        ],
+        [
+          "stmt",
+          [
+            ".call",
+            "snapshots",
+            "sort",
+            ["lambda", ["a", "b"], ["or", ["number/subtract", [".", "a", "at"], [".", "b", "at"]], [".call", [".", "a", "sessionId"], "localeCompare", [".", "b", "sessionId"]]]]
+          ]
+        ],
+        ["return", "snapshots"]
+      ]
+    },
+    {
+      "name": "predictReadTraceClosure",
+      "doc": "Deterministically predicts the context closure (changed files + 1-hop outgoing + 1-hop incoming + matching specs) and token estimate (ceil(bytes/4)) for a change set.",
+      "export": true,
+      "params": [
+        ["changedFiles", "readonly string[]"],
+        ["importEdges", "readonly ImportEdgeLike[]"],
+        ["specMap", "Readonly<Record<string, string>>", {}],
+        ["fileBytes", "Readonly<Record<string, number>>", {}]
+      ],
+      "returns": "ReadTraceClosurePrediction",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "changedSet", ["new", "Set<string>"]],
+        ["define", "reasonsMap", ["new", "Map<string, Set<string>>"]],
+        ["define", "addReason", ["lambda", [["filePath", "string"], ["reason", "string"]], [
+          "block",
+          ["define", "norm", ["normalizeRepoRelPath", "filePath"]],
+          ["if", ["=", [".", "norm", "length"], 0], ["return"]],
+          ["let", "set", [".call", "reasonsMap", "get", "norm"]],
+          ["if", ["=", "set", ["undefined"]], ["block", ["set!", "set", ["new", "Set<string>"]], ["stmt", [".call", "reasonsMap", "set", "norm", "set"]]]],
+          ["stmt", [".call", "set", "add", "reason"]]
+        ]]],
+        [
+          "for-of",
+          "cf",
+          "changedFiles",
+          [
+            "block",
+            ["define", "norm", ["normalizeRepoRelPath", "cf"]],
+            ["if", ["=", [".", "norm", "length"], 0], ["continue"]],
+            ["stmt", [".call", "changedSet", "add", "norm"]],
+            ["stmt", ["addReason", "norm", ["quote", "changed"]]]
+          ]
+        ],
+        [
+          "for-of",
+          "edge",
+          "importEdges",
+          [
+            "block",
+            ["define", "fromNorm", ["normalizeRepoRelPath", [".", "edge", "from"]]],
+            ["define", "toNorm", ["normalizeRepoRelPath", [".", "edge", "to"]]],
+            ["if", [".call", "changedSet", "has", "fromNorm"], ["stmt", ["addReason", "toNorm", ["template", "hop-out:", "fromNorm", ""]]]],
+            ["if", [".call", "changedSet", "has", "toNorm"], ["stmt", ["addReason", "fromNorm", ["template", "hop-in:", "toNorm", ""]]]]
+          ]
+        ],
+        ["define", "baseFiles", ["array/make", ["spread", [".call", "reasonsMap", "keys"]]]],
+        [
+          "for-of",
+          "f",
+          "baseFiles",
+          [
+            "block",
+            ["define", "specPath", ["index", "specMap", "f"]],
+            ["if", ["and", ["not", ["=", "specPath", ["undefined"]]], ["number/greaterThan", [".", "specPath", "length"], 0]], ["stmt", ["addReason", "specPath", ["template", "spec:", "f", ""]]]]
+          ]
+        ],
+        ["define", "sortedPaths", [".call", ["array/make", ["spread", [".call", "reasonsMap", "keys"]]], "sort"]],
+        ["define", "entries", ["as", ["array/make"], "PredictedContextEntry[]"]],
+        ["let", "totalTokens", 0],
+        [
+          "for-of",
+          "p",
+          "sortedPaths",
+          [
+            "block",
+            ["define", "rs", [".call", ["array/make", ["spread", ["??", [".call", "reasonsMap", "get", "p"], ["new", "Set<string>"]]]], "sort"]],
+            ["define", "bytes", ["??", ["index", "fileBytes", "p"], 0]],
+            ["define", "tokens", ["cond", [["number/lessThanOrEqualTo", "bytes", 0], 0], ["else", [".call", ["global", "Math"], "ceil", ["number/divide", "bytes", 4]]]]],
+            ["set!", "totalTokens", ["number/add", "totalTokens", "tokens"]],
+            ["stmt", [".call", "entries", "push", { "bytes": "bytes", "path": "p", "reasons": "rs", "tokens": "tokens" }]]
+          ]
+        ],
+        ["return", { "changed": [".call", ["array/make", ["spread", "changedSet"]], "sort"], "entries": "entries", "predicted": "sortedPaths", "totalTokens": "totalTokens" }]
+      ]
+    },
+    {
+      "name": "calibrateReadTrace",
+      "doc": "Calibrates a single read-trace snapshot against its predicted closure and automatically labels the outcome (defect | clean | unknown) strictly from post-snapshot defects and runs.",
+      "export": true,
+      "params": [
+        ["snapshot", "ReadTraceSnapshot"],
+        ["laterDefects", "readonly ReadTraceDefectRecord[]", ["array/make"]],
+        ["laterRuns", "readonly ReadTraceRunRecord[]", ["array/make"]]
+      ],
+      "returns": "ReadTraceCalibrationEntry",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "patchSet", ["new", "Set", [".call", [".", "snapshot", "patch"], "map", "normalizeRepoRelPath"]]],
+        ["define", "predSet", ["new", "Set", [".call", [".", "snapshot", "predicted"], "map", "normalizeRepoRelPath"]]],
+        ["define", "readSet", ["new", "Set", [".call", [".", "snapshot", "read"], "map", "normalizeRepoRelPath"]]],
+        ["define", "predicted", [".call", ["array/make", ["spread", "predSet"]], "sort"]],
+        ["define", "read", [".call", ["array/make", ["spread", "readSet"]], "sort"]],
+        ["define", "overlap", [".call", "read", "filter", ["lambda", ["f"], [".call", "predSet", "has", "f"]]]],
+        ["define", "readOutside", [".call", "read", "filter", ["lambda", ["f"], ["not", [".call", "predSet", "has", "f"]]]]],
+        ["define", "predictedUnread", [".call", "predicted", "filter", ["lambda", ["f"], ["not", [".call", "readSet", "has", "f"]]]]],
+        ["define", "coverage", ["cond", [["=", [".", "read", "length"], 0], 1], ["else", ["number/divide", [".", "overlap", "length"], [".", "read", "length"]]]]],
+        ["define", "coveragePercent", ["computeReadTraceCoveragePercent", [".", "overlap", "length"], [".", "read", "length"]]],
+        ["define", "precision", ["cond", [["=", [".", "predicted", "length"], 0], 1], ["else", ["number/divide", [".", "overlap", "length"], [".", "predicted", "length"]]]]],
+        ["define", "matchingDefectIds", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "defect",
+          "laterDefects",
+          [
+            "if",
+            ["and", ["isStrictlyAfterSnapshot", [".", "defect", "at"], [".", "snapshot", "at"]], [".call", [".", "defect", "files"], "some", ["lambda", ["f"], [".call", "patchSet", "has", ["normalizeRepoRelPath", "f"]]]]],
+            ["stmt", [".call", "matchingDefectIds", "push", [".", "defect", "id"]]]
+          ]
+        ],
+        ["define", "matchingRunIds", ["as", ["array/make"], "string[]"]],
+        ["let", "hasLaterFailingRun", false],
+        ["let", "hasLaterPassingRun", false],
+        [
+          "for-of",
+          "run",
+          "laterRuns",
+          [
+            "if",
+            ["and", ["isStrictlyAfterSnapshot", [".", "run", "at"], [".", "snapshot", "at"]], [".call", [".", "run", "files"], "some", ["lambda", ["f"], [".call", "patchSet", "has", ["normalizeRepoRelPath", "f"]]]]],
+            [
+              "block",
+              ["stmt", [".call", "matchingRunIds", "push", [".", "run", "id"]]],
+              ["if", [".", "run", "passed"], ["set!", "hasLaterPassingRun", true], ["set!", "hasLaterFailingRun", true]]
+            ]
+          ]
+        ],
+        ["define", "outcome", ["classifyReadTraceOutcome", ["number/greaterThan", [".", "matchingDefectIds", "length"], 0], "hasLaterFailingRun", "hasLaterPassingRun"]],
+        ["stmt", [".call", "matchingDefectIds", "sort"]],
+        ["stmt", [".call", "matchingRunIds", "sort"]],
+        [
+          "return",
+          {
+            "at": [".", "snapshot", "at"],
+            "coverage": "coverage",
+            "coveragePercent": "coveragePercent",
+            "coveredAllRead": ["=", [".", "readOutside", "length"], 0],
+            "matchingDefectIds": "matchingDefectIds",
+            "matchingRunIds": "matchingRunIds",
+            "outcome": "outcome",
+            "overlap": "overlap",
+            "patch": [".call", ["array/make", ["spread", "patchSet"]], "sort"],
+            "precision": "precision",
+            "predicted": "predicted",
+            "predictedUnread": "predictedUnread",
+            "read": "read",
+            "readOutside": "readOutside",
+            "sessionId": [".", "snapshot", "sessionId"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "calibrateReadTraces",
+      "doc": "Calibrates a batch of read-trace snapshots against later defects and runs and aggregates coverage statistics per automatic outcome (defect, clean, unknown).",
+      "export": true,
+      "params": [
+        ["snapshots", "readonly ReadTraceSnapshot[]"],
+        ["laterDefects", "readonly ReadTraceDefectRecord[]", ["array/make"]],
+        ["laterRuns", "readonly ReadTraceRunRecord[]", ["array/make"]]
+      ],
+      "returns": "ReadTraceCalibrationReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "entries", [".call", "snapshots", "map", ["lambda", ["s"], ["calibrateReadTrace", "s", "laterDefects", "laterRuns"]]]],
+        ["define", "summarize", ["lambda", [["wantOutcome", "ReadTraceOutcome"]], [
+          "begin",
+          ["define", "group", [".call", "entries", "filter", ["lambda", ["e"], ["=", [".", "e", "outcome"], "wantOutcome"]]]],
+          ["define", "count", [".", "group", "length"]],
+          ["define", "fullCoverageCount", [".", [".call", "group", "filter", ["lambda", ["e"], [".", "e", "coveredAllRead"]]], "length"]],
+          ["let", "sumCov", 0],
+          ["for-of", "e", "group", ["set!", "sumCov", ["number/add", "sumCov", [".", "e", "coverage"]]]],
+          ["define", "meanCoverage", ["cond", [["=", "count", 0], 0], ["else", ["number/divide", "sumCov", "count"]]]],
+          ["return", { "count": "count", "fullCoverageCount": "fullCoverageCount", "meanCoverage": "meanCoverage" }]
+        ]]],
+        [
+          "return",
+          {
+            "byOutcome": {
+              "clean": ["summarize", ["quote", "clean"]],
+              "defect": ["summarize", ["quote", "defect"]],
+              "unknown": ["summarize", ["quote", "unknown"]]
+            },
+            "entries": "entries",
+            "totalSnapshots": [".", "entries", "length"]
+          }
         ]
       ]
     }

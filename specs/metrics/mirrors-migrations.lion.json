@@ -1,0 +1,454 @@
+{
+  "module": "metrics-mirrors-migrations",
+  "target": "packages/metrics/src/mirrors-migrations.ts",
+  "tier": "compiled-module",
+  "description": "Scoped git-history directional import migration arrow miner (A ==> B) streaming bounded first-parent git history with sanitized git env, >=85% directionality threshold, cohort file/commit thresholds, and lowest-common-ancestor folder scoping.",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["spawnSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["posix"]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": ["gitEnvForCwd"]
+    },
+    {
+      "from": "./mirrors-kernel.ts",
+      "fromSpec": "specs/metrics/mirrors-kernel.lion.json",
+      "names": [
+        "isAcceptedMigrationArrow",
+        "migrationDirectionalityBps",
+        "MIRRORS_DEFAULT_COMMIT_HORIZON"
+      ]
+    }
+  ],
+  "interfaces": {
+    "MigrationArrow": "{\n  readonly commits: number;\n  readonly directionality: number;\n  readonly externalWrap: boolean;\n  readonly files: number;\n  readonly forward: number;\n  readonly from: string;\n  readonly reverse: number;\n  readonly sameSymbol: boolean;\n  readonly scope: string;\n  readonly to: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_MIGRATION_LINES",
+      "export": true,
+      "type": "number",
+      "value": 1500000
+    },
+    {
+      "name": "MIGRATION_SKIP_PATH_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(?:^|\\/)(?:tests?|__tests__|__mocks__|fixtures?|migrations?|generated|dist|node_modules)\\/|\\.(?:test|spec|stories|e2e|e2e-spec)\\.[^\\/.]+$|(?:-fixture\\.[^\\/.]+)$",
+        "i"
+      ]
+    },
+    {
+      "name": "MIGRATION_PROD_EXT_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "\\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$", "i"]
+    },
+    {
+      "name": "IMPORT_LINE_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "^import\\s+(?:type\\s+)?(.+?)\\s+from\\s+[\"']([^\"']+)[\"']", ""]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isMigrationProdFile",
+      "doc": "Returns true iff a path is a production TS/JS file eligible for git migration arrow mining.",
+      "export": true,
+      "params": [["file", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "norm", [".call", "file", "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+        ["if", ["not", [".call", "MIGRATION_PROD_EXT_RE", "test", "norm"]], ["return", false]],
+        ["if", ["string/endsWith", "norm", ["quote", ".d.ts"]], ["return", false]],
+        ["if", [".call", "MIGRATION_SKIP_PATH_RE", "test", "norm"], ["return", false]],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "computeLcaFolder",
+      "doc": "Computes the lowest common ancestor POSIX folder of a cohort of migrated files so arrows never misfire outside their scope.",
+      "export": true,
+      "params": [["files", "readonly string[]"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "files", "length"], 0], ["return", ["quote", ""]]],
+        ["define", "firstDir", [".call", "posix", "dirname", [".call", ["??", ["index", "files", 0], ["quote", ""]], "replaceAll", ["quote", "\\"], ["quote", "/"]]]],
+        ["let", "prefix", ["cond", [["=", "firstDir", ["quote", "."]], ["array/make"]], ["else", [".call", "firstDir", "split", ["quote", "/"]]]], "string[]"],
+        [
+          "for-of",
+          "f",
+          [".call", "files", "slice", 1],
+          [
+            "begin",
+            ["define", "dir", [".call", "posix", "dirname", [".call", "f", "replaceAll", ["quote", "\\"], ["quote", "/"]]]],
+            ["define", "segs", ["cond", [["=", "dir", ["quote", "."]], ["array/make"]], ["else", [".call", "dir", "split", ["quote", "/"]]]]],
+            ["let", "k", 0, "number"],
+            [
+              "while",
+              ["and", ["number/lessThan", "k", [".", "prefix", "length"]], ["number/lessThan", "k", [".", "segs", "length"]], ["=", ["index", "prefix", "k"], ["index", "segs", "k"]]],
+              ["set!", "k", ["number/add", "k", 1]]
+            ],
+            ["set!", "prefix", [".call", "prefix", "slice", 0, "k"]]
+          ]
+        ],
+        ["return", [".call", "prefix", "join", ["quote", "/"]]]
+      ]
+    },
+    {
+      "name": "normalizeMigrationImport",
+      "doc": "Canonicalizes a relative or bare module import specifier relative to the importing file path.",
+      "export": true,
+      "params": [
+        ["file", "string"],
+        ["specifier", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "specifier"]],
+        [
+          "if",
+          ["or", ["string/startsWith", "trimmed", ["quote", "./"]], ["string/startsWith", "trimmed", ["quote", "../"]]],
+          [
+            "begin",
+            ["define", "dir", [".call", "posix", "dirname", [".call", "file", "replaceAll", ["quote", "\\"], ["quote", "/"]]]],
+            ["define", "resolved", [".call", "posix", "normalize", [".call", "posix", "join", "dir", "trimmed"]]],
+            ["return", [".call", "resolved", "replace", ["regex", "\\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$", "i"], ["quote", ""]]]
+          ]
+        ],
+        ["return", "trimmed"]
+      ]
+    },
+    {
+      "name": "extractImportedSymbols",
+      "export": false,
+      "params": [["clause", "string"]],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cleaned", [".call", [".call", "clause", "replace", ["regex", "[{}*]", "g"], ["quote", " "]], "replace", ["regex", "\\btype\\b", "g"], ["quote", " "]]],
+        ["define", "parts", [".call", "cleaned", "split", ["regex", "[,\\s]+", ""]]],
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "p",
+          "parts",
+          [
+            "if",
+            ["and", ["number/greaterThan", [".", "p", "length"], 0], ["!=", "p", ["quote", "as"]]],
+            [".call", "out", "push", "p"]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "isExternalSpecifier",
+      "export": false,
+      "params": [["canonical", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        ["and", ["not", ["string/startsWith", "canonical", ["quote", "packages/"]]], ["not", ["string/startsWith", "canonical", ["quote", "src/"]]], ["not", ["string/startsWith", "canonical", ["quote", "."]]]]
+      ]
+    },
+    {
+      "name": "parseMigrationDiffLog",
+      "doc": "Parses a first-parent git unified=0 diff log into LCA-scoped directional import migration arrows (A ==> B) meeting >=85% directionality and cohort thresholds.",
+      "export": true,
+      "params": [
+        ["diffText", "string"],
+        ["maxLines", "number", "DEFAULT_MIGRATION_LINES"]
+      ],
+      "returns": "readonly MigrationArrow[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "pairStats", ["new", "Map<string, { readonly commits: Set<string>; readonly files: Set<string>; forward: number; sameSymbolHits: number }>"]],
+        ["let", "currentCommit", ["quote", ""], "string"],
+        ["let", "currentFile", ["quote", ""], "string"],
+        ["let", "removed", ["new", "Map<string, Set<string>>"], "Map<string, Set<string>>"],
+        ["let", "added", ["new", "Map<string, Set<string>>"], "Map<string, Set<string>>"],
+        [
+          "define",
+          "flushFile",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "if",
+                ["and", ["number/greaterThan", [".", "currentCommit", "length"], 0], ["number/greaterThan", [".", "currentFile", "length"], 0], ["number/greaterThan", [".", "removed", "size"], 0], ["number/greaterThan", [".", "added", "size"], 0]],
+                [
+                  "begin",
+                  ["define", "pureRemoved", ["as", ["array/make"], "(readonly [string, Set<string>])[]"]],
+                  ["define", "pureAdded", ["as", ["array/make"], "(readonly [string, Set<string>])[]"]],
+                  [
+                    "for-of",
+                    "entry",
+                    [".call", "removed", "entries"],
+                    ["if", ["not", [".call", "added", "has", ["index", "entry", 0]]], [".call", "pureRemoved", "push", "entry"]]
+                  ],
+                  [
+                    "for-of",
+                    "entry",
+                    [".call", "added", "entries"],
+                    ["if", ["not", [".call", "removed", "has", ["index", "entry", 0]]], [".call", "pureAdded", "push", "entry"]]
+                  ],
+                  [
+                    "if",
+                    ["and", ["number/greaterThan", [".", "pureRemoved", "length"], 0], ["number/greaterThan", [".", "pureAdded", "length"], 0], ["number/lessThanOrEqualTo", [".", "pureRemoved", "length"], 4], ["number/lessThanOrEqualTo", [".", "pureAdded", "length"], 4]],
+                    [
+                      "for-of",
+                      "rem",
+                      "pureRemoved",
+                      [
+                        "for-of",
+                        "add",
+                        "pureAdded",
+                        [
+                          "begin",
+                          ["define", "fromSpec", ["index", "rem", 0]],
+                          ["define", "toSpec", ["index", "add", 0]],
+                          ["if", ["=", "fromSpec", "toSpec"], ["continue"]],
+                          ["define", "key", ["template", "fromSpec", ["quote", "\u0000"], "toSpec"]],
+                          ["define", "st", ["??", [".call", "pairStats", "get", "key"], { "commits": ["new", "Set<string>"], "files": ["new", "Set<string>"], "forward": 0, "sameSymbolHits": 0 }]],
+                          ["set!", [".", "st", "forward"], ["number/add", [".", "st", "forward"], 1]],
+                          [".call", [".", "st", "commits"], "add", "currentCommit"],
+                          [".call", [".", "st", "files"], "add", "currentFile"],
+                          ["let", "sharedSym", false, "boolean"],
+                          ["for-of", "sym", ["index", "rem", 1], ["if", [".call", ["index", "add", 1], "has", "sym"], ["begin", ["set!", "sharedSym", true], ["break"]]]],
+                          ["if", "sharedSym", ["set!", [".", "st", "sameSymbolHits"], ["number/add", [".", "st", "sameSymbolHits"], 1]]],
+                          [".call", "pairStats", "set", "key", "st"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["set!", "removed", ["new", "Map<string, Set<string>>"]],
+              ["set!", "added", ["new", "Map<string, Set<string>>"]]
+            ]
+          ]
+        ],
+        ["define", "lines", [".call", "diffText", "split", ["regex", "\\r?\\n", ""]]],
+        ["define", "limit", [".call", ["global", "Math"], "min", [".", "lines", "length"], "maxLines"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "limit",
+          [
+            "begin",
+            ["define", "line", ["??", ["index", "lines", "i"], ["quote", ""]]],
+            [
+              "if",
+              ["string/startsWith", "line", ["quote", "COMMIT "]],
+              [
+                "begin",
+                ["flushFile"],
+                ["set!", "currentCommit", ["string/trim", [".call", "line", "slice", 7]]],
+                ["set!", "currentFile", ["quote", ""]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["string/startsWith", "line", ["quote", "+++ b/"]],
+              [
+                "begin",
+                ["flushFile"],
+                ["define", "cand", ["string/trim", [".call", "line", "slice", 6]]],
+                ["set!", "currentFile", ["cond", [["isMigrationProdFile", "cand"], "cand"], ["else", ["quote", ""]]]],
+                ["continue"]
+              ]
+            ],
+            ["if", ["=", [".", "currentFile", "length"], 0], ["continue"]],
+            [
+              "if",
+              ["and", ["string/startsWith", "line", ["quote", "-"]], ["not", ["string/startsWith", "line", ["quote", "---"]]]],
+              [
+                "begin",
+                ["define", "m", [".call", ["string/trim", [".call", "line", "slice", 1]], "match", "IMPORT_LINE_RE"]],
+                [
+                  "if",
+                  ["!=", "m", null],
+                  [
+                    "begin",
+                    ["define", "canon", ["normalizeMigrationImport", "currentFile", ["??", ["index", "m", 2], ["quote", ""]]]],
+                    ["define", "syms", ["??", [".call", "removed", "get", "canon"], ["new", "Set<string>"]]],
+                    ["for-of", "s", ["extractImportedSymbols", ["??", ["index", "m", 1], ["quote", ""]]], [".call", "syms", "add", "s"]],
+                    [".call", "removed", "set", "canon", "syms"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["and", ["string/startsWith", "line", ["quote", "+"]], ["not", ["string/startsWith", "line", ["quote", "+++"]]]],
+              [
+                "begin",
+                ["define", "m", [".call", ["string/trim", [".call", "line", "slice", 1]], "match", "IMPORT_LINE_RE"]],
+                [
+                  "if",
+                  ["!=", "m", null],
+                  [
+                    "begin",
+                    ["define", "canon", ["normalizeMigrationImport", "currentFile", ["??", ["index", "m", 2], ["quote", ""]]]],
+                    ["define", "syms", ["??", [".call", "added", "get", "canon"], ["new", "Set<string>"]]],
+                    ["for-of", "s", ["extractImportedSymbols", ["??", ["index", "m", 1], ["quote", ""]]], [".call", "syms", "add", "s"]],
+                    [".call", "added", "set", "canon", "syms"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["flushFile"],
+        ["define", "arrows", ["as", ["array/make"], "MigrationArrow[]"]],
+        [
+          "for-of",
+          "entry",
+          [".call", "pairStats", "entries"],
+          [
+            "begin",
+            ["define", "parts", [".call", ["index", "entry", 0], "split", ["quote", "\u0000"]]],
+            ["define", "fromSpec", ["??", ["index", "parts", 0], ["quote", ""]]],
+            ["define", "toSpec", ["??", ["index", "parts", 1], ["quote", ""]]],
+            ["define", "st", ["index", "entry", 1]],
+            ["define", "revKey", ["template", "toSpec", ["quote", "\u0000"], "fromSpec"]],
+            ["define", "revSt", [".call", "pairStats", "get", "revKey"]],
+            ["define", "reverse", ["cond", [["!=", "revSt", ["undefined"]], [".", "revSt", "forward"]], ["else", 0]]],
+            ["define", "sameSymbol", ["number/greaterThan", [".", "st", "sameSymbolHits"], 0]],
+            ["define", "externalWrap", ["and", ["isExternalSpecifier", "fromSpec"], ["not", ["isExternalSpecifier", "toSpec"]]]],
+            ["define", "distinctFiles", [".", [".", "st", "files"], "size"]],
+            ["define", "distinctCommits", [".", [".", "st", "commits"], "size"]],
+            [
+              "if",
+              ["not", ["isAcceptedMigrationArrow", [".", "st", "forward"], "reverse", "distinctFiles", "distinctCommits", "sameSymbol", "externalWrap"]],
+              ["continue"]
+            ],
+            ["define", "dirBps", ["migrationDirectionalityBps", [".", "st", "forward"], "reverse"]],
+            ["define", "scope", ["computeLcaFolder", [".call", ["array/make", ["spread", [".", "st", "files"]]], "sort"]]],
+            [
+              ".call",
+              "arrows",
+              "push",
+              {
+                "commits": "distinctCommits",
+                "directionality": ["number/divide", "dirBps", 10000],
+                "externalWrap": "externalWrap",
+                "files": "distinctFiles",
+                "forward": [".", "st", "forward"],
+                "from": "fromSpec",
+                "reverse": "reverse",
+                "sameSymbol": "sameSymbol",
+                "scope": "scope",
+                "to": "toSpec"
+              }
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "arrows",
+          "sort",
+          [
+            "lambda",
+            ["a", "b"],
+            [
+              "begin",
+              ["if", ["!=", [".", "a", "files"], [".", "b", "files"]], ["return", ["number/subtract", [".", "b", "files"], [".", "a", "files"]]]],
+              ["if", ["!=", [".", "a", "directionality"], [".", "b", "directionality"]], ["return", ["number/subtract", [".", "b", "directionality"], [".", "a", "directionality"]]]],
+              ["return", [".call", [".", "a", "from"], "localeCompare", [".", "b", "from"]]]
+            ]
+          ]
+        ],
+        ["return", "arrows"]
+      ]
+    },
+    {
+      "name": "migrationArrowLabel",
+      "doc": "Formats a scoped directional import migration arrow as a concise human-readable label (A ==> B).",
+      "export": true,
+      "params": [["arrow", "MigrationArrow"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "pct", [".call", ["global", "Math"], "round", ["number/multiply", [".", "arrow", "directionality"], 100]]],
+        ["define", "scopeLabel", ["cond", [["number/greaterThan", [".", [".", "arrow", "scope"], "length"], 0], [".", "arrow", "scope"]], ["else", ["quote", "(repo)"]]]],
+        ["return", ["template", [".", "arrow", "from"], ["quote", " ==> "], [".", "arrow", "to"], ["quote", " (scope: "], "scopeLabel", ["quote", ", "], "pct", ["quote", "% across "], [".", "arrow", "files"], ["quote", " files)"]]]
+      ]
+    },
+    {
+      "name": "mineGitMigrationArrows",
+      "doc": "Streams bounded first-parent git history with sanitized git env and mines LCA-scoped directional import migration arrows (A ==> B).",
+      "export": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["maxCommits", "number", "MIRRORS_DEFAULT_COMMIT_HORIZON"],
+        ["maxLines", "number", "DEFAULT_MIGRATION_LINES"]
+      ],
+      "returns": "readonly MigrationArrow[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "spawnSync",
+            ["quote", "git"],
+            [
+              "array/make",
+              ["quote", "log"],
+              ["quote", "--first-parent"],
+              ["quote", "-m"],
+              ["quote", "-G"],
+              ["quote", "^import "],
+              ["quote", "-n"],
+              ["ts/call", ["global", "String"], "maxCommits"],
+              ["quote", "-p"],
+              ["quote", "-U0"],
+              ["quote", "--no-color"],
+              ["quote", "--format=COMMIT %H"],
+              ["quote", "--"],
+              ["quote", "*.ts"],
+              ["quote", "*.tsx"],
+              ["quote", "*.js"],
+              ["quote", "*.mjs"]
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": ["quote", "utf8"],
+              "env": ["gitEnvForCwd", "repoRoot"],
+              "maxBuffer": 67108864
+            }
+          ]
+        ],
+        ["if", ["or", ["!=", [".", "res", "status"], 0], ["!=", ["typeof", [".", "res", "stdout"]], ["quote", "string"]]], ["return", ["array/make"]]],
+        ["return", ["parseMigrationDiffLog", [".", "res", "stdout"], "maxLines"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

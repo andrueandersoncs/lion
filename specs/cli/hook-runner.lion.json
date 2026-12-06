@@ -6,11 +6,11 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "rmSync", "writeFileSync"]
+      "names": ["appendFileSync", "existsSync", "mkdirSync", "readFileSync", "rmSync", "writeFileSync"]
     },
     {
       "from": "node:path",
-      "names": ["dirname", "join", "resolve"]
+      "names": ["dirname", "join", "relative", "resolve"]
     },
     {
       "from": "./hook-kernel.ts",
@@ -82,6 +82,21 @@
       "body": [
         "return",
         ["join", ["resolve", "cwd"], ["quote", ".lion"], ["quote", "cache"], ["quote", "antigravity"], ["template", ["sanitizeSessionKey", "sessionId"], ["quote", ".pending"]]]
+      ]
+    },
+    {
+      "name": "readTraceFilePath",
+      "export": true,
+      "doc": "Returns the gitignored per-session read-trace JSONL path under .lion/cache/traces/.",
+      "params": [
+        ["cwd", "string"],
+        ["sessionId", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        ["join", ["resolve", "cwd"], ["quote", ".lion"], ["quote", "cache"], ["quote", "traces"], ["template", ["sanitizeSessionKey", "sessionId"], ["quote", ".jsonl"]]]
       ]
     },
     {
@@ -297,60 +312,77 @@
         ["let", "timer", ["as", ["undefined"], "ReturnType<typeof setTimeout> | undefined"]],
         ["let", "timedOut", false],
         [
-          "define",
-          "timeoutPromise",
-          [
-            "new",
-            "Promise",
-            [
-              "lambda",
-              ["resolveTimeout"],
-              [
-                "set!",
-                "timer",
-                [
-                  "ts/call",
-                  ["global", "setTimeout"],
-                  [
-                    "lambda",
-                    [],
-                    [
-                      "begin",
-                      ["set!", "timedOut", true],
-                      [".call", "ac", "abort"],
-                      ["resolveTimeout", ["undefined"]]
-                    ]
-                  ],
-                  "budgetMs"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
           "try",
           [
             "begin",
             [
               "define",
-              "taskPromise",
+              "rawResult",
               [
                 ".call",
-                [".call", ["global", "Promise"], "resolve"],
-                "then",
+                "contributor",
+                "run",
+                ["object/spread", ["...", "baseCtx"], ["prop", "signal", [".", "ac", "signal"]]]
+              ]
+            ],
+            [
+              "define",
+              "isAsync",
+              [
+                "and",
+                ["!=", "rawResult", null],
+                ["!=", "rawResult", ["undefined"]],
+                ["=", ["typeof", [".", ["as", "rawResult", "{ readonly then?: unknown }"], "then"]], ["quote", "function"]]
+              ]
+            ],
+            [
+              "if",
+              ["not", "isAsync"],
+              [
+                "return",
+                {
+                  "contribution": ["as", "rawResult", "HookContribution | undefined"],
+                  "diagnostic": {
+                    "durationMs": ["number/subtract", [".call", ["global", "Date"], "now"], "startedAt"],
+                    "enforces": "enforces",
+                    "id": [".", "contributor", "id"],
+                    "status": ["quote", "ok"]
+                  }
+                }
+              ]
+            ],
+            [
+              "define",
+              "timeoutPromise",
+              [
+                "new",
+                "Promise",
                 [
                   "lambda",
-                  [],
+                  ["resolveTimeout"],
                   [
-                    ".call",
-                    "contributor",
-                    "run",
-                    ["object/spread", ["...", "baseCtx"], ["prop", "signal", [".", "ac", "signal"]]]
+                    "set!",
+                    "timer",
+                    [
+                      "ts/call",
+                      ["global", "setTimeout"],
+                      [
+                        "lambda",
+                        [],
+                        [
+                          "begin",
+                          ["set!", "timedOut", true],
+                          [".call", "ac", "abort"],
+                          ["resolveTimeout", ["undefined"]]
+                        ]
+                      ],
+                      "budgetMs"
+                    ]
                   ]
                 ]
               ]
             ],
-            ["define", "contribution", ["as", ["ts/await", [".call", ["global", "Promise"], "race", ["array/make", "taskPromise", "timeoutPromise"]]], "HookContribution | undefined"]],
+            ["define", "contribution", ["as", ["ts/await", [".call", ["global", "Promise"], "race", ["array/make", "rawResult", "timeoutPromise"]]], "HookContribution | undefined"]],
             ["if", ["not", ["value/undefined?", "timer"]], ["ts/call", ["global", "clearTimeout"], "timer"]],
             ["define", "now", [".call", ["global", "Date"], "now"]],
             ["define", "elapsed", ["number/subtract", "now", "startedAt"]],
@@ -415,7 +447,6 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "startedAt", [".call", ["global", "Date"], "now"]],
         ["define", "host", [".", "options", "host"]],
         ["define", "event", [".", "options", "event"]],
         ["define", "cwd", ["resolve", [".", "options", "cwd"]]],
@@ -423,7 +454,6 @@
         ["define", "rawSession", ["??", [".", "options", "sessionId"], ["??", [".", "payload", "session_id"], ["??", [".", "payload", "sessionId"], ["quote", "default"]]]]],
         ["define", "sessionId", ["sanitizeSessionKey", "rawSession"]],
         ["define", "deadlineMs", ["??", [".", "options", "deadlineMs"], ["defaultEventDeadlineMs", "event"]]],
-        ["define", "deadlineAt", ["number/add", "startedAt", "deadlineMs"]],
         ["define", "maxTokens", ["??", [".", "options", "maxStartTokens"], "HOOK_START_CONTEXT_TOKEN_CAP"]],
         ["define", "charLimit", ["effectiveContextCharLimit", "host", "maxTokens"]],
         ["define", "persistSession", ["!=", [".", "options", "persistSession"], false]],
@@ -473,6 +503,8 @@
             ["if", ["number/greaterThan", [".", "flushed", "length"], 0], [".call", "contextParts", "push", "flushed"]]
           ]
         ],
+        ["define", "startedAt", [".call", ["global", "Date"], "now"]],
+        ["define", "deadlineAt", ["number/add", "startedAt", "deadlineMs"]],
         [
           "for-of",
           "contrib",
@@ -653,6 +685,7 @@
         "begin",
         ["define", "convPath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "conventions.md"]]],
         ["define", "modelPath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "model.json"]]],
+        ["define", "lexPath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "lexicon.json"]]],
         ["define", "lines", ["as", ["array/make"], "string[]"]],
         ["if", ["existsSync", "modelPath"], [".call", "lines", "push", ["quote", "Lion living architecture active (.lion/model.json). Edit specs/*.lion.json, never generated TS."]]],
         [
@@ -669,6 +702,50 @@
             ["begin"]
           ]
         ],
+        [
+          "if",
+          ["existsSync", "lexPath"],
+          [
+            "try",
+            [
+              "begin",
+              ["define", "parsed", ["as", ["object/json-parse", ["readFileSync", "lexPath", ["quote", "utf8"]]], "{ readonly terms?: readonly { readonly name?: string; readonly definition?: string; readonly rejected?: readonly string[]; readonly protected?: boolean; readonly lastNamedAt?: number }[]; readonly toolDefaults?: readonly { readonly name?: string; readonly definition?: string; readonly rejected?: readonly string[]; readonly protected?: boolean; readonly lastNamedAt?: number }[]; readonly includeToolDefaults?: boolean }"]],
+              ["define", "projTerms", ["cond", [[".call", ["global", "Array"], "isArray", [".", "parsed", "terms"]], [".", "parsed", "terms"]], ["else", ["array/make"]]]],
+              ["define", "useTerms", ["cond", [["number/greaterThan", [".", "projTerms", "length"], 0], "projTerms"], [["and", ["=", [".", "parsed", "includeToolDefaults"], true], [".call", ["global", "Array"], "isArray", [".", "parsed", "toolDefaults"]]], [".", "parsed", "toolDefaults"]], ["else", ["array/make"]]]],
+              ["define", "sorted", [".call", ["array/make", ["spread", "useTerms"]], "sort", ["lambda", ["a", "b"], ["cond", [["and", ["=", [".", "a", "protected"], true], ["not", ["=", [".", "b", "protected"], true]]], -1], [["and", ["not", ["=", [".", "a", "protected"], true]], ["=", [".", "b", "protected"], true]], 1], [["not", ["=", ["??", [".", "a", "lastNamedAt"], 0], ["??", [".", "b", "lastNamedAt"], 0]]], ["number/subtract", ["??", [".", "b", "lastNamedAt"], 0], ["??", [".", "a", "lastNamedAt"], 0]]], ["else", [".call", ["??", [".", "a", "name"], ["quote", ""]], "localeCompare", ["??", [".", "b", "name"], ["quote", ""]]]]]]]],
+              ["define", "lexLines", ["as", ["array/make"], "string[]"]],
+              ["let", "usedChars", 0],
+              [
+                "for-of",
+                "t",
+                "sorted",
+                [
+                  "begin",
+                  ["define", "nm", [".call", ["??", [".", "t", "name"], ["quote", ""]], "trim"]],
+                  ["if", ["=", [".", "nm", "length"], 0], ["continue"]],
+                  ["define", "def", [".call", ["??", [".", "t", "definition"], ["quote", ""]], "trim"]],
+                  ["define", "rej", ["cond", [[".call", ["global", "Array"], "isArray", [".", "t", "rejected"]], [".", "t", "rejected"]], ["else", ["array/make"]]]],
+                  ["define", "avoid", ["cond", [["number/greaterThan", [".", "rej", "length"], 0], ["template", ["quote", " (avoid: "], [".call", "rej", "join", ["quote", ", "]], ["quote", ")"]]], ["else", ["quote", ""]]]],
+                  ["define", "fullLine", ["template", ["quote", "- "], "nm", ["quote", ": "], "def", "avoid"]],
+                  ["define", "shortLine", ["template", ["quote", "- "], "nm"]],
+                  [
+                    "if",
+                    ["number/lessThanOrEqualTo", ["number/add", "usedChars", [".", "fullLine", "length"], 1], 1800],
+                    ["begin", ["stmt", [".call", "lexLines", "push", "fullLine"]], ["set!", "usedChars", ["number/add", "usedChars", [".", "fullLine", "length"], 1]]],
+                    [
+                      "if",
+                      ["number/lessThanOrEqualTo", ["number/add", "usedChars", [".", "shortLine", "length"], 1], 1800],
+                      ["begin", ["stmt", [".call", "lexLines", "push", "shortLine"]], ["set!", "usedChars", ["number/add", "usedChars", [".", "shortLine", "length"], 1]]]
+                    ]
+                  ]
+                ]
+              ],
+              ["if", ["number/greaterThan", [".", "lexLines", "length"], 0], ["stmt", [".call", "lines", "push", ["template", ["quote", "Project Lexicon:\n"], [".call", "lexLines", "join", ["quote", "\n"]]]]]]
+            ],
+            "err",
+            ["begin"]
+          ]
+        ],
         ["if", ["=", [".", "lines", "length"], 0], ["return", ["undefined"]]],
         [
           "return",
@@ -677,6 +754,77 @@
             "dedupeKey": ["quote", "session:grounding"]
           }
         ]
+      ]
+    },
+    {
+      "name": "extractIncomingWriteText",
+      "export": false,
+      "params": [["payload", "HookPayload"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "ti", [".", "payload", "tool_input"]],
+        ["if", ["or", ["=", "ti", ["undefined"]], ["=", "ti", null]], ["return", ["quote", ""]]],
+        ["define", "keys", ["array/make", ["quote", "content"], ["quote", "new_string"], ["quote", "Replacement"], ["quote", "Content"], ["quote", "CodeContent"], ["quote", "text"]]],
+        [
+          "for-of",
+          "k",
+          "keys",
+          [
+            "begin",
+            ["define", "v", ["index", "ti", "k"]],
+            ["if", ["and", ["=", ["typeof", "v"], ["quote", "string"]], ["number/greaterThan", [".", "v", "length"], 0]], ["return", "v"]]
+          ]
+        ],
+        ["return", ["quote", ""]]
+      ]
+    },
+    {
+      "name": "isVerifiedPreToolAdviceClass",
+      "export": false,
+      "params": [["cls", "string | undefined"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "or",
+          ["=", "cls", ["quote", "hand-list"]],
+          ["=", "cls", ["quote", "exact-rule"]],
+          ["=", "cls", ["quote", "structured-scalar"]],
+          ["=", "cls", ["quote", "json-parser"]],
+          ["=", "cls", ["quote", "migration-arrow"]]
+        ]
+      ]
+    },
+    {
+      "name": "isPathInsideScope",
+      "export": false,
+      "params": [
+        ["targetFile", "string"],
+        ["scope", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "norm", [".call", "targetFile", "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+        ["if", ["=", [".", "scope", "length"], 0], ["return", true]],
+        ["if", ["or", [".call", "norm", "startsWith", ["template", "scope", ["quote", "/"]]], [".call", "norm", "includes", ["template", ["quote", "/"], "scope", ["quote", "/"]]]], ["return", true]],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "isExcludedWriteAdvicePath",
+      "export": false,
+      "params": [["targetFile", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "norm", [".call", "targetFile", "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+        ["return", [".call", ["regex", "(?:^|\\/)(?:tests?|__tests__|__mocks__|fixtures?)\\/|\\.(?:test|spec|stories|e2e|gen)\\.[^\\/.]+$", "i"], "test", "norm"]]
       ]
     },
     {
@@ -690,11 +838,119 @@
         ["define", "advicePath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "advice.json"]]],
         ["if", ["not", ["existsSync", "advicePath"]], ["return", ["undefined"]]],
         ["define", "targetFile", ["extractTargetFilePath", [".", "ctx", "payload"]]],
+        ["if", ["and", ["number/greaterThan", [".", "targetFile", "length"], 0], ["isExcludedWriteAdvicePath", "targetFile"]], ["return", ["undefined"]]],
+        ["define", "incomingText", ["extractIncomingWriteText", [".", "ctx", "payload"]]],
         [
           "try",
           [
             "begin",
-            ["define", "parsed", ["as", ["object/json-parse", ["readFileSync", "advicePath", ["quote", "utf8"]]], "{ readonly items?: readonly { readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] }"]],
+            [
+              "define",
+              "parsed",
+              [
+                "as",
+                ["object/json-parse", ["readFileSync", "advicePath", ["quote", "utf8"]]],
+                "{ readonly version?: number; readonly head?: string; readonly importsOf?: Readonly<Record<string, readonly string[]>>; readonly arrows?: readonly { readonly from: string; readonly to: string; readonly scope: string; readonly directionality?: number; readonly files?: number }[]; readonly restatements?: readonly { readonly adviceClass: string; readonly bits?: number; readonly canonicalHome: string; readonly family: string; readonly files: readonly string[]; readonly members: readonly string[]; readonly message: string }[]; readonly items?: readonly { readonly adviceClass?: string; readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] }"
+              ]
+            ],
+            ["if", ["and", ["!=", [".", "parsed", "version"], ["undefined"]], ["!=", [".", "parsed", "version"], 2]], ["return", ["undefined"]]],
+            ["define", "arrows", [".", "parsed", "arrows"]],
+            [
+              "if",
+              ["and", [".call", ["global", "Array"], "isArray", "arrows"], ["number/greaterThan", [".", "incomingText", "length"], 0]],
+              [
+                "for-of",
+                "arrow",
+                "arrows",
+                [
+                  "begin",
+                  ["if", ["and", ["number/greaterThan", [".", "targetFile", "length"], 0], ["not", ["isPathInsideScope", "targetFile", [".", "arrow", "scope"]]]], ["continue"]],
+                  ["define", "fromSpec", [".", "arrow", "from"]],
+                  ["define", "parts", [".call", "fromSpec", "split", ["quote", "/"]]],
+                  ["define", "stem", ["??", ["index", "parts", ["number/subtract", [".", "parts", "length"], 1]], "fromSpec"]],
+                  [
+                    "if",
+                    ["and", [".call", "incomingText", "includes", ["quote", "from "]], ["or", [".call", "incomingText", "includes", "fromSpec"], ["and", ["number/greaterThanOrEqualTo", [".", "stem", "length"], 3], [".call", "incomingText", "includes", ["template", ["quote", "/"], "stem"]]]]],
+                    [
+                      "return",
+                      {
+                        "context": ["template", ["quote", "Mirrors [migration-arrow]: prefer importing "], [".", "arrow", "to"], ["quote", " instead of retired "], "fromSpec", ["quote", " (scope: "], ["cond", [["number/greaterThan", [".", [".", "arrow", "scope"], "length"], 0], [".", "arrow", "scope"]], ["else", ["quote", "repo"]]], ["quote", ")."]],
+                        "dedupeKey": ["template", ["quote", "advice:migration:"], "fromSpec", ["quote", "->"], [".", "arrow", "to"]]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "restatements", [".", "parsed", "restatements"]],
+            [
+              "if",
+              ["and", [".call", ["global", "Array"], "isArray", "restatements"], ["number/greaterThan", [".", "incomingText", "length"], 0]],
+              [
+                "for-of",
+                "r",
+                "restatements",
+                [
+                  "begin",
+                  ["if", ["not", ["isVerifiedPreToolAdviceClass", [".", "r", "adviceClass"]]], ["continue"]],
+                  ["if", ["and", ["number/greaterThan", [".", "targetFile", "length"], 0], [".call", "targetFile", "endsWith", [".", "r", "canonicalHome"]]], ["continue"]],
+                  ["let", "hits", 0, "number"],
+                  [
+                    "for-of",
+                    "m",
+                    [".", "r", "members"],
+                    ["if", ["and", ["number/greaterThanOrEqualTo", [".", "m", "length"], 2], [".call", "incomingText", "includes", "m"]], ["set!", "hits", ["number/add", "hits", 1]]]
+                  ],
+                  ["define", "needed", ["cond", [["=", [".", "r", "adviceClass"], ["quote", "hand-list"]], 3], ["else", 1]]],
+                  [
+                    "if",
+                    ["number/greaterThanOrEqualTo", "hits", "needed"],
+                    [
+                      "return",
+                      {
+                        "context": [".", "r", "message"],
+                        "dedupeKey": ["template", ["quote", "advice:"], [".", "r", "family"]]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "importsOf", [".", "parsed", "importsOf"]],
+            [
+              "if",
+              ["and", ["!=", "importsOf", ["undefined"]], ["!=", "importsOf", null], ["number/greaterThan", [".", "targetFile", "length"], 0], ["number/greaterThan", [".", "incomingText", "length"], 0]],
+              [
+                "begin",
+                ["define", "normTarget", [".call", "targetFile", "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+                [
+                  "for-of",
+                  "entry",
+                  [".call", ["global", "Object"], "entries", "importsOf"],
+                  [
+                    "begin",
+                    ["define", "srcPath", ["index", "entry", 0]],
+                    ["define", "deps", ["index", "entry", 1]],
+                    ["if", ["not", [".call", ["global", "Array"], "isArray", "deps"]], ["continue"]],
+                    ["if", ["not", [".call", "deps", "some", ["lambda", ["d"], [".call", "normTarget", "endsWith", "d"]]]], ["continue"]],
+                    ["define", "srcParts", [".call", "srcPath", "split", ["quote", "/"]]],
+                    ["define", "srcBase", ["??", ["index", "srcParts", ["number/subtract", [".", "srcParts", "length"], 1]], "srcPath"]],
+                    ["define", "srcStem", [".call", "srcBase", "replace", ["regex", "\\.(?:ts|tsx)$", ""], ["quote", ""]]],
+                    [
+                      "if",
+                      ["and", ["number/greaterThanOrEqualTo", [".", "srcStem", "length"], 3], [".call", "incomingText", "includes", ["quote", "from "]], [".call", "incomingText", "includes", "srcStem"]],
+                      [
+                        "return",
+                        {
+                          "context": ["template", ["quote", "Mirrors [importsOf]: importing "], "srcPath", ["quote", " from "], "normTarget", ["quote", " would create a direct mutual import cycle ("], "srcPath", ["quote", " already imports "], "normTarget", ["quote", ")."]],
+                          "dedupeKey": ["template", ["quote", "advice:cycle:"], "normTarget", ["quote", "<->"], "srcPath"]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
             ["define", "items", [".", "parsed", "items"]],
             ["if", ["not", [".call", ["global", "Array"], "isArray", "items"]], ["return", ["undefined"]]],
             [
@@ -703,6 +959,7 @@
               "items",
               [
                 "begin",
+                ["if", ["and", ["!=", [".", "item", "adviceClass"], ["undefined"]], ["not", ["isVerifiedPreToolAdviceClass", [".", "item", "adviceClass"]]]], ["continue"]],
                 ["define", "files", [".", "item", "files"]],
                 ["define", "msg", [".", "item", "message"]],
                 ["if", ["or", ["not", ["=", ["typeof", "msg"], ["quote", "string"]]], ["=", [".", "msg", "length"], 0]], ["continue"]],
@@ -748,6 +1005,48 @@
           ]
         ],
         ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "runPostToolReadTraceContributor",
+      "export": false,
+      "params": [["ctx", "HookRunContext"]],
+      "returns": "HookContribution | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "toolName", [".call", ["??", [".", [".", "ctx", "payload"], "tool_name"], ["quote", ""]], "toLowerCase"]],
+        ["define", "isReadTool", ["or", ["=", "toolName", ["quote", "read"]], ["=", "toolName", ["quote", "read_file"]], ["=", "toolName", ["quote", "view_file"]], ["=", "toolName", ["quote", "readfile"]]]],
+        ["if", ["not", "isReadTool"], ["return", ["undefined"]]],
+        ["define", "targetFile", ["extractTargetFilePath", [".", "ctx", "payload"]]],
+        ["if", ["=", [".", "targetFile", "length"], 0], ["return", ["undefined"]]],
+        ["define", "rootAbs", ["resolve", [".", "ctx", "cwd"]]],
+        ["define", "targetAbs", ["resolve", "rootAbs", "targetFile"]],
+        ["define", "relRaw", ["relative", "rootAbs", "targetAbs"]],
+        ["if", ["or", ["=", [".", "relRaw", "length"], 0], [".call", "relRaw", "startsWith", ["quote", ".."]]], ["return", ["undefined"]]],
+        ["define", "normRel", [".call", "relRaw", "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+        ["define", "tracePath", ["readTraceFilePath", "rootAbs", [".", "ctx", "sessionId"]]],
+        ["define", "sid", [".", "ctx", "sessionId"]],
+        [
+          "return",
+          {
+            "alwaysCommit": [
+              "lambda",
+              [],
+              [
+                "try",
+                [
+                  "begin",
+                  ["stmt", ["mkdirSync", ["dirname", "tracePath"], { "recursive": true }]],
+                  ["define", "line", ["template", [".call", ["global", "JSON"], "stringify", { "at": [".call", ["global", "Date"], "now"], "kind": ["quote", "read"], "path": "normRel", "sessionId": "sid" }], ["quote", "\n"]]],
+                  ["stmt", ["appendFileSync", "tracePath", "line", ["quote", "utf8"]]]
+                ],
+                "err",
+                ["begin"]
+              ]
+            ]
+          }
+        ]
       ]
     },
     {
@@ -846,6 +1145,13 @@
           "id": ["quote", "lion-posttool-spec-reminder"],
           "priority": 30,
           "run": "runPostToolSpecReminderContributor"
+        },
+        {
+          "enforces": false,
+          "events": ["array/make", ["quote", "PostToolUse"]],
+          "id": ["quote", "lion-posttool-read-trace"],
+          "priority": 40,
+          "run": "runPostToolReadTraceContributor"
         },
         {
           "enforces": true,

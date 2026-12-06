@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Run raw heuristic literal matching or invoke the TypeScript compiler inside PreToolUse hooks",
+      "rejected": "The PostHog/coherence study proved raw heuristics suffer a 52.63% to 68.42% false-positive rate (6-9 of 19 real due to Tailwind classes and story fixtures) and loading TypeScript/tree-sitter at PreToolUse blows the <10ms edit-time latency budget; PreToolUse must query a precomputed version-2 .lion/advice.json snapshot restricted strictly to four verified restatement classes plus scoped git-mined migration arrows."
+    },
+    {
+      "option": "Store quadratic transitive reaches closure in .lion/advice.json or make write-time advice blocking",
+      "rejected": "Quadratic transitive closure bloats snapshot size and cold load time on deep import chains, while blocking on stale snapshots lags uncommitted edits; storing direct importsOf edges tagged with HEAD and keeping PreToolUse advice strictly advisory (exit 0, once per family/session, silent when cold) keeps lookup linear and non-disruptive."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "because": "the PostHog/coherence audit exposed 22 repeated cross-file hand-typed string arrays across Lion production TypeScript files beneath 0 AST clones while proving raw heuristic write-time advice incurs a 52.63%-68.42% false-positive rate unless restricted to 18-bit Laplace-smoothed IDF with own-occurrence subtraction, exact named rules, structured scalars, duplicate JSON parsers, and LCA-scoped directional git migration arrows precomputed into .lion/advice.json",
+        "chose": "verified-fast-write-time-mirrors-and-git-migration-advice",
+        "decision": "fast-write-time-mirrors-and-git-migration-advice-design",
+        "over": [
+          "raw-heuristic-pretool-matching",
+          "quadratic-reaches-blocking-hooks"
+        ]
+      }
+    },
+    {
+      "quote": "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "mirrors-verified-kernel-and-tla",
+            "is": "supported"
+          },
+          {
+            "behavior": "mirrors-idf-restatements-and-git-migration-arrows",
+            "is": "supported"
+          },
+          {
+            "behavior": "mirrors-fast-advice-snapshot-and-pretool-hook",
+            "is": "supported"
+          }
+        ],
+        "rule": "fast-write-time-mirrors-and-git-migration-advice-invariant",
+        "statement": "Lion ships a verified-kernel IDF-surprisal restatement detector (18-bit Laplace smoothing with own-occurrence subtraction across hand-list, exact-rule, structured-scalar, and json-parser classes filtering test, generated, migration, example, and platform literals), a scoped git-history directional import migration arrow miner (85% directionality, LCA folder scoping, sanitized git env), and a sub-10ms version-2 .lion/advice.json snapshot storing direct importsOf edges tagged with HEAD queried by PreToolUse strictly advisory (exit 0, once per family/session, zero TypeScript load) in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+      }
+    },
+    {
+      "quote": "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "behavior": "mirrors-verified-kernel-and-tla",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "behavior": "mirrors-idf-restatements-and-git-migration-arrows",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "behavior": "mirrors-fast-advice-snapshot-and-pretool-hook",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Adds a verified-kernel (specs/metrics/mirrors-kernel.lion.json), a formal and TLA+ behavioral model (packages/metrics/mirrors-tla.lion.json), spec-extracted restatement, migration-arrow, snapshot, and CLI modules (specs/metrics/mirrors-{restatements,migrations,advice,entry}.lion.json), re-exports in quality-analysis, upgraded sub-10ms PreToolUse v2 advice matching in @lionlang/cli without TypeScript imports, and a precomputed .lion/advice.json snapshot with 0 @lionlang/core LOC, flipping all three posthog-coherence fast-write-time-mirrors capability probes to true.",
+  "context": "Lion's PostHog/coherence research audit uncovered 22 repeated cross-file hand-typed string arrays across production TypeScript files hiding under 0 AST clones, while proving that raw heuristic write-time advice suffers a 52.63%-68.42% false-positive rate and that PreToolUse hooks must stay under 10ms without loading the TypeScript compiler or spawning git. Implementing IDF-surprisal restatements, scoped git-history migration arrows, and a precomputed version-2 .lion/advice.json snapshot closes this gap cleanly outside @lionlang/core.",
+  "decision": "We will implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC, backed by a verified-kernel Lion spec, a TLA+ behavioral model, and property-based tests.",
+  "title": "Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice"
+}

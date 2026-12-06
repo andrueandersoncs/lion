@@ -15,7 +15,7 @@ import type { UiNode } from "../../ui/src/types.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
 import { applyOpsAutonomyAction, computeCodeFingerprint, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
-import { gitExec } from "./merge-queue-cli.ts";
+import { gitExec, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldTriggerHotReload, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
@@ -33,6 +33,7 @@ export interface OpsServerOptions {
   readonly autoLandBranches?: boolean | undefined;
   readonly autoPushMain?: boolean | undefined;
   readonly autoUpgradeOnCodeChange?: boolean | undefined;
+  readonly autoWorkers?: number | undefined;
   readonly corsOrigins?: readonly string[] | undefined;
   readonly exitOnHotReload?: boolean | undefined;
   readonly host?: string | undefined;
@@ -47,6 +48,7 @@ export interface OpsServerOptions {
   readonly statePath?: string | undefined;
   readonly storePath?: string | undefined;
   readonly tokenPath?: string | undefined;
+  readonly workerRunFilter?: string | undefined;
 }
 
 export interface OpsServerHandle {
@@ -694,6 +696,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(autoCfg.autoDrainWorkers)) {
     return false;
   }
+  const rf = autoCfg.workerRunFilter.trim();
+  const claimableCount = rf.length === 0 ? latestSnap.claimableCount : (latestSnap.tasks.filter(((t: OpsSnapshot["tasks"][number]) => t.isClaimable && (t.title.startsWith(`[${rf}]`) || t.title.includes(`research/runs/${rf}/`))))).length;
   const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
   const aliveWorkers = (((latestSnap.liveWorkers ?? [])).filter(((w: OpsSnapshot["liveWorkers"][number]) => w.alive))).length;
   const rawConc = Number(uiState.drafts.workerConcurrency);
@@ -701,14 +705,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const nowMs = Date.now();
   const cooldownMs = 30_000;
   const elapsedMs = autoCfg.lastAutoDrainAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoDrainAtMs);
-  if (!(shouldAutoDrainWorkers(autoCfg.autoDrainWorkers, latestSnap.claimableCount, runningWorkers, aliveWorkers, targetConc, elapsedMs, cooldownMs))) {
+  if (!(shouldAutoDrainWorkers(autoCfg.autoDrainWorkers, claimableCount, runningWorkers, aliveWorkers, targetConc, elapsedMs, cooldownMs))) {
     return false;
   }
-  const slots = computeAutoDrainSlots(latestSnap.claimableCount, aliveWorkers, targetConc);
+  const slots = computeAutoDrainSlots(claimableCount, aliveWorkers, targetConc);
   if (slots <= 0) {
     return false;
   }
-  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath));
+  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath, rf));
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoDrainAtMs": nowMs } };
   return true;
 };
@@ -777,6 +781,13 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }))).catch((() => undefined));
   if (await syncRoadmapIfChanged()) {
     uiDirty = true;
+  }
+  if (!(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
+    try {
+      await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
+    } catch (recErr) {
+      undefined;
+    }
   }
   if (maybeTriggerScheduledResearch()) {
     uiDirty = true;

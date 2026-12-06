@@ -78,7 +78,7 @@
             ["string/includes", "ga", "packages/examples/capability-atlas.json"],
             ["string/includes", "md", "package-json-exports"],
             ["repo/includes-tokens?", "mq", ["quote", ["drainAll", "isIgnoredPath"]]],
-            ["repo/includes-tokens?", "mqc", ["quote", ["findCheckedOutBranchWorktree", "completeMergedWorkTask", "reopenOrQuarantineWorkTask"]]]
+            ["repo/includes-tokens?", "mqc", ["quote", ["findCheckedOutBranchWorktree", "settleMergeItemAndTaskAtomic"]]]
           ],
           ["quote", "supported"]
         ],

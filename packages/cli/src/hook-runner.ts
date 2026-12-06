@@ -5,8 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { classifyHookExitCode, classifyHookOutcome, defaultEventDeadlineMs, deriveStopHookActive, effectiveContextCharLimit, HOOK_START_CONTEXT_TOKEN_CAP, type HookEvent, type HookHost, type HookOutcome, shouldDedupeKey, shouldSpoolAntigravityContext, truncateContextToLimit } from "./hook-kernel.ts";
 
 export interface HookPayload {
@@ -105,6 +105,11 @@ export const sessionStateFilePath = (cwd: string, sessionId: string): string => 
 /** Returns the gitignored Antigravity pending context spool path under .lion/cache/antigravity/. */
 export const antigravitySpoolFilePath = (cwd: string, sessionId: string): string => {
   return join(resolve(cwd), ".lion", "cache", "antigravity", `${sanitizeSessionKey(sessionId)}.pending`);
+};
+
+/** Returns the gitignored per-session read-trace JSONL path under .lion/cache/traces/. */
+export const readTraceFilePath = (cwd: string, sessionId: string): string => {
+  return join(resolve(cwd), ".lion", "cache", "traces", `${sanitizeSessionKey(sessionId)}.jsonl`);
 };
 
 const readSessionSeenKeys = (cwd: string, sessionId: string): string[] => {
@@ -214,16 +219,20 @@ const runSingleContributor = async (contributor: HookContributor, baseCtx: Omit<
   const ac = new AbortController();
   let timer = undefined as ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
-  const timeoutPromise = new Promise(((resolveTimeout) => {
+  try {
+    const rawResult = contributor.run({ ...(baseCtx), "signal": ac.signal });
+    const isAsync = (rawResult !== null) && (rawResult !== undefined) && ((typeof ((rawResult as { readonly then?: unknown })).then) === "function");
+    if (!(isAsync)) {
+      return { "contribution": (rawResult as HookContribution | undefined), "diagnostic": { "durationMs": (Date.now() - startedAt), enforces, "id": contributor.id, "status": "ok" } };
+    }
+    const timeoutPromise = new Promise(((resolveTimeout) => {
   timer = setTimeout((() => {
   timedOut = true;
   ac.abort();
   return resolveTimeout(undefined);
 }), budgetMs);
 }));
-  try {
-    const taskPromise = (Promise.resolve()).then((() => contributor.run({ ...(baseCtx), "signal": ac.signal })));
-    const contribution = (await Promise.race([taskPromise, timeoutPromise])) as HookContribution | undefined;
+    const contribution = (await Promise.race([rawResult, timeoutPromise])) as HookContribution | undefined;
     if (!(((timer) === undefined))) {
       clearTimeout(timer);
     }
@@ -245,7 +254,6 @@ const runSingleContributor = async (contributor: HookContributor, baseCtx: Omit<
 
 /** Executes matching HookContributors in deterministic priority order with per-contributor AbortController/deadline isolation, dual commit queues (commits vs alwaysCommits), once-per-session deduplication, Antigravity PreInvocation spooling, host context budget caps, and fail-closed SubagentStop exit-2 refusal. */
 export const runContributors = async (options: HookRunOptions): Promise<HookRunResult> => {
-  const startedAt = Date.now();
   const host = options.host;
   const event = options.event;
   const cwd = resolve(options.cwd);
@@ -253,7 +261,6 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
   const rawSession = options.sessionId ?? (payload.session_id ?? (payload.sessionId ?? "default"));
   const sessionId = sanitizeSessionKey(rawSession);
   const deadlineMs = options.deadlineMs ?? defaultEventDeadlineMs(event);
-  const deadlineAt = startedAt + deadlineMs;
   const maxTokens = options.maxStartTokens ?? HOOK_START_CONTEXT_TOKEN_CAP;
   const charLimit = effectiveContextCharLimit(host, maxTokens);
   const persistSession = options.persistSession !== false;
@@ -278,6 +285,8 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
       contextParts.push(flushed);
     }
   }
+  const startedAt = Date.now();
+  const deadlineAt = startedAt + deadlineMs;
   for (const contrib of matching) {
     {
       const remaining = deadlineAt - Date.now();
@@ -368,6 +377,7 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
 const runSessionGroundingContributor = (ctx: HookRunContext): HookContribution | undefined => {
   const convPath = join(ctx.cwd, ".lion", "conventions.md");
   const modelPath = join(ctx.cwd, ".lion", "model.json");
+  const lexPath = join(ctx.cwd, ".lion", "lexicon.json");
   const lines = [] as string[];
   if (existsSync(modelPath)) {
     lines.push("Lion living architecture active (.lion/model.json). Edit specs/*.lion.json, never generated TS.");
@@ -382,10 +392,95 @@ const runSessionGroundingContributor = (ctx: HookRunContext): HookContribution |
       }
     }
   }
+  if (existsSync(lexPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(lexPath, "utf8")) as { readonly terms?: readonly { readonly name?: string; readonly definition?: string; readonly rejected?: readonly string[]; readonly protected?: boolean; readonly lastNamedAt?: number }[]; readonly toolDefaults?: readonly { readonly name?: string; readonly definition?: string; readonly rejected?: readonly string[]; readonly protected?: boolean; readonly lastNamedAt?: number }[]; readonly includeToolDefaults?: boolean };
+      const projTerms = Array.isArray(parsed.terms) ? parsed.terms : [];
+      const useTerms = projTerms.length > 0 ? projTerms : ((parsed.includeToolDefaults === true) && Array.isArray(parsed.toolDefaults) ? parsed.toolDefaults : []);
+      const sorted = ([...(useTerms)]).sort(((a, b) => {
+  if ((a.protected === true) && (b.protected !== true)) {
+    return -1;
+  }
+  if ((a.protected !== true) && (b.protected === true)) {
+    return 1;
+  }
+  if ((a.lastNamedAt ?? 0) !== (b.lastNamedAt ?? 0)) {
+    return (b.lastNamedAt ?? 0) - (a.lastNamedAt ?? 0);
+  }
+  return ((a.name ?? "")).localeCompare((b.name ?? ""));
+}));
+      const lexLines = [] as string[];
+      let usedChars = 0;
+      for (const t of sorted) {
+        {
+          const nm = ((t.name ?? "")).trim();
+          if (nm.length === 0) {
+            continue;
+          }
+          const def = ((t.definition ?? "")).trim();
+          const rej = Array.isArray(t.rejected) ? t.rejected : [];
+          const avoid = rej.length > 0 ? ` (avoid: ${rej.join(", ")})` : "";
+          const fullLine = `- ${nm}: ${def}${avoid}`;
+          const shortLine = `- ${nm}`;
+          if ((usedChars + fullLine.length + 1) <= 1800) {
+            lexLines.push(fullLine);
+            usedChars += fullLine.length + 1;
+          } else if ((usedChars + shortLine.length + 1) <= 1800) {
+            lexLines.push(shortLine);
+            usedChars += shortLine.length + 1;
+          }
+        }
+      }
+      if (lexLines.length > 0) {
+        lines.push(`Project Lexicon:\n${lexLines.join("\n")}`);
+      }
+    } catch (err) {
+      {
+
+      }
+    }
+  }
   if (lines.length === 0) {
     return undefined;
   }
   return { "context": lines.join("\n"), "dedupeKey": "session:grounding" };
+};
+
+const extractIncomingWriteText = (payload: HookPayload): string => {
+  const ti = payload.tool_input;
+  if ((ti === undefined) || (ti === null)) {
+    return "";
+  }
+  const keys = ["content", "new_string", "Replacement", "Content", "CodeContent", "text"];
+  for (const k of keys) {
+    {
+      const v = ti[k];
+      if (((typeof v) === "string") && (v.length > 0)) {
+        return v;
+      }
+    }
+  }
+  return "";
+};
+
+const isVerifiedPreToolAdviceClass = (cls: string | undefined): boolean => {
+  return (cls === "hand-list") || (cls === "exact-rule") || (cls === "structured-scalar") || (cls === "json-parser") || (cls === "migration-arrow");
+};
+
+const isPathInsideScope = (targetFile: string, scope: string): boolean => {
+  const norm = targetFile.replaceAll("\\", "/");
+  if (scope.length === 0) {
+    return true;
+  }
+  if (norm.startsWith(`${scope}/`) || norm.includes(`/${scope}/`)) {
+    return true;
+  }
+  return false;
+};
+
+const isExcludedWriteAdvicePath = (targetFile: string): boolean => {
+  const norm = targetFile.replaceAll("\\", "/");
+  return (/(?:^|\/)(?:tests?|__tests__|__mocks__|fixtures?)\/|\.(?:test|spec|stories|e2e|gen)\.[^\/.]+$/i).test(norm);
 };
 
 const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribution | undefined => {
@@ -394,14 +489,85 @@ const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribut
     return undefined;
   }
   const targetFile = extractTargetFilePath(ctx.payload);
+  if ((targetFile.length > 0) && isExcludedWriteAdvicePath(targetFile)) {
+    return undefined;
+  }
+  const incomingText = extractIncomingWriteText(ctx.payload);
   try {
-    const parsed = JSON.parse(readFileSync(advicePath, "utf8")) as { readonly items?: readonly { readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] };
+    const parsed = JSON.parse(readFileSync(advicePath, "utf8")) as { readonly version?: number; readonly head?: string; readonly importsOf?: Readonly<Record<string, readonly string[]>>; readonly arrows?: readonly { readonly from: string; readonly to: string; readonly scope: string; readonly directionality?: number; readonly files?: number }[]; readonly restatements?: readonly { readonly adviceClass: string; readonly bits?: number; readonly canonicalHome: string; readonly family: string; readonly files: readonly string[]; readonly members: readonly string[]; readonly message: string }[]; readonly items?: readonly { readonly adviceClass?: string; readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] };
+    if ((parsed.version !== undefined) && (parsed.version !== 2)) {
+      return undefined;
+    }
+    const arrows = parsed.arrows;
+    if (Array.isArray(arrows) && (incomingText.length > 0)) {
+      for (const arrow of arrows) {
+        {
+          if ((targetFile.length > 0) && !(isPathInsideScope(targetFile, arrow.scope))) {
+            continue;
+          }
+          const fromSpec = arrow.from;
+          const parts = fromSpec.split("/");
+          const stem = parts[(parts.length - 1)] ?? fromSpec;
+          if (incomingText.includes("from ") && (incomingText.includes(fromSpec) || ((stem.length >= 3) && incomingText.includes(`/${stem}`)))) {
+            return { "context": `Mirrors [migration-arrow]: prefer importing ${arrow.to} instead of retired ${fromSpec} (scope: ${arrow.scope.length > 0 ? arrow.scope : "repo"}).`, "dedupeKey": `advice:migration:${fromSpec}->${arrow.to}` };
+          }
+        }
+      }
+    }
+    const restatements = parsed.restatements;
+    if (Array.isArray(restatements) && (incomingText.length > 0)) {
+      for (const r of restatements) {
+        {
+          if (!(isVerifiedPreToolAdviceClass(r.adviceClass))) {
+            continue;
+          }
+          if ((targetFile.length > 0) && targetFile.endsWith(r.canonicalHome)) {
+            continue;
+          }
+          let hits: number = 0;
+          for (const m of r.members) {
+            if ((m.length >= 2) && incomingText.includes(m)) {
+              hits += 1;
+            }
+          }
+          const needed = r.adviceClass === "hand-list" ? 3 : 1;
+          if (hits >= needed) {
+            return { "context": r.message, "dedupeKey": `advice:${r.family}` };
+          }
+        }
+      }
+    }
+    const importsOf = parsed.importsOf;
+    if ((importsOf !== undefined) && (importsOf !== null) && (targetFile.length > 0) && (incomingText.length > 0)) {
+      const normTarget = targetFile.replaceAll("\\", "/");
+      for (const entry of Object.entries(importsOf)) {
+        {
+          const srcPath = entry[0];
+          const deps = entry[1];
+          if (!(Array.isArray(deps))) {
+            continue;
+          }
+          if (!(deps.some(((d) => normTarget.endsWith(d))))) {
+            continue;
+          }
+          const srcParts = srcPath.split("/");
+          const srcBase = srcParts[(srcParts.length - 1)] ?? srcPath;
+          const srcStem = srcBase.replace(/\.(?:ts|tsx)$/, "");
+          if ((srcStem.length >= 3) && incomingText.includes("from ") && incomingText.includes(srcStem)) {
+            return { "context": `Mirrors [importsOf]: importing ${srcPath} from ${normTarget} would create a direct mutual import cycle (${srcPath} already imports ${normTarget}).`, "dedupeKey": `advice:cycle:${normTarget}<->${srcPath}` };
+          }
+        }
+      }
+    }
     const items = parsed.items;
     if (!(Array.isArray(items))) {
       return undefined;
     }
     for (const item of items) {
       {
+        if ((item.adviceClass !== undefined) && !(isVerifiedPreToolAdviceClass(item.adviceClass))) {
+          continue;
+        }
         const files = item.files;
         const msg = item.message;
         if (((typeof msg) !== "string") || (msg.length === 0)) {
@@ -425,6 +591,38 @@ const runPostToolSpecReminderContributor = (ctx: HookRunContext): HookContributi
     return { "context": "Lion spec edited: run `bun run extract --changed && bun run extract --check` to regenerate TypeScript targets and verify theorems.", "dedupeKey": "posttool:spec-extract" };
   }
   return undefined;
+};
+
+const runPostToolReadTraceContributor = (ctx: HookRunContext): HookContribution | undefined => {
+  const toolName = ((ctx.payload.tool_name ?? "")).toLowerCase();
+  const isReadTool = (toolName === "read") || (toolName === "read_file") || (toolName === "view_file") || (toolName === "readfile");
+  if (!(isReadTool)) {
+    return undefined;
+  }
+  const targetFile = extractTargetFilePath(ctx.payload);
+  if (targetFile.length === 0) {
+    return undefined;
+  }
+  const rootAbs = resolve(ctx.cwd);
+  const targetAbs = resolve(rootAbs, targetFile);
+  const relRaw = relative(rootAbs, targetAbs);
+  if ((relRaw.length === 0) || relRaw.startsWith("..")) {
+    return undefined;
+  }
+  const normRel = relRaw.replaceAll("\\", "/");
+  const tracePath = readTraceFilePath(rootAbs, ctx.sessionId);
+  const sid = ctx.sessionId;
+  return { "alwaysCommit": (() => {
+  try {
+    mkdirSync(dirname(tracePath), { "recursive": true });
+    const line = `${JSON.stringify({ "at": Date.now(), "kind": "read", "path": normRel, "sessionId": sid })}\n`;
+    appendFileSync(tracePath, line, "utf8");
+  } catch (err) {
+    {
+
+    }
+  }
+}) };
 };
 
 const runSubagentStopGateContributor = (ctx: HookRunContext): HookContribution | undefined => {
@@ -459,4 +657,4 @@ const runSubagentStopGateContributor = (ctx: HookRunContext): HookContribution |
   return undefined;
 };
 
-export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];
+export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-read-trace", "priority": 40, "run": runPostToolReadTraceContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];

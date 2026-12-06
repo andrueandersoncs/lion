@@ -1,0 +1,115 @@
+[
+  {
+    "area": "record",
+    "case": "ratchet-verified-kernel-and-tla",
+    "program": [
+      "begin",
+      ["define", "src_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "pkg_files", ["repo/files", ["quote", "packages/metrics"]]],
+      ["define", "has_k", ["array/includes?", "src_files", ["quote", "packages/metrics/src/ratchet-floor-kernel.ts"]]],
+      ["define", "has_tla", ["array/includes?", "pkg_files", ["quote", "packages/metrics/ratchet-floor-tla.lion.json"]]],
+      [
+        "cond",
+        [
+          ["and", "has_k", "has_tla"],
+          [
+            "begin",
+            ["define", "exps", ["repo/exports", ["quote", "packages/metrics/src/ratchet-floor-kernel.ts"]]],
+            ["define", "tla", ["repo/read", ["quote", "packages/metrics/ratchet-floor-tla.lion.json"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "exps", ["quote", "isBaselineSubset"]],
+                  ["array/includes?", "exps", ["quote", "findWidenedKeys"]],
+                  ["array/includes?", "exps", ["quote", "intersectKeySets"]],
+                  ["array/includes?", "exps", ["quote", "classifyBaselineTransition"]],
+                  ["array/includes?", "exps", ["quote", "canAutoRecognizeRename"]],
+                  ["array/includes?", "exps", ["quote", "classifyFloorTransition"]],
+                  ["repo/includes-tokens?", "tla", ["quote", ["proof/prove", "proof/smt", "proof/bounds", "proof/invariant", "proof/bmc", "proof/liveness", "proof/refines", "proof/valid?"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "ratchet-shrink-only-baseline-ledger",
+    "program": [
+      "begin",
+      ["define", "pol_files", ["repo/files", ["quote", "policy"]]],
+      ["define", "src_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "has_ledger", ["array/includes?", "pol_files", ["quote", "policy/ratchet-baseline.json"]]],
+      ["define", "has_engine", ["array/includes?", "src_files", ["quote", "packages/metrics/src/ratchet-baseline-engine.ts"]]],
+      [
+        "cond",
+        [
+          ["and", "has_ledger", "has_engine"],
+          [
+            "begin",
+            ["define", "qr", ["repo/read", ["quote", "packages/metrics/src/policy/quality-ratchet.ts"]]],
+            ["define", "inv", ["repo/read", ["quote", "policy/invariants/quality-ratchet.json"]]],
+            ["define", "eng_exps", ["repo/exports", ["quote", "packages/metrics/src/ratchet-baseline-engine.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["repo/includes-tokens?", "qr", ["quote", ["shrinkOnlyBaseline", "shrink_only_baseline_violation"]]],
+                  ["repo/includes-tokens?", "inv", ["quote", ["shrink_only_baseline_violation", "shrink-only-baseline-widened", "shrink-only-baseline-retraction-blocked"]]],
+                  ["array/includes?", "eng_exps", ["quote", "computeBaselineKeysSha256"]],
+                  ["array/includes?", "eng_exps", ["quote", "verifyShrinkOnlyBaselineLedger"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "ratchet-invariant-floor-and-retire-cli",
+    "program": [
+      "begin",
+      ["define", "pol_files", ["repo/files", ["quote", "policy"]]],
+      ["define", "has_floor", ["array/includes?", "pol_files", ["quote", "policy/invariant-floor.json"]]],
+      [
+        "cond",
+        [
+          "has_floor",
+          [
+            "begin",
+            ["define", "qr", ["repo/read", ["quote", "packages/metrics/src/policy/quality-ratchet.ts"]]],
+            ["define", "inv", ["repo/read", ["quote", "policy/invariants/quality-ratchet.json"]]],
+            ["define", "cli", ["repo/read", ["quote", "packages/metrics/policy.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["repo/includes-tokens?", "qr", ["quote", ["invariantFloor", "invariant_floor_violation"]]],
+                  ["repo/includes-tokens?", "inv", ["quote", ["invariant_floor_violation", "invariant-floor-ceiling-widened", "invariant-floor-policy-demoted"]]],
+                  ["repo/includes-tokens?", "cli", ["quote", ["retire-floor", "ratchet-snapshot"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
