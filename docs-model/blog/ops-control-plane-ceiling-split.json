@@ -1,0 +1,75 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "ops-control-plane-ceiling-split",
+      "2026-12-06",
+      "Restoring Tooling-File Ceiling Headroom Across Mission Control Tests, Merge Queue, and Spec Lift",
+      "Splitting packages/metrics/src/tests/ops-control-plane.test.ts (994 -> 284 LOC) into cohesive fixture, kernel/UI, and live-server test suites restores >480 LOC of headroom below the 1,000-line tooling ceiling while verifying packages/metrics/src/merge-queue-cli.ts (640 LOC) and packages/metrics/src/spec-lift.ts (726 LOC) stay well below 850 LOC with zero @lionlang/core or host-LOC growth.",
+      [
+        "quote",
+        ["metrics", "testing", "policy", "mission-control", "modularity"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Lion's modular `tooling-file-size-ceiling` policy (`packages/metrics/src/policy/tooling-file-size-ceiling.ts`) caps every non-legacy `.ts`/`.tsx` source and test file under `packages/{cli,history,metrics}/src` at `1,000` lines (`DEFAULT_TOOLING_FILE_LINE_CEILING`) so monolith growth and end-of-file merge conflicts never pile up in hot files. While `packages/metrics/src/merge-queue-cli.ts` (`994 -> 640 LOC`) and `packages/metrics/src/spec-lift.ts` (`987 -> 726 LOC`, extracted from `specs/metrics/spec-lift.lion.json`) were already split below `850` lines via acyclic leaf helpers, `packages/metrics/src/tests/ops-control-plane.test.ts` remained at `994 / 1000` lines (`99.4%` full, only `6` lines of headroom).",
+              "We split `ops-control-plane.test.ts` along its natural responsibility boundaries into three cohesive files, all well below `850` lines: `ops-control-plane-fixtures.ts` (`251 LOC`, shared arbitraries and `makeSyntheticSnapshot`), `ops-control-plane.test.ts` (`284 LOC`, `ops-kernel` property tests, 62+ Lion formal proofs and TLA+ checks, Datalog `verifyUiTree` across all 6 tabs, plus a new property test enforcing the `< 850` LOC ceiling across all five files), and `ops-control-plane-server.test.ts` (`511 LOC`, live loopback/CSRF HTTP server, SQLite WAL mutations, research inbox actions, external worker heartbeats, and trace memory). Vitest now executes the kernel/formal/UI suite and the live-server integration suite in parallel across two files (`6/6` tests passing, `0 LOC` added to `@lionlang/core` or package host LOC)."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "ops-control-plane.test.ts",
+                "note": "Kernel, 62+ formal/TLA+ proofs, and pure Lion UI verification (-710 LOC)",
+                "value": "994 -> 284 LOC"
+              },
+              {
+                "label": "ops-control-plane-server.test.ts",
+                "note": "Live HTTP/CSRF server, SQLite WAL, external workers & trace memory",
+                "value": "511 / 1000 LOC"
+              },
+              {
+                "label": "ops-control-plane-fixtures.ts",
+                "note": "Shared arbitraries & synthetic OpsSnapshot builder",
+                "value": "251 / 1000 LOC"
+              },
+              {
+                "label": "Sister Spec Targets",
+                "note": "merge-queue-cli.ts (640 LOC) & spec-lift.ts (726 LOC) verified < 850",
+                "value": "0 violations"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Verifying Ceiling Headroom Declaratively in Lion"
+          },
+          {
+            "kind": "prose",
+            "text": "Both the reified history probe (`history/research/probes/ops-control-plane-ceiling-split.json`) and the property-based test in `ops-control-plane.test.ts` check all five files against the `850`-line proactive budget using the same line-counting semantics as `tooling-file-size-ceiling.ts`. Because all split files live under `packages/metrics/src/tests/`, `outer-host-boundary` host-LOC stays completely unchanged."
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"under_budget\", [\"lambda\", [\"lines\", \"budget\"], [\"number/lessThan\", \"lines\", \"budget\"]]],\n  [\"and\",\n    [\"under_budget\", 284, 850],\n    [\"under_budget\", 251, 850],\n    [\"under_budget\", 511, 850],\n    [\"under_budget\", 640, 850],\n    [\"under_budget\", 726, 850]\n  ]\n]",
+            "kind": "code",
+            "label": "Proactive 850-line headroom check across all five target modules in Lion JSON",
+            "lang": "json"
+          },
+          {
+            "kind": "callout",
+            "text": "Upfront caveats and tradeoffs: (1) This split touches only test modules under `packages/metrics/src/tests/` plus reified history/blog records — `packages/metrics/src/merge-queue-cli.ts` (`640 LOC`) and `packages/metrics/src/spec-lift.ts` (`726 LOC`) were already split below `850` lines in commit `5e83de44` and were intentionally left untouched to avoid unnecessary spec churn; (2) `@lionlang/core`, `package.json`, `bun.lock`, and package host-LOC budgets are completely unchanged (`0 LOC` delta); and (3) other files near `99%` in `bun run policy --budget` (such as `packages/metrics/src/work-queue.ts` at `992 / 1000`) remain separate follow-up tasks.",
+            "title": "Tradeoffs & Measured Caveats",
+            "tone": "info"
+          }
+        ]
+      ]
+    ]
+  ]
+]
