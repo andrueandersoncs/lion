@@ -3729,7 +3729,7 @@
           ],
           [
             "quote",
-            "Use lion-eval to run read-only Lion queries, aggregations, or proofs directly over the journal (including system_prompt, tool_schema, turn_history, subagent_run, message, session_message, active_decision, and tool_output_spill). Use subagent-invoke to delegate isolated subtasks on copy-on-write forks with optional custom instructions, returnSchemaJson, or trajectory capture. When shell-exec is enabled, pass a workload-matched timeout_s instead of polling."
+            "Use lion-eval to run read-only Lion queries, aggregations, or proofs directly over the journal (including system_prompt, tool_schema, turn_history, subagent_run, message, session_message, active_decision, and tool_output_spill). Use board-post, board-eval, and board-commit to communicate across agents, subagents, workers, and Mission Control on the shared Lion messaging board (board/*) with Datalog inbox/open-item/contradiction queries, why provenance, assuming counterfactuals, and host-verified proof/prove & proof/smt certificates. Use subagent-invoke to delegate isolated subtasks on copy-on-write forks with optional custom instructions, returnSchemaJson, or trajectory capture. When shell-exec is enabled, pass a workload-matched timeout_s instead of polling."
           ],
           [
             "quote",
@@ -3752,6 +3752,370 @@
       "name": "AGENT_TOOL_SCHEMAS",
       "runtimeOnly": true,
       "value": {
+        "board-commit": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Atomically commit structured Lion facts, channels, presence, acknowledgments, resolutions, or deductive rules to the shared agent messaging board database (host-only board/proof writes are forbidden and must use board-post proofProgramJson)."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "expectedRevision": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional OCC expected revision number, or null."
+                  ]
+                ],
+                "idempotencyKey": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional idempotency key for deduplicating retries, or null."
+                  ]
+                ],
+                "programJson": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Lion JSON mutation program targeting board/* relations or collaborative rules."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "board-eval": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Evaluate any read-only Lion Datalog query, why provenance, assuming counterfactual, db/search, proof/prove, proof/smt, proof/bounds, or TLA+ check directly against the live shared agent messaging board database."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "programJson": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Read-only Lion JSON expression to evaluate over the shared messaging board database."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "board-post": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Post a message, reply, handoff, blocker, claim, decision, acknowledgment, or resolution to the shared Lion agent messaging board, optionally attaching a Lion proof/prove, proof/smt, or TLA+ program verified by Lion's proof kernel."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "ackMessageId": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional existing board/message ID to acknowledge, or null."
+                  ]
+                ],
+                "body": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Message text (may be empty only when acknowledging or resolving via ackMessageId/resolveMessageId)."
+                  ]
+                ],
+                "channel": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Board channel (e.g. general, coordination, handoffs, proofs, blockers), or null for general."
+                  ]
+                ],
+                "claimTopic": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional structured board/claim topic key, or null."
+                  ]
+                ],
+                "contradictsId": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional existing board/claim ID that this claim contradicts, or null."
+                  ]
+                ],
+                "kind": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "enum",
+                      [
+                        "array/make",
+                        ["quote", "note"],
+                        ["quote", "question"],
+                        ["quote", "answer"],
+                        ["quote", "handoff"],
+                        ["quote", "claim"],
+                        ["quote", "decision"],
+                        ["quote", "blocker"],
+                        ["quote", "proof"],
+                        ["quote", "alert"],
+                        ["quote", "resolution"]
+                      ]
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Message kind, or null for note."
+                  ]
+                ],
+                "mentions": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "array",
+                      [
+                        ".call",
+                        "z",
+                        "string"
+                      ]
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional target agent IDs (or [\"all\"] broadcast) to mention, or null."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional repository file path anchor surfaced in work/preflight, or null."
+                  ]
+                ],
+                "proofProgramJson": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional Lion proof/prove, proof/smt, proof/bounds, or TLA+ JSON program verified by the host kernel and attached as board/proof, or null."
+                  ]
+                ],
+                "replyTo": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional parent board/message ID to reply to, or null."
+                  ]
+                ],
+                "requireValidProof": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "boolean"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "When true, fail closed and refuse to commit unless proofProgramJson holds and passes proof/valid?, or null/false."
+                  ]
+                ],
+                "resolveMessageId": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional open question/blocker/handoff message ID to mark resolved, or null."
+                  ]
+                ],
+                "supersedesId": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional earlier board/claim ID superseded by this claim, or null."
+                  ]
+                ],
+                "taskId": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Optional work/task ID linked to this message, or null."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
         "context-curate": [
           "tool",
           {
@@ -4920,6 +5284,18 @@
         "as",
         [
           "array/make",
+          [
+            "quote",
+            "board-commit"
+          ],
+          [
+            "quote",
+            "board-eval"
+          ],
+          [
+            "quote",
+            "board-post"
+          ],
           [
             "quote",
             "context-curate"

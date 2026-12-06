@@ -62,6 +62,8 @@ export interface ParsedAgentTranscript {
 }
 
 export interface AgentRunRequest {
+  readonly agentId?: string | undefined;
+  readonly boardStorePath?: string | undefined;
   readonly customCmd?: string | undefined;
   readonly cwd: string;
   readonly effort?: string | undefined;
@@ -554,7 +556,7 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
   if (resolveRunnerKind(req.runner) === "lion") {
     {
       const startedAt = Date.now();
-      const lionRes = await runLionAgentWorktreeTask({ "agyBin": req.runnerBin, "cwd": req.cwd, "effort": req.effort, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "seedMemoryForms": req.seedMemoryForms });
+      const lionRes = await runLionAgentWorktreeTask({ "agyBin": req.runnerBin, "cwd": req.cwd, "effort": req.effort, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "seedMemoryForms": req.seedMemoryForms, "agentId": req.agentId, "boardStorePath": req.boardStorePath });
       const durationSeconds = (Date.now() - startedAt) / 1000;
       const tele = extractAtifBounceTelemetry(lionRes.atif, (req.rolloutId ?? "rollout#0"));
       const totalTok = tele.totalTokens > 0 ? tele.totalTokens : lionRes.tokens;

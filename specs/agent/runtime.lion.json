@@ -168,77 +168,365 @@
       "name": "walkConfinedFiles",
       "export": false,
       "params": [
-        ["baseAbs", "string"],
-        ["rootAbs", "string"],
-        ["maxFiles", "number"]
+        [
+          "baseAbs",
+          "string"
+        ],
+        [
+          "rootAbs",
+          "string"
+        ],
+        [
+          "maxFiles",
+          "number"
+        ]
       ],
       "returns": "readonly { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "out", ["as", ["array/make"], "{ readonly absPath: string; readonly relBase: string; readonly relRoot: string }[]"]],
-        ["if", ["not", [".call", "fs", "existsSync", "baseAbs"]], ["return", "out"]],
-        ["define", "baseStat", [".call", "fs", "lstatSync", "baseAbs"]],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ readonly absPath: string; readonly relBase: string; readonly relRoot: string }[]"
+          ]
+        ],
         [
           "if",
-          [".call", "baseStat", "isFile"],
+          [
+            "not",
+            [
+              ".call",
+              "fs",
+              "existsSync",
+              "baseAbs"
+            ]
+          ],
+          [
+            "return",
+            "out"
+          ]
+        ],
+        [
+          "define",
+          "baseStat",
+          [
+            ".call",
+            "fs",
+            "lstatSync",
+            "baseAbs"
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "baseStat",
+            "isFile"
+          ],
           [
             "return",
             [
               "array/make",
               {
                 "absPath": "baseAbs",
-                "relBase": [".call", ["relative", ["dirname", "baseAbs"], "baseAbs"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]],
-                "relRoot": [".call", ["relative", "rootAbs", "baseAbs"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]]
+                "relBase": [
+                  ".call",
+                  [
+                    "relative",
+                    [
+                      "dirname",
+                      "baseAbs"
+                    ],
+                    "baseAbs"
+                  ],
+                  "replace",
+                  [
+                    "regex",
+                    "\\\\",
+                    "g"
+                  ],
+                  [
+                    "quote",
+                    "/"
+                  ]
+                ],
+                "relRoot": [
+                  ".call",
+                  [
+                    "relative",
+                    "rootAbs",
+                    "baseAbs"
+                  ],
+                  "replace",
+                  [
+                    "regex",
+                    "\\\\",
+                    "g"
+                  ],
+                  [
+                    "quote",
+                    "/"
+                  ]
+                ]
               }
             ]
           ]
         ],
-        ["define", "stack", ["array/make", "baseAbs"]],
+        [
+          "define",
+          "stack",
+          [
+            "array/make",
+            "baseAbs"
+          ]
+        ],
         [
           "while",
-          ["and", ["number/greaterThan", [".", "stack", "length"], 0], ["number/lessThan", [".", "out", "length"], "maxFiles"]],
+          [
+            "and",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "stack",
+                "length"
+              ],
+              0
+            ],
+            [
+              "number/lessThan",
+              [
+                ".",
+                "out",
+                "length"
+              ],
+              "maxFiles"
+            ]
+          ],
           [
             "begin",
-            ["define", "dir", [".call", "stack", "pop"]],
-            ["if", ["=", "dir", ["undefined"]], ["break"]],
-            ["let", "entries", ["as", ["array/make"], "fs.Dirent[]"]],
+            [
+              "define",
+              "dir",
+              [
+                ".call",
+                "stack",
+                "pop"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "dir",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "break"
+              ]
+            ],
+            [
+              "let",
+              "entries",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "fs.Dirent[]"
+              ]
+            ],
             [
               "try",
-              ["set!", "entries", [".call", "fs", "readdirSync", "dir", { "withFileTypes": true }]],
+              [
+                "set!",
+                "entries",
+                [
+                  ".call",
+                  "fs",
+                  "readdirSync",
+                  "dir",
+                  {
+                    "withFileTypes": true
+                  }
+                ]
+              ],
               "_readErr",
-              ["continue"]
+              [
+                "continue"
+              ]
             ],
-            ["stmt", [".call", "entries", "sort", ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]]],
-            ["define", "subdirs", ["as", ["array/make"], "string[]"]],
+            [
+              "stmt",
+              [
+                ".call",
+                "entries",
+                "sort",
+                [
+                  "lambda",
+                  [
+                    "a",
+                    "b"
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "a",
+                      "name"
+                    ],
+                    "localeCompare",
+                    [
+                      ".",
+                      "b",
+                      "name"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "subdirs",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ]
+            ],
             [
               "for-of",
               "entry",
               "entries",
               [
                 "block",
-                ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "maxFiles"], ["break"]],
-                ["if", [".call", "entry", "isSymbolicLink"], ["continue"]],
-                ["define", "full", ["join", "dir", [".", "entry", "name"]]],
                 [
                   "if",
-                  [".call", "entry", "isDirectory"],
                   [
-                    "if",
-                    ["not", [".call", "IGNORED_SEARCH_DIRS", "has", [".", "entry", "name"]]],
-                    [".call", "subdirs", "push", "full"]
+                    "number/greaterThanOrEqualTo",
+                    [
+                      ".",
+                      "out",
+                      "length"
+                    ],
+                    "maxFiles"
+                  ],
+                  [
+                    "break"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "entry",
+                    "isSymbolicLink"
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
+                  "full",
+                  [
+                    "join",
+                    "dir",
+                    [
+                      ".",
+                      "entry",
+                      "name"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "entry",
+                    "isDirectory"
                   ],
                   [
                     "if",
-                    [".call", "entry", "isFile"],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "IGNORED_SEARCH_DIRS",
+                        "has",
+                        [
+                          ".",
+                          "entry",
+                          "name"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "subdirs",
+                      "push",
+                      "full"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      ".call",
+                      "entry",
+                      "isFile"
+                    ],
                     [
                       ".call",
                       "out",
                       "push",
                       {
                         "absPath": "full",
-                        "relBase": [".call", ["relative", "baseAbs", "full"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]],
-                        "relRoot": [".call", ["relative", "rootAbs", "full"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]]
+                        "relBase": [
+                          ".call",
+                          [
+                            "relative",
+                            "baseAbs",
+                            "full"
+                          ],
+                          "replace",
+                          [
+                            "regex",
+                            "\\\\",
+                            "g"
+                          ],
+                          [
+                            "quote",
+                            "/"
+                          ]
+                        ],
+                        "relRoot": [
+                          ".call",
+                          [
+                            "relative",
+                            "rootAbs",
+                            "full"
+                          ],
+                          "replace",
+                          [
+                            "regex",
+                            "\\\\",
+                            "g"
+                          ],
+                          [
+                            "quote",
+                            "/"
+                          ]
+                        ]
                       }
                     ]
                   ]
@@ -249,12 +537,47 @@
               "for-range",
               "si",
               0,
-              [".", "subdirs", "length"],
-              [".call", "stack", "push", ["??", ["index", "subdirs", ["number/subtract", ["number/subtract", [".", "subdirs", "length"], 1], "si"]], ["quote", ""]]]
+              [
+                ".",
+                "subdirs",
+                "length"
+              ],
+              [
+                ".call",
+                "stack",
+                "push",
+                [
+                  "??",
+                  [
+                    "index",
+                    "subdirs",
+                    [
+                      "number/subtract",
+                      [
+                        "number/subtract",
+                        [
+                          ".",
+                          "subdirs",
+                          "length"
+                        ],
+                        1
+                      ],
+                      "si"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -672,7 +995,25 @@
         ],
         "globFiles": [
           "lambda",
-          [["pattern", "string"], ["path", "string", ["quote", "."]], ["maxResults", "number", 100]],
+          [
+            [
+              "pattern",
+              "string"
+            ],
+            [
+              "path",
+              "string",
+              [
+                "quote",
+                "."
+              ]
+            ],
+            [
+              "maxResults",
+              "number",
+              100
+            ]
+          ],
           [
             ".call",
             "Effect",
@@ -680,31 +1021,175 @@
             {
               "catch": [
                 "lambda",
-                ["err"],
-                ["cond", [["instanceof", "err", "Error"], "err"], ["else", ["new", "Error", ["ts/call", ["global", "String"], "err"]]]]
+                [
+                  "err"
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "instanceof",
+                      "err",
+                      "Error"
+                    ],
+                    "err"
+                  ],
+                  [
+                    "else",
+                    [
+                      "new",
+                      "Error",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "err"
+                      ]
+                    ]
+                  ]
+                ]
               ],
               "try": [
                 "lambda",
                 [],
                 [
                   "begin",
-                  ["define", "rootAbs", ["resolve", ["??", "rootDir", ["quote", "."]]]],
-                  ["define", "baseAbs", ["resolveConfinedPath", "rootDir", "path"]],
-                  ["define", "re", ["globPatternToRegExp", "pattern"]],
-                  ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 500, [".call", ["global", "Math"], "floor", "maxResults"]]]],
-                  ["define", "walked", ["walkConfinedFiles", "baseAbs", "rootAbs", 5000]],
-                  ["define", "matched", ["as", ["array/make"], "string[]"]],
+                  [
+                    "define",
+                    "rootAbs",
+                    [
+                      "resolve",
+                      [
+                        "??",
+                        "rootDir",
+                        [
+                          "quote",
+                          "."
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "baseAbs",
+                    [
+                      "resolveConfinedPath",
+                      "rootDir",
+                      "path"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "re",
+                    [
+                      "globPatternToRegExp",
+                      "pattern"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "limit",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "max",
+                      1,
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Math"
+                        ],
+                        "min",
+                        500,
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Math"
+                          ],
+                          "floor",
+                          "maxResults"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "walked",
+                    [
+                      "walkConfinedFiles",
+                      "baseAbs",
+                      "rootAbs",
+                      5000
+                    ]
+                  ],
+                  [
+                    "define",
+                    "matched",
+                    [
+                      "as",
+                      [
+                        "array/make"
+                      ],
+                      "string[]"
+                    ]
+                  ],
                   [
                     "for-of",
                     "item",
                     "walked",
                     [
                       "block",
-                      ["if", ["number/greaterThanOrEqualTo", [".", "matched", "length"], "limit"], ["break"]],
-                      ["if", [".call", "re", "test", [".", "item", "relBase"]], [".call", "matched", "push", [".", "item", "relRoot"]]]
+                      [
+                        "if",
+                        [
+                          "number/greaterThanOrEqualTo",
+                          [
+                            ".",
+                            "matched",
+                            "length"
+                          ],
+                          "limit"
+                        ],
+                        [
+                          "break"
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          ".call",
+                          "re",
+                          "test",
+                          [
+                            ".",
+                            "item",
+                            "relBase"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "matched",
+                          "push",
+                          [
+                            ".",
+                            "item",
+                            "relRoot"
+                          ]
+                        ]
+                      ]
                     ]
                   ],
-                  ["return", "matched"]
+                  [
+                    "return",
+                    "matched"
+                  ]
                 ]
               ]
             }
@@ -712,7 +1197,25 @@
         ],
         "grepFiles": [
           "lambda",
-          [["pattern", "string"], ["path", "string", ["quote", "."]], ["maxMatches", "number", 50]],
+          [
+            [
+              "pattern",
+              "string"
+            ],
+            [
+              "path",
+              "string",
+              [
+                "quote",
+                "."
+              ]
+            ],
+            [
+              "maxMatches",
+              "number",
+              50
+            ]
+          ],
           [
             ".call",
             "Effect",
@@ -720,46 +1223,311 @@
             {
               "catch": [
                 "lambda",
-                ["err"],
-                ["cond", [["instanceof", "err", "Error"], "err"], ["else", ["new", "Error", ["ts/call", ["global", "String"], "err"]]]]
+                [
+                  "err"
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "instanceof",
+                      "err",
+                      "Error"
+                    ],
+                    "err"
+                  ],
+                  [
+                    "else",
+                    [
+                      "new",
+                      "Error",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "err"
+                      ]
+                    ]
+                  ]
+                ]
               ],
               "try": [
                 "lambda",
                 [],
                 [
                   "begin",
-                  ["define", "rootAbs", ["resolve", ["??", "rootDir", ["quote", "."]]]],
-                  ["define", "baseAbs", ["resolveConfinedPath", "rootDir", "path"]],
-                  ["if", ["=", [".", [".call", "pattern", "trim"], "length"], 0], ["return", ["quote", "No matches found."]]],
-                  ["define", "matcher", ["compileSearchRegExp", "pattern"]],
-                  ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 250, [".call", ["global", "Math"], "floor", "maxMatches"]]]],
-                  ["define", "walked", ["walkConfinedFiles", "baseAbs", "rootAbs", 5000]],
-                  ["define", "allHits", ["as", ["array/make"], "string[]"]],
+                  [
+                    "define",
+                    "rootAbs",
+                    [
+                      "resolve",
+                      [
+                        "??",
+                        "rootDir",
+                        [
+                          "quote",
+                          "."
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "baseAbs",
+                    [
+                      "resolveConfinedPath",
+                      "rootDir",
+                      "path"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        ".",
+                        [
+                          ".call",
+                          "pattern",
+                          "trim"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "return",
+                      [
+                        "quote",
+                        "No matches found."
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "matcher",
+                    [
+                      "compileSearchRegExp",
+                      "pattern"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "limit",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "max",
+                      1,
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Math"
+                        ],
+                        "min",
+                        250,
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Math"
+                          ],
+                          "floor",
+                          "maxMatches"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "walked",
+                    [
+                      "walkConfinedFiles",
+                      "baseAbs",
+                      "rootAbs",
+                      5000
+                    ]
+                  ],
+                  [
+                    "define",
+                    "allHits",
+                    [
+                      "as",
+                      [
+                        "array/make"
+                      ],
+                      "string[]"
+                    ]
+                  ],
                   [
                     "for-of",
                     "item",
                     "walked",
                     [
                       "block",
-                      ["define", "remaining", ["number/subtract", "limit", [".", "allHits", "length"]]],
-                      ["if", ["number/lessThanOrEqualTo", "remaining", 0], ["break"]],
+                      [
+                        "define",
+                        "remaining",
+                        [
+                          "number/subtract",
+                          "limit",
+                          [
+                            ".",
+                            "allHits",
+                            "length"
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "number/lessThanOrEqualTo",
+                          "remaining",
+                          0
+                        ],
+                        [
+                          "break"
+                        ]
+                      ],
                       [
                         "try",
                         [
                           "block",
-                          ["define", "st", [".call", "fs", "statSync", [".", "item", "absPath"]]],
-                          ["if", ["number/greaterThan", [".", "st", "size"], "MAX_GREP_FILE_BYTES"], ["continue"]],
-                          ["define", "text", [".call", "fs", "readFileSync", [".", "item", "absPath"], ["quote", "utf8"]]],
-                          ["if", [".call", "text", "includes", ["quote", "\u0000"]], ["continue"]],
-                          ["define", "hits", ["grepTextLines", [".", "item", "relRoot"], "text", "matcher", "remaining"]],
-                          ["for-of", "h", "hits", [".call", "allHits", "push", "h"]]
+                          [
+                            "define",
+                            "st",
+                            [
+                              ".call",
+                              "fs",
+                              "statSync",
+                              [
+                                ".",
+                                "item",
+                                "absPath"
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "number/greaterThan",
+                              [
+                                ".",
+                                "st",
+                                "size"
+                              ],
+                              "MAX_GREP_FILE_BYTES"
+                            ],
+                            [
+                              "continue"
+                            ]
+                          ],
+                          [
+                            "define",
+                            "text",
+                            [
+                              ".call",
+                              "fs",
+                              "readFileSync",
+                              [
+                                ".",
+                                "item",
+                                "absPath"
+                              ],
+                              [
+                                "quote",
+                                "utf8"
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              ".call",
+                              "text",
+                              "includes",
+                              [
+                                "quote",
+                                "\u0000"
+                              ]
+                            ],
+                            [
+                              "continue"
+                            ]
+                          ],
+                          [
+                            "define",
+                            "hits",
+                            [
+                              "grepTextLines",
+                              [
+                                ".",
+                                "item",
+                                "relRoot"
+                              ],
+                              "text",
+                              "matcher",
+                              "remaining"
+                            ]
+                          ],
+                          [
+                            "for-of",
+                            "h",
+                            "hits",
+                            [
+                              ".call",
+                              "allHits",
+                              "push",
+                              "h"
+                            ]
+                          ]
                         ],
                         "_skipErr",
-                        ["continue"]
+                        [
+                          "continue"
+                        ]
                       ]
                     ]
                   ],
-                  ["return", ["cond", [["=", [".", "allHits", "length"], 0], ["quote", "No matches found."]], ["else", [".call", "allHits", "join", ["quote", "\n"]]]]]
+                  [
+                    "return",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "allHits",
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          "quote",
+                          "No matches found."
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          ".call",
+                          "allHits",
+                          "join",
+                          [
+                            "quote",
+                            "\n"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
               ]
             }
@@ -4132,6 +4900,70 @@
                   ],
                   [
                     "prop",
+                    "agentId",
+                    [
+                      "template",
+                      [
+                        ".",
+                        "options",
+                        "agentId"
+                      ],
+                      [
+                        "quote",
+                        "/"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "forkOpts",
+                          "name"
+                        ],
+                        [
+                          "quote",
+                          "subagent"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "boardSlot",
+                    [
+                      "cond",
+                      [
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "forkOpts",
+                            "board"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "createSharedBoardSlot",
+                          [
+                            ".",
+                            "forkOpts",
+                            "board"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          ".",
+                          "options",
+                          "boardSlot"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "prop",
                     "workspace",
                     "isolatedWorkspace"
                   ]
@@ -4711,10 +5543,53 @@
                 [
                   "cond",
                   [
-                    ["=", [".", "request", "workspaceMode"], ["quote", "worktree"]],
-                    ["createSubagentWorktree", ["??", [".", "request", "workspaceRoot"], ["??", [".", "options", "workspaceRoot"], [".call", ["global", "process"], "cwd"]]], "runId"]
+                    [
+                      "=",
+                      [
+                        ".",
+                        "request",
+                        "workspaceMode"
+                      ],
+                      [
+                        "quote",
+                        "worktree"
+                      ]
+                    ],
+                    [
+                      "createSubagentWorktree",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "request",
+                          "workspaceRoot"
+                        ],
+                        [
+                          "??",
+                          [
+                            ".",
+                            "options",
+                            "workspaceRoot"
+                          ],
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "process"
+                            ],
+                            "cwd"
+                          ]
+                        ]
+                      ],
+                      "runId"
+                    ]
                   ],
-                  ["else", ["undefined"]]
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ],
                 "SubagentWorktreeHandle | undefined"
               ],
@@ -4736,31 +5611,150 @@
                             [
                               "omitUndefined",
                               {
-                                "allowedTools": [".", "request", "allowedTools"],
-                                "blockedTools": [".", "request", "blockedTools"],
-                                "model": [".", "request", "model"],
-                                "pricingPerMillionTokens": [".", "request", "pricingPerMillionTokens"],
-                                "returnSchema": [".", "request", "returnSchema"],
-                                "scopedDefinitions": [".", "request", "helperDefinitions"],
-                                "systemPrompt": [".", "request", "instructions"],
-                                "validateReturn": [".", "request", "validateReturn"],
-                                "workspaceRoot": ["cond", [["!=", "wtHandle", ["undefined"]], [".", "wtHandle", "worktreeDir"]], ["else", [".", "request", "workspaceRoot"]]]
+                                "allowedTools": [
+                                  ".",
+                                  "request",
+                                  "allowedTools"
+                                ],
+                                "blockedTools": [
+                                  ".",
+                                  "request",
+                                  "blockedTools"
+                                ],
+                                "model": [
+                                  ".",
+                                  "request",
+                                  "model"
+                                ],
+                                "pricingPerMillionTokens": [
+                                  ".",
+                                  "request",
+                                  "pricingPerMillionTokens"
+                                ],
+                                "returnSchema": [
+                                  ".",
+                                  "request",
+                                  "returnSchema"
+                                ],
+                                "scopedDefinitions": [
+                                  ".",
+                                  "request",
+                                  "helperDefinitions"
+                                ],
+                                "systemPrompt": [
+                                  ".",
+                                  "request",
+                                  "instructions"
+                                ],
+                                "validateReturn": [
+                                  ".",
+                                  "request",
+                                  "validateReturn"
+                                ],
+                                "workspaceRoot": [
+                                  "cond",
+                                  [
+                                    [
+                                      "!=",
+                                      "wtHandle",
+                                      [
+                                        "undefined"
+                                      ]
+                                    ],
+                                    [
+                                      ".",
+                                      "wtHandle",
+                                      "worktreeDir"
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      ".",
+                                      "request",
+                                      "workspaceRoot"
+                                    ]
+                                  ]
+                                ]
                               }
                             ]
                           ],
-                          ["prop", "name", ["??", [".", "request", "name"], "runId"]]
+                          [
+                            "prop",
+                            "name",
+                            [
+                              "??",
+                              [
+                                ".",
+                                "request",
+                                "name"
+                              ],
+                              "runId"
+                            ]
+                          ]
                         ]
                       ]
                     ]
                   ],
-                  ["define", "childHost", [".", "__d0", "host"]],
+                  [
+                    "define",
+                    "childHost",
+                    [
+                      ".",
+                      "__d0",
+                      "host"
+                    ]
+                  ],
                   [
                     "define",
                     "promptText",
                     [
                       "cond",
-                      [["=", [".", "request", "inputs"], ["undefined"]], [".", "request", "task"]],
-                      ["else", ["template", [".", "request", "task"], ["quote", "\n\n<structured_inputs>\n"], ["renderStructuredInput", [".", "request", "inputs"]], ["quote", "\n</structured_inputs>"]]]
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "request",
+                            "inputs"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          ".",
+                          "request",
+                          "task"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "template",
+                          [
+                            ".",
+                            "request",
+                            "task"
+                          ],
+                          [
+                            "quote",
+                            "\n\n<structured_inputs>\n"
+                          ],
+                          [
+                            "renderStructuredInput",
+                            [
+                              ".",
+                              "request",
+                              "inputs"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "\n</structured_inputs>"
+                          ]
+                        ]
+                      ]
                     ]
                   ],
                   [
@@ -4774,8 +5768,27 @@
                         "runPromise",
                         [
                           "runHooksForStage",
-                          [".", "options", "hooks"],
-                          { "blackboard": "hookBlackboard", "depth": "childDepth", "stage": ["quote", "SubagentInvokeSend"], "subagentInput": { "runId": "runId", "task": [".", "request", "task"] } },
+                          [
+                            ".",
+                            "options",
+                            "hooks"
+                          ],
+                          {
+                            "blackboard": "hookBlackboard",
+                            "depth": "childDepth",
+                            "stage": [
+                              "quote",
+                              "SubagentInvokeSend"
+                            ],
+                            "subagentInput": {
+                              "runId": "runId",
+                              "task": [
+                                ".",
+                                "request",
+                                "task"
+                              ]
+                            }
+                          },
                           "hookBlackboard"
                         ]
                       ]
@@ -4783,16 +5796,75 @@
                   ],
                   [
                     "if",
-                    ["not", ["=", [".", "sendEffects", "suppliedSubagentResult"], ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "sendEffects",
+                          "suppliedSubagentResult"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     [
                       "block",
-                      ["if", ["!=", "wtHandle", ["undefined"]], ["cleanupSubagentWorktree", "wtHandle", { "reason": ["quote", "hook_short_circuit"], "saveWipOnDirty": true }]],
-                      ["return", [".", "sendEffects", "suppliedSubagentResult"]]
+                      [
+                        "if",
+                        [
+                          "!=",
+                          "wtHandle",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "cleanupSubagentWorktree",
+                          "wtHandle",
+                          {
+                            "reason": [
+                              "quote",
+                              "hook_short_circuit"
+                            ],
+                            "saveWipOnDirty": true
+                          }
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          ".",
+                          "sendEffects",
+                          "suppliedSubagentResult"
+                        ]
+                      ]
                     ]
                   ],
                   [
                     "if",
-                    ["and", ["number/greaterThan", "parentSeq", 0], ["not", ["=", [".", "request", "inheritConversation"], true]]],
+                    [
+                      "and",
+                      [
+                        "number/greaterThan",
+                        "parentSeq",
+                        0
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "request",
+                            "inheritConversation"
+                          ],
+                          true
+                        ]
+                      ]
+                    ],
                     [
                       "block",
                       [
@@ -4806,63 +5878,413 @@
                             "runSync",
                             [
                               ".call",
-                              [".", "childHost", "journal"],
+                              [
+                                ".",
+                                "childHost",
+                                "journal"
+                              ],
                               "read",
-                              ["array/make", ["quote", "query"], ["array/make", ["quote", "compaction"], ["quote", "?seq"], ["quote", "?_u"], ["quote", "?_s"], ["quote", "?_t"]], { "limit": 1, "order": ["quote", "-seq"] }]
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "query"
+                                ],
+                                [
+                                  "array/make",
+                                  [
+                                    "quote",
+                                    "compaction"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?seq"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_u"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_s"
+                                  ],
+                                  [
+                                    "quote",
+                                    "?_t"
+                                  ]
+                                ],
+                                {
+                                  "limit": 1,
+                                  "order": [
+                                    "quote",
+                                    "-seq"
+                                  ]
+                                }
+                              ]
                             ]
                           ],
                           "readonly { readonly seq?: number }[]"
                         ]
                       ],
-                      ["define", "nextCompSeq", ["number/add", ["??", ["?.", ["index", "compRows", 0], "seq"], 0], 1]],
-                      ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "childHost", "journal"], "commit", ["array/make", ["quote", "fact"], ["array/make", ["quote", "compaction"], "nextCompSeq", "parentSeq", ["quoteData", ["quote", "Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."]], 1]]]]]
+                      [
+                        "define",
+                        "nextCompSeq",
+                        [
+                          "number/add",
+                          [
+                            "??",
+                            [
+                              "?.",
+                              [
+                                "index",
+                                "compRows",
+                                0
+                              ],
+                              "seq"
+                            ],
+                            0
+                          ],
+                          1
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          "Effect",
+                          "runPromise",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "childHost",
+                              "journal"
+                            ],
+                            "commit",
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "fact"
+                              ],
+                              [
+                                "array/make",
+                                [
+                                  "quote",
+                                  "compaction"
+                                ],
+                                "nextCompSeq",
+                                "parentSeq",
+                                [
+                                  "quoteData",
+                                  [
+                                    "quote",
+                                    "Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."
+                                  ]
+                                ],
+                                1
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
                     ]
                   ],
-                  ["define", "turn", ["ts/await", [".call", "childHost", "submitUserMessage", "promptText", ["omitUndefined", { "maxSteps": [".", "request", "maxSteps"] }]]]],
-                  ["define", "finalReply", ["??", ["?.", [".call", [".", "turn", "assistantMessages"], "at", -1], "content"], ["quote", ""]]],
-                  ["define", "trajectory", ["captureChildTrajectory", [".", "childHost", "journal"], ["cond", [["=", [".", "request", "inheritConversation"], true], 0], ["else", "parentSeq"]]]],
+                  [
+                    "define",
+                    "turn",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "childHost",
+                        "submitUserMessage",
+                        "promptText",
+                        [
+                          "omitUndefined",
+                          {
+                            "maxSteps": [
+                              ".",
+                              "request",
+                              "maxSteps"
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "finalReply",
+                    [
+                      "??",
+                      [
+                        "?.",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "turn",
+                            "assistantMessages"
+                          ],
+                          "at",
+                          -1
+                        ],
+                        "content"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "trajectory",
+                    [
+                      "captureChildTrajectory",
+                      [
+                        ".",
+                        "childHost",
+                        "journal"
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              ".",
+                              "request",
+                              "inheritConversation"
+                            ],
+                            true
+                          ],
+                          0
+                        ],
+                        [
+                          "else",
+                          "parentSeq"
+                        ]
+                      ]
+                    ]
+                  ],
                   [
                     "define",
                     "wtCleanup",
                     [
                       "cond",
-                      [["!=", "wtHandle", ["undefined"]], ["cleanupSubagentWorktree", "wtHandle", { "reason": ["quote", "completed"], "saveWipOnDirty": true }]],
-                      ["else", ["undefined"]]
+                      [
+                        [
+                          "!=",
+                          "wtHandle",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "cleanupSubagentWorktree",
+                          "wtHandle",
+                          {
+                            "reason": [
+                              "quote",
+                              "completed"
+                            ],
+                            "saveWipOnDirty": true
+                          }
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "undefined"
+                        ]
+                      ]
                     ]
                   ],
                   [
                     "recordSubagentRunFact",
                     {
                       "depth": "childDepth",
-                      "modelLabel": ["??", [".", "request", "name"], ["quote", "subagent"]],
+                      "modelLabel": [
+                        "??",
+                        [
+                          ".",
+                          "request",
+                          "name"
+                        ],
+                        [
+                          "quote",
+                          "subagent"
+                        ]
+                      ],
                       "parentSeq": "parentSeq",
                       "runId": "runId",
-                      "status": [".", "turn", "status"],
-                      "summary": [".call", "finalReply", "slice", 0, 500],
-                      "trajectoryJson": [".call", [".call", ["global", "JSON"], "stringify", "trajectory"], "slice", 0, 16000]
+                      "status": [
+                        ".",
+                        "turn",
+                        "status"
+                      ],
+                      "summary": [
+                        ".call",
+                        "finalReply",
+                        "slice",
+                        0,
+                        500
+                      ],
+                      "trajectoryJson": [
+                        ".call",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "stringify",
+                          "trajectory"
+                        ],
+                        "slice",
+                        0,
+                        16000
+                      ]
                     }
                   ],
                   [
                     "return",
                     [
                       "object/spread",
-                      ["prop", "answer", "finalReply"],
-                      ["prop", "depth", "childDepth"],
-                      ["prop", "ok", true],
-                      ["prop", "parsed", ["tryParseJsonValue", "finalReply"]],
-                      ["prop", "runId", "runId"],
-                      ["prop", "status", [".", "turn", "status"]],
-                      ["...", ["cond", [["=", [".", "request", "includeTrajectory"], true], { "trajectory": "trajectory" }], ["else", {}]]],
-                      ["...", ["cond", [["!=", "wtCleanup", ["undefined"]], { "wipSaved": [".", "wtCleanup", "wipSaved"], "worktreeBranch": [".", "wtCleanup", "branch"] }], ["else", {}]]],
-                      ["prop", "usage", [".call", "childHost", "getUsageSummary"]]
+                      [
+                        "prop",
+                        "answer",
+                        "finalReply"
+                      ],
+                      [
+                        "prop",
+                        "depth",
+                        "childDepth"
+                      ],
+                      [
+                        "prop",
+                        "ok",
+                        true
+                      ],
+                      [
+                        "prop",
+                        "parsed",
+                        [
+                          "tryParseJsonValue",
+                          "finalReply"
+                        ]
+                      ],
+                      [
+                        "prop",
+                        "runId",
+                        "runId"
+                      ],
+                      [
+                        "prop",
+                        "status",
+                        [
+                          ".",
+                          "turn",
+                          "status"
+                        ]
+                      ],
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              [
+                                ".",
+                                "request",
+                                "includeTrajectory"
+                              ],
+                              true
+                            ],
+                            {
+                              "trajectory": "trajectory"
+                            }
+                          ],
+                          [
+                            "else",
+                            {}
+                          ]
+                        ]
+                      ],
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "!=",
+                              "wtCleanup",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            {
+                              "wipSaved": [
+                                ".",
+                                "wtCleanup",
+                                "wipSaved"
+                              ],
+                              "worktreeBranch": [
+                                ".",
+                                "wtCleanup",
+                                "branch"
+                              ]
+                            }
+                          ],
+                          [
+                            "else",
+                            {}
+                          ]
+                        ]
+                      ],
+                      [
+                        "prop",
+                        "usage",
+                        [
+                          ".call",
+                          "childHost",
+                          "getUsageSummary"
+                        ]
+                      ]
                     ]
                   ]
                 ],
                 "subErr",
                 [
                   "block",
-                  ["if", ["!=", "wtHandle", ["undefined"]], ["cleanupSubagentWorktree", "wtHandle", { "reason": ["quote", "failed_or_cancelled"], "saveWipOnDirty": true }]],
-                  ["throw", "subErr"]
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "wtHandle",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "cleanupSubagentWorktree",
+                      "wtHandle",
+                      {
+                        "reason": [
+                          "quote",
+                          "failed_or_cancelled"
+                        ],
+                        "saveWipOnDirty": true
+                      }
+                    ]
+                  ],
+                  [
+                    "throw",
+                    "subErr"
+                  ]
                 ]
               ]
             ],
@@ -5824,14 +7246,45 @@
                 ],
                 [
                   "case",
-                  [["quote", "glob-files"]],
+                  [
+                    [
+                      "quote",
+                      "glob-files"
+                    ]
+                  ],
                   [
                     "return",
                     [
                       "cond",
                       [
-                        ["=", [".", [".", "options", "workspace"], "globFiles"], ["undefined"]],
-                        [".call", "Effect", "fail", ["new", "Error", ["quote", "glob-files is not supported by the configured WorkspaceAdapter."]]]
+                        [
+                          "=",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "options",
+                              "workspace"
+                            ],
+                            "globFiles"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            "new",
+                            "Error",
+                            [
+                              "quote",
+                              "glob-files is not supported by the configured WorkspaceAdapter."
+                            ]
+                          ]
+                        ]
                       ],
                       [
                         "else",
@@ -5841,13 +7294,122 @@
                           "map",
                           [
                             ".call",
-                            [".", "options", "workspace"],
+                            [
+                              ".",
+                              "options",
+                              "workspace"
+                            ],
                             "globFiles",
-                            ["ts/call", ["global", "String"], ["??", [".", "args", "pattern"], ["quote", "*"]]],
-                            ["cond", [["or", ["=", [".", "args", "path"], ["undefined"]], ["=", [".", "args", "path"], null]], ["quote", "."]], ["else", ["ts/call", ["global", "String"], [".", "args", "path"]]]],
-                            ["cond", [["=", ["typeof", [".", "args", "maxResults"]], ["quote", "number"]], [".", "args", "maxResults"]], ["else", 100]]
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "args",
+                                  "pattern"
+                                ],
+                                [
+                                  "quote",
+                                  "*"
+                                ]
+                              ]
+                            ],
+                            [
+                              "cond",
+                              [
+                                [
+                                  "or",
+                                  [
+                                    "=",
+                                    [
+                                      ".",
+                                      "args",
+                                      "path"
+                                    ],
+                                    [
+                                      "undefined"
+                                    ]
+                                  ],
+                                  [
+                                    "=",
+                                    [
+                                      ".",
+                                      "args",
+                                      "path"
+                                    ],
+                                    null
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "."
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    ".",
+                                    "args",
+                                    "path"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  [
+                                    "typeof",
+                                    [
+                                      ".",
+                                      "args",
+                                      "maxResults"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "number"
+                                  ]
+                                ],
+                                [
+                                  ".",
+                                  "args",
+                                  "maxResults"
+                                ]
+                              ],
+                              [
+                                "else",
+                                100
+                              ]
+                            ]
                           ],
-                          ["lambda", ["matched"], ["capAndSpillOutput", ["quote", "glob-files"], "matched"]]
+                          [
+                            "lambda",
+                            [
+                              "matched"
+                            ],
+                            [
+                              "capAndSpillOutput",
+                              [
+                                "quote",
+                                "glob-files"
+                              ],
+                              "matched"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -5855,14 +7417,45 @@
                 ],
                 [
                   "case",
-                  [["quote", "grep-files"]],
+                  [
+                    [
+                      "quote",
+                      "grep-files"
+                    ]
+                  ],
                   [
                     "return",
                     [
                       "cond",
                       [
-                        ["=", [".", [".", "options", "workspace"], "grepFiles"], ["undefined"]],
-                        [".call", "Effect", "fail", ["new", "Error", ["quote", "grep-files is not supported by the configured WorkspaceAdapter."]]]
+                        [
+                          "=",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "options",
+                              "workspace"
+                            ],
+                            "grepFiles"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            "new",
+                            "Error",
+                            [
+                              "quote",
+                              "grep-files is not supported by the configured WorkspaceAdapter."
+                            ]
+                          ]
+                        ]
                       ],
                       [
                         "else",
@@ -5872,13 +7465,122 @@
                           "map",
                           [
                             ".call",
-                            [".", "options", "workspace"],
+                            [
+                              ".",
+                              "options",
+                              "workspace"
+                            ],
                             "grepFiles",
-                            ["ts/call", ["global", "String"], ["??", [".", "args", "pattern"], ["quote", ""]]],
-                            ["cond", [["or", ["=", [".", "args", "path"], ["undefined"]], ["=", [".", "args", "path"], null]], ["quote", "."]], ["else", ["ts/call", ["global", "String"], [".", "args", "path"]]]],
-                            ["cond", [["=", ["typeof", [".", "args", "maxMatches"]], ["quote", "number"]], [".", "args", "maxMatches"]], ["else", 50]]
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "args",
+                                  "pattern"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            [
+                              "cond",
+                              [
+                                [
+                                  "or",
+                                  [
+                                    "=",
+                                    [
+                                      ".",
+                                      "args",
+                                      "path"
+                                    ],
+                                    [
+                                      "undefined"
+                                    ]
+                                  ],
+                                  [
+                                    "=",
+                                    [
+                                      ".",
+                                      "args",
+                                      "path"
+                                    ],
+                                    null
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "."
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    ".",
+                                    "args",
+                                    "path"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  [
+                                    "typeof",
+                                    [
+                                      ".",
+                                      "args",
+                                      "maxMatches"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "number"
+                                  ]
+                                ],
+                                [
+                                  ".",
+                                  "args",
+                                  "maxMatches"
+                                ]
+                              ],
+                              [
+                                "else",
+                                50
+                              ]
+                            ]
                           ],
-                          ["lambda", ["hits"], ["capAndSpillOutput", ["quote", "grep-files"], "hits"]]
+                          [
+                            "lambda",
+                            [
+                              "hits"
+                            ],
+                            [
+                              "capAndSpillOutput",
+                              [
+                                "quote",
+                                "grep-files"
+                              ],
+                              "hits"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -5962,6 +7664,77 @@
                           ]
                         ]
                       ]
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "board-post"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runBoardPostTool",
+                      [
+                        ".",
+                        "options",
+                        "boardSlot"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "agentId"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "board-eval"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runBoardEvalTool",
+                      [
+                        ".",
+                        "options",
+                        "boardSlot"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "board-commit"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "runBoardCommitTool",
+                      [
+                        ".",
+                        "options",
+                        "boardSlot"
+                      ],
+                      "args",
+                      "capAndSpillOutput"
                     ]
                   ]
                 ],
@@ -12392,6 +14165,208 @@
           ]
         ],
         [
+          "define",
+          "getBoard",
+          [
+            "lambda",
+            [],
+            [
+              ".call",
+              [
+                ".",
+                "options",
+                "boardSlot"
+              ],
+              "getBoard"
+            ],
+            "Promise<AgentBoardAdapter>"
+          ]
+        ],
+        [
+          "define",
+          "postBoardMessage",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "req",
+                "Omit<BoardPostRequest, \"author\"> & { readonly author?: string }"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "b",
+                [
+                  "ts/await",
+                  [
+                    "getBoard"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "b",
+                    "post",
+                    [
+                      "object/spread",
+                      [
+                        "...",
+                        "req"
+                      ],
+                      [
+                        "prop",
+                        "author",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "req",
+                            "author"
+                          ],
+                          [
+                            ".",
+                            "options",
+                            "agentId"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "Promise<BoardPostResult>"
+          ]
+        ],
+        [
+          "define",
+          "evalBoard",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "programOrJson",
+                "unknown"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "b",
+                [
+                  "ts/await",
+                  [
+                    "getBoard"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "b",
+                    "eval",
+                    "programOrJson"
+                  ]
+                ]
+              ]
+            ],
+            "Promise<BoardEvalResult>"
+          ]
+        ],
+        [
+          "define",
+          "commitBoard",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "programOrJson",
+                "unknown"
+              ],
+              [
+                "commitOpts",
+                "{ readonly expectedRevision?: number; readonly idempotencyKey?: string } | undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "b",
+                [
+                  "ts/await",
+                  [
+                    "getBoard"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "b",
+                    "commit",
+                    "programOrJson",
+                    "commitOpts"
+                  ]
+                ]
+              ]
+            ],
+            "Promise<BoardCommitResult>"
+          ]
+        ],
+        [
+          "define",
+          "getBoardSnapshot",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "snapOpts",
+                "BoardSnapshotOptions | undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "b",
+                [
+                  "ts/await",
+                  [
+                    "getBoard"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "b",
+                    "snapshot",
+                    "snapOpts"
+                  ]
+                ]
+              ]
+            ],
+            "Promise<BoardSnapshot>"
+          ]
+        ],
+        [
           "return",
           {
             "auditSentenceGrounding": "auditSentenceGroundingMethod",
@@ -12436,7 +14411,17 @@
             "verifySignedSteer": "verifySignedSteer",
             "waitForAgentEvent": "waitForAgentEvent",
             "watchStatus": "watchStatus",
-            "workloadBudget": "workloadBudget"
+            "workloadBudget": "workloadBudget",
+            "agentId": [
+              ".",
+              "options",
+              "agentId"
+            ],
+            "commitBoard": "commitBoard",
+            "evalBoard": "evalBoard",
+            "getBoard": "getBoard",
+            "getBoardSnapshot": "getBoardSnapshot",
+            "postBoardMessage": "postBoardMessage"
           }
         ]
       ],
@@ -12876,6 +14861,34 @@
         ],
         [
           "prop",
+          "agentId",
+          [
+            "??",
+            [
+              ".",
+              "opts",
+              "agentId"
+            ],
+            [
+              "quote",
+              "lion-agent"
+            ]
+          ]
+        ],
+        [
+          "prop",
+          "boardSlot",
+          [
+            "createSharedBoardSlot",
+            [
+              ".",
+              "opts",
+              "board"
+            ]
+          ]
+        ],
+        [
+          "prop",
           "workspace",
           [
             "??",
@@ -13183,6 +15196,25 @@
       ]
     },
     {
+      "from": "./board.ts",
+      "names": [
+        "createSharedBoardSlot",
+        "runBoardCommitTool",
+        "runBoardEvalTool",
+        "runBoardPostTool"
+      ],
+      "typeNames": [
+        "AgentBoardAdapter",
+        "BoardCommitResult",
+        "BoardEvalResult",
+        "BoardPostRequest",
+        "BoardPostResult",
+        "BoardSnapshot",
+        "BoardSnapshotOptions",
+        "SharedBoardSlot"
+      ]
+    },
+    {
       "from": "./context-helpers.ts",
       "names": [
         "computeEpochMemory",
@@ -13471,6 +15503,25 @@
       ]
     },
     {
+      "from": "./board.ts",
+      "names": [
+        "createSharedBoardSlot",
+        "runBoardCommitTool",
+        "runBoardEvalTool",
+        "runBoardPostTool"
+      ],
+      "typeNames": [
+        "AgentBoardAdapter",
+        "BoardCommitResult",
+        "BoardEvalResult",
+        "BoardPostRequest",
+        "BoardPostResult",
+        "BoardSnapshot",
+        "BoardSnapshotOptions",
+        "SharedBoardSlot"
+      ]
+    },
+    {
       "from": "./context-helpers.ts",
       "names": [
         "makeAgentBindings",
@@ -13542,7 +15593,7 @@
     "AgentTurnResult": "{\n  readonly assistantMessages: readonly AgentContextMessage[];\n  readonly executedActs: readonly ActOutcome[];\n  readonly phase: string;\n  readonly revision: number;\n  readonly status: \"bounded\" | \"idle\";\n  readonly steps: number;\n  readonly unsafeTools: readonly {\n    readonly id: string;\n    readonly reason: string;\n  }[];\n}",
     "AgentContractVerification": "{\n  readonly refines: boolean;\n  readonly valid: boolean;\n}",
     "ToolCatalogEntry": "{\n  readonly description: string;\n  readonly name: string;\n  readonly parametersJson: string;\n}",
-    "SubagentForkOptions": "extends ForkSubagentOptions {\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly budgetPool?: BudgetPool;\n  readonly hooks?: readonly AgentHook[];\n  readonly inheritBudgetPool?: boolean;\n  readonly maxDepth?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly name?: string;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly scopedDefinitions?: readonly unknown[];\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n}",
+    "SubagentForkOptions": "extends ForkSubagentOptions {\n  readonly board?: AgentBoardAdapter;\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly budgetPool?: BudgetPool;\n  readonly hooks?: readonly AgentHook[];\n  readonly inheritBudgetPool?: boolean;\n  readonly maxDepth?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly name?: string;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly scopedDefinitions?: readonly unknown[];\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n}",
     "SubagentInvokeRequest": "{\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly helperDefinitions?: readonly unknown[];\n  readonly includeTrajectory?: boolean;\n  readonly inheritConversation?: boolean;\n  readonly inputs?: Readonly<Record<string, unknown>>;\n  readonly instructions?: string;\n  readonly maxSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly name?: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly returnSchema?: unknown;\n  readonly task: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspaceMode?: \"inherit\" | \"worktree\";\n  readonly workspaceRoot?: string;\n}",
     "SubagentTrajectorySlice": "{\n  readonly messages: readonly AgentContextMessage[];\n  readonly toolResults: readonly {\n    readonly callId: string;\n    readonly content: string;\n    readonly seq: number;\n    readonly status: string;\n    readonly tool: string;\n  }[];\n}",
     "SubagentInvokeResult": "{\n  readonly answer: string;\n  readonly depth: number;\n  readonly error?: string;\n  readonly ok: boolean;\n  readonly parsed?: unknown;\n  readonly runId: string;\n  readonly status: \"bounded\" | \"error\" | \"idle\";\n  readonly trajectory?: SubagentTrajectorySlice;\n  readonly usage: AgentUsageSummary;\n  readonly wipSaved?: boolean;\n  readonly worktreeBranch?: string;\n}",
@@ -13552,10 +15603,10 @@
     "MetaOptimizeIterationScore": "{\n  readonly candidateId: string;\n  readonly costUsd?: number;\n  readonly error?: string;\n  readonly heldOutPassed: number;\n  readonly heldOutTotal: number;\n  readonly prompt: string;\n  readonly rejectedRegression: boolean;\n  readonly rejectionReason?: string;\n  readonly roundHeldOutPassed?: readonly number[];\n  readonly trainPassed: number;\n  readonly trainTotal: number;\n  readonly yardstickPruned?: boolean;\n}",
     "MetaOptimizeRequest": "{\n  readonly budgetPool: BudgetPool;\n  readonly heldOutTasks: readonly MetaOptimizeTask[];\n  readonly maxCostRatio?: number;\n  readonly maxIterations?: number;\n  readonly maxStepsPerTask?: number;\n  readonly metaModel?: ModelAdapter;\n  readonly minHeldOutPassRate?: number;\n  readonly promote?: boolean;\n  readonly proposeCandidate?: (context: {\n    readonly bestPrompt: string;\n    readonly failedTrainTrajectories: readonly {\n      readonly answer: string;\n      readonly feedback?: string;\n      readonly taskId: string;\n      readonly trajectory?: SubagentTrajectorySlice;\n    }[];\n    readonly iteration: number;\n  }) => Promise<MetaOptimizeCandidate | null> | MetaOptimizeCandidate | null;\n  readonly requireNonRegressionPerSeed?: boolean;\n  readonly roundsPerTask?: number;\n  readonly seedHelperDefinitions?: readonly unknown[];\n  readonly seedPrompt?: string;\n  readonly solverModel?: ModelAdapter;\n  readonly trainTasks: readonly MetaOptimizeTask[];\n  readonly validateHelpers?: boolean;\n  readonly yardstick?: MetaOptimizeYardstickConfig;\n}",
     "MetaOptimizeResult": "{\n  readonly baselineHeldOutPassed: number;\n  readonly baselineTrainPassed: number;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly iterations: readonly MetaOptimizeIterationScore[];\n  readonly promoted: boolean;\n  readonly promotionError?: string;\n  readonly revision: number;\n  readonly winningHelperDefinitions: readonly unknown[];\n  readonly winningId: string | null;\n  readonly winningPrompt: string;\n}",
-    "AgentHostOptions": "{\n  readonly approvalMode?: AgentApprovalMode;\n  readonly attestationSecretKey?: Buffer;\n  readonly autoCompactMode?: AgentAutoCompactMode;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly compactThreshold?: number;\n  readonly contextLimit?: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth?: number;\n  readonly hooks?: readonly AgentHook[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly maxConcurrency?: number;\n  readonly maxDepth?: number;\n  readonly maxRetrievalRows?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxSpillBytes?: number;\n  readonly maxSpillEntries?: number;\n  readonly maxToolOutputChars?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits?: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly store?: JournalStore;\n  readonly systemPrompt?: string;\n  readonly toolCatalog?: readonly ToolCatalogEntry[];\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
+    "AgentHostOptions": "{\n  readonly agentId?: string;\n  readonly board?: AgentBoardAdapter;\n  readonly approvalMode?: AgentApprovalMode;\n  readonly attestationSecretKey?: Buffer;\n  readonly autoCompactMode?: AgentAutoCompactMode;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly compactThreshold?: number;\n  readonly contextLimit?: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth?: number;\n  readonly hooks?: readonly AgentHook[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly maxConcurrency?: number;\n  readonly maxDepth?: number;\n  readonly maxRetrievalRows?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxSpillBytes?: number;\n  readonly maxSpillEntries?: number;\n  readonly maxToolOutputChars?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits?: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly store?: JournalStore;\n  readonly systemPrompt?: string;\n  readonly toolCatalog?: readonly ToolCatalogEntry[];\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
     "ForkSubagentOptions": "{\n  readonly shell?: ShellAdapter;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
-    "AgentHost": "{\n  readonly auditSentenceGrounding: (\n    markdown: string,\n    options?: GroundingAuditOptions\n  ) => Promise<GroundingAuditResult>;\n  readonly checkLion: (\n    programOrJson: unknown,\n    applyFixes?: boolean\n  ) => AgentCheckResult;\n  readonly clearPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly commitMemory: (\n    programOrJson: unknown,\n    idempotencyKey?: string\n  ) => {\n    readonly deduplicated?: boolean;\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly compileTraceWorkflow: (\n    req: CompileWorkflowRequest\n  ) => Promise<CompileWorkflowResult>;\n  readonly consolidateMemory: (request: {\n    readonly budgetPool?: BudgetPool;\n    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly promote?: boolean;\n    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly variants: readonly ConsolidationVariant[];\n  }) => Promise<ConsolidationResult>;\n  readonly curateContext: (\n    request: ContextCurationRequest\n  ) => ContextCurationResult;\n  readonly decideApproval: (\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly decideChildApproval: (\n    childRunId: string,\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly dispatchCompiledWorkflow: (\n    req: HostDispatchWorkflowRequest\n  ) => Promise<DispatchWorkflowResult>;\n  readonly exportAtif: () => AtifTrajectoryExport;\n  readonly exportDiagnosticBundle: (\n    options?: ExportDiagnosticBundleOptions\n  ) => DiagnosticBundle;\n  readonly exportReplayTurns: () => readonly RecordedModelTurn[];\n  readonly forkSubagent: (\n    nameOrOptions?: string | SubagentForkOptions,\n    forkOptions?: ForkSubagentOptions\n  ) => Promise<{\n    readonly branch: Branch;\n    readonly host: AgentHost;\n  }>;\n  readonly getContext: (limit?: number) => {\n    readonly compactionSummary?: string;\n    readonly messages: readonly AgentContextMessage[];\n  };\n  readonly getL0Context: () => {\n    readonly entries: readonly AgentL0Entry[];\n    readonly evictedCount: number;\n  };\n  readonly getResourceMeter: () => AgentResourceMeter;\n  readonly getStatus: () => AgentStatus;\n  readonly getUsageSummary: () => AgentUsageSummary;\n  readonly invokeSubagent: (\n    request: SubagentInvokeRequest\n  ) => Promise<SubagentInvokeResult>;\n  readonly invokeSubagentsParallel: (\n    requests: readonly SubagentInvokeRequest[],\n    options?: { readonly maxConcurrency?: number }\n  ) => Promise<readonly SubagentInvokeResult[]>;\n  readonly journal: JournaledDatabase;\n  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];\n  readonly mergeSubagent: (\n    branch: Branch,\n    options?: {\n      readonly idempotencyKey?: string;\n      readonly requireBaseRevision?: boolean;\n    }\n  ) => Promise<{\n    readonly changed: boolean;\n    readonly revision: number;\n  }>;\n  readonly metaOptimize: (\n    request: MetaOptimizeRequest\n  ) => Promise<MetaOptimizeResult>;\n  readonly pause: (reason?: string) => {\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n  };\n  readonly previewAssuming: (\n    changesOrJson: unknown,\n    goalOrJson: unknown\n  ) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;\n  readonly proposalQueue: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"proposalQueue\"];\n  readonly queryMemory: (programOrJson: unknown) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly requestOverflowCompaction: (upTo?: number) => {\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly upTo: number;\n  };\n  readonly resume: (options?: {\n    readonly maxSteps?: number;\n    readonly reconcile?: boolean;\n  }) => Promise<{\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly setApprovalMode: (mode: AgentApprovalMode) => {\n    readonly mode: AgentApprovalMode;\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly setPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string,\n    reason?: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly signUserSteer: (text: string) => string;\n  readonly steer: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly submitUserMessage: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly traceMemory: TraceMemoryFacade;\n  readonly verifyContract: () => AgentContractVerification;\n  readonly verifySignedSteer: (framedText: string) => {\n    readonly ok: boolean;\n    readonly text?: string;\n  };\n  readonly waitForAgentEvent: (\n    predicate: (status: AgentStatus) => boolean,\n    timeoutMs?: number\n  ) => Promise<AgentStatus>;\n  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {\n    readonly status: AgentStatus;\n    readonly stop: () => void;\n  };\n  readonly workloadBudget: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"workloadBudget\"];\n}",
-    "private:ResolvedHostBuildOptions": "{\n  readonly attestationSecretKey?: Buffer;\n  readonly bubbleApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly concurrencySemaphore: Semaphore.Semaphore;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth: number;\n  readonly hooks: readonly AgentHook[];\n  readonly l0MaxChars: number;\n  readonly l0MaxEntries: number;\n  readonly maxDepth: number;\n  readonly maxRetrievalRows: number;\n  readonly maxReturnValidationRetries: number;\n  readonly maxSpillBytes: number;\n  readonly maxSpillEntries: number;\n  readonly maxToolOutputChars: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly nowMs: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly subagentRunId?: string;\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
+    "AgentHost": "{\n  readonly agentId: string;\n  readonly commitBoard: (\n    programOrJson: unknown,\n    options?: {\n      readonly expectedRevision?: number;\n      readonly idempotencyKey?: string;\n    }\n  ) => Promise<BoardCommitResult>;\n  readonly evalBoard: (programOrJson: unknown) => Promise<BoardEvalResult>;\n  readonly getBoard: () => Promise<AgentBoardAdapter>;\n  readonly getBoardSnapshot: (\n    options?: BoardSnapshotOptions\n  ) => Promise<BoardSnapshot>;\n  readonly postBoardMessage: (\n    req: Omit<BoardPostRequest, \"author\"> & { readonly author?: string }\n  ) => Promise<BoardPostResult>;\n  readonly auditSentenceGrounding: (\n    markdown: string,\n    options?: GroundingAuditOptions\n  ) => Promise<GroundingAuditResult>;\n  readonly checkLion: (\n    programOrJson: unknown,\n    applyFixes?: boolean\n  ) => AgentCheckResult;\n  readonly clearPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly commitMemory: (\n    programOrJson: unknown,\n    idempotencyKey?: string\n  ) => {\n    readonly deduplicated?: boolean;\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly compileTraceWorkflow: (\n    req: CompileWorkflowRequest\n  ) => Promise<CompileWorkflowResult>;\n  readonly consolidateMemory: (request: {\n    readonly budgetPool?: BudgetPool;\n    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly promote?: boolean;\n    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly variants: readonly ConsolidationVariant[];\n  }) => Promise<ConsolidationResult>;\n  readonly curateContext: (\n    request: ContextCurationRequest\n  ) => ContextCurationResult;\n  readonly decideApproval: (\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly decideChildApproval: (\n    childRunId: string,\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly dispatchCompiledWorkflow: (\n    req: HostDispatchWorkflowRequest\n  ) => Promise<DispatchWorkflowResult>;\n  readonly exportAtif: () => AtifTrajectoryExport;\n  readonly exportDiagnosticBundle: (\n    options?: ExportDiagnosticBundleOptions\n  ) => DiagnosticBundle;\n  readonly exportReplayTurns: () => readonly RecordedModelTurn[];\n  readonly forkSubagent: (\n    nameOrOptions?: string | SubagentForkOptions,\n    forkOptions?: ForkSubagentOptions\n  ) => Promise<{\n    readonly branch: Branch;\n    readonly host: AgentHost;\n  }>;\n  readonly getContext: (limit?: number) => {\n    readonly compactionSummary?: string;\n    readonly messages: readonly AgentContextMessage[];\n  };\n  readonly getL0Context: () => {\n    readonly entries: readonly AgentL0Entry[];\n    readonly evictedCount: number;\n  };\n  readonly getResourceMeter: () => AgentResourceMeter;\n  readonly getStatus: () => AgentStatus;\n  readonly getUsageSummary: () => AgentUsageSummary;\n  readonly invokeSubagent: (\n    request: SubagentInvokeRequest\n  ) => Promise<SubagentInvokeResult>;\n  readonly invokeSubagentsParallel: (\n    requests: readonly SubagentInvokeRequest[],\n    options?: { readonly maxConcurrency?: number }\n  ) => Promise<readonly SubagentInvokeResult[]>;\n  readonly journal: JournaledDatabase;\n  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];\n  readonly mergeSubagent: (\n    branch: Branch,\n    options?: {\n      readonly idempotencyKey?: string;\n      readonly requireBaseRevision?: boolean;\n    }\n  ) => Promise<{\n    readonly changed: boolean;\n    readonly revision: number;\n  }>;\n  readonly metaOptimize: (\n    request: MetaOptimizeRequest\n  ) => Promise<MetaOptimizeResult>;\n  readonly pause: (reason?: string) => {\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n  };\n  readonly previewAssuming: (\n    changesOrJson: unknown,\n    goalOrJson: unknown\n  ) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;\n  readonly proposalQueue: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"proposalQueue\"];\n  readonly queryMemory: (programOrJson: unknown) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly requestOverflowCompaction: (upTo?: number) => {\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly upTo: number;\n  };\n  readonly resume: (options?: {\n    readonly maxSteps?: number;\n    readonly reconcile?: boolean;\n  }) => Promise<{\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly setApprovalMode: (mode: AgentApprovalMode) => {\n    readonly mode: AgentApprovalMode;\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly setPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string,\n    reason?: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly signUserSteer: (text: string) => string;\n  readonly steer: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly submitUserMessage: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly traceMemory: TraceMemoryFacade;\n  readonly verifyContract: () => AgentContractVerification;\n  readonly verifySignedSteer: (framedText: string) => {\n    readonly ok: boolean;\n    readonly text?: string;\n  };\n  readonly waitForAgentEvent: (\n    predicate: (status: AgentStatus) => boolean,\n    timeoutMs?: number\n  ) => Promise<AgentStatus>;\n  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {\n    readonly status: AgentStatus;\n    readonly stop: () => void;\n  };\n  readonly workloadBudget: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"workloadBudget\"];\n}",
+    "private:ResolvedHostBuildOptions": "{\n  readonly agentId: string;\n  readonly boardSlot: SharedBoardSlot;\n  readonly attestationSecretKey?: Buffer;\n  readonly bubbleApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly concurrencySemaphore: Semaphore.Semaphore;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth: number;\n  readonly hooks: readonly AgentHook[];\n  readonly l0MaxChars: number;\n  readonly l0MaxEntries: number;\n  readonly maxDepth: number;\n  readonly maxRetrievalRows: number;\n  readonly maxReturnValidationRetries: number;\n  readonly maxSpillBytes: number;\n  readonly maxSpillEntries: number;\n  readonly maxToolOutputChars: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly nowMs: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly subagentRunId?: string;\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
     "private:InferHandlerResult": "extends AgentModelResponse {\n  readonly __returnValidationRetryFeedback?: string;\n}"
   },
   "types": {
@@ -13601,11 +15652,26 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        ["quote", "workflow/agent"],
-        ["quote", "workflow/phase"],
-        ["quote", "workflow/parallel"],
-        ["quote", "workflow/pipeline"],
-        ["quote", "workflow/run"]
+        [
+          "quote",
+          "workflow/agent"
+        ],
+        [
+          "quote",
+          "workflow/phase"
+        ],
+        [
+          "quote",
+          "workflow/parallel"
+        ],
+        [
+          "quote",
+          "workflow/pipeline"
+        ],
+        [
+          "quote",
+          "workflow/run"
+        ]
       ]
     },
     {
