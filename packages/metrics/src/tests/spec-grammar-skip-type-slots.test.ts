@@ -669,41 +669,67 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
   );
 
   it.prop(
-    "skips non-expression type-arg slots for map/new, set/new, and weakmap/new in findBareUndefinedOrNullStrings while still validating surrounding expressions",
+    "skips non-expression node[1] type-arg slots for map/new, set/new, and weakmap/new in findBareUndefinedOrNullStrings while preserving surrounding expression checks and SKIP_SPEC_HEADS parity",
     {
       bareNullish: bareNullishArb,
-      collectionHead: collectionNewHeadArb,
+      collHead: collectionNewHeadArb,
       varSlug: safeIdentArb,
       whereSlug: safeIdentArb,
     },
-    ({ bareNullish, collectionHead, varSlug, whereSlug }) => {
-      expect(SKIP_SPEC_HEADS.has(collectionHead)).toBe(false);
-
+    ({ bareNullish, collHead, varSlug, whereSlug }) => {
       const otherNullish = bareNullish === "undefined" ? "null" : "undefined";
       const varName = `c_${varSlug}`;
       const where = `probe_${whereSlug}`;
       const expectedOtherDiag = `${where}: bare string "${otherNullish}" compiles as a string literal (use ["${otherNullish}"] or ["quote", "${otherNullish}"])`;
 
-      // 1. Bare nullish string in type-arg slot (and 0-arg / multi-slot forms) is skipped cleanly
+      // Collection constructors must not enter SKIP_SPEC_HEADS (walkCallForm enforces map/new & weakmap/new arity)
+      expect(SKIP_SPEC_HEADS.has(collHead)).toBe(false);
+
+      // 1. Direct zero-arg, typed nullish, and malformed extra-slot forms are skipped cleanly
+      expect(findBareUndefinedOrNullStrings([collHead], where)).toEqual([]);
       expect(
-        findBareUndefinedOrNullStrings([collectionHead, bareNullish], where)
+        findBareUndefinedOrNullStrings([collHead, bareNullish], where)
       ).toEqual([]);
-      expect(findBareUndefinedOrNullStrings([collectionHead], where)).toEqual(
-        []
-      );
       expect(
         findBareUndefinedOrNullStrings(
-          [collectionHead, bareNullish, otherNullish],
+          [collHead, bareNullish, otherNullish],
           where
         )
       ).toEqual([]);
 
-      // 2. Skipping collection type-args does not suppress detection in sibling or subsequent expressions
+      // 2. Clean compound expressions containing collection constructors with nullish type args produce zero diagnostics
       expect(
         findBareUndefinedOrNullStrings(
           [
             "begin",
-            ["define", varName, [collectionHead, bareNullish]],
+            ["let-decl", `${varName}_decl`, bareNullish],
+            ["define", varName, [collHead, bareNullish]],
+            ["define", `${varName}_inst`, ["ts/inst", varName, bareNullish]],
+            [
+              "return",
+              { items: [collHead, otherNullish], value: [bareNullish] },
+            ],
+          ],
+          where
+        )
+      ).toEqual([]);
+
+      // 3. Sibling and surrounding bare nullish expressions are still reported
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "begin",
+            ["define", varName, [collHead, bareNullish]],
+            ["return", otherNullish],
+          ],
+          where
+        )
+      ).toEqual([expectedOtherDiag]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "begin",
+            ["define", varName, [collHead, bareNullish]],
             ["set!", varName, otherNullish],
           ],
           where
@@ -711,13 +737,13 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
       ).toEqual([expectedOtherDiag]);
       expect(
         findBareUndefinedOrNullStrings(
-          ["array/make", [collectionHead, bareNullish], otherNullish],
+          ["array/make", [collHead, bareNullish], otherNullish],
           where
         )
       ).toEqual([expectedOtherDiag]);
       expect(
         findBareUndefinedOrNullStrings(
-          { bad: otherNullish, ok: [collectionHead, bareNullish] },
+          { bad: otherNullish, ok: [collHead, bareNullish] },
           where
         )
       ).toEqual([expectedOtherDiag]);
