@@ -2209,6 +2209,30 @@
                       "quote",
                       "let-decl"
                     ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "map/new"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "set/new"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "weakmap/new"
+                    ]
                   ]
                 ],
                 [
