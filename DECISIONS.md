@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 652 questions have been decided, 405 records explain them, and of what the records assert, 2083 hold when Lion is run, 0 are broken, 827 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 653 questions have been decided, 406 records explain them, and of what the records assert, 2088 hold when Lion is run, 0 are broken, 828 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -658,6 +658,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`ops-proof-cache-and-merge-driver-design`](#ops-proof-cache-and-merge-driver-design) | `content-hash-single-flight-cache-and-ast-union-merge-driver` | [Cross-worker content-hash cache and AST-union merge driver for ops formal-spec and tla-model](#ops-proof-cache-and-merge-driver) |
 | 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
 | 2026-12-06 | [`rex-wave5-binary-pty-streaming-design`](#rex-wave5-binary-pty-streaming-design) | `spec-extracted-binary-pty-streaming-over-rex-data-v1` | [Wave 5: real-time binary PTY streaming (data.connect / rex.data.terminal.v1) for <lion-rex-canvas>](#rex-wave5-binary-pty-streaming) |
+| 2026-12-06 | [`typed-hole-live-incomplete-eval-design`](#typed-hole-live-incomplete-eval-design) | `opt-in-repl-typed-hole-membranes` | [Opt-in typed hole membranes for live incomplete evaluation in @lionlang/repl](#typed-hole-live-incomplete-eval) |
 
 <a id="program-representation"></a>
 
@@ -16821,3 +16822,37 @@ Recorded 2026-12-06 in `history/notes/rex-wave5-binary-pty-streaming.json`.
 - Holds when Lion is run: `rex-wave5-binary-pty-kernel-and-transport` is `supported`. "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/"
 - Holds when Lion is run: `rex-wave5-bridge-and-canvas-pty-upgrade` is `supported`. "adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering"
 - Holds when Lion is run: `rex-wave5-tla-formal-proofs-and-docs` is `supported`. "verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post"
+
+<a id="typed-hole-live-incomplete-eval-design"></a>
+
+## typed-hole-live-incomplete-eval-design
+
+Now: `opt-in-repl-typed-hole-membranes`.
+
+- 2026-12-06 `typed-hole-live-incomplete-eval-design`: `opt-in-repl-typed-hole-membranes` over `core-embedded-modal-hole-semantics`, `always-on-silent-ast-rewriting`: "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models." (`typed-hole-live-incomplete-eval.json`)
+
+<a id="typed-hole-live-incomplete-eval"></a>
+
+### Opt-in typed hole membranes for live incomplete evaluation in @lionlang/repl
+
+Recorded 2026-12-06 in `history/notes/typed-hole-live-incomplete-eval.json`.
+
+**Context.** Our moldable-ux research run identified Hazel's typed-hole live incomplete evaluation model as an opt-in REPL preview adoption, gated on mux-c-hole-semantics-core-complexity so hole membranes live strictly in an editor AST-lowering layer in @lionlang/repl without adding complexity to @lionlang/core.
+
+**Decision.** Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models.
+
+**Consequences.** Promotes moldable-ux research candidate typed-hole-live-incomplete-eval to built status (flipping live capability probe cap-mux-typed-hole-membranes automatically) with zero @lionlang/core changes, formally verified opt-in AST-lowering membranes, live partial evaluation and scope inspection in @lionlang/repl, Lion formal-spec and TLA+ models, and property-based test coverage.
+
+**Alternatives considered.**
+
+- Embed full Hazel contextual modal and gradual type-theoretic hole semantics directly inside @lionlang/core evaluation rules. Violates Lion's core minimality invariant and the mux-c-hole-semantics-core-complexity gate from our moldable-ux research, which explicitly requires 0 @lionlang/core LOC and restricts hole membranes to an opt-in REPL AST-lowering preview layer.
+- Enable hole lowering unconditionally for every REPL run and silently rewrite the canonical Lion JSON document. Breaks mental-model honesty and exact deterministic Lion evaluation by hiding invalid expressions during normal runs instead of gating incomplete-program evaluation behind an explicit opt-in preview toggle that leaves canonical source intact.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `typed-hole-live-incomplete-eval-design`: `opt-in-repl-typed-hole-membranes`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: rule `typed-hole-live-incomplete-eval-invariant` holds. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: `typed-hole-kernel-safety` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: `typed-hole-preview-engine` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: `typed-hole-repl-wiring` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: `typed-hole-formal-and-tla-models` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."

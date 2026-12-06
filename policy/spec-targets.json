@@ -2141,6 +2141,14 @@
       "target": "packages/repl/src/editor/rex-canvas-ui.ts"
     },
     {
+      "spec": "specs/repl/typed-hole-kernel.lion.json",
+      "target": "packages/repl/src/editor/typed-hole-kernel.ts"
+    },
+    {
+      "spec": "specs/repl/typed-hole-preview.lion.json",
+      "target": "packages/repl/src/editor/typed-hole-preview.ts"
+    },
+    {
       "spec": "specs/repl/editor-types.lion.json",
       "target": "packages/repl/src/editor/types.ts"
     },
@@ -3029,6 +3037,8 @@
     "packages/repl/src/editor/proof-inspector.ts",
     "packages/repl/src/editor/repl-ui.ts",
     "packages/repl/src/editor/rex-canvas-ui.ts",
+    "packages/repl/src/editor/typed-hole-kernel.ts",
+    "packages/repl/src/editor/typed-hole-preview.ts",
     "packages/repl/src/editor/types.ts",
     "packages/repl/src/editor/ui-helpers.ts",
     "packages/repl/src/editor/use-live-server.ts",
