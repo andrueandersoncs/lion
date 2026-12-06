@@ -8,6 +8,7 @@
  * - [prove] inferCandidateMagnitude escalates cleanly across S, M, and L complexity bands (proved: true, proof/valid?: true)
  * - [prove] inferScopeTagsForCandidate extracts unambiguous package write scopes without false positives (proved: true, proof/valid?: true)
  * - [prove] shouldSelectRoadmapCandidate honors --all-stage1 even with --run or --candidate while preserving default Stage-1 and full-run DAG modes (proved: true, proof/valid?: true)
+ * - [prove] computeJaccardPermille stays bounded in [0, 1000] and isSemanticallyDuplicateTask prevents false positives on <3 shared tokens while catching >=720 permille overlaps (proved: true, proof/valid?: true)
  */
 
 /** Fail-closed promotion guard: returns true iff candidate is open to_build, not already queued, has zero unexamined adoptions, and has an adopting verdict. */
@@ -63,3 +64,20 @@ export const shouldSelectRoadmapCandidate = (stage: number, allStage1: boolean, 
 /** Constructs a concise, structured work-queue task title citing the run, candidate, stage, caveats, live capability probes, and inferred [scope:...] tags. */
 export const buildPromotionTaskTitle = (runId: string, candidateId: string, summary: string, caveatCount: number, probeCount: number): string =>
   `${"["}${runId}${"] Implement "}${candidateId}${" — "}${summary}${" (caveats: "}${String(caveatCount)}${", live probes: "}${String(probeCount)}${"; see research/runs/"}${runId}${"/report.md)"}${inferScopeTagsForCandidate(candidateId, summary)}`;
+
+/** Computes exact integer Jaccard overlap in permille [0, 1000] from shared and union token counts, returning 0 on empty unions and clamping overflows safely. */
+export const computeJaccardPermille = (sharedCount: number, unionCount: number): number => {
+  if ((unionCount <= 0) || (sharedCount <= 0)) {
+    return 0;
+  }
+  if (sharedCount >= unionCount) {
+    return 1000;
+  }
+  return Math.floor(((sharedCount * 1000) / unionCount));
+};
+
+/** Fail-closed semantic task deduplication predicate: flags a candidate as overlapping an existing work/task iff they share >= 3 meaningful tokens and their Jaccard overlap permille >= thresholdPermille (default 720). */
+export const isSemanticallyDuplicateTask = (sharedTokens: number, leftTokens: number, rightTokens: number, thresholdPermille: number): boolean => {
+  const unionCount = (leftTokens + rightTokens) - sharedTokens;
+  return (sharedTokens >= 3) && (unionCount > 0) && (computeJaccardPermille(sharedTokens, unionCount) >= thresholdPermille);
+};

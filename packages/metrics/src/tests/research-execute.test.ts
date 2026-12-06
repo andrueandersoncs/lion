@@ -29,6 +29,7 @@ import {
   selectResearchLandingPhase,
   shouldPruneMergedResearchBranch,
 } from "../research-runner-kernel.ts";
+import { resolveSharedResearchRunsDir } from "../research-self-review.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const intRange = (minimum: number, maximum: number) =>
@@ -250,7 +251,10 @@ describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair
         const tmpStore = join(tmpRepo, ".cache/test-queue.sqlite");
         const slug = "repair-auto-promo";
         const runId = `20261205-${slug}`;
-        const runJsonPath = join(tmpRepo, `.cache/research-runs/${runId}.json`);
+        const runJsonPath = join(
+          resolveSharedResearchRunsDir(tmpRepo, tmpStore),
+          `${runId}.json`
+        );
         const observedPhases: string[] = [];
         try {
           mkdirSync(join(tmpRepo, "research/probes"), { recursive: true });

@@ -13,6 +13,7 @@
  * - [prove] estimateResearchRunCostCents uses exact reportedCostUsd when positive, token estimates when agy reports 0, and fallback when tokens are 0 (proved: true, proof/valid?: true)
  * - [prove] isCleanHttpUrl accepts clean http/https URLs and rejects unsafe schemes or whitespace (proved: true, proof/valid?: true)
  * - [prove] shouldAutoPromoteResearchRun fails closed unless passedAll, enabled in charter, zeroUnexamined, and candidatesCount > 0 (proved: true, proof/valid?: true)
+ * - [prove] evaluateResearchSelfReviewVerdict, shouldAutoPromoteAfterReview, and selectResearchSelfReviewDecision fail closed on unapproved verdicts, blocking findings, or shallow depthScore < 70 (proved: true, proof/valid?: true)
  */
 
 export interface ResearchQualityChecks {
@@ -325,3 +326,22 @@ export const isCleanHttpUrl = (rawUrl: string): boolean => {
 /** Fail-closed auto-promotion gate: permits enqueueing verified to_build research candidates into Lion's CALM work queue iff all 12 mechanical quality gates passed, charter autoPromoteToQueue is enabled, zero unexamined adoptions remain, and at least one weighed candidate exists. */
 export const shouldAutoPromoteResearchRun = (passedAll: boolean, autoPromoteToQueue: boolean, zeroUnexamined: boolean, candidatesCount: number): boolean =>
   passedAll && autoPromoteToQueue && zeroUnexamined && (candidatesCount > 0);
+
+/** Fail-closed self-review verdict gate: approves an autonomous research run for automatic landing and work-queue promotion iff all 12 mechanical gates passed, review.json verdict is exactly approved, blockingFindingsCount is 0, and depthScore >= 70. */
+export const evaluateResearchSelfReviewVerdict = (verdict: string, blockingFindingsCount: number, gatesPassedAll: boolean, depthScore: number): boolean =>
+  gatesPassedAll && (verdict === "approved") && (blockingFindingsCount === 0) && (depthScore >= 70);
+
+/** Fail-closed post-self-review auto-promotion gate: permits automatic work/task creation iff 12 mechanical gates passed, charter autoPromoteToQueue is true, self-review verdict is approved, zero unexamined adoptions remain, and candidatesCount > 0. */
+export const shouldAutoPromoteAfterReview = (passedAll: boolean, autoPromoteToQueue: boolean, selfReviewApproved: boolean, zeroUnexamined: boolean, candidatesCount: number): boolean =>
+  shouldAutoPromoteResearchRun(passedAll, autoPromoteToQueue, zeroUnexamined, candidatesCount) && selfReviewApproved;
+
+/** Fail-closed autonomous self-review state transition: auto-lands and queues tasks iff both 12 gates and self-review verdict pass, runs at most one targeted revision pass otherwise, and saves WIP without landing or promoting if revision still fails. */
+export const selectResearchSelfReviewDecision = (gatesPassedAll: boolean, selfReviewApproved: boolean, revisionAttempted: boolean): "auto_land_and_queue" | "run_revision" | "save_wip_fail" => {
+  if (gatesPassedAll && selfReviewApproved) {
+    return "auto_land_and_queue";
+  }
+  if (!(revisionAttempted)) {
+    return "run_revision";
+  }
+  return "save_wip_fail";
+};
