@@ -17,11 +17,50 @@
       "doc_block",
       "take-data-apart",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to get at the parts of nested data in a rule or query. A <a href=\"#check-data\">schema</a> with a logic variable in it is a pattern: the variable takes the value it meets, so one goal checks a value and takes it apart.</p>\n\n<h2>Bind the fields of a record</h2>\n<p>Write the record you are looking for as an argument of a relation call, with a variable where a value should go. The call asks for the rows that fit, and binds the variables:</p>"
+          "name": "take-data-apart-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to get at the parts of nested data in a rule or query. A [schema](#check-data) with a logic variable in it is a pattern: the variable takes the value it meets, so one goal checks a value and takes it apart."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Bind the fields of a record"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Write the record you are looking for as an argument of a relation call, with a variable where a value should go. The call asks for the rows that fit, and binds the variables:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,7 +78,13 @@
           "name": "A record pattern",
           "program": [
             "begin",
-            ["relation", "inbox", ["doc"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
             [
               "fact",
               [
@@ -89,11 +134,50 @@
       "doc_block",
       "take-data-apart",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A record in a pattern fits a record with the same keys. The value <code>\"refund\"</code> fits only itself, so it picks the rows, and <code>?id</code> takes the <code>id</code> of each.</p>\n\n<h2>Take some keys of a larger record</h2>\n<p><code>schema/open</code> fits a record whatever other keys it has, so a pattern can name only the keys it needs. <code>?_</code> fits any value and binds nothing, which asks only that a key is there:</p>"
+          "name": "take-data-apart-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A record in a pattern fits a record with the same keys. The value `\"refund\"` fits only itself, so it picks the rows, and `?id` takes the `id` of each."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Take some keys of a larger record"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`schema/open` fits a record whatever other keys it has, so a pattern can name only the keys it needs. `?_` fits any value and binds nothing, which asks only that a key is there:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -111,7 +195,13 @@
           "name": "An open record",
           "program": [
             "begin",
-            ["relation", "inbox", ["doc"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
             [
               "fact",
               [
@@ -180,11 +270,39 @@
       "doc_block",
       "take-data-apart",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Keep the rest of a record or list</h2>\n<p>Give <code>schema/open</code> a second schema, and what the record leaves over must fit it: the record of the keys it does not name. A variable there takes the rest, so a rule can strip the keys it knows and pass on the others. Around a list, the rest is the list of the items after the ones it names:</p>"
+          "name": "take-data-apart-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Keep the rest of a record or list"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Give `schema/open` a second schema, and what the record leaves over must fit it: the record of the keys it does not name. A variable there takes the rest, so a rule can strip the keys it knows and pass on the others. Around a list, the rest is the list of the items after the ones it names:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -202,8 +320,21 @@
           "name": "The rest of a record",
           "program": [
             "begin",
-            ["relation", "inbox", ["doc"]],
-            ["relation", "extras", ["id", "rest"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
+            [
+              "relation",
+              "extras",
+              [
+                "id",
+                "rest"
+              ]
+            ],
             [
               "fact",
               [
@@ -233,7 +364,11 @@
             ],
             [
               "rule",
-              ["extras", "?id", "?rest"],
+              [
+                "extras",
+                "?id",
+                "?rest"
+              ],
               [
                 "inbox",
                 [
@@ -249,7 +384,11 @@
             {
               "extras": [
                 "query",
-                ["extras", "?id", "?rest"],
+                [
+                  "extras",
+                  "?id",
+                  "?rest"
+                ],
                 {
                   "order": "id"
                 }
@@ -258,8 +397,20 @@
                 "query",
                 [
                   "schema/fits?",
-                  ["array/make", "a", "b", "c"],
-                  ["schema/open", ["array/make", "?first"], "?others"]
+                  [
+                    "array/make",
+                    "a",
+                    "b",
+                    "c"
+                  ],
+                  [
+                    "schema/open",
+                    [
+                      "array/make",
+                      "?first"
+                    ],
+                    "?others"
+                  ]
                 ]
               ]
             }
@@ -275,11 +426,50 @@
       "doc_block",
       "take-data-apart",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The parts a pattern names and its rest, put back together, are the value: a key the record names is never in the rest.</p>\n\n<h2>Go through a list inside a record</h2>\n<p>The element of <code>in</code> can be a pattern too. Here one goal takes the lines out of each order, and <code>in</code> takes each line apart, so a rule turns nested documents into rows that other rules can count:</p>"
+          "name": "take-data-apart-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The parts a pattern names and its rest, put back together, are the value: a key the record names is never in the rest."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Go through a list inside a record"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The element of `in` can be a pattern too. Here one goal takes the lines out of each order, and `in` takes each line apart, so a rule turns nested documents into rows that other rules can count:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -297,9 +487,30 @@
           "name": "The items of a list",
           "program": [
             "begin",
-            ["relation", "inbox", ["doc"]],
-            ["relation", "line", ["order", "sku", "qty"]],
-            ["relation", "units", ["order", "total"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
+            [
+              "relation",
+              "line",
+              [
+                "order",
+                "sku",
+                "qty"
+              ]
+            ],
+            [
+              "relation",
+              "units",
+              [
+                "order",
+                "total"
+              ]
+            ],
             [
               "fact",
               [
@@ -339,7 +550,12 @@
             ],
             [
               "rule",
-              ["line", "?order", "?sku", "?qty"],
+              [
+                "line",
+                "?order",
+                "?sku",
+                "?qty"
+              ],
               [
                 "inbox",
                 {
@@ -358,18 +574,44 @@
             ],
             [
               "rule",
-              ["units", "?order", ["aggregate/sum", "?qty"]],
-              ["line", "?order", "?sku", "?qty"]
+              [
+                "units",
+                "?order",
+                [
+                  "aggregate/sum",
+                  "?qty"
+                ]
+              ],
+              [
+                "line",
+                "?order",
+                "?sku",
+                "?qty"
+              ]
             ],
             {
               "lines": [
                 "find",
-                ["array/make", "?order", "?sku", "?qty"],
-                ["line", "?order", "?sku", "?qty"]
+                [
+                  "array/make",
+                  "?order",
+                  "?sku",
+                  "?qty"
+                ],
+                [
+                  "line",
+                  "?order",
+                  "?sku",
+                  "?qty"
+                ]
               ],
               "units": [
                 "query",
-                ["units", "?order", "?total"],
+                [
+                  "units",
+                  "?order",
+                  "?total"
+                ],
                 {
                   "order": "order"
                 }
@@ -387,11 +629,39 @@
       "doc_block",
       "take-data-apart",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Try every value a schema allows</h2>\n<p>When nothing else binds the value <code>schema/fits?</code> checks, a schema that can list the values it allows binds the value to each one that fits. So a few lines check every case up to a bound: here every run of at most two moves, to find those that leave an account below zero. <code>[\"schema/arrayOf\", \"Move\", 2]</code> allows lists of at most two moves:</p>"
+          "name": "take-data-apart-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Try every value a schema allows"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "When nothing else binds the value `schema/fits?` checks, a schema that can list the values it allows binds the value to each one that fits. So a few lines check every case up to a bound: here every run of at most two moves, to find those that leave an account below zero. `[\"schema/arrayOf\", \"Move\", 2]` allows lists of at most two moves:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -409,15 +679,40 @@
           "name": "Every case up to a bound",
           "program": [
             "begin",
-            ["schema", "Move", ["schema/anyOf", 2, -1, -3]],
+            [
+              "schema",
+              "Move",
+              [
+                "schema/anyOf",
+                2,
+                -1,
+                -3
+              ]
+            ],
             {
-              "moves": ["find", "?m", ["schema/fits?", "?m", "Move"]],
+              "moves": [
+                "find",
+                "?m",
+                [
+                  "schema/fits?",
+                  "?m",
+                  "Move"
+                ]
+              ],
               "runs": [
                 "aggregate/count",
                 [
                   "find",
                   "?run",
-                  ["schema/fits?", "?run", ["schema/arrayOf", "Move", 2]]
+                  [
+                    "schema/fits?",
+                    "?run",
+                    [
+                      "schema/arrayOf",
+                      "Move",
+                      2
+                    ]
+                  ]
                 ]
               ],
               "below zero": [
@@ -425,8 +720,23 @@
                 "?run",
                 [
                   "and",
-                  ["schema/fits?", "?run", ["schema/arrayOf", "Move", 2]],
-                  ["number/lessThan", ["aggregate/sum", "?run"], 0]
+                  [
+                    "schema/fits?",
+                    "?run",
+                    [
+                      "schema/arrayOf",
+                      "Move",
+                      2
+                    ]
+                  ],
+                  [
+                    "number/lessThan",
+                    [
+                      "aggregate/sum",
+                      "?run"
+                    ],
+                    0
+                  ]
                 ]
               ]
             }
@@ -442,11 +752,22 @@
       "doc_block",
       "take-data-apart",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Data, records and lists of such schemas, <code>schema/anyOf</code>, <code>value/boolean?</code>, and <code>schema/arrayOf</code> with a most length can list what they allow. A schema that allows infinitely many values, or a predicate that does not say which it accepts, cannot, so the goal needs another to bind the value first:</p>"
+          "name": "take-data-apart-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Data, records and lists of such schemas, `schema/anyOf`, `value/boolean?`, and `schema/arrayOf` with a most length can list what they allow. A schema that allows infinitely many values, or a predicate that does not say which it accepts, cannot, so the goal needs another to bind the value first:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -463,7 +784,15 @@
         {
           "name": "A schema that cannot list its values",
           "expect": "error",
-          "program": ["find", "?n", ["schema/fits?", "?n", "value/integer?"]],
+          "program": [
+            "find",
+            "?n",
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ]
+          ],
           "source": "[\"find\", \"?n\", [\"schema/fits?\", \"?n\", \"value/integer?\"]]"
         }
       ]
@@ -475,11 +804,39 @@
       "doc_block",
       "take-data-apart",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Take a list apart by position</h2>\n<p>A list of variables fits a list of the same length. <code>=</code> matches one side against the other, so it binds the variables on either side:</p>"
+          "name": "take-data-apart-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Take a list apart by position"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A list of variables fits a list of the same length. `=` matches one side against the other, so it binds the variables on either side:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -497,19 +854,60 @@
           "name": "A list pattern",
           "program": [
             "begin",
-            ["relation", "route", ["stops"]],
+            [
+              "relation",
+              "route",
+              [
+                "stops"
+              ]
+            ],
             [
               "fact",
-              ["route", ["array/make", "oslo", "bergen", "voss"]],
-              ["route", ["array/make", "rome", "pisa", "turin"]],
-              ["route", ["array/make", "kyoto", "nara"]]
+              [
+                "route",
+                [
+                  "array/make",
+                  "oslo",
+                  "bergen",
+                  "voss"
+                ]
+              ],
+              [
+                "route",
+                [
+                  "array/make",
+                  "rome",
+                  "pisa",
+                  "turin"
+                ]
+              ],
+              [
+                "route",
+                [
+                  "array/make",
+                  "kyoto",
+                  "nara"
+                ]
+              ]
             ],
             [
               "query",
               [
                 "and",
-                ["route", "?stops"],
-                ["=", ["array/make", "?from", "?_", "?to"], "?stops"]
+                [
+                  "route",
+                  "?stops"
+                ],
+                [
+                  "=",
+                  [
+                    "array/make",
+                    "?from",
+                    "?_",
+                    "?to"
+                  ],
+                  "?stops"
+                ]
               ],
               {
                 "order": "from"
@@ -527,11 +925,50 @@
       "doc_block",
       "take-data-apart",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The route with two stops has no answer, since the pattern has three places.</p>\n\n<h2>Check a part while you take it</h2>\n<p>Every schema works in a pattern. A predicate says what a part must be, <code>schema/allOf</code> checks a part and binds it, and <code>schema/anyOf</code> offers a choice. A predicate can be made from a variable that another goal binds:</p>"
+          "name": "take-data-apart-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The route with two stops has no answer, since the pattern has three places."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Check a part while you take it"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every schema works in a pattern. A predicate says what a part must be, `schema/allOf` checks a part and binds it, and `schema/anyOf` offers a choice. A predicate can be made from a variable that another goal binds:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -549,44 +986,95 @@
           "name": "Predicates in a pattern",
           "program": [
             "begin",
-            ["relation", "reading", ["sensor", "celsius"]],
-            ["relation", "limit", ["celsius"]],
+            [
+              "relation",
+              "reading",
+              [
+                "sensor",
+                "celsius"
+              ]
+            ],
+            [
+              "relation",
+              "limit",
+              [
+                "celsius"
+              ]
+            ],
             [
               "fact",
-              ["reading", "attic", 30],
-              ["reading", "cellar", 10],
-              ["reading", "roof", "n/a"],
-              ["limit", 25]
+              [
+                "reading",
+                "attic",
+                30
+              ],
+              [
+                "reading",
+                "cellar",
+                10
+              ],
+              [
+                "reading",
+                "roof",
+                "n/a"
+              ],
+              [
+                "limit",
+                25
+              ]
             ],
             {
               "numbers": [
                 "find",
                 "?sensor",
-                ["reading", "?sensor", "value/number?"]
+                [
+                  "reading",
+                  "?sensor",
+                  "value/number?"
+                ]
               ],
               "hot": [
                 "find",
                 "?sensor",
                 [
                   "and",
-                  ["limit", "?max"],
+                  [
+                    "limit",
+                    "?max"
+                  ],
                   [
                     "reading",
                     "?sensor",
-                    ["func/partial", "number/lessThan", "?max"]
+                    [
+                      "func/partial",
+                      "number/lessThan",
+                      "?max"
+                    ]
                   ]
                 ]
               ],
               "attic or roof": [
                 "query",
-                ["reading", ["schema/anyOf", "attic", "roof"], "?celsius"]
+                [
+                  "reading",
+                  [
+                    "schema/anyOf",
+                    "attic",
+                    "roof"
+                  ],
+                  "?celsius"
+                ]
               ],
               "checked": [
                 "query",
                 [
                   "reading",
                   "?sensor",
-                  ["schema/allOf", "value/number?", "?celsius"]
+                  [
+                    "schema/allOf",
+                    "value/number?",
+                    "?celsius"
+                  ]
                 ],
                 {
                   "order": "sensor"
@@ -605,11 +1093,39 @@
       "doc_block",
       "take-data-apart",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Take apart a value you already have</h2>\n<p><code>schema/fits?</code> is the same goal for a value that another goal bound, or one from outside. With a named schema and a pattern in one <code>schema/allOf</code>, a rule keeps the documents that fit and takes them apart at once:</p>"
+          "name": "take-data-apart-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Take apart a value you already have"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`schema/fits?` is the same goal for a value that another goal bound, or one from outside. With a named schema and a pattern in one `schema/allOf`, a rule keeps the documents that fit and takes them apart at once:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -627,11 +1143,20 @@
           "name": "A check that binds",
           "program": [
             "begin",
-            ["relation", "inbox", ["doc"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
             [
               "relation",
               "order",
-              ["id", "status"],
+              [
+                "id",
+                "status"
+              ],
               {
                 "key": "id"
               }
@@ -641,7 +1166,11 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ]
               }
             ],
             [
@@ -670,7 +1199,11 @@
             ],
             [
               "rule",
-              ["order", "?id", "?status"],
+              [
+                "order",
+                "?id",
+                "?status"
+              ],
               [
                 "inbox",
                 [
@@ -684,7 +1217,14 @@
               ]
             ],
             {
-              "orders": ["query", ["order", "?id", "?status"]],
+              "orders": [
+                "query",
+                [
+                  "order",
+                  "?id",
+                  "?status"
+                ]
+              ],
               "one value": [
                 "query",
                 [
@@ -715,11 +1255,52 @@
       "doc_block",
       "take-data-apart",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The order of the goals in a rule does not matter: a goal that binds through a pattern gives what it gives when another goal has bound its variables first.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#logic-patterns\">Patterns</a> in the reference says which goals bind, and how.</li>\n  <li><a href=\"#check-data\">Check the shape of data</a> covers schemas without variables.</li>\n  <li><a href=\"#ask-questions\">Ask questions from any expression</a> covers <code>find</code> and goals used as values.</li>\n</ul>"
+          "name": "take-data-apart-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The order of the goals in a rule does not matter: a goal that binds through a pattern gives what it gives when another goal has bound its variables first."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[Patterns](#logic-patterns) in the reference says which goals bind, and how.",
+                    "[Check the shape of data](#check-data) covers schemas without variables.",
+                    "[Ask questions from any expression](#ask-questions) covers `find` and goals used as values."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

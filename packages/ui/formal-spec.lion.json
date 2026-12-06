@@ -141,6 +141,51 @@
       ]
     ]
   ],
+  [
+    "define",
+    "docs_migration_completeness_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "before_raw", 416],
+            ["=", "migrated", 416],
+            ["=", "after_raw", ["number/subtract", "before_raw", "migrated"]],
+            ["=", "base_search", 769],
+            ["=", "cur_search", 769],
+            ["=", "base_ids", 826],
+            ["=", "cur_ids", 826],
+            ["=", "base_headings", 406],
+            ["=", "cur_headings", 406],
+            [
+              "or",
+              ["not", ["=", "after_raw", 0]],
+              ["not", ["=", "cur_search", "base_search"]],
+              ["not", ["=", "cur_ids", "base_ids"]],
+              ["not", ["=", "cur_headings", "base_headings"]]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "after_raw": "int",
+            "base_headings": "int",
+            "base_ids": "int",
+            "base_search": "int",
+            "before_raw": "int",
+            "cur_headings": "int",
+            "cur_ids": "int",
+            "cur_search": "int",
+            "migrated": "int"
+          }
+        ]
+      }
+    ]
+  ],
   {
     "all_valid": [
       "and",
@@ -148,11 +193,17 @@
       ["proof/valid?", "coverage_uplift_smt"],
       ["proof/valid?", "dom_free_boundary_proof"],
       "hydration_bounds_valid",
-      ["proof/valid?", "ssr_href_allowlist_proof"]
+      ["proof/valid?", "ssr_href_allowlist_proof"],
+      ["proof/valid?", "docs_migration_completeness_smt"]
     ],
     "coverage_uplift_proved": [
       "object/get",
       "coverage_uplift_smt",
+      "proved"
+    ],
+    "docs_migration_complete": [
+      "object/get",
+      "docs_migration_completeness_smt",
       "proved"
     ],
     "hydration_savings_at_least_755kb": "hydration_bounds_valid",
@@ -182,6 +233,11 @@
         "name": ["quote", "ssr_href_allowlist_proof"],
         "holds": ["object/get", "ssr_href_allowlist_proof", "proved"],
         "valid": ["proof/valid?", "ssr_href_allowlist_proof"]
+      },
+      {
+        "name": ["quote", "docs_migration_completeness_smt"],
+        "holds": ["object/get", "docs_migration_completeness_smt", "proved"],
+        "valid": ["proof/valid?", "docs_migration_completeness_smt"]
       }
     ]
   }

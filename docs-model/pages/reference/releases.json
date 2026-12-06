@@ -17,11 +17,55 @@
       "doc_block",
       "releases",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Every shipped version of <code>@lionlang/core</code> and <code>@lionlang/cli</code> is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.</p>\n\n<h2 id=\"release-0-27\" data-release=\"0.27.0\" data-cli-release=\"0.27.0\">@lionlang/core 0.27.0, @lionlang/cli 0.27.0 &amp; @lionlang/typesafe-ai 0.2.0 — Object-Store Byte-Range &amp; CAS Hardening, SPANN/IVF+RaBitQ Vector ANN, Code-Attached Grounding &amp; Shadow Proxy</h2>\n<p>Hardens <code>@lionlang/core</code> 0.27.0 object-store journals with <code>getRange</code> / <code>readObjectRange</code> (including negative suffix footer reads), <code>probeObjectStoreConditionalWrites</code> (<code>If-None-Match: *</code> startup probe), and idempotent WAL <code>writeId</code> retry deduplication while eliminating circular runtime imports; upgrades <code>@lionlang/cli</code> 0.27.0 with object-store-native SPANN/IVF + 1-bit RaBitQ ANN search and persistent BM25 hybrid RRF (<code>@lionlang/cli/vector-ann</code>, <code>&lt;= 4</code>-wave cold search, <code>db/filter</code> + <code>excise()</code> tombstone enforcement), code-attached verbatim citation ingest, MCP <code>lion_facts_since_written</code> cursors, single-flight <code>DiskCachedObjectStore</code>, and workspace <code>lion-arch</code> Reflexion; and ships <code>@lionlang/typesafe-ai</code> 0.2.0 with the verified Understudy shadow proxy (<code>./shadow-kernel</code>, <code>./shadow-proxy</code>).</p>"
+          "name": "releases-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Every shipped version of `@lionlang/core` and `@lionlang/cli` is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-27",
+                  "data": {
+                    "release": "0.27.0",
+                    "cliRelease": "0.27.0"
+                  },
+                  "text": "@lionlang/core 0.27.0, @lionlang/cli 0.27.0 & @lionlang/typesafe-ai 0.2.0 — Object-Store Byte-Range & CAS Hardening, SPANN/IVF+RaBitQ Vector ANN, Code-Attached Grounding & Shadow Proxy"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Hardens `@lionlang/core` 0.27.0 object-store journals with `getRange` / `readObjectRange` (including negative suffix footer reads), `probeObjectStoreConditionalWrites` (`If-None-Match: *` startup probe), and idempotent WAL `writeId` retry deduplication while eliminating circular runtime imports; upgrades `@lionlang/cli` 0.27.0 with object-store-native SPANN/IVF + 1-bit RaBitQ ANN search and persistent BM25 hybrid RRF (`@lionlang/cli/vector-ann`, `<= 4`-wave cold search, `db/filter` + `excise()` tombstone enforcement), code-attached verbatim citation ingest, MCP `lion_facts_since_written` cursors, single-flight `DiskCachedObjectStore`, and workspace `lion-arch` Reflexion; and ships `@lionlang/typesafe-ai` 0.2.0 with the verified Understudy shadow proxy (`./shadow-kernel`, `./shadow-proxy`)."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -133,11 +177,43 @@
       "doc_block",
       "releases",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-rex-0-1\" data-cli-release=\"0.26.0\">@lionlang/rex 0.1.0, @lionlang/cli 0.26.0 &amp; @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace &amp; Verified Dark Theme</h2>\n<p>Ships <code>@lionlang/rex</code> 0.1.0 for Superlogical Rex (verified OSC 7501/7577 reporters, stateless Lua palette actions with <code>rex config check</code> rollback, live Rex 1.0.1 API revision 31 client, debounced event ingestion, Datalog <code>unsafe_rex_write</code> conductor with <code>why</code> provenance, <code>RexShellAdapter</code>, and <code>&lt;lion-rex-canvas&gt;</code>); upgrades <code>@lionlang/cli</code> 0.26.0 with <code>lion rex</code>, <code>lion repl --rex [--open]</code>, <code>POST /rex/callback</code>, three Rex MCP tools, <code>lion anchor</code>, <code>lion fmt</code>, and markdown/zero-server <code>lion diff</code>/<code>lion artifact</code>; and upgrades <code>@lionlang/ui</code> 0.4.0 with symmetric dark/light theme tokens, universal <code>[hidden]</code> guards, and formal <code>verifyUiStylesheet</code> Datalog proofs.</p>"
+          "name": "releases-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-rex-0-1",
+                  "data": {
+                    "cliRelease": "0.26.0"
+                  },
+                  "text": "@lionlang/rex 0.1.0, @lionlang/cli 0.26.0 & @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace & Verified Dark Theme"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Ships `@lionlang/rex` 0.1.0 for Superlogical Rex (verified OSC 7501/7577 reporters, stateless Lua palette actions with `rex config check` rollback, live Rex 1.0.1 API revision 31 client, debounced event ingestion, Datalog `unsafe_rex_write` conductor with `why` provenance, `RexShellAdapter`, and `<lion-rex-canvas>`); upgrades `@lionlang/cli` 0.26.0 with `lion rex`, `lion repl --rex [--open]`, `POST /rex/callback`, three Rex MCP tools, `lion anchor`, `lion fmt`, and markdown/zero-server `lion diff`/`lion artifact`; and upgrades `@lionlang/ui` 0.4.0 with symmetric dark/light theme tokens, universal `[hidden]` guards, and formal `verifyUiStylesheet` Datalog proofs."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -268,11 +344,44 @@
       "doc_block",
       "releases",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-26\" data-release=\"0.26.0\" data-cli-release=\"0.25.0\">@lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 &amp; @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* &amp; Search, Dependent Schemas &amp; Verified UI</h2>\n<p>Extracts 132 of 142 non-test <code>@lionlang/core</code> modules from verified Lion specs; adds Lean 4 &amp; TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, <code>proof/calc</code>, <code>proof/trace</code>, <code>proof/transport</code>, EPR/FNT &amp; UEQ E-graphs), dependent/inductive/symmetry schemas (<code>schema/fn</code>, <code>schema/dependent</code>, <code>schema/inductive</code>, <code>schema/elim</code>, <code>schema/scalarset</code>), the Datomic-style <code>db/*</code> suite (<code>db/pull</code>, <code>db/as-of</code>, <code>db/since</code>, <code>db/filter</code>, <code>db/history</code>, <code>db/tx-log</code>, <code>db/describe</code>, and TF-IDF/BM25/fuzzy/RRF <code>db/search</code>), <code>array/group-by</code>, reactive effect reconciliation, CALM tiers, DAG wire, and Kosha/Strata storage hardening; upgrades <code>@lionlang/cli</code> 0.25.0 with <code>lion ui verify|compile|calibrate</code>, fair DRR tenant admission, scoped hashed API keys, idempotent commits &amp; actor threads, and <code>lion_describe</code>/content <code>lion_search</code> MCP tools; upgrades <code>@lionlang/ui</code> 0.3.0 with formal UI/UX verification, verified VDOM kernel, universal CSS containment, opaque islands, and <code>&lt;lion-circuit-diagram&gt;</code> Neural Circuit Diagrams; and ships <code>@lionlang/typesafe-ai</code> 0.1.1 with its verified <code>./binding-kernel</code> export.</p>"
+          "name": "releases-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-26",
+                  "data": {
+                    "release": "0.26.0",
+                    "cliRelease": "0.25.0"
+                  },
+                  "text": "@lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 & @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* & Search, Dependent Schemas & Verified UI"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Extracts 132 of 142 non-test `@lionlang/core` modules from verified Lion specs; adds Lean 4 & TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, `proof/calc`, `proof/trace`, `proof/transport`, EPR/FNT & UEQ E-graphs), dependent/inductive/symmetry schemas (`schema/fn`, `schema/dependent`, `schema/inductive`, `schema/elim`, `schema/scalarset`), the Datomic-style `db/*` suite (`db/pull`, `db/as-of`, `db/since`, `db/filter`, `db/history`, `db/tx-log`, `db/describe`, and TF-IDF/BM25/fuzzy/RRF `db/search`), `array/group-by`, reactive effect reconciliation, CALM tiers, DAG wire, and Kosha/Strata storage hardening; upgrades `@lionlang/cli` 0.25.0 with `lion ui verify|compile|calibrate`, fair DRR tenant admission, scoped hashed API keys, idempotent commits & actor threads, and `lion_describe`/content `lion_search` MCP tools; upgrades `@lionlang/ui` 0.3.0 with formal UI/UX verification, verified VDOM kernel, universal CSS containment, opaque islands, and `<lion-circuit-diagram>` Neural Circuit Diagrams; and ships `@lionlang/typesafe-ai` 0.1.1 with its verified `./binding-kernel` export."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -526,11 +635,44 @@
       "doc_block",
       "releases",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-25\" data-release=\"0.25.0\" data-cli-release=\"0.24.0\">@lionlang/core 0.25.0, @lionlang/cli 0.24.0 &amp; @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize &amp; Public UI Artifacts</h2>\n<p>Adds quantified <code>forall</code> E-matching (<code>forall-inst</code> certificates) in <code>proof/smt</code>, CTI-guided PDR-lite invariant strengthening (<code>strengthen: true</code>) in <code>proof/invariant</code>, kernel-verified linear &amp; mixed-integer optimization (<code>proof/optimize</code>) with tamper-bound Farkas/Chvátal-Gomory duality verification, <code>lion artifact</code> standalone public HTML export, 36 pure JSON UI primitives in <code>@lionlang/ui</code> 0.2.0 with live SMT models &amp; expandable DPLL(T) lemma cards in <code>ui/proof</code>, and 14 live public proof &amp; Graph-as-Code artifacts.</p>"
+          "name": "releases-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-25",
+                  "data": {
+                    "release": "0.25.0",
+                    "cliRelease": "0.24.0"
+                  },
+                  "text": "@lionlang/core 0.25.0, @lionlang/cli 0.24.0 & @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize & Public UI Artifacts"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Adds quantified `forall` E-matching (`forall-inst` certificates) in `proof/smt`, CTI-guided PDR-lite invariant strengthening (`strengthen: true`) in `proof/invariant`, kernel-verified linear & mixed-integer optimization (`proof/optimize`) with tamper-bound Farkas/Chvátal-Gomory duality verification, `lion artifact` standalone public HTML export, 36 pure JSON UI primitives in `@lionlang/ui` 0.2.0 with live SMT models & expandable DPLL(T) lemma cards in `ui/proof`, and 14 live public proof & Graph-as-Code artifacts."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -812,11 +954,44 @@
       "doc_block",
       "releases",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-24\" data-release=\"0.24.0\" data-cli-release=\"0.23.0\">@lionlang/core 0.24.0 &amp; @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction &amp; Proof Inspector</h2>\n<p>Ships native lazy DPLL(T) SMT (<code>proof/smt</code>) combining CDCL SAT, LIA/LRA, polynomial sum-of-squares (<code>sos</code>), EUF congruence closure with bidirectional Nelson-Oppen equality sharing, and McCarthy's Theory of Arrays &amp; Records (<code>select</code>/<code>store</code>, <code>object/get</code>/<code>object/set</code>, kernel-verified <code>array-axiom</code> certificates); automated <code>k</code>-induction in <code>proof/invariant</code>; declarative Lion Datalog join-fanout lint with zero false positives on quoted proofs; the interactive Proof &amp; SMT Inspector in <code>@lionlang/repl</code>; and strict commit-time typecheck, policy, complexity-ceiling, and runnable-docs gates.</p>"
+          "name": "releases-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-24",
+                  "data": {
+                    "release": "0.24.0",
+                    "cliRelease": "0.23.0"
+                  },
+                  "text": "@lionlang/core 0.24.0 & @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction & Proof Inspector"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Ships native lazy DPLL(T) SMT (`proof/smt`) combining CDCL SAT, LIA/LRA, polynomial sum-of-squares (`sos`), EUF congruence closure with bidirectional Nelson-Oppen equality sharing, and McCarthy's Theory of Arrays & Records (`select`/`store`, `object/get`/`object/set`, kernel-verified `array-axiom` certificates); automated `k`-induction in `proof/invariant`; declarative Lion Datalog join-fanout lint with zero false positives on quoted proofs; the interactive Proof & SMT Inspector in `@lionlang/repl`; and strict commit-time typecheck, policy, complexity-ceiling, and runnable-docs gates."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1035,11 +1210,44 @@
       "doc_block",
       "releases",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-23\" data-release=\"0.23.0\" data-cli-release=\"0.22.0\">@lionlang/core 0.23.0 &amp; @lionlang/cli 0.22.0 — Symbolic provers, governed ontologies, Ossie &amp; spine pushdown</h2>\n<p>Adds <code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/simp</code>, <code>proof/sat</code>, <code>proof/liveness</code>, <code>proof/refines</code>, governed relation ontology metadata (<code>description</code>, <code>synonyms</code>, <code>certified</code>, <code>references</code>), declarative join-fanout lint, Apache Ossie export/import, and out-of-core <code>RelationSpine</code> semi-join pushdown.</p>"
+          "name": "releases-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-23",
+                  "data": {
+                    "release": "0.23.0",
+                    "cliRelease": "0.22.0"
+                  },
+                  "text": "@lionlang/core 0.23.0 & @lionlang/cli 0.22.0 — Symbolic provers, governed ontologies, Ossie & spine pushdown"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Adds `proof/invariant`, `proof/bmc`, `proof/simp`, `proof/sat`, `proof/liveness`, `proof/refines`, governed relation ontology metadata (`description`, `synonyms`, `certified`, `references`), declarative join-fanout lint, Apache Ossie export/import, and out-of-core `RelationSpine` semi-join pushdown."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1221,11 +1429,44 @@
       "doc_block",
       "releases",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-22\" data-release=\"0.22.0\" data-cli-release=\"0.21.0\">@lionlang/core 0.22.0 &amp; @lionlang/cli 0.21.0 — EUF congruence, lemma chaining, and two-state invariants</h2>\n<p>Adds Lean 4-style EUF congruence closure, <code>proof/prove</code> with <code>using</code> lemmas, strong remainder induction, and TLA+ two-state action invariants via <code>was</code>.</p>"
+          "name": "releases-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-22",
+                  "data": {
+                    "release": "0.22.0",
+                    "cliRelease": "0.21.0"
+                  },
+                  "text": "@lionlang/core 0.22.0 & @lionlang/cli 0.21.0 — EUF congruence, lemma chaining, and two-state invariants"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Adds Lean 4-style EUF congruence closure, `proof/prove` with `using` lemmas, strong remainder induction, and TLA+ two-state action invariants via `was`."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1364,11 +1605,44 @@
       "doc_block",
       "releases",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-21\" data-release=\"0.21.0\" data-cli-release=\"0.20.0\">@lionlang/core 0.21.0 &amp; @lionlang/cli 0.20.0 — Quorum WAL, CALM sync, Prolly trees &amp; LsmSpine</h2>\n<p>Introduces monotonic lattice merges for CALM coordination-free sync, Prolly-tree checkpoints, and content-addressed storage primitives.</p>"
+          "name": "releases-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-21",
+                  "data": {
+                    "release": "0.21.0",
+                    "cliRelease": "0.20.0"
+                  },
+                  "text": "@lionlang/core 0.21.0 & @lionlang/cli 0.20.0 — Quorum WAL, CALM sync, Prolly trees & LsmSpine"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Introduces monotonic lattice merges for CALM coordination-free sync, Prolly-tree checkpoints, and content-addressed storage primitives."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1440,11 +1714,44 @@
       "doc_block",
       "releases",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-20\" data-release=\"0.20.0\" data-cli-release=\"0.19.0\">@lionlang/core 0.20.0 &amp; @lionlang/cli 0.19.0 — Proof kernel, induction, and MCP server</h2>\n<p>Ships <code>proof/valid?</code>, structural and numeric induction proofs, and the stateful HTTP + MCP runtime.</p>"
+          "name": "releases-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-20",
+                  "data": {
+                    "release": "0.20.0",
+                    "cliRelease": "0.19.0"
+                  },
+                  "text": "@lionlang/core 0.20.0 & @lionlang/cli 0.19.0 — Proof kernel, induction, and MCP server"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Ships `proof/valid?`, structural and numeric induction proofs, and the stateful HTTP + MCP runtime."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1519,11 +1826,44 @@
       "doc_block",
       "releases",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-16-0-19\" data-release=\"0.19.0,0.18.0,0.17.0,0.16.0\" data-cli-release=\"0.18.0,0.17.0,0.16.0,0.15.0\">@lionlang/core 0.16.0–0.19.0 &amp; @lionlang/cli 0.15.0–0.18.0 — Exact rationals, units, solver bounds, and autofix</h2>\n<p>Brings exact rational arithmetic, dimensional quantities (<code>quantity/*</code>), symbolic solver bounds (<code>proof/bounds</code>), and static RFC 6902 autofix.</p>"
+          "name": "releases-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-16-0-19",
+                  "data": {
+                    "release": "0.19.0,0.18.0,0.17.0,0.16.0",
+                    "cliRelease": "0.18.0,0.17.0,0.16.0,0.15.0"
+                  },
+                  "text": "@lionlang/core 0.16.0–0.19.0 & @lionlang/cli 0.15.0–0.18.0 — Exact rationals, units, solver bounds, and autofix"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Brings exact rational arithmetic, dimensional quantities (`quantity/*`), symbolic solver bounds (`proof/bounds`), and static RFC 6902 autofix."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1603,11 +1943,44 @@
       "doc_block",
       "releases",
       21,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-11-0-15\" data-release=\"0.15.0,0.14.1,0.14.0,0.13.0,0.12.0,0.11.0\" data-cli-release=\"0.14.0,0.13.1,0.13.0,0.12.0,0.11.0,0.10.0\">@lionlang/core 0.11.0–0.15.0 &amp; @lionlang/cli 0.10.0–0.14.0 — Explainable provenance, assuming, and existentials</h2>\n<p>Introduces <code>why</code> provenance trees, counterfactual <code>assuming</code>, existential invention (<code>exists</code>), and goal-directed evaluation.</p>"
+          "name": "releases-section-21",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-11-0-15",
+                  "data": {
+                    "release": "0.15.0,0.14.1,0.14.0,0.13.0,0.12.0,0.11.0",
+                    "cliRelease": "0.14.0,0.13.1,0.13.0,0.12.0,0.11.0,0.10.0"
+                  },
+                  "text": "@lionlang/core 0.11.0–0.15.0 & @lionlang/cli 0.10.0–0.14.0 — Explainable provenance, assuming, and existentials"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Introduces `why` provenance trees, counterfactual `assuming`, existential invention (`exists`), and goal-directed evaluation."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1725,11 +2098,44 @@
       "doc_block",
       "releases",
       23,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-1-0-10\" data-release=\"0.10.0,0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.1,0.1.0\" data-cli-release=\"0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.0\">@lionlang/core 0.1.0–0.10.0 &amp; @lionlang/cli 0.1.0–0.9.0 — Core JSON Lisp, schemas, match, and Datalog foundations</h2>\n<p>Establishes the JSON-based Lisp evaluator, lexical closures, pattern matching, schema validation, recursive relations, aggregates, and the <code>lion</code> CLI.</p>"
+          "name": "releases-section-23",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "release-0-1-0-10",
+                  "data": {
+                    "release": "0.10.0,0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.1,0.1.0",
+                    "cliRelease": "0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.0"
+                  },
+                  "text": "@lionlang/core 0.1.0–0.10.0 & @lionlang/cli 0.1.0–0.9.0 — Core JSON Lisp, schemas, match, and Datalog foundations"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Establishes the JSON-based Lisp evaluator, lexical closures, pattern matching, schema validation, recursive relations, aggregates, and the `lion` CLI."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

@@ -167,6 +167,64 @@ describe("render-ui-html", () => {
     },
     OPTIONS
   );
+
+  it.prop(
+    "renders declarative ui/prose lists, ui/heading text, structured ui/table rows, and ui/kv entries cleanly to Markdown",
+    {
+      entryName: element(["number/add", "proof/valid?", "run"]),
+      ordered: element([true, false] as const),
+      title: word,
+    },
+    ({ entryName, ordered, title }) => {
+      const tree: UiNode = {
+        $ui: "prose",
+        children: [
+          {
+            $ui: "heading",
+            children: [],
+            props: { id: `h-${title}`, level: 2, text: `Section ${title}` },
+          },
+          {
+            $ui: "table",
+            children: [],
+            props: {
+              columns: ["Symbol", "Notes"],
+              inline: true,
+              rows: [
+                { cells: [`\`${entryName}\`\nalt`, "exact"], entry: entryName },
+              ],
+            },
+          },
+          {
+            $ui: "kv",
+            children: [],
+            props: {
+              inline: true,
+              items: [
+                {
+                  entry: entryName,
+                  label: `\`${entryName}\``,
+                  value: ["Para 1", "Para 2"],
+                },
+              ],
+              variant: "entries",
+            },
+          },
+        ],
+        props: {
+          items: [{ entry: entryName, text: "First item" }, "Second item"],
+          ordered,
+        },
+      };
+      const md = renderUiNodeToMarkdown(tree);
+      expect(md).toContain(`### Section ${title}`);
+      expect(md).toContain(ordered ? "1. First item" : "- First item");
+      expect(md).toContain(`| \`${entryName}\` / alt | exact |`);
+      expect(md).toContain(`#### \`${entryName}\``);
+      expect(md).toContain("Para 1\n\nPara 2");
+    },
+    OPTIONS
+  );
 });
 
 describe("docs-model Datalog invariants", () => {

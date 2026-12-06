@@ -17,11 +17,50 @@
       "doc_block",
       "find-missing",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to use <code>not</code> to find what lacks something.</p>\n\n<h2>Keep only what has no match</h2>\n<p>Start from a relation that lists every candidate, then rule out the ones that have a match. <code>?_</code> stands for any value:</p>"
+          "name": "find-missing-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to use `not` to find what lacks something."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Keep only what has no match"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Start from a relation that lists every candidate, then rule out the ones that have a match. `?_` stands for any value:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,18 +78,66 @@
           "name": "Not",
           "program": [
             "begin",
-            ["relation", "customer", ["name"]],
-            ["relation", "order", ["id", "customer"]],
+            [
+              "relation",
+              "customer",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "customer"
+              ]
+            ],
             [
               "fact",
-              ["customer", "ana"],
-              ["customer", "bo"],
-              ["customer", "cy"]
+              [
+                "customer",
+                "ana"
+              ],
+              [
+                "customer",
+                "bo"
+              ],
+              [
+                "customer",
+                "cy"
+              ]
             ],
-            ["fact", ["order", 1, "ana"], ["order", 2, "cy"]],
+            [
+              "fact",
+              [
+                "order",
+                1,
+                "ana"
+              ],
+              [
+                "order",
+                2,
+                "cy"
+              ]
+            ],
             [
               "query",
-              ["and", ["customer", "?name"], ["not", ["order", "?_", "?name"]]]
+              [
+                "and",
+                [
+                  "customer",
+                  "?name"
+                ],
+                [
+                  "not",
+                  [
+                    "order",
+                    "?_",
+                    "?name"
+                  ]
+                ]
+              ]
             ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"customer\", [\"name\"]],\n  [\"relation\", \"order\", [\"id\", \"customer\"]],\n  [\"fact\", [\"customer\", \"ana\"], [\"customer\", \"bo\"], [\"customer\", \"cy\"]],\n  [\"fact\", [\"order\", 1, \"ana\"], [\"order\", 2, \"cy\"]],\n  [\"query\", [\"and\", [\"customer\", \"?name\"], [\"not\", [\"order\", \"?_\", \"?name\"]]]]]"
@@ -64,11 +151,39 @@
       "doc_block",
       "find-missing",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Name the result with a rule</h2>\n<p>To reuse the answer, derive it into a relation of its own:</p>"
+          "name": "find-missing-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Name the result with a rule"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "To reuse the answer, derive it into a relation of its own:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -86,20 +201,76 @@
           "name": "Rule with not",
           "program": [
             "begin",
-            ["relation", "task", ["id"]],
-            ["relation", "owner", ["task", "person"]],
-            ["relation", "unowned", ["task"]],
-            ["fact", ["task", 1], ["task", 2], ["task", 3]],
-            ["fact", ["owner", 2, "ana"]],
+            [
+              "relation",
+              "task",
+              [
+                "id"
+              ]
+            ],
+            [
+              "relation",
+              "owner",
+              [
+                "task",
+                "person"
+              ]
+            ],
+            [
+              "relation",
+              "unowned",
+              [
+                "task"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "task",
+                1
+              ],
+              [
+                "task",
+                2
+              ],
+              [
+                "task",
+                3
+              ]
+            ],
+            [
+              "fact",
+              [
+                "owner",
+                2,
+                "ana"
+              ]
+            ],
             [
               "rule",
-              ["unowned", "?t"],
-              ["task", "?t"],
-              ["not", ["owner", "?t", "?_"]]
+              [
+                "unowned",
+                "?t"
+              ],
+              [
+                "task",
+                "?t"
+              ],
+              [
+                "not",
+                [
+                  "owner",
+                  "?t",
+                  "?_"
+                ]
+              ]
             ],
             [
               "query",
-              ["unowned", "?task"],
+              [
+                "unowned",
+                "?task"
+              ],
               {
                 "order": "task"
               }
@@ -116,11 +287,39 @@
       "doc_block",
       "find-missing",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Rule out a combination</h2>\n<p>The goal under <code>not</code> is a question of its own, so it can join relations. A variable that appears nowhere else in the query, such as <code>?paper</code> here, belongs to the question: it is not part of the answer. This finds the authors none of whose papers is cited:</p>"
+          "name": "find-missing-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Rule out a combination"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The goal under `not` is a question of its own, so it can join relations. A variable that appears nowhere else in the query, such as `?paper` here, belongs to the question: it is not part of the answer. This finds the authors none of whose papers is cited:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -138,26 +337,76 @@
           "name": "Not with a join",
           "program": [
             "begin",
-            ["relation", "author", ["person", "paper"]],
-            ["relation", "cites", ["paper", "cited"]],
+            [
+              "relation",
+              "author",
+              [
+                "person",
+                "paper"
+              ]
+            ],
+            [
+              "relation",
+              "cites",
+              [
+                "paper",
+                "cited"
+              ]
+            ],
             [
               "fact",
-              ["author", "ann", "p1"],
-              ["author", "bob", "p2"],
-              ["author", "cyd", "p3"]
+              [
+                "author",
+                "ann",
+                "p1"
+              ],
+              [
+                "author",
+                "bob",
+                "p2"
+              ],
+              [
+                "author",
+                "cyd",
+                "p3"
+              ]
             ],
-            ["fact", ["cites", "p1", "p3"], ["cites", "p3", "p1"]],
+            [
+              "fact",
+              [
+                "cites",
+                "p1",
+                "p3"
+              ],
+              [
+                "cites",
+                "p3",
+                "p1"
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["author", "?person", "?_"],
+                [
+                  "author",
+                  "?person",
+                  "?_"
+                ],
                 [
                   "not",
                   [
                     "and",
-                    ["author", "?person", "?paper"],
-                    ["cites", "?_", "?paper"]
+                    [
+                      "author",
+                      "?person",
+                      "?paper"
+                    ],
+                    [
+                      "cites",
+                      "?_",
+                      "?paper"
+                    ]
                   ]
                 ]
               ]
@@ -174,11 +423,39 @@
       "doc_block",
       "find-missing",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Give a filter its variables</h2>\n<p>A relation goal can find values for a variable, but a filter cannot: it needs every variable it mentions. Here nothing binds <code>?amount</code>, so Lion refuses the query:</p>"
+          "name": "find-missing-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Give a filter its variables"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A relation goal can find values for a variable, but a filter cannot: it needs every variable it mentions. Here nothing binds `?amount`, so Lion refuses the query:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -197,13 +474,31 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "order", ["id", "amount"]],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "amount"
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["order", "?id", "?_"],
-                ["not", ["number/greaterThan", "?amount", 100]]
+                [
+                  "order",
+                  "?id",
+                  "?_"
+                ],
+                [
+                  "not",
+                  [
+                    "number/greaterThan",
+                    "?amount",
+                    100
+                  ]
+                ]
               ]
             ]
           ],
@@ -218,11 +513,39 @@
       "doc_block",
       "find-missing",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Recurse through negation with well-founded semantics</h2>\n<p>In plain Datalog rules, a pure <code>not</code> goal can recurse through its own relation. Lion evaluates such cycles under three-valued well-founded semantics (Van Gelder's alternating fixpoint): a positive atom matches definitely true rows, <code>not</code> matches definitely false rows, and cyclic rows that are neither true nor false stay undecided:</p>"
+          "name": "find-missing-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Recurse through negation with well-founded semantics"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "In plain Datalog rules, a pure `not` goal can recurse through its own relation. Lion evaluates such cycles under three-valued well-founded semantics (Van Gelder's alternating fixpoint): a positive atom matches definitely true rows, `not` matches definitely false rows, and cyclic rows that are neither true nor false stay undecided:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -240,42 +563,162 @@
           "name": "Win-move game (well-founded semantics)",
           "program": [
             "begin",
-            ["relation", "move", ["from", "to"]],
-            ["relation", "pos", ["node"]],
-            ["relation", "win", ["node"]],
+            [
+              "relation",
+              "move",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "relation",
+              "pos",
+              [
+                "node"
+              ]
+            ],
+            [
+              "relation",
+              "win",
+              [
+                "node"
+              ]
+            ],
             [
               "fact",
-              ["move", "a", "b"],
-              ["move", "b", "a"],
-              ["move", "b", "c"],
-              ["move", "c", "d"],
-              ["move", "e", "f"],
-              ["move", "f", "g"],
-              ["move", "g", "e"]
+              [
+                "move",
+                "a",
+                "b"
+              ],
+              [
+                "move",
+                "b",
+                "a"
+              ],
+              [
+                "move",
+                "b",
+                "c"
+              ],
+              [
+                "move",
+                "c",
+                "d"
+              ],
+              [
+                "move",
+                "e",
+                "f"
+              ],
+              [
+                "move",
+                "f",
+                "g"
+              ],
+              [
+                "move",
+                "g",
+                "e"
+              ]
             ],
-            ["rule", ["pos", "?x"], ["move", "?x", "?_"]],
-            ["rule", ["pos", "?y"], ["move", "?_", "?y"]],
             [
               "rule",
-              ["win", "?x"],
-              ["move", "?x", "?y"],
-              ["not", ["win", "?y"]]
+              [
+                "pos",
+                "?x"
+              ],
+              [
+                "move",
+                "?x",
+                "?_"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "pos",
+                "?y"
+              ],
+              [
+                "move",
+                "?_",
+                "?y"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "win",
+                "?x"
+              ],
+              [
+                "move",
+                "?x",
+                "?y"
+              ],
+              [
+                "not",
+                [
+                  "win",
+                  "?y"
+                ]
+              ]
             ],
             {
-              "won": ["find", "?x", ["win", "?x"]],
+              "won": [
+                "find",
+                "?x",
+                [
+                  "win",
+                  "?x"
+                ]
+              ],
               "lost": [
                 "find",
                 "?x",
-                ["and", ["pos", "?x"], ["not", ["win", "?x"]]]
+                [
+                  "and",
+                  [
+                    "pos",
+                    "?x"
+                  ],
+                  [
+                    "not",
+                    [
+                      "win",
+                      "?x"
+                    ]
+                  ]
+                ]
               ],
               "drawn": [
                 "find",
                 "?x",
                 [
                   "and",
-                  ["pos", "?x"],
-                  ["boolean/not", ["win", "?x"]],
-                  ["boolean/not", ["not", ["win", "?x"]]]
+                  [
+                    "pos",
+                    "?x"
+                  ],
+                  [
+                    "boolean/not",
+                    [
+                      "win",
+                      "?x"
+                    ]
+                  ],
+                  [
+                    "boolean/not",
+                    [
+                      "not",
+                      [
+                        "win",
+                        "?x"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             }
@@ -291,11 +734,51 @@
       "doc_block",
       "find-missing",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Other questions (<code>find</code>, <code>why</code>, <code>assuming</code>, goals used as values, or negation mixed with aggregation or existential rules) still cannot go through recursion. See <a href=\"#logic-guarantees\">Logic database guarantees</a>.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-not\"><code>not</code></a> in the reference.</li>\n  <li><a href=\"#ask-questions\">Use answers as values</a> shows the other ways to ask a question.</li>\n</ul>"
+          "name": "find-missing-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Other questions (`find`, `why`, `assuming`, goals used as values, or negation mixed with aggregation or existential rules) still cannot go through recursion. See [Logic database guarantees](#logic-guarantees)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[`not`](#form-not) in the reference.",
+                    "[Use answers as values](#ask-questions) shows the other ways to ask a question."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

@@ -17,11 +17,50 @@
       "doc_block",
       "summarize-groups",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to compute totals per group with aggregates in a rule's head.</p>\n\n<h2>Group and total</h2>\n<p>Put an aggregate such as <code>[\"aggregate/sum\", \"?amount\"]</code> in a column of the head. The head's other columns are the group:</p>"
+          "name": "summarize-groups-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to compute totals per group with aggregates in a rule's head."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Group and total"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Put an aggregate such as `[\"aggregate/sum\", \"?amount\"]` in a column of the head. The head's other columns are the group:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,27 +78,74 @@
           "name": "Sum per customer",
           "program": [
             "begin",
-            ["relation", "order", ["id", "customer", "amount"]],
-            ["relation", "spend", ["customer", "total", "orders"]],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "customer",
+                "amount"
+              ]
+            ],
+            [
+              "relation",
+              "spend",
+              [
+                "customer",
+                "total",
+                "orders"
+              ]
+            ],
             [
               "fact",
-              ["order", 1, "ana", 30],
-              ["order", 2, "ana", 20],
-              ["order", 3, "bo", 50]
+              [
+                "order",
+                1,
+                "ana",
+                30
+              ],
+              [
+                "order",
+                2,
+                "ana",
+                20
+              ],
+              [
+                "order",
+                3,
+                "bo",
+                50
+              ]
             ],
             [
               "rule",
               [
                 "spend",
                 "?c",
-                ["aggregate/sum", "?amount"],
-                ["aggregate/count", "?id"]
+                [
+                  "aggregate/sum",
+                  "?amount"
+                ],
+                [
+                  "aggregate/count",
+                  "?id"
+                ]
               ],
-              ["order", "?id", "?c", "?amount"]
+              [
+                "order",
+                "?id",
+                "?c",
+                "?amount"
+              ]
             ],
             [
               "query",
-              ["spend", "?customer", "?total", "?orders"],
+              [
+                "spend",
+                "?customer",
+                "?total",
+                "?orders"
+              ],
               {
                 "order": "customer"
               }
@@ -76,11 +162,50 @@
       "doc_block",
       "summarize-groups",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A group only exists when something matches, so a count is never 0; the next section reports zeros. The argument can also be a constant: <code>[\"aggregate/count\", 1]</code> counts the matches.</p>\n\n<h2>Count what may be nothing</h2>\n<p>Give the aggregate a <a href=\"#form-find\"><code>find</code></a>. It lists what a goal matches for each customer, and a list can be empty:</p>"
+          "name": "summarize-groups-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A group only exists when something matches, so a count is never 0; the next section reports zeros. The argument can also be a constant: `[\"aggregate/count\", 1]` counts the matches."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Count what may be nothing"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Give the aggregate a [`find`](#form-find). It lists what a goal matches for each customer, and a list can be empty:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -98,20 +223,66 @@
           "name": "Count with zeros",
           "program": [
             "begin",
-            ["relation", "customer", ["name"]],
-            ["relation", "order", ["id", "customer", "amount"]],
-            ["relation", "activity", ["customer", "orders", "total"]],
             [
-              "fact",
-              ["customer", "ana"],
-              ["customer", "bo"],
-              ["customer", "cy"]
+              "relation",
+              "customer",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "customer",
+                "amount"
+              ]
+            ],
+            [
+              "relation",
+              "activity",
+              [
+                "customer",
+                "orders",
+                "total"
+              ]
             ],
             [
               "fact",
-              ["order", 1, "ana", 30],
-              ["order", 2, "ana", 20],
-              ["order", 3, "bo", 50]
+              [
+                "customer",
+                "ana"
+              ],
+              [
+                "customer",
+                "bo"
+              ],
+              [
+                "customer",
+                "cy"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                1,
+                "ana",
+                30
+              ],
+              [
+                "order",
+                2,
+                "ana",
+                20
+              ],
+              [
+                "order",
+                3,
+                "bo",
+                50
+              ]
             ],
             [
               "rule",
@@ -120,18 +291,44 @@
                 "?c",
                 [
                   "aggregate/count",
-                  ["find", "?id", ["order", "?id", "?c", "?_"]]
+                  [
+                    "find",
+                    "?id",
+                    [
+                      "order",
+                      "?id",
+                      "?c",
+                      "?_"
+                    ]
+                  ]
                 ],
                 [
                   "aggregate/sum",
-                  ["find", "?amount", ["order", "?_", "?c", "?amount"]]
+                  [
+                    "find",
+                    "?amount",
+                    [
+                      "order",
+                      "?_",
+                      "?c",
+                      "?amount"
+                    ]
+                  ]
                 ]
               ],
-              ["customer", "?c"]
+              [
+                "customer",
+                "?c"
+              ]
             ],
             [
               "query",
-              ["activity", "?customer", "?orders", "?total"],
+              [
+                "activity",
+                "?customer",
+                "?orders",
+                "?total"
+              ],
               {
                 "order": "customer"
               }
@@ -148,11 +345,22 @@
       "doc_block",
       "summarize-groups",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The same works without a rule, in a query or in plain code:</p>"
+          "name": "summarize-groups-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "The same works without a rule, in a query or in plain code:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -170,25 +378,75 @@
           "name": "Aggregate without a rule",
           "program": [
             "begin",
-            ["relation", "order", ["id", "customer", "amount"]],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "customer",
+                "amount"
+              ]
+            ],
             [
               "fact",
-              ["order", 1, "ana", 30],
-              ["order", 2, "ana", 20],
-              ["order", 3, "bo", 50]
+              [
+                "order",
+                1,
+                "ana",
+                30
+              ],
+              [
+                "order",
+                2,
+                "ana",
+                20
+              ],
+              [
+                "order",
+                3,
+                "bo",
+                50
+              ]
             ],
             {
               "orders": [
                 "aggregate/count",
-                ["find", "?id", ["order", "?id", "?_", "?_"]]
+                [
+                  "find",
+                  "?id",
+                  [
+                    "order",
+                    "?id",
+                    "?_",
+                    "?_"
+                  ]
+                ]
               ],
               "largest": [
                 "aggregate/max",
-                ["find", "?amount", ["order", "?_", "?_", "?amount"]]
+                [
+                  "find",
+                  "?amount",
+                  [
+                    "order",
+                    "?_",
+                    "?_",
+                    "?amount"
+                  ]
+                ]
               ],
               "customers": [
                 "aggregate/unique",
-                ["find", "?c", ["order", "?_", "?c", "?_"]]
+                [
+                  "find",
+                  "?c",
+                  [
+                    "order",
+                    "?_",
+                    "?c",
+                    "?_"
+                  ]
+                ]
               ]
             }
           ],
@@ -203,11 +461,21 @@
       "doc_block",
       "summarize-groups",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Pick the aggregate you need</h2>"
+          "name": "summarize-groups-section-7",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Pick the aggregate you need"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -225,7 +493,15 @@
           "name": "Every aggregate",
           "program": [
             "begin",
-            ["relation", "reading", ["sensor", "n", "value"]],
+            [
+              "relation",
+              "reading",
+              [
+                "sensor",
+                "n",
+                "value"
+              ]
+            ],
             [
               "relation",
               "stats",
@@ -243,26 +519,75 @@
             ],
             [
               "fact",
-              ["reading", "s1", 1, 3],
-              ["reading", "s1", 2, 6],
-              ["reading", "s1", 3, 3],
-              ["reading", "s2", 1, 9]
+              [
+                "reading",
+                "s1",
+                1,
+                3
+              ],
+              [
+                "reading",
+                "s1",
+                2,
+                6
+              ],
+              [
+                "reading",
+                "s1",
+                3,
+                3
+              ],
+              [
+                "reading",
+                "s2",
+                1,
+                9
+              ]
             ],
             [
               "rule",
               [
                 "stats",
                 "?s",
-                ["aggregate/count", "?v"],
-                ["aggregate/countUnique", "?v"],
-                ["aggregate/sum", "?v"],
-                ["aggregate/mean", "?v"],
-                ["aggregate/min", "?v"],
-                ["aggregate/max", "?v"],
-                ["aggregate/collect", "?v"],
-                ["aggregate/unique", "?v"]
+                [
+                  "aggregate/count",
+                  "?v"
+                ],
+                [
+                  "aggregate/countUnique",
+                  "?v"
+                ],
+                [
+                  "aggregate/sum",
+                  "?v"
+                ],
+                [
+                  "aggregate/mean",
+                  "?v"
+                ],
+                [
+                  "aggregate/min",
+                  "?v"
+                ],
+                [
+                  "aggregate/max",
+                  "?v"
+                ],
+                [
+                  "aggregate/collect",
+                  "?v"
+                ],
+                [
+                  "aggregate/unique",
+                  "?v"
+                ]
               ],
-              ["reading", "?s", "?_", "?v"]
+              [
+                "reading",
+                "?s",
+                "?_",
+                "?v"
+              ]
             ],
             [
               "query",
@@ -294,11 +619,50 @@
       "doc_block",
       "summarize-groups",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Each reading has a number, <code>n</code>. Facts are a set, so without it the two readings of 3 from <code>s1</code> would be a single fact and would count once. Every match of a rule's body counts once, so give repeated values something that tells them apart.</p>\n\n<h2>Aggregate computed values</h2>\n<p>An aggregate can combine a computed value:</p>"
+          "name": "summarize-groups-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Each reading has a number, `n`. Facts are a set, so without it the two readings of 3 from `s1` would be a single fact and would count once. Every match of a rule's body counts once, so give repeated values something that tells them apart."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Aggregate computed values"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An aggregate can combine a computed value:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -316,21 +680,72 @@
           "name": "Aggregate a product",
           "program": [
             "begin",
-            ["relation", "line", ["order", "price", "quantity"]],
-            ["relation", "total", ["order", "amount"]],
-            ["fact", ["line", 1, 10, 3], ["line", 1, 5, 2], ["line", 2, 8, 1]],
+            [
+              "relation",
+              "line",
+              [
+                "order",
+                "price",
+                "quantity"
+              ]
+            ],
+            [
+              "relation",
+              "total",
+              [
+                "order",
+                "amount"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "line",
+                1,
+                10,
+                3
+              ],
+              [
+                "line",
+                1,
+                5,
+                2
+              ],
+              [
+                "line",
+                2,
+                8,
+                1
+              ]
+            ],
             [
               "rule",
               [
                 "total",
                 "?o",
-                ["aggregate/sum", ["number/multiply", "?price", "?quantity"]]
+                [
+                  "aggregate/sum",
+                  [
+                    "number/multiply",
+                    "?price",
+                    "?quantity"
+                  ]
+                ]
               ],
-              ["line", "?o", "?price", "?quantity"]
+              [
+                "line",
+                "?o",
+                "?price",
+                "?quantity"
+              ]
             ],
             [
               "query",
-              ["total", "?order", "?amount"],
+              [
+                "total",
+                "?order",
+                "?amount"
+              ],
               {
                 "order": "order"
               }
@@ -347,11 +762,39 @@
       "doc_block",
       "summarize-groups",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Summarize each fact's own list</h2>\n<p>An aggregate call combines a rule's matches only as a whole argument of the head, and only when its argument is not a <code>find</code>. Anywhere else, in a body or inside another call, it combines the list it is given, once for each match:</p>"
+          "name": "summarize-groups-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Summarize each fact's own list"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An aggregate call combines a rule's matches only as a whole argument of the head, and only when its argument is not a `find`. Anywhere else, in a body or inside another call, it combines the list it is given, once for each match:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -369,25 +812,73 @@
           "name": "Aggregate a list per match",
           "program": [
             "begin",
-            ["relation", "cart", ["id", "prices", "shipping"]],
-            ["relation", "due", ["id", "amount"]],
+            [
+              "relation",
+              "cart",
+              [
+                "id",
+                "prices",
+                "shipping"
+              ]
+            ],
+            [
+              "relation",
+              "due",
+              [
+                "id",
+                "amount"
+              ]
+            ],
             [
               "fact",
-              ["cart", 1, ["array/make", 10, 5], 4],
-              ["cart", 2, ["array/make", 8], 0]
+              [
+                "cart",
+                1,
+                [
+                  "array/make",
+                  10,
+                  5
+                ],
+                4
+              ],
+              [
+                "cart",
+                2,
+                [
+                  "array/make",
+                  8
+                ],
+                0
+              ]
             ],
             [
               "rule",
               [
                 "due",
                 "?id",
-                ["number/add", ["aggregate/sum", "?prices"], "?shipping"]
+                [
+                  "number/add",
+                  [
+                    "aggregate/sum",
+                    "?prices"
+                  ],
+                  "?shipping"
+                ]
               ],
-              ["cart", "?id", "?prices", "?shipping"]
+              [
+                "cart",
+                "?id",
+                "?prices",
+                "?shipping"
+              ]
             ],
             [
               "query",
-              ["due", "?id", "?amount"],
+              [
+                "due",
+                "?id",
+                "?amount"
+              ],
               {
                 "order": "id"
               }
@@ -404,11 +895,39 @@
       "doc_block",
       "summarize-groups",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Summarize a plain list</h2>\n<p>Outside a rule, every aggregate function combines a list right away. Numbers are exact, so a sum or a mean is the exact one: the mean of 3, 1, and 3 is the fraction 7/3, which no decimal writes, so JSON cannot hold it. Write it as text with <a href=\"#module-number\"><code>number/toString</code></a>, or round it to some places with <code>number/round</code>:</p>"
+          "name": "summarize-groups-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Summarize a plain list"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Outside a rule, every aggregate function combines a list right away. Numbers are exact, so a sum or a mean is the exact one: the mean of 3, 1, and 3 is the fraction 7/3, which no decimal writes, so JSON cannot hold it. Write it as text with [`number/toString`](#module-number), or round it to some places with `number/round`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -425,17 +944,49 @@
         {
           "name": "Aggregate a list",
           "program": {
-            "sum": ["aggregate/sum", ["array/make", 3, 1, 3]],
+            "sum": [
+              "aggregate/sum",
+              [
+                "array/make",
+                3,
+                1,
+                3
+              ]
+            ],
             "mean": [
               "number/toString",
-              ["aggregate/mean", ["array/make", 3, 1, 3]]
+              [
+                "aggregate/mean",
+                [
+                  "array/make",
+                  3,
+                  1,
+                  3
+                ]
+              ]
             ],
             "mean to two places": [
               "number/round",
-              ["aggregate/mean", ["array/make", 3, 1, 3]],
+              [
+                "aggregate/mean",
+                [
+                  "array/make",
+                  3,
+                  1,
+                  3
+                ]
+              ],
               2
             ],
-            "unique": ["aggregate/unique", ["array/make", 3, 1, 3]]
+            "unique": [
+              "aggregate/unique",
+              [
+                "array/make",
+                3,
+                1,
+                3
+              ]
+            ]
           },
           "source": "{\"sum\": [\"aggregate/sum\", [\"array/make\", 3, 1, 3]],\n \"mean\": [\"number/toString\", [\"aggregate/mean\", [\"array/make\", 3, 1, 3]]],\n \"mean to two places\": [\"number/round\", [\"aggregate/mean\", [\"array/make\", 3, 1, 3]], 2],\n \"unique\": [\"aggregate/unique\", [\"array/make\", 3, 1, 3]]}"
         }
@@ -448,11 +999,40 @@
       "doc_block",
       "summarize-groups",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Related</h2>\n<ul>\n  <li><a href=\"#module-aggregate\">The <code>aggregate</code> module</a> describes each aggregate.</li>\n  <li><a href=\"#recursive-relations\">Follow relationships of any length</a> shows aggregates that recurse.</li>\n</ul>"
+          "name": "summarize-groups-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[The `aggregate` module](#module-aggregate) describes each aggregate.",
+                    "[Follow relationships of any length](#recursive-relations) shows aggregates that recurse."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

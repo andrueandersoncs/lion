@@ -17,11 +17,50 @@
       "doc_block",
       "graph-questions",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to run classic graph algorithms over an edge relation with the <code>graph</code> module. Each algorithm is called like a relation, so its rows work in queries, rules, <code>not</code>, and aggregates.</p>\n\n<h2>Find shortest routes</h2>\n<p>Give <code>graph/shortestPath</code> an edge relation and a start node, then one term each for the destination, the cost, and the path. A third edge column is the weight:</p>"
+          "name": "graph-questions-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to run classic graph algorithms over an edge relation with the `graph` module. Each algorithm is called like a relation, so its rows work in queries, rules, `not`, and aggregates."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Find shortest routes"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Give `graph/shortestPath` an edge relation and a start node, then one term each for the destination, the cost, and the path. A third edge column is the weight:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,17 +78,52 @@
           "name": "Shortest path",
           "program": [
             "begin",
-            ["relation", "road", ["from", "to", "km"]],
+            [
+              "relation",
+              "road",
+              [
+                "from",
+                "to",
+                "km"
+              ]
+            ],
             [
               "fact",
-              ["road", "a", "b", 4],
-              ["road", "a", "c", 1],
-              ["road", "c", "b", 2],
-              ["road", "b", "d", 5]
+              [
+                "road",
+                "a",
+                "b",
+                4
+              ],
+              [
+                "road",
+                "a",
+                "c",
+                1
+              ],
+              [
+                "road",
+                "c",
+                "b",
+                2
+              ],
+              [
+                "road",
+                "b",
+                "d",
+                5
+              ]
             ],
             [
               "query",
-              ["graph/shortestPath", "road", "a", "?to", "?km", "?path"]
+              [
+                "graph/shortestPath",
+                "road",
+                "a",
+                "?to",
+                "?km",
+                "?path"
+              ]
             ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\", \"km\"]],\n  [\"fact\", [\"road\", \"a\", \"b\", 4], [\"road\", \"a\", \"c\", 1], [\"road\", \"c\", \"b\", 2], [\"road\", \"b\", \"d\", 5]],\n  [\"query\", [\"graph/shortestPath\", \"road\", \"a\", \"?to\", \"?km\", \"?path\"]]]"
@@ -63,11 +137,50 @@
       "doc_block",
       "graph-questions",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>To ask about one destination, give it as a value: <code>[\"graph/shortestPath\", \"road\", \"a\", \"d\", \"?km\", \"?_\"]</code>. Without a weight column, every edge costs 1.</p>\n\n<h2>Start from every node a goal finds</h2>\n<p>The start can be a variable that another goal binds. The algorithm then runs once for each start:</p>"
+          "name": "graph-questions-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "To ask about one destination, give it as a value: `[\"graph/shortestPath\", \"road\", \"a\", \"d\", \"?km\", \"?_\"]`. Without a weight column, every edge costs 1."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Start from every node a goal finds"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The start can be a variable that another goal binds. The algorithm then runs once for each start:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -85,22 +198,76 @@
           "name": "Shortest path from each depot",
           "program": [
             "begin",
-            ["relation", "road", ["from", "to", "km"]],
-            ["relation", "depot", ["at"]],
+            [
+              "relation",
+              "road",
+              [
+                "from",
+                "to",
+                "km"
+              ]
+            ],
+            [
+              "relation",
+              "depot",
+              [
+                "at"
+              ]
+            ],
             [
               "fact",
-              ["road", "a", "b", 4],
-              ["road", "a", "c", 1],
-              ["road", "c", "b", 2],
-              ["road", "b", "d", 5]
+              [
+                "road",
+                "a",
+                "b",
+                4
+              ],
+              [
+                "road",
+                "a",
+                "c",
+                1
+              ],
+              [
+                "road",
+                "c",
+                "b",
+                2
+              ],
+              [
+                "road",
+                "b",
+                "d",
+                5
+              ]
             ],
-            ["fact", ["depot", "a"], ["depot", "c"]],
+            [
+              "fact",
+              [
+                "depot",
+                "a"
+              ],
+              [
+                "depot",
+                "c"
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["depot", "?from"],
-                ["graph/shortestPath", "road", "?from", "d", "?km", "?path"]
+                [
+                  "depot",
+                  "?from"
+                ],
+                [
+                  "graph/shortestPath",
+                  "road",
+                  "?from",
+                  "d",
+                  "?km",
+                  "?path"
+                ]
               ],
               {
                 "order": "from"
@@ -118,11 +285,21 @@
       "doc_block",
       "graph-questions",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Rank nodes</h2>"
+          "name": "graph-questions-section-5",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "text": "Rank nodes"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -140,17 +317,45 @@
           "name": "PageRank",
           "program": [
             "begin",
-            ["relation", "link", ["from", "to"]],
+            [
+              "relation",
+              "link",
+              [
+                "from",
+                "to"
+              ]
+            ],
             [
               "fact",
-              ["link", "a", "b"],
-              ["link", "b", "c"],
-              ["link", "c", "a"],
-              ["link", "d", "c"]
+              [
+                "link",
+                "a",
+                "b"
+              ],
+              [
+                "link",
+                "b",
+                "c"
+              ],
+              [
+                "link",
+                "c",
+                "a"
+              ],
+              [
+                "link",
+                "d",
+                "c"
+              ]
             ],
             [
               "query",
-              ["graph/pageRank", "link", "?page", "?rank"],
+              [
+                "graph/pageRank",
+                "link",
+                "?page",
+                "?rank"
+              ],
               {
                 "order": "-rank"
               }
@@ -167,11 +372,39 @@
       "doc_block",
       "graph-questions",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Group connected nodes</h2>\n<p><code>graph/components</code> ignores edge direction; <code>graph/stronglyConnected</code> follows it. Groups are named after their smallest node:</p>"
+          "name": "graph-questions-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Group connected nodes"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`graph/components` ignores edge direction; `graph/stronglyConnected` follows it. Groups are named after their smallest node:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -189,25 +422,58 @@
           "name": "Components",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
             [
               "fact",
-              ["edge", "a", "b"],
-              ["edge", "b", "a"],
-              ["edge", "b", "c"],
-              ["edge", "x", "y"]
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "b",
+                "a"
+              ],
+              [
+                "edge",
+                "b",
+                "c"
+              ],
+              [
+                "edge",
+                "x",
+                "y"
+              ]
             ],
             {
               "connected": [
                 "query",
-                ["graph/components", "edge", "?node", "?group"],
+                [
+                  "graph/components",
+                  "edge",
+                  "?node",
+                  "?group"
+                ],
                 {
                   "order": "node"
                 }
               ],
               "strong": [
                 "query",
-                ["graph/stronglyConnected", "edge", "?node", "?group"],
+                [
+                  "graph/stronglyConnected",
+                  "edge",
+                  "?node",
+                  "?group"
+                ],
                 {
                   "order": "node"
                 }
@@ -225,11 +491,39 @@
       "doc_block",
       "graph-questions",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Order dependencies</h2>\n<p><code>graph/topologicalOrder</code> numbers nodes so every edge points forward, or fails with an error that names a cycle:</p>"
+          "name": "graph-questions-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Order dependencies"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`graph/topologicalOrder` numbers nodes so every edge points forward, or fails with an error that names a cycle:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -247,16 +541,40 @@
           "name": "Topological order",
           "program": [
             "begin",
-            ["relation", "before", ["first", "then"]],
+            [
+              "relation",
+              "before",
+              [
+                "first",
+                "then"
+              ]
+            ],
             [
               "fact",
-              ["before", "socks", "shoes"],
-              ["before", "pants", "shoes"],
-              ["before", "shirt", "tie"]
+              [
+                "before",
+                "socks",
+                "shoes"
+              ],
+              [
+                "before",
+                "pants",
+                "shoes"
+              ],
+              [
+                "before",
+                "shirt",
+                "tie"
+              ]
             ],
             [
               "query",
-              ["graph/topologicalOrder", "before", "?step", "?position"],
+              [
+                "graph/topologicalOrder",
+                "before",
+                "?step",
+                "?position"
+              ],
               {
                 "order": "position"
               }
@@ -273,11 +591,39 @@
       "doc_block",
       "graph-questions",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Use results in rules</h2>\n<p>Algorithm rows can feed rules. Here, nodes far from the start are flagged:</p>"
+          "name": "graph-questions-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Use results in rules"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Algorithm rows can feed rules. Here, nodes far from the start are flagged:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -295,22 +641,76 @@
           "name": "Algorithm in a rule",
           "program": [
             "begin",
-            ["relation", "road", ["from", "to", "km"]],
-            ["relation", "remote", ["place"]],
+            [
+              "relation",
+              "road",
+              [
+                "from",
+                "to",
+                "km"
+              ]
+            ],
+            [
+              "relation",
+              "remote",
+              [
+                "place"
+              ]
+            ],
             [
               "fact",
-              ["road", "a", "b", 4],
-              ["road", "a", "c", 1],
-              ["road", "c", "b", 2],
-              ["road", "b", "d", 5]
+              [
+                "road",
+                "a",
+                "b",
+                4
+              ],
+              [
+                "road",
+                "a",
+                "c",
+                1
+              ],
+              [
+                "road",
+                "c",
+                "b",
+                2
+              ],
+              [
+                "road",
+                "b",
+                "d",
+                5
+              ]
             ],
             [
               "rule",
-              ["remote", "?p"],
-              ["graph/shortestPath", "road", "a", "?p", "?km", "?_"],
-              ["number/greaterThan", "?km", 5]
+              [
+                "remote",
+                "?p"
+              ],
+              [
+                "graph/shortestPath",
+                "road",
+                "a",
+                "?p",
+                "?km",
+                "?_"
+              ],
+              [
+                "number/greaterThan",
+                "?km",
+                5
+              ]
             ],
-            ["query", ["remote", "?place"]]
+            [
+              "query",
+              [
+                "remote",
+                "?place"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\", \"km\"]],\n  [\"relation\", \"remote\", [\"place\"]],\n  [\"fact\", [\"road\", \"a\", \"b\", 4], [\"road\", \"a\", \"c\", 1], [\"road\", \"c\", \"b\", 2], [\"road\", \"b\", \"d\", 5]],\n  [\"rule\", [\"remote\", \"?p\"],\n    [\"graph/shortestPath\", \"road\", \"a\", \"?p\", \"?km\", \"?_\"],\n    [\"number/greaterThan\", \"?km\", 5]],\n  [\"query\", [\"remote\", \"?place\"]]]"
         }
@@ -323,11 +723,39 @@
       "doc_block",
       "graph-questions",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Enforce component boundaries and detect hidden cycles</h2>\n<p>Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public <code>file_exposed</code> surface. Combine component projections with <code>graph/cycles</code>, <code>assuming</code>, and <code>aggregate/countUnique</code>; for brownfield migrations, pair <code>comp_cycle_baseline</code> with a dual <code>stale_comp_cycle_baseline</code> rule so broken cycles automatically force the baseline to shrink:</p>"
+          "name": "graph-questions-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Enforce component boundaries and detect hidden cycles"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Zero file-level import cycles can still hide component-level cycles and reach-ins past a component's public `file_exposed` surface. Combine component projections with `graph/cycles`, `assuming`, and `aggregate/countUnique`; for brownfield migrations, pair `comp_cycle_baseline` with a dual `stale_comp_cycle_baseline` rule so broken cycles automatically force the baseline to shrink:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -345,50 +773,232 @@
           "name": "Component exposes & cycles",
           "program": [
             "begin",
-            ["relation", "file_comp", ["file", "comp"]],
-            ["relation", "file_exposed", ["comp", "file"]],
-            ["relation", "file_imports", ["src", "tgt"]],
-            ["relation", "comp_imports", ["c1", "c2"]],
-            ["relation", "surface_violation", ["src", "tgt", "comp"]],
+            [
+              "relation",
+              "file_comp",
+              [
+                "file",
+                "comp"
+              ]
+            ],
+            [
+              "relation",
+              "file_exposed",
+              [
+                "comp",
+                "file"
+              ]
+            ],
+            [
+              "relation",
+              "file_imports",
+              [
+                "src",
+                "tgt"
+              ]
+            ],
+            [
+              "relation",
+              "comp_imports",
+              [
+                "c1",
+                "c2"
+              ]
+            ],
+            [
+              "relation",
+              "surface_violation",
+              [
+                "src",
+                "tgt",
+                "comp"
+              ]
+            ],
             [
               "fact",
-              ["file_comp", "core/index.ts", "core"],
-              ["file_comp", "core/internal.ts", "core"],
-              ["file_comp", "a/one.ts", "a"],
-              ["file_comp", "a/four.ts", "a"],
-              ["file_comp", "b/two.ts", "b"],
-              ["file_comp", "b/three.ts", "b"],
-              ["file_exposed", "core", "core/index.ts"],
-              ["file_imports", "a/one.ts", "b/two.ts"],
-              ["file_imports", "b/three.ts", "a/four.ts"],
-              ["file_imports", "a/one.ts", "core/internal.ts"]
+              [
+                "file_comp",
+                "core/index.ts",
+                "core"
+              ],
+              [
+                "file_comp",
+                "core/internal.ts",
+                "core"
+              ],
+              [
+                "file_comp",
+                "a/one.ts",
+                "a"
+              ],
+              [
+                "file_comp",
+                "a/four.ts",
+                "a"
+              ],
+              [
+                "file_comp",
+                "b/two.ts",
+                "b"
+              ],
+              [
+                "file_comp",
+                "b/three.ts",
+                "b"
+              ],
+              [
+                "file_exposed",
+                "core",
+                "core/index.ts"
+              ],
+              [
+                "file_imports",
+                "a/one.ts",
+                "b/two.ts"
+              ],
+              [
+                "file_imports",
+                "b/three.ts",
+                "a/four.ts"
+              ],
+              [
+                "file_imports",
+                "a/one.ts",
+                "core/internal.ts"
+              ]
             ],
             [
               "rule",
-              ["comp_imports", "?c1", "?c2"],
-              ["file_imports", "?f1", "?f2"],
-              ["file_comp", "?f1", "?c1"],
-              ["file_comp", "?f2", "?c2"],
-              ["not", ["=", "?c1", "?c2"]]
+              [
+                "comp_imports",
+                "?c1",
+                "?c2"
+              ],
+              [
+                "file_imports",
+                "?f1",
+                "?f2"
+              ],
+              [
+                "file_comp",
+                "?f1",
+                "?c1"
+              ],
+              [
+                "file_comp",
+                "?f2",
+                "?c2"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "?c1",
+                  "?c2"
+                ]
+              ]
             ],
             [
               "rule",
-              ["surface_violation", "?f1", "?f2", "?c2"],
-              ["file_imports", "?f1", "?f2"],
-              ["file_comp", "?f1", "?c1"],
-              ["file_comp", "?f2", "?c2"],
-              ["not", ["=", "?c1", "?c2"]],
-              ["file_exposed", "?c2", "?_"],
-              ["not", ["file_exposed", "?c2", "?f2"]]
+              [
+                "surface_violation",
+                "?f1",
+                "?f2",
+                "?c2"
+              ],
+              [
+                "file_imports",
+                "?f1",
+                "?f2"
+              ],
+              [
+                "file_comp",
+                "?f1",
+                "?c1"
+              ],
+              [
+                "file_comp",
+                "?f2",
+                "?c2"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "?c1",
+                  "?c2"
+                ]
+              ],
+              [
+                "file_exposed",
+                "?c2",
+                "?_"
+              ],
+              [
+                "not",
+                [
+                  "file_exposed",
+                  "?c2",
+                  "?f2"
+                ]
+              ]
             ],
             {
-              "fileCycles": ["array/length", ["query", ["graph/cycles", "file_imports", "?c", "?cyc"]]],
-              "compCycles": ["array/length", ["query", ["graph/cycles", "comp_imports", "?c", "?cyc"]]],
-              "surfaceViolations": ["query", ["surface_violation", "?src", "?tgt", "?comp"]],
+              "fileCycles": [
+                "array/length",
+                [
+                  "query",
+                  [
+                    "graph/cycles",
+                    "file_imports",
+                    "?c",
+                    "?cyc"
+                  ]
+                ]
+              ],
+              "compCycles": [
+                "array/length",
+                [
+                  "query",
+                  [
+                    "graph/cycles",
+                    "comp_imports",
+                    "?c",
+                    "?cyc"
+                  ]
+                ]
+              ],
+              "surfaceViolations": [
+                "query",
+                [
+                  "surface_violation",
+                  "?src",
+                  "?tgt",
+                  "?comp"
+                ]
+              ],
               "afterExposing": [
                 "assuming",
-                ["fact", ["file_exposed", "core", "core/internal.ts"]],
-                ["array/length", ["query", ["surface_violation", "?s", "?t", "?c"]]]
+                [
+                  "fact",
+                  [
+                    "file_exposed",
+                    "core",
+                    "core/internal.ts"
+                  ]
+                ],
+                [
+                  "array/length",
+                  [
+                    "query",
+                    [
+                      "surface_violation",
+                      "?s",
+                      "?t",
+                      "?c"
+                    ]
+                  ]
+                ]
               ]
             }
           ],
@@ -403,11 +1013,51 @@
       "doc_block",
       "graph-questions",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>An algorithm runs once its input relation is complete, the first time a goal asks for its rows. So it cannot be part of a recursive cycle, and its relation cannot have facts or rules of its own.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#module-graph\">The <code>graph</code> module</a> describes each algorithm's columns.</li>\n  <li><a href=\"#extend-with-host-code\">Add your own functions and algorithms</a> shows how to write one.</li>\n</ul>"
+          "name": "graph-questions-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An algorithm runs once its input relation is complete, the first time a goal asks for its rows. So it cannot be part of a recursive cycle, and its relation cannot have facts or rules of its own."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[The `graph` module](#module-graph) describes each algorithm's columns.",
+                    "[Add your own functions and algorithms](#extend-with-host-code) shows how to write one."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

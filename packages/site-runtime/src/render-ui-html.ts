@@ -41,10 +41,43 @@ const renderTableMarkdown = (props: UiProps): string => {
     return "";
   }
   const lines = [`| ${cols.join(" | ")} |`, `| ${(cols.map((() => "---"))).join(" | ")} |`, ...(rows.map(((row) => {
-  const cells = ((Array.isArray(row) ? row : [row])).map(((c) => (asText(c)).replaceAll("|", "\\|")));
+  const rawCells = Array.isArray(row) ? row : ((((typeof row) === "object") && (row !== null)) && Array.isArray(((row as Record<string, unknown>)).cells) ? (((row as Record<string, unknown>)).cells as readonly unknown[]) : [row]);
+  const cells = rawCells.map(((c) => (((isUiNode(c) ? renderUiNodeToMarkdown(c) : asText(c))).replaceAll("|", "\\|")).replaceAll("\n", " / ")));
   return `| ${cells.join(" | ")} |`;
 })))];
   return lines.join("\n");
+};
+
+const renderKvValueMarkdown = (val: unknown): string => {
+  if (isUiNode(val)) {
+    return renderUiNodeToMarkdown(val);
+  }
+  if (Array.isArray(val)) {
+    return ((val.map(((p) => isUiNode(p) ? renderUiNodeToMarkdown(p) : asText(p)))).filter(Boolean)).join("\n\n");
+  }
+  return asText(val);
+};
+
+const renderKvMarkdown = (props: UiProps): string => {
+  const items = Array.isArray(props.items) ? (props.items as readonly Record<string, unknown>[]) : [];
+  return (items.map(((item) => {
+  const label = asText(item.label);
+  const val = renderKvValueMarkdown(item.value);
+  return label ? `#### ${label}\n\n${val}` : val;
+}))).join("\n\n");
+};
+
+const renderProseItemsMarkdown = (props: UiProps): string => {
+  const items = Array.isArray(props.items) ? props.items : [];
+  if (items.length === 0) {
+    return "";
+  }
+  const ordered = props.ordered === true;
+  return (items.map(((item, idx: number) => {
+  const prefix = ordered ? `${idx + 1}. ` : "- ";
+  const body = isUiNode(item) ? renderUiNodeToMarkdown(item) : (((typeof item) === "object") && (item !== null) ? asText(((item as Record<string, unknown>)).text) : asText(item));
+  return `${prefix}${body}`;
+}))).join("\n");
 };
 
 export const renderUiNodeToMarkdown = (node: UiNode): string => {
@@ -86,7 +119,8 @@ export const renderUiNodeToMarkdown = (node: UiNode): string => {
       {
         const rawLevel = (typeof props.level) === "number" ? props.level : 3;
         const level = Math.min(4, Math.max(2, Math.trunc(rawLevel)));
-        return `${("#").repeat((level + 1))} ${inner}`;
+        const text = inner || (asText(props.text) || asText(props.title));
+        return `${("#").repeat((level + 1))} ${text}`;
       }
     case "code":
       {
@@ -104,7 +138,8 @@ export const renderUiNodeToMarkdown = (node: UiNode): string => {
         const lead = asText(props.lead);
         const rawText = props.text;
         const bodyText = Array.isArray(rawText) ? (rawText.map(asText)).join("\n\n") : asText(rawText);
-        const parts = ([(title ? `### ${title}` : ""), lead, bodyText, inner]).filter(Boolean);
+        const itemsMd = renderProseItemsMarkdown(props);
+        const parts = ([(title ? `### ${title}` : ""), lead, bodyText, itemsMd, inner]).filter(Boolean);
         return parts.join("\n\n");
       }
     case "playground":
@@ -113,6 +148,8 @@ export const renderUiNodeToMarkdown = (node: UiNode): string => {
         const res = asText(props.result);
         return res ? `\`\`\`json\n${src}\n\`\`\`\n\nResult:\n\`\`\`\n${res}\n\`\`\`` : `\`\`\`json\n${src}\n\`\`\``;
       }
+    case "kv":
+      return renderKvMarkdown(props);
     default:
       return inner;
   }

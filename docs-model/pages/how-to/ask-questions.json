@@ -17,11 +17,50 @@
       "doc_block",
       "ask-questions",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to use what the database knows inside ordinary expressions, in plain code and inside rules.</p>\n\n<h2>Collect answers into a list</h2>\n<p><a href=\"#form-find\"><code>find</code></a> takes a template and a goal, and returns the template's value for every match of the goal, sorted:</p>"
+          "name": "ask-questions-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to use what the database knows inside ordinary expressions, in plain code and inside rules."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Collect answers into a list"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "[`find`](#form-find) takes a template and a goal, and returns the template's value for every match of the goal, sorted:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,23 +78,66 @@
           "name": "Find",
           "program": [
             "begin",
-            ["relation", "score", ["player", "points"]],
+            [
+              "relation",
+              "score",
+              [
+                "player",
+                "points"
+              ]
+            ],
             [
               "fact",
-              ["score", "ana", 12],
-              ["score", "bo", 30],
-              ["score", "cy", 30]
+              [
+                "score",
+                "ana",
+                12
+              ],
+              [
+                "score",
+                "bo",
+                30
+              ],
+              [
+                "score",
+                "cy",
+                30
+              ]
             ],
             {
-              "players": ["find", "?player", ["score", "?player", "?_"]],
+              "players": [
+                "find",
+                "?player",
+                [
+                  "score",
+                  "?player",
+                  "?_"
+                ]
+              ],
               "by points": [
                 "find",
-                ["array/make", "?points", "?player"],
-                ["score", "?player", "?points"]
+                [
+                  "array/make",
+                  "?points",
+                  "?player"
+                ],
+                [
+                  "score",
+                  "?player",
+                  "?points"
+                ]
               ],
               "best": [
                 "aggregate/max",
-                ["find", "?points", ["score", "?_", "?points"]]
+                [
+                  "find",
+                  "?points",
+                  [
+                    "score",
+                    "?_",
+                    "?points"
+                  ]
+                ]
               ]
             }
           ],
@@ -70,11 +152,50 @@
       "doc_block",
       "ask-questions",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The result is a plain list, so every list function works on it. Where <code>query</code> returns one record per answer for you to read, <code>find</code> returns exactly the values you ask for.</p>\n\n<h2>Test a goal</h2>\n<p>A goal is <code>true</code> when it has a match and <code>false</code> when it has none. Use it wherever a value is needed, such as a <code>cond</code> condition or a value of a record:</p>"
+          "name": "ask-questions-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The result is a plain list, so every list function works on it. Where `query` returns one record per answer for you to read, `find` returns exactly the values you ask for."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Test a goal"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A goal is `true` when it has a match and `false` when it has none. Use it wherever a value is needed, such as a `cond` condition or a value of a record:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -92,30 +213,98 @@
           "name": "Goal as a value",
           "program": [
             "begin",
-            ["relation", "member", ["name", "plan"]],
-            ["relation", "blocked", ["name"]],
-            ["fact", ["member", "ana", "pro"], ["member", "bo", "free"]],
-            ["fact", ["blocked", "bo"]],
+            [
+              "relation",
+              "member",
+              [
+                "name",
+                "plan"
+              ]
+            ],
+            [
+              "relation",
+              "blocked",
+              [
+                "name"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "member",
+                "ana",
+                "pro"
+              ],
+              [
+                "member",
+                "bo",
+                "free"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "blocked",
+                "bo"
+              ]
+            ],
             [
               "define",
               "access",
               [
                 "lambda",
-                ["who"],
+                [
+                  "who"
+                ],
                 [
                   "cond",
-                  [["blocked", "who"], "none"],
-                  [["member", "who", "pro"], "full"],
-                  [["member", "who", "?_"], "limited"],
-                  ["else", "guest"]
+                  [
+                    [
+                      "blocked",
+                      "who"
+                    ],
+                    "none"
+                  ],
+                  [
+                    [
+                      "member",
+                      "who",
+                      "pro"
+                    ],
+                    "full"
+                  ],
+                  [
+                    [
+                      "member",
+                      "who",
+                      "?_"
+                    ],
+                    "limited"
+                  ],
+                  [
+                    "else",
+                    "guest"
+                  ]
                 ]
               ]
             ],
             {
-              "ana": ["access", "ana"],
-              "bo": ["access", "bo"],
-              "zed": ["access", "zed"],
-              "anyone blocked": ["blocked", "?_"]
+              "ana": [
+                "access",
+                "ana"
+              ],
+              "bo": [
+                "access",
+                "bo"
+              ],
+              "zed": [
+                "access",
+                "zed"
+              ],
+              "anyone blocked": [
+                "blocked",
+                "?_"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"member\", [\"name\", \"plan\"]],\n  [\"relation\", \"blocked\", [\"name\"]],\n  [\"fact\", [\"member\", \"ana\", \"pro\"], [\"member\", \"bo\", \"free\"]],\n  [\"fact\", [\"blocked\", \"bo\"]],\n  [\"define\", \"access\",\n    [\"lambda\", [\"who\"],\n      [\"cond\",\n        [[\"blocked\", \"who\"], \"none\"],\n        [[\"member\", \"who\", \"pro\"], \"full\"],\n        [[\"member\", \"who\", \"?_\"], \"limited\"],\n        [\"else\", \"guest\"]]]],\n  {\"ana\": [\"access\", \"ana\"],\n   \"bo\": [\"access\", \"bo\"],\n   \"zed\": [\"access\", \"zed\"],\n   \"anyone blocked\": [\"blocked\", \"?_\"]}]"
@@ -129,11 +318,50 @@
       "doc_block",
       "ask-questions",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A goal with a variable asks whether anything matches. Give a variable a name when the goal joins on it, as in <code>[\"and\", [\"member\", \"?m\", \"pro\"], [\"blocked\", \"?m\"]]</code>.</p>\n\n<h2>Use a relation as a predicate</h2>\n<p>A relation is a function that builds a goal, so it works as the predicate of <code>match</code> and of functions that take one:</p>"
+          "name": "ask-questions-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A goal with a variable asks whether anything matches. Give a variable a name when the goal joins on it, as in `[\"and\", [\"member\", \"?m\", \"pro\"], [\"blocked\", \"?m\"]]`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Use a relation as a predicate"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A relation is a function that builds a goal, so it works as the predicate of `match` and of functions that take one:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -151,26 +379,68 @@
           "name": "Relation as a predicate",
           "program": [
             "begin",
-            ["relation", "vowel", ["letter"]],
+            [
+              "relation",
+              "vowel",
+              [
+                "letter"
+              ]
+            ],
             [
               "fact",
-              ["vowel", "a"],
-              ["vowel", "e"],
-              ["vowel", "i"],
-              ["vowel", "o"],
-              ["vowel", "u"]
+              [
+                "vowel",
+                "a"
+              ],
+              [
+                "vowel",
+                "e"
+              ],
+              [
+                "vowel",
+                "i"
+              ],
+              [
+                "vowel",
+                "o"
+              ],
+              [
+                "vowel",
+                "u"
+              ]
             ],
             {
               "flags": [
                 "array/map",
-                ["array/make", "l", "i", "o", "n"],
+                [
+                  "array/make",
+                  "l",
+                  "i",
+                  "o",
+                  "n"
+                ],
                 "vowel"
               ],
               "kind": [
                 "match",
                 "o",
-                ["vowel", ["lambda", ["letter"], "a vowel"]],
-                ["lambda", ["letter"], "a consonant"]
+                [
+                  "vowel",
+                  [
+                    "lambda",
+                    [
+                      "letter"
+                    ],
+                    "a vowel"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "letter"
+                  ],
+                  "a consonant"
+                ]
               ]
             }
           ],
@@ -185,11 +455,39 @@
       "doc_block",
       "ask-questions",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Ask from inside a rule</h2>\n<p>In a rule or query the same expressions are asked once for each answer, with the answer's variables in place. A variable that only the question mentions, such as <code>?child</code> here, belongs to the question:</p>"
+          "name": "ask-questions-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Ask from inside a rule"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "In a rule or query the same expressions are asked once for each answer, with the answer's variables in place. A variable that only the question mentions, such as `?child` here, belongs to the question:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -207,30 +505,101 @@
           "name": "Ask in a rule",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "parent", ["parent", "child"]],
-            ["relation", "profile", ["name", "summary"]],
-            ["fact", ["person", "ada"], ["person", "ben"], ["person", "cy"]],
-            ["fact", ["parent", "ada", "ben"], ["parent", "ada", "cy"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "parent",
+              [
+                "parent",
+                "child"
+              ]
+            ],
+            [
+              "relation",
+              "profile",
+              [
+                "name",
+                "summary"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "person",
+                "cy"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "parent",
+                "ada",
+                "ben"
+              ],
+              [
+                "parent",
+                "ada",
+                "cy"
+              ]
+            ],
             [
               "rule",
               [
                 "profile",
                 "?p",
                 {
-                  "children": ["find", "?child", ["parent", "?p", "?child"]],
+                  "children": [
+                    "find",
+                    "?child",
+                    [
+                      "parent",
+                      "?p",
+                      "?child"
+                    ]
+                  ],
                   "kind": [
                     "cond",
-                    [["parent", "?p", "?_"], "has children"],
-                    ["else", "no children"]
+                    [
+                      [
+                        "parent",
+                        "?p",
+                        "?_"
+                      ],
+                      "has children"
+                    ],
+                    [
+                      "else",
+                      "no children"
+                    ]
                   ]
                 }
               ],
-              ["person", "?p"]
+              [
+                "person",
+                "?p"
+              ]
             ],
             [
               "query",
-              ["profile", "?name", "?summary"],
+              [
+                "profile",
+                "?name",
+                "?summary"
+              ],
               {
                 "order": "name"
               }
@@ -247,11 +616,22 @@
       "doc_block",
       "ask-questions",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A lambda that asks works in both places, because its body is asked wherever it runs:</p>"
+          "name": "ask-questions-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A lambda that asks works in both places, because its body is asked wherever it runs:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -269,20 +649,86 @@
           "name": "A lambda that asks",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "parent", ["parent", "child"]],
-            ["fact", ["person", "ada"], ["person", "ben"]],
-            ["fact", ["parent", "ada", "ben"], ["parent", "ada", "cy"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "parent",
+              [
+                "parent",
+                "child"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "parent",
+                "ada",
+                "ben"
+              ],
+              [
+                "parent",
+                "ada",
+                "cy"
+              ]
+            ],
             [
               "define",
               "children",
-              ["lambda", ["p"], ["find", "?c", ["parent", "p", "?c"]]]
+              [
+                "lambda",
+                [
+                  "p"
+                ],
+                [
+                  "find",
+                  "?c",
+                  [
+                    "parent",
+                    "p",
+                    "?c"
+                  ]
+                ]
+              ]
             ],
             {
-              "in plain code": ["children", "ada"],
+              "in plain code": [
+                "children",
+                "ada"
+              ],
               "in a query": [
                 "query",
-                ["and", ["person", "?p"], ["=", "?kids", ["children", "?p"]]],
+                [
+                  "and",
+                  [
+                    "person",
+                    "?p"
+                  ],
+                  [
+                    "=",
+                    "?kids",
+                    [
+                      "children",
+                      "?p"
+                    ]
+                  ]
+                ],
                 {
                   "order": "p"
                 }
@@ -300,11 +746,39 @@
       "doc_block",
       "ask-questions",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Keep a goal as a goal</h2>\n<p><code>define</code>, <code>and</code>, <code>or</code>, <code>not</code>, and lambdas do not ask a goal: they keep it, so you can name goals and build bigger ones. Here the program's result is the goal itself:</p>"
+          "name": "ask-questions-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Keep a goal as a goal"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`define`, `and`, `or`, `not`, and lambdas do not ask a goal: they keep it, so you can name goals and build bigger ones. Here the program's result is the goal itself:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -322,9 +796,35 @@
           "name": "Goals stay goals",
           "program": [
             "begin",
-            ["relation", "member", ["name", "plan"]],
-            ["define", "is-pro", ["member", "?who", "pro"]],
-            ["and", "is-pro", ["not", ["member", "?who", "free"]]]
+            [
+              "relation",
+              "member",
+              [
+                "name",
+                "plan"
+              ]
+            ],
+            [
+              "define",
+              "is-pro",
+              [
+                "member",
+                "?who",
+                "pro"
+              ]
+            ],
+            [
+              "and",
+              "is-pro",
+              [
+                "not",
+                [
+                  "member",
+                  "?who",
+                  "free"
+                ]
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"member\", [\"name\", \"plan\"]],\n  [\"define\", \"is-pro\", [\"member\", \"?who\", \"pro\"]],\n  [\"and\", \"is-pro\", [\"not\", [\"member\", \"?who\", \"free\"]]]]"
         }
@@ -337,11 +837,22 @@
       "doc_block",
       "ask-questions",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A goal is asked only where a value is needed. A record holds values, so it asks. To get a goal's truth on its own, give the goal to <code>value/identity</code>:</p>"
+          "name": "ask-questions-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A goal is asked only where a value is needed. A record holds values, so it asks. To get a goal's truth on its own, give the goal to `value/identity`:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -359,13 +870,41 @@
           "name": "Ask a named goal",
           "program": [
             "begin",
-            ["relation", "member", ["name", "plan"]],
-            ["fact", ["member", "ana", "pro"]],
-            ["define", "is-pro", ["member", "?who", "pro"]],
+            [
+              "relation",
+              "member",
+              [
+                "name",
+                "plan"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "member",
+                "ana",
+                "pro"
+              ]
+            ],
+            [
+              "define",
+              "is-pro",
+              [
+                "member",
+                "?who",
+                "pro"
+              ]
+            ],
             {
               "in a record": "is-pro",
-              "its truth": ["value/identity", "is-pro"],
-              "its answers": ["query", "is-pro"]
+              "its truth": [
+                "value/identity",
+                "is-pro"
+              ],
+              "its answers": [
+                "query",
+                "is-pro"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"member\", [\"name\", \"plan\"]],\n  [\"fact\", [\"member\", \"ana\", \"pro\"]],\n  [\"define\", \"is-pro\", [\"member\", \"?who\", \"pro\"]],\n  {\"in a record\": \"is-pro\",\n   \"its truth\": [\"value/identity\", \"is-pro\"],\n   \"its answers\": [\"query\", \"is-pro\"]}]"
@@ -379,11 +918,39 @@
       "doc_block",
       "ask-questions",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Ask what would hold after a change</h2>\n<p><a href=\"#form-assuming\"><code>assuming</code></a> asks a question of the database as it would be after some <code>fact</code>, <code>retract</code>, and <code>rule</code> forms, and leaves the database as it is. In a rule it is asked for each answer, so a rule can try a change for every candidate. Here each shift that, given to one more person, would cover every day with two people:</p>"
+          "name": "ask-questions-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Ask what would hold after a change"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "[`assuming`](#form-assuming) asks a question of the database as it would be after some `fact`, `retract`, and `rule` forms, and leaves the database as it is. In a rule it is asked for each answer, so a rule can try a change for every candidate. Here each shift that, given to one more person, would cover every day with two people:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -401,52 +968,169 @@
           "name": "What would hold",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "day", ["name"]],
-            ["relation", "shift", ["person", "day"]],
-            ["relation", "short", ["day"]],
-            ["relation", "fixes", ["person", "day"]],
             [
-              "fact",
-              ["person", "ana"],
-              ["person", "bo"],
-              ["person", "cy"],
-              ["day", "mon"],
-              ["day", "tue"]
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "day",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "shift",
+              [
+                "person",
+                "day"
+              ]
+            ],
+            [
+              "relation",
+              "short",
+              [
+                "day"
+              ]
+            ],
+            [
+              "relation",
+              "fixes",
+              [
+                "person",
+                "day"
+              ]
             ],
             [
               "fact",
-              ["shift", "ana", "mon"],
-              ["shift", "bo", "mon"],
-              ["shift", "ana", "tue"]
+              [
+                "person",
+                "ana"
+              ],
+              [
+                "person",
+                "bo"
+              ],
+              [
+                "person",
+                "cy"
+              ],
+              [
+                "day",
+                "mon"
+              ],
+              [
+                "day",
+                "tue"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "shift",
+                "ana",
+                "mon"
+              ],
+              [
+                "shift",
+                "bo",
+                "mon"
+              ],
+              [
+                "shift",
+                "ana",
+                "tue"
+              ]
             ],
             [
               "rule",
-              ["short", "?d"],
-              ["day", "?d"],
+              [
+                "short",
+                "?d"
+              ],
+              [
+                "day",
+                "?d"
+              ],
               [
                 "number/lessThan",
-                ["aggregate/count", ["find", "?p", ["shift", "?p", "?d"]]],
+                [
+                  "aggregate/count",
+                  [
+                    "find",
+                    "?p",
+                    [
+                      "shift",
+                      "?p",
+                      "?d"
+                    ]
+                  ]
+                ],
                 2
               ]
             ],
             [
               "rule",
-              ["fixes", "?p", "?d"],
-              ["person", "?p"],
-              ["short", "?d"],
-              ["not", ["shift", "?p", "?d"]],
+              [
+                "fixes",
+                "?p",
+                "?d"
+              ],
+              [
+                "person",
+                "?p"
+              ],
+              [
+                "short",
+                "?d"
+              ],
+              [
+                "not",
+                [
+                  "shift",
+                  "?p",
+                  "?d"
+                ]
+              ],
               [
                 "assuming",
-                ["fact", ["shift", "?p", "?d"]],
-                ["not", ["short", "?_"]]
+                [
+                  "fact",
+                  [
+                    "shift",
+                    "?p",
+                    "?d"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "short",
+                    "?_"
+                  ]
+                ]
               ]
             ],
             {
-              "short now": ["find", "?d", ["short", "?d"]],
+              "short now": [
+                "find",
+                "?d",
+                [
+                  "short",
+                  "?d"
+                ]
+              ],
               "who would fix it": [
                 "query",
-                ["fixes", "?person", "?day"],
+                [
+                  "fixes",
+                  "?person",
+                  "?day"
+                ],
                 {
                   "order": "person"
                 }
@@ -464,11 +1148,41 @@
       "doc_block",
       "ask-questions",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Related</h2>\n<ul>\n  <li><a href=\"#logic-asking\">Asking questions</a> in the reference gives the exact rules.</li>\n  <li><a href=\"#summarize-groups\">Summarize groups of facts</a> uses <code>find</code> with aggregates.</li>\n  <li><a href=\"#find-missing\">Find what is missing</a> covers <code>not</code>.</li>\n</ul>"
+          "name": "ask-questions-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[Asking questions](#logic-asking) in the reference gives the exact rules.",
+                    "[Summarize groups of facts](#summarize-groups) uses `find` with aggregates.",
+                    "[Find what is missing](#find-missing) covers `not`."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

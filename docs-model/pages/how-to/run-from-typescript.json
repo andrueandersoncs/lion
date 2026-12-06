@@ -17,11 +17,39 @@
       "doc_block",
       "run-from-typescript",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to evaluate Lion from a TypeScript or JavaScript project with <code>@lionlang/core</code>. It assumes you know the basics of <a href=\"https://effect.website\" target=\"_blank\" rel=\"noopener\">Effect</a>; every evaluation is an Effect you run.</p>\n\n<h2>Install the package</h2>"
+          "name": "run-from-typescript-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to evaluate Lion from a TypeScript or JavaScript project with `@lionlang/core`. It assumes you know the basics of [Effect](https://effect.website); every evaluation is an Effect you run."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Install the package"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -48,11 +76,39 @@
       "doc_block",
       "run-from-typescript",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Evaluate a program</h2>\n<p>Pass the program and an environment to <code>run</code>. The standard library, <code>stdlib</code>, is the usual environment. A program can be any JSON value, so it can come straight from <code>JSON.parse</code>, a database, or a request body.</p>"
+          "name": "run-from-typescript-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Evaluate a program"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Pass the program and an environment to `run`. The standard library, `stdlib`, is the usual environment. A program can be any JSON value, so it can come straight from `JSON.parse`, a database, or a request body."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -79,11 +135,39 @@
       "doc_block",
       "run-from-typescript",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Give programs your own values and functions</h2>\n<p>Spread <code>stdlib</code> into an object and add names. Any value can be bound. A function can return a plain value or an Effect; Lion waits for an Effect to finish.</p>"
+          "name": "run-from-typescript-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Give programs your own values and functions"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Spread `stdlib` into an object and add names. Any value can be bound. A function can return a plain value or an Effect; Lion waits for an Effect to finish."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -110,11 +194,50 @@
       "doc_block",
       "run-from-typescript",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Prefix your names with a module, as the standard library does, so they never collide with Lion's names or with strings in your data.</p>\n\n<h2>Handle errors</h2>\n<p>A failed evaluation is a typed failure, not a thrown exception. Run with <code>Effect.runPromiseExit</code>, or catch by tag:</p>"
+          "name": "run-from-typescript-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Prefix your names with a module, as the standard library does, so they never collide with Lion's names or with strings in your data."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Handle errors"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A failed evaluation is a typed failure, not a thrown exception. Run with `Effect.runPromiseExit`, or catch by tag:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -141,11 +264,50 @@
       "doc_block",
       "run-from-typescript",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>See <a href=\"#errors\">Errors</a> for every error a program can fail with.</p>\n\n<h2>Keep a logic database between runs</h2>\n<p>Each <code>run</code> starts with an empty logic database. To keep relations, facts, rules, and invariants across runs, create a <code>LogicDatabase</code> and pass it to each run:</p>"
+          "name": "run-from-typescript-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "See [Errors](#errors) for every error a program can fail with."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Keep a logic database between runs"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Each `run` starts with an empty logic database. To keep relations, facts, rules, and invariants across runs, create a `LogicDatabase` and pass it to each run:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -172,11 +334,52 @@
       "doc_block",
       "run-from-typescript",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Later runs see the database's relations by name, so they can query <code>edge</code> without declaring it again. Names you bind in the environment win over relations with the same name.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#typescript-api\">TypeScript API</a> lists every export and option.</li>\n  <li><a href=\"#extend-with-host-code\">Add your own functions and algorithms</a> covers functions that work inside rules.</li>\n  <li><a href=\"#names-and-scope\">Names, scope, and environments</a> explains how lookups work.</li>\n</ul>"
+          "name": "run-from-typescript-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Later runs see the database's relations by name, so they can query `edge` without declaring it again. Names you bind in the environment win over relations with the same name."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[TypeScript API](#typescript-api) lists every export and option.",
+                    "[Add your own functions and algorithms](#extend-with-host-code) covers functions that work inside rules.",
+                    "[Names, scope, and environments](#names-and-scope) explains how lookups work."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

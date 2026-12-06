@@ -1,0 +1,158 @@
+{
+  "module": "metrics-policy-docs-model-declarative-ui",
+  "target": "packages/metrics/src/policy/docs-model-declarative-ui.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension enforcing that all Diátaxis pages in docs-model/pages/**/*.json use declarative @lionlang/ui blocks (ui/prose, ui/heading, ui/table, ui/kv) with zero raw kind:\"html\" doc_blocks.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "relative"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "walkDocsPageJsonFiles",
+      "export": false,
+      "params": [["dir", "string"]],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "dir"]], ["return", ["array/make"]]],
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "entry",
+          [".call", ["readdirSync", "dir", { "withFileTypes": true }], "sort", ["lambda", [["a", ""], ["b", ""]], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]],
+          [
+            "begin",
+            ["define", "full", ["join", "dir", [".", "entry", "name"]]],
+            [
+              "if",
+              [".call", "entry", "isDirectory"],
+              ["stmt", [".call", "out", "push", ["spread", ["walkDocsPageJsonFiles", "full"]]]],
+              [
+                "if",
+                ["and", [".call", "entry", "isFile"], [".call", [".", "entry", "name"], "endsWith", ["quote", ".json"]]],
+                ["stmt", [".call", "out", "push", "full"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "findRawHtmlDocBlocks",
+      "export": true,
+      "doc": "Parses a docs-model page JSON program and returns the sorted list of doc_block seq numbers that use raw kind \"html\".",
+      "params": [["sourceText", "string"]],
+      "returns": "readonly number[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "seqs", ["as", ["array/make"], "number[]"]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "sourceText"], "unknown"]],
+            ["if", ["not", [".call", ["global", "Array"], "isArray", "parsed"]], ["return", "seqs"]],
+            [
+              "for-of",
+              "stmt",
+              [".call", "parsed", "slice", 1],
+              [
+                "if",
+                ["and", [".call", ["global", "Array"], "isArray", "stmt"], ["=", ["index", "stmt", 0], ["quote", "fact"]]],
+                [
+                  "for-of",
+                  "fact",
+                  [".call", "stmt", "slice", 1],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [".call", ["global", "Array"], "isArray", "fact"],
+                      ["=", ["index", "fact", 0], ["quote", "doc_block"]],
+                      ["=", ["index", "fact", 3], ["quote", "html"]]
+                    ],
+                    ["stmt", [".call", "seqs", "push", ["ts/call", ["global", "Number"], ["index", "fact", 2]]]]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "_err",
+          ["block"]
+        ],
+        ["return", [".call", "seqs", "sort", ["lambda", [["a", ""], ["b", ""]], ["number/subtract", "a", "b"]]]]
+      ]
+    },
+    {
+      "name": "collectDocsModelDeclarativeUiAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "pagesDir", ["join", "repoRoot", ["quote", "docs-model/pages"]]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "absPath",
+          ["walkDocsPageJsonFiles", "pagesDir"],
+          [
+            "begin",
+            ["define", "relPath", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+            [
+              "for-of",
+              "seq",
+              ["findRawHtmlDocBlocks", ["readFileSync", "absPath", ["quote", "utf8"]]],
+              ["stmt", [".call", "atoms", "push", ["array/make", ["quote", "docs_page_raw_html_block"], ["array/make", ["quote", "quote"], "relPath"], ["array/make", ["quote", "quote"], ["ts/call", ["global", "String"], "seq"]]]]]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatDocsModelDeclarativeUiHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["=", [".", "violation", "kind"], ["quote", "docs-page-raw-html-block"]],
+          ["template", ["quote", "replace raw html doc_block in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") with declarative @lionlang/ui ui/prose, ui/heading, ui/table, or ui/kv blocks and run `bun run docs`"]]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "docsModelDeclarativeUiExtension",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "PolicyExtensionSpec",
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": ["lambda", [["repoRoot", ""]], ["collectDocsModelDeclarativeUiAtoms", "repoRoot"]],
+        "formatHint": "formatDocsModelDeclarativeUiHint",
+        "name": ["quote", "docs-model-declarative-ui"]
+      }
+    }
+  ]
+}

@@ -175,6 +175,8 @@
 - unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS (`ui-compile-static-unified` is `supported`)
 - add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui (`ui-prose-playground-and-static-site` is `supported`)
 - export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml (`ui-ssr-and-bindings-exports` is `supported`)
+- Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata. (`docs-model-declarative-ui` is `supported`)
+- Extend @lionlang/ui lowering with XSS-safe inline links, nested bold/code, keyboard shortcuts, prose lists, heading/table data-* metadata, and ui/kv entries layout without adding new UI_KINDS. (`ui-prose-structured-docs-primitives` is `supported`)
 
 ### Decided
 
@@ -250,6 +252,7 @@
 - Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json) (`asof-and-inequality-range-joins-design`: `threshold-gated-asof-iejoin-window-tree-specs` over `quadratic-nested-loops`, `separate-vectorized-engine`)
 - Implement exact rational analytical aggregates in specs/aggregate-kernel.lion.json, specs/aggregates.lion.json, and specs/mod-aggregate.lion.json; implement Otmar Ertl HyperLogLog in specs/hyperloglog-kernel.lion.json, specs/hyperloglog.lion.json, and opt-in specs/mod-sketch.lion.json; enforce explicit rejection of approximate sketches in specs/symbolic.lion.json; and ship a comprehensive Lion formal proof and TLA+ model. (`analytical-aggregates-and-lattice-sketches-design`: `exact-analytical-aggregates-with-opt-in-hll-separation` over `ieee754-floats-and-mixed-approx-proofs`)
 - Implement verified columnar codec decision and delta arithmetic in specs/spine-kernel.lion.json, the version-tagged LCB2 column-transposed dict/RLE/delta + deflate-raw codec in specs/columnar-block-codec.lion.json, wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification, re-export and wire blockCodec in specs/spine.lion.json, and verify with property-based tests and a Lion TLA+ behavioral model. (`columnar-block-compression-in-prolly-spines-design`: `version-tagged-columnar-deflate-block-codec-at-object-store-boundary` over `uncompressed-v1-row-json-only`, `compressed-byte-merkle-root-rehash`, `unthresholded-unconditional-compression`)
+- Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata. (`docs-model-ui-prose-migration-design`: `declarative-ui-prose-docs-model` over `raw-html-doc-blocks`, `separate-markdown-renderer`)
 - Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post. (`eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`)
 
 ### Rules
@@ -351,6 +354,7 @@
 - the version-tagged LCB2 column-transposed dict/RLE/delta + deflate-raw codec in specs/columnar-block-codec.lion.json (rule `columnar-block-codec-versioned-boundary`)
 - Implement verified columnar codec decision and delta arithmetic in specs/spine-kernel.lion.json (rule `columnar-codec-kernel-invariants`)
 - wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification (rule `object-store-block-store-columnar-sha256`)
+- Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata. (rule `docs-model-declarative-ui-invariant`)
 - Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post. (rule `eventcatalog-dogfooding-and-spec-return-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0

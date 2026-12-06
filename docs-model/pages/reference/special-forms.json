@@ -17,11 +17,41 @@
       "doc_block",
       "special-forms",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A special form is an array whose first element is the form's name, where no scope declares that name. Unlike a function call, a special form decides which of its parts to evaluate, and when. The logic layer's forms are in <a href=\"#logic-forms\">Logic forms</a>.</p>\n\n<h2 id=\"form-quote\"><code>quote</code></h2>"
+          "name": "special-forms-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A special form is an array whose first element is the form's name, where no scope declares that name. Unlike a function call, a special form decides which of its parts to evaluate, and when. The logic layer's forms are in [Logic forms](#logic-forms)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "form-quote",
+                  "inline": true,
+                  "text": "`quote`"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -48,11 +78,22 @@
       "doc_block",
       "special-forms",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Returns <code>expression</code> without evaluating it. Use it for literal lists, records that contain lists, and strings that might be bound names.</p>"
+          "name": "special-forms-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Returns `expression` without evaluating it. Use it for literal lists, records that contain lists, and strings that might be bound names."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -68,7 +109,14 @@
         "quote",
         {
           "name": "quote",
-          "program": ["quote", ["number/add", 1, 2]],
+          "program": [
+            "quote",
+            [
+              "number/add",
+              1,
+              2
+            ]
+          ],
           "source": "[\"quote\", [\"number/add\", 1, 2]]"
         }
       ]
@@ -80,11 +128,23 @@
       "doc_block",
       "special-forms",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-eval\"><code>eval</code></h2>"
+          "name": "special-forms-section-5",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-eval",
+                "inline": true,
+                "text": "`eval`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -111,11 +171,22 @@
       "doc_block",
       "special-forms",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Evaluates <code>expression</code>, then evaluates the result as a program in the current environment. The result is compiled when it runs, as a program is: its strings mean what the scope declares then, together with the names the code defines, which it binds in the body <code>eval</code> stands in, and the relations and schemas it declares. The result must be JSON data; a function or other host value fails with <code>SchemaError</code>.</p>"
+          "name": "special-forms-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Evaluates `expression`, then evaluates the result as a program in the current environment. The result is compiled when it runs, as a program is: its strings mean what the scope declares then, together with the names the code defines, which it binds in the body `eval` stands in, and the relations and schemas it declares. The result must be JSON data; a function or other host value fails with `SchemaError`."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -131,7 +202,17 @@
         "quote",
         {
           "name": "eval",
-          "program": ["eval", ["quote", ["number/add", 1, 2]]],
+          "program": [
+            "eval",
+            [
+              "quote",
+              [
+                "number/add",
+                1,
+                2
+              ]
+            ]
+          ],
           "source": "[\"eval\", [\"quote\", [\"number/add\", 1, 2]]]"
         }
       ]
@@ -157,14 +238,39 @@
                 [
                   "define",
                   "twice",
-                  ["lambda", ["n"], ["double", ["double", "n"]]]
+                  [
+                    "lambda",
+                    [
+                      "n"
+                    ],
+                    [
+                      "double",
+                      [
+                        "double",
+                        "n"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "define",
                   "double",
-                  ["lambda", ["n"], ["number/multiply", "n", 2]]
+                  [
+                    "lambda",
+                    [
+                      "n"
+                    ],
+                    [
+                      "number/multiply",
+                      "n",
+                      2
+                    ]
+                  ]
                 ],
-                ["twice", 5]
+                [
+                  "twice",
+                  5
+                ]
               ]
             ]
           ],
@@ -179,11 +285,23 @@
       "doc_block",
       "special-forms",
       10,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-begin\"><code>begin</code></h2>"
+          "name": "special-forms-section-10",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-begin",
+                "inline": true,
+                "text": "`begin`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -210,11 +328,22 @@
       "doc_block",
       "special-forms",
       12,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Evaluates each expression in order and returns the last result. <code>[\"begin\"]</code> returns <code>[]</code>.</p>"
+          "name": "special-forms-section-12",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Evaluates each expression in order and returns the last result. `[\"begin\"]` returns `[]`."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -230,7 +359,20 @@
         "quote",
         {
           "name": "begin",
-          "program": ["begin", ["define", "x", 1], ["define", "x", 2], "x"],
+          "program": [
+            "begin",
+            [
+              "define",
+              "x",
+              1
+            ],
+            [
+              "define",
+              "x",
+              2
+            ],
+            "x"
+          ],
           "source": "[\"begin\", [\"define\", \"x\", 1], [\"define\", \"x\", 2], \"x\"]"
         }
       ]
@@ -242,11 +384,23 @@
       "doc_block",
       "special-forms",
       14,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Every expression before the last runs, also one that waits for a logic variable. Such an expression, or a question in a rule, a query, or a <code>find</code>, makes the whole <code>begin</code> wait, as a condition makes <code>cond</code> wait, and the <code>begin</code> then runs every expression for each answer, as plain code would with the values in place. A question it does not need is not asked, but what the question holds runs.</li>\n  <li>A program's own <code>begin</code>, and a <code>begin</code> among its forms, runs its forms one at a time instead, as Scheme splices a top-level <code>begin</code> into the program. A definition there of a value that waits names it, and the forms after it run.</li>\n</ul>"
+          "name": "special-forms-section-14",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Every expression before the last runs, also one that waits for a logic variable. Such an expression, or a question in a rule, a query, or a `find`, makes the whole `begin` wait, as a condition makes `cond` wait, and the `begin` then runs every expression for each answer, as plain code would with the values in place. A question it does not need is not asked, but what the question holds runs.",
+                  "A program's own `begin`, and a `begin` among its forms, runs its forms one at a time instead, as Scheme splices a top-level `begin` into the program. A definition there of a value that waits names it, and the forms after it run."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -270,18 +424,39 @@
               "pair",
               [
                 "lambda",
-                ["n"],
+                [
+                  "n"
+                ],
                 [
                   "begin",
-                  ["schema/assert", "n", "value/number?"],
-                  ["array/make", "n", "n"]
+                  [
+                    "schema/assert",
+                    "n",
+                    "value/number?"
+                  ],
+                  [
+                    "array/make",
+                    "n",
+                    "n"
+                  ]
                 ]
               ]
             ],
             [
               "find",
-              ["pair", "?item"],
-              ["in", "?item", ["array/make", 3, "three"]]
+              [
+                "pair",
+                "?item"
+              ],
+              [
+                "in",
+                "?item",
+                [
+                  "array/make",
+                  3,
+                  "three"
+                ]
+              ]
             ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"pair\", [\"lambda\", [\"n\"],\n    [\"begin\", [\"schema/assert\", \"n\", \"value/number?\"], [\"array/make\", \"n\", \"n\"]]]],\n  [\"find\", [\"pair\", \"?item\"], [\"in\", \"?item\", [\"array/make\", 3, \"three\"]]]]"
@@ -302,8 +477,28 @@
           "name": "A program names a value that waits",
           "program": [
             "begin",
-            ["define", "half", ["number/divide", "?n", 2]],
-            ["find", "half", ["in", "?n", ["array/make", 2, 4]]]
+            [
+              "define",
+              "half",
+              [
+                "number/divide",
+                "?n",
+                2
+              ]
+            ],
+            [
+              "find",
+              "half",
+              [
+                "in",
+                "?n",
+                [
+                  "array/make",
+                  2,
+                  4
+                ]
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"half\", [\"number/divide\", \"?n\", 2]],\n  [\"find\", \"half\", [\"in\", \"?n\", [\"array/make\", 2, 4]]]]"
         }
@@ -316,11 +511,23 @@
       "doc_block",
       "special-forms",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-define\"><code>define</code></h2>"
+          "name": "special-forms-section-17",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-define",
+                "inline": true,
+                "text": "`define`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -347,11 +554,30 @@
       "doc_block",
       "special-forms",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Evaluates <code>expression</code>, binds <code>name</code> to the result in the body the form stands in, a lambda's or the program's, and returns the result.</li>\n  <li>The body declares the name from its start, so the name means this definition everywhere in the body, and functions can name each other in any order. Read before the <code>define</code> has run, it fails with <code>UndefinedYetError</code>.</li>\n  <li>A <code>define</code> inside a lambda binds in the lambda's call, and never changes a name outside it. To change one, use <a href=\"#form-set\"><code>set!</code></a>.</li>\n  <li>Binding a name again replaces its value. Functions that use the name see the new value when they next run.</li>\n  <li><code>name</code> can be any non-empty string but <code>__proto__</code>, a form's name among them: see <a href=\"#rule-reserved\">Names of forms</a>.</li>\n  <li data-entry=\"persist\">At top level, an optional fourth argument <code>{\"persist\": true}</code> saves the binding in the logic database so later programs and snapshots inherit it.</li>\n</ul>"
+          "name": "special-forms-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Evaluates `expression`, binds `name` to the result in the body the form stands in, a lambda's or the program's, and returns the result.",
+                  "The body declares the name from its start, so the name means this definition everywhere in the body, and functions can name each other in any order. Read before the `define` has run, it fails with `UndefinedYetError`.",
+                  "A `define` inside a lambda binds in the lambda's call, and never changes a name outside it. To change one, use [`set!`](#form-set).",
+                  "Binding a name again replaces its value. Functions that use the name see the new value when they next run.",
+                  "`name` can be any non-empty string but `__proto__`, a form's name among them: see [Names of forms](#rule-reserved).",
+                  {
+                    "text": "At top level, an optional fourth argument `{\"persist\": true}` saves the binding in the logic database so later programs and snapshots inherit it.",
+                    "entry": "persist"
+                  }
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -372,10 +598,24 @@
             [
               "define",
               "greet",
-              ["lambda", [], ["string/concat", "hello, ", "who"]]
+              [
+                "lambda",
+                [],
+                [
+                  "string/concat",
+                  "hello, ",
+                  "who"
+                ]
+              ]
             ],
-            ["define", "who", "world"],
-            ["greet"]
+            [
+              "define",
+              "who",
+              "world"
+            ],
+            [
+              "greet"
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"greet\", [\"lambda\", [], [\"string/concat\", \"hello, \", \"who\"]]],\n  [\"define\", \"who\", \"world\"],\n  [\"greet\"]]"
         }
@@ -388,11 +628,23 @@
       "doc_block",
       "special-forms",
       21,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-delay\"><code>delay</code></h2>"
+          "name": "special-forms-section-21",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-delay",
+                "inline": true,
+                "text": "`delay`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -419,11 +671,24 @@
       "doc_block",
       "special-forms",
       23,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Returns a promise of <code>expression</code>, in the scope the form is written in, as Racket's <code>delay</code> does. Nothing runs until <a href=\"#module-value\"><code>value/force</code></a> asks.</li>\n  <li>The first force runs the expression and keeps its value; every force after gives that value without running it again. A failure keeps nothing, so the next force runs the expression again. A promise forced while it is being forced fails, since forcing it would never end.</li>\n  <li><code>value/force</code> of any other value gives the value, and <code>value/promise?</code> tells a promise apart. A promise is not data: a fact or a query's answer cannot hold one.</li>\n</ul>"
+          "name": "special-forms-section-23",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Returns a promise of `expression`, in the scope the form is written in, as Racket's `delay` does. Nothing runs until [`value/force`](#module-value) asks.",
+                  "The first force runs the expression and keeps its value; every force after gives that value without running it again. A failure keeps nothing, so the next force runs the expression again. A promise forced while it is being forced fails, since forcing it would never end.",
+                  "`value/force` of any other value gives the value, and `value/promise?` tells a promise apart. A promise is not data: a fact or a query's answer cannot hold one."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -441,7 +706,11 @@
           "name": "delay",
           "program": [
             "begin",
-            ["define", "runs", 0],
+            [
+              "define",
+              "runs",
+              0
+            ],
             [
               "define",
               "total",
@@ -449,15 +718,36 @@
                 "delay",
                 [
                   "begin",
-                  ["set!", "runs", ["number/add", "runs", 1]],
-                  ["aggregate/sum", ["array/range", 0, 1000]]
+                  [
+                    "set!",
+                    "runs",
+                    [
+                      "number/add",
+                      "runs",
+                      1
+                    ]
+                  ],
+                  [
+                    "aggregate/sum",
+                    [
+                      "array/range",
+                      0,
+                      1000
+                    ]
+                  ]
                 ]
               ]
             ],
             {
               "before a force, the expression has run": "runs",
-              "forced": ["value/force", "total"],
-              "forced again": ["value/force", "total"],
+              "forced": [
+                "value/force",
+                "total"
+              ],
+              "forced again": [
+                "value/force",
+                "total"
+              ],
               "after two forces, it has run": "runs"
             }
           ],
@@ -472,11 +762,23 @@
       "doc_block",
       "special-forms",
       25,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-set\"><code>set!</code></h2>"
+          "name": "special-forms-section-25",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-set",
+                "inline": true,
+                "text": "`set!`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -503,11 +805,25 @@
       "doc_block",
       "special-forms",
       27,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Evaluates <code>expression</code>, changes the value of the nearest binding of <code>name</code> to it, and returns it, as <code>set!</code> does in Scheme.</li>\n  <li>It is how a lambda changes a name around it, such as a counter or the state of an app that its callbacks update.</li>\n  <li>A name no scope around the form declares has no binding to change, so the form fails with <code>UnboundNameError</code>.</li>\n  <li>A rule, query, or find runs its parts when and as often as the engine chooses, so there <code>set!</code> fails for a binding made outside it, where a counter would give every row one number. A binding the call makes for itself it changes as anywhere.</li>\n</ul>"
+          "name": "special-forms-section-27",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Evaluates `expression`, changes the value of the nearest binding of `name` to it, and returns it, as `set!` does in Scheme.",
+                  "It is how a lambda changes a name around it, such as a counter or the state of an app that its callbacks update.",
+                  "A name no scope around the form declares has no binding to change, so the form fails with `UnboundNameError`.",
+                  "A rule, query, or find runs its parts when and as often as the engine chooses, so there `set!` fails for a binding made outside it, where a counter would give every row one number. A binding the call makes for itself it changes as anywhere."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -526,23 +842,64 @@
           "expect": "error",
           "program": [
             "begin",
-            ["define", "calls", 0],
+            [
+              "define",
+              "calls",
+              0
+            ],
             [
               "define",
               "counted",
               [
                 "lambda",
-                ["x"],
+                [
+                  "x"
+                ],
                 [
                   "begin",
-                  ["set!", "calls", ["number/add", "calls", 1]],
+                  [
+                    "set!",
+                    "calls",
+                    [
+                      "number/add",
+                      "calls",
+                      1
+                    ]
+                  ],
                   "calls"
                 ]
               ]
             ],
-            ["relation", "item", ["x"]],
-            ["relation", "numbered", ["x", "n"]],
-            ["rule", ["numbered", "?x", ["counted", "?x"]], ["item", "?x"]]
+            [
+              "relation",
+              "item",
+              [
+                "x"
+              ]
+            ],
+            [
+              "relation",
+              "numbered",
+              [
+                "x",
+                "n"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "numbered",
+                "?x",
+                [
+                  "counted",
+                  "?x"
+                ]
+              ],
+              [
+                "item",
+                "?x"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"calls\", 0],\n  [\"define\", \"counted\", [\"lambda\", [\"x\"], [\"begin\", [\"set!\", \"calls\", [\"number/add\", \"calls\", 1]], \"calls\"]]],\n  [\"relation\", \"item\", [\"x\"]],\n  [\"relation\", \"numbered\", [\"x\", \"n\"]],\n  [\"rule\", [\"numbered\", \"?x\", [\"counted\", \"?x\"]], [\"item\", \"?x\"]]]"
         }
@@ -562,14 +919,34 @@
           "name": "set!",
           "program": [
             "begin",
-            ["define", "count", 0],
+            [
+              "define",
+              "count",
+              0
+            ],
             [
               "define",
               "tick",
-              ["lambda", [], ["set!", "count", ["number/add", "count", 1]]]
+              [
+                "lambda",
+                [],
+                [
+                  "set!",
+                  "count",
+                  [
+                    "number/add",
+                    "count",
+                    1
+                  ]
+                ]
+              ]
             ],
-            ["tick"],
-            ["tick"],
+            [
+              "tick"
+            ],
+            [
+              "tick"
+            ],
             "count"
           ],
           "source": "[\"begin\",\n  [\"define\", \"count\", 0],\n  [\"define\", \"tick\", [\"lambda\", [], [\"set!\", \"count\", [\"number/add\", \"count\", 1]]]],\n  [\"tick\"], [\"tick\"],\n  \"count\"]"
@@ -583,11 +960,23 @@
       "doc_block",
       "special-forms",
       30,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-lambda\"><code>lambda</code></h2>"
+          "name": "special-forms-section-30",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-lambda",
+                "inline": true,
+                "text": "`lambda`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -614,11 +1003,27 @@
       "doc_block",
       "special-forms",
       32,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Returns a function. Calling it binds each parameter to the matching argument, and declares the names its body defines, in a new environment whose parent is the one where the lambda was created, then evaluates <code>body</code>.</li>\n  <li>Written with one name in place of its list of parameters, it takes any number of arguments and binds the name to the list of them, as <code>(lambda args body)</code> does in Scheme. The list is what <code>array/make</code> gives with the arguments: a goal among them is asked, and where an argument waits for a logic variable, the list waits with it.</li>\n  <li>A call gives a lambda with a list of parameters one argument for each. Called with any other number, it fails as every function does: <code>[\"lambda\",[\"a\",\"b\"],\"a\"] takes 2 arguments but got 1.</code>, or, when a <code>define</code> bound it, with the name it was bound to. Host code that passes more, as <code>Array.prototype.map</code> does, calls it through <a href=\"#module-func\"><code>func/callback</code></a>, which gives it as many as it takes.</li>\n  <li>The body is one expression; use <code>begin</code> for several. It is in <a href=\"#rule-calls\">tail position</a>, so a lambda that calls itself last loops in constant memory.</li>\n  <li>Parameters can be any non-empty strings but <code>__proto__</code>; one that takes a form's name makes the form a call in the body: see <a href=\"#rule-reserved\">Names of forms</a>. Listing a parameter name more than once is warned of by <code>lion check</code> and the graph editor.</li>\n  <li>A parameter written <code>[name, schema]</code> is a contract: a call checks the argument as <code>schema/assert</code> does, before the body runs, so a misfit fails there and the functions the failure left start with the caller. Parameter schemas may reference earlier parameters in the list (dependent contracts), and an optional fourth element <code>returnSchema</code> checks the result after the body runs (and may also reference any parameter), blaming the lambda on failure. Where the call waits for a logic variable, the check waits too. A <a href=\"#form-match\">match</a> with no fallback on such a parameter is checked to cover every value the contract allows.</li>\n</ul>"
+          "name": "special-forms-section-32",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Returns a function. Calling it binds each parameter to the matching argument, and declares the names its body defines, in a new environment whose parent is the one where the lambda was created, then evaluates `body`.",
+                  "Written with one name in place of its list of parameters, it takes any number of arguments and binds the name to the list of them, as `(lambda args body)` does in Scheme. The list is what `array/make` gives with the arguments: a goal among them is asked, and where an argument waits for a logic variable, the list waits with it.",
+                  "A call gives a lambda with a list of parameters one argument for each. Called with any other number, it fails as every function does: `[\"lambda\",[\"a\",\"b\"],\"a\"] takes 2 arguments but got 1.`, or, when a `define` bound it, with the name it was bound to. Host code that passes more, as `Array.prototype.map` does, calls it through [`func/callback`](#module-func), which gives it as many as it takes.",
+                  "The body is one expression; use `begin` for several. It is in [tail position](#rule-calls), so a lambda that calls itself last loops in constant memory.",
+                  "Parameters can be any non-empty strings but `__proto__`; one that takes a form's name makes the form a call in the body: see [Names of forms](#rule-reserved). Listing a parameter name more than once is warned of by `lion check` and the graph editor.",
+                  "A parameter written `[name, schema]` is a contract: a call checks the argument as `schema/assert` does, before the body runs, so a misfit fails there and the functions the failure left start with the caller. Parameter schemas may reference earlier parameters in the list (dependent contracts), and an optional fourth element `returnSchema` checks the result after the body runs (and may also reference any parameter), blaming the lambda on failure. Where the call waits for a logic variable, the check waits too. A [match](#form-match) with no fallback on such a parameter is checked to cover every value the contract allows."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -639,10 +1044,36 @@
             [
               "define",
               "makeAdder",
-              ["lambda", ["n"], ["lambda", ["x"], ["number/add", "x", "n"]]]
+              [
+                "lambda",
+                [
+                  "n"
+                ],
+                [
+                  "lambda",
+                  [
+                    "x"
+                  ],
+                  [
+                    "number/add",
+                    "x",
+                    "n"
+                  ]
+                ]
+              ]
             ],
-            ["define", "addTen", ["makeAdder", 10]],
-            ["addTen", 5]
+            [
+              "define",
+              "addTen",
+              [
+                "makeAdder",
+                10
+              ]
+            ],
+            [
+              "addTen",
+              5
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"makeAdder\", [\"lambda\", [\"n\"], [\"lambda\", [\"x\"], [\"number/add\", \"x\", \"n\"]]]],\n  [\"define\", \"addTen\", [\"makeAdder\", 10]],\n  [\"addTen\", 5]]"
         }
@@ -668,17 +1099,51 @@
               [
                 "lambda",
                 "amounts",
-                ["array/reduce", "amounts", 0, "number/add"]
+                [
+                  "array/reduce",
+                  "amounts",
+                  0,
+                  "number/add"
+                ]
               ]
             ],
             {
-              "three": ["total", 5, 10, 20],
-              "none": ["total"],
-              "applied": ["func/apply", "total", null, 1, ["array/make", 2, 3]],
+              "three": [
+                "total",
+                5,
+                10,
+                20
+              ],
+              "none": [
+                "total"
+              ],
+              "applied": [
+                "func/apply",
+                "total",
+                null,
+                1,
+                [
+                  "array/make",
+                  2,
+                  3
+                ]
+              ],
               "in a find": [
                 "find",
-                ["total", "?x", 1],
-                ["in", "?x", ["array/make", 10, 20]]
+                [
+                  "total",
+                  "?x",
+                  1
+                ],
+                [
+                  "in",
+                  "?x",
+                  [
+                    "array/make",
+                    10,
+                    20
+                  ]
+                ]
               ]
             }
           ],
@@ -704,18 +1169,46 @@
             [
               "define",
               "next",
-              ["lambda", [["n", "value/number?"]], ["number/add", "n", 1]]
+              [
+                "lambda",
+                [
+                  [
+                    "n",
+                    "value/number?"
+                  ]
+                ],
+                [
+                  "number/add",
+                  "n",
+                  1
+                ]
+              ]
             ],
             [
               "define",
               "label",
               [
                 "lambda",
-                ["n"],
-                ["string/concat", "item ", ["number/toString", ["next", "n"]]]
+                [
+                  "n"
+                ],
+                [
+                  "string/concat",
+                  "item ",
+                  [
+                    "number/toString",
+                    [
+                      "next",
+                      "n"
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["label", "seven"]
+            [
+              "label",
+              "seven"
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"next\", [\"lambda\", [[\"n\", \"value/number?\"]], [\"number/add\", \"n\", 1]]],\n  [\"define\", \"label\", [\"lambda\", [\"n\"], [\"string/concat\", \"item \", [\"number/toString\", [\"next\", \"n\"]]]]],\n  [\"label\", \"seven\"]]"
         }
@@ -728,11 +1221,23 @@
       "doc_block",
       "special-forms",
       36,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-cond\"><code>cond</code></h2>"
+          "name": "special-forms-section-36",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-cond",
+                "inline": true,
+                "text": "`cond`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -759,11 +1264,25 @@
       "doc_block",
       "special-forms",
       38,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Evaluates each <code>condition</code> in order and returns the evaluated <code>result</code> of the first one that is <code>true</code>. Later conditions are not evaluated. A condition must be <code>true</code> or <code>false</code>; any other value fails: see <a href=\"#rule-truthiness\">Conditions</a>.</li>\n  <li>A condition that is a goal with a relation in it, such as a relation call, is <a href=\"#logic-asking\">asked</a>: it holds when the goal has a match.</li>\n  <li>An <code>else</code> branch always matches, unless a scope declares <code>else</code>. Any branch after an unshadowed <code>else</code> is warned of by <code>lion check</code> and the graph editor.</li>\n  <li>With no match and no <code>else</code>, returns <code>null</code>.</li>\n</ul>"
+          "name": "special-forms-section-38",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Evaluates each `condition` in order and returns the evaluated `result` of the first one that is `true`. Later conditions are not evaluated. A condition must be `true` or `false`; any other value fails: see [Conditions](#rule-truthiness).",
+                  "A condition that is a goal with a relation in it, such as a relation call, is [asked](#logic-asking): it holds when the goal has a match.",
+                  "An `else` branch always matches, unless a scope declares `else`. Any branch after an unshadowed `else` is warned of by `lion check` and the graph editor.",
+                  "With no match and no `else`, returns `null`."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -781,9 +1300,26 @@
           "name": "cond",
           "program": [
             "cond",
-            [["number/greaterThan", 3, 5], "big"],
-            [["number/greaterThan", 3, 1], "medium"],
-            ["else", "small"]
+            [
+              [
+                "number/greaterThan",
+                3,
+                5
+              ],
+              "big"
+            ],
+            [
+              [
+                "number/greaterThan",
+                3,
+                1
+              ],
+              "medium"
+            ],
+            [
+              "else",
+              "small"
+            ]
           ],
           "source": "[\"cond\",\n  [[\"number/greaterThan\", 3, 5], \"big\"],\n  [[\"number/greaterThan\", 3, 1], \"medium\"],\n  [\"else\", \"small\"]]"
         }
@@ -796,11 +1332,23 @@
       "doc_block",
       "special-forms",
       40,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-match\"><code>match</code></h2>"
+          "name": "special-forms-section-40",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-match",
+                "inline": true,
+                "text": "`match`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -827,11 +1375,26 @@
       "doc_block",
       "special-forms",
       42,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Evaluates <code>value</code>, then tries each pair in order. The first whose schema the value <a href=\"#schema-fitting\">fits</a> is chosen, and its function is called with the value. If the value fits none, <code>fallback</code> is called with the value; a match with no fallback fails, as Racket's does, naming the value.</li>\n  <li>Anything is a schema. A function is a predicate: the value fits when it returns <code>true</code>, and a failure, or any other result, counts as not fitting. A relation with one column is a predicate too: the value fits when the goal the relation builds from it <a href=\"#logic-asking\">has a match</a>.</li>\n  <li>A record fits a record with the same keys, where each value fits the schema under the same key; <code>[\"schema/open\", record]</code> fits a record that has other keys too. A list fits a list of the same length, item by item. Any other value fits a value equal to it. Schemas nest.</li>\n  <li>At least one pair is required, and the fallback may be left out. A last part that is a pair is a case, so write a fallback as a lambda or a name, not as a call of two parts.</li>\n  <li>A case after one whose schema takes every value it allows can never be reached. Reading the program finds it, as <a href=\"#module-schema\"><code>schema/includes?</code></a> decides, where both schemas have one value wherever the match runs: the graph editor shows it, and <code>lion check</code> prints it.</li>\n</ul>"
+          "name": "special-forms-section-42",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Evaluates `value`, then tries each pair in order. The first whose schema the value [fits](#schema-fitting) is chosen, and its function is called with the value. If the value fits none, `fallback` is called with the value; a match with no fallback fails, as Racket's does, naming the value.",
+                  "Anything is a schema. A function is a predicate: the value fits when it returns `true`, and a failure, or any other result, counts as not fitting. A relation with one column is a predicate too: the value fits when the goal the relation builds from it [has a match](#logic-asking).",
+                  "A record fits a record with the same keys, where each value fits the schema under the same key; `[\"schema/open\", record]` fits a record that has other keys too. A list fits a list of the same length, item by item. Any other value fits a value equal to it. Schemas nest.",
+                  "At least one pair is required, and the fallback may be left out. A last part that is a pair is a case, so write a fallback as a lambda or a name, not as a call of two parts.",
+                  "A case after one whose schema takes every value it allows can never be reached. Reading the program finds it, as [`schema/includes?`](#module-schema) decides, where both schemas have one value wherever the match runs: the graph editor shows it, and `lion check` prints it."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -855,16 +1418,36 @@
             },
             [
               {
-                "type": ["func/partial", "string/equals?", "user"],
+                "type": [
+                  "func/partial",
+                  "string/equals?",
+                  "user"
+                ],
                 "name": "value/string?"
               },
               [
                 "lambda",
-                ["u"],
-                ["string/concat", "user ", ["object/get", "u", "name"]]
+                [
+                  "u"
+                ],
+                [
+                  "string/concat",
+                  "user ",
+                  [
+                    "object/get",
+                    "u",
+                    "name"
+                  ]
+                ]
               ]
             ],
-            ["lambda", ["other"], "unknown"]
+            [
+              "lambda",
+              [
+                "other"
+              ],
+              "unknown"
+            ]
           ],
           "source": "[\"match\", {\"type\": \"user\", \"name\": \"Ada\"},\n  [{\"type\": [\"func/partial\", \"string/equals?\", \"user\"], \"name\": \"value/string?\"},\n   [\"lambda\", [\"u\"], [\"string/concat\", \"user \", [\"object/get\", \"u\", \"name\"]]]],\n  [\"lambda\", [\"other\"], \"unknown\"]]"
         }
@@ -877,11 +1460,22 @@
       "doc_block",
       "special-forms",
       44,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Without a fallback, a value no case fits fails:</p>"
+          "name": "special-forms-section-44",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Without a fallback, a value no case fits fails:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -901,8 +1495,26 @@
           "program": [
             "match",
             "five",
-            ["value/integer?", ["lambda", ["n"], "an integer"]],
-            ["value/number?", ["lambda", ["n"], "a number"]]
+            [
+              "value/integer?",
+              [
+                "lambda",
+                [
+                  "n"
+                ],
+                "an integer"
+              ]
+            ],
+            [
+              "value/number?",
+              [
+                "lambda",
+                [
+                  "n"
+                ],
+                "a number"
+              ]
+            ]
           ],
           "source": "[\"match\", \"five\",\n  [\"value/integer?\", [\"lambda\", [\"n\"], \"an integer\"]],\n  [\"value/number?\", [\"lambda\", [\"n\"], \"a number\"]]]"
         }
@@ -915,11 +1527,22 @@
       "doc_block",
       "special-forms",
       46,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A plain value, a list, and a schema built by the <a href=\"#module-schema\"><code>schema</code> module</a> are schemas too. The first pair here asks for a record with one key, so it does not fit; the third opens the record and takes it:</p>"
+          "name": "special-forms-section-46",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A plain value, a list, and a schema built by the [`schema` module](#module-schema) are schemas too. The first pair here asks for a record with one key, so it does not fit; the third opens the record and takes it:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -942,14 +1565,23 @@
               {
                 "type": "refund",
                 "amount": 5,
-                "lines": [1, 2]
+                "lines": [
+                  1,
+                  2
+                ]
               }
             ],
             [
               {
                 "type": "refund"
               },
-              ["lambda", ["m"], "a refund and nothing else"]
+              [
+                "lambda",
+                [
+                  "m"
+                ],
+                "a refund and nothing else"
+              ]
             ],
             [
               [
@@ -958,19 +1590,49 @@
                   "type": "sale"
                 }
               ],
-              ["lambda", ["m"], "a sale"]
+              [
+                "lambda",
+                [
+                  "m"
+                ],
+                "a sale"
+              ]
             ],
             [
               [
                 "schema/open",
                 {
-                  "type": ["schema/anyOf", "refund", "void"],
-                  "lines": ["array/make", "value/number?", "value/number?"]
+                  "type": [
+                    "schema/anyOf",
+                    "refund",
+                    "void"
+                  ],
+                  "lines": [
+                    "array/make",
+                    "value/number?",
+                    "value/number?"
+                  ]
                 }
               ],
-              ["lambda", ["m"], ["object/get", "m", "amount"]]
+              [
+                "lambda",
+                [
+                  "m"
+                ],
+                [
+                  "object/get",
+                  "m",
+                  "amount"
+                ]
+              ]
             ],
-            ["lambda", ["m"], "something else"]
+            [
+              "lambda",
+              [
+                "m"
+              ],
+              "something else"
+            ]
           ],
           "source": "[\"match\", [\"quote\", {\"type\": \"refund\", \"amount\": 5, \"lines\": [1, 2]}],\n  [{\"type\": \"refund\"}, [\"lambda\", [\"m\"], \"a refund and nothing else\"]],\n  [[\"schema/open\", {\"type\": \"sale\"}], [\"lambda\", [\"m\"], \"a sale\"]],\n  [[\"schema/open\", {\"type\": [\"schema/anyOf\", \"refund\", \"void\"],\n                    \"lines\": [\"array/make\", \"value/number?\", \"value/number?\"]}],\n   [\"lambda\", [\"m\"], [\"object/get\", \"m\", \"amount\"]]],\n  [\"lambda\", [\"m\"], \"something else\"]]"
         }

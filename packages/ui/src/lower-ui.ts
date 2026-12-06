@@ -6,7 +6,7 @@
  */
 
 import { lowerProof, lowerWhy } from "./lower-proof.ts";
-import { keyOf, lowerAccordion, lowerCheckbox, lowerDialog, lowerForm, lowerGraph, lowerHero, lowerIsland, lowerKv, lowerLink, lowerList, lowerMenu, lowerNav, lowerPalette, lowerPopover, lowerSection, lowerSplit, lowerTabs, lowerTextarea, lowerToast, lowerTooltip, num, type RichLowerer, str, toneClass } from "./render-rich.ts";
+import { keyOf, lowerAccordion, lowerCheckbox, lowerDialog, lowerForm, lowerGraph, lowerHero, lowerIsland, lowerKv, lowerLink, lowerList, lowerMenu, lowerNav, lowerPalette, lowerPopover, lowerSection, lowerSplit, lowerTabs, lowerTextarea, lowerToast, lowerTooltip, num, parseInlineProse, type RichLowerer, safeDataset, str, toneClass } from "./render-rich.ts";
 import { isUiNode, type UiChild, type UiKind, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
 
@@ -124,6 +124,9 @@ const tableRowCells = (row: unknown, columnKeys: readonly string[]): readonly un
   if ((((typeof row) === "object") && (row !== null)) && !(isUiNode(row))) {
     {
       const rec = row as Record<string, unknown>;
+      if (Array.isArray(rec.cells)) {
+        return rec.cells as readonly unknown[];
+      }
       return columnKeys.length > 0 ? columnKeys.map(((k) => rec[k])) : Object.values(rec);
     }
   }
@@ -148,33 +151,6 @@ const wrapRich = (fn: RichLowerer): NodeLowerer =>
 
 const lowerElement = (node: UiNode, ctx: LowerContext): DomVNode =>
   LOWERERS[node.$ui](node, ctx);
-
-const parseInlineProse = (raw: string): DomVChild[] => {
-  const out = [] as DomVChild[];
-  let lastIndex = 0;
-  for (const match of raw.matchAll(INLINE_PROSE_RE)) {
-    {
-      const idx = match.index ?? 0;
-      if (idx > lastIndex) {
-        out.push(raw.slice(lastIndex, idx));
-      }
-      if (match[1] !== undefined) {
-        out.push(h("code", {  }, match[1]));
-      } else if (match[2] !== undefined) {
-        out.push(h("strong", {  }, match[2]));
-      } else if (match[3] !== undefined) {
-        out.push(h("em", {  }, match[3]));
-      } else {
-        out.push((match[0] ?? ""));
-      }
-      lastIndex = idx + ((match[0] ?? "")).length;
-    }
-  }
-  if (lastIndex < raw.length) {
-    out.push(raw.slice(lastIndex));
-  }
-  return out;
-};
 
 export const lowerUiToVNode = (node: UiNode, options: LowerUiOptions = {  }): DomVNode =>
   lowerElement(node, { "classes": options.classes, "onAction": options.onAction, "onSelectClose": options.onSelectClose, "onSelectToggle": options.onSelectToggle, "unstyled": (options.unstyled ?? false) });
@@ -251,6 +227,7 @@ const lowerProgress: NodeLowerer = (node, ctx) => {
 
 const lowerTable: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
+  const inlineOn = node.props.inline === true;
   const columns = Array.isArray(node.props.columns) ? node.props.columns : [];
   const rows = Array.isArray(node.props.rows) ? node.props.rows : [];
   const selectAction = node.props.onSelect ?? node.props.action;
@@ -260,6 +237,11 @@ const lowerTable: NodeLowerer = (node, ctx) => {
   return h("div", { "className": nodeClass(ctx, "tableWrap", "lion-ui-table-wrap", node), "dataset": { "uiKey": key, "uiKind": "table" }, key }, (node.props.title ? h("div", { "className": "lion-ui-table-title" }, str(node.props.title)) : null), h("table", { "className": cx(ctx, "table", "lion-ui-table") }, (columns.length > 0 ? h("thead", {  }, h("tr", {  }, columns.map(((col) => h("th", {  }, tableColumnLabel(col)))))) : null), h("tbody", {  }, rows.map(((row) => {
   const cells = tableRowCells(row, columnKeys);
   const idVal = rowKeyValue(row, rowKey, cells[0]);
+  const rowRec = (((typeof row) === "object") && (row !== null)) && (!(Array.isArray(row)) && !(isUiNode(row))) ? (row as Record<string, unknown>) : undefined;
+  const rowEntry = rowRec ? str(rowRec.entry) : "";
+  const rowHtmlId = rowRec ? str(rowRec.id) : "";
+  const rowData = { ...((rowRec ? safeDataset(rowRec.data) : {  })), ...((rowEntry !== "" ? { "entry": rowEntry } : {  })) };
+  const hasRowData = (Object.keys(rowData)).length > 0;
   const classes: string[] = [];
   if ((selectedRow !== "") && (idVal === selectedRow)) {
     classes.push("is-selected");
@@ -268,7 +250,7 @@ const lowerTable: NodeLowerer = (node, ctx) => {
   if (clickable) {
     classes.push("is-clickable");
   }
-  return h("tr", { "className": classes.join(" "), "events": (clickable ? { "click": (() => (ctx.onAction)?.(selectAction, idVal)) } : undefined), "key": idVal }, cells.map(((cell) => h("td", {  }, (isUiNode(cell) ? lowerElement(cell, ctx) : str(cell))))));
+  return h("tr", { "attrs": (rowHtmlId !== "" ? { "id": rowHtmlId } : undefined), "className": classes.join(" "), "dataset": (hasRowData ? rowData : undefined), "events": (clickable ? { "click": (() => (ctx.onAction)?.(selectAction, idVal)) } : undefined), "key": idVal }, cells.map(((cell) => h("td", {  }, (isUiNode(cell) ? lowerElement(cell, ctx) : (inlineOn ? parseInlineProse(str(cell)) : str(cell)))))));
 })))));
 };
 
@@ -276,8 +258,11 @@ const lowerHeading: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const level = Math.min(4, Math.max(1, num(node.props.level, 3)));
   const idVal = (typeof node.props.id) === "string" ? (node.props.id as string) : "";
-  const content = node.children.length > 0 ? lowerChildren(node.children, ctx) : [str((node.props.text ?? node.props.title))];
-  return h(`h${level}`, { "attrs": (idVal !== "" ? { "id": idVal } : undefined), "className": nodeClass(ctx, "heading", "lion-ui-heading", node, `level-${level}`), "dataset": { "uiKey": key, "uiKind": "heading" }, key }, content);
+  const inlineOn = node.props.inline === true;
+  const entryVal = str(node.props.entry);
+  const rawText = str((node.props.text ?? node.props.title));
+  const content = node.children.length > 0 ? lowerChildren(node.children, ctx) : (inlineOn ? parseInlineProse(rawText) : [rawText]);
+  return h(`h${level}`, { "attrs": (idVal !== "" ? { "id": idVal } : undefined), "className": nodeClass(ctx, "heading", "lion-ui-heading", node, `level-${level}`), "dataset": { ...(safeDataset(node.props.data)), ...((entryVal !== "" ? { "entry": entryVal } : {  })), "uiKey": key, "uiKind": "heading" }, key }, content);
 };
 
 const lowerCode: NodeLowerer = (node, ctx) => {
@@ -287,19 +272,36 @@ const lowerCode: NodeLowerer = (node, ctx) => {
   return h("pre", { "className": nodeClass(ctx, "code", "lion-ui-code", node, ((lang === "shell") || (lang === "bash") || (lang === "sh") ? "terminal" : "")), "dataset": { "uiKey": keyOf(node), "uiKind": "code" }, "key": keyOf(node) }, h("code", { "attrs": highlight }, text));
 };
 
-const INLINE_PROSE_RE: RegExp = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^\s*][^\n*<>]*?)\*/g;
-
 const lowerProse: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const inlineOn = node.props.inline !== false;
   const title = str(node.props.title);
+  const titleId = str(node.props.titleId);
+  const titleData = safeDataset(node.props.titleData);
+  const hasTitleData = (Object.keys(titleData)).length > 0;
   const lead = str(node.props.lead);
   const headingLevel = Math.min(4, Math.max(2, num(node.props.headingLevel, 3)));
   const rawText = node.props.text;
   const paragraphs = Array.isArray(rawText) ? rawText.map(((p) => str(p))) : ((typeof rawText) === "string" ? [rawText] : []);
+  const rawItems = node.props.items;
+  const listItems = Array.isArray(rawItems) ? rawItems : [];
+  const ordered = node.props.ordered === true;
   const formatLine = (line: string) => inlineOn ? parseInlineProse(line) : [line];
+  const listNode = listItems.length > 0 ? h((ordered ? "ol" : "ul"), { "className": "lion-ui-prose-list" }, listItems.map(((item) => {
+  if (((typeof item) === "object") && ((item !== null) && !(isUiNode(item)))) {
+    {
+      const rec = item as Record<string, unknown>;
+      const itemEntry = str(rec.entry);
+      const itemId = str(rec.id);
+      const itemData = { ...(safeDataset(rec.data)), ...((itemEntry !== "" ? { "entry": itemEntry } : {  })) };
+      const hasItemData = (Object.keys(itemData)).length > 0;
+      return h("li", { "attrs": (itemId !== "" ? { "id": itemId } : undefined), "dataset": (hasItemData ? itemData : undefined) }, formatLine(str(rec.text)));
+    }
+  }
+  return h("li", {  }, (isUiNode(item) ? lowerElement(item, ctx) : formatLine(str(item))));
+}))) : null;
   const childNodes = node.children.map(((child) => isUiNode(child) ? lowerElement(child, ctx) : h("p", {  }, formatLine(str(child)))));
-  return h("div", { "className": nodeClass(ctx, "prose", "lion-ui-prose", node, toneClass(node.props.tone)), "dataset": { "uiKey": key, "uiKind": "prose" }, key }, (title ? h(`h${headingLevel}`, { "className": "lion-ui-prose-title" }, formatLine(title)) : null), (lead ? h("p", { "className": "lion-ui-prose-lead" }, formatLine(lead)) : null), paragraphs.map(((p) => h("p", {  }, formatLine(p)))), childNodes);
+  return h("div", { "className": nodeClass(ctx, "prose", "lion-ui-prose", node, toneClass(node.props.tone)), "dataset": { "uiKey": key, "uiKind": "prose" }, key }, (title ? h(`h${headingLevel}`, { "attrs": (titleId !== "" ? { "id": titleId } : undefined), "className": "lion-ui-prose-title", "dataset": (hasTitleData ? titleData : undefined) }, formatLine(title)) : null), (lead ? h("p", { "className": "lion-ui-prose-lead" }, formatLine(lead)) : null), paragraphs.map(((p) => h("p", {  }, formatLine(p)))), listNode, childNodes);
 };
 
 const lowerPlayground: NodeLowerer = (node, ctx) => {

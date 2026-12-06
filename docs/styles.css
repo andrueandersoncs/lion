@@ -2485,9 +2485,18 @@ html:not(.js) .doc + .doc {
   margin-top: 0.6rem;
 }
 
-.doc-body .lede {
+.doc-body .lede,
+.doc-body .lion-ui-prose-lead {
   font-size: 1.05rem;
   color: var(--foreground);
+}
+
+.doc-body .lion-ui-prose > * + * {
+  margin-top: 1rem;
+}
+
+.doc-body .lion-ui-prose > .lion-ui-heading + * {
+  margin-top: 0.6rem;
 }
 
 .docs-map {
@@ -3644,6 +3653,10 @@ html:not(.js) .doc + .doc {
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+.doc-body .lion-ui-table-wrap {
+  margin: 1.25rem 0 1.5rem;
 }
 
 .lion-ui-table {

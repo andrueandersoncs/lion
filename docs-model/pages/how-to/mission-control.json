@@ -17,11 +17,50 @@
       "doc_block",
       "mission-control",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p><strong>Lion Mission Control</strong> (<code>bun run ops</code>) is a pure-Lion web application (<code>packages/metrics/ops/app.lion.json</code>) over a hardened loopback HTTP+SSE host (<code>127.0.0.1:3040</code>). All linked git worktrees share one SQLite WAL database at <code>&lt;git-common-dir&gt;/lion-project.sqlite</code>, so Mission Control gives you one live control plane across research, queued work, autonomous workers, speculative merges, and formal proofs.</p>\n\n<h2>Start Mission Control and authenticate</h2>\n<p>Run from your repository checkout (ideally <code>main</code>):</p>"
+          "name": "mission-control-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "**Lion Mission Control** (`bun run ops`) is a pure-Lion web application (`packages/metrics/ops/app.lion.json`) over a hardened loopback HTTP+SSE host (`127.0.0.1:3040`). All linked git worktrees share one SQLite WAL database at `<git-common-dir>/lion-project.sqlite`, so Mission Control gives you one live control plane across research, queued work, autonomous workers, speculative merges, and formal proofs."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Start Mission Control and authenticate"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Run from your repository checkout (ideally `main`):"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -48,11 +87,76 @@
       "doc_block",
       "mission-control",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>On startup, <code>bun run ops</code> prints a one-click browser launch URL containing a per-instance secret token (<code>http://127.0.0.1:3040/?token=&lt;secret&gt;</code>) and persists that token with mode <code>0600</code> at <code>.cache/ops-server/token-&lt;port&gt;</code>. Open the printed launch URL once in your browser to establish an <code>HttpOnly; SameSite=Strict</code> session cookie; Mission Control enforces a 4-predicate loopback guard (<code>Host</code> pinning, <code>Sec-Fetch-Site</code> / <code>Origin</code> rejection, bearer/cookie token, and <code>X-Lion-Ops: 1</code> CSRF header on all <code>POST /api/ops/action</code> calls). Only ONE <code>bun run ops</code> process holds the shared PID+TTL active-conductor lease (<code>.ops-conductor.json</code>); additional dashboards launch cleanly in passive <strong>Mirror</strong> mode with a 1-click <strong>Take Control</strong> handover button and automatic dead-PID failover.</p>\n\n<h2>How the end-to-end autonomous loop works</h2>\n<p>The active Mission Control conductor runs a 2.5-second background loop (<code>runBackgroundTick</code>) with five coordinated stages:</p>\n<ol>\n  <li><strong>Research → Auto-Promote &amp; Auto-Land:</strong> Deep dives started from the <strong>Researchers</strong> tab (or on an optional <code>30m</code>/<code>60m</code>/<code>6h</code> schedule) run in isolated <code>research/auto/&lt;date&gt;-&lt;slug&gt;</code> worktrees. When all 12 mechanical quality gates pass, <code>research/charter.json</code> (<code>autoPromoteToQueue: true</code>, <code>allowAutoMergeToMain: true</code>) automatically enqueues verified <code>to_build</code> adoption candidates into <code>work/task</code> (wiring Stage-2 <code>builds_on</code> dependencies as <code>blockedBy</code>) and enqueues the research branch for merge onto <code>main</code>.</li>\n  <li><strong>Work Queue → Auto-Drain Workers (ON by default):</strong> Whenever claimable <code>open</code> tasks exist, Mission Control's verified guard (<code>shouldAutoDrainWorkers</code>) automatically launches a bounded worker wave (<code>computeAutoDrainSlots</code>, capped by your <strong>Concurrency (Slots)</strong> draft setting minus any alive external CLI workers, with a 30-second cooldown and strict non-overlap). Workers execute in isolated git worktrees, run verification gates with bounded self-repair, and land + push passing branches onto <code>main</code> / <code>origin/main</code> by default (<code>--no-auto-push</code> to opt out). Toggle <strong>Auto-drain open queue</strong> in the <strong>Workers</strong> tab (or pass <code>--no-auto-drain</code>) to pause/resume at any time.</li>\n  <li><strong>Lease, Queue &amp; Branch Hygiene (Always ON):</strong> Every background tick automatically reclaims expired leases (<code>advanceWorkClock</code>), prunes 0-commit orphan <code>worker/*</code> branches, dismisses dead phantom <code>rejected</code> merge rows whose git branch is gone, supersedes already-covered <code>research/auto/*</code> branches, and caches active-SSE branch scans via <code>BRANCH_OVERVIEW_CACHE</code> (15 s TTL + ref-signature invalidation).</li>\n  <li><strong>Merge Queue → Auto-Land &amp; Git-Ref Auto-Upgrade (ON by default):</strong> Whenever <code>queued</code> merge items exist, <code>shouldAutoLandMergeQueue</code> automatically runs <code>bun run merge-queue --drain-all --auto-resolve-conflicts --auto-push</code>. When <code>refs/heads/main</code> advances from a detached worktree, clean <code>main</code> checkouts safely auto-fast-forward (<code>tryAutoFastForwardCheckout</code>) before zero-downtime exit-75 hot-reload.</li>\n  <li><strong>Change-Gated Self-Improvement Eval Loop:</strong> After <code>main</code> advances and the eval interval elapses (or on demand via <strong>Run Self-Eval Now</strong> in the <strong>Proofs</strong> tab), Mission Control runs deterministic zero-API <code>quality --json</code> and <code>proc-eval --from-db --json</code> checks, automatically enqueueing a deduplicated <code>fix-eval-regression-&lt;sha&gt;</code> task whenever scores regress beyond 50 bps.</li>\n</ol>\n\n<h2>Autonomy defaults at a glance</h2>"
+          "name": "mission-control-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "On startup, `bun run ops` prints a one-click browser launch URL containing a per-instance secret token (`http://127.0.0.1:3040/?token=<secret>`) and persists that token with mode `0600` at `.cache/ops-server/token-<port>`. Open the printed launch URL once in your browser to establish an `HttpOnly; SameSite=Strict` session cookie; Mission Control enforces a 4-predicate loopback guard (`Host` pinning, `Sec-Fetch-Site` / `Origin` rejection, bearer/cookie token, and `X-Lion-Ops: 1` CSRF header on all `POST /api/ops/action` calls). Only ONE `bun run ops` process holds the shared PID+TTL active-conductor lease (`.ops-conductor.json`); additional dashboards launch cleanly in passive **Mirror** mode with a 1-click **Take Control** handover button and automatic dead-PID failover."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "How the end-to-end autonomous loop works"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The active Mission Control conductor runs a 2.5-second background loop (`runBackgroundTick`) with five coordinated stages:"
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Research → Auto-Promote & Auto-Land:** Deep dives started from the **Researchers** tab (or on an optional `30m`/`60m`/`6h` schedule) run in isolated `research/auto/<date>-<slug>` worktrees. When all 12 mechanical quality gates pass, `research/charter.json` (`autoPromoteToQueue: true`, `allowAutoMergeToMain: true`) automatically enqueues verified `to_build` adoption candidates into `work/task` (wiring Stage-2 `builds_on` dependencies as `blockedBy`) and enqueues the research branch for merge onto `main`.",
+                    "**Work Queue → Auto-Drain Workers (ON by default):** Whenever claimable `open` tasks exist, Mission Control's verified guard (`shouldAutoDrainWorkers`) automatically launches a bounded worker wave (`computeAutoDrainSlots`, capped by your **Concurrency (Slots)** draft setting minus any alive external CLI workers, with a 30-second cooldown and strict non-overlap). Workers execute in isolated git worktrees, run verification gates with bounded self-repair, and land + push passing branches onto `main` / `origin/main` by default (`--no-auto-push` to opt out). Toggle **Auto-drain open queue** in the **Workers** tab (or pass `--no-auto-drain`) to pause/resume at any time.",
+                    "**Lease, Queue & Branch Hygiene (Always ON):** Every background tick automatically reclaims expired leases (`advanceWorkClock`), prunes 0-commit orphan `worker/*` branches, dismisses dead phantom `rejected` merge rows whose git branch is gone, supersedes already-covered `research/auto/*` branches, and caches active-SSE branch scans via `BRANCH_OVERVIEW_CACHE` (15 s TTL + ref-signature invalidation).",
+                    "**Merge Queue → Auto-Land & Git-Ref Auto-Upgrade (ON by default):** Whenever `queued` merge items exist, `shouldAutoLandMergeQueue` automatically runs `bun run merge-queue --drain-all --auto-resolve-conflicts --auto-push`. When `refs/heads/main` advances from a detached worktree, clean `main` checkouts safely auto-fast-forward (`tryAutoFastForwardCheckout`) before zero-downtime exit-75 hot-reload.",
+                    "**Change-Gated Self-Improvement Eval Loop:** After `main` advances and the eval interval elapses (or on demand via **Run Self-Eval Now** in the **Proofs** tab), Mission Control runs deterministic zero-API `quality --json` and `proc-eval --from-db --json` checks, automatically enqueueing a deduplicated `fix-eval-regression-<sha>` task whenever scores regress beyond 50 bps."
+                  ],
+                  "ordered": true
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Autonomy defaults at a glance"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -148,11 +252,99 @@
       "doc_block",
       "mission-control",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>What each of the 6 tabs does</h2>\n<ul>\n  <li><strong>Overview:</strong> Live KPI strip (claimable queue, active workers, frontier coverage, daily spend), live activity across local and external workers, recent worker runs, and 1-click <strong>Trace Memory &amp; Proposals</strong> approval/rejection.</li>\n  <li><strong>Queue:</strong> Enqueue new tasks with comma-separated <code>blockedBy</code> dependencies, inspect the dependency DAG SVG, trigger a targeted single-task <strong>Run</strong>, and view active <code>work/scope_lock</code>s.</li>\n  <li><strong>Workers:</strong> Inspect <strong>Active Workers</strong> (including external CLI <code>bun run worker</code> processes via SQLite heartbeats with live log tails), toggle <strong>Auto-drain open queue</strong>, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slot allocations, release leases, retry or archive worker run reports, and review <strong>Friction Events</strong>.</li>\n  <li><strong>Researchers:</strong> Drop primary + companion <strong>Related URLs</strong> into the <strong>Research Inbox</strong> (with <strong>Auto-Fill from URL</strong> and <strong>Research Now</strong>), monitor charter budget &amp; optional scheduled loops, inspect live phase pills (<code>1. Fetch</code> · <code>2. Agent</code> · <code>3. Gate/Repair</code> · <code>4. Staged</code> + <code>Auto-Promoted N tasks</code>) and formatted reports, browse the 9×6 MAP-Elites frontier heatmap, and selectively promote open <strong>Adoption Roadmap</strong> items.</li>\n  <li><strong>Merge:</strong> Toggle <strong>Auto-land queued branches</strong>, trigger manual or dry-run merge cycles, inspect exact rejection details, run 1-click <strong>Auto-Resolve &amp; Merge</strong> on live conflicted branches, or click <strong>Prune Closed</strong> to clear historical deleted/already-landed rows.</li>\n  <li><strong>Proofs:</strong> Live readout of all 118 machine-checked Lion formal proofs (<code>proof/prove</code>, <code>proof/smt</code>) and TLA+ models (<code>proof/invariant</code>, negative <code>proof/bmc</code>, <code>proof/liveness</code> with <code>wf</code>, <code>proof/refines</code>) governing Mission Control itself, plus the change-gated <strong>Self-Improvement Eval Loop</strong> card with 1-click <strong>Run Self-Eval Now</strong>.</li>\n</ul>\n\n<h2>Understanding Speculative Merge Queue statuses</h2>\n<p>In the <strong>Merge</strong> tab, a rejected merge attempt means a specific speculative merge cycle failed to fast-forward onto <code>main</code> (usually a handwritten git conflict because <code>main</code> moved concurrently, or a validation failure) — it does <em>not</em> mean the underlying task is permanently abandoned. Mission Control classifies every rejected row with the verified kernel function <code>classifyRejectedMergeItem</code>:</p>\n<ul>\n  <li><strong><code>conflict (retryable)</code>:</strong> The branch still exists in git with unmerged commits ahead of <code>main</code> (<code>ahead &gt; 0</code>) and has not been superseded by a merged sibling. The <strong>Detail</strong> column shows the recorded rejection reason (e.g. <code>git-merge-conflict</code>) and the row offers <strong>Auto-Resolve &amp; Merge</strong> to run a bounded conflict-resolution + full validation pass.</li>\n  <li><strong><code>already landed</code>:</strong> The branch has <code>0</code> commits ahead of <code>main</code> or was superseded by a newer <code>merged</code> row. No retry button is shown.</li>\n  <li><strong><code>closed (gone)</code>:</strong> The branch was deleted or superseded after an earlier rejection. No retry button is shown; click <strong>Prune Closed</strong> to retract all non-actionable closed/landed rows safely (live conflicted, queued, testing, and merged rows are never pruned).</li>\n</ul>\n\n<h2>Verify the auto-drain slot guard directly in Lion</h2>\n<p>Mission Control's auto-drain concurrency logic is a verified Lion kernel (<code>specs/metrics/ops-kernel.lion.json</code>). You can evaluate the exact bounded-slot calculation directly in Lion:</p>"
+          "name": "mission-control-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "What each of the 6 tabs does"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**Overview:** Live KPI strip (claimable queue, active workers, frontier coverage, daily spend), live activity across local and external workers, recent worker runs, and 1-click **Trace Memory & Proposals** approval/rejection.",
+                    "**Queue:** Enqueue new tasks with comma-separated `blockedBy` dependencies, inspect the dependency DAG SVG, trigger a targeted single-task **Run**, and view active `work/scope_lock`s.",
+                    "**Workers:** Inspect **Active Workers** (including external CLI `bun run worker` processes via SQLite heartbeats with live log tails), toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slot allocations, release leases, retry or archive worker run reports, and review **Friction Events**.",
+                    "**Researchers:** Drop primary + companion **Related URLs** into the **Research Inbox** (with **Auto-Fill from URL** and **Research Now**), monitor charter budget & optional scheduled loops, inspect live phase pills (`1. Fetch` · `2. Agent` · `3. Gate/Repair` · `4. Staged` + `Auto-Promoted N tasks`) and formatted reports, browse the 9×6 MAP-Elites frontier heatmap, and selectively promote open **Adoption Roadmap** items.",
+                    "**Merge:** Toggle **Auto-land queued branches**, trigger manual or dry-run merge cycles, inspect exact rejection details, run 1-click **Auto-Resolve & Merge** on live conflicted branches, or click **Prune Closed** to clear historical deleted/already-landed rows.",
+                    "**Proofs:** Live readout of all 118 machine-checked Lion formal proofs (`proof/prove`, `proof/smt`) and TLA+ models (`proof/invariant`, negative `proof/bmc`, `proof/liveness` with `wf`, `proof/refines`) governing Mission Control itself, plus the change-gated **Self-Improvement Eval Loop** card with 1-click **Run Self-Eval Now**."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Understanding Speculative Merge Queue statuses"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "In the **Merge** tab, a rejected merge attempt means a specific speculative merge cycle failed to fast-forward onto `main` (usually a handwritten git conflict because `main` moved concurrently, or a validation failure) — it does *not* mean the underlying task is permanently abandoned. Mission Control classifies every rejected row with the verified kernel function `classifyRejectedMergeItem`:"
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "**`conflict (retryable)`:** The branch still exists in git with unmerged commits ahead of `main` (`ahead > 0`) and has not been superseded by a merged sibling. The **Detail** column shows the recorded rejection reason (e.g. `git-merge-conflict`) and the row offers **Auto-Resolve & Merge** to run a bounded conflict-resolution + full validation pass.",
+                    "**`already landed`:** The branch has `0` commits ahead of `main` or was superseded by a newer `merged` row. No retry button is shown.",
+                    "**`closed (gone)`:** The branch was deleted or superseded after an earlier rejection. No retry button is shown; click **Prune Closed** to retract all non-actionable closed/landed rows safely (live conflicted, queued, testing, and merged rows are never pruned)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Verify the auto-drain slot guard directly in Lion"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Mission Control's auto-drain concurrency logic is a verified Lion kernel (`specs/metrics/ops-kernel.lion.json`). You can evaluate the exact bounded-slot calculation directly in Lion:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -290,11 +482,39 @@
       "doc_block",
       "mission-control",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Running external CLI workers alongside Mission Control</h2>\n<p>You can also run workers directly from any terminal (for example targeting a specific research run). Because Mission Control counts alive external workers from SQLite heartbeats, auto-drain respects your concurrency cap and never double-spawns over them:</p>"
+          "name": "mission-control-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Running external CLI workers alongside Mission Control"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "You can also run workers directly from any terminal (for example targeting a specific research run). Because Mission Control counts alive external workers from SQLite heartbeats, auto-drain respects your concurrency cap and never double-spawns over them:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

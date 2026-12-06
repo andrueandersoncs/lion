@@ -1084,6 +1084,194 @@
       "runtimeOnly": true
     },
     {
+      "name": "collectUiReleaseTags",
+      "export": false,
+      "params": [
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "cores",
+          "string[]"
+        ],
+        [
+          "clis",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "node"
+          ],
+          [
+            "block",
+            [
+              "for-of",
+              "item",
+              "node",
+              [
+                "stmt",
+                [
+                  "collectUiReleaseTags",
+                  "item",
+                  "cores",
+                  "clis"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  "node"
+                ],
+                [
+                  "quote",
+                  "object"
+                ]
+              ]
+            ],
+            [
+              "=",
+              "node",
+              [
+                "null"
+              ]
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "rec",
+          [
+            "as",
+            "node",
+            "Record<string, unknown>"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              [
+                ".",
+                "rec",
+                "release"
+              ]
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "cores",
+              "push",
+              [
+                ".",
+                "rec",
+                "release"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              [
+                ".",
+                "rec",
+                "cliRelease"
+              ]
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "clis",
+              "push",
+              [
+                ".",
+                "rec",
+                "cliRelease"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "val",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "values",
+            "rec"
+          ],
+          [
+            "stmt",
+            [
+              "collectUiReleaseTags",
+              "val",
+              "cores",
+              "clis"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractCoveredReleases",
+      "export": false,
+      "params": [
+        [
+          "releasesPage",
+          "DocPage | undefined"
+        ]
+      ],
+      "returns": "readonly (readonly [pkg: string, version: string])[]",
+      "runtimeOnly": true,
       "body": [
         "begin",
         [
@@ -1093,12 +1281,9 @@
             "releasesPage"
           ],
           [
-            "block",
+            "return",
             [
-              "return",
-              [
-                "array/make"
-              ]
+              "array/make"
             ]
           ]
         ],
@@ -1107,7 +1292,8 @@
           "seen",
           [
             "new",
-            "Set<string>"
+            "Set",
+            "string"
           ]
         ],
         [
@@ -1152,7 +1338,7 @@
             "blocks"
           ],
           [
-            "block",
+            "begin",
             [
               "if",
               [
@@ -1225,7 +1411,10 @@
                     [
                       "lambda",
                       [
-                        "m"
+                        [
+                          "m",
+                          ""
+                        ]
                       ],
                       [
                         "??",
@@ -1263,7 +1452,10 @@
                     [
                       "lambda",
                       [
-                        "m"
+                        [
+                          "m",
+                          ""
+                        ]
                       ],
                       [
                         "??",
@@ -1329,44 +1521,138 @@
                   ],
                   [
                     "quote",
-                    "example"
+                    "ui"
                   ]
                 ],
                 [
                   "block",
                   [
-                    "for-of",
-                    "raw",
-                    "pendingCore",
+                    "define",
+                    "cores",
                     [
-                      "block",
+                      "as",
                       [
-                        "addCsvVersions",
-                        "raw",
-                        [
-                          "quote",
-                          "@lionlang/core"
-                        ],
-                        "seen",
-                        "out"
-                      ]
+                        "array/make"
+                      ],
+                      "string[]"
                     ]
                   ],
                   [
-                    "for-of",
-                    "raw",
-                    "pendingCli",
+                    "define",
+                    "clis",
+                    [
+                      "as",
+                      [
+                        "array/make"
+                      ],
+                      "string[]"
+                    ]
+                  ],
+                  [
+                    "stmt",
+                    [
+                      "collectUiReleaseTags",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "block",
+                          "payload"
+                        ],
+                        "program"
+                      ],
+                      "cores",
+                      "clis"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "or",
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "cores",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "clis",
+                          "length"
+                        ],
+                        0
+                      ]
+                    ],
                     [
                       "block",
                       [
-                        "addCsvVersions",
-                        "raw",
+                        "set!",
+                        "pendingCore",
+                        "cores"
+                      ],
+                      [
+                        "set!",
+                        "pendingCli",
+                        "clis"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "block",
+                      "kind"
+                    ],
+                    [
+                      "quote",
+                      "example"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "for-of",
+                      "raw",
+                      "pendingCore",
+                      [
+                        "stmt",
                         [
-                          "quote",
-                          "@lionlang/cli"
-                        ],
-                        "seen",
-                        "out"
+                          "addCsvVersions",
+                          "raw",
+                          [
+                            "quote",
+                            "@lionlang/core"
+                          ],
+                          "seen",
+                          "out"
+                        ]
+                      ]
+                    ],
+                    [
+                      "for-of",
+                      "raw",
+                      "pendingCli",
+                      [
+                        "stmt",
+                        [
+                          "addCsvVersions",
+                          "raw",
+                          [
+                            "quote",
+                            "@lionlang/cli"
+                          ],
+                          "seen",
+                          "out"
+                        ]
                       ]
                     ]
                   ]
@@ -1379,17 +1665,7 @@
           "return",
           "out"
         ]
-      ],
-      "export": false,
-      "name": "extractCoveredReleases",
-      "params": [
-        [
-          "releasesPage",
-          "DocPage | undefined"
-        ]
-      ],
-      "returns": "readonly (readonly [pkg: string, version: string])[]",
-      "runtimeOnly": true
+      ]
     },
     {
       "body": [

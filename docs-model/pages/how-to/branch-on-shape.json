@@ -17,11 +17,50 @@
       "doc_block",
       "branch-on-shape",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to pick a branch based on what a value is. Use <code>match</code> when the choice depends on the value's type or structure, and <code>cond</code> when it depends on conditions you compute. The patterns of <code>match</code> are <a href=\"#check-data\">schemas</a>.</p>\n\n<h2>Branch on a value's type</h2>\n<p>Give <code>match</code> the value, then pairs of a schema and a function, then a fallback function. A predicate is a schema: the first one that returns <code>true</code> picks its function, which receives the value:</p>"
+          "name": "branch-on-shape-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to pick a branch based on what a value is. Use `match` when the choice depends on the value's type or structure, and `cond` when it depends on conditions you compute. The patterns of `match` are [schemas](#check-data)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Branch on a value's type"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Give `match` the value, then pairs of a schema and a function, then a fallback function. A predicate is a schema: the first one that returns `true` picks its function, which receives the value:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -44,21 +83,72 @@
               "describe",
               [
                 "lambda",
-                ["value"],
+                [
+                  "value"
+                ],
                 [
                   "match",
                   "value",
-                  ["value/number?", ["lambda", ["n"], "a number"]],
+                  [
+                    "value/number?",
+                    [
+                      "lambda",
+                      [
+                        "n"
+                      ],
+                      "a number"
+                    ]
+                  ],
                   [
                     "value/string?",
-                    ["lambda", ["s"], ["string/concat", "a string: ", "s"]]
+                    [
+                      "lambda",
+                      [
+                        "s"
+                      ],
+                      [
+                        "string/concat",
+                        "a string: ",
+                        "s"
+                      ]
+                    ]
                   ],
-                  ["value/array?", ["lambda", ["xs"], "a list"]],
-                  ["lambda", ["other"], "something else"]
+                  [
+                    "value/array?",
+                    [
+                      "lambda",
+                      [
+                        "xs"
+                      ],
+                      "a list"
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "other"
+                    ],
+                    "something else"
+                  ]
                 ]
               ]
             ],
-            ["array/map", ["quote", [7, "hi", [1, 2], null]], "describe"]
+            [
+              "array/map",
+              [
+                "quote",
+                [
+                  7,
+                  "hi",
+                  [
+                    1,
+                    2
+                  ],
+                  null
+                ]
+              ],
+              "describe"
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"describe\",\n    [\"lambda\", [\"value\"],\n      [\"match\", \"value\",\n        [\"value/number?\", [\"lambda\", [\"n\"], \"a number\"]],\n        [\"value/string?\", [\"lambda\", [\"s\"], [\"string/concat\", \"a string: \", \"s\"]]],\n        [\"value/array?\", [\"lambda\", [\"xs\"], \"a list\"]],\n        [\"lambda\", [\"other\"], \"something else\"]]]],\n  [\"array/map\", [\"quote\", [7, \"hi\", [1, 2], null]], \"describe\"]]"
         }
@@ -71,11 +161,39 @@
       "doc_block",
       "branch-on-shape",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Branch on a record's structure</h2>\n<p>A record is a schema too. A record fits it when it has the same keys, with a value that fits the schema under each. A plain value fits a value equal to it, so a field can pick the branch. Records nest, and <code>schema/open</code> fits a record whatever other keys it has:</p>"
+          "name": "branch-on-shape-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Branch on a record's structure"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A record is a schema too. A record fits it when it has the same keys, with a value that fits the schema under each. A plain value fits a value equal to it, so a field can pick the branch. Records nest, and `schema/open` fits a record whatever other keys it has:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -98,7 +216,9 @@
               "route",
               [
                 "lambda",
-                ["message"],
+                [
+                  "message"
+                ],
                 [
                   "match",
                   "message",
@@ -109,13 +229,33 @@
                         "id": "value/number?"
                       }
                     },
-                    ["lambda", ["m"], ["object/get-path", "m", "order.id"]]
+                    [
+                      "lambda",
+                      [
+                        "m"
+                      ],
+                      [
+                        "object/get-path",
+                        "m",
+                        "order.id"
+                      ]
+                    ]
                   ],
                   [
                     {
-                      "type": ["schema/anyOf", "ping", "hello"]
+                      "type": [
+                        "schema/anyOf",
+                        "ping",
+                        "hello"
+                      ]
                     },
-                    ["lambda", ["m"], "pong"]
+                    [
+                      "lambda",
+                      [
+                        "m"
+                      ],
+                      "pong"
+                    ]
                   ],
                   [
                     [
@@ -124,9 +264,25 @@
                         "type": "note"
                       }
                     ],
-                    ["lambda", ["m"], ["object/get", "m", "text"]]
+                    [
+                      "lambda",
+                      [
+                        "m"
+                      ],
+                      [
+                        "object/get",
+                        "m",
+                        "text"
+                      ]
+                    ]
                   ],
-                  ["lambda", ["m"], "unknown message"]
+                  [
+                    "lambda",
+                    [
+                      "m"
+                    ],
+                    "unknown message"
+                  ]
                 ]
               ]
             ],
@@ -171,11 +327,50 @@
       "doc_block",
       "branch-on-shape",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A predicate that fails, or returns something other than <code>true</code>, counts as no match, so a pattern never crashes on data of the wrong type. A string in a pattern is a name first, as everywhere: <code>\"order\"</code> is the string unless something is bound to <code>order</code>, and <code>[\"quote\", \"order\"]</code> is always the string.</p>\n\n<h2>Branch on computed conditions</h2>\n<p>When the choice depends on comparisons, list condition and result pairs in <code>cond</code>, with an optional <code>else</code> at the end:</p>"
+          "name": "branch-on-shape-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A predicate that fails, or returns something other than `true`, counts as no match, so a pattern never crashes on data of the wrong type. A string in a pattern is a name first, as everywhere: `\"order\"` is the string unless something is bound to `order`, and `[\"quote\", \"order\"]` is always the string."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Branch on computed conditions"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "When the choice depends on comparisons, list condition and result pairs in `cond`, with an optional `else` at the end:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -198,16 +393,44 @@
               "grade",
               [
                 "lambda",
-                ["score"],
+                [
+                  "score"
+                ],
                 [
                   "cond",
-                  [["number/greaterThanOrEqualTo", "score", 90], "A"],
-                  [["number/greaterThanOrEqualTo", "score", 75], "B"],
-                  ["else", "C"]
+                  [
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "score",
+                      90
+                    ],
+                    "A"
+                  ],
+                  [
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "score",
+                      75
+                    ],
+                    "B"
+                  ],
+                  [
+                    "else",
+                    "C"
+                  ]
                 ]
               ]
             ],
-            ["array/map", ["array/make", 95, 80, 40], "grade"]
+            [
+              "array/map",
+              [
+                "array/make",
+                95,
+                80,
+                40
+              ],
+              "grade"
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"grade\",\n    [\"lambda\", [\"score\"],\n      [\"cond\",\n        [[\"number/greaterThanOrEqualTo\", \"score\", 90], \"A\"],\n        [[\"number/greaterThanOrEqualTo\", \"score\", 75], \"B\"],\n        [\"else\", \"C\"]]]],\n  [\"array/map\", [\"array/make\", 95, 80, 40], \"grade\"]]"
         }
@@ -220,11 +443,52 @@
       "doc_block",
       "branch-on-shape",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Without an <code>else</code>, a <code>cond</code> with no matching condition returns <code>null</code>. Conditions use JavaScript truthiness: <code>false</code>, <code>null</code>, <code>0</code>, and <code>\"\"</code> do not match, and every list and record does.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-match\"><code>match</code></a> and <a href=\"#form-cond\"><code>cond</code></a> in the reference.</li>\n  <li><a href=\"#module-value\">The <code>value</code> module</a> lists the type predicates, and <a href=\"#module-schema\">the <code>schema</code> module</a> the functions that build schemas.</li>\n  <li><a href=\"#check-data\">Check the shape of data</a> shows what else a schema can do.</li>\n</ul>"
+          "name": "branch-on-shape-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Without an `else`, a `cond` with no matching condition returns `null`. Conditions use JavaScript truthiness: `false`, `null`, `0`, and `\"\"` do not match, and every list and record does."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[`match`](#form-match) and [`cond`](#form-cond) in the reference.",
+                    "[The `value` module](#module-value) lists the type predicates, and [the `schema` module](#module-schema) the functions that build schemas.",
+                    "[Check the shape of data](#check-data) shows what else a schema can do."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

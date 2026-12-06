@@ -1850,19 +1850,41 @@
             ]
           ],
           [
-            "set!",
-            "out",
+            "block",
             [
-              ".call",
-              "out",
-              "replaceAll",
-              [
-                "quote",
-                "{{ARTIFACT_CATALOG_HTML}}"
-              ],
+              "define",
+              "catalogHtml",
               [
                 "renderArtifactCatalogHtml",
                 "artifacts"
+              ]
+            ],
+            [
+              "set!",
+              "out",
+              [
+                ".call",
+                "out",
+                "replaceAll",
+                [
+                  "quote",
+                  "<p>{{ARTIFACT_CATALOG_HTML}}</p>"
+                ],
+                "catalogHtml"
+              ]
+            ],
+            [
+              "set!",
+              "out",
+              [
+                ".call",
+                "out",
+                "replaceAll",
+                [
+                  "quote",
+                  "{{ARTIFACT_CATALOG_HTML}}"
+                ],
+                "catalogHtml"
               ]
             ]
           ]

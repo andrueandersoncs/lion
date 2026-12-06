@@ -17,11 +17,50 @@
       "doc_block",
       "code-as-data",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to treat Lion code as a value: keep it from running with <code>quote</code>, build it with ordinary functions, and run it with <code>eval</code>.</p>\n\n<h2>Hold code without running it</h2>\n<p><code>quote</code> returns its argument exactly as written:</p>"
+          "name": "code-as-data-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to treat Lion code as a value: keep it from running with `quote`, build it with ordinary functions, and run it with `eval`."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Hold code without running it"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`quote` returns its argument exactly as written:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -37,7 +76,14 @@
         "quote",
         {
           "name": "Quote",
-          "program": ["quote", ["number/add", 1, 2]],
+          "program": [
+            "quote",
+            [
+              "number/add",
+              1,
+              2
+            ]
+          ],
           "source": "[\"quote\", [\"number/add\", 1, 2]]"
         }
       ]
@@ -49,11 +95,39 @@
       "doc_block",
       "code-as-data",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Run code you hold</h2>\n<p><code>eval</code> evaluates its argument, then evaluates the result as a program:</p>"
+          "name": "code-as-data-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Run code you hold"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`eval` evaluates its argument, then evaluates the result as a program:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -71,9 +145,27 @@
           "name": "Eval",
           "program": [
             "begin",
-            ["define", "formula", ["quote", ["number/multiply", "price", 2]]],
-            ["define", "price", 21],
-            ["eval", "formula"]
+            [
+              "define",
+              "formula",
+              [
+                "quote",
+                [
+                  "number/multiply",
+                  "price",
+                  2
+                ]
+              ]
+            ],
+            [
+              "define",
+              "price",
+              21
+            ],
+            [
+              "eval",
+              "formula"
+            ]
           ],
           "source": "[\"begin\",\n  [\"define\", \"formula\", [\"quote\", [\"number/multiply\", \"price\", 2]]],\n  [\"define\", \"price\", 21],\n  [\"eval\", \"formula\"]]"
         }
@@ -86,11 +178,50 @@
       "doc_block",
       "code-as-data",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The code runs where <code>eval</code> is, so it sees the names defined there, including <code>price</code>, defined after the formula.</p>\n\n<h2>Assemble a program from parts</h2>\n<p>A program is a list, so build it with list functions. Here a list of numbers becomes a chain of additions:</p>"
+          "name": "code-as-data-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The code runs where `eval` is, so it sees the names defined there, including `price`, defined after the formula."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Assemble a program from parts"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A program is a list, so build it with list functions. Here a list of numbers becomes a chain of additions:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -113,18 +244,37 @@
               "program",
               [
                 "array/reduce",
-                ["array/make", 2, 3, 4],
+                [
+                  "array/make",
+                  2,
+                  3,
+                  4
+                ],
                 0,
                 [
                   "lambda",
-                  ["code", "n"],
-                  ["array/make", ["quote", "number/add"], "code", "n"]
+                  [
+                    "code",
+                    "n"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "number/add"
+                    ],
+                    "code",
+                    "n"
+                  ]
                 ]
               ]
             ],
             {
               "program": "program",
-              "result": ["eval", "program"]
+              "result": [
+                "eval",
+                "program"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"program\",\n    [\"array/reduce\", [\"array/make\", 2, 3, 4], 0,\n      [\"lambda\", [\"code\", \"n\"],\n        [\"array/make\", [\"quote\", \"number/add\"], \"code\", \"n\"]]]],\n  {\"program\": \"program\", \"result\": [\"eval\", \"program\"]}]"
@@ -138,11 +288,50 @@
       "doc_block",
       "code-as-data",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The name is quoted because <code>array/make</code> evaluates its arguments: unquoted, <code>\"number/add\"</code> would become the function itself, which is not JSON, so <code>eval</code> would refuse the program.</p>\n\n<h2>Keep programs in records</h2>\n<p>Records evaluate their values, so quote programs you store as configuration and run the one you need:</p>"
+          "name": "code-as-data-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The name is quoted because `array/make` evaluates its arguments: unquoted, `\"number/add\"` would become the function itself, which is not JSON, so `eval` would refuse the program."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Keep programs in records"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Records evaluate their values, so quote programs you store as configuration and run the one you need:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -166,18 +355,50 @@
               {
                 "short": [
                   "quote",
-                  ["number/lessThan", ["string/length", "name"], 5]
+                  [
+                    "number/lessThan",
+                    [
+                      "string/length",
+                      "name"
+                    ],
+                    5
+                  ]
                 ],
                 "long": [
                   "quote",
-                  ["number/greaterThan", ["string/length", "name"], 8]
+                  [
+                    "number/greaterThan",
+                    [
+                      "string/length",
+                      "name"
+                    ],
+                    8
+                  ]
                 ]
               }
             ],
-            ["define", "name", "Lion"],
+            [
+              "define",
+              "name",
+              "Lion"
+            ],
             {
-              "short": ["eval", ["object/get", "rules", "short"]],
-              "long": ["eval", ["object/get", "rules", "long"]]
+              "short": [
+                "eval",
+                [
+                  "object/get",
+                  "rules",
+                  "short"
+                ]
+              ],
+              "long": [
+                "eval",
+                [
+                  "object/get",
+                  "rules",
+                  "long"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"rules\", {\n    \"short\": [\"quote\", [\"number/lessThan\", [\"string/length\", \"name\"], 5]],\n    \"long\": [\"quote\", [\"number/greaterThan\", [\"string/length\", \"name\"], 8]]}],\n  [\"define\", \"name\", \"Lion\"],\n  {\"short\": [\"eval\", [\"object/get\", \"rules\", \"short\"]],\n   \"long\": [\"eval\", [\"object/get\", \"rules\", \"long\"]]}]"
@@ -191,11 +412,40 @@
       "doc_block",
       "code-as-data",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-quote\"><code>quote</code></a> and <a href=\"#form-eval\"><code>eval</code></a> in the reference.</li>\n  <li><a href=\"#why-json\">Why programs are JSON</a> explains why code and data share one shape.</li>\n</ul>"
+          "name": "code-as-data-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[`quote`](#form-quote) and [`eval`](#form-eval) in the reference.",
+                    "[Why programs are JSON](#why-json) explains why code and data share one shape."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
