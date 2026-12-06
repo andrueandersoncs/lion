@@ -39,6 +39,7 @@ import {
   antigravitySpoolFilePath,
   DEFAULT_CONTRIBUTORS,
   type HookContributor,
+  readTraceFilePath,
   runContributors,
 } from "../hook-runner.ts";
 
@@ -686,5 +687,103 @@ describe("Lion TLA+ hook behavioral model and live CLI binary contract", () => {
         }
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.effect.prop(
+    "SessionStart injects budgeted .lion/lexicon.json with project silencing and PostToolUse appends confined read traces to .lion/cache/traces/",
+    {
+      host: hostArb,
+      readTool: Schema.Literals(["Read", "read_file", "view_file"]),
+    },
+    ({ host, readTool }) =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), "lion-hook-lexicon-trace-"));
+        try {
+          mkdirSync(join(dir, ".lion"), { recursive: true });
+          writeFileSync(
+            join(dir, ".lion", "lexicon.json"),
+            JSON.stringify({
+              terms: [
+                {
+                  definition: "Project-owned canonical settled concept",
+                  lastNamedAt: 200,
+                  name: "ReachMap",
+                  protected: true,
+                  rejected: ["legacyMap"],
+                },
+              ],
+              toolDefaults: [
+                {
+                  definition:
+                    "Verbose tool default that must stay silenced when project terms exist",
+                  lastNamedAt: 50,
+                  name: "ToolNoise",
+                },
+              ],
+            })
+          );
+
+          const startRes = await runContributors({
+            contributors: DEFAULT_CONTRIBUTORS,
+            cwd: dir,
+            event: "SessionStart",
+            host,
+            persistSession: true,
+            sessionId: "lex-trace-sess",
+          });
+          expect(startRes.exitCode).toBe(0);
+          expect(startRes.emittedContext).toContain("Project Lexicon:");
+          expect(startRes.emittedContext).toContain("ReachMap");
+          expect(startRes.emittedContext).not.toContain("ToolNoise");
+          expect(startRes.emittedContext.length).toBeLessThanOrEqual(
+            effectiveContextCharLimit(host, 2000)
+          );
+
+          // Confined file read appends to gitignored .lion/cache/traces/
+          const readRes = await runContributors({
+            contributors: DEFAULT_CONTRIBUTORS,
+            cwd: dir,
+            event: "PostToolUse",
+            host,
+            payload: {
+              file_path: "packages/metrics/src/vocabulary.ts",
+              tool_name: readTool,
+            },
+            persistSession: true,
+            sessionId: "lex-trace-sess",
+          });
+          expect(readRes.exitCode).toBe(0);
+          const traceFile = readTraceFilePath(dir, "lex-trace-sess");
+          expect(existsSync(traceFile)).toBe(true);
+          const lines = readFileSync(traceFile, "utf8").trim().split("\n");
+          expect(lines.length).toBe(1);
+          expect(JSON.parse(lines[0] ?? "{}")).toMatchObject({
+            kind: "read",
+            path: "packages/metrics/src/vocabulary.ts",
+            sessionId: "lex-trace-sess",
+          });
+
+          // Escaping path is never recorded
+          await runContributors({
+            contributors: DEFAULT_CONTRIBUTORS,
+            cwd: dir,
+            event: "PostToolUse",
+            host,
+            payload: {
+              file_path: "../../etc/passwd",
+              tool_name: readTool,
+            },
+            persistSession: true,
+            sessionId: "lex-trace-sess",
+          });
+          const afterEscapeLines = readFileSync(traceFile, "utf8")
+            .trim()
+            .split("\n");
+          expect(afterEscapeLines.length).toBe(1);
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 4 } }
   );
 });

@@ -6,11 +6,11 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "rmSync", "writeFileSync"]
+      "names": ["appendFileSync", "existsSync", "mkdirSync", "readFileSync", "rmSync", "writeFileSync"]
     },
     {
       "from": "node:path",
-      "names": ["dirname", "join", "resolve"]
+      "names": ["dirname", "join", "relative", "resolve"]
     },
     {
       "from": "./hook-kernel.ts",
@@ -82,6 +82,21 @@
       "body": [
         "return",
         ["join", ["resolve", "cwd"], ["quote", ".lion"], ["quote", "cache"], ["quote", "antigravity"], ["template", ["sanitizeSessionKey", "sessionId"], ["quote", ".pending"]]]
+      ]
+    },
+    {
+      "name": "readTraceFilePath",
+      "export": true,
+      "doc": "Returns the gitignored per-session read-trace JSONL path under .lion/cache/traces/.",
+      "params": [
+        ["cwd", "string"],
+        ["sessionId", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        ["join", ["resolve", "cwd"], ["quote", ".lion"], ["quote", "cache"], ["quote", "traces"], ["template", ["sanitizeSessionKey", "sessionId"], ["quote", ".jsonl"]]]
       ]
     },
     {
@@ -653,6 +668,7 @@
         "begin",
         ["define", "convPath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "conventions.md"]]],
         ["define", "modelPath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "model.json"]]],
+        ["define", "lexPath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "lexicon.json"]]],
         ["define", "lines", ["as", ["array/make"], "string[]"]],
         ["if", ["existsSync", "modelPath"], [".call", "lines", "push", ["quote", "Lion living architecture active (.lion/model.json). Edit specs/*.lion.json, never generated TS."]]],
         [
@@ -664,6 +680,50 @@
               "begin",
               ["define", "raw", ["readFileSync", "convPath", ["quote", "utf8"]]],
               [".call", "lines", "push", ["truncateContextToLimit", ["string/trim", "raw"], 1600]]
+            ],
+            "err",
+            ["begin"]
+          ]
+        ],
+        [
+          "if",
+          ["existsSync", "lexPath"],
+          [
+            "try",
+            [
+              "begin",
+              ["define", "parsed", ["as", ["object/json-parse", ["readFileSync", "lexPath", ["quote", "utf8"]]], "{ readonly terms?: readonly { readonly name?: string; readonly definition?: string; readonly rejected?: readonly string[]; readonly protected?: boolean; readonly lastNamedAt?: number }[]; readonly toolDefaults?: readonly { readonly name?: string; readonly definition?: string; readonly rejected?: readonly string[]; readonly protected?: boolean; readonly lastNamedAt?: number }[]; readonly includeToolDefaults?: boolean }"]],
+              ["define", "projTerms", ["cond", [[".call", ["global", "Array"], "isArray", [".", "parsed", "terms"]], [".", "parsed", "terms"]], ["else", ["array/make"]]]],
+              ["define", "useTerms", ["cond", [["number/greaterThan", [".", "projTerms", "length"], 0], "projTerms"], [["and", ["=", [".", "parsed", "includeToolDefaults"], true], [".call", ["global", "Array"], "isArray", [".", "parsed", "toolDefaults"]]], [".", "parsed", "toolDefaults"]], ["else", ["array/make"]]]],
+              ["define", "sorted", [".call", ["array/make", ["spread", "useTerms"]], "sort", ["lambda", ["a", "b"], ["cond", [["and", ["=", [".", "a", "protected"], true], ["not", ["=", [".", "b", "protected"], true]]], -1], [["and", ["not", ["=", [".", "a", "protected"], true]], ["=", [".", "b", "protected"], true]], 1], [["not", ["=", ["??", [".", "a", "lastNamedAt"], 0], ["??", [".", "b", "lastNamedAt"], 0]]], ["number/subtract", ["??", [".", "b", "lastNamedAt"], 0], ["??", [".", "a", "lastNamedAt"], 0]]], ["else", [".call", ["??", [".", "a", "name"], ["quote", ""]], "localeCompare", ["??", [".", "b", "name"], ["quote", ""]]]]]]]],
+              ["define", "lexLines", ["as", ["array/make"], "string[]"]],
+              ["let", "usedChars", 0],
+              [
+                "for-of",
+                "t",
+                "sorted",
+                [
+                  "begin",
+                  ["define", "nm", [".call", ["??", [".", "t", "name"], ["quote", ""]], "trim"]],
+                  ["if", ["=", [".", "nm", "length"], 0], ["continue"]],
+                  ["define", "def", [".call", ["??", [".", "t", "definition"], ["quote", ""]], "trim"]],
+                  ["define", "rej", ["cond", [[".call", ["global", "Array"], "isArray", [".", "t", "rejected"]], [".", "t", "rejected"]], ["else", ["array/make"]]]],
+                  ["define", "avoid", ["cond", [["number/greaterThan", [".", "rej", "length"], 0], ["template", ["quote", " (avoid: "], [".call", "rej", "join", ["quote", ", "]], ["quote", ")"]]], ["else", ["quote", ""]]]],
+                  ["define", "fullLine", ["template", ["quote", "- "], "nm", ["quote", ": "], "def", "avoid"]],
+                  ["define", "shortLine", ["template", ["quote", "- "], "nm"]],
+                  [
+                    "if",
+                    ["number/lessThanOrEqualTo", ["number/add", "usedChars", [".", "fullLine", "length"], 1], 1800],
+                    ["begin", ["stmt", [".call", "lexLines", "push", "fullLine"]], ["set!", "usedChars", ["number/add", "usedChars", [".", "fullLine", "length"], 1]]],
+                    [
+                      "if",
+                      ["number/lessThanOrEqualTo", ["number/add", "usedChars", [".", "shortLine", "length"], 1], 1800],
+                      ["begin", ["stmt", [".call", "lexLines", "push", "shortLine"]], ["set!", "usedChars", ["number/add", "usedChars", [".", "shortLine", "length"], 1]]]
+                    ]
+                  ]
+                ]
+              ],
+              ["if", ["number/greaterThan", [".", "lexLines", "length"], 0], ["stmt", [".call", "lines", "push", ["template", ["quote", "Project Lexicon:\n"], [".call", "lexLines", "join", ["quote", "\n"]]]]]]
             ],
             "err",
             ["begin"]
@@ -748,6 +808,48 @@
           ]
         ],
         ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "runPostToolReadTraceContributor",
+      "export": false,
+      "params": [["ctx", "HookRunContext"]],
+      "returns": "HookContribution | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "toolName", [".call", ["??", [".", [".", "ctx", "payload"], "tool_name"], ["quote", ""]], "toLowerCase"]],
+        ["define", "isReadTool", ["or", ["=", "toolName", ["quote", "read"]], ["=", "toolName", ["quote", "read_file"]], ["=", "toolName", ["quote", "view_file"]], ["=", "toolName", ["quote", "readfile"]]]],
+        ["if", ["not", "isReadTool"], ["return", ["undefined"]]],
+        ["define", "targetFile", ["extractTargetFilePath", [".", "ctx", "payload"]]],
+        ["if", ["=", [".", "targetFile", "length"], 0], ["return", ["undefined"]]],
+        ["define", "rootAbs", ["resolve", [".", "ctx", "cwd"]]],
+        ["define", "targetAbs", ["resolve", "rootAbs", "targetFile"]],
+        ["define", "relRaw", ["relative", "rootAbs", "targetAbs"]],
+        ["if", ["or", ["=", [".", "relRaw", "length"], 0], [".call", "relRaw", "startsWith", ["quote", ".."]]], ["return", ["undefined"]]],
+        ["define", "normRel", [".call", "relRaw", "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+        ["define", "tracePath", ["readTraceFilePath", "rootAbs", [".", "ctx", "sessionId"]]],
+        ["define", "sid", [".", "ctx", "sessionId"]],
+        [
+          "return",
+          {
+            "alwaysCommit": [
+              "lambda",
+              [],
+              [
+                "try",
+                [
+                  "begin",
+                  ["stmt", ["mkdirSync", ["dirname", "tracePath"], { "recursive": true }]],
+                  ["define", "line", ["template", [".call", ["global", "JSON"], "stringify", { "at": [".call", ["global", "Date"], "now"], "kind": ["quote", "read"], "path": "normRel", "sessionId": "sid" }], ["quote", "\n"]]],
+                  ["stmt", ["appendFileSync", "tracePath", "line", ["quote", "utf8"]]]
+                ],
+                "err",
+                ["begin"]
+              ]
+            ]
+          }
+        ]
       ]
     },
     {
@@ -846,6 +948,13 @@
           "id": ["quote", "lion-posttool-spec-reminder"],
           "priority": 30,
           "run": "runPostToolSpecReminderContributor"
+        },
+        {
+          "enforces": false,
+          "events": ["array/make", ["quote", "PostToolUse"]],
+          "id": ["quote", "lion-posttool-read-trace"],
+          "priority": 40,
+          "run": "runPostToolReadTraceContributor"
         },
         {
           "enforces": true,
