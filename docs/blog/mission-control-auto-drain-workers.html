@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/mission-control-auto-drain-workers.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -145,7 +145,7 @@
       </header>
       <article class="blog-article">
 <p>Until today, Lion Mission Control (<code>bun run ops</code>) had an asymmetry that surprised operators: expired leases were reclaimed automatically, verified research runs auto-promoted candidates into <code>work/task</code>, and queued branches auto-landed onto <code>main</code> (<code>autoLandBranches: true</code>), yet open tasks in the work queue sat idle until someone manually clicked <strong>Start Workers</strong> with <strong>Watch continuously</strong> enabled.</p>
-<p>Today we close that loop end-to-end with <strong>formally verified auto-draining worker waves</strong> (<code>autoDrainWorkers: true</code> by default) and publish permanent, discoverable Mission Control documentation both in the main Diátaxis docs (<code>docs/docs.html#mission-control</code>, reachable offline via the new <strong>Docs</strong> button in Mission Control's top bar) and in <code>guidelines/mission-control.md</code> — adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
+<p>Today we close that loop end-to-end with <strong>formally verified auto-draining worker waves</strong> (<code>autoDrainWorkers: true</code> by default) and publish permanent, discoverable Mission Control documentation both in the main Diátaxis docs (<code>docs/docs.html#mission-control</code>, reachable offline via the new <strong>Docs</strong> button in Mission Control&#39;s top bar) and in <code>guidelines/mission-control.md</code> — adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Kernel guards, server loop, UI, proofs, and docs live outside core</div></div>
 <div class="blog-metric"><div class="blog-metric-value">11 proved</div><div class="blog-metric-label">Ops Kernel Theorems</div><div class="blog-metric-note">Added shouldAutoDrainWorkers + computeAutoDrainSlots proofs</div></div>
@@ -153,11 +153,11 @@
 <div class="blog-metric"><div class="blog-metric-value">1-click Docs</div><div class="blog-metric-label">Offline Operator Docs</div><div class="blog-metric-note">Diataxis How-to (docs.html#mission-control) + guidelines/mission-control.md</div></div>
 </div>
 <h2 id="1-bounded-auto-drain-waves-instead-of-uncontrolled-background-daemons">1. Bounded Auto-Drain Waves Instead of Uncontrolled Background Daemons</h2>
-<p>Rather than spawning a permanent unbounded <code>--watch</code> daemon on boot (which ignores pause toggles mid-wave and risks double-spawning alongside external CLI workers), Mission Control's 2.5-second <code>runBackgroundTick()</code> calls two kernel-verified functions from <code>specs/metrics/ops-kernel.lion.json</code>:</p>
+<p>Rather than spawning a permanent unbounded <code>--watch</code> daemon on boot (which ignores pause toggles mid-wave and risks double-spawning alongside external CLI workers), Mission Control&#39;s 2.5-second <code>runBackgroundTick()</code> calls two kernel-verified functions from <code>specs/metrics/ops-kernel.lion.json</code>:</p>
 <p>- <strong><code>shouldAutoDrainWorkers(enabled, claimableCount, runningWorkerProcs, aliveLiveWorkers, targetConcurrency, elapsedMs, cooldownMs)</code></strong>: Fails closed unless auto-drain is enabled, <code>claimableCount &gt; 0</code>, no Mission Control worker subprocess is already running (<code>runningWorkerProcs &lt;= 0</code>), <code>aliveLiveWorkers &lt; targetConcurrency</code> (external CLI workers detected via SQLite heartbeats count toward the cap), and the 30-second cooldown has elapsed.</p>
 <p>- <strong><code>computeAutoDrainSlots(claimableCount, aliveLiveWorkers, targetConcurrency)</code></strong>: Proved unconditionally to lie inside <code>[0, 16]</code>, never exceed <code>claimableCount</code>, and never push <code>aliveLiveWorkers + slots</code> above <code>targetConcurrency</code>.</p>
 <p>Each auto-drain trigger spawns one bounded <code>--concurrency &lt;slots&gt; --once</code> wave honoring your current <strong>Workers</strong> tab configuration (runner, model, effort, strict procedure, verify gate, auto-merge). Pausing <strong>Auto-drain open queue</strong> (or passing <code>--no-auto-drain</code>) stops future waves immediately while letting in-flight work finish cleanly.</p>
-<div class="blog-code-wrap"><div class="blog-code-label">Verified external-worker-aware auto-drain slot guard in @lionlang/metrics/ops-kernel</div><div class="code-block"><pre><code>import { computeAutoDrainSlots, shouldAutoDrainWorkers } from "@lionlang/metrics/ops-kernel";
+<div class="blog-code-wrap"><div class="blog-code-label">Verified external-worker-aware auto-drain slot guard in @lionlang/metrics/ops-kernel</div><div class="code-block"><pre><code>import { computeAutoDrainSlots, shouldAutoDrainWorkers } from &quot;@lionlang/metrics/ops-kernel&quot;;
 
 // External CLI worker already occupies 1 of 2 configured slots; 6 open tasks waiting
 const trigger = shouldAutoDrainWorkers(true, 6, 0, 1, 2, 30_000, 30_000);
@@ -167,7 +167,7 @@ void trigger;
 void slots;</code></pre></div></div>
 <h2 id="2-five-new-formal-tla-guarantees-plus-permanent-docs">2. Five New Formal &amp; TLA+ Guarantees Plus Permanent Docs</h2>
 <p>Both <code>packages/metrics/ops/formal-spec.lion.json</code> and <code>packages/metrics/ops/tla-model.lion.json</code> now machine-check auto-drain behavior alongside the existing Mission Control proofs: <code>auto_drain_workers_guard</code> and <code>auto_drain_slot_bounds</code> (<code>proof/prove</code>), <code>auto_drain_workers_safety</code> (<code>proof/invariant</code>), <code>auto_drain_overlap_storm_caught</code> (negative <code>proof/bmc</code> catching an injected overlap/over-cap spawn storm), and <code>auto_drain_workers_liveness</code> (<code>proof/liveness</code> under weak fairness <code>wf</code>).</p>
-<p>Finally, Mission Control now has first-class documentation generated from <code>docs-model/</code>: read the full interactive guide in <code>docs/docs.html#mission-control</code> (also served offline via the <strong>Docs</strong> link in Mission Control's top bar under the existing authenticated session cookie) or <code>guidelines/mission-control.md</code>.</p>
+<p>Finally, Mission Control now has first-class documentation generated from <code>docs-model/</code>: read the full interactive guide in <code>docs/docs.html#mission-control</code> (also served offline via the <strong>Docs</strong> link in Mission Control&#39;s top bar under the existing authenticated session cookie) or <code>guidelines/mission-control.md</code>.</p>
 <aside class="blog-callout"><div class="blog-callout-title">Try Auto-Drain Workers &amp; Offline Docs</div><p>Start Mission Control from main with <code>bun run ops --port 3040 --with-roadmap</code>, open the printed <code>?token=</code> launch URL once, and click <strong>Docs</strong> in the top bar or toggle <strong>Auto-drain open queue</strong> in the <strong>Workers</strong> tab.</p></aside>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">

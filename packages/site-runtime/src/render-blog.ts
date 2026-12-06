@@ -11,8 +11,8 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/vdom";
-import { GITHUB_REPO_URL, renderSiteNav } from "./site-catalog.ts";
+import { escapeHtml, escapeHtmlAttr, slugifyHeading } from "@lionlang/ui/html";
+import { GITHUB_REPO_URL, renderSiteFooter, renderSiteNav } from "./site-catalog.ts";
 
 export interface BlogMetricItem {
   readonly label: string;
@@ -73,10 +73,6 @@ const formatInlineText = (raw: string): string => {
   const withCode = escaped.replace(INLINE_CODE_RE, "<code>$1</code>");
   const withBold = withCode.replace(INLINE_BOLD_RE, "<strong>$1</strong>");
   return withBold.replace(INLINE_ITALIC_RE, "$1<em>$2</em>");
-};
-
-const slugifyHeading = (text: string): string => {
-  return ((text.toLowerCase()).replace(SLUG_SEP_RE, "-")).replace(SLUG_TRIM_RE, "");
 };
 
 const blogAssetHref = (basePrefix: string, file: string, version?: string): string => {
@@ -161,9 +157,8 @@ export const renderBlogBlockHtml = (block: BlogBlock): string => {
   return block.html;
 };
 
-const renderBlogFooterHtml = (basePrefix: string): string => {
-  return `<footer class="footer">\n      <div class="footer-content">\n        <div class="footer-logo">\n          <span class="logo-icon">Lion</span>\n          <p>Executable JSON. Verifiable logic.</p>\n        </div>\n        <div class="footer-links">\n          <div class="footer-column">\n            <h4>Resources</h4>\n            <a href="${basePrefix}playground.html">Lion Studio</a>\n            <a href="${basePrefix}docs.html">Documentation</a>\n            <a href="${basePrefix}blog.html">Blog</a>\n            <a href="${basePrefix}research.html">Research</a>\n            <a href="${basePrefix}llms.txt">llms.txt</a>\n            <a href="${basePrefix}changelog.html">Changelog</a>\n          </div>\n          <div class="footer-column">\n            <h4>Community</h4>\n            <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a>\n            <a href="${GITHUB_REPO_URL}/issues" target="_blank" rel="noopener">Issues</a>\n            <a href="${GITHUB_REPO_URL}/pulls" target="_blank" rel="noopener">Contribute</a>\n          </div>\n        </div>\n      </div>\n      <div class="footer-bottom">\n        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="${GITHUB_REPO_URL}/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>\n      </div>\n    </footer>`;
-};
+const renderBlogFooterHtml = (basePrefix: string): string =>
+  renderSiteFooter({ basePrefix, "bottomHtml": `Lion is released under the MIT License. Blog posts are authored in Lion under <a href="${GITHUB_REPO_URL}/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.`, "variant": "blog" });
 
 /** Renders docs/blog.html indexing all published Lion blog posts newest-first with OpenGraph and Twitter/X metadata. */
 export const renderBlogIndexHtml = (posts: readonly BlogPost[], version?: string): string => {

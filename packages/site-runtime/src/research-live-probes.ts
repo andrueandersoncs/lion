@@ -15,6 +15,7 @@ import { over, overEffect } from "@lionlang/core/modules/lib/shared";
 import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
 import { Effect, Schema } from "effect";
 import { type BindingName, canHaveModifiers, createSourceFile, type ExportDeclaration, getModifiers, isBindingElement, isClassDeclaration, isEnumDeclaration, isExportDeclaration, isFunctionDeclaration, isIdentifier, isInterfaceDeclaration, isNamedExports, isNamespaceExport, isTypeAliasDeclaration, isVariableStatement, type Node, ScriptTarget, type Statement, SyntaxKind } from "typescript";
+import { globToRegExp } from "./doc-probes.ts";
 
 export interface ResearchCapabilityProbe {
   readonly feature: string;
@@ -55,8 +56,6 @@ const LEADING_DOT_SLASH_RE = /^\.\//;
 
 const HAS_GLOB_RE = /[*?]/;
 
-const REGEX_ESCAPE_RE = /[.+^${}()|[\]\\]/g;
-
 const normalizeSnippet = (text: string): string =>
   (((text.replace(WHITESPACE_RUN_RE, " ")).replace(SPACE_BEFORE_PUNCT_RE, "$1")).replace(SPACE_AFTER_PUNCT_RE, "$1")).trim();
 
@@ -64,36 +63,6 @@ const insideRepo = (repository: string, relPath: string): string | undefined => 
   const full = resolve(repository, relPath);
   const from = relative(repository, full);
   return from.startsWith("..") || isAbsolute(from) ? undefined : full;
-};
-
-const globToRegExp = (pattern: string): RegExp => {
-  let out = "^";
-  let i = 0;
-  while (i < pattern.length) {
-    if ((pattern[i] === "*") && (pattern[(i + 1)] === "*")) {
-      if (pattern[(i + 2)] === "/") {
-        out += "(?:.*/)?";
-        i += 3;
-      } else {
-        out += ".*";
-        i += 2;
-      }
-      continue;
-    }
-    if (pattern[i] === "*") {
-      out += "[^/]*";
-      i += 1;
-      continue;
-    }
-    if (pattern[i] === "?") {
-      out += "[^/]";
-      i += 1;
-      continue;
-    }
-    out += ((pattern[i] ?? "")).replace(REGEX_ESCAPE_RE, "\\$&");
-    i += 1;
-  }
-  return new RegExp(`${out}$`);
 };
 
 const walkFiles = (root: string, dir: string, out: string[]): void => {

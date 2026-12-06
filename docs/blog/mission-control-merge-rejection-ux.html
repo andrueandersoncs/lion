@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/mission-control-merge-rejection-ux.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Dogfooding Lion Mission Control's <strong>Merge</strong> tab uncovered a subtle multi-layer UX and state-machine bug: every <code>work/merge_item</code> row with <code>status = "rejected"</code> rendered a bright red <code>rejected</code> badge and an active <strong>Auto-Resolve &amp; Merge</strong> button — even when the branch had already been deleted, had <code>0</code> commits ahead of <code>main</code>, or had already landed under a duplicate <code>branch:&lt;name&gt;</code> ID created by <code>bun run merge-queue --branches</code>.</p>
+<p>Dogfooding Lion Mission Control&#39;s <strong>Merge</strong> tab uncovered a subtle multi-layer UX and state-machine bug: every <code>work/merge_item</code> row with <code>status = &quot;rejected&quot;</code> rendered a bright red <code>rejected</code> badge and an active <strong>Auto-Resolve &amp; Merge</strong> button — even when the branch had already been deleted, had <code>0</code> commits ahead of <code>main</code>, or had already landed under a duplicate <code>branch:&lt;name&gt;</code> ID created by <code>bun run merge-queue --branches</code>.</p>
 <p>Worse, the table gave zero explanation of <em>why</em> an item was rejected, and landing a conflicted branch via <code>--branches</code> left both the old <code>mq-*</code> row stuck as <code>rejected</code> and its <code>reconcile-*-r1</code> task stuck <code>open</code> forever. Today we eliminate the entire problem class in Lion with <code>0</code> lines added to <code>@lionlang/core</code>.</p>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">All classifier, snapshot, merge-queue, UI, and proof changes live in metrics</div></div>
@@ -154,16 +154,16 @@
 </div>
 <h2 id="1-kernel-verified-merge-rejection-dispositions-exact-reasons">1. Kernel-Verified Merge Rejection Dispositions &amp; Exact Reasons</h2>
 <p>We added <code>classifyRejectedMergeItem(status, isManagedBranch, branchExists, commitsAhead, supersededByMerged)</code> to <code>specs/metrics/ops-kernel.lion.json</code> and mirrored it directly in <code>packages/metrics/ops/app.lion.json</code>:</p>
-<p>- <strong><code>conflict (retryable)</code> (<code>retry_resolve</code>)</strong>: Rendered <strong>if and only if</strong> <code>status === "rejected"</code>, the branch is a managed <code>worker/*</code> or <code>research/auto/*</code> branch, it still exists in git with <code>commitsAhead &gt; 0</code>, and no sibling row for the same branch has already <code>merged</code>. Only these rows show <strong>Auto-Resolve &amp; Merge</strong>, alongside their recorded rejection reason from <code>work/friction_event</code> (such as <code>git-merge-conflict (+1 commit)</code>).</p>
+<p>- <strong><code>conflict (retryable)</code> (<code>retry_resolve</code>)</strong>: Rendered <strong>if and only if</strong> <code>status === &quot;rejected&quot;</code>, the branch is a managed <code>worker/*</code> or <code>research/auto/*</code> branch, it still exists in git with <code>commitsAhead &gt; 0</code>, and no sibling row for the same branch has already <code>merged</code>. Only these rows show <strong>Auto-Resolve &amp; Merge</strong>, alongside their recorded rejection reason from <code>work/friction_event</code> (such as <code>git-merge-conflict (+1 commit)</code>).</p>
 <p>- <strong><code>already landed</code> (<code>already_landed</code> / <code>superseded_merged</code>) &amp; <code>closed (gone)</code> (<code>closed_gone</code>)</strong>: Muted badges with a clear <strong>Detail</strong> explanation and <code>—</code> action. Clicking <strong>Prune Closed</strong> (<code>prune-closed-merge-items</code>) safely retracts only non-actionable closed/landed rows — proved mathematically mutually exclusive with <code>retry_resolve</code>.</p>
-<div class="blog-code-wrap"><div class="blog-code-label">Fail-closed merge rejection disposition classifier in @lionlang/metrics/ops-kernel</div><div class="code-block"><pre><code>import { classifyRejectedMergeItem } from "@lionlang/metrics/ops-kernel";
+<div class="blog-code-wrap"><div class="blog-code-label">Fail-closed merge rejection disposition classifier in @lionlang/metrics/ops-kernel</div><div class="code-block"><pre><code>import { classifyRejectedMergeItem } from &quot;@lionlang/metrics/ops-kernel&quot;;
 
 // Live conflicted branch (+1 commit ahead) -&gt; retryable with Auto-Resolve &amp; Merge
-const live = classifyRejectedMergeItem("rejected", true, true, 1, false); // "retry_resolve"
+const live = classifyRejectedMergeItem(&quot;rejected&quot;, true, true, 1, false); // &quot;retry_resolve&quot;
 // Deleted branch -&gt; muted closed (gone), never offers Auto-Resolve &amp; Merge
-const gone = classifyRejectedMergeItem("rejected", true, false, 0, false); // "closed_gone"
+const gone = classifyRejectedMergeItem(&quot;rejected&quot;, true, false, 0, false); // &quot;closed_gone&quot;
 // Superseded by a merged sibling -&gt; muted already landed, safely prunable
-const dup = classifyRejectedMergeItem("rejected", true, true, 1, true); // "superseded_merged"
+const dup = classifyRejectedMergeItem(&quot;rejected&quot;, true, true, 1, true); // &quot;superseded_merged&quot;
 void live;
 void gone;
 void dup;</code></pre></div></div>

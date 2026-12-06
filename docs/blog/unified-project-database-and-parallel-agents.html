@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/unified-project-database-and-parallel-agents.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -155,18 +155,18 @@
 <h2 id="one-query-before-the-first-edit">One query before the first edit</h2>
 <p>Before touching a file, an agent runs <code>bun run project:prime --fast --files &lt;targets&gt;</code> (or queries <code>work/preflight</code> directly over MCP via <code>bun run mcp:repo</code>). In under a second, one declarative Datalog join surfaces every fact governing those files: whether a <code>.ts</code> file is spec-generated, every standing rule and historical friction trap touching it, any active peer <code>work/scope_lock</code>, a direct <code>Quick test cmd</code> derived from cached <code>code/reaches</code>, a compact <code>Spec DSL tip</code>, and a line-numbered <code>Spec outline</code> (<code>constants@L</code>, <code>insertFnBefore=L</code>, <code>theorems@L</code>, <code>fns[N]</code>) so agents jump directly to the exact line in a multi-thousand-line <code>.lion.json</code> spec.</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Cross-domain Datalog preflight query over the Unified Project DB</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "work/preflight", ["file", "kind", "ref", "detail"]],
-  ["fact", ["work/preflight", "packages/metrics/src/worker-cli.ts", "spec-generated", "specs/metrics/worker-cli.lion.json", "Edit spec, never generated TS"]],
-  ["query", ["work/preflight", "packages/metrics/src/worker-cli.ts", "?kind", "?ref", "?detail"]]
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;work/preflight&quot;, [&quot;file&quot;, &quot;kind&quot;, &quot;ref&quot;, &quot;detail&quot;]],
+  [&quot;fact&quot;, [&quot;work/preflight&quot;, &quot;packages/metrics/src/worker-cli.ts&quot;, &quot;spec-generated&quot;, &quot;specs/metrics/worker-cli.lion.json&quot;, &quot;Edit spec, never generated TS&quot;]],
+  [&quot;query&quot;, [&quot;work/preflight&quot;, &quot;packages/metrics/src/worker-cli.ts&quot;, &quot;?kind&quot;, &quot;?ref&quot;, &quot;?detail&quot;]]
 ]</code></pre></div></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Live swarm claimability and mid-flight stale observation detection</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "work/claimable", ["task_id", "title", "magnitude"]],
-  ["relation", "work/stale_observation", ["agent", "path", "observed_hash", "current_hash"]],
-  ["fact", ["work/claimable", "res-typed-hole", "Typed hole live incomplete eval", "M"]],
-  ["query", ["work/claimable", "?task_id", "?title", "?magnitude"]],
-  ["query", ["work/stale_observation", "?agent", "?path", "?observed_hash", "?current_hash"]]
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;work/claimable&quot;, [&quot;task_id&quot;, &quot;title&quot;, &quot;magnitude&quot;]],
+  [&quot;relation&quot;, &quot;work/stale_observation&quot;, [&quot;agent&quot;, &quot;path&quot;, &quot;observed_hash&quot;, &quot;current_hash&quot;]],
+  [&quot;fact&quot;, [&quot;work/claimable&quot;, &quot;res-typed-hole&quot;, &quot;Typed hole live incomplete eval&quot;, &quot;M&quot;]],
+  [&quot;query&quot;, [&quot;work/claimable&quot;, &quot;?task_id&quot;, &quot;?title&quot;, &quot;?magnitude&quot;]],
+  [&quot;query&quot;, [&quot;work/stale_observation&quot;, &quot;?agent&quot;, &quot;?path&quot;, &quot;?observed_hash&quot;, &quot;?current_hash&quot;]]
 ]</code></pre></div></div>
 <h2 id="calm-fenced-parallel-workers-and-tcp-aimd-speculative-merge-queue">CALM-fenced parallel workers and TCP-AIMD speculative merge queue</h2>
 <p>Applying the CALM theorem (Consistency As Logical Monotonicity), monotonic facts — task discoveries, file-hash observations (<code>work/observation</code>), friction events (<code>work/friction_event</code>), and telemetry (<code>work/telemetry</code>) — compose freely without coordination. Only non-monotonic transitions (claiming a task lease, acquiring overlapping <code>work/scope_lock</code>s, and advancing <code>main</code>) require coordination, enforced by Kleppmann <code>was</code>-fenced monotonic epochs in <code>policy/work-queue.json</code> and atomic compare-and-swap <code>git update-ref</code>.</p>
@@ -184,14 +184,14 @@
 <tr><td><code>db-first-v2</code> (<code>Quick test cmd</code> + <code>Spec DSL tip</code>)</td><td>24/24 (100%)</td><td>147 (<code>0.6881</code>)</td><td>844,148 (35,173)</td><td>0.0000 / 0.000 / 100%</td><td>-48.7% norm turns, -29.5% tokens, 0.0000 AFI</td></tr>
 <tr><td><code>db-first-v3</code> (+ line-numbered <code>Spec outline</code>)</td><td>24/24 (100%)</td><td>128 (<code>0.6141</code>)</td><td>772,373 (32,182)</td><td>0.0057 / 0.000 / 100%</td><td>-54.2% norm turns (Holm p = 0.0100, Wilcoxon p = 0.0010), -35.5% tokens</td></tr>
 </tbody></table></div>
-<p>On the 5 spec-editing tasks (<code>S</code> and <code>L</code> tiers) targeted directly by <code>Spec outline</code>, <code>db-first-v3</code> cut turns from <code>102 → 84</code> (<strong>-17.6% vs v2</strong>) and tokens from <code>504,078 → 416,628</code> (<strong>-17.3% vs v2</strong>). Across all 12 tasks combined (7 of which already sit at their 3-turn lookup floor), <code>v3</code> vs <code>v2</code> normalized-turn delta had a strictly negative 95% cluster bootstrap CI <code>[-0.1628, -0.0106]</code> (<code>Wilcoxon p = 0.0625</code>, <code>permutation p = 0.0679</code>), while <code>v2</code> held <code>0.0000</code> AFI vs <code>v3</code>'s single lint-fix bounce (<code>0.0057</code> AFI) — placing both <code>db-first-v2</code> and <code>db-first-v3</code> on the GEPA Pareto frontier with <code>passRate</code> TOST equivalence verified (<code>±0.05</code> margin).</p>
+<p>On the 5 spec-editing tasks (<code>S</code> and <code>L</code> tiers) targeted directly by <code>Spec outline</code>, <code>db-first-v3</code> cut turns from <code>102 → 84</code> (<strong>-17.6% vs v2</strong>) and tokens from <code>504,078 → 416,628</code> (<strong>-17.3% vs v2</strong>). Across all 12 tasks combined (7 of which already sit at their 3-turn lookup floor), <code>v3</code> vs <code>v2</code> normalized-turn delta had a strictly negative 95% cluster bootstrap CI <code>[-0.1628, -0.0106]</code> (<code>Wilcoxon p = 0.0625</code>, <code>permutation p = 0.0679</code>), while <code>v2</code> held <code>0.0000</code> AFI vs <code>v3</code>&#39;s single lint-fix bounce (<code>0.0057</code> AFI) — placing both <code>db-first-v2</code> and <code>db-first-v3</code> on the GEPA Pareto frontier with <code>passRate</code> TOST equivalence verified (<code>±0.05</code> margin).</p>
 <h2 id="live-multi-wave-dag-swarm-tcp-aimd-bisection-proof">Live multi-wave DAG swarm &amp; TCP-AIMD bisection proof</h2>
 <p>We stress-tested <code>bun run worker --concurrency 3 --once --watch --poll 500 --max-idle 2 --runner agy --model gemini-4-neon-medium --drain-merge-queue</code> on a real multi-wave dependency DAG with an overlapping write scope, an expired crashed worker lease, and a deliberately broken merge branch (<code>worker/bad-branch-e1</code> violating <code>extract --check</code>):</p>
 <ol class="blog-list">
-<li><strong>Wave 1 (Crash Reclaim + Parallel Execution)</strong>: <code>worker-1</code> reclaimed <code>dag-1</code>'s expired lease at strictly monotonic <code>epoch 2</code> (<code>8</code> turns, <code>52,962</code> tok, <code>AFI = 0</code>), while <code>worker-2</code> concurrently completed <code>dag-2</code> (<code>8</code> turns, <code>34,891</code> tok, <code>AFI = 0</code>).</li>
+<li><strong>Wave 1 (Crash Reclaim + Parallel Execution)</strong>: <code>worker-1</code> reclaimed <code>dag-1</code>&#39;s expired lease at strictly monotonic <code>epoch 2</code> (<code>8</code> turns, <code>52,962</code> tok, <code>AFI = 0</code>), while <code>worker-2</code> concurrently completed <code>dag-2</code> (<code>8</code> turns, <code>34,891</code> tok, <code>AFI = 0</code>).</li>
 <li><strong>TCP-AIMD Bisection &amp; Conflict Deferral</strong>: The merge queue automatically deferred <code>mq-dag-2-e1</code> (whose target overlapped <code>worker/bad-branch-e1</code>), ran binary bisection on <code>[mq-bad-branch-e1, mq-dag-1-e2]</code>, marked only <code>worker/bad-branch-e1</code> <code>rejected</code>, and atomically landed <code>dag-1</code> onto <code>main</code>.</li>
 <li><strong>Wave 2 (<code>--watch</code> Auto-Unblock + Batched CAS Merge)</strong>: <code>--watch</code> immediately woke up for <code>dag-3</code> (<code>--blocked-by dag-1</code>, sharing the exact same write scope <code>specs/metrics/merge-queue-cli.lion.json</code>), forked cleanly off the newly updated <code>main</code>, finished in <code>7</code> turns (<code>32,878</code> tok, <code>AFI = 0</code>), batched <code>mq-dag-2-e1</code> + <code>mq-dag-3-e1</code> in 1 validation (<code>nextWindow: 5</code>), and landed all 3 exports with <code>0</code> leaked worktrees or scope locks.</li>
-<li><strong>Closed-Loop Telemetry (<code>proc-eval --from-db</code>)</strong>: Running <code>bun run proc-eval --from-db --gepa-step</code> directly against the swarm's SQLite WAL scored all 3 live <code>work/telemetry</code> rows (<code>100%</code> pass, <code>0.000</code> AFI/HFI, <code>40,244</code> mean tokens) and generated the next GEPA proposal.</li>
+<li><strong>Closed-Loop Telemetry (<code>proc-eval --from-db</code>)</strong>: Running <code>bun run proc-eval --from-db --gepa-step</code> directly against the swarm&#39;s SQLite WAL scored all 3 live <code>work/telemetry</code> rows (<code>100%</code> pass, <code>0.000</code> AFI/HFI, <code>40,244</code> mean tokens) and generated the next GEPA proposal.</li>
 </ol>
 <aside class="blog-callout"><div class="blog-callout-title">Tradeoffs &amp; Boundaries</div><p>Upfront caveats and tradeoffs: (1) Cross-process SQLite WAL coordination adds small open/refresh latency (~50-200ms) and retries transiently on concurrent writer-epoch bumps (<code>openSharedQueueSession</code> retries up to 8 attempts with jittered backoff); (2) Speculative merge batching trades detached worktree disk/install overhead for amortized validation and bisection isolation; (3) <code>db-first-v3</code> <code>Spec outline</code> relies on standard 2-space pretty-printed Lion specs (<code>specs/**/*.lion.json</code>); (4) The <code>improvement/</code> scoring judge intentionally stays isolated on a pinned published Lion CLI and is never modified by live agent sessions.</p></aside>
       </article>

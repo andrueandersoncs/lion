@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/four-root-fixes-for-zero-friction-agent-monorepos.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>When multiple autonomous coding agents share a monorepo across parallel git worktrees, small infrastructure seams compound fast. A missing schema migration bricks every worktree's shared SQLite database; adding one generated page requires editing five files in lockstep; <code>git commit --amend</code> fools naive <code>git diff --cached</code> hooks; and a <code>FULL TURBO</code> cache hit after <code>git rebase</code> restores old file timestamps that trip naive mtime freshness guards.</p>
+<p>When multiple autonomous coding agents share a monorepo across parallel git worktrees, small infrastructure seams compound fast. A missing schema migration bricks every worktree&#39;s shared SQLite database; adding one generated page requires editing five files in lockstep; <code>git commit --amend</code> fools naive <code>git diff --cached</code> hooks; and a <code>FULL TURBO</code> cache hit after <code>git rebase</code> restores old file timestamps that trip naive mtime freshness guards.</p>
 <p>Rather than patching individual symptoms, we eliminated all <strong>four entire problem classes</strong> structurally across Lion using compiled Lion specs, modular Datalog policy invariants, and content-addressed verification — with <strong>0 LOC</strong> changed in <code>@lionlang/core</code>.</p>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">Auto-migrating</div><div class="blog-metric-label">WAL Schema Evolution</div><div class="blog-metric-note">Live shared SQLite WAL self-healed across new modular invariants with 0 lost rows</div></div>
@@ -156,11 +156,11 @@
 <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Recurring Failure Class</th><th>Why Point Fixes Fail</th><th>Permanent Architectural Fix</th></tr></thead><tbody>
 <tr><td><strong>1. Persisted Project DB Schema Brick</strong> (<code>InvalidFunctionCallError</code> on new modular policy relations)</td><td>Deleting <code>.git/lion-project.sqlite</code> wipes live <code>work/*</code> leases, observations, and locks across all peer agents.</td><td><code>computeProjectSchemaDigest</code> + <code>collectMissingAtomRelations</code> detect ontology drift and idempotently re-apply <code>buildSchemaForms()</code> while preserving 100% of live <code>work/*</code> and <code>session_*</code> rows.</td></tr>
 <tr><td><strong>2. Multi-File Generated-Artifact Sprawl</strong> (adding a generated <code>docs/</code> page broke Biome, pre-commit, or merge drivers)</td><td>Remembering to hand-edit <code>.gitattributes</code>, <code>biome.jsonc</code>, <code>.husky/pre-commit</code>, and <code>generated-paths.ts</code> fails on every new page.</td><td><code>policy/generated-artifacts.json</code> now generates managed blocks across <code>.gitattributes</code>, <code>biome.jsonc</code>, <code>.husky/pre-commit</code>, and <code>generated-paths.ts</code> via <code>bun run regen</code>, enforced by modular invariant <code>policy/invariants/generated-artifacts-sync.json</code>.</td></tr>
-<tr><td><strong>3. Blind <code>git diff --cached</code> Commit Hooks</strong> (false rejections on <code>git commit --amend</code>, loopholes on <code>fix</code> → <code>feat</code> amends)</td><td>Workarounds like soft-resetting commits break developer flow and still miss amended runtime edits.</td><td><code>.husky/prepare-commit-msg</code> records Git's official <code>$2/$3</code> source (<code>commit</code>/<code>HEAD</code> for amend, <code>merge</code> for merges) and spec-extracted <code>git-hook-changeset.ts</code> evaluates <code>HEAD^..index</code> on amend.</td></tr>
-<tr><td><strong>4. Turbo-Cache Stale-Mtime Trap</strong> (<code>FULL TURBO</code> followed immediately by <code>Built dist/ is stale</code>)</td><td>Running <code>bun run build</code> repeats the same cached archive mtime forever; <code>--force</code> defeats Turbo caching.</td><td><code>dist/.lion-src-hash</code> stamps the SHA-256 of non-test <code>src/</code> + <code>package.json</code> into <code>dist/</code> (which rides inside Turbo's <code>dist/**</code> cache archive), proving freshness across mtime jumps and catching 1-byte edits even with forged mtimes.</td></tr>
+<tr><td><strong>3. Blind <code>git diff --cached</code> Commit Hooks</strong> (false rejections on <code>git commit --amend</code>, loopholes on <code>fix</code> → <code>feat</code> amends)</td><td>Workarounds like soft-resetting commits break developer flow and still miss amended runtime edits.</td><td><code>.husky/prepare-commit-msg</code> records Git&#39;s official <code>$2/$3</code> source (<code>commit</code>/<code>HEAD</code> for amend, <code>merge</code> for merges) and spec-extracted <code>git-hook-changeset.ts</code> evaluates <code>HEAD^..index</code> on amend.</td></tr>
+<tr><td><strong>4. Turbo-Cache Stale-Mtime Trap</strong> (<code>FULL TURBO</code> followed immediately by <code>Built dist/ is stale</code>)</td><td>Running <code>bun run build</code> repeats the same cached archive mtime forever; <code>--force</code> defeats Turbo caching.</td><td><code>dist/.lion-src-hash</code> stamps the SHA-256 of non-test <code>src/</code> + <code>package.json</code> into <code>dist/</code> (which rides inside Turbo&#39;s <code>dist/**</code> cache archive), proving freshness across mtime jumps and catching 1-byte edits even with forged mtimes.</td></tr>
 </tbody></table></div>
 <h2 id="one-manifest-zero-drift">One manifest, zero drift</h2>
-<p>Adding a new generated page or directory to <code>lionlang.dev</code> is now a single edit to <code>policy/generated-artifacts.json</code> followed by <code>bun run regen</code>. The modular Datalog invariant <code>policy/invariants/generated-artifacts-sync.json</code> also scans <code>docs/</code> for any unregistered file bearing Lion's generated header and emits a kernel-verified <code>why</code> proof if anything drifts:</p>
+<p>Adding a new generated page or directory to <code>lionlang.dev</code> is now a single edit to <code>policy/generated-artifacts.json</code> followed by <code>bun run regen</code>. The modular Datalog invariant <code>policy/invariants/generated-artifacts-sync.json</code> also scans <code>docs/</code> for any unregistered file bearing Lion&#39;s generated header and emits a kernel-verified <code>why</code> proof if anything drifts:</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Single-command sync, policy verification, and live WAL priming</div><div class="code-block terminal"><pre><code># Synchronize .gitattributes, biome.jsonc, and .husky/pre-commit from policy/generated-artifacts.json
 bun run regen
 
@@ -172,7 +172,7 @@ bun run project:prime --files README.md</code></pre></div></div>
 <h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Content hashing cost:</strong> <code>computePackageSrcHash</code> hashes non-test <code>src/</code> and <code>package.json</code> bytes across <code>dist</code>-producing packages on <code>bun run build</code> (<code>&lt; 20 ms</code> across all packages); when <code>.lion-src-hash</code> is absent (e.g., synthetic fixtures), <code>dist-freshness</code> falls back to mtime comparison.</li>
-<li><strong>Schema evolution idempotence:</strong> Live WAL migration relies on Lion's idempotent <code>relation</code>/<code>rule</code>/<code>schema</code> re-assertion; incompatible breaking column-arity changes to an existing relation still require an explicit migration or version bump.</li>
+<li><strong>Schema evolution idempotence:</strong> Live WAL migration relies on Lion&#39;s idempotent <code>relation</code>/<code>rule</code>/<code>schema</code> re-assertion; incompatible breaking column-arity changes to an existing relation still require an explicit migration or version bump.</li>
 <li><strong>Hook state file:</strong> <code>.husky/prepare-commit-msg</code> writes a transient single-line token to <code>&lt;git-dir&gt;/lion-commit-source</code> that <code>commit-msg</code> consumes and deletes immediately; if a user aborts editing a commit message before <code>commit-msg</code>, the next <code>prepare-commit-msg</code> overwrites it cleanly.</li>
 <li><strong>Package placement:</strong> All new logic lives in compiled Lion specs under <code>specs/metrics/</code> and <code>specs/history/</code> (zero new handwritten host files, <strong>0 LOC</strong> touched in <code>@lionlang/core</code>).</li>
 </ul>

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/merge-queue-lock-and-test-isolation.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -153,7 +153,7 @@
 <div class="blog-metric"><div class="blog-metric-value">12 attempts</div><div class="blog-metric-label">WAL Retry Budget</div><div class="blog-metric-note">Raised from 6 linear attempts (525ms) to 12 jittered attempts (~3s)</div></div>
 </div>
 <h2 id="1-atomic-advisory-lock-automatic-stranded-testing-recovery">1. Atomic Advisory Lock &amp; Automatic Stranded-[testing] Recovery</h2>
-<p>When multiple <code>bun run ops</code> daemons or <code>bun run worker --drain-merge-queue</code> conductors poll the same <code>&lt;git-common-dir&gt;/lion-project.sqlite</code>, in-process promise chains (<code>SHARED_STORE_CHAINS</code>) cannot serialize across OS processes. <code>runGitSpeculativeMergeCycle</code> now acquires an atomic PID-stamped advisory lock (<code>&lt;storePath&gt;.merge.lock</code> via <code>O_CREAT | O_EXCL</code> / <code>flag: "wx"</code>) governed by the kernel-proved <code>decideMergeLockAction</code> predicate:</p>
+<p>When multiple <code>bun run ops</code> daemons or <code>bun run worker --drain-merge-queue</code> conductors poll the same <code>&lt;git-common-dir&gt;/lion-project.sqlite</code>, in-process promise chains (<code>SHARED_STORE_CHAINS</code>) cannot serialize across OS processes. <code>runGitSpeculativeMergeCycle</code> now acquires an atomic PID-stamped advisory lock (<code>&lt;storePath&gt;.merge.lock</code> via <code>O_CREAT | O_EXCL</code> / <code>flag: &quot;wx&quot;</code>) governed by the kernel-proved <code>decideMergeLockAction</code> predicate:</p>
 <p>- <strong>Live fresh owner -&gt; <code>skip_busy</code></strong>: Contending conductors return immediately (<code>skippedBusy: true</code>) with <code>0</code> WAL writes instead of fencing an active merge cycle.</p>
 <p>- <strong>Dead PID or expired lock (<code>&gt;= 30 min</code>) -&gt; <code>reclaim_stale</code></strong>: Crashed conductors never deadlock the queue; the next conductor safely unlinks and atomically re-acquires the lock.</p>
 <p>- <strong>Automatic stranded-<code>[testing]</code> recovery (<code>classifyStrandedTestingItem</code>)</strong>: Once the exclusive lock is held, any <code>work/merge_item</code> still left in <code>testing</code> from a prior crash is checked against live git refs: missing branch -&gt; <code>rejected</code>, <code>0</code> commits ahead of target -&gt; <code>merged</code> (and completes its <code>work/task</code>), and <code>&gt; 0</code> commits ahead -&gt; <code>requeued</code> directly into the active batch.</p>
@@ -167,10 +167,10 @@ bun run merge-queue --drain-all --auto-resolve-conflicts</code></pre></div></div
 <h2 id="2-pre-commit-git-dir-hygiene-bare-auto-heal-and-cross-repo-project-db-isolation">2. Pre-Commit GIT_DIR Hygiene, Bare Auto-Heal, and Cross-Repo Project DB Isolation</h2>
 <p>Two subtle environment-leakage classes accompanied the merge-queue race:</p>
 <p>- <strong>Pre-commit <code>GIT_DIR</code> sanitization &amp; kernel-gated bare auto-heal</strong>: <code>specs/metrics/affected-modes.lion.json</code> (<code>spawnAsync</code>) now strips <code>GIT_DIR</code>, <code>GIT_COMMON_DIR</code>, <code>GIT_WORK_TREE</code>, and <code>GIT_INDEX_FILE</code> via <code>cleanGitEnv(process.env)</code> before spawning <code>vitest</code> inside <code>.husky/pre-commit</code>, stopping child <code>git init</code> calls from flipping shared <code>.git/config</code> to <code>core.bare = true</code>. As defense-in-depth, <code>packages/metrics/src/git-env.ts</code> adds <code>healAccidentalBareWorktreeConfig(repoRoot)</code> gated by <code>shouldAutoHealBareWorktree</code> (proved never to modify genuine <code>--bare</code> repositories).</p>
-<p>- <strong>Git-common-dir-scoped <code>LION_PROJECT_DB</code> resolution</strong>: <code>resolveSharedProjectDbPath</code> (<code>specs/metrics/project-db-collectors.lion.json</code>) now delegates environment-variable inheritance to <code>shouldUseEnvProjectDb(repoCommonDir, hostCommonDir, envDbPath, repoRoot)</code>. Linked worktrees sharing Lion's <code>--git-common-dir</code> and repo-local overrides (such as <code>proc-eval</code>'s <code>.lion-eval-db.sqlite</code>) keep inheriting <code>LION_PROJECT_DB</code>, while unrelated temporary git repositories in <code>vitest</code> suites automatically isolate to <code>&lt;tmp-repo&gt;/.git/lion-project.sqlite</code>. We also pinned explicit <code>storePath</code> on all three cycles in <code>packages/metrics/src/tests/merge-queue-conflict-resolver.test.ts</code>.</p>
+<p>- <strong>Git-common-dir-scoped <code>LION_PROJECT_DB</code> resolution</strong>: <code>resolveSharedProjectDbPath</code> (<code>specs/metrics/project-db-collectors.lion.json</code>) now delegates environment-variable inheritance to <code>shouldUseEnvProjectDb(repoCommonDir, hostCommonDir, envDbPath, repoRoot)</code>. Linked worktrees sharing Lion&#39;s <code>--git-common-dir</code> and repo-local overrides (such as <code>proc-eval</code>&#39;s <code>.lion-eval-db.sqlite</code>) keep inheriting <code>LION_PROJECT_DB</code>, while unrelated temporary git repositories in <code>vitest</code> suites automatically isolate to <code>&lt;tmp-repo&gt;/.git/lion-project.sqlite</code>. We also pinned explicit <code>storePath</code> on all three cycles in <code>packages/metrics/src/tests/merge-queue-conflict-resolver.test.ts</code>.</p>
 <h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
-<li><strong>Advisory lock scope is local POSIX filesystem per SQLite store</strong>: <code>&lt;storePath&gt;.merge.lock</code> relies on local atomic <code>O_CREAT | O_EXCL</code> (<code>wx</code>) semantics and POSIX <code>process.kill(pid, 0)</code> liveness checks, matching Lion's single-host multi-worktree SQLite WAL model rather than distributed NFS locks.</li>
+<li><strong>Advisory lock scope is local POSIX filesystem per SQLite store</strong>: <code>&lt;storePath&gt;.merge.lock</code> relies on local atomic <code>O_CREAT | O_EXCL</code> (<code>wx</code>) semantics and POSIX <code>process.kill(pid, 0)</code> liveness checks, matching Lion&#39;s single-host multi-worktree SQLite WAL model rather than distributed NFS locks.</li>
 <li><strong>30-minute staleness threshold assumes live merge validations finish within 30 minutes</strong>: A live PID still running a valid batch beyond <code>1_800_000 ms</code> becomes eligible for reclaim; operators with longer custom <code>--validate-cmd</code> runs should split validation or raise the stale window.</li>
 <li><strong><code>resolveSharedProjectDbPath</code> adds one fast <code>git rev-parse --git-common-dir</code> when <code>LION_PROJECT_DB</code> is set</strong>: Cost is ~2 ms per session open and eliminates an entire class of silent cross-repo test database contamination.</li>
 </ul>

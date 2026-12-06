@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/wal-write-lock-and-worker-slot-isolation.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -155,7 +155,7 @@
 <div class="blog-metric"><div class="blog-metric-value">60s / 30s</div><div class="blog-metric-label">Write-Lock TTL / Wait</div><div class="blog-metric-note">Dead-PID immediate reclaim, 60s stale TTL, 30s bounded wait</div></div>
 </div>
 <h2 id="1-short-ttl-cross-process-wal-write-lock-storepath-write-lock">1. Short-TTL Cross-Process WAL Write Lock (&lt;storePath&gt;.write.lock)</h2>
-<p><code>withSharedQueueRetry</code> (<code>specs/metrics/queue-cli.lion.json</code>) now coordinates writable sessions across all OS processes via an atomic PID-stamped <code>&lt;storePath&gt;.write.lock</code> (<code>O_CREAT | O_EXCL</code> / <code>flag: "wx"</code>) governed by the kernel-proved <code>decideWriteLockAction</code> and <code>computeWriteLockWaitMs</code> predicates:</p>
+<p><code>withSharedQueueRetry</code> (<code>specs/metrics/queue-cli.lion.json</code>) now coordinates writable sessions across all OS processes via an atomic PID-stamped <code>&lt;storePath&gt;.write.lock</code> (<code>O_CREAT | O_EXCL</code> / <code>flag: &quot;wx&quot;</code>) governed by the kernel-proved <code>decideWriteLockAction</code> and <code>computeWriteLockWaitMs</code> predicates:</p>
 <p>- <strong>Live fresh writer -&gt; bounded jittered wait (<code>[25, 250] ms</code>)</strong>: Contending writers wait cleanly in short jittered slices instead of racing <code>openObjectStoreJournal</code> and bumping writer epochs.</p>
 <p>- <strong>Dead PID or stale (<code>&gt;= 60 s</code>) -&gt; immediate reclaim</strong>: A crashed writer never blocks the swarm.</p>
 <p>- <strong>Bounded 30 s wait ceiling (<code>timeout_proceed</code>)</strong>: Proved by <code>write_lock_bounded_wait_liveness</code> (<code>TLA+ proof/liveness</code> with <code>wf</code>), guaranteeing no writer can ever deadlock even under sustained contention.</p>
@@ -170,8 +170,8 @@ bun packages/cli/dist/bin.mjs packages/metrics/merge-queue-lock-tla.lion.json
 bunx vitest run packages/metrics/src/tests/merge-queue-lock-isolation.test.ts</code></pre></div></div>
 <h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
-<li><strong>Single-host POSIX lock scope</strong>: <code>&lt;storePath&gt;.write.lock</code> uses atomic local filesystem <code>wx</code> creation and POSIX <code>process.kill(pid, 0)</code> liveness probes, matching Lion's single-host SQLite WAL architecture.</li>
-<li><strong>30-second wait ceiling falls back to OCC retry</strong>: If a heavy compaction holds <code>.write.lock</code> for more than <code>30_000 ms</code>, waiting writers proceed via <code>timeout_proceed</code> and rely on <code>withSharedQueueRetry</code>'s 12-attempt jittered OCC retry rather than hanging indefinitely.</li>
+<li><strong>Single-host POSIX lock scope</strong>: <code>&lt;storePath&gt;.write.lock</code> uses atomic local filesystem <code>wx</code> creation and POSIX <code>process.kill(pid, 0)</code> liveness probes, matching Lion&#39;s single-host SQLite WAL architecture.</li>
+<li><strong>30-second wait ceiling falls back to OCC retry</strong>: If a heavy compaction holds <code>.write.lock</code> for more than <code>30_000 ms</code>, waiting writers proceed via <code>timeout_proceed</code> and rely on <code>withSharedQueueRetry</code>&#39;s 12-attempt jittered OCC retry rather than hanging indefinitely.</li>
 </ul>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">

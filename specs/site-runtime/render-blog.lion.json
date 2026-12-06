@@ -43,16 +43,18 @@
       ]
     },
     {
-      "from": "@lionlang/ui/vdom",
+      "from": "@lionlang/ui/html",
       "names": [
+        "escapeHtml",
         "escapeHtmlAttr",
-        "escapeHtml"
+        "slugifyHeading"
       ]
     },
     {
       "from": "./site-catalog.ts",
       "names": [
         "GITHUB_REPO_URL",
+        "renderSiteFooter",
         "renderSiteNav"
       ]
     }
@@ -205,44 +207,6 @@
               "quote",
               "$1<em>$2</em>"
             ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "slugifyHeading",
-      "export": false,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "return",
-        [
-          ".call",
-          [
-            ".call",
-            [
-              ".call",
-              "text",
-              "toLowerCase"
-            ],
-            "replace",
-            "SLUG_SEP_RE",
-            [
-              "quote",
-              "-"
-            ]
-          ],
-          "replace",
-          "SLUG_TRIM_RE",
-          [
-            "quote",
-            ""
           ]
         ]
       ]
@@ -1611,64 +1575,20 @@
       "returns": "string",
       "runtimeOnly": true,
       "body": [
-        "return",
-        [
-          "template",
-          [
-            "quote",
-            "<footer class=\"footer\">\n      <div class=\"footer-content\">\n        <div class=\"footer-logo\">\n          <span class=\"logo-icon\">Lion</span>\n          <p>Executable JSON. Verifiable logic.</p>\n        </div>\n        <div class=\"footer-links\">\n          <div class=\"footer-column\">\n            <h4>Resources</h4>\n            <a href=\""
+        "renderSiteFooter",
+        {
+          "basePrefix": "basePrefix",
+          "bottomHtml": [
+            "template",
+            "Lion is released under the MIT License. Blog posts are authored in Lion under <a href=\"",
+            "GITHUB_REPO_URL",
+            "/tree/main/docs-model/blog\" target=\"_blank\" rel=\"noopener\">docs-model/blog/</a> and generated via <code>bun run docs</code>."
           ],
-          "basePrefix",
-          [
+          "variant": [
             "quote",
-            "playground.html\">Lion Studio</a>\n            <a href=\""
-          ],
-          "basePrefix",
-          [
-            "quote",
-            "docs.html\">Documentation</a>\n            <a href=\""
-          ],
-          "basePrefix",
-          [
-            "quote",
-            "blog.html\">Blog</a>\n            <a href=\""
-          ],
-          "basePrefix",
-          [
-            "quote",
-            "research.html\">Research</a>\n            <a href=\""
-          ],
-          "basePrefix",
-          [
-            "quote",
-            "llms.txt\">llms.txt</a>\n            <a href=\""
-          ],
-          "basePrefix",
-          [
-            "quote",
-            "changelog.html\">Changelog</a>\n          </div>\n          <div class=\"footer-column\">\n            <h4>Community</h4>\n            <a href=\""
-          ],
-          "GITHUB_REPO_URL",
-          [
-            "quote",
-            "\" target=\"_blank\" rel=\"noopener\">GitHub</a>\n            <a href=\""
-          ],
-          "GITHUB_REPO_URL",
-          [
-            "quote",
-            "/issues\" target=\"_blank\" rel=\"noopener\">Issues</a>\n            <a href=\""
-          ],
-          "GITHUB_REPO_URL",
-          [
-            "quote",
-            "/pulls\" target=\"_blank\" rel=\"noopener\">Contribute</a>\n          </div>\n        </div>\n      </div>\n      <div class=\"footer-bottom\">\n        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href=\""
-          ],
-          "GITHUB_REPO_URL",
-          [
-            "quote",
-            "/tree/main/docs-model/blog\" target=\"_blank\" rel=\"noopener\">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>\n      </div>\n    </footer>"
+            "blog"
           ]
-        ]
+        }
       ]
     },
     {

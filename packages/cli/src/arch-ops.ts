@@ -9,9 +9,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { exceedsShareUrlBudget, isShareableFormatVersion, isValidShareWord, SHARE_LINK_FORMAT } from "@lionlang/ui/artifact";
 import { type ArchCatalogMessage, type ArchCatalogSnapshot, type ArchDiffChangeRecord, type ArchitectureDiffBlastRadiusReport, checkDirectionalSchemaCompat, computeArchitectureDiffBlastRadius, renderArchitectureDiffMarkdown, type SchemaCompatCheckResult } from "./arch-diff.ts";
 import { classifyReflexionEdgeStatus, effectiveSnippetCap, isDeclarativeCommutativeHead, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
+import { buildShareEnvelopeJson, exceedsShareUrlBudget, extractShareFragmentPayload, formatShareUrl, fromBase64Url, isValidShareWord, toBase64Url, validateShareEnvelope } from "@lionlang/ui/share-codec";
 
 export interface CodeAnchorRecord {
   readonly known?: string | undefined;
@@ -700,11 +700,11 @@ export const loadGitRefFile = (repoRoot: string, gitRef: string, relPath: string
 
 /** Encodes a viewer payload into a zero-server deflate-raw base64url URL fragment with format version and 16 KiB budget status. */
 export const encodeShareFragment = (page: unknown, viewerUrl: string, lionVersion: string, route = "change"): ShareFragmentResult => {
-  const envelope = JSON.stringify({ "format": SHARE_LINK_FORMAT, "lion": lionVersion, page });
+  const envelope = buildShareEnvelopeJson(page, lionVersion);
   const deflated = deflateRawSync(Buffer.from(envelope, "utf8"), { "level": 9 });
-  const b64 = (((deflated.toString("base64")).replaceAll("+", "-")).replaceAll("/", "_")).replace(/=+$/, "");
+  const b64 = toBase64Url(deflated.toString("base64"));
   const bytes = Buffer.byteLength(b64, "utf8");
-  const url = `${viewerUrl}#${b64}~${route}`;
+  const url = formatShareUrl(viewerUrl, b64, route);
   return { bytes, "exceedsBudget": exceedsShareUrlBudget(bytes), "fragment": b64, url };
 };
 
@@ -712,42 +712,16 @@ export const encodeShareFragment = (page: unknown, viewerUrl: string, lionVersio
 export const decodeShareFragment = (fragment: string): { readonly ok: true; readonly format: number; readonly lion: string; readonly page: unknown } | { readonly ok: false; readonly reason: string } => {
   try {
     {
-      const rawPart = (fragment.split("~"))[0] ?? "";
-      const b64 = (rawPart.replaceAll("-", "+")).replaceAll("_", "/");
+      const rawPart = extractShareFragmentPayload(fragment);
+      const b64 = fromBase64Url(rawPart);
       const text = (inflateRawSync(Buffer.from(b64, "base64"))).toString("utf8");
-      const parsed = JSON.parse(text) as Record<string, unknown>;
-      const fmt = (parsed).format;
-      const lionVer = (parsed).lion;
-      if (!((typeof (fmt) === "number" && Number.isFinite(fmt))) || !((typeof (lionVer) === "string"))) {
-        return { "ok": false, "reason": "Invalid fragment envelope" };
-      }
-      if (!(isShareableFormatVersion(fmt))) {
-        return { "ok": false, "reason": `Unsupported fragment format version: ${fmt}` };
-      }
-      const checkWords = (x: unknown): boolean => {
-  if (Array.isArray(x)) {
-    return x.every(checkWords);
-  }
-  if ((typeof (x) === "object" && (x) !== null && !Array.isArray(x)) && !(((x) === null))) {
-    return (Object.entries((x as Record<string, unknown>))).every(((entry) => {
-  const k = entry[0];
-  const v = entry[1];
-  if (((k === "kind") || (k === "presence") || (k === "ch")) && (typeof (v) === "string") && !(isValidShareWord(k, v))) {
-    return false;
-  }
-  return checkWords(v);
-}));
-  }
-  return true;
-};
-      const page = (parsed).page;
-      if (!(checkWords(page))) {
-        return { "ok": false, "reason": "Fragment payload failed strict allowlist validation" };
-      }
-      return { "format": fmt, "lion": lionVer, "ok": true, page };
+      const parsed = JSON.parse(text);
+      return validateShareEnvelope(parsed);
     }
   } catch (_err) {
-    return { "ok": false, "reason": "Failed to decode deflate-raw fragment payload" };
+    {
+      return { "ok": false, "reason": "Failed to decode deflate-raw fragment payload" };
+    }
   }
 };
 

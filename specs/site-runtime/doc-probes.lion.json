@@ -231,6 +231,16 @@
       "runtimeOnly": true
     },
     {
+      "name": "globToRegExp",
+      "export": true,
+      "params": [
+        [
+          "pattern",
+          "string"
+        ]
+      ],
+      "returns": "RegExp",
+      "runtimeOnly": true,
       "body": [
         "begin",
         [
@@ -242,12 +252,12 @@
           ]
         ],
         [
-          "for",
-          [
-            "let",
-            "i",
-            0
-          ],
+          "let",
+          "i",
+          0
+        ],
+        [
+          "while",
           [
             "number/lessThan",
             "i",
@@ -258,19 +268,178 @@
             ]
           ],
           [
-            "set!",
-            "i",
+            "if",
             [
-              "number/add",
-              "i",
-              1
+              "and",
+              [
+                "=",
+                [
+                  "index",
+                  "pattern",
+                  "i"
+                ],
+                [
+                  "quote",
+                  "*"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "index",
+                  "pattern",
+                  [
+                    "number/add",
+                    "i",
+                    1
+                  ]
+                ],
+                [
+                  "quote",
+                  "*"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    "index",
+                    "pattern",
+                    [
+                      "number/add",
+                      "i",
+                      2
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "/"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "assign",
+                    "out",
+                    "+=",
+                    [
+                      "quote",
+                      "(?:.*/)?"
+                    ]
+                  ],
+                  [
+                    "assign",
+                    "i",
+                    "+=",
+                    3
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "assign",
+                    "out",
+                    "+=",
+                    [
+                      "quote",
+                      ".*"
+                    ]
+                  ],
+                  [
+                    "assign",
+                    "i",
+                    "+=",
+                    2
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
             ]
           ],
           [
-            "block",
+            "if",
             [
-              "define",
-              "ch",
+              "=",
+              [
+                "index",
+                "pattern",
+                "i"
+              ],
+              [
+                "quote",
+                "*"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "assign",
+                "out",
+                "+=",
+                [
+                  "quote",
+                  "[^/]*"
+                ]
+              ],
+              [
+                "assign",
+                "i",
+                "+=",
+                1
+              ],
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                "index",
+                "pattern",
+                "i"
+              ],
+              [
+                "quote",
+                "?"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "assign",
+                "out",
+                "+=",
+                [
+                  "quote",
+                  "[^/]"
+                ]
+              ],
+              [
+                "assign",
+                "i",
+                "+=",
+                1
+              ],
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "out",
+            "+=",
+            [
+              ".call",
               [
                 "??",
                 [
@@ -282,139 +451,20 @@
                   "quote",
                   ""
                 ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "ch",
-                [
-                  "quote",
-                  "*"
-                ]
               ],
+              "replace",
+              "REGEX_META_RE",
               [
-                "block",
-                [
-                  "if",
-                  [
-                    "=",
-                    [
-                      "index",
-                      "pattern",
-                      [
-                        "number/add",
-                        "i",
-                        1
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "*"
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "set!",
-                      "out",
-                      [
-                        "number/add",
-                        "out",
-                        [
-                          "quote",
-                          ".*"
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "i",
-                      [
-                        "number/add",
-                        "i",
-                        1
-                      ]
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "set!",
-                      "out",
-                      [
-                        "number/add",
-                        "out",
-                        [
-                          "quote",
-                          "[^/]*"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "ch",
-                  [
-                    "quote",
-                    "?"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "set!",
-                    "out",
-                    [
-                      "number/add",
-                      "out",
-                      [
-                        "quote",
-                        "[^/]"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "set!",
-                    "out",
-                    [
-                      "number/add",
-                      "out",
-                      [
-                        ".call",
-                        "ch",
-                        "replace",
-                        "REGEX_META_RE",
-                        [
-                          "quote",
-                          "\\$&"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
+                "quote",
+                "\\$&"
               ]
             ]
-          ]
-        ],
-        [
-          "set!",
-          "out",
+          ],
           [
-            "number/add",
-            "out",
-            [
-              "quote",
-              "$"
-            ]
+            "assign",
+            "i",
+            "+=",
+            1
           ]
         ],
         [
@@ -422,20 +472,18 @@
           [
             "new",
             "RegExp",
-            "out"
+            [
+              "template",
+              "out",
+              [
+                "quote",
+                "$"
+              ]
+            ]
           ]
         ]
       ],
-      "export": false,
-      "name": "globToRegExp",
-      "params": [
-        [
-          "pattern",
-          "string"
-        ]
-      ],
-      "returns": "RegExp",
-      "runtimeOnly": true
+      "doc": "Converts a repository glob pattern (supporting *, **, **/, and ?) into an anchored RegExp."
     },
     {
       "body": [

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/project-lexicon-and-read-trace-economy.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -145,7 +145,7 @@
       </header>
       <article class="blog-article">
 <p>Our primary-source audit of <code>PostHog/coherence</code> identified two high-leverage outer-package primitives for keeping coding-agent context tight and domain language consistent: a <strong>project-scoped settled vocabulary lexicon</strong> (with rejected-name checking and recency-decayed token-budgeted injection) and <strong>unreached production-file mass plus automatic read-trace context economy calibration</strong>.</p>
-<p>At the same time, primary-source inspection and Coherence's own blind adversarial review uncovered concrete failure modes we needed to close by construction: tool-owned default vocabulary consumed <code>1,979</code> of <code>1,999</code> start tokens in adopters; <code>renderCompactWithin</code> returned unchecked text whenever no project layer existed; vocabulary checks missed JSON/journal records; raw committed run shards bloated <code>.coherence/runs/</code> to <code>47.5</code> MB; and pre-snapshot defects risked misattribution.</p>
+<p>At the same time, primary-source inspection and Coherence&#39;s own blind adversarial review uncovered concrete failure modes we needed to close by construction: tool-owned default vocabulary consumed <code>1,979</code> of <code>1,999</code> start tokens in adopters; <code>renderCompactWithin</code> returned unchecked text whenever no project layer existed; vocabulary checks missed JSON/journal records; raw committed run shards bloated <code>.coherence/runs/</code> to <code>47.5</code> MB; and pre-snapshot defects risked misattribution.</p>
 <p>We implemented both capabilities directly from declarative Lion specs across <code>@lionlang/metrics</code> and <code>@lionlang/cli</code> (<code>0</code> <code>@lionlang/core</code> LOC): two <code>verified-kernel</code> specs (<code>specs/metrics/vocabulary-kernel.lion.json</code> with <code>7</code> theorems and <code>specs/metrics/reach-health-kernel.lion.json</code> with <code>6</code> theorems), an <code>8</code>-check Lion TLA+ behavioral model (<code>packages/metrics/lexicon-and-read-trace-tla.lion.json</code>), full lexicon checking and <code>renderCompactWithin</code> in <code>packages/metrics/src/vocabulary.ts</code>, advisory <code>computeUnreachedMass</code> and gitignored <code>calibrateReadTraces</code> in <code>packages/metrics/src/reach-health.ts</code>, and <code>SessionStart</code>/<code>PostToolUse</code> hook integration in <code>packages/cli/src/hook-runner.ts</code> — flipping both <code>posthog-coherence</code> lexicon and read-trace capability probes to <code>true</code>.</p>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Verified kernels, TLA+ model, metrics analyzers, and hook integration live outside @lionlang/core</div></div>
@@ -167,7 +167,7 @@ bunx vitest run packages/metrics/src/tests/lexicon-and-read-trace.test.ts packag
 <p><code>specs/metrics/reach-health-kernel.lion.json</code> (<code>6/6</code> theorems) and <code>packages/metrics/src/reach-health.ts</code> pair two complementary context-economy readings:</p>
 <p>- <strong>Advisory unreached production-file mass (<code>computeUnreachedMass</code>)</strong>: Computes total and unreached mass (<code>files</code>, <code>lines</code>, top-level <code>symbols</code>) per component, sorts <strong>unreached first</strong>, keeps test files separate as detectors (<code>testFileCount</code>), separates empty-reach/command checks into <code>unknownReachChecks</code> instead of miscounting them as zero-reach, and always marks reports <code>advisory: true</code> (never a failing threshold on growth).</p>
 <p>- <strong>Gitignored read-trace economy calibration (<code>predictReadTraceClosure</code>, <code>calibrateReadTraces</code>)</strong>: Confines every raw session read trace strictly inside gitignored <code>.lion/cache/traces/&lt;session&gt;.jsonl</code> (refusing path traversal in both session IDs and target paths), compares predicted 1-hop + spec closures against files actually read (<code>overlap</code>, <code>readOutside</code>, <code>predictedUnread</code>, <code>coverage</code>, <code>precision</code>), and automatically labels outcomes (<code>defect | clean | unknown</code>) strictly from post-snapshot events (<code>isStrictlyAfterSnapshot</code>) where any later defect or failing run always dominates <code>clean</code>.</p>
-<p>- <strong>8-check Lion TLA+ behavioral model (<code>packages/metrics/lexicon-and-read-trace-tla.lion.json</code>)</strong>: Pairs <code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code>, unbounded <code>proof/invariant</code>, two negative <code>proof/bmc</code> counterexample models (catching Coherence's unchecked no-project-layer overflow bug and pre-snapshot defect misattribution), <code>proof/liveness</code> with weak fairness (plus a <code>no_wf</code> lasso counterexample), and <code>proof/refines</code>.</p>
+<p>- <strong>8-check Lion TLA+ behavioral model (<code>packages/metrics/lexicon-and-read-trace-tla.lion.json</code>)</strong>: Pairs <code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code>, unbounded <code>proof/invariant</code>, two negative <code>proof/bmc</code> counterexample models (catching Coherence&#39;s unchecked no-project-layer overflow bug and pre-snapshot defect misattribution), <code>proof/liveness</code> with weak fairness (plus a <code>no_wf</code> lasso counterexample), and <code>proof/refines</code>.</p>
 <h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Single external research origin</strong>: Unlike multi-publisher Stage-1 adoptions, this capability originated from a single external source (<code>PostHog/coherence</code>), so all lexicon grounding and read-trace recording stays strictly opt-in / advisory and adds <code>0</code> LOC to <code>@lionlang/core</code>.</li>

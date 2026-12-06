@@ -4,22 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Object-Store Vector Search, Verified Grounding, and Shadow-Proxy Governance in Lion — Lion Blog</title>
-    <meta name="description" content="Four verified engineering waves inspired by Endgame Labs' open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
+    <meta name="description" content="Four verified engineering waves inspired by Endgame Labs&#39; open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
     <meta name="theme-color" content="#09090b">
     <link rel="canonical" href="https://lionlang.dev/blog/endgame-object-store-grounding-vector-ann.html">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Lion">
     <meta property="og:url" content="https://lionlang.dev/blog/endgame-object-store-grounding-vector-ann.html">
     <meta property="og:title" content="Object-Store Vector Search, Verified Grounding, and Shadow-Proxy Governance in Lion">
-    <meta property="og:description" content="Four verified engineering waves inspired by Endgame Labs' open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
+    <meta property="og:description" content="Four verified engineering waves inspired by Endgame Labs&#39; open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
     <meta property="article:published_time" content="2026-12-04">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Object-Store Vector Search, Verified Grounding, and Shadow-Proxy Governance in Lion">
-    <meta name="twitter:description" content="Four verified engineering waves inspired by Endgame Labs' open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
+    <meta name="twitter:description" content="Four verified engineering waves inspired by Endgame Labs&#39; open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=0d05baf78b">
+    <link rel="stylesheet" href="../styles.css?v=c49101df78">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=0d05baf78b"></script>
+    <script type="module" src="../script.js?v=c49101df78"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/endgame-object-store-grounding-vector-ann.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -135,7 +135,7 @@
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">Object-Store Vector Search, Verified Grounding, and Shadow-Proxy Governance in Lion</h1>
-        <p class="blog-lead">Four verified engineering waves inspired by Endgame Labs' open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.</p>
+        <p class="blog-lead">Four verified engineering waves inspired by Endgame Labs&#39; open-source stack: S3 CAS probing and byte-range reads, code-attached citation grounding, Wilson-gated Understudy shadow proxies, and &lt;= 4-wave SPANN/IVF + 1-bit RaBitQ ANN search outside @lionlang/core.</p>
         <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">storage</span><span class="blog-tag">vector-search</span><span class="blog-tag">grounding</span><span class="blog-tag">agents</span><span class="blog-tag">formal-verification</span></div>
         <div class="blog-share-bar">
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>When Endgame Labs open-sourced its stack (Factoid, Cerebro, Understudy, Blowfish, and SalesWorlds), we ran a full structured research evaluation in Lion (<code>research/runs/endgame-labs-stack/</code>) rather than chasing features ad hoc. Each capability was checked against Lion's live implementation with executable probes, keeping what strengthens Lion's verifiable logic architecture and rejecting anything that bloats <code>@lionlang/core</code>.</p>
+<p>When Endgame Labs open-sourced its stack (Factoid, Cerebro, Understudy, Blowfish, and SalesWorlds), we ran a full structured research evaluation in Lion (<code>research/runs/endgame-labs-stack/</code>) rather than chasing features ad hoc. Each capability was checked against Lion&#39;s live implementation with executable probes, keeping what strengthens Lion&#39;s verifiable logic architecture and rejecting anything that bloats <code>@lionlang/core</code>.</p>
 <p>Across four focused waves, we shipped every high-leverage primitive as spec-extracted TypeScript backed by kernel-checked theorems (<code>proof/valid? = true</code>), property-based tests, and mutation checks — while keeping Waves 2–4 strictly outside <code>@lionlang/core</code>.</p>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">&lt;= 4 waves</div><div class="blog-metric-label">Cold ANN Search Budget</div><div class="blog-metric-note">Two-level paged slab directory + <code>getRange</code> byte-range reads</div></div>
@@ -160,27 +160,27 @@
 <tr><td><strong>Wave 4: Object-Store ANN + Hybrid BM25 Search</strong></td><td><code>@lionlang/cli</code> (<code>./vector-ann</code>, <code>./vector-ann-kernel</code>)</td><td>Two-level paged slab directory, SPANN/IVF cluster routing + 1-bit RaBitQ quantization (<code>specs/cli/vector-ann-kernel.lion.json</code>, 6 theorems), <code>&lt;= 4</code>-wave cold byte-range search, persistent BM25 hybrid RRF, and strict <code>db/filter</code> + <code>excise()</code> tombstone exclusion.</td></tr>
 </tbody></table></div>
 <h2 id="wave-4-4-wave-cold-ann-search-directly-on-object-storage">Wave 4: &lt;= 4-wave cold ANN search directly on object storage</h2>
-<p>Traditional vector search assumes an always-hot RAM index. Blowfish demonstrated that a stateless searcher can read quantized IVF clusters directly from object storage via byte-range requests in bounded network waves. In Lion, we built <code>@lionlang/cli/vector-ann</code> purely on top of Wave 1's <code>readObjectRange</code> primitive and verified its core math — wave-budget bounds, RaBitQ lower-bound pruning, and tombstone exclusion — in <code>specs/cli/vector-ann-kernel.lion.json</code> (6 universal theorems) with zero changes to <code>@lionlang/core</code>.</p>
-<div class="blog-code-wrap"><div class="blog-code-label">Hybrid SPANN/IVF + 1-bit RaBitQ + BM25 search over ObjectStore</div><div class="code-block"><pre><code>import { createObjectStoreVectorIndex } from "@lionlang/cli/vector-ann";
-import { MemoryObjectStore } from "@lionlang/core/logic/object-store";
-import { Effect } from "effect";
+<p>Traditional vector search assumes an always-hot RAM index. Blowfish demonstrated that a stateless searcher can read quantized IVF clusters directly from object storage via byte-range requests in bounded network waves. In Lion, we built <code>@lionlang/cli/vector-ann</code> purely on top of Wave 1&#39;s <code>readObjectRange</code> primitive and verified its core math — wave-budget bounds, RaBitQ lower-bound pruning, and tombstone exclusion — in <code>specs/cli/vector-ann-kernel.lion.json</code> (6 universal theorems) with zero changes to <code>@lionlang/core</code>.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Hybrid SPANN/IVF + 1-bit RaBitQ + BM25 search over ObjectStore</div><div class="code-block"><pre><code>import { createObjectStoreVectorIndex } from &quot;@lionlang/cli/vector-ann&quot;;
+import { MemoryObjectStore } from &quot;@lionlang/core/logic/object-store&quot;;
+import { Effect } from &quot;effect&quot;;
 
 const index = createObjectStoreVectorIndex({
   store: new MemoryObjectStore(),
-  prefix: "demo/ann",
+  prefix: &quot;demo/ann&quot;,
   dim: 4,
-  metric: "cosine",
+  metric: &quot;cosine&quot;,
 });
 
 await Effect.runPromise(
   Effect.gen(function* () {
     yield* index.upsert([
-      { id: "doc-1", vector: [0.9, 0.1, 0.0, 0.0], text: "object store cas fencing" },
-      { id: "doc-2", vector: [0.1, 0.9, 0.0, 0.0], text: "rabitq quantized cluster search" },
+      { id: &quot;doc-1&quot;, vector: [0.9, 0.1, 0.0, 0.0], text: &quot;object store cas fencing&quot; },
+      { id: &quot;doc-2&quot;, vector: [0.1, 0.9, 0.0, 0.0], text: &quot;rabitq quantized cluster search&quot; },
     ]);
     const result = yield* index.hybridSearch(
       [0.88, 0.12, 0.0, 0.0],
-      "cas fencing",
+      &quot;cas fencing&quot;,
       { limit: 2, nprobe: 2 }
     );
     console.log({ waves: result.stats.waves, hits: result.hits.map((h) =&gt; h.id) });
@@ -190,25 +190,25 @@ await Effect.runPromise(
 <h2 id="grounding-and-shadow-proxy-governance-in-lion">Grounding and shadow-proxy governance in Lion</h2>
 <p>Waves 2 and 3 pair code-attached provenance with fail-closed cost and model-graduation controls. Instead of trusting prose citations or hand-tuned LLM routing heuristics, Lion verifies both symbolically and records every decision as queryable Datalog facts:</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Citation-backed standing facts with explicit retraction in Lion JSON</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "cited_fact", ["fact_id", "doc_id", "quote_hash"]],
-  ["relation", "retracted_fact", ["fact_id"]],
-  ["relation", "standing_fact", ["fact_id"]],
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;cited_fact&quot;, [&quot;fact_id&quot;, &quot;doc_id&quot;, &quot;quote_hash&quot;]],
+  [&quot;relation&quot;, &quot;retracted_fact&quot;, [&quot;fact_id&quot;]],
+  [&quot;relation&quot;, &quot;standing_fact&quot;, [&quot;fact_id&quot;]],
   [
-    "rule",
-    ["standing_fact", "?id"],
-    ["cited_fact", "?id", "?_", "?_"],
-    ["not", ["retracted_fact", "?id"]]
+    &quot;rule&quot;,
+    [&quot;standing_fact&quot;, &quot;?id&quot;],
+    [&quot;cited_fact&quot;, &quot;?id&quot;, &quot;?_&quot;, &quot;?_&quot;],
+    [&quot;not&quot;, [&quot;retracted_fact&quot;, &quot;?id&quot;]]
   ],
-  ["fact", ["cited_fact", "f-1", "doc-1", "sha256:abc"]],
-  ["fact", ["cited_fact", "f-2", "doc-2", "sha256:def"]],
-  ["fact", ["retracted_fact", "f-2"]],
-  ["query", ["standing_fact", "?id"]]
+  [&quot;fact&quot;, [&quot;cited_fact&quot;, &quot;f-1&quot;, &quot;doc-1&quot;, &quot;sha256:abc&quot;]],
+  [&quot;fact&quot;, [&quot;cited_fact&quot;, &quot;f-2&quot;, &quot;doc-2&quot;, &quot;sha256:def&quot;]],
+  [&quot;fact&quot;, [&quot;retracted_fact&quot;, &quot;f-2&quot;]],
+  [&quot;query&quot;, [&quot;standing_fact&quot;, &quot;?id&quot;]]
 ]</code></pre></div></div>
 <h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Approximate recall vs exact scan</strong>: 1-bit RaBitQ + IVF probing trades exact nearest-neighbor recall for bounded <code>&lt;= 4</code>-wave cold object-store I/O; tuning <code>nprobe</code> and rerank candidate counts trades latency for recall.</li>
-<li><strong>Wave 1 core surface</strong>: <code>sliceByteRange</code>, <code>readObjectRange</code>, <code>probeObjectStoreConditionalWrites</code>, and WAL <code>writeId</code> live in <code>@lionlang/core/logic/object-store</code> and <code>journal</code>, reusing the canonical <code>"Object store error: …."</code> wording so <code>message-rules.json</code> stayed strictly at <code>506 &lt;= 506</code> readings.</li>
+<li><strong>Wave 1 core surface</strong>: <code>sliceByteRange</code>, <code>readObjectRange</code>, <code>probeObjectStoreConditionalWrites</code>, and WAL <code>writeId</code> live in <code>@lionlang/core/logic/object-store</code> and <code>journal</code>, reusing the canonical <code>&quot;Object store error: ….&quot;</code> wording so <code>message-rules.json</code> stayed strictly at <code>506 &lt;= 506</code> readings.</li>
 <li><strong>Outer-package placement</strong>: Citation ingest, grounding audit, shadow proxy, workload governance, SalesWorlds evals, and object-store ANN all live in <code>@lionlang/cli</code>, <code>@lionlang/agent</code>, <code>@lionlang/typesafe-ai</code>, and <code>@lionlang/metrics</code> — keeping <code>@lionlang/core</code> free of retrieval and orchestration bloat.</li>
 <li><strong>Offline vs live scoring</strong>: <code>auditSentenceGrounding</code> marks sentences <code>[^unscored-no-model]</code> when no entailment scorer is configured rather than silently claiming sentences are grounded.</li>
 </ul>
