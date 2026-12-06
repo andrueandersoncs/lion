@@ -12,6 +12,7 @@
 
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { withComputeSlot } from "./compute-slots.ts";
+import { classifyMergeCommitFailure } from "./merge-queue-lock-kernel.ts";
 import { completeMergedWorkTask, enqueueMergeItem, extractTaskIdFromMergeItem, pathsOverlap, queryRows, reopenOrQuarantineWorkTask, settleMergeItemAndTaskAtomic } from "./work-queue.ts";
 
 export interface MergeQueueCandidate {
@@ -222,29 +223,38 @@ export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCa
   }
   validationsRun += 1;
   const verdict = await validator(subBatch);
+  let commitError: string | undefined = undefined;
   if (verdict.ok) {
     {
       if (options.onBatchMerged !== undefined) {
-        await options.onBatchMerged(subBatch);
-      }
-      for (const item of subBatch) {
-        merged.push(item);
-        if (options.atomicSettlement !== true) {
-          await recordStatus(options, item, "merged");
+        try {
+          await options.onBatchMerged(subBatch);
+        } catch (mergeErr) {
+          commitError = mergeErr instanceof Error ? mergeErr.message : String(mergeErr);
         }
       }
-      return;
+      if (commitError === undefined) {
+        {
+          for (const item of subBatch) {
+            merged.push(item);
+            if (options.atomicSettlement !== true) {
+              await recordStatus(options, item, "merged");
+            }
+          }
+          return;
+        }
+      }
     }
   }
   if (isTop) {
     topBatchPassed = false;
   }
-  if (subBatch.length === 1) {
+  if (classifyMergeCommitFailure(subBatch.length) === "reject_single") {
     {
       const culprit = subBatch[0];
       if (culprit !== undefined) {
         {
-          const reason = verdict.error ?? "validation-failed";
+          const reason = commitError ?? (verdict.error ?? "validation-failed");
           rejected.push({ "item": culprit, reason });
           if (options.atomicSettlement !== true) {
             await recordStatus(options, culprit, "rejected");
