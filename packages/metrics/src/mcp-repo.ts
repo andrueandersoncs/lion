@@ -21,7 +21,10 @@ import { computeWriteLockWaitMs, decideWriteLockAction, SHARED_QUEUE_WRITE_LOCK_
 import { collectRepoFacts, factsToLionAtoms, loadPolicyProgram } from "./policy.ts";
 import { collectMissingAtomRelations, collectReachedTestsForPaths, collectUnifiedCodeAtoms, collectUnifiedDocsAtoms, collectUnifiedHistoryAtoms, collectUnifiedImprovementAtoms, collectUnifiedPolicyAtoms, collectUnifiedResearchAtoms, computeProjectSchemaDigest, computeProjectTreeKey, formatProjectPrimeHuman, hashRepoFile, PROJECT_DB_SCHEMA_VERSION, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { CORE, REPOSITORY } from "./sources.ts";
+import { filterCompatibleFactAtoms, stripDeclaredAndIncompatibleForms } from "./wal-schema-evolution.ts";
 import { type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
+
+export { detectSchemaArityMismatches, filterCompatibleFactAtoms, type SchemaArityMismatch, stripDeclaredAndIncompatibleForms } from "./wal-schema-evolution.ts";
 
 export interface RepoBrainOptions {
   readonly fast?: boolean;
@@ -288,34 +291,9 @@ export const hasMissingSchemaRelations = (existingRelations: ReadonlyMap<string,
   return false;
 };
 
-/** Recursively removes already-declared (relation <name> ...) forms while preserving new relations, rules, and facts so metadata-only description updates never fail schema refresh on persistent WAL DBs. */
-export const stripDeclaredRelations = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, form: unknown): unknown | undefined => {
-  if (!(Array.isArray(form)) || (form.length === 0)) {
-    return form;
-  }
-  const head = form[0];
-  if ((head === "relation") && ((typeof form[1]) === "string") && existingRelations.has(form[1])) {
-    return undefined;
-  }
-  if (head === "begin") {
-    {
-      const kept = [] as unknown[];
-      for (const item of form.slice(1)) {
-        {
-          const sub = stripDeclaredRelations(existingRelations, item);
-          if (sub !== undefined) {
-            kept.push(sub);
-          }
-        }
-      }
-      if (kept.length === 0) {
-        return undefined;
-      }
-      return ["begin", ...(kept)];
-    }
-  }
-  return form;
-};
+/** Recursively removes already-declared (relation <name> ...) forms and any rule, invariant, or fact atom whose arity conflicts with existingRelations while preserving new relations and compatible rules/facts so schema evolution never crashes persistent WAL DBs. */
+export const stripDeclaredRelations = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, form: unknown): unknown | undefined =>
+  stripDeclaredAndIncompatibleForms(existingRelations, form);
 
 /** Filters schemaForms against existingRelations so refreshRepoBrain commits only new relation declarations plus updated rules/facts without re-declaring existing relations. */
 export const filterNewSchemaForms = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, schemaForms: readonly unknown[]): unknown[] => {
@@ -359,13 +337,14 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
   if (existingClockMs > 0) {
     atoms.push(["work/clock", q("now"), existingClockMs]);
   }
+  const compatibleAtoms = filterCompatibleFactAtoms(session.database.relations, atoms);
   const declaredRelations = new Set<string>(session.database.relations.keys());
-  const missingRelations = collectMissingAtomRelations(atoms, declaredRelations);
+  const missingRelations = collectMissingAtomRelations(compatibleAtoms, declaredRelations);
   const needsSchema = (((missingSchema || !(session.database.relations.has("hist/decision"))) || (stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION)) || (stored?.schemaDigest !== schemaDigest)) || (missingRelations.length > 0);
   const forms = needsSchema ? filterNewSchemaForms(session.database.relations, schemaForms) : [];
-  if (atoms.length > 0) {
+  if (compatibleAtoms.length > 0) {
     {
-      forms.push(["fact", ...(atoms)]);
+      forms.push(["fact", ...(compatibleAtoms)]);
     }
   }
   const program = ["begin", ...(forms)];

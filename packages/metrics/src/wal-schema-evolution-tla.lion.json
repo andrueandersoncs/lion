@@ -1,0 +1,317 @@
+[
+  "begin",
+  [
+    "define",
+    "arity_mismatch_cannot_commit_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?persisted_arity", "?incoming_arity", "?guarded", "?crashed"],
+          [
+            "and",
+            ["schema/fits?", "?persisted_arity", "value/integer?"],
+            ["schema/fits?", "?incoming_arity", "value/integer?"],
+            ["schema/fits?", "?guarded", "value/integer?"],
+            ["schema/fits?", "?crashed", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?persisted_arity", 1],
+            ["number/greaterThanOrEqualTo", "?incoming_arity", 1],
+            ["number/greaterThanOrEqualTo", "?guarded", 0],
+            ["number/lessThanOrEqualTo", "?guarded", 1],
+            ["number/greaterThanOrEqualTo", "?crashed", 0],
+            ["number/lessThanOrEqualTo", "?crashed", 1],
+            ["number/lessThanOrEqualTo", ["number/add", "?crashed", "?guarded"], 1],
+            ["!=", "?persisted_arity", "?incoming_arity"],
+            ["=", "?guarded", 1],
+            ["=", "?crashed", 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "additive_new_relation_allowed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?exists_in_wal", "?declared_new", "?arity"],
+          [
+            "and",
+            ["schema/fits?", "?exists_in_wal", "value/integer?"],
+            ["schema/fits?", "?declared_new", "value/integer?"],
+            ["schema/fits?", "?arity", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?arity", 1],
+            ["=", "?exists_in_wal", 0],
+            ["=", ["number/add", "?exists_in_wal", "?declared_new"], 1],
+            ["=", "?declared_new", 0]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "arity_guard_overhead_bounds",
+    [
+      "proof/bounds",
+      ["number/add", "?compatible_kept", "?incompatible_skipped"],
+      [
+        "and",
+        ["schema/fits?", "?compatible_kept", "value/integer?"],
+        ["schema/fits?", "?incompatible_skipped", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?compatible_kept", 0],
+        ["number/lessThanOrEqualTo", "?compatible_kept", 100],
+        ["number/greaterThanOrEqualTo", "?incompatible_skipped", 0],
+        ["number/lessThanOrEqualTo", "?incompatible_skipped", 20]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "arity_guard_overhead_bounds_valid",
+    ["proof/valid?", "arity_guard_overhead_bounds", { "atLeast": 0, "atMost": 120 }]
+  ],
+  [
+    "define",
+    "wal_schema_evolution_safety_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "persisted_arity": "value/integer?",
+          "live_work_facts": "value/integer?",
+          "guarded_skips": "value/integer?",
+          "crashed": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "persisted_arity"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "live_work_facts"], 1],
+            ["=", ["object/get", "s", "guarded_skips"], 0],
+            ["=", ["object/get", "s", "crashed"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "persisted_arity"], ["object/get", "s", "persisted_arity"]],
+              ["=", ["object/get", "s2", "live_work_facts"], ["number/add", ["object/get", "s", "live_work_facts"], 1]],
+              ["=", ["object/get", "s2", "guarded_skips"], ["object/get", "s", "guarded_skips"]],
+              ["=", ["object/get", "s2", "crashed"], ["object/get", "s", "crashed"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "persisted_arity"], ["object/get", "s", "persisted_arity"]],
+              ["=", ["object/get", "s2", "live_work_facts"], ["object/get", "s", "live_work_facts"]],
+              ["=", ["object/get", "s2", "guarded_skips"], ["number/add", ["object/get", "s", "guarded_skips"], 1]],
+              ["=", ["object/get", "s2", "crashed"], ["object/get", "s", "crashed"]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "persisted_arity"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "live_work_facts"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "guarded_skips"], 0],
+            ["=", ["object/get", "s", "crashed"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "crashed"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "live_work_facts"], 1]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "unguarded_arity_mutation_injected_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "vars": {
+          "persisted_arity": "value/integer?",
+          "incoming_arity": "value/integer?",
+          "crashed": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "persisted_arity"], 2],
+            ["=", ["object/get", "s", "incoming_arity"], 2],
+            ["=", ["object/get", "s", "crashed"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "persisted_arity"], ["object/get", "s", "persisted_arity"]],
+              ["=", ["object/get", "s2", "incoming_arity"], 3],
+              ["=", ["object/get", "s2", "crashed"], ["object/get", "s", "crashed"]]
+            ],
+            [
+              "and",
+              ["!=", ["object/get", "s", "persisted_arity"], ["object/get", "s", "incoming_arity"]],
+              ["=", ["object/get", "s2", "persisted_arity"], ["object/get", "s", "persisted_arity"]],
+              ["=", ["object/get", "s2", "incoming_arity"], ["object/get", "s", "incoming_arity"]],
+              ["=", ["object/get", "s2", "crashed"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "crashed"], 0]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "wal_evolution_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["boolean/and", ["=", "action", "arrive_arity_drift"], ["=", "s", "steady"]], "drifted"],
+        [["boolean/and", ["=", "action", "arrive_new_relation"], ["=", "s", "steady"]], "evolving"],
+        [["boolean/and", ["=", "action", "retry_fence"], ["=", "s", "drifted"]], "drifted"],
+        [["boolean/and", ["=", "action", "guard_and_filter"], ["=", "s", "drifted"]], "filtered"],
+        [["boolean/and", ["=", "action", "commit_compatible"], ["=", "s", "filtered"]], "steady"],
+        [["boolean/and", ["=", "action", "declare_new_rel"], ["=", "s", "evolving"]], "steady"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "wal_evolution_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "healthy"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "healthy"], ["=", "a2", "healthy"]],
+              ["and", ["=", "a1", "healthy"], ["=", "a2", "refreshing"]],
+              ["and", ["=", "a1", "refreshing"], ["=", "a2", "refreshing"]],
+              ["and", ["=", "a1", "refreshing"], ["=", "a2", "healthy"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "arrive_arity_drift",
+            "arrive_new_relation",
+            "retry_fence",
+            "guard_and_filter",
+            "commit_compatible",
+            "declare_new_rel"
+          ],
+          "init": ["array/make", "steady"],
+          "step": "wal_evolution_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "steady"], "healthy"], ["else", "refreshing"]]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "wal_evolution_liveness_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "arrive_arity_drift",
+          "arrive_new_relation",
+          "retry_fence",
+          "guard_and_filter",
+          "commit_compatible",
+          "declare_new_rel"
+        ],
+        "init": ["array/make", "steady"],
+        "p": "drifted",
+        "q": "steady",
+        "step": "wal_evolution_step",
+        "wf": ["array/make", "guard_and_filter", "commit_compatible"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "wal_evolution_liveness_no_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "arrive_arity_drift",
+          "arrive_new_relation",
+          "retry_fence",
+          "guard_and_filter",
+          "commit_compatible",
+          "declare_new_rel"
+        ],
+        "init": ["array/make", "steady"],
+        "p": "drifted",
+        "q": "steady",
+        "step": "wal_evolution_step"
+      }
+    ]
+  ],
+  {
+    "arity_mismatch_cannot_commit_proved": ["object/get", "arity_mismatch_cannot_commit_proof", "proved"],
+    "arity_mismatch_cannot_commit_valid": ["proof/valid?", "arity_mismatch_cannot_commit_proof"],
+    "additive_new_relation_allowed_proved": ["object/get", "additive_new_relation_allowed_proof", "proved"],
+    "additive_new_relation_allowed_valid": ["proof/valid?", "additive_new_relation_allowed_proof"],
+    "arity_guard_overhead_bounds_valid": "arity_guard_overhead_bounds_valid",
+    "safety_invariant_proved": ["object/get", "wal_schema_evolution_safety_invariant", "proved"],
+    "safety_invariant_valid": ["proof/valid?", ["object/get", "wal_schema_evolution_safety_invariant", "proof"]],
+    "injected_bug_bmc_caught": ["boolean/not", ["object/get", "unguarded_arity_mutation_injected_bug_bmc", "proved"]],
+    "injected_bug_bmc_trace_len": ["array/length", ["object/get", "unguarded_arity_mutation_injected_bug_bmc", "trace"]],
+    "refines_proved": ["object/get", "wal_evolution_refines", "proved"],
+    "refines_valid": ["proof/valid?", "wal_evolution_refines"],
+    "liveness_wf_proved": ["object/get", "wal_evolution_liveness_wf", "proved"],
+    "liveness_wf_valid": ["proof/valid?", "wal_evolution_liveness_wf"],
+    "liveness_no_wf_proved": ["object/get", "wal_evolution_liveness_no_wf", "proved"]
+  }
+]

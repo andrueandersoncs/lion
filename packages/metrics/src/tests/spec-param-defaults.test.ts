@@ -169,4 +169,320 @@ describe("validateSpecAst parameter default bare-nullish validation", () => {
     },
     OPTIONS
   );
+
+  it.prop(
+    "walks parameter default expressions with walkSpecExpr across functions, class methods, constructors, and lambdas (including string-typed params)",
+    {
+      className: safeIdentArb,
+      isConstructor: Arbitrary.schema(Schema.Boolean),
+      lambdaHead: Arbitrary.schema(
+        Schema.Literals(["lambda", "ts/fn", "ts/async-lambda", "ts/gen"])
+      ),
+      methodName: safeIdentArb,
+      paramName: safeIdentArb,
+      paramType: Arbitrary.schema(
+        Schema.Literals(["string", "number", "unknown", ""])
+      ),
+      trapKind: Arbitrary.schema(
+        Schema.Literals([
+          "bareGlobalCall",
+          "bareGlobalDotCall",
+          "invalidOp",
+          "stmtInExpr",
+          "emptyGeneric",
+          "rawArrayLiteral",
+          "nestedBareNullish",
+        ])
+      ),
+    },
+    ({
+      className,
+      isConstructor,
+      lambdaHead,
+      methodName,
+      paramName,
+      paramType,
+      trapKind,
+    }) => {
+      const trapExprMap = {
+        bareGlobalCall: {
+          expected: 'bare JS global "Math"',
+          expr: ["Math", 1],
+        },
+        bareGlobalDotCall: {
+          expected: 'bare global "Math"',
+          expr: [".call", "Math", "max", 1, 2],
+        },
+        emptyGeneric: {
+          expected: 'untyped ["new", "Set", []]',
+          expr: ["new", "Set", ["array/make"]],
+        },
+        invalidOp: {
+          expected: 'invalid Lion spec operator "+"',
+          expr: ["+", 1, 2],
+        },
+        nestedBareNullish: {
+          expected: 'bare string "undefined"',
+          expr: ["??", 1, "undefined"],
+        },
+        rawArrayLiteral: {
+          expected: "raw array literal",
+          expr: [1, 2],
+        },
+        stmtInExpr: {
+          expected: '"if"',
+          expr: ["if", true, 1],
+        },
+      } as const;
+      const trap = trapExprMap[trapKind];
+      const actualMethod = isConstructor ? "constructor" : methodName;
+
+      const fnSpec = {
+        description: "function param default expr trap",
+        functions: [
+          {
+            body: ["return", paramName],
+            export: true,
+            name: methodName,
+            params: [[paramName, paramType, trap.expr]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "fn-param-default-trap",
+        target: "packages/metrics/src/fn-param-default-trap.ts",
+      } as unknown as LionModuleSpec;
+
+      const methodSpec = {
+        classes: [
+          {
+            export: true,
+            methods: [
+              {
+                body: isConstructor ? ["begin"] : ["return", paramName],
+                ...(isConstructor ? { kind: "constructor" as const } : {}),
+                name: actualMethod,
+                params: [[paramName, paramType, trap.expr]],
+                ...(isConstructor ? {} : { returns: "unknown" }),
+              },
+            ],
+            name: className,
+          },
+        ],
+        description: "class method param default expr trap",
+        functions: [],
+        module: "method-param-default-trap",
+        target: "packages/metrics/src/method-param-default-trap.ts",
+      } as unknown as LionModuleSpec;
+
+      const lambdaSpec = {
+        description: "lambda param default expr trap",
+        functions: [
+          {
+            body: [
+              "return",
+              [
+                lambdaHead,
+                [[paramName, paramType, trap.expr]],
+                ["return", paramName],
+              ],
+            ],
+            export: true,
+            name: methodName,
+            params: [],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "lambda-param-default-trap",
+        target: "packages/metrics/src/lambda-param-default-trap.ts",
+      } as unknown as LionModuleSpec;
+
+      const fnErrs = validateSpecAst(fnSpec, new Map());
+      const methodErrs = validateSpecAst(methodSpec, new Map());
+      const lambdaErrs = validateSpecAst(lambdaSpec, new Map());
+
+      expect(fnErrs.length).toBeGreaterThanOrEqual(1);
+      expect(fnErrs.some((e) => e.includes(trap.expected))).toBe(true);
+      expect(methodErrs).toEqual(
+        fnErrs.map((e) =>
+          e.replace(
+            `function ${methodName}:`,
+            `method ${className}.${actualMethod}:`
+          )
+        )
+      );
+      expect(lambdaErrs).toEqual(fnErrs);
+
+      // Valid canonical default expressions produce zero errors
+      const validSpec = {
+        description: "valid param default expressions",
+        functions: [
+          {
+            body: ["return", paramName],
+            export: true,
+            name: methodName,
+            params: [
+              [
+                paramName,
+                paramType,
+                paramType === "string"
+                  ? ["string/concat", ["quote", "a"], ["quote", "b"]]
+                  : [".call", ["global", "Math"], "max", 1, 2],
+              ],
+            ],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "valid-param-default-expr",
+        target: "packages/metrics/src/valid-param-default-expr.ts",
+      } as unknown as LionModuleSpec;
+      expect(validateSpecAst(validSpec, new Map())).toEqual([]);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "applies left-to-right parameter shadowing, outer lambda scope, dotted-local checks, and call-arity checks inside parameter defaults",
+    {
+      bareGlobal: Arbitrary.schema(
+        Schema.Literals(["Math", "Set", "Map", "JSON", "Object"])
+      ),
+      firstParam: safeIdentArb,
+      fnName: safeIdentArb,
+      helperName: safeIdentArb,
+      secondParam: safeIdentArb,
+    },
+    ({ bareGlobal, firstParam, fnName, helperName, secondParam }) => {
+      if (
+        firstParam === secondParam ||
+        firstParam === fnName ||
+        secondParam === fnName ||
+        helperName === fnName ||
+        helperName === firstParam ||
+        helperName === secondParam
+      ) {
+        return;
+      }
+
+      // 1. Earlier param shadows bareGlobal for later param default
+      const shadowedLaterSpec = {
+        description: "earlier param shadows bare global in later default",
+        functions: [
+          {
+            body: ["return", [firstParam, secondParam]],
+            export: true,
+            name: fnName,
+            params: [
+              [bareGlobal, "unknown"],
+              [secondParam, "unknown", [bareGlobal, 1]],
+            ],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "shadowed-later-default",
+        target: "packages/metrics/src/shadowed-later-default.ts",
+      } as unknown as LionModuleSpec;
+      expect(validateSpecAst(shadowedLaterSpec, new Map())).toEqual([]);
+
+      // 2. Later param does NOT shadow bareGlobal for earlier param default (left-to-right evaluation)
+      const tdzEarlierSpec = {
+        description: "later param does not shadow earlier default",
+        functions: [
+          {
+            body: ["return", secondParam],
+            export: true,
+            name: fnName,
+            params: [
+              [secondParam, "unknown", [bareGlobal, 1]],
+              [bareGlobal, "unknown"],
+            ],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "tdz-earlier-default",
+        target: "packages/metrics/src/tdz-earlier-default.ts",
+      } as unknown as LionModuleSpec;
+      const tdzErrs = validateSpecAst(tdzEarlierSpec, new Map());
+      expect(tdzErrs.length).toBe(1);
+      expect(tdzErrs[0]).toContain(`bare JS global "${bareGlobal}"`);
+
+      // 3. Outer lexical binding shadows bareGlobal inside nested lambda param default
+      const outerShadowedLambdaSpec = {
+        description: "outer scope shadows lambda param default",
+        functions: [
+          {
+            body: [
+              "return",
+              [
+                "lambda",
+                [[secondParam, "unknown", [bareGlobal, 1]]],
+                ["return", secondParam],
+              ],
+            ],
+            export: true,
+            name: fnName,
+            params: [[bareGlobal, "unknown"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "outer-shadowed-lambda-default",
+        target: "packages/metrics/src/outer-shadowed-lambda-default.ts",
+      } as unknown as LionModuleSpec;
+      expect(validateSpecAst(outerShadowedLambdaSpec, new Map())).toEqual([]);
+
+      // 4. Dotted local string in later param default referencing earlier param is caught
+      const dottedLaterSpec = {
+        description: "dotted earlier param in later default",
+        functions: [
+          {
+            body: ["return", secondParam],
+            export: true,
+            name: fnName,
+            params: [
+              [firstParam, "Record<string, string>"],
+              [secondParam, "string", `${firstParam}.value`],
+            ],
+            returns: "string",
+            runtimeOnly: true,
+          },
+        ],
+        module: "dotted-later-default",
+        target: "packages/metrics/src/dotted-later-default.ts",
+      } as unknown as LionModuleSpec;
+      const dottedErrs = validateSpecAst(dottedLaterSpec, new Map());
+      expect(dottedErrs.length).toBe(1);
+      expect(dottedErrs[0]).toContain(
+        `bare dotted string "${firstParam}.value"`
+      );
+
+      // 5. Call-arity mismatch inside parameter default is caught
+      const aritySpec = {
+        description: "arity mismatch in param default",
+        functions: [
+          {
+            body: ["return", firstParam],
+            export: true,
+            name: fnName,
+            params: [[firstParam, "number", [helperName, 1]]],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+        module: "arity-param-default",
+        target: "packages/metrics/src/arity-param-default.ts",
+      } as unknown as LionModuleSpec;
+      const arityErrs = validateSpecAst(
+        aritySpec,
+        new Map([[helperName, [2, 2] as const]])
+      );
+      expect(arityErrs.length).toBe(1);
+      expect(arityErrs[0]).toContain(helperName);
+    },
+    OPTIONS
+  );
 });
