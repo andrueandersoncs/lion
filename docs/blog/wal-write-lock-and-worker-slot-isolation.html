@@ -165,8 +165,8 @@ bun packages/cli/dist/bin.mjs packages/metrics/merge-queue-lock-tla.lion.json
 bunx vitest run packages/metrics/src/tests/merge-queue-lock-isolation.test.ts</code></pre></div></div>
 <h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
-<li><strong>Single-host POSIX lock scope</strong>: <code>&lt;storePath&gt;.write.lock</code> uses atomic local filesystem <code>wx</code> creation and POSIX <code>process.kill(pid, 0)</code> liveness probes, matching Lion&#39;s single-host SQLite WAL architecture.</li>
-<li><strong>30-second wait ceiling falls back to OCC retry</strong>: If a heavy compaction holds <code>.write.lock</code> for more than <code>30_000 ms</code>, waiting writers proceed via <code>timeout_proceed</code> and rely on <code>withSharedQueueRetry</code>&#39;s 12-attempt jittered OCC retry rather than hanging indefinitely.</li>
+<li><strong>Single-host POSIX lock scope</strong>: <code>&lt;storePath&gt;.write.lock</code> uses atomic local filesystem <code>wx</code> creation and POSIX <code>process.kill(pid, 0)</code> liveness probes, matching Lion's single-host SQLite WAL architecture.</li>
+<li><strong>30-second wait ceiling falls back to OCC retry</strong>: If a heavy compaction holds <code>.write.lock</code> for more than <code>30_000 ms</code>, waiting writers proceed via <code>timeout_proceed</code> and rely on <code>withSharedQueueRetry</code>'s 12-attempt jittered OCC retry rather than hanging indefinitely.</li>
 </ul>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">

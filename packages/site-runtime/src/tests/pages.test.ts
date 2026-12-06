@@ -16,7 +16,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { slugifyHeading } from "@lionlang/ui/html";
+import { slugifyHeading, vnodeToHtml } from "@lionlang/ui/html";
+import { parseInlineProse } from "@lionlang/ui/ssr";
 import { Arbitrary, Effect, Schema } from "effect";
 import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
 import { evaluateSource } from "../evaluate.ts";
@@ -747,6 +748,107 @@ describe("blog renderer", () => {
       });
       const expectedSlug = slugifyHeading(headingText);
       expect(html).toContain(`<h${headingLevel} id="${expectedSlug}">`);
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  const inlineTokenArb = Arbitrary.schema(
+    Schema.Literals(["alpha", "number/add", "proof/valid?", "a*b", "a]b"])
+  );
+  const inlineTailArb = Arbitrary.schema(
+    Schema.Literals(["ui/prose", "parseInlineProse", "vnodeToHtml", "ok"])
+  );
+  const safeHrefArb = Arbitrary.schema(
+    Schema.Literals([
+      "#section",
+      "../docs.html",
+      "https://lionlang.dev/docs.html",
+    ])
+  );
+  const unsafeHrefArb = Arbitrary.schema(
+    Schema.Literals([
+      "javascript:alert(1)",
+      "JAVASCRIPT:void(0)",
+      "data:text/html,<script>alert(1)</script>",
+      "vbscript:msgbox(1)",
+    ])
+  );
+  const keyLabelArb = Arbitrary.schema(
+    Schema.Literals(["Ctrl", "Cmd", "Enter", "Esc"])
+  );
+  const inlineBlockKindArb = Arbitrary.schema(
+    Schema.Literals(["heading", "metrics", "table", "callout", "list"])
+  );
+
+  it.prop(
+    "delegates blog heading, metric note, table cell, callout, and list inline formatting to @lionlang/ui parseInlineProse + vnodeToHtml with CommonMark multi-backtick code spans and safe links",
+    {
+      badHref: unsafeHrefArb,
+      blockKind: inlineBlockKindArb,
+      headingLevel: headingLevelArb,
+      innerToken: inlineTokenArb,
+      keyLabel: keyLabelArb,
+      ordered: Arbitrary.schema(Schema.Boolean),
+      safeHref: safeHrefArb,
+      tailToken: inlineTailArb,
+      xss: unsafeArb,
+    },
+    ({
+      badHref,
+      blockKind,
+      headingLevel,
+      innerToken,
+      keyLabel,
+      ordered,
+      safeHref,
+      tailToken,
+      xss,
+    }) => {
+      const constantNames = new Set(
+        (renderBlogSpec.constants ?? []).map((c) => c.name)
+      );
+      expect(constantNames.has("INLINE_CODE_RE")).toBe(false);
+      expect(constantNames.has("INLINE_BOLD_RE")).toBe(false);
+      expect(constantNames.has("INLINE_ITALIC_RE")).toBe(false);
+
+      const rawInline = `Double \`\` \`${innerToken}\` \`\` and \`\`**\`${innerToken}\`**\`\` before \`${tailToken}\`, **\`${innerToken}\`**, [[${keyLabel}]], [docs](${safeHref}), [evil](${badHref}), and ${xss}`;
+      const expectedInlineHtml = parseInlineProse(rawInline)
+        .map(vnodeToHtml)
+        .join("");
+
+      const blocksByKind: Record<
+        "heading" | "metrics" | "table" | "callout" | "list",
+        BlogBlock
+      > = {
+        callout: { kind: "callout", text: rawInline, title: "Inline Parity" },
+        heading: { kind: "heading", level: headingLevel, text: rawInline },
+        list: { items: [rawInline], kind: "list", ordered },
+        metrics: {
+          items: [{ label: "Check", note: rawInline, value: "100%" }],
+          kind: "metrics",
+        },
+        table: { columns: ["Detail"], kind: "table", rows: [[rawInline]] },
+      };
+      const block = blocksByKind[blockKind];
+
+      const html = renderBlogBlockHtml(block);
+      expect(html).toContain(expectedInlineHtml);
+      expect(html).toContain(`<code>\`${innerToken}\`</code>`);
+      expect(html).toContain(`<code>**\`${innerToken}\`**</code>`);
+      expect(html).toContain(`<code>${tailToken}</code>`);
+      expect(html).toContain(`<strong><code>${innerToken}</code></strong>`);
+      expect(html).toContain(`<kbd>${keyLabel}</kbd>`);
+      expect(html).toContain(`href="${safeHref}"`);
+      if (safeHref.startsWith("https://")) {
+        expect(html).toContain('rel="noopener" target="_blank"');
+      }
+      expect(html).toContain('<a href="#">evil</a>');
+      expect(html).not.toContain("javascript:");
+      expect(html).not.toContain("JAVASCRIPT:");
+      expect(html).not.toContain("data:text/html");
+      expect(html).not.toContain("vbscript:");
+      expect(html).not.toContain("<script>alert(1)</script>");
+      expect(html).not.toContain('"><img src=x');
     },
     { arbitrary: { runs: 60 } }
   );

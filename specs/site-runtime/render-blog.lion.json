@@ -60,7 +60,8 @@
     {
       "from": "@lionlang/ui/ssr",
       "names": [
-        "buildStaticPageHtml"
+        "buildStaticPageHtml",
+        "parseInlineProse"
       ]
     },
     {
@@ -87,36 +88,6 @@
       "value": [
         "quote",
         "https://lionlang.dev"
-      ]
-    },
-    {
-      "name": "INLINE_CODE_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "`([^`]+)`",
-        "g"
-      ]
-    },
-    {
-      "name": "INLINE_BOLD_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "\\*\\*([^*]+)\\*\\*",
-        "g"
-      ]
-    },
-    {
-      "name": "INLINE_ITALIC_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "(^|[\\s(])\\*([^*\\n<>]+)\\*(?=[\\s).,;:!?]|$)",
-        "g"
       ]
     },
     {
@@ -152,55 +123,20 @@
       "returns": "string",
       "runtimeOnly": true,
       "body": [
-        "begin",
+        ".call",
         [
-          "define",
-          "escaped",
+          ".call",
           [
-            "escapeHtml",
+            "parseInlineProse",
             "raw"
-          ]
+          ],
+          "map",
+          "vnodeToHtml"
         ],
+        "join",
         [
-          "define",
-          "withCode",
-          [
-            ".call",
-            "escaped",
-            "replace",
-            "INLINE_CODE_RE",
-            [
-              "quote",
-              "<code>$1</code>"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "withBold",
-          [
-            ".call",
-            "withCode",
-            "replace",
-            "INLINE_BOLD_RE",
-            [
-              "quote",
-              "<strong>$1</strong>"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            "withBold",
-            "replace",
-            "INLINE_ITALIC_RE",
-            [
-              "quote",
-              "$1<em>$2</em>"
-            ]
-          ]
+          "quote",
+          ""
         ]
       ]
     },

@@ -36,6 +36,12 @@
       ]
     },
     {
+      "from": "./render-rich.ts",
+      "names": [
+        "parseInlineProse"
+      ]
+    },
+    {
       "from": "./types.ts",
       "names": [
         "isPropsRecord",
