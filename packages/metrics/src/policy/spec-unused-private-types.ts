@@ -70,7 +70,7 @@ const collectParamListRefs = (params: unknown, valOut: Set<string>, typeOut: Set
     return;
   }
   for (const entry of params) {
-    if (Array.isArray(entry)) {
+    if (Array.isArray(entry) && (entry[0] !== "destr")) {
       {
         if (entry.length >= 2) {
           collectTypeIdents(entry[1], typeOut);
