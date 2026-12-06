@@ -61,6 +61,7 @@
     "./logic/calm-kernel": "./dist/logic/calm-kernel.mjs",
     "./logic/certificate": "./dist/logic/certificate.mjs",
     "./logic/certificate-kernel": "./dist/logic/certificate-kernel.mjs",
+    "./logic/columnar-block-codec": "./dist/logic/columnar-block-codec.mjs",
     "./logic/compile": "./dist/logic/compile.mjs",
     "./logic/database": "./dist/logic/database.mjs",
     "./logic/datomic": "./dist/logic/datomic.mjs",

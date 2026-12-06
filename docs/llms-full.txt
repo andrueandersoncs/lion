@@ -11430,7 +11430,7 @@ History-independent, SHA-256 content-addressed Prolly trees with localized prefi
 
 #### `@lionlang/core/logic/object-store` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`, `sweepUnreferencedBlocks`, `sliceByteRange`, `readObjectRange`, `probeObjectStoreConditionalWrites`
 
-SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing with content-scoped `writeId` retry disambiguation on ambiguous WAL `412` retries, startup `If-None-Match: *` capability probing (`probeObjectStoreConditionalWrites`), optional byte-range reads (`getRange` / `readObjectRange` / `sliceByteRange`), snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks, and a Cloudflare Durable Objects adapter.
+SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing with content-scoped `writeId` retry disambiguation on ambiguous WAL `412` retries, startup `If-None-Match: *` capability probing (`probeObjectStoreConditionalWrites`), optional byte-range reads (`getRange` / `readObjectRange` / `sliceByteRange`), snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks (encoded by default with `columnarBlockCodec` under dual SHA-256 verification and full v1 row-JSON backward compatibility), and a Cloudflare Durable Objects adapter.
 
 #### `@lionlang/core/logic/calm` & `@lionlang/core/logic/calm-kernel` — `analyzeCalm`, `extractMonotonicDelta`, `mergeMonotonicDelta`, `classifyEffectTier`, `isCopyNatural`, `isDiscardNatural`, `joinEffectTiers`
 
@@ -11440,9 +11440,9 @@ Static CALM monotonicity analysis partitioning coordination-free confluent relat
 
 Opt-in valid-JSON acyclic DAG wire codec (`$lion/dag`) deduplicating repeated subtrees via forward-only integer references with bounded expansion (`maxExpandedNodes`, `maxDepth`) to prevent billion-laughs bombs while keeping default `encodeWire`/`decodeWire` output unchanged.
 
-#### `@lionlang/core/logic/spine` — `LsmSpine`, `spillRelation`, `evictSpilledRelations`, `saveSpineToObjectStore`, `loadSpineFromObjectStore`
+#### `@lionlang/core/logic/spine` & `@lionlang/core/logic/columnar-block-codec` — `LsmSpine`, `spillRelation`, `evictSpilledRelations`, `saveSpineToObjectStore`, `loadSpineFromObjectStore`, `columnarBlockCodec`, `createColumnarBlockCodec`, `encodeProllyBlock`, `decodeProllyBlock`, `inspectProllyBlock`, `v1BlockCodec`
 
-Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, bounded LRU block cache, persistent manifests, lazy paged secondary column indexes, and transparent Datalog integration (direct O(log N + K) indexed `query` and `find` lookups without full hydration, plus demand hydration and mutation mirroring).
+Out-of-core paged LSM Z-set relation spine backed by immutable Prolly SST runs, bounded LRU block cache, persistent manifests, lazy paged secondary column indexes, version-tagged v2 `LCB2` column-transposed dictionary/RLE/delta + `deflate-raw` block compression (gated at `>= 64` rows with strict non-expansion, embedded payload SHA-256 verification, and full v1 row-JSON backward compatibility), and transparent Datalog integration (direct O(log N + K) indexed `query` and `find` lookups without full hydration, plus demand hydration and mutation mirroring).
 
 #### `@lionlang/cli/client` — `LionClient`, `LionClientError`
 

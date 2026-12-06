@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 610 questions have been decided, 366 records explain them, and of what the records assert, 1897 hold when Lion is run, 0 are broken, 784 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 611 questions have been decided, 367 records explain them, and of what the records assert, 1905 hold when Lion is run, 0 are broken, 785 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -615,6 +615,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
 | 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
+| 2026-12-05 | [`columnar-block-compression-in-prolly-spines-design`](#columnar-block-compression-in-prolly-spines-design) | `version-tagged-columnar-deflate-block-codec-at-object-store-boundary` | [Columnar block compression in Prolly spines and ObjectStoreBlockStore](#columnar-block-compression-in-prolly-spines) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -15401,6 +15402,44 @@ Recorded 2026-12-05 in `history/notes/merge-queue-cas-conflict-resolve.json`.
 - Holds when Lion is run: rule `merge-queue-cas-conflict-resolve-invariant` holds. "Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs."
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json"
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
+
+<a id="columnar-block-compression-in-prolly-spines-design"></a>
+
+## columnar-block-compression-in-prolly-spines-design
+
+Now: `version-tagged-columnar-deflate-block-codec-at-object-store-boundary`.
+
+- 2026-12-05 `columnar-block-compression-in-prolly-spines-design`: `version-tagged-columnar-deflate-block-codec-at-object-store-boundary` over `uncompressed-v1-row-json-only`, `compressed-byte-merkle-root-rehash`, `unthresholded-unconditional-compression`: "Implement verified columnar codec decision and delta arithmetic in specs/spine-kernel.lion.json, the version-tagged LCB2 column-transposed dict/RLE/delta + deflate-raw codec in specs/columnar-block-codec.lion.json, wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification, re-export and wire blockCodec in specs/spine.lion.json, and verify with property-based tests and a Lion TLA+ behavioral model." (`columnar-block-compression-in-prolly-spines.json`)
+
+<a id="columnar-block-compression-in-prolly-spines"></a>
+
+### Columnar block compression in Prolly spines and ObjectStoreBlockStore
+
+Recorded 2026-12-05 in `history/notes/columnar-block-compression-in-prolly-spines.json`.
+
+**Context.** DuckDB deep research (research/runs/duckdb/report.md, dk-ob-compression-and-bench-bounds) measured that LsmSpine row-by-row JSON serialization repeats {"k":...,"t":...,"w":1} keys on every tuple, whereas version-tagged column-transposed dictionary/RLE/delta + deflate-raw encoding cuts raw JSON 6.34x and compressed blocks up to 32.28x. We need this compression at the LsmSpine and ObjectStoreBlockStore serialization boundary while honoring caveat dk-c-spine-codec-version-compat-and-cpu-overhead (row threshold >= 64, non-expansion, v1 BWC, SHA-256 integrity, and LazyProllySpine paging).
+
+**Decision.** Implement verified columnar codec decision and delta arithmetic in specs/spine-kernel.lion.json, the version-tagged LCB2 column-transposed dict/RLE/delta + deflate-raw codec in specs/columnar-block-codec.lion.json, wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification, re-export and wire blockCodec in specs/spine.lion.json, and verify with property-based tests and a Lion TLA+ behavioral model.
+
+**Consequences.** Structured LsmSpine and Prolly fact blocks stored via ObjectStoreBlockStore compress dramatically via column-transposed dictionary/RLE/delta + deflate-raw while small (< 64 row) and incompressible blocks stay v1 JSON, existing v1 snapshots decode seamlessly, SHA-256 integrity holds on both wire bytes and canonical nodes, and LazyProllySpine demand paging remains untouched.
+
+**Alternatives considered.**
+
+- Store all Prolly leaf blocks unconditionally as uncompressed row-by-row JSON (v1). Repeats {"k":...,"t":...,"w":1} keys on every tuple and wastes up to ~32x object-store bytes compared to column-transposed dictionary/RLE/delta + deflate-raw.
+- Replace Prolly node content hashes with hashes of compressed bytes. Breaks history-independent Prolly Merkle root invariance across v1/v2 stores, structural sharing, and LazyProllySpine checkpoint compatibility.
+- Always compress every leaf block regardless of row count or entropy. Wastes CPU on tiny blocks (< 64 rows) and risks expanding high-entropy incompressible blocks.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `columnar-block-compression-in-prolly-spines-design`: `version-tagged-columnar-deflate-block-codec-at-object-store-boundary`. "Implement verified columnar codec decision and delta arithmetic in specs/spine-kernel.lion.json, the version-tagged LCB2 column-transposed dict/RLE/delta + deflate-raw codec in specs/columnar-block-codec.lion.json, wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification, re-export and wire blockCodec in specs/spine.lion.json, and verify with property-based tests and a Lion TLA+ behavioral model."
+- Holds when Lion is run: rule `columnar-codec-kernel-invariants` holds. "Implement verified columnar codec decision and delta arithmetic in specs/spine-kernel.lion.json"
+- Holds when Lion is run: `columnar-block-codec-kernel-verified` is `supported`. "Implement verified columnar codec decision and delta arithmetic in specs/spine-kernel.lion.json"
+- Holds when Lion is run: rule `columnar-block-codec-versioned-boundary` holds. "the version-tagged LCB2 column-transposed dict/RLE/delta + deflate-raw codec in specs/columnar-block-codec.lion.json"
+- Holds when Lion is run: `columnar-block-codec-spine-boundary` is `supported`. "the version-tagged LCB2 column-transposed dict/RLE/delta + deflate-raw codec in specs/columnar-block-codec.lion.json"
+- Holds when Lion is run: rule `object-store-block-store-columnar-sha256` holds. "wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification"
+- Holds when Lion is run: `object-store-block-store-dual-sha256` is `supported`. "wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification"
+- Holds when Lion is run: rule `columnar-block-codec-formal-and-prop-verification` holds. "verify with property-based tests and a Lion TLA+ behavioral model"
+- Holds when Lion is run: `columnar-block-codec-tla-and-prop-tests` is `supported`. "verify with property-based tests and a Lion TLA+ behavioral model"
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 

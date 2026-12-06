@@ -165,6 +165,7 @@ packages/core/src/logic/calm-kernel.ts merge=lion-generated
 packages/core/src/logic/calm.ts merge=lion-generated
 packages/core/src/logic/certificate-kernel.ts merge=lion-generated
 packages/core/src/logic/certificate.ts merge=lion-generated
+packages/core/src/logic/columnar-block-codec.ts merge=lion-generated
 packages/core/src/logic/compile.ts merge=lion-generated
 packages/core/src/logic/database.ts merge=lion-generated
 packages/core/src/logic/datomic.ts merge=lion-generated

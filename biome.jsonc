@@ -159,6 +159,7 @@
       "!packages/core/src/logic/calm.ts",
       "!packages/core/src/logic/certificate-kernel.ts",
       "!packages/core/src/logic/certificate.ts",
+      "!packages/core/src/logic/columnar-block-codec.ts",
       "!packages/core/src/logic/compile.ts",
       "!packages/core/src/logic/database.ts",
       "!packages/core/src/logic/datomic.ts",

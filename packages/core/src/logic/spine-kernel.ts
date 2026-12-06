@@ -1,13 +1,24 @@
 // Generated from specs/spine-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified DBSP Z-set spine weight algebra, LSM flush/compaction threshold bounds, and semi-join pushdown probe budget kernel.
+ * Verified DBSP Z-set spine weight algebra, LSM flush/compaction threshold bounds, columnar block codec gating/delta math, and semi-join pushdown probe budget kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] Z-set weight cancellation, retraction non-positivity, and live-weight non-negativity hold for all integers w, d (proved: true, proof/valid?: true)
  * - [prove] LSM configuration clamps enforce lower bounds (1, 2, 1) and are idempotent for all integers m, c, b (proved: true, proof/valid?: true)
  * - [prove] Pushdown probe budget preserves single-candidate bounds and flush/compaction triggers are monotone (proved: true, proof/valid?: true)
  * - [prove] zoneMayOverlap and zoneContainsPoint never produce false negatives for any shared integer witness (proved: true, proof/valid?: true)
+ * - [prove] Columnar block threshold clamp, row-count monotonicity, and strict non-expansion hold for all integers (proved: true, proof/valid?: true)
+ * - [prove] Columnar delta encode/decode forms an exact bijection and RLE/dict predicates reject all-unique columns (proved: true, proof/valid?: true)
  */
+
+/** Version tag for legacy row-JSON Prolly blocks (v1). */
+export const LEGACY_BLOCK_VERSION = 1;
+
+/** Version tag for column-transposed dictionary/RLE/delta + deflate-raw Prolly blocks (v2). */
+export const COLUMNAR_BLOCK_VERSION = 2;
+
+/** Default minimum leaf entry count before v2 columnar block encoding activates. */
+export const DEFAULT_COLUMNAR_ROW_THRESHOLD = 64;
 
 /** Clamps the LSM memtable flush limit to at least 1 entry. */
 export const clampMemtableLimit = (limit: number): number =>
@@ -52,3 +63,31 @@ export const zoneMayOverlap = (zoneMin: number, zoneMax: number, queryMin: numbe
 /** True when a numeric point `value` lies within a run's `[zoneMin, zoneMax]` zone map. */
 export const zoneContainsPoint = (zoneMin: number, zoneMax: number, value: number): boolean =>
   zoneMayOverlap(zoneMin, zoneMax, value, value);
+
+/** Clamps the minimum row count required for v2 columnar block encoding to at least 1. */
+export const clampColumnarRowThreshold = (minRows: number): number =>
+  Math.max(1, minRows);
+
+/** True when a leaf block has at least `clampColumnarRowThreshold(minRows)` entries to justify v2 columnar encoding. */
+export const shouldUseColumnarBlock = (rowCount: number, minRows: number): boolean =>
+  rowCount >= clampColumnarRowThreshold(minRows);
+
+/** True strictly when encoded v2 block bytes are smaller than raw v1 JSON bytes, guaranteeing non-expansion on high-entropy blocks. */
+export const shouldAcceptCompressedBytes = (compressedBytes: number, rawBytes: number): boolean =>
+  compressedBytes < rawBytes;
+
+/** Encodes an integer column element as its exact difference from the preceding value. */
+export const deltaStepEncode = (prev: number, curr: number): number =>
+  curr - prev;
+
+/** Reconstructs an integer column element from the preceding value and its stored delta. */
+export const deltaStepDecode = (prev: number, delta: number): number =>
+  prev + delta;
+
+/** True when run-length encoding reduces cardinality by at least 2x (`0 < runCount && runCount * 2 <= rowCount`). */
+export const isRleWorthwhile = (runCount: number, rowCount: number): boolean =>
+  (runCount > 0) && ((runCount * 2) <= rowCount);
+
+/** True when dictionary encoding reduces cardinality by at least 2x (`0 < distinctCount && distinctCount * 2 <= rowCount`). */
+export const isDictWorthwhile = (distinctCount: number, rowCount: number): boolean =>
+  (distinctCount > 0) && ((distinctCount * 2) <= rowCount);

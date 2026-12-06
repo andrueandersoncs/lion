@@ -13,10 +13,13 @@ import { invalidateDatabaseModel, type LogicDatabase } from "@/logic/database";
 import { relationNotDeclaredMsg } from "@/logic/query-options";
 import { type Tuple, TupleSet } from "@/logic/model";
 import { type ObjectStore, ObjectStoreBlockStore, readJsonObject, writeJsonObject } from "@/logic/object-store";
+import { type BlockCodec, columnarBlockCodec } from "@/logic/columnar-block-codec";
 import { type BlockCacheStats, type BlockStore, buildProllyTree, CachedBlockStore, getProllyEntry, MemoryBlockStore, type ProllyEntry, prollyOpError, type ProllyOptions, type ProllyRoot, readProllyEntries, scanProllyRange } from "@/logic/prolly";
 import { clampCompactionThreshold, clampLiveWeight, clampMaxCachedBlocks, clampMemtableLimit, retractWeightDelta, shouldCompactRuns, shouldFlushMemtable, zoneContainsPoint, zoneMayOverlap, zsetWeightStep } from "@/logic/spine-kernel";
 import { getOrSet, projectKey, valueKey } from "@/logic/terms";
 import { isNumber, toNearest } from "@/numbers/exact";
+
+export { type BlockCodec, columnarBlockCodec, type ColumnarBlockCodecOptions, createColumnarBlockCodec, decodeProllyBlock, encodeProllyBlock, inspectProllyBlock, isColumnarBlockV2, type ProllyBlockInfo, v1BlockCodec } from "@/logic/columnar-block-codec";
 
 export interface SpineEntry {
   readonly tuple: Tuple;
@@ -24,6 +27,8 @@ export interface SpineEntry {
 }
 
 export interface SpineOptions {
+  /** Optional Prolly block codec used when loading from an `ObjectStore` (defaults to `columnarBlockCodec`). */
+  readonly blockCodec?: BlockCodec;
   /** Merge runs automatically once `runCount >= compactionThreshold` (default 4). */
   readonly compactionThreshold?: number;
   /** Maximum Prolly blocks kept resident in the LRU cache (default 256). */
@@ -260,7 +265,7 @@ export const saveSpineToObjectStore = (spine: LsmSpine, objectStore: ObjectStore
 
 /** Loads an `LsmSpine` manifest from `objectStore` in O(1) backed by shared `blocks/` storage, or returns `undefined` if `path` does not exist. */
 export const loadSpineFromObjectStore = (objectStore: ObjectStore, path: string, options: SpineOptions = {  }): Effect.Effect<LsmSpine | undefined, LogicError> =>
-  Effect.map(readJsonObject<SpineManifest>(objectStore, path, path, corruptSpineRow), ((manifest) => manifest === undefined ? undefined : LsmSpine.loadManifest(manifest, new ObjectStoreBlockStore(objectStore, "blocks/"), options)));
+  Effect.map(readJsonObject<SpineManifest>(objectStore, path, path, corruptSpineRow), ((manifest) => manifest === undefined ? undefined : LsmSpine.loadManifest(manifest, new ObjectStoreBlockStore(objectStore, "blocks/", { "codec": options.blockCodec ?? columnarBlockCodec }), options)));
 
 /** Paged LSM Z-set spine storing tuples across a bounded memtable and immutable Prolly SST runs in any `BlockStore`. */
 export class LsmSpine {

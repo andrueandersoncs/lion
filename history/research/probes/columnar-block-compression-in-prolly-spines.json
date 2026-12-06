@@ -1,0 +1,119 @@
+[
+  {
+    "area": "logic",
+    "case": "columnar-block-codec-kernel-verified",
+    "program": [
+      "begin",
+      ["define", "k", ["repo/read", "packages/core/src/logic/spine-kernel.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "k", ["quote", "shouldUseColumnarBlock"]],
+            ["string/includes", "k", ["quote", "shouldAcceptCompressedBytes"]],
+            ["string/includes", "k", ["quote", "deltaStepEncode"]],
+            ["string/includes", "k", ["quote", "deltaStepDecode"]],
+            ["string/includes", "k", ["quote", "isDictWorthwhile"]],
+            ["string/includes", "k", ["quote", "isRleWorthwhile"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "logic",
+    "case": "columnar-block-codec-spine-boundary",
+    "program": [
+      "begin",
+      ["define", "s", ["repo/read", "packages/core/src/logic/spine.ts"]],
+      ["define", "files", ["repo/files", "packages/core/src/logic/columnar-block-codec.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "s", ["quote", "columnarBlockCodec"]],
+            ["number/greaterThan", ["array/length", "files"], 0]
+          ],
+          [
+            "begin",
+            ["define", "c", ["repo/read", "packages/core/src/logic/columnar-block-codec.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "c", ["quote", "columnarBlockCodec"]],
+                  ["string/includes", "c", ["quote", "createColumnarBlockCodec"]],
+                  ["string/includes", "c", ["quote", "v1BlockCodec"]],
+                  ["string/includes", "c", ["quote", "deflate-raw"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "logic",
+    "case": "object-store-block-store-dual-sha256",
+    "program": [
+      "begin",
+      ["define", "o", ["repo/read", "packages/core/src/logic/object-store.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "o", ["quote", "columnarBlockCodec"]],
+            ["string/includes", "o", ["quote", "BlockCodec"]],
+            ["string/includes", "o", ["quote", "sha256Hex"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "logic",
+    "case": "columnar-block-codec-tla-and-prop-tests",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/logic/tests/columnar-block-codec.test.ts"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "files"], 0],
+          [
+            "begin",
+            ["define", "t", ["repo/read", "packages/core/src/logic/tests/columnar-block-codec.test.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "t", ["quote", "it.effect.prop"]],
+                  ["string/includes", "t", ["quote", "proof/invariant"]],
+                  ["string/includes", "t", ["quote", "proof/bmc"]],
+                  ["string/includes", "t", ["quote", "proof/liveness"]],
+                  ["string/includes", "t", ["quote", "proof/refines"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
