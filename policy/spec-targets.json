@@ -1517,6 +1517,10 @@
       "target": "packages/metrics/src/policy/metrics-component-acyclicity.ts"
     },
     {
+      "spec": "specs/metrics/policy-mutated-source-parse-errors.lion.json",
+      "target": "packages/metrics/src/policy/mutated-source-parse-errors.ts"
+    },
+    {
       "spec": "specs/metrics/policy-no-inline-js-strings.lion.json",
       "target": "packages/metrics/src/policy/no-inline-js-strings.ts"
     },
@@ -2717,6 +2721,7 @@
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
     "packages/metrics/src/policy/metrics-component-acyclicity.ts",
+    "packages/metrics/src/policy/mutated-source-parse-errors.ts",
     "packages/metrics/src/policy/no-inline-js-strings.ts",
     "packages/metrics/src/policy/outer-host-boundary.ts",
     "packages/metrics/src/policy/policy-extension-exports.ts",

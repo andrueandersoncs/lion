@@ -1,0 +1,31 @@
+[
+  "begin",
+  [
+    "relation",
+    "mutated_source_parse_error",
+    ["file", "mutation", "diagnostic"],
+    {
+      "certified": true,
+      "description": "TypeScript parse diagnostic produced when applying a mutation from packages/metrics/src/mutations.ts to its target file",
+      "key": ["file", "mutation", "diagnostic"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "mutated-source-parse-error",
+      "fix the mutation replacement in packages/metrics/src/mutations.ts (via specs/metrics/mutations.lion.json) for {subject} so the mutated source parses cleanly without TypeScript syntax errors ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "mutated-source-parse-error", "?file", "?detail"],
+    ["mutated_source_parse_error", "?file", "?mutation", "?diagnostic"],
+    [
+      "=",
+      "?detail",
+      ["string/concat", "?mutation", ": ", "?diagnostic"]
+    ]
+  ]
+]
