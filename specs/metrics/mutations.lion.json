@@ -22731,11 +22731,11 @@
           ],
           "find": [
             "quote",
-            "                } else if (cmdLine.includes(\"bun run policy\")) {\n                  {\n                    policyBounces += 1;"
+            "                  } else if (failMode === \"policy-bounce\") {\n                    {\n                      policyBounces += 1;"
           ],
           "replace": [
             "quote",
-            "                } else if (cmdLine.includes(\"bun run policy\")) {\n                  {\n                    policyBounces += 0;"
+            "                  } else if (failMode === \"policy-bounce\") {\n                    {\n                      policyBounces += 0;"
           ],
           "tests": [
             "array/make",

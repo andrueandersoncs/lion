@@ -8,7 +8,7 @@
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { Effect } from "effect";
 import { gitExec } from "./hot-reload.ts";
-import { alignmentMisalignmentWeight, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, type OpsQaSurface, taskRequiresManualQa } from "./ops-kernel.ts";
+import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, type OpsQaSurface, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";
 import { extractTaskIdFromMergeItem, queryRows, settleMergeItemAndTaskAtomic, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkMergeSettleRequest } from "./work-queue.ts";
 
 export interface OpsQaSurfaceClassification {
@@ -19,13 +19,16 @@ export interface OpsQaSurfaceClassification {
 }
 
 export interface OpsPendingQaItem {
+  readonly changedFiles: readonly string[];
   readonly commitSha: string;
+  readonly diffStat: string;
   readonly epoch: number;
   readonly landedMs: number;
   readonly surface: string;
   readonly taskId: string;
   readonly title: string;
   readonly touchedSummary: string;
+  readonly verifyTarget: string;
 }
 
 export interface OpsQaReviewItem {
@@ -41,6 +44,7 @@ export interface OpsUserPrincipleItem {
   readonly active: boolean;
   readonly principleId: string;
   readonly statement: string;
+  readonly status: "active" | "dismissed" | "paused" | "proposed";
   readonly title: string;
   readonly updatedMs: number;
 }
@@ -77,13 +81,15 @@ export interface OpsAlignmentSummary {
   readonly pendingQaItems: readonly OpsPendingQaItem[];
   readonly preventableInterventionPct: number | null;
   readonly principles: readonly OpsUserPrincipleItem[];
+  readonly proposedPrinciples: readonly OpsUserPrincipleItem[];
+  readonly proposedPrinciplesCount: number;
   readonly ratedDecisions: number;
   readonly recentReviews: readonly OpsQaReviewItem[];
   readonly recentSignals: readonly OpsIntentSignalItem[];
   readonly totalLandedCount: number;
 }
 
-export const DEFAULT_USER_PRINCIPLES: readonly OpsUserPrincipleItem[] = [{ "active": true, "principleId": "p-single-queue-dod", "statement": "Merged into main (plus live manual QA for UI, user-facing, and CLI changes) is done; keep branch landing internal instead of exposing a separate merge queue.", "title": "Single Queue Definition of Done", "updatedMs": 0 }, { "active": true, "principleId": "p-minimal-human-intervention", "statement": "Maximize autonomy: only UI, user-facing, and CLI tasks pause in awaiting_qa for live QA; internal core, policy, compiler, test, and research tasks auto-complete on merge.", "title": "Minimal Human Intervention", "updatedMs": 0 }, { "active": true, "principleId": "p-workers-auto-drain", "statement": "Autonomous workers automatically claim, implement, verify, and land queued tasks without requiring manual start clicks.", "title": "Automatic Queue Drain", "updatedMs": 0 }, { "active": true, "principleId": "p-honest-mental-model", "statement": "Never show controls that contradict live state or fake alignment metrics; always explain plainly what changed, why, and how to verify it live.", "title": "Mental-Model Honest Controls", "updatedMs": 0 }];
+export const DEFAULT_USER_PRINCIPLES: readonly OpsUserPrincipleItem[] = [{ "active": true, "principleId": "p-single-queue-dod", "statement": "Merged into main (plus live manual QA for UI, user-facing, and CLI changes) is done; keep branch landing internal instead of exposing a separate merge queue.", "title": "Single Queue Definition of Done", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-minimal-human-intervention", "statement": "Maximize autonomy: only UI, user-facing, and CLI tasks pause in awaiting_qa for live QA; internal core, policy, compiler, test, and research tasks auto-complete on merge.", "title": "Minimal Human Intervention", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-workers-auto-drain", "statement": "Autonomous workers automatically claim, implement, verify, and land queued tasks without requiring manual start clicks.", "title": "Automatic Queue Drain", "updatedMs": 0, "status": "active" }, { "active": true, "principleId": "p-honest-mental-model", "statement": "Never show controls that contradict live state or fake alignment metrics; always explain plainly what changed, why, and how to verify it live.", "title": "Mental-Model Honest Controls", "updatedMs": 0, "status": "active" }];
 
 const qStr = (s: string): readonly ["quote", string] =>
   ["quote", s];
@@ -227,7 +233,7 @@ export const approveTaskQa = async (session: LionRuntimeSession, taskId: string,
 };
 
 /** Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to work/board_post. */
-export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mismatchKind: string, note = ""): Promise<{ readonly mismatchKind: string; readonly revision: number; readonly taskId: string }> => {
+export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mismatchKind: string, note = ""): Promise<{ readonly mismatchKind: string; readonly proposedPrincipleId?: string | undefined; readonly revision: number; readonly taskId: string }> => {
   const baseRev = session.revision;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
@@ -280,11 +286,12 @@ export const failTaskQa = async (session: LionRuntimeSession, taskId: string, mi
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
-  return { "mismatchKind": kind, "revision": Number((res.revision ?? session.revision)), taskId };
+  const proposedPrincipleId = trimmedNote.length > 0 ? (await proposePrincipleFromFeedback(session, kind, taskId, cleanNote)) : undefined;
+  return { "mismatchKind": kind, proposedPrincipleId, "revision": Number((res.revision ?? session.revision)), taskId };
 };
 
 /** Records a direct human understanding/intention alignment observation in work/intent_signal (and logs human friction when misaligned). */
-export const recordIntentSignal = async (session: LionRuntimeSession, taskId: string, kind: string, aligned: boolean, note: string): Promise<{ readonly revision: number; readonly signalId: string }> => {
+export const recordIntentSignal = async (session: LionRuntimeSession, taskId: string, kind: string, aligned: boolean, note: string): Promise<{ readonly proposedPrincipleId?: string | undefined; readonly revision: number; readonly signalId: string }> => {
   const nowMs = Date.now();
   const sigId = `sig-${nowMs}`;
   const cleanKind = aligned ? "aligned_confirm" : normalizeMismatchKind(kind);
@@ -300,7 +307,8 @@ export const recordIntentSignal = async (session: LionRuntimeSession, taskId: st
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
-  return { "revision": Number((res.revision ?? session.revision)), "signalId": sigId };
+  const proposedPrincipleId = !(aligned) && (cleanNote.length > 0) ? (await proposePrincipleFromFeedback(session, cleanKind, (cleanTask.length > 0 ? cleanTask : cleanNote), cleanNote)) : undefined;
+  return { proposedPrincipleId, "revision": Number((res.revision ?? session.revision)), "signalId": sigId };
 };
 
 /** Persists a living user understanding/intention principle in work/user_principle so autonomous workers align with it automatically. */
@@ -372,19 +380,25 @@ export const queryUserPrinciples = async (session: LionRuntimeSession): Promise<
         {
           const pid = String((r.pid ?? ""));
           if (pid.length > 0) {
-            byId.set(pid, { "active": (Number((r.act ?? 0)) > 0), "principleId": pid, "statement": String((r.stmt ?? "")), "title": String((r.title ?? "")), "updatedMs": Number((r.ts ?? 0)) });
+            {
+              const actNum = Number((r.act ?? 0));
+              const status = (actNum === 1 ? "active" : (actNum === 2 ? "proposed" : (actNum < 0 ? "dismissed" : "paused"))) as "active" | "dismissed" | "paused" | "proposed";
+              byId.set(pid, { "active": (status === "active"), "principleId": pid, "statement": String((r.stmt ?? "")), status, "title": String((r.title ?? "")), "updatedMs": Number((r.ts ?? 0)) });
+            }
           }
         }
       }
     }
   }
-  const all = Array.from(byId.values());
+  const all = (Array.from(byId.values())).filter(((p: OpsUserPrincipleItem) => p.status !== "dismissed"));
   all.sort(((a: OpsUserPrincipleItem, b: OpsUserPrincipleItem) => {
   if (a.active !== b.active) {
-    if (a.active) {
-      return -1;
+    {
+      if (a.active) {
+        return -1;
+      }
+      return 1;
     }
-    return 1;
   }
   return a.principleId.localeCompare(b.principleId);
 }));
@@ -393,7 +407,7 @@ export const queryUserPrinciples = async (session: LionRuntimeSession): Promise<
 
 /** Formats active user understanding/intention principles into a compact worker prompt block so autonomous agents align with operator expectations. */
 export const formatActivePrinciplesPromptBlock = (principles: readonly OpsUserPrincipleItem[]): string => {
-  const active = (principles.filter(((p: OpsUserPrincipleItem) => p.active))).slice(0, 8);
+  const active = (principles.filter(((p: OpsUserPrincipleItem) => p.active && (p.status === "active")))).slice(0, 8);
   if (active.length === 0) {
     return "";
   }
@@ -402,7 +416,7 @@ export const formatActivePrinciplesPromptBlock = (principles: readonly OpsUserPr
 };
 
 /** Computes grounded Intent Alignment, Mental-Model Clarity, First-Pass Live QA, Autonomy Rate, and human-intervention telemetry strictly from Project DB facts. */
-export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, tasks: readonly { readonly id: string; readonly status: string; readonly title: string }[], briefs: readonly WorkBriefRow[], childDecisions: readonly WorkChildApprovalDecisionRow[]): Promise<OpsAlignmentSummary> => {
+export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, tasks: readonly { readonly id: string; readonly status: string; readonly title: string }[], briefs: readonly WorkBriefRow[], childDecisions: readonly WorkChildApprovalDecisionRow[], repoRoot = "", opsPort = 3040): Promise<OpsAlignmentSummary> => {
   const principles = await queryUserPrinciples(session);
   const gateByTask = new Map<string, { readonly commitSha: string; readonly epoch: number; readonly landedMs: number; readonly mode: string; readonly surface: string; readonly touchedSummary: string }>();
   let autoDoneCount: number = 0;
@@ -450,7 +464,11 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
       if (t.status === "awaiting_qa") {
         {
           manualGateCount += 1;
-          pendingQaItems.push({ "commitSha": (gate !== undefined ? gate.commitSha : ""), "epoch": (gate !== undefined ? gate.epoch : 1), "landedMs": (gate !== undefined ? gate.landedMs : 0), "surface": (gate !== undefined ? gate.surface : "ui"), "taskId": t.id, "title": t.title, "touchedSummary": (gate !== undefined ? gate.touchedSummary : "UI/CLI surface change on main") });
+          const gSha = gate !== undefined ? gate.commitSha : "";
+          const gSurf = gate !== undefined ? gate.surface : "ui";
+          const gTouched = gate !== undefined ? gate.touchedSummary : "UI/CLI surface change on main";
+          const qaInfo = inspectLandedQaCommit(repoRoot, gSha, gSurf, gTouched, opsPort);
+          pendingQaItems.push({ "changedFiles": qaInfo.changedFiles, "commitSha": gSha, "diffStat": qaInfo.diffStat, "epoch": (gate !== undefined ? gate.epoch : 1), "landedMs": (gate !== undefined ? gate.landedMs : 0), "surface": gSurf, "taskId": t.id, "title": t.title, "touchedSummary": gTouched, "verifyTarget": qaInfo.verifyTarget });
         }
       } else if (t.status === "done") {
         if ((gate !== undefined) && (gate.mode === "manual_qa")) {
@@ -571,5 +589,97 @@ export const collectOpsAlignmentSnapshot = async (session: LionRuntimeSession, t
   const clarityDenom = qaTotalCount + signals.length;
   const mentalModelClarityPct = clarityDenom > 0 ? Math.max(0, Math.floor((((clarityDenom - mentalModelGap) * 100) / clarityDenom))) : null;
   const confidence: "high" | "low" | "medium" | "unmeasured" = ratedDecisions === 0 ? "unmeasured" : (ratedDecisions < 5 ? "low" : (ratedDecisions < 15 ? "medium" : "high"));
-  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, principles, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount };
+  const proposedPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status === "proposed"));
+  const settledPrinciples = principles.filter(((p: OpsUserPrincipleItem) => p.status !== "proposed"));
+  return { alignedCount, autoDoneCount, autonomyRatePct, confidence, firstPassQaPct, intentAlignmentPct, interventionsPerLandedTask, manualQaDoneCount, mentalModelClarityPct, misalignedCount, "mismatchBreakdown": { defectRegression, mentalModelGap, overengineeredScope, wrongIntent }, "pendingQaCount": pendingQaItems.length, pendingQaItems, preventableInterventionPct, "principles": settledPrinciples, ratedDecisions, "recentReviews": reviews.slice(0, 12), "recentSignals": signals.slice(0, 12), totalLandedCount, proposedPrinciples, "proposedPrinciplesCount": proposedPrinciples.length };
+};
+
+/** Extracts concise landed changedFiles, git shortstat diffStat, and deterministic 10-second verifyTarget (URL or CLI command) for an awaiting_qa task. */
+export const inspectLandedQaCommit = (repoRoot: string, commitSha: string, surface: string, touchedSummary: string, opsPort = 3040): { readonly changedFiles: readonly string[]; readonly diffStat: string; readonly verifyTarget: string } => {
+  const normSurf = ((surface === "ui") || (surface === "cli") || (surface === "user-facing") ? surface : "internal") as OpsQaSurface;
+  let changedFiles: string[] = [] as string[];
+  let diffStat: string = "";
+  if ((repoRoot.length > 0) && (commitSha.length > 0)) {
+    {
+      const nRes = gitExec(repoRoot, ["show", "--pretty=format:", "--name-only", commitSha]);
+      if (nRes.ok) {
+        changedFiles = (((nRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0))).slice(0, 6);
+      }
+      const sRes = gitExec(repoRoot, ["show", "--shortstat", "--pretty=format:", commitSha]);
+      if (sRes.ok) {
+        diffStat = sRes.stdout.trim();
+      }
+    }
+  }
+  if ((changedFiles.length === 0) && (touchedSummary.length > 0)) {
+    changedFiles = (((touchedSummary.split(",")).map(((p: string) => p.trim()))).filter(((p: string) => (p.length > 0) && (p.charCodeAt(0) !== 40)))).slice(0, 6);
+  }
+  const hintText = changedFiles.length > 0 ? changedFiles.join(", ") : touchedSummary;
+  const verifyTarget = buildQaVerificationTarget(normSurf, hintText, opsPort);
+  const finalStat = diffStat.length > 0 ? diffStat : (touchedSummary.length > 0 ? touchedSummary : "Landed on main");
+  return { changedFiles, "diffStat": finalStat, verifyTarget };
+};
+
+/** Synthesizes a deduplicated draft User Principle (status=proposed, active=2) from human wrong_intent or mental_model_gap feedback without auto-activating it into worker prompts until explicitly adopted. */
+export const proposePrincipleFromFeedback = async (session: LionRuntimeSession, mismatchKind: string, sourceKey: string, note: string): Promise<string | undefined> => {
+  const kind = normalizeMismatchKind(mismatchKind);
+  const cleanNote = (note.trim()).slice(0, 360);
+  if (!(shouldProposePrincipleFromMismatch(kind)) || (cleanNote.length < 8)) {
+    return undefined;
+  }
+  const keySrc = (sourceKey.trim()).length > 0 ? sourceKey : cleanNote;
+  const rawSlug = ((keySrc.toLowerCase()).replace(/[^a-z0-9]+/g, "-")).replace(/^-+|-+$/g, "");
+  const slug = rawSlug.length > 0 ? rawSlug.slice(0, 36) : "feedback";
+  const pid = `p-prop-${slug}`;
+  if (session.database.relations.has("work/user_principle")) {
+    {
+      const ex = await queryRows(session, ["query", ["work/user_principle", qStr(pid), "?_t", "?_s", "?act", "?_ts"]]);
+      const first = ex[0];
+      if (first !== undefined) {
+        {
+          const curAct = Number((first.act ?? 0));
+          if ((curAct === 1) || (curAct < 0)) {
+            return undefined;
+          }
+        }
+      }
+    }
+  }
+  const title = kind === "mental_model_gap" ? `Clarify: ${slug.slice(0, 48)}` : `Align Intent: ${slug.slice(0, 48)}`;
+  const forms = [] as unknown[];
+  if (!(session.database.relations.has("work/user_principle"))) {
+    forms.push(["relation", "work/user_principle", ["principle_id", "title", "statement", "active", "updated_ms"], { "certified": true, "key": ["principle_id"] }]);
+  }
+  forms.push(["fact", ["work/user_principle", qStr(pid), qStr(title), qStr(cleanNote), 2, Date.now()]]);
+  await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  return pid;
+};
+
+/** Human-only adoption of a proposed or paused work/user_principle (sets active=1 so future autonomous workers inherit it). */
+export const adoptUserPrinciple = async (session: LionRuntimeSession, principleId: string): Promise<{ readonly principleId: string; readonly revision: number; readonly status: "active" }> => {
+  const res = await toggleUserPrinciple(session, principleId, true);
+  return { "principleId": res.principleId, "revision": res.revision, "status": "active" };
+};
+
+/** Human-only dismissal of a proposed work/user_principle (sets active=-1 so it is removed from pending proposals and never injected into workers). */
+export const dismissUserPrinciple = async (session: LionRuntimeSession, principleId: string): Promise<{ readonly principleId: string; readonly revision: number; readonly status: "dismissed" }> => {
+  let title: string = "";
+  let statement: string = "";
+  if (session.database.relations.has("work/user_principle")) {
+    {
+      const rows = await queryRows(session, ["query", ["work/user_principle", qStr(principleId), "?title", "?stmt", "?_act", "?_ts"]]);
+      const first = rows[0];
+      if (first !== undefined) {
+        {
+          title = String((first.title ?? ""));
+          statement = String((first.stmt ?? ""));
+        }
+      }
+    }
+  }
+  if (title.length === 0) {
+    throw new Error(`Unknown work/user_principle: ${principleId}`);
+  }
+  const res = await Effect.runPromise(session.commit(["fact", ["work/user_principle", qStr(principleId), qStr(title), qStr(statement), -1, Date.now()]]));
+  return { principleId, "revision": Number((res.revision ?? session.revision)), "status": "dismissed" };
 };

@@ -281,7 +281,7 @@ describe("Fail-closed test-to-prod DB write guard & orphan merge_rejection pruni
     "Mission Control formal proofs and TLA+ models certify prod_db_test_write_guard and orphan_merge_rejection_pruned",
     () =>
       Effect.sync(() => {
-        const checks = runOpsFormalVerification(REPOSITORY, true);
+        const checks = runOpsFormalVerification(REPOSITORY);
         const expectedNames = [
           "prod_db_test_write_guard",
           "orphan_merge_rejection_pruned",

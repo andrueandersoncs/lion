@@ -51,7 +51,7 @@
         [
           [
             "and",
-            ["repo/includes-tokens?", "wcli", ["quote", ["hbInFlight", "markWorkTaskMerging", "runFilter", "maxAttempts"]]],
+            ["repo/includes-tokens?", "wcli", ["quote", ["hbInFlight", "markWorkTaskMerging", "maxAttempts"]]],
             ["repo/includes-tokens?", "ar", ["quote", ["estimateTokenCostUsd", "liveLogPath"]]],
             ["repo/includes-tokens?", "wpk", ["quote", ["inferTaskKind", "shouldQuarantineTask"]]]
           ],

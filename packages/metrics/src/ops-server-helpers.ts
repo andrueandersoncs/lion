@@ -11,8 +11,8 @@ import { Effect } from "effect";
 import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { pruneMergedResearchBranches } from "./merge-queue-recovery.ts";
-import { classifyRejectedMergeItem, validateInboxUrl } from "./ops-kernel.ts";
+import { pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
+import { classifyRejectedMergeItem, shouldEvictManagedProc, validateInboxUrl } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
@@ -20,7 +20,9 @@ import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, queryRows, releaseWorkLease } from "./work-queue.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
-import { addUserPrinciple, approveTaskQa, failTaskQa, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
+import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 export interface ManagedProcRecord {
   child: ChildProcess | null;
@@ -65,6 +67,9 @@ export interface OpsHttpApiRouteContext {
   readonly sseClients: Map<ServerResponse, OpsUiState["activeTab"]>;
 }
 
+/** Per-repo timestamp throttle (5 min) so background temp-worktree hygiene never runs git worktree list on every 2.5s tick. */
+const LAST_TEMP_WT_HYGIENE_MS: Map<string, number> = new Map<string, number>();
+
 /** Spawns one supervised Mission Control child process (`bun <args>`) with clean git env, bounded ring-buffer log tailing, OSC 7501 status reporting, and throttled SSE broadcasts. */
 export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: ManagedProcRecord["kind"], args: readonly string[]): ManagedProcRecord => {
   const id = ctx.nextProcId(kind);
@@ -72,9 +77,7 @@ export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: Manage
   const child = spawn("bun", [...(args)], { "cwd": ctx.repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
   const rec = { child, "command": cmdText, "exitCode": null, id, kind, "logLines": [`[started] ${cmdText}`], "pid": child.pid, "startedAt": (new Date()).toISOString(), "status": "running" } as ManagedProcRecord;
   ctx.procs.unshift(rec);
-  if (ctx.procs.length > 20) {
-    ctx.procs.pop();
-  }
+  trimManagedProcs(ctx.procs, 20);
   ctx.reportSubagent(id, "inferring", cmdText);
   let chunkTimer: ReturnType<typeof setTimeout> | null = null;
   const scheduleLogBroadcast = () => {
@@ -119,6 +122,7 @@ export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: Manage
   if (rec.status === "running") {
     rec.status = "exited";
   }
+  trimManagedProcs(ctx.procs, 20);
   rec.logLines.push(`[exited code=${code ?? -1}]`);
   ctx.reportSubagent(id, (code === 0 ? "completed" : "error"), cmdText);
   return (ctx.buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
@@ -417,6 +421,27 @@ export const autoIntegratePendingResearchBranches = async (repoRoot: string, sto
       changed = true;
     }
   }
+  const wtNowMs = Date.now();
+  const lastWtMs = LAST_TEMP_WT_HYGIENE_MS.get(repoRoot) ?? 0;
+  if ((wtNowMs - lastWtMs) >= 300_000) {
+    {
+      LAST_TEMP_WT_HYGIENE_MS.set(repoRoot, wtNowMs);
+      const activeWtBr = new Set<string>();
+      for (const lw of snap.liveWorkers ?? []) {
+        if (lw.branch.length > 0) {
+          activeWtBr.add(lw.branch);
+        }
+      }
+      const mqLockPath = join(resolveMergeLockDir(repoRoot, storePath), "lion-merge-queue.lock");
+      const wtPruned = pruneStaleTempWorktrees(repoRoot, "main", activeWtBr, existsSync(mqLockPath));
+      if ((wtPruned.prunedPaths.length > 0) || (wtPruned.prunedBranches.length > 0)) {
+        {
+          clearOpsBranchCache();
+          changed = true;
+        }
+      }
+    }
+  }
   if (!(autoLandBranches)) {
     return changed;
   }
@@ -524,5 +549,59 @@ export const handleOpsAlignmentAction = async (repoRoot: string, storePath: stri
       return { "message": `${active ? "Activated principle " : "Paused principle "}${pid}` };
     }
   }
+  if (type === "adopt-user-principle") {
+    {
+      const pid = (String((action["principleId"] ?? ""))).trim();
+      if (pid.length === 0) {
+        throw new Error("Missing principleId for adopt-user-principle.");
+      }
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await adoptUserPrinciple(h.session, pid)));
+      return { "message": `Adopted principle ${pid} — now active in all autonomous worker prompts.` };
+    }
+  }
+  if (type === "dismiss-user-principle") {
+    {
+      const pid = (String((action["principleId"] ?? ""))).trim();
+      if (pid.length === 0) {
+        throw new Error("Missing principleId for dismiss-user-principle.");
+      }
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await dismissUserPrinciple(h.session, pid)));
+      return { "message": `Dismissed proposed principle ${pid}.` };
+    }
+  }
   return undefined;
+};
+
+/** Selects the oldest non-running process index (scanning newest-first array from tail) to evict from Mission Control's managed subprocess ring buffer, returning -1 when within maxEntries or when every entry is still running. */
+export const selectManagedProcEvictionIndex = (statuses: readonly string[], maxEntries: number): number => {
+  const total = statuses.length;
+  if ((maxEntries <= 0) || (total <= maxEntries)) {
+    return -1;
+  }
+  let i: number = total - 1;
+  while (i >= 0) {
+    {
+      if (statuses[i] !== "running") {
+        return shouldEvictManagedProc(total, maxEntries, i) ? i : -1;
+      }
+      i -= 1;
+    }
+  }
+  return -1;
+};
+
+/** Trims finished (exited/stopped) entries oldest-first from Mission Control's newest-first managed subprocess buffer without ever evicting a still-running worker or merge process. */
+export const trimManagedProcs = (procs: ManagedProcRecord[], maxEntries = 20): number => {
+  let removed: number = 0;
+  while (procs.length > maxEntries) {
+    {
+      const idx = selectManagedProcEvictionIndex(procs.map(((p: ManagedProcRecord) => p.status)), maxEntries);
+      if (idx < 0) {
+        break;
+      }
+      procs.splice(idx, 1);
+      removed += 1;
+    }
+  }
+  return removed;
 };

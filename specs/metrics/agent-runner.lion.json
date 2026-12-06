@@ -58,6 +58,12 @@
       ]
     },
     {
+      "from": "./worker-procedure-kernel.ts",
+      "names": [
+        "classifyCommandFailureMode"
+      ]
+    },
+    {
       "from": "./git-env.ts",
       "names": [
         "cleanGitEnv"
@@ -1025,86 +1031,38 @@
                         "passed"
                       ],
                       [
-                        "if",
+                        "block",
                         [
-                          "or",
+                          "define",
+                          "failMode",
                           [
-                            ".call",
+                            "classifyCommandFailureMode",
                             "cmdLine",
-                            "includes",
                             [
-                              "quote",
-                              "bun run check"
+                              ".",
+                              "step",
+                              "content"
                             ]
-                          ],
-                          [
-                            ".call",
-                            "cmdLine",
-                            "includes",
-                            [
-                              "quote",
-                              "ultracite"
-                            ]
-                          ],
-                          [
-                            ".call",
-                            "cmdLine",
-                            "includes",
-                            [
-                              "quote",
-                              "biome"
-                            ]
-                          ]
-                        ],
-                        [
-                          "block",
-                          [
-                            "set!",
-                            "lintBounces",
-                            [
-                              "number/add",
-                              "lintBounces",
-                              1
-                            ]
-                          ],
-                          [
-                            ".call",
-                            "events",
-                            "push",
-                            {
-                              "mode": [
-                                "quote",
-                                "lint-bounce"
-                              ],
-                              "recovered": true,
-                              "rollout": "rolloutId",
-                              "step": [
-                                ".",
-                                "step",
-                                "seq"
-                              ]
-                            }
                           ]
                         ],
                         [
                           "if",
                           [
-                            ".call",
-                            "cmdLine",
-                            "includes",
+                            "=",
+                            "failMode",
                             [
                               "quote",
-                              "bun run policy"
+                              "lint-bounce"
                             ]
                           ],
                           [
                             "block",
                             [
                               "set!",
-                              "policyBounces",
+                              "lintBounces",
                               [
                                 "number/add",
-                                "policyBounces",
+                                "lintBounces",
                                 1
                               ]
                             ],
@@ -1115,7 +1073,7 @@
                               {
                                 "mode": [
                                   "quote",
-                                  "policy-bounce"
+                                  "lint-bounce"
                                 ],
                                 "recovered": true,
                                 "rollout": "rolloutId",
@@ -1130,22 +1088,21 @@
                           [
                             "if",
                             [
-                              ".call",
-                              "cmdLine",
-                              "includes",
+                              "=",
+                              "failMode",
                               [
                                 "quote",
-                                "bun run extract"
+                                "policy-bounce"
                               ]
                             ],
                             [
                               "block",
                               [
                                 "set!",
-                                "extractBounces",
+                                "policyBounces",
                                 [
                                   "number/add",
-                                  "extractBounces",
+                                  "policyBounces",
                                   1
                                 ]
                               ],
@@ -1156,7 +1113,7 @@
                                 {
                                   "mode": [
                                     "quote",
-                                    "extract-bounce"
+                                    "policy-bounce"
                                   ],
                                   "recovered": true,
                                   "rollout": "rolloutId",
@@ -1169,12 +1126,53 @@
                               ]
                             ],
                             [
-                              "set!",
-                              "retries",
+                              "if",
                               [
-                                "number/add",
+                                "=",
+                                "failMode",
+                                [
+                                  "quote",
+                                  "extract-bounce"
+                                ]
+                              ],
+                              [
+                                "block",
+                                [
+                                  "set!",
+                                  "extractBounces",
+                                  [
+                                    "number/add",
+                                    "extractBounces",
+                                    1
+                                  ]
+                                ],
+                                [
+                                  ".call",
+                                  "events",
+                                  "push",
+                                  {
+                                    "mode": [
+                                      "quote",
+                                      "extract-bounce"
+                                    ],
+                                    "recovered": true,
+                                    "rollout": "rolloutId",
+                                    "step": [
+                                      ".",
+                                      "step",
+                                      "seq"
+                                    ]
+                                  }
+                                ]
+                              ],
+                              [
+                                "set!",
                                 "retries",
-                                1
+                                [
+                                  "number/add",
+                                  "retries",
+                                  1
+                                ]
                               ]
                             ]
                           ]
@@ -3261,126 +3259,69 @@
                         [
                           "block",
                           [
-                            "let",
+                            "define",
                             "failMode",
                             [
-                              "quote",
-                              "command-retry"
-                            ],
-                            "string"
+                              "classifyCommandFailureMode",
+                              "cmdLine",
+                              "output"
+                            ]
                           ],
                           [
                             "if",
                             [
-                              "or",
+                              "=",
+                              "failMode",
                               [
-                                ".call",
-                                "cmdLine",
-                                "includes",
-                                [
-                                  "quote",
-                                  "bun run check"
-                                ]
-                              ],
-                              [
-                                ".call",
-                                "cmdLine",
-                                "includes",
-                                [
-                                  "quote",
-                                  "ultracite"
-                                ]
-                              ],
-                              [
-                                ".call",
-                                "cmdLine",
-                                "includes",
-                                [
-                                  "quote",
-                                  "biome"
-                                ]
+                                "quote",
+                                "lint-bounce"
                               ]
                             ],
                             [
-                              "block",
+                              "set!",
+                              "lintBounces",
                               [
-                                "set!",
+                                "number/add",
                                 "lintBounces",
-                                [
-                                  "number/add",
-                                  "lintBounces",
-                                  1
-                                ]
-                              ],
-                              [
-                                "set!",
-                                "failMode",
-                                [
-                                  "quote",
-                                  "lint-bounce"
-                                ]
+                                1
                               ]
                             ],
                             [
                               "if",
                               [
-                                ".call",
-                                "cmdLine",
-                                "includes",
+                                "=",
+                                "failMode",
                                 [
                                   "quote",
-                                  "bun run policy"
+                                  "policy-bounce"
                                 ]
                               ],
                               [
-                                "block",
+                                "set!",
+                                "policyBounces",
                                 [
-                                  "set!",
+                                  "number/add",
                                   "policyBounces",
-                                  [
-                                    "number/add",
-                                    "policyBounces",
-                                    1
-                                  ]
-                                ],
-                                [
-                                  "set!",
-                                  "failMode",
-                                  [
-                                    "quote",
-                                    "policy-bounce"
-                                  ]
+                                  1
                                 ]
                               ],
                               [
                                 "if",
                                 [
-                                  ".call",
-                                  "cmdLine",
-                                  "includes",
+                                  "=",
+                                  "failMode",
                                   [
                                     "quote",
-                                    "bun run extract"
+                                    "extract-bounce"
                                   ]
                                 ],
                                 [
-                                  "block",
+                                  "set!",
+                                  "extractBounces",
                                   [
-                                    "set!",
+                                    "number/add",
                                     "extractBounces",
-                                    [
-                                      "number/add",
-                                      "extractBounces",
-                                      1
-                                    ]
-                                  ],
-                                  [
-                                    "set!",
-                                    "failMode",
-                                    [
-                                      "quote",
-                                      "extract-bounce"
-                                    ]
+                                    1
                                   ]
                                 ],
                                 [

@@ -222,13 +222,14 @@ describe("autonomous conductor, git-ref auto-ff, worker auto-push & self-eval lo
     "parseWorkerArgs defaults autoPush=true for real drains and honors --no-auto-push opt-out",
     [slugArb, Schema.Boolean],
     ([runSlug, disablePush]) => {
-      const argv = ["--drain-merge-queue", "--run", runSlug];
+      const argv = ["--drain-merge-queue", "--prefix", runSlug];
       if (disablePush) {
         argv.push("--no-auto-push");
       }
       const parsed = parseWorkerArgs(argv);
       expect(parsed.drainMergeQueue).toBe(true);
       expect(parsed.autoPush).toBe(!disablePush);
+      expect(parsed.unknownFlags).toEqual([]);
     }
   );
 
@@ -766,7 +767,7 @@ describe("autonomous conductor, git-ref auto-ff, worker auto-push & self-eval lo
   });
 
   it("verifies all 104 Lion formal proofs and TLA+ models including conductor mutual exclusion, git-ref auto-ff, and self-eval regression loop", () => {
-    const checks = runOpsFormalVerification(process.cwd(), true);
+    const checks = runOpsFormalVerification(process.cwd());
     expect(checks.length).toBeGreaterThanOrEqual(104);
     for (const c of checks) {
       expect(c.holds, `proof ${c.name} holds`).toBe(true);

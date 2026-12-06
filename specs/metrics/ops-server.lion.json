@@ -141,7 +141,6 @@
         "buildOpsDashboardUi",
         "buildOpsMergeQueueArgs",
         "buildOpsResearchSpawnSpec",
-        "buildOpsRetryCmdArgs",
         "buildOpsWorkerCmdArgs",
         "computeDirtyOpsSseTabs",
         "computeOpsTabFingerprint",
@@ -203,7 +202,8 @@
     {
       "from": "./work-queue.ts",
       "names": [
-        "advanceWorkClock"
+        "advanceWorkClock",
+        "reopenWorkTaskForRetry"
       ]
     },
     {
@@ -214,7 +214,7 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly autoWorkers?: number | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly passiveMirror?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n  readonly workerRunFilter?: string | undefined;\n}",
+    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly autoWorkers?: number | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly passiveMirror?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}"
   },
   "constants": [],
@@ -1790,43 +1790,6 @@
                   "type",
                   [
                     "quote",
-                    "run-self-eval"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "if",
-                    "selfEvalInFlight",
-                    [
-                      "return",
-                      [
-                        "quote",
-                        "Self-improvement evaluation is already running"
-                      ]
-                    ]
-                  ],
-                  [
-                    "ts/call",
-                    "startSelfEval",
-                    true
-                  ],
-                  [
-                    "return",
-                    [
-                      "quote",
-                      "Started self-improvement evaluation cycle (quality + proc-eval)"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
                     "run-jaz-eval"
                   ]
                 ],
@@ -2010,6 +1973,43 @@
                         "quote",
                         ") with --stage-proposals"
                       ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "type",
+                  [
+                    "quote",
+                    "run-self-eval"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "if",
+                    "selfEvalInFlight",
+                    [
+                      "return",
+                      [
+                        "quote",
+                        "Self-improvement evaluation is already running"
+                      ]
+                    ]
+                  ],
+                  [
+                    "ts/call",
+                    "startSelfEval",
+                    true
+                  ],
+                  [
+                    "return",
+                    [
+                      "quote",
+                      "Started self-improvement evaluation cycle (quality + proc-eval)"
                     ]
                   ]
                 ]
@@ -2787,21 +2787,36 @@
                             ]
                           ],
                           [
-                            "ts/await",
+                            "begin",
                             [
-                              "advanceWorkClock",
+                              "ts/await",
                               [
-                                ".",
-                                "h",
-                                "session"
-                              ],
-                              [
-                                ".call",
+                                "reopenWorkTaskForRetry",
                                 [
-                                  "global",
-                                  "Date"
+                                  ".",
+                                  "h",
+                                  "session"
                                 ],
-                                "now"
+                                "tid"
+                              ]
+                            ],
+                            [
+                              "ts/await",
+                              [
+                                "advanceWorkClock",
+                                [
+                                  ".",
+                                  "h",
+                                  "session"
+                                ],
+                                [
+                                  ".call",
+                                  [
+                                    "global",
+                                    "Date"
+                                  ],
+                                  "now"
+                                ]
                               ]
                             ]
                           ]
@@ -2817,13 +2832,13 @@
                     "define",
                     "cmdArgs",
                     [
-                      "buildOpsRetryCmdArgs",
+                      "buildOpsAutoDrainCmdArgs",
                       [
                         ".",
                         "uiState",
                         "drafts"
                       ],
-                      "tid",
+                      1,
                       "storePath"
                     ]
                   ],
@@ -3488,22 +3503,11 @@
               [
                 "if",
                 [
-                  "or",
+                  "=",
+                  "type",
                   [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "start-worker"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "run-task"
-                    ]
+                    "quote",
+                    "start-worker"
                   ]
                 ],
                 [
@@ -3519,102 +3523,16 @@
                   ],
                   [
                     "define",
-                    "explicitTask",
-                    [
-                      "if",
-                      [
-                        "=",
-                        "type",
-                        [
-                          "quote",
-                          "run-task"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "action",
-                              [
-                                "quote",
-                                "taskId"
-                              ]
-                            ],
-                            [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ],
-                        "trim"
-                      ],
-                      [
-                        ".call",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "d",
-                            "workerTaskFilter"
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ],
-                        "trim"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "conc",
-                    [
-                      "if",
-                      [
-                        "=",
-                        "type",
-                        [
-                          "quote",
-                          "run-task"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "1"
-                      ],
-                      [
-                        ".",
-                        "d",
-                        "workerConcurrency"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
                     "cmdArgs",
                     [
                       "buildOpsWorkerCmdArgs",
                       "d",
-                      "explicitTask",
-                      "conc",
-                      "storePath",
                       [
-                        "=",
-                        "type",
-                        [
-                          "quote",
-                          "run-task"
-                        ]
-                      ]
+                        ".",
+                        "d",
+                        "workerConcurrency"
+                      ],
+                      "storePath"
                     ]
                   ],
                   [
@@ -3693,30 +3611,6 @@
                         ".",
                         "proc",
                         "id"
-                      ],
-                      [
-                        "if",
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "explicitTask",
-                            "length"
-                          ],
-                          0
-                        ],
-                        [
-                          "template",
-                          [
-                            "quote",
-                            " targeting "
-                          ],
-                          "explicitTask"
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
                       ],
                       [
                         "quote",
@@ -5448,111 +5342,11 @@
               ],
               [
                 "define",
-                "rf",
-                [
-                  ".call",
-                  [
-                    ".",
-                    "autoCfg",
-                    "workerRunFilter"
-                  ],
-                  "trim"
-                ]
-              ],
-              [
-                "define",
                 "claimableCount",
                 [
-                  "if",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "rf",
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    ".",
-                    "latestSnap",
-                    "claimableCount"
-                  ],
-                  [
-                    ".",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "latestSnap",
-                        "tasks"
-                      ],
-                      "filter",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "t",
-                            "OpsSnapshot[\"tasks\"][number]"
-                          ]
-                        ],
-                        [
-                          "and",
-                          [
-                            ".",
-                            "t",
-                            "isClaimable"
-                          ],
-                          [
-                            "or",
-                            [
-                              ".call",
-                              [
-                                ".",
-                                "t",
-                                "title"
-                              ],
-                              "startsWith",
-                              [
-                                "template",
-                                [
-                                  "quote",
-                                  "["
-                                ],
-                                "rf",
-                                [
-                                  "quote",
-                                  "]"
-                                ]
-                              ]
-                            ],
-                            [
-                              ".call",
-                              [
-                                ".",
-                                "t",
-                                "title"
-                              ],
-                              "includes",
-                              [
-                                "template",
-                                [
-                                  "quote",
-                                  "research/runs/"
-                                ],
-                                "rf",
-                                [
-                                  "quote",
-                                  "/"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    "length"
-                  ]
+                  ".",
+                  "latestSnap",
+                  "claimableCount"
                 ]
               ],
               [
@@ -5799,8 +5593,7 @@
                     "drafts"
                   ],
                   "slots",
-                  "storePath",
-                  "rf"
+                  "storePath"
                 ]
               ],
               [

@@ -26,6 +26,7 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 import { shouldBroadcastTabUpdate } from "./ops-kernel.ts";
+import { computeCoreVerifierFingerprint, readCachedOpsProofProgram, runCachedOpsProofProgram } from "./ops-proof-cache.ts";
 
 export interface OpsAutonomyState {
   readonly autoDrainWorkers: boolean;
@@ -41,7 +42,6 @@ export interface OpsAutonomyState {
   readonly mergeSweepIntervalMin: number;
   readonly researchIntervalMin: number;
   readonly selfEvalIntervalMin?: number | undefined;
-  readonly workerRunFilter: string;
 }
 
 export interface OpsDraftState {
@@ -88,7 +88,6 @@ export interface OpsDraftState {
   readonly workerOnce: boolean;
   readonly workerRunner: "agy" | "lion";
   readonly workerStrictProcedure: boolean;
-  readonly workerTaskFilter: string;
   readonly workerTimeoutSec: string;
   readonly workerVerifyGate: boolean;
   readonly workerWatch: boolean;
@@ -116,8 +115,6 @@ export interface OpsUiState {
 }
 
 const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
-
-const CACHED_PROOF_RESULTS: Map<string, readonly OpsProofCheckResult[]> = new Map<string, readonly OpsProofCheckResult[]>();
 
 const CACHED_LION_PROGRAMS: Map<string, { readonly mtimeMs: number; readonly program: unknown }> = new Map<string, { readonly mtimeMs: number; readonly program: unknown }>();
 
@@ -149,7 +146,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "lion", "researchScheduleMin": "60", "roadmapRunFilter": "all", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "lion", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "lion", "researchScheduleMin": "60", "roadmapRunFilter": "all", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "lion", "workerStrictProcedure": true, "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
 
 /** Discovers Mission Control's root formal-spec.lion.json, tla-model.lion.json, and all modular proof shards under packages/metrics/ops/proofs/*.lion.json in deterministic sorted order so new proofs avoid append-only monolith contention. */
 export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly string[] => {
@@ -164,47 +161,55 @@ export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly s
   return paths;
 };
 
-const buildOpsProofCacheKey = (proofPaths: readonly string[]): string =>
-  (proofPaths.map(((p: string) => `${p}|${existsSync(p) ? (statSync(p)).mtimeMs : 0}`))).join("|");
-
-/** Evaluates Mission Control's comprehensive Lion formal specs (proof/prove, proof/smt) and TLA+ models (proof/invariant, proof/bmc, proof/liveness, proof/refines) across root files and auto-discovered packages/metrics/ops/proofs/*.lion.json shards directly in Lion (cached per repoRoot unless force=true). */
+/** Evaluates Mission Control's comprehensive Lion formal specs (proof/prove, proof/smt) and TLA+ models (proof/invariant, proof/bmc, proof/liveness, proof/refines) across root files and auto-discovered packages/metrics/ops/proofs/*.lion.json shards directly in Lion, deduplicated across Vitest workers via SHA-256 content-hash + @lionlang/core source-hash single-flight cache unless force=true. */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
   const proofPaths = discoverOpsProofPaths(repoRoot);
-  const cacheKey = buildOpsProofCacheKey(proofPaths);
-  const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
-  if (cached !== undefined) {
-    return cached;
-  }
+  const coreHash = computeCoreVerifierFingerprint(repoRoot);
   const combined = [] as OpsProofCheckResult[];
   for (const proofPath of proofPaths) {
     {
-      const prog = JSON.parse(readFileSync(proofPath, "utf8"));
-      const res = Effect.runSync(run(prog, stdlib)) as readonly OpsProofCheckResult[];
+      const bytes = readFileSync(proofPath, "utf8");
+      const res = runCachedOpsProofProgram(bytes, (() => Effect.runSync(run(JSON.parse(bytes), stdlib)) as readonly OpsProofCheckResult[]), repoRoot, { coreHash, force });
       for (const item of res) {
         combined.push(item);
       }
     }
   }
-  CACHED_PROOF_RESULTS.clear();
-  CACHED_PROOF_RESULTS.set(cacheKey, combined);
   return combined;
 };
 
-/** Non-blocking async variant of runOpsFormalVerification running root specs and auto-discovered packages/metrics/ops/proofs/*.lion.json shards in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models. */
+/** Non-blocking async variant of runOpsFormalVerification checking the cross-worker SHA-256 content-hash cache first across root specs and auto-discovered packages/metrics/ops/proofs/*.lion.json shards (0ms hit with no subprocess) and otherwise running in a background bun worker process deduplicated per content-hash cacheKey. */
 export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITORY, force: boolean = false): Promise<readonly OpsProofCheckResult[]> => {
   const proofPaths = discoverOpsProofPaths(repoRoot);
-  const cacheKey = buildOpsProofCacheKey(proofPaths);
-  const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
-  if (cached !== undefined) {
-    return cached;
+  const coreHash = computeCoreVerifierFingerprint(repoRoot);
+  const cacheKeys = [] as string[];
+  const cachedCombined = [] as OpsProofCheckResult[];
+  let allHit: boolean = !(force);
+  for (const proofPath of proofPaths) {
+    {
+      const bytes = readFileSync(proofPath, "utf8");
+      const lookup = readCachedOpsProofProgram(bytes, repoRoot, { coreHash, force });
+      cacheKeys.push(lookup.cacheKey);
+      if (allHit && lookup.hit && (lookup.results !== undefined)) {
+        for (const item of lookup.results) {
+          cachedCombined.push(item);
+        }
+      } else {
+        allHit = false;
+      }
+    }
   }
+  if (allHit) {
+    return cachedCombined;
+  }
+  const cacheKey = cacheKeys.join("|");
   const inFlight = INFLIGHT_PROOF_RUNS.get(cacheKey);
   if (!(force) && (inFlight !== undefined)) {
     return await inFlight;
   }
-  const evalScript = "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], true); process.stdout.write(JSON.stringify(res));";
+  const evalScript = "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], process.argv[2] === '1'); process.stdout.write(JSON.stringify(res));";
   const work = new Promise<readonly OpsProofCheckResult[]>(((resolve) => {
-  const child = spawn("bun", ["-e", evalScript, repoRoot], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
+  const child = spawn("bun", ["-e", evalScript, repoRoot, (force ? "1" : "0")], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
   const chunks = [] as string[];
   if (child.stdout !== null) {
     {
@@ -219,9 +224,6 @@ export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITOR
   }
   settled = true;
   INFLIGHT_PROOF_RUNS.delete(cacheKey);
-  if (res.length > 0) {
-    CACHED_PROOF_RESULTS.set(cacheKey, res);
-  }
   return resolve(res);
 };
   child.on("error", (() => done(runOpsFormalVerification(repoRoot, force))));
@@ -607,14 +609,11 @@ export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["acti
   return { responseTab, showToast };
 };
 
-/** Builds CLI arguments for spawning a managed Mission Control worker subprocess. */
-export const buildOpsWorkerCmdArgs = (d: OpsDraftState, explicitTask: string, conc: string, storePath: string | undefined, isRunTask: boolean): string[] => {
+/** Builds CLI arguments for spawning a generic oldest-first FIFO Mission Control worker pool subprocess. */
+export const buildOpsWorkerCmdArgs = (d: OpsDraftState, conc: string, storePath: string | undefined): string[] => {
   const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
-  }
-  if (explicitTask.length > 0) {
-    cmdArgs.push("--task", explicitTask);
   }
   if (d.workerStrictProcedure) {
     cmdArgs.push("--strict-procedure");
@@ -622,25 +621,10 @@ export const buildOpsWorkerCmdArgs = (d: OpsDraftState, explicitTask: string, co
   if (d.workerVerifyGate === false) {
     cmdArgs.push("--no-default-validate");
   }
-  if (d.workerWatch && !(isRunTask)) {
+  if (d.workerWatch) {
     cmdArgs.push("--watch");
-  } else if (d.workerOnce || isRunTask) {
+  } else if (d.workerOnce) {
     cmdArgs.push("--once");
-  }
-  if (d.workerDrainMerge === false) {
-    cmdArgs.push("--no-drain-merge-queue");
-  }
-  return cmdArgs;
-};
-
-/** Builds CLI arguments for spawning a single-task retry worker subprocess. */
-export const buildOpsRetryCmdArgs = (d: OpsDraftState, tid: string, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", tid, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
-  if (storePath !== undefined) {
-    cmdArgs.push("--store", storePath);
-  }
-  if (d.workerStrictProcedure) {
-    cmdArgs.push("--strict-procedure");
   }
   if (d.workerDrainMerge === false) {
     cmdArgs.push("--no-drain-merge-queue");
@@ -716,19 +700,11 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
   return { corsHeaderOrigin, isDocRoot, verdict };
 };
 
-/** Builds bounded single-wave CLI arguments for Mission Control's automatic background worker drain loop. */
-export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined, workerRunFilter: string = ""): string[] => {
-  const explicitTask = ((d.workerTaskFilter ?? "")).trim();
-  const rf = workerRunFilter.trim();
+/** Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop. */
+export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
   const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
-  }
-  if (rf.length > 0) {
-    cmdArgs.push("--run", rf);
-  }
-  if (explicitTask.length > 0) {
-    cmdArgs.push("--task", explicitTask);
   }
   if (d.workerStrictProcedure) {
     cmdArgs.push("--strict-procedure");

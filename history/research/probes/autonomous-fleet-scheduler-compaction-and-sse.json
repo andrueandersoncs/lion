@@ -12,8 +12,8 @@
         [
           [
             "and",
-            ["repo/includes-tokens?", "kern", ["quote", ["computeWorkTaskRank", "shouldAcceptFollowupEnqueue"]]],
-            ["repo/includes-tokens?", "wq", ["quote", ["computeWorkTaskRank", "classifyWorkTaskLane"]]],
+            ["repo/includes-tokens?", "kern", ["quote", ["shouldAcceptFollowupEnqueue"]]],
+            ["repo/includes-tokens?", "wq", ["quote", ["compareClaimableTasksFifo"]]],
             ["repo/includes-tokens?", "fu", ["quote", ["shouldAcceptFollowupEnqueue", "computeTaskTokenOverlapPct", "inferFollowupChainDepth"]]]
           ],
           ["quote", "supported"]
@@ -105,8 +105,8 @@
         [
           [
             "and",
-            ["repo/includes-tokens?", "fspec", ["quote", ["fair_share_roadmap_never_starved", "followup_depth_and_overlap_guard", "db_auto_compact_idle_threshold_guard", "tab_sse_skip_unchanged_sound", "auto_scout_budget_and_empty_inbox_guard", "ceiling_split_dedup_threshold_sound"]]],
-            ["repo/includes-tokens?", "tla", ["quote", ["fair_share_scheduler_starvation_freedom", "lexicographic_starvation_bug_caught", "db_auto_compaction_write_safety", "db_compact_during_write_bug_caught", "db_compaction_bound_liveness", "auto_scout_budget_safety"]]]
+            ["repo/includes-tokens?", "fspec", ["quote", ["fifo_oldest_first_beats_lexical_id", "followup_depth_and_overlap_guard", "db_auto_compact_idle_threshold_guard", "tab_sse_skip_unchanged_sound", "auto_scout_budget_and_empty_inbox_guard", "ceiling_split_dedup_threshold_sound"]]],
+            ["repo/includes-tokens?", "tla", ["quote", ["fifo_queue_fairness_invariant", "lexicographic_starvation_bug_caught", "db_auto_compaction_write_safety", "db_compact_during_write_bug_caught", "db_compaction_bound_liveness", "auto_scout_budget_safety"]]]
           ],
           ["quote", "supported"]
         ],

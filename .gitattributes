@@ -51,6 +51,8 @@ history/core.json merge=lion-generated
 docs-model/repo/*.json merge=lion-generated
 docs-model/pages/**/*.json merge=lion-generated
 packages/*/package.json merge=lion-generated
+packages/metrics/ops/formal-spec.lion.json merge=lion-generated
+packages/metrics/ops/tla-model.lion.json merge=lion-generated
 
 # Universal structural 3-way AST semantic merge for all Lion specs, formal/TLA+
 # models, modular proof shards, and handwritten JSON registries (commutative
@@ -424,6 +426,8 @@ packages/metrics/src/ops-alignment.ts merge=lion-generated
 packages/metrics/src/ops-board.ts merge=lion-generated
 packages/metrics/src/ops-conductor.ts merge=lion-generated
 packages/metrics/src/ops-kernel.ts merge=lion-generated
+packages/metrics/src/ops-proof-cache.ts merge=lion-generated
+packages/metrics/src/ops-proof-merge.ts merge=lion-generated
 packages/metrics/src/ops-server-helpers.ts merge=lion-generated
 packages/metrics/src/ops-server.ts merge=lion-generated
 packages/metrics/src/ops-snapshot-readers.ts merge=lion-generated
@@ -564,7 +568,7 @@ packages/metrics/src/vocabulary-kernel.ts merge=lion-generated
 packages/metrics/src/vocabulary.ts merge=lion-generated
 packages/metrics/src/wal-schema-evolution-kernel.ts merge=lion-generated
 packages/metrics/src/wal-schema-evolution.ts merge=lion-generated
-packages/metrics/src/work-queue-teamwork.ts merge=lion-generated
+packages/metrics/src/work-queue-hitl.ts merge=lion-generated
 packages/metrics/src/work-queue.ts merge=lion-generated
 packages/metrics/src/worker-cli-helpers.ts merge=lion-generated
 packages/metrics/src/worker-cli.ts merge=lion-generated

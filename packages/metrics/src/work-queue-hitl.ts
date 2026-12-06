@@ -1,6 +1,6 @@
-// Generated from specs/metrics/work-queue-teamwork.lion.json by `bun run extract`. Do not edit by hand.
+// Generated from specs/metrics/work-queue-hitl.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Acyclic leaf helpers for CALM Work Queue teamwork relations: board posts, stalled-task queries, verification gates, briefs, milestones, and child approval bubbling.
+ * HITL coordination, board messaging, stalled-task watchdog, independent verification gates, work briefs, milestone handoffs, and non-delegable child approval bubbling helpers for the shared SQLite Project DB.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */

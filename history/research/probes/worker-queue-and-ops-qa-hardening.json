@@ -19,10 +19,10 @@
           [
             "and",
             ["repo/includes-tokens?", "runner", ["quote", ["onProgress", "--effort", "gemini-4-neon-high"]]],
-            ["repo/includes-tokens?", "worker", ["quote", ["empty-diff", "resolveSharedWorkerRunsDir", "selfRepair", "taskFilter"]]],
+            ["repo/includes-tokens?", "worker", ["quote", ["empty-diff", "resolveSharedWorkerRunsDir", "selfRepair"]]],
             ["repo/includes-tokens?", "mq", ["quote", ["classifyConflicts", "resolveGeneratedMergeConflicts", "DEFAULT_MERGE_VALIDATE_CMD"]]],
-            ["repo/includes-tokens?", "opsSrv", ["quote", ["workerModel", "workerEffort", "workerTaskFilter", "prune-branch"]]],
-            ["repo/includes-tokens?", "opsApp", ["quote", ["clear-toast", "ops-w-model", "ops-w-task", "ops-rm-run-filter"]]],
+            ["repo/includes-tokens?", "opsSrv", ["quote", ["workerModel", "workerEffort", "prune-branch"]]],
+            ["repo/includes-tokens?", "opsApp", ["quote", ["clear-toast", "ops-w-model", "ops-rm-run-filter"]]],
             ["repo/includes-tokens?", "rich", ["quote", ["layoutDisconnectedGrid", "svgEl(\"title\""]]],
             ["repo/includes-tokens?", "css", ["quote", [".lion-ui-table .lion-ui-button", "white-space: nowrap"]]],
             ["repo/includes-tokens?", "live", ["quote", ["aria-busy"]]],

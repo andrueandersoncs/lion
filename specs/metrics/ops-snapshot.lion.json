@@ -86,6 +86,7 @@
     {
       "from": "./work-queue.ts",
       "names": [
+        "compareClaimableTasksFifo",
         "dedupeMergeItemsByBranch",
         "extractTaskIdFromMergeItem",
         "queryBoardPosts",
@@ -3584,98 +3585,24 @@
                     ]
                   ],
                   [
-                    "if",
-                    [
-                      "=",
-                      "ga",
-                      2
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "la",
-                        [
-                          "classifyWorkTaskLane",
-                          [
-                            ".",
-                            "a",
-                            "id"
-                          ]
-                        ]
-                      ],
-                      [
-                        "define",
-                        "lb",
-                        [
-                          "classifyWorkTaskLane",
-                          [
-                            ".",
-                            "b",
-                            "id"
-                          ]
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "!=",
-                          "la",
-                          "lb"
-                        ],
-                        [
-                          "return",
-                          [
-                            "number/subtract",
-                            "la",
-                            "lb"
-                          ]
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "!=",
-                          [
-                            ".",
-                            "a",
-                            "createdAt"
-                          ],
-                          [
-                            ".",
-                            "b",
-                            "createdAt"
-                          ]
-                        ],
-                        [
-                          "return",
-                          [
-                            "number/subtract",
-                            [
-                              ".",
-                              "a",
-                              "createdAt"
-                            ],
-                            [
-                              ".",
-                              "b",
-                              "createdAt"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
                     "return",
                     [
-                      ".call",
+                      "compareClaimableTasksFifo",
+                      [
+                        ".",
+                        "a",
+                        "createdAt"
+                      ],
                       [
                         ".",
                         "a",
                         "id"
                       ],
-                      "localeCompare",
+                      [
+                        ".",
+                        "b",
+                        "createdAt"
+                      ],
                       [
                         ".",
                         "b",
@@ -3702,7 +3629,8 @@
                     ],
                     "tasks",
                     "workBriefs",
-                    "childApprovalDecisions"
+                    "childApprovalDecisions",
+                    "repoRoot"
                   ]
                 ]
               ],

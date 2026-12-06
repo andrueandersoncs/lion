@@ -85,7 +85,7 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
   );
 
   it.prop(
-    "parseWorkerArgs defaults to frontier worker model and parses --task, --effort, --max-repairs, and --no-default-validate",
+    "parseWorkerArgs defaults to frontier worker model, parses --effort, --max-repairs, and --no-default-validate, and rejects removed --task",
     {
       effort: Schema.Literals(["low", "medium", "high", "xhigh", "max"]),
       slug: slugArb,
@@ -96,19 +96,19 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
       expect(defaults.unknownFlags).toEqual([]);
 
       const parsed = parseWorkerArgs([
-        "--task",
-        `res-df-${slug}`,
         "--effort",
         effort,
         "--max-repairs",
         "2",
         "--no-default-validate",
       ]);
-      expect(parsed.taskFilter).toBe(`res-df-${slug}`);
       expect(parsed.effort).toBe(effort);
       expect(parsed.maxRepairs).toBe(2);
       expect(parsed.noDefaultValidate).toBe(true);
       expect(parsed.unknownFlags).toEqual([]);
+      expect(
+        parseWorkerArgs(["--task", `res-df-${slug}`]).unknownFlags
+      ).toContain("task");
       expect(DEFAULT_WORKER_VALIDATE_CMD).toBe(DEFAULT_MERGE_VALIDATE_CMD);
       const stages = DEFAULT_MERGE_VALIDATE_CMD.split("&&").map((s) =>
         s.trim()
@@ -127,7 +127,7 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
   );
 
   it.effect.prop(
-    "worker pool fails closed on empty-diff no-op runs, respects --task filtering, and shares reports across worktrees",
+    "worker pool drains oldest-first FIFO, fails closed on empty-diff no-op runs, and shares reports across worktrees",
     {
       slug: slugArb,
     },
@@ -141,30 +141,30 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
           initGitRepo(repoDir);
           const h = await openSharedQueueSession(repoDir, storePath);
           try {
-            await enqueueWorkTask(h.session, {
-              createdAtMs: 1000,
-              id: `aaa-first-${slug}`,
-              magnitude: "S",
-              title: "Earlier alphabetical task",
-            });
+            // Older task has lexicographically larger ID (`res-df-older-*`), newer task has smaller ID (`aaa-newer-*`)
             await enqueueWorkTask(h.session, {
               createdAtMs: 1001,
+              id: `aaa-first-${slug}`,
+              magnitude: "S",
+              title: "Newer alphabetical task",
+            });
+            await enqueueWorkTask(h.session, {
+              createdAtMs: 1000,
               id: `res-df-target-${slug}`,
               magnitude: "S",
-              title: "Targeted dogfooding task",
+              title: "Older dogfooding task claimed first via FIFO",
             });
-            const targeted = await claimNextClaimableWork(h.session, {
+            const oldest = await claimNextClaimableWork(h.session, {
               agentId: "probe-agent",
               nowMs: 1100,
-              taskFilter: `res-df-target-${slug}`,
               ttlMs: 30_000,
             });
-            expect(targeted?.taskId).toBe(`res-df-target-${slug}`);
+            expect(oldest?.taskId).toBe(`res-df-target-${slug}`);
           } finally {
             h.close();
           }
 
-          // Run worker with --task targeting aaa-first and producing 0 commits (empty diff)
+          // Generic FIFO worker claims next oldest open task (aaa-first) and fails closed on 0-commit empty diff
           const report = await runWorkerPool({
             clockNowMs: 2000,
             concurrency: 1,
@@ -174,7 +174,6 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
             repoRoot: repoDir,
             storePath,
             targetBranch: "main",
-            taskFilter: `aaa-first-${slug}`,
             workerPrefix: `noop-${slug}`,
           });
           expect(report.completed).toBe(0);
@@ -194,6 +193,10 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
             repoRoot: repoDir,
             storePath,
           });
+          expect(snap.tasks.map((t) => t.id)).toEqual([
+            `res-df-target-${slug}`,
+            `aaa-first-${slug}`,
+          ]);
           expect(
             snap.workerRuns.some(
               (r) => r.taskId === `aaa-first-${slug}` && !r.ok

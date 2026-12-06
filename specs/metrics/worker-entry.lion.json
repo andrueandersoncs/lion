@@ -107,43 +107,6 @@
   ],
   "functions": [
     {
-      "name": "shouldUseSingleTaskFilter",
-      "doc": "Returns true only when a single non-empty --task value without commas is provided; comma-separated or repeated --task flags clear taskFilter/taskId so multi-slot workers claim all taskIds.",
-      "export": false,
-      "params": [
-        [
-          "rawTaskFlagCount",
-          "number"
-        ],
-        [
-          "hasComma",
-          "boolean"
-        ],
-        [
-          "trimmedLength",
-          "number"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "and",
-        [
-          "=",
-          "rawTaskFlagCount",
-          1
-        ],
-        [
-          "not",
-          "hasComma"
-        ],
-        [
-          "number/greaterThan",
-          "trimmedLength",
-          0
-        ]
-      ]
-    },
-    {
       "name": "parseWorkerOptInt",
       "export": false,
       "params": [
@@ -253,10 +216,6 @@
               ],
               [
                 "quote",
-                "match"
-              ],
-              [
-                "quote",
                 "max-attempts"
               ],
               [
@@ -301,10 +260,6 @@
               ],
               [
                 "quote",
-                "run"
-              ],
-              [
-                "quote",
                 "runner"
               ],
               [
@@ -325,10 +280,6 @@
               ],
               [
                 "quote",
-                "task"
-              ],
-              [
-                "quote",
                 "ttl"
               ],
               [
@@ -338,144 +289,6 @@
               [
                 "quote",
                 "verifier-model"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "rawTasks",
-          [
-            ".call",
-            "args",
-            "optionAll",
-            [
-              "quote",
-              "task"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "rawTask",
-          [
-            ".call",
-            "args",
-            "option",
-            [
-              "quote",
-              "task"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "trimmedTask",
-          [
-            ".call",
-            [
-              "??",
-              "rawTask",
-              [
-                "quote",
-                ""
-              ]
-            ],
-            "trim"
-          ]
-        ],
-        [
-          "define",
-          "singleTask",
-          [
-            "cond",
-            [
-              [
-                "shouldUseSingleTaskFilter",
-                [
-                  ".",
-                  "rawTasks",
-                  "length"
-                ],
-                [
-                  ".call",
-                  "trimmedTask",
-                  "includes",
-                  [
-                    "quote",
-                    ","
-                  ]
-                ],
-                [
-                  ".",
-                  "trimmedTask",
-                  "length"
-                ]
-              ],
-              "trimmedTask"
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "taskIds",
-          [
-            ".call",
-            [
-              ".call",
-              [
-                ".call",
-                "rawTasks",
-                "flatMap",
-                [
-                  "lambda",
-                  [
-                    "s"
-                  ],
-                  [
-                    ".call",
-                    "s",
-                    "split",
-                    [
-                      "quote",
-                      ","
-                    ]
-                  ]
-                ]
-              ],
-              "map",
-              [
-                "lambda",
-                [
-                  "s"
-                ],
-                [
-                  ".call",
-                  "s",
-                  "trim"
-                ]
-              ]
-            ],
-            "filter",
-            [
-              "lambda",
-              [
-                "s"
-              ],
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  "s",
-                  "length"
-                ],
-                0
               ]
             ]
           ]
@@ -598,15 +411,6 @@
               [
                 "quote",
                 "json"
-              ]
-            ],
-            "matchPattern": [
-              ".call",
-              "args",
-              "option",
-              [
-                "quote",
-                "match"
               ]
             ],
             "maxAttempts": [
@@ -764,55 +568,22 @@
                 "rex"
               ]
             ],
-            "runFilter": [
-              ".call",
-              "args",
-              "option",
-              [
-                "quote",
-                "run"
-              ]
-            ],
             "runner": [
-              "cond",
+              "resolveRunnerKind",
               [
+                "??",
                 [
-                  "=",
+                  ".call",
+                  "args",
+                  "option",
                   [
-                    ".call",
-                    "args",
-                    "option",
-                    [
-                      "quote",
-                      "runner"
-                    ]
-                  ],
-                  [
-                    "undefined"
+                    "quote",
+                    "runner"
                   ]
                 ],
                 [
-                  "as",
-                  [
-                    "quote",
-                    "lion"
-                  ],
-                  "\"lion\""
-                ]
-              ],
-              [
-                "else",
-                [
-                  "resolveRunnerKind",
-                  [
-                    ".call",
-                    "args",
-                    "option",
-                    [
-                      "quote",
-                      "runner"
-                    ]
-                  ]
+                  "quote",
+                  "lion"
                 ]
               ]
             ],
@@ -868,9 +639,6 @@
                 "main"
               ]
             ],
-            "taskFilter": "singleTask",
-            "taskId": "singleTask",
-            "taskIds": "taskIds",
             "ttlMs": [
               "clampLeaseTtlMs",
               [
@@ -1121,61 +889,5 @@
       ]
     ]
   ],
-  "theorems": [
-    {
-      "name": "shouldUseSingleTaskFilter is false for comma-separated, repeated, or empty --task values",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            "?count",
-            "?hasComma",
-            "?len"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?count",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?hasComma",
-              "value/boolean?"
-            ],
-            [
-              "schema/fits?",
-              "?len",
-              "value/integer?"
-            ],
-            [
-              "shouldUseSingleTaskFilter",
-              "?count",
-              "?hasComma",
-              "?len"
-            ],
-            [
-              "or",
-              [
-                "not",
-                [
-                  "=",
-                  "?count",
-                  1
-                ]
-              ],
-              "?hasComma",
-              [
-                "number/lessThanOrEqualTo",
-                "?len",
-                0
-              ]
-            ]
-          ]
-        ]
-      ]
-    }
-  ]
+  "theorems": []
 }

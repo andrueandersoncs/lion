@@ -55,16 +55,6 @@
               "effectiveFollowupLimit"
             ],
             [
-              "array/includes?",
-              "kernExp",
-              "taskSchedulePriorityBucket"
-            ],
-            [
-              "array/includes?",
-              "kernExp",
-              "effectiveSchedulePriority"
-            ],
-            [
               "repo/includes-tokens?",
               "fuSrc",
               [
@@ -81,8 +71,7 @@
               [
                 "quote",
                 [
-                  "taskSchedulePriorityBucket",
-                  "effectiveSchedulePriority"
+                  "compareClaimableTasksFifo"
                 ]
               ]
             ],
@@ -92,8 +81,7 @@
               [
                 "quote",
                 [
-                  "queryClaimableWork",
-                  "nowMs"
+                  "queryClaimableWork"
                 ]
               ]
             ],
@@ -104,7 +92,7 @@
                 "quote",
                 [
                   "effectiveFollowupLimit",
-                  "effectiveSchedulePriority",
+                  "compareClaimableTasksFifo",
                   "isNearDuplicateFollowup"
                 ]
               ]
@@ -159,7 +147,7 @@
             [
               "string/includes",
               "formalSrc",
-              "anti_starvation_priority_aging"
+              "fifo_oldest_first_beats_lexical_id"
             ],
             [
               "string/includes",
@@ -174,12 +162,12 @@
             [
               "string/includes",
               "tlaSrc",
-              "primary_roadmap_anti_starvation_liveness"
+              "fifo_queue_fairness_invariant"
             ],
             [
               "string/includes",
               "tlaSrc",
-              "scheduler_anti_starvation_refinement"
+              "fifo_oldest_task_liveness"
             ]
           ],
           [
