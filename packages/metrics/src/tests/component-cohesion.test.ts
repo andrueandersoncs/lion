@@ -280,7 +280,9 @@ describe("component-cohesion diagnostics (cycles, exposes, gravity wells, CNM sp
         const exposed = extractExposedFilesFromModel(modelJson);
         const baseline = extractCycleBaselineFromModel(modelJson);
         expect(exposed.size).toBeGreaterThanOrEqual(8);
-        expect(baseline.size).toBe(7);
+        expect(baseline.size).toBe(5);
+        expect(baseline.has("metrics/(root)")).toBe(false);
+        expect(baseline.has("metrics/policy")).toBe(false);
 
         const modelExpr = yield* readJson(modelRaw);
         const db = new LogicDatabase();
@@ -398,6 +400,76 @@ describe("component-cohesion diagnostics (cycles, exposes, gravity wells, CNM sp
         expect(tsRes.surfaceViolations.length).toBe(3);
         expect(tsRes.gravityWells.length).toBe(1);
         expect(tsRes.unbaselinedCycleComponents.length).toBe(2);
+      }),
+    { arbitrary: { runs: 6 } }
+  );
+
+  it.effect.prop(
+    "shrunk .lion/model.json comp_cycle_baseline rejects any re-introduced metrics/(root) <-> metrics/policy cycle in Datalog and TS parity",
+    {
+      policySlug: slugArb,
+      rootSlug: slugArb,
+    },
+    ({ rootSlug, policySlug }) =>
+      Effect.gen(function* () {
+        const modelRaw = readFileSync(
+          join(REPOSITORY, ".lion/model.json"),
+          "utf8"
+        );
+        const baseline = extractCycleBaselineFromModel(
+          JSON.parse(modelRaw) as unknown
+        );
+        expect(baseline.has("metrics/(root)")).toBe(false);
+        expect(baseline.has("metrics/policy")).toBe(false);
+
+        const rootFile = `packages/metrics/src/${rootSlug}.ts`;
+        const policyFile = `packages/metrics/src/policy/${policySlug}.ts`;
+        const modelExpr = yield* readJson(modelRaw);
+        const db = new LogicDatabase();
+        yield* run(modelExpr, stdlib, { database: db });
+        yield* run(
+          [
+            "fact",
+            ["file_comp", rootFile, "metrics/(root)"],
+            ["file_comp", policyFile, "metrics/policy"],
+            ["file_imports", rootFile, policyFile],
+            ["file_imports", policyFile, rootFile],
+          ],
+          stdlib,
+          { database: db }
+        );
+
+        const newCycles = (yield* run(
+          ["find", "?c", ["new_comp_cycle", "?c"]],
+          stdlib,
+          { database: db }
+        )) as readonly string[];
+        const flagged = [...newCycles].sort();
+        expect(flagged).toEqual(["metrics/(root)", "metrics/policy"]);
+
+        for (const comp of ["metrics/(root)", "metrics/policy"] as const) {
+          const cert = yield* run(["why", ["new_comp_cycle", comp]], stdlib, {
+            database: db,
+          });
+          const valid = yield* run(["proof/valid?", ["quote", cert]], stdlib, {
+            database: db,
+          });
+          expect(valid).toBe(true);
+        }
+
+        const tsRes = analyzeComponentCohesion(
+          [rootFile, policyFile],
+          [
+            [rootFile, policyFile],
+            [policyFile, rootFile],
+          ],
+          new Map(),
+          baseline
+        );
+        expect(tsRes.unbaselinedCycleComponents).toEqual([
+          "metrics/(root)",
+          "metrics/policy",
+        ]);
       }),
     { arbitrary: { runs: 6 } }
   );

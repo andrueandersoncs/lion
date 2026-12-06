@@ -27,9 +27,7 @@
     ["comp_cycle_baseline","core/evaluation"],
     ["comp_cycle_baseline","core/logic"],
     ["comp_cycle_baseline","core/modules"],
-    ["comp_cycle_baseline","core/schemas"],
-    ["comp_cycle_baseline","metrics/(root)"],
-    ["comp_cycle_baseline","metrics/policy"]
+    ["comp_cycle_baseline","core/schemas"]
   ],
   ["fact",
     ["edge","@lionlang/agent","@lionlang/core","import","observed",""],
