@@ -19,7 +19,7 @@ import { cleanGitEnv } from "./git-env.ts";
 import { load } from "./lion.ts";
 import { computeWriteLockWaitMs, decideWriteLockAction, SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS, SHARED_QUEUE_WRITE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
 import { collectRepoFacts, factsToLionAtoms, loadPolicyProgram } from "./policy.ts";
-import { collectMissingAtomRelations, collectReachedTestsForPaths, collectUnifiedCodeAtoms, collectUnifiedDocsAtoms, collectUnifiedHistoryAtoms, collectUnifiedImprovementAtoms, collectUnifiedPolicyAtoms, collectUnifiedResearchAtoms, computeProjectSchemaDigest, computeProjectTreeKey, formatProjectPrimeHuman, hashRepoFile, PROJECT_DB_SCHEMA_VERSION, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
+import { assertSafeProjectDbWritePath, collectMissingAtomRelations, collectReachedTestsForPaths, collectUnifiedCodeAtoms, collectUnifiedDocsAtoms, collectUnifiedHistoryAtoms, collectUnifiedImprovementAtoms, collectUnifiedPolicyAtoms, collectUnifiedResearchAtoms, computeProjectSchemaDigest, computeProjectTreeKey, formatProjectPrimeHuman, hashRepoFile, PROJECT_DB_SCHEMA_VERSION, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { CORE, REPOSITORY } from "./sources.ts";
 import { filterCompatibleFactAtoms, stripDeclaredAndIncompatibleForms } from "./wal-schema-evolution.ts";
 import { type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
@@ -548,6 +548,7 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
       const isWorkerEnv = ((process.env.LION_WORKER_ID ?? "")).length > 0;
       const storePath = (args.ephemeral === true) || (isWorkerEnv && (args.storePath === undefined)) ? undefined : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
       const mcpOptions = storePath === undefined ? {  } : (yield* Effect.gen(function* () {
+  assertSafeProjectDbWritePath(storePath, false, REPOSITORY);
   mkdirSync(dirname(storePath), { "recursive": true });
   writeLockPath = `${storePath}.write.lock`;
   heldWriteLock = yield* Effect.promise((() => acquireSharedWriteLock((writeLockPath as string))));

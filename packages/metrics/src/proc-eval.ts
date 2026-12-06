@@ -24,7 +24,7 @@ import { cleanGitEnv } from "./git-env.ts";
 import { type ClusterBootstrapResult, evaluateTostEquivalence, hierarchicalClusterBootstrap, holmBonferroniAdjust, meanOf as meanNumbers, pairedSignFlipPermutation, type PermutationResult, stratifiedCompare, type StratifiedComparisonResult, type StratifiedSetting, type TaskObservation, type TostEquivalenceResult, type WilcoxonResult, wilcoxonSignedRank } from "./harness-stats.ts";
 import { type Lion, load } from "./lion.ts";
 import { openRepoBrain, queryWorkPreflight } from "./mcp-repo.ts";
-import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
+import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { CORE, REPOSITORY } from "./sources.ts";
 import { recordWorkTelemetry } from "./work-queue.ts";
 import { buildProcEvalCategoryYardstick, type ProcEvalCategoryYardstickConfig } from "./worker-fleet-live.ts";
@@ -671,6 +671,7 @@ export const runProcedureEvalCli = async (args: ProcEvalCliOptions): Promise<voi
   const dbTarget = args.recordDbPath !== undefined ? args.recordDbPath : (args.shared === true ? resolveSharedProjectDbPath(REPOSITORY) : undefined);
   if ((dbTarget !== undefined) && (args.fromDb !== true)) {
     {
+      assertSafeProjectDbWritePath(dbTarget, false, REPOSITORY);
       mkdirSync(dirname(dbTarget), { "recursive": true });
       const store = await Effect.runPromise(SqliteObjectStore.open(dbTarget));
       try {
