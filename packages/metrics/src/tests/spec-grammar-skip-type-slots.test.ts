@@ -32,6 +32,10 @@ const bareNullishArb = Arbitrary.schema(
   Schema.Literals(["undefined", "null"] as const)
 );
 
+const collectionNewHeadArb = Arbitrary.schema(
+  Schema.Literals(["map/new", "set/new", "weakmap/new"] as const)
+);
+
 const makeBaseSpec = (modSlug: string): LionModuleSpec => ({
   description: "spec-grammar-rules skipped type-slot property test",
   functions: [],
@@ -660,6 +664,74 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
       expect(
         findBareUndefinedOrNullStrings(["ts/inst", bareNullish], where)
       ).toEqual([expectedDiag]);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "skips non-expression node[1] type slots for map/new, set/new, and weakmap/new in findBareUndefinedOrNullStrings while preserving surrounding expression checks and SKIP_SPEC_HEADS parity",
+    {
+      bareNullish: bareNullishArb,
+      collHead: collectionNewHeadArb,
+      varSlug: safeIdentArb,
+      whereSlug: safeIdentArb,
+    },
+    ({ bareNullish, collHead, varSlug, whereSlug }) => {
+      const otherNullish = bareNullish === "undefined" ? "null" : "undefined";
+      const varName = `c_${varSlug}`;
+      const where = `probe_${whereSlug}`;
+      const expectedOtherDiag = `${where}: bare string "${otherNullish}" compiles as a string literal (use ["${otherNullish}"] or ["quote", "${otherNullish}"])`;
+
+      // Collection constructors must not enter SKIP_SPEC_HEADS (walkCallForm enforces map/new & weakmap/new arity)
+      expect(SKIP_SPEC_HEADS.has(collHead)).toBe(false);
+
+      // 1. Direct zero-arg, typed nullish, and malformed extra-slot forms are skipped cleanly
+      expect(findBareUndefinedOrNullStrings([collHead], where)).toEqual([]);
+      expect(
+        findBareUndefinedOrNullStrings([collHead, bareNullish], where)
+      ).toEqual([]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          [collHead, bareNullish, otherNullish],
+          where
+        )
+      ).toEqual([]);
+
+      // 2. Clean compound expressions containing collection constructors with nullish type args produce zero diagnostics
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "begin",
+            ["let-decl", `${varName}_decl`, bareNullish],
+            ["define", varName, [collHead, bareNullish]],
+            ["define", `${varName}_inst`, ["ts/inst", varName, bareNullish]],
+            [
+              "return",
+              { items: [collHead, otherNullish], value: [bareNullish] },
+            ],
+          ],
+          where
+        )
+      ).toEqual([]);
+
+      // 3. Sibling and surrounding bare nullish expressions are still reported
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "begin",
+            ["define", varName, [collHead, bareNullish]],
+            ["return", otherNullish],
+          ],
+          where
+        )
+      ).toEqual([expectedOtherDiag]);
+
+      expect(
+        findBareUndefinedOrNullStrings(
+          ["array/make", [collHead, bareNullish], otherNullish],
+          where
+        )
+      ).toEqual([expectedOtherDiag]);
     },
     OPTIONS
   );

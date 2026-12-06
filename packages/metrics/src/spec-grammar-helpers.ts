@@ -278,7 +278,7 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
     return;
   }
   const h = node[0];
-  if ((((typeof h) === "string") && SKIP_SPEC_HEADS.has(h)) || (h === "let-decl")) {
+  if ((((typeof h) === "string") && SKIP_SPEC_HEADS.has(h)) || (h === "let-decl") || (h === "map/new") || (h === "set/new") || (h === "weakmap/new")) {
     return;
   }
   if ((h === ".") || (h === "?.") || (h === ".call") || (h === "ts/opt-mcall") || (h === "ts/call-t")) {
