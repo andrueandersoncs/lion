@@ -2193,23 +2193,34 @@
               [
                 "if",
                 [
-                  "and",
+                  "or",
                   [
-                    "value/equals?",
+                    "and",
                     [
-                      "typeof",
-                      "h"
+                      "value/equals?",
+                      [
+                        "typeof",
+                        "h"
+                      ],
+                      [
+                        "quote",
+                        "string"
+                      ]
                     ],
                     [
-                      "quote",
-                      "string"
+                      ".call",
+                      "SKIP_SPEC_HEADS",
+                      "has",
+                      "h"
                     ]
                   ],
                   [
-                    ".call",
-                    "SKIP_SPEC_HEADS",
-                    "has",
-                    "h"
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "let-decl"
+                    ]
                   ]
                 ],
                 [
@@ -2345,6 +2356,14 @@
                     [
                       "quote",
                       "ts/satisfies"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "h",
+                    [
+                      "quote",
+                      "ts/inst"
                     ]
                   ]
                 ],

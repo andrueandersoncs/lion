@@ -278,7 +278,7 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
     return;
   }
   const h = node[0];
-  if (((typeof h) === "string") && SKIP_SPEC_HEADS.has(h)) {
+  if ((((typeof h) === "string") && SKIP_SPEC_HEADS.has(h)) || (h === "let-decl")) {
     return;
   }
   if ((h === ".") || (h === "?.") || (h === ".call") || (h === "ts/opt-mcall") || (h === "ts/call-t")) {
@@ -297,7 +297,7 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
       return;
     }
   }
-  if ((h === "as") || (h === "ts/satisfies")) {
+  if ((h === "as") || (h === "ts/satisfies") || (h === "ts/inst")) {
     {
       visit(node[1]);
       return;

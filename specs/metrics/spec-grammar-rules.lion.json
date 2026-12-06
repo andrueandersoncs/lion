@@ -2119,6 +2119,13 @@
         "if": "walkIfForm",
         "lambda": "walkLambdaForm",
         "let": "walkBindingValueForm",
+        "let-decl": [
+          "lambda",
+          [],
+          [
+            "undefined"
+          ]
+        ],
         "let-destr": "walkBindingValueForm",
         "new": "walkNewForm",
         "object/spread": [
