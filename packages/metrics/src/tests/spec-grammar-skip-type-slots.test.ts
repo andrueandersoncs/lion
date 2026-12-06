@@ -32,6 +32,10 @@ const bareNullishArb = Arbitrary.schema(
   Schema.Literals(["undefined", "null"] as const)
 );
 
+const collectionNewHeadArb = Arbitrary.schema(
+  Schema.Literals(["map/new", "set/new", "weakmap/new"] as const)
+);
+
 const makeBaseSpec = (modSlug: string): LionModuleSpec => ({
   description: "spec-grammar-rules skipped type-slot property test",
   functions: [],
@@ -660,6 +664,63 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
       expect(
         findBareUndefinedOrNullStrings(["ts/inst", bareNullish], where)
       ).toEqual([expectedDiag]);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "skips non-expression type-arg slots for map/new, set/new, and weakmap/new in findBareUndefinedOrNullStrings while still validating surrounding expressions",
+    {
+      bareNullish: bareNullishArb,
+      collectionHead: collectionNewHeadArb,
+      varSlug: safeIdentArb,
+      whereSlug: safeIdentArb,
+    },
+    ({ bareNullish, collectionHead, varSlug, whereSlug }) => {
+      expect(SKIP_SPEC_HEADS.has(collectionHead)).toBe(false);
+
+      const otherNullish = bareNullish === "undefined" ? "null" : "undefined";
+      const varName = `c_${varSlug}`;
+      const where = `probe_${whereSlug}`;
+      const expectedOtherDiag = `${where}: bare string "${otherNullish}" compiles as a string literal (use ["${otherNullish}"] or ["quote", "${otherNullish}"])`;
+
+      // 1. Bare nullish string in type-arg slot (and 0-arg / multi-slot forms) is skipped cleanly
+      expect(
+        findBareUndefinedOrNullStrings([collectionHead, bareNullish], where)
+      ).toEqual([]);
+      expect(findBareUndefinedOrNullStrings([collectionHead], where)).toEqual(
+        []
+      );
+      expect(
+        findBareUndefinedOrNullStrings(
+          [collectionHead, bareNullish, otherNullish],
+          where
+        )
+      ).toEqual([]);
+
+      // 2. Skipping collection type-args does not suppress detection in sibling or subsequent expressions
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "begin",
+            ["define", varName, [collectionHead, bareNullish]],
+            ["set!", varName, otherNullish],
+          ],
+          where
+        )
+      ).toEqual([expectedOtherDiag]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          ["array/make", [collectionHead, bareNullish], otherNullish],
+          where
+        )
+      ).toEqual([expectedOtherDiag]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          { bad: otherNullish, ok: [collectionHead, bareNullish] },
+          where
+        )
+      ).toEqual([expectedOtherDiag]);
     },
     OPTIONS
   );
