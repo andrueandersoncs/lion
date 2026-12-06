@@ -1,0 +1,125 @@
+[
+  {
+    "area": "record",
+    "case": "mirrors-verified-kernel-and-tla",
+    "program": [
+      "begin",
+      ["define", "src_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "pkg_files", ["repo/files", ["quote", "packages/metrics"]]],
+      ["define", "has_k", ["array/includes?", "src_files", ["quote", "packages/metrics/src/mirrors-kernel.ts"]]],
+      ["define", "has_tla", ["array/includes?", "pkg_files", ["quote", "packages/metrics/mirrors-tla.lion.json"]]],
+      [
+        "cond",
+        [
+          ["and", "has_k", "has_tla"],
+          [
+            "begin",
+            ["define", "exps", ["repo/exports", ["quote", "packages/metrics/src/mirrors-kernel.ts"]]],
+            ["define", "tla", ["repo/read", ["quote", "packages/metrics/mirrors-tla.lion.json"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "exps", ["quote", "laplaceEffectiveCount"]],
+                  ["array/includes?", "exps", ["quote", "isVerifiedAdviceClass"]],
+                  ["array/includes?", "exps", ["quote", "isHandListCandidate"]],
+                  ["array/includes?", "exps", ["quote", "migrationDirectionalityBps"]],
+                  ["array/includes?", "exps", ["quote", "isAcceptedMigrationArrow"]],
+                  ["array/includes?", "exps", ["quote", "shouldEmitAdviceForFamily"]],
+                  ["repo/includes-tokens?", "tla", ["quote", ["proof/prove", "proof/bounds", "proof/invariant", "proof/bmc", "proof/liveness", "proof/refines", "proof/valid?"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "mirrors-idf-restatements-and-git-migration-arrows",
+    "program": [
+      "begin",
+      ["define", "src_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "has_r", ["array/includes?", "src_files", ["quote", "packages/metrics/src/mirrors-restatements.ts"]]],
+      ["define", "has_m", ["array/includes?", "src_files", ["quote", "packages/metrics/src/mirrors-migrations.ts"]]],
+      [
+        "cond",
+        [
+          ["and", "has_r", "has_m"],
+          [
+            "begin",
+            ["define", "qa", ["repo/read", ["quote", "packages/metrics/src/quality-analysis.ts"]]],
+            ["define", "r_exps", ["repo/exports", ["quote", "packages/metrics/src/mirrors-restatements.ts"]]],
+            ["define", "m_exps", ["repo/exports", ["quote", "packages/metrics/src/mirrors-migrations.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "qa", ["quote", "surprisal"]],
+                  ["string/includes", "qa", ["quote", "handList"]],
+                  ["string/includes", "qa", ["quote", "migrationArrow"]],
+                  ["array/includes?", "r_exps", ["quote", "tokenSurprisalBits"]],
+                  ["array/includes?", "r_exps", ["quote", "analyzeMirrorsRestatements"]],
+                  ["array/includes?", "m_exps", ["quote", "mineGitMigrationArrows"]],
+                  ["array/includes?", "m_exps", ["quote", "computeLcaFolder"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "mirrors-fast-advice-snapshot-and-pretool-hook",
+    "program": [
+      "begin",
+      ["define", "dot_lion", ["repo/files", ["quote", ".lion"]]],
+      ["define", "src_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "pkg_files", ["repo/files", ["quote", "packages/metrics"]]],
+      ["define", "has_snap", ["array/includes?", "dot_lion", ["quote", ".lion/advice.json"]]],
+      ["define", "has_adv", ["array/includes?", "src_files", ["quote", "packages/metrics/src/mirrors-advice.ts"]]],
+      ["define", "has_cli", ["array/includes?", "pkg_files", ["quote", "packages/metrics/mirrors.ts"]]],
+      [
+        "cond",
+        [
+          ["and", "has_snap", "has_adv", "has_cli"],
+          [
+            "begin",
+            ["define", "snap", ["repo/json", ["quote", ".lion/advice.json"]]],
+            ["define", "hr", ["repo/read", ["quote", "packages/cli/src/hook-runner.ts"]]],
+            ["define", "adv_exps", ["repo/exports", ["quote", "packages/metrics/src/mirrors-advice.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["=", ["object/get", "snap", ["quote", "version"]], 2],
+                  ["object/has?", "snap", ["quote", "importsOf"]],
+                  ["object/has?", "snap", ["quote", "head"]],
+                  ["array/includes?", "adv_exps", ["quote", "buildAdviceSnapshot"]],
+                  ["array/includes?", "adv_exps", ["quote", "writeAdviceSnapshot"]],
+                  ["repo/includes-tokens?", "hr", ["quote", ["importsOf", "restatements", "arrows"]]],
+                  ["boolean/not", ["string/includes", "hr", ["quote", "from \"typescript\""]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

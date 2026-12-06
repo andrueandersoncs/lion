@@ -214,16 +214,20 @@ const runSingleContributor = async (contributor: HookContributor, baseCtx: Omit<
   const ac = new AbortController();
   let timer = undefined as ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
-  const timeoutPromise = new Promise(((resolveTimeout) => {
+  try {
+    const rawResult = contributor.run({ ...(baseCtx), "signal": ac.signal });
+    const isAsync = (rawResult !== null) && (rawResult !== undefined) && ((typeof ((rawResult as { readonly then?: unknown })).then) === "function");
+    if (!(isAsync)) {
+      return { "contribution": (rawResult as HookContribution | undefined), "diagnostic": { "durationMs": (Date.now() - startedAt), enforces, "id": contributor.id, "status": "ok" } };
+    }
+    const timeoutPromise = new Promise(((resolveTimeout) => {
   timer = setTimeout((() => {
   timedOut = true;
   ac.abort();
   return resolveTimeout(undefined);
 }), budgetMs);
 }));
-  try {
-    const taskPromise = (Promise.resolve()).then((() => contributor.run({ ...(baseCtx), "signal": ac.signal })));
-    const contribution = (await Promise.race([taskPromise, timeoutPromise])) as HookContribution | undefined;
+    const contribution = (await Promise.race([rawResult, timeoutPromise])) as HookContribution | undefined;
     if (!(((timer) === undefined))) {
       clearTimeout(timer);
     }
@@ -245,7 +249,6 @@ const runSingleContributor = async (contributor: HookContributor, baseCtx: Omit<
 
 /** Executes matching HookContributors in deterministic priority order with per-contributor AbortController/deadline isolation, dual commit queues (commits vs alwaysCommits), once-per-session deduplication, Antigravity PreInvocation spooling, host context budget caps, and fail-closed SubagentStop exit-2 refusal. */
 export const runContributors = async (options: HookRunOptions): Promise<HookRunResult> => {
-  const startedAt = Date.now();
   const host = options.host;
   const event = options.event;
   const cwd = resolve(options.cwd);
@@ -253,7 +256,6 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
   const rawSession = options.sessionId ?? (payload.session_id ?? (payload.sessionId ?? "default"));
   const sessionId = sanitizeSessionKey(rawSession);
   const deadlineMs = options.deadlineMs ?? defaultEventDeadlineMs(event);
-  const deadlineAt = startedAt + deadlineMs;
   const maxTokens = options.maxStartTokens ?? HOOK_START_CONTEXT_TOKEN_CAP;
   const charLimit = effectiveContextCharLimit(host, maxTokens);
   const persistSession = options.persistSession !== false;
@@ -278,6 +280,8 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
       contextParts.push(flushed);
     }
   }
+  const startedAt = Date.now();
+  const deadlineAt = startedAt + deadlineMs;
   for (const contrib of matching) {
     {
       const remaining = deadlineAt - Date.now();
@@ -388,20 +392,128 @@ const runSessionGroundingContributor = (ctx: HookRunContext): HookContribution |
   return { "context": lines.join("\n"), "dedupeKey": "session:grounding" };
 };
 
+const extractIncomingWriteText = (payload: HookPayload): string => {
+  const ti = payload.tool_input;
+  if ((ti === undefined) || (ti === null)) {
+    return "";
+  }
+  const keys = ["content", "new_string", "Replacement", "Content", "CodeContent", "text"];
+  for (const k of keys) {
+    {
+      const v = ti[k];
+      if (((typeof v) === "string") && (v.length > 0)) {
+        return v;
+      }
+    }
+  }
+  return "";
+};
+
+const isVerifiedPreToolAdviceClass = (cls: string | undefined): boolean => {
+  return (cls === "hand-list") || (cls === "exact-rule") || (cls === "structured-scalar") || (cls === "json-parser") || (cls === "migration-arrow");
+};
+
+const isPathInsideScope = (targetFile: string, scope: string): boolean => {
+  const norm = targetFile.replaceAll("\\", "/");
+  if (scope.length === 0) {
+    return true;
+  }
+  if (norm.startsWith(`${scope}/`) || norm.includes(`/${scope}/`)) {
+    return true;
+  }
+  return false;
+};
+
+const isExcludedWriteAdvicePath = (targetFile: string): boolean => {
+  const norm = targetFile.replaceAll("\\", "/");
+  return (/(?:^|\/)(?:tests?|__tests__|__mocks__|fixtures?)\/|\.(?:test|spec|stories|e2e|gen)\.[^\/.]+$/i).test(norm);
+};
+
 const runPreToolAdviceSnapshotContributor = (ctx: HookRunContext): HookContribution | undefined => {
   const advicePath = join(ctx.cwd, ".lion", "advice.json");
   if (!(existsSync(advicePath))) {
     return undefined;
   }
   const targetFile = extractTargetFilePath(ctx.payload);
+  if ((targetFile.length > 0) && isExcludedWriteAdvicePath(targetFile)) {
+    return undefined;
+  }
+  const incomingText = extractIncomingWriteText(ctx.payload);
   try {
-    const parsed = JSON.parse(readFileSync(advicePath, "utf8")) as { readonly items?: readonly { readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] };
+    const parsed = JSON.parse(readFileSync(advicePath, "utf8")) as { readonly version?: number; readonly head?: string; readonly importsOf?: Readonly<Record<string, readonly string[]>>; readonly arrows?: readonly { readonly from: string; readonly to: string; readonly scope: string; readonly directionality?: number; readonly files?: number }[]; readonly restatements?: readonly { readonly adviceClass: string; readonly bits?: number; readonly canonicalHome: string; readonly family: string; readonly files: readonly string[]; readonly members: readonly string[]; readonly message: string }[]; readonly items?: readonly { readonly adviceClass?: string; readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] };
+    if ((parsed.version !== undefined) && (parsed.version !== 2)) {
+      return undefined;
+    }
+    const arrows = parsed.arrows;
+    if (Array.isArray(arrows) && (incomingText.length > 0)) {
+      for (const arrow of arrows) {
+        {
+          if ((targetFile.length > 0) && !(isPathInsideScope(targetFile, arrow.scope))) {
+            continue;
+          }
+          const fromSpec = arrow.from;
+          const parts = fromSpec.split("/");
+          const stem = parts[(parts.length - 1)] ?? fromSpec;
+          if (incomingText.includes("from ") && (incomingText.includes(fromSpec) || ((stem.length >= 3) && incomingText.includes(`/${stem}`)))) {
+            return { "context": `Mirrors [migration-arrow]: prefer importing ${arrow.to} instead of retired ${fromSpec} (scope: ${arrow.scope.length > 0 ? arrow.scope : "repo"}).`, "dedupeKey": `advice:migration:${fromSpec}->${arrow.to}` };
+          }
+        }
+      }
+    }
+    const restatements = parsed.restatements;
+    if (Array.isArray(restatements) && (incomingText.length > 0)) {
+      for (const r of restatements) {
+        {
+          if (!(isVerifiedPreToolAdviceClass(r.adviceClass))) {
+            continue;
+          }
+          if ((targetFile.length > 0) && targetFile.endsWith(r.canonicalHome)) {
+            continue;
+          }
+          let hits: number = 0;
+          for (const m of r.members) {
+            if ((m.length >= 2) && incomingText.includes(m)) {
+              hits += 1;
+            }
+          }
+          const needed = r.adviceClass === "hand-list" ? 3 : 1;
+          if (hits >= needed) {
+            return { "context": r.message, "dedupeKey": `advice:${r.family}` };
+          }
+        }
+      }
+    }
+    const importsOf = parsed.importsOf;
+    if ((importsOf !== undefined) && (importsOf !== null) && (targetFile.length > 0) && (incomingText.length > 0)) {
+      const normTarget = targetFile.replaceAll("\\", "/");
+      for (const entry of Object.entries(importsOf)) {
+        {
+          const srcPath = entry[0];
+          const deps = entry[1];
+          if (!(Array.isArray(deps))) {
+            continue;
+          }
+          if (!(deps.some(((d) => normTarget.endsWith(d))))) {
+            continue;
+          }
+          const srcParts = srcPath.split("/");
+          const srcBase = srcParts[(srcParts.length - 1)] ?? srcPath;
+          const srcStem = srcBase.replace(/\.(?:ts|tsx)$/, "");
+          if ((srcStem.length >= 3) && incomingText.includes("from ") && incomingText.includes(srcStem)) {
+            return { "context": `Mirrors [importsOf]: importing ${srcPath} from ${normTarget} would create a direct mutual import cycle (${srcPath} already imports ${normTarget}).`, "dedupeKey": `advice:cycle:${normTarget}<->${srcPath}` };
+          }
+        }
+      }
+    }
     const items = parsed.items;
     if (!(Array.isArray(items))) {
       return undefined;
     }
     for (const item of items) {
       {
+        if ((item.adviceClass !== undefined) && !(isVerifiedPreToolAdviceClass(item.adviceClass))) {
+          continue;
+        }
         const files = item.files;
         const msg = item.message;
         if (((typeof msg) !== "string") || (msg.length === 0)) {

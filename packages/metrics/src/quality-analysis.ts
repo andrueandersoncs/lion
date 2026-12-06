@@ -11,6 +11,9 @@ import { dirname, join, relative, resolve } from "node:path";
 import { createSourceFile, forEachChild, isArrowFunction, isExportDeclaration, isFunctionDeclaration, isFunctionExpression, isIdentifier, isImportDeclaration, isNamedImports, isNamespaceImport, isNoSubstitutionTemplateLiteral, isNumericLiteral, isStringLiteral, isVariableDeclaration, type Node, ScriptTarget, type SourceFile } from "typescript";
 import { clampedModularity, componentCohesion, localityScore } from "./quality-metrics-kernel.ts";
 
+export { analyzeMirrorsRestatements, type HandListRestatement, handListSurprisalBits, type MirrorsRestatementReport, surprisalOfValue, tokenSurprisalBits } from "./mirrors-restatements.ts";
+export { computeLcaFolder, type MigrationArrow, migrationArrowLabel, mineGitMigrationArrows } from "./mirrors-migrations.ts";
+
 export interface CloneItem {
   readonly location: string;
   readonly name: string;

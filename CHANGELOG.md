@@ -102,6 +102,7 @@
 - wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control (`ops-auto-drain-server-and-ui` is `supported`)
 - author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json. (`ops-mission-control-docs-and-blog` is `supported`)
 - eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model (`git-env-and-project-db-test-isolation` is `supported`; `merge-queue-lock-recovery-and-backoff` is `supported`; `merge-queue-lock-verified-kernel` is `supported`)
+- implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC (`mirrors-fast-advice-snapshot-and-pretool-hook` is `supported`; `mirrors-idf-restatements-and-git-migration-arrows` is `supported`; `mirrors-verified-kernel-and-tla` is `supported`)
 
 ### Documentation
 
@@ -159,6 +160,7 @@
 - Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models (`mission-control-auto-drain-workers-and-docs`: `mission-control-auto-drain-and-docs` over `manual-worker-launch-only`, `unbounded-watch-daemon-on-boot`)
 - eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model (`merge-queue-fencing-and-test-isolation-design`: `verified-merge-queue-lock-and-test-isolation` over `manual-recovery-only`, `point-fix-single-test-file-only`)
 - Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post. (`eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`)
+- implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC (`fast-write-time-mirrors-and-git-migration-advice-design`: `verified-fast-write-time-mirrors-and-git-migration-advice` over `raw-heuristic-pretool-matching`, `quadratic-reaches-blocking-hooks`)
 
 ### Rules
 
@@ -214,6 +216,7 @@
 - Operators launching bun run ops get end-to-end autonomous queue draining (auto-drain workers + auto-land merges + auto-promote research) with 1-click pause/resume, external-worker-aware slot capping, formal/TLA+ verification, and discoverable Diataxis + guideline documentation generated from docs-model/. (rule `mission-control-auto-drain-and-docs-invariant`)
 - eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model (rule `merge-queue-fencing-and-test-isolation-invariant`)
 - Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post. (rule `eventcatalog-dogfooding-and-spec-return-invariant`)
+- implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC (rule `fast-write-time-mirrors-and-git-migration-advice-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
