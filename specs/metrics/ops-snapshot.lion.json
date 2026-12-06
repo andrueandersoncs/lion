@@ -55,6 +55,15 @@
       ]
     },
     {
+      "from": "./research-land.ts",
+      "names": [
+        "inspectResearchBranchDetail"
+      ],
+      "typeNames": [
+        "ResearchBranchDetail"
+      ]
+    },
+    {
       "from": "./research-ledger.ts",
       "names": [
         "defaultResearchLedgerPath",
@@ -144,10 +153,12 @@
       "from": "./ops-conductor.ts",
       "names": [
         "loadOpsEvalStatus",
-        "readOpsConductorStatus"
+        "readOpsConductorStatus",
+        "readOpsDbHealth"
       ],
       "typeNames": [
         "OpsConductorStatus",
+        "OpsDbHealth",
         "OpsSelfEvalStatus"
       ]
     }
@@ -166,13 +177,12 @@
     "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly total: number;\n}",
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}",
     "OpsResearchBudget": "{\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly weeklyCapCents: number;\n}",
-    "OpsResearchBranchDetail": "{\n  readonly ahead: number;\n  readonly branch: string;\n  readonly status: \"merged\" | \"pending\" | \"queued-merge\";\n}",
     "OpsWorkerBranchDetail": "{\n  readonly ahead: number;\n  readonly branch: string;\n  readonly status: \"active-lease\" | \"orphan\" | \"queued-merge\";\n}",
-    "OpsBranchSummary": "{\n  readonly researchBranchDetails?: readonly OpsResearchBranchDetail[] | undefined;\n  readonly researchBranches: readonly string[];\n  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;\n  readonly workerBranches: readonly string[];\n}",
+    "OpsBranchSummary": "{\n  readonly researchBranchDetails?: readonly ResearchBranchDetail[] | undefined;\n  readonly researchBranches: readonly string[];\n  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;\n  readonly workerBranches: readonly string[];\n}",
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
-    "OpsSnapshot": "{\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly dbHealth?: OpsDbHealth | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -4569,7 +4579,7 @@
             [
               "array/make"
             ],
-            "OpsResearchBranchDetail[]"
+            "ResearchBranchDetail[]"
           ]
         ],
         [
@@ -4643,140 +4653,34 @@
                   "block",
                   [
                     "define",
-                    "rCntRes",
+                    "rd",
                     [
-                      "gitExec",
+                      "inspectResearchBranchDetail",
                       "repoRoot",
-                      [
-                        "array/make",
-                        [
-                          "quote",
-                          "rev-list"
-                        ],
-                        [
-                          "quote",
-                          "--count"
-                        ],
-                        [
-                          "template",
-                          [
-                            "quote",
-                            "main.."
-                          ],
-                          "b"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "rParsedAhead",
-                    [
-                      "if",
-                      [
-                        ".",
-                        "rCntRes",
-                        "ok"
-                      ],
+                      "b",
                       [
                         ".call",
-                        [
-                          "global",
-                          "Number"
-                        ],
-                        "parseInt",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "rCntRes",
-                            "stdout"
-                          ],
-                          "trim"
-                        ],
-                        10
-                      ],
-                      0
-                    ]
-                  ],
-                  [
-                    "define",
-                    "rAhead",
-                    [
-                      "if",
-                      [
-                        "and",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Number"
-                          ],
-                          "isFinite",
-                          "rParsedAhead"
-                        ],
-                        [
-                          "number/greaterThan",
-                          "rParsedAhead",
-                          0
-                        ]
-                      ],
-                      "rParsedAhead",
-                      0
-                    ]
-                  ],
-                  [
-                    "define",
-                    "rSt",
-                    [
-                      "as",
-                      [
-                        "if",
-                        [
-                          "=",
-                          "rAhead",
-                          0
-                        ],
-                        [
-                          "quote",
-                          "merged"
-                        ],
-                        [
-                          "if",
-                          [
-                            ".call",
-                            "queuedBranches",
-                            "has",
-                            "b"
-                          ],
-                          [
-                            "quote",
-                            "queued-merge"
-                          ],
-                          [
-                            "quote",
-                            "pending"
-                          ]
-                        ]
-                      ],
-                      "\"merged\" | \"pending\" | \"queued-merge\""
+                        "queuedBranches",
+                        "has",
+                        "b"
+                      ]
                     ]
                   ],
                   [
                     ".call",
                     "researchBranchDetails",
                     "push",
-                    {
-                      "ahead": "rAhead",
-                      "branch": "b",
-                      "status": "rSt"
-                    }
+                    "rd"
                   ],
                   [
                     "if",
                     [
                       "number/greaterThan",
-                      "rAhead",
+                      [
+                        ".",
+                        "rd",
+                        "ahead"
+                      ],
                       0
                     ],
                     [
@@ -10224,6 +10128,41 @@
           ]
         ],
         [
+          "define",
+          "dbRevision",
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "handle"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".",
+              [
+                ".",
+                [
+                  ".",
+                  "options",
+                  "handle"
+                ],
+                "session"
+              ],
+              "revision"
+            ],
+            0
+          ]
+        ],
+        [
           "return",
           {
             "boardPosts": "boardPosts",
@@ -10380,6 +10319,12 @@
               "loadOpsEvalStatus",
               "repoRoot",
               "resolvedStore"
+            ],
+            "dbHealth": [
+              "readOpsDbHealth",
+              "repoRoot",
+              "resolvedStore",
+              "dbRevision"
             ]
           }
         ]

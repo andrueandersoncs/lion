@@ -23,13 +23,20 @@
  * - [prove] shouldAutoFastForwardCheckout never fast-forwards dirty trees, non-main branches, unchanged heads, or while children are active (proved: true, proof/valid?: true)
  * - [prove] shouldRunScheduledSelfEval never triggers when disabled, overlapping, unchanged since last eval, or before interval elapses (proved: true, proof/valid?: true)
  * - [prove] detectEvalRegression never flags flat or improved scores and never fires without a positive baseline (proved: true, proof/valid?: true)
+ * - [prove] classifyWorkTaskLane maps urgent fixes to 0, roadmap tasks to 1, and followup tasks to 2 (proved: true, proof/valid?: true)
+ * - [prove] computeWorkTaskRank prioritizes urgent first and guarantees mutual anti-starvation between roadmap and followup lanes (proved: true, proof/valid?: true)
+ * - [prove] shouldAcceptFollowupEnqueue rejects chains at/above maxDepth or near-duplicates at/above maxOverlapPct (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoCompactSharedDb never compacts during active writes, inside cooldown, or below both thresholds (proved: true, proof/valid?: true)
+ * - [prove] shouldBroadcastTabUpdate never broadcasts with zero clients or when neither tab fingerprint nor UI state changed (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoHarvestResearchInbox never harvests when inbox is non-empty, frontier is full, scout is active, or spend hits cap (proved: true, proof/valid?: true)
+ * - [prove] shouldEnqueueCeilingSplitTask never enqueues below threshold or when an open split task already exists (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -179,3 +186,54 @@ export const shouldRunScheduledSelfEval = (intervalMin: number, runningEvalCount
 /** Deterministic integer basis-point (0..10000) regression detector: returns true iff a positive baseline exists, toleranceBps >= 0, and currScoreBps + toleranceBps < prevScoreBps. */
 export const detectEvalRegression = (prevScoreBps: number, currScoreBps: number, toleranceBps: number): boolean =>
   (prevScoreBps > 0) && (toleranceBps >= 0) && ((currScoreBps + toleranceBps) < prevScoreBps);
+
+/** Classifies a work/task ID into scheduling lanes: 0 = urgent repair (fix-eval-regression-*, fix-ceiling-*, reconcile-*), 1 = roadmap feature work (res-* and general tasks), 2 = maintenance followup (followup-*). */
+export const classifyWorkTaskLane = (taskId: string): number => {
+  if ((taskId).startsWith("fix-eval-regression-") || (taskId).startsWith("fix-ceiling-") || (taskId).startsWith("reconcile-")) {
+    return 0;
+  }
+  if ((taskId).startsWith("followup-")) {
+    return 2;
+  }
+  return 1;
+};
+
+/** Computes weighted fair-share scheduling rank (lower runs first): urgent repairs (lane 0) always rank 0, roadmap work (lane 1) strictly beats followup maintenance (lane 2) whenever followup streak >= maxConsecutiveFollowups or roadmap quota not yet met, and maintenance gets a bounded turn after roadmapQuota consecutive roadmap completions. */
+export const computeWorkTaskRank = (lane: number, recentRoadmapDone: number, roadmapQuota: number, recentFollowupDone: number, maxConsecutiveFollowups: number): number => {
+  if (lane <= 0) {
+    return 0;
+  }
+  if ((lane === 1) && ((recentFollowupDone >= maxConsecutiveFollowups) || (recentRoadmapDone < roadmapQuota))) {
+    return 1;
+  }
+  if (lane === 1) {
+    return 2;
+  }
+  if (recentFollowupDone >= maxConsecutiveFollowups) {
+    return 3;
+  }
+  if (recentRoadmapDone >= roadmapQuota) {
+    return 1;
+  }
+  return 2;
+};
+
+/** Fail-closed guard for FOLLOWUP: task enqueueing: rejects recursive chains at/above maxDepth and near-duplicate open tasks at/above maxOverlapPct. */
+export const shouldAcceptFollowupEnqueue = (chainDepth: number, maxDepth: number, overlapPct: number, maxOverlapPct: number): boolean =>
+  (maxDepth > 0) && (chainDepth >= 0) && (chainDepth < maxDepth) && (maxOverlapPct > 0) && (overlapPct >= 0) && (overlapPct < maxOverlapPct);
+
+/** Decides whether the active Mission Control Conductor should trigger lock-coordinated SQLite compaction + VACUUM: requires zero running writes, cooldown elapsed, and either file size or lion_objects row count at/above threshold. */
+export const shouldAutoCompactSharedDb = (dbBytes: number, thresholdBytes: number, objectCount: number, objectThreshold: number, runningWrites: number, elapsedMs: number, cooldownMs: number): boolean =>
+  (runningWrites <= 0) && (elapsedMs >= cooldownMs) && (((thresholdBytes > 0) && (dbBytes >= thresholdBytes)) || ((objectThreshold > 0) && (objectCount >= objectThreshold)));
+
+/** Guards per-tab Mission Control SSE broadcasts so zero-client or unchanged-tab ticks never re-evaluate app.lion.json. */
+export const shouldBroadcastTabUpdate = (tabFingerprintChanged: boolean, uiDirty: boolean, clientCount: number): boolean =>
+  (clientCount > 0) && (tabFingerprintChanged || uiDirty);
+
+/** Decides whether scheduled autonomous research should auto-harvest uncovered MAP-Elites frontier leads when the inbox is empty, strictly guarded by daily and weekly charter spend caps. */
+export const shouldAutoHarvestResearchInbox = (queuedInboxCount: number, uncoveredFrontierCount: number, runningScoutCount: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number): boolean =>
+  (queuedInboxCount <= 0) && (uncoveredFrontierCount > 0) && (runningScoutCount <= 0) && (dailyCapCents > 0) && (weeklyCapCents > 0) && (spentTodayCents < dailyCapCents) && (spentWeekCents < weeklyCapCents);
+
+/** Decides whether self-eval should proactively enqueue a deduplicated fix-ceiling-* modular split task when a tooling/test file reaches or exceeds thresholdBps (default 9800 = 98.0%). */
+export const shouldEnqueueCeilingSplitTask = (usedPctBps: number, thresholdBps: number, existingOpenSplit: boolean): boolean =>
+  (thresholdBps > 0) && (usedPctBps >= thresholdBps) && !(existingOpenSplit);

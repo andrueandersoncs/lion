@@ -12,6 +12,7 @@ import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
+import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
@@ -22,7 +23,7 @@ import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
-import { loadOpsEvalStatus, type OpsConductorStatus, type OpsSelfEvalStatus, readOpsConductorStatus } from "./ops-conductor.ts";
+import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
 
 export { isLocalPidAlive } from "./hot-reload.ts";
 
@@ -204,12 +205,6 @@ export interface OpsResearchBudget {
   readonly weeklyCapCents: number;
 }
 
-export interface OpsResearchBranchDetail {
-  readonly ahead: number;
-  readonly branch: string;
-  readonly status: "merged" | "pending" | "queued-merge";
-}
-
 export interface OpsWorkerBranchDetail {
   readonly ahead: number;
   readonly branch: string;
@@ -217,7 +212,7 @@ export interface OpsWorkerBranchDetail {
 }
 
 export interface OpsBranchSummary {
-  readonly researchBranchDetails?: readonly OpsResearchBranchDetail[] | undefined;
+  readonly researchBranchDetails?: readonly ResearchBranchDetail[] | undefined;
   readonly researchBranches: readonly string[];
   readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;
   readonly workerBranches: readonly string[];
@@ -264,6 +259,7 @@ export interface OpsSnapshot {
   readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;
   readonly claimableCount: number;
   readonly conductor?: OpsConductorStatus | undefined;
+  readonly dbHealth?: OpsDbHealth | undefined;
   readonly fleetState?: LiveFleetStateSnapshot | undefined;
   readonly frictionEvents: readonly OpsFrictionItem[];
   readonly frontier: OpsFrontierSummary;
@@ -552,7 +548,7 @@ export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] 
   }
   const res = gitExec(repoRoot, ["branch", "--format=%(refname:short)"]);
   const researchBranches = [] as string[];
-  const researchBranchDetails = [] as OpsResearchBranchDetail[];
+  const researchBranchDetails = [] as ResearchBranchDetail[];
   const workerBranches = [] as string[];
   const workerBranchDetails = [] as OpsWorkerBranchDetail[];
   if (res.ok) {
@@ -561,12 +557,9 @@ export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] 
         const b = line.trim();
         if (b.startsWith("research/auto/")) {
           {
-            const rCntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${b}`]);
-            const rParsedAhead = rCntRes.ok ? Number.parseInt(rCntRes.stdout.trim(), 10) : 0;
-            const rAhead = Number.isFinite(rParsedAhead) && (rParsedAhead > 0) ? rParsedAhead : 0;
-            const rSt = (rAhead === 0 ? "merged" : (queuedBranches.has(b) ? "queued-merge" : "pending")) as "merged" | "pending" | "queued-merge";
-            researchBranchDetails.push({ "ahead": rAhead, "branch": b, "status": rSt });
-            if (rAhead > 0) {
+            const rd = inspectResearchBranchDetail(repoRoot, b, queuedBranches.has(b));
+            researchBranchDetails.push(rd);
+            if (rd.ahead > 0) {
               researchBranches.push(b);
             }
           }
@@ -994,5 +987,6 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore) };
+  const dbRevision = options.handle !== undefined ? options.handle.session.revision : 0;
+  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision) };
 };

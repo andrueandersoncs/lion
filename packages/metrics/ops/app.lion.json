@@ -6009,14 +6009,117 @@
       ],
       [
         "begin",
-        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
-        ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
-        ["define", "locks", ["object/get", "snap", ["quote", "scopeLocks"]]],
-        ["define", "board_posts", ["object/get", "snap", ["quote", "boardPosts"], ["array/make"]]],
-        ["define", "stalled", ["object/get", "snap", ["quote", "stalledTasks"], ["array/make"]]],
-        ["define", "briefs", ["object/get", "snap", ["quote", "workBriefs"], ["array/make"]]],
-        ["define", "pending_approvals", ["object/get", "snap", ["quote", "pendingChildApprovals"], ["array/make"]]],
-        ["define", "approval_decisions", ["object/get", "snap", ["quote", "childApprovalDecisions"], ["array/make"]]],
+        [
+          "define",
+          "d",
+          [
+            "object/get",
+            "state",
+            [
+              "quote",
+              "drafts"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tasks",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "tasks"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "locks",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "scopeLocks"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "board_posts",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "boardPosts"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "stalled",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "stalledTasks"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "briefs",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "workBriefs"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pending_approvals",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "pendingChildApprovals"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "approval_decisions",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "childApprovalDecisions"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
         [
           "ui/stack",
           {
@@ -6745,41 +6848,282 @@
           [
             "ui/card",
             {
-              "id": ["quote", "ops-child-approvals-card"],
-              "subtitle": ["string/concat", ["number/toString", ["array/length", "pending_approvals"]], ["quote", " pending bubbled subagent request(s) · "], ["number/toString", ["array/length", "approval_decisions"]], ["quote", " resolved (non-delegable operator ACL)"]],
-              "title": ["quote", "Pending Child Approvals"]
+              "id": [
+                "quote",
+                "ops-child-approvals-card"
+              ],
+              "subtitle": [
+                "string/concat",
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "pending_approvals"
+                  ]
+                ],
+                [
+                  "quote",
+                  " pending bubbled subagent request(s) · "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "approval_decisions"
+                  ]
+                ],
+                [
+                  "quote",
+                  " resolved (non-delegable operator ACL)"
+                ]
+              ],
+              "title": [
+                "quote",
+                "Pending Child Approvals"
+              ]
             },
             [
               "cond",
               [
-                ["number/greaterThan", ["array/length", "pending_approvals"], 0],
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "pending_approvals"
+                  ],
+                  0
+                ],
                 [
                   "ui/table",
                   {
-                    "columns": ["array/make", { "key": ["quote", "childRunId"], "label": ["quote", "Child Run"] }, { "key": ["quote", "taskId"], "label": ["quote", "Task"] }, { "key": ["quote", "toolName"], "label": ["quote", "Tool"] }, { "key": ["quote", "argsJson"], "label": ["quote", "Arguments"] }, { "key": ["quote", "action"], "label": ["quote", "Decision"] }],
-                    "id": ["quote", "ops-child-approvals-table"],
-                    "rowKey": ["quote", "requestId"],
+                    "columns": [
+                      "array/make",
+                      {
+                        "key": [
+                          "quote",
+                          "childRunId"
+                        ],
+                        "label": [
+                          "quote",
+                          "Child Run"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "taskId"
+                        ],
+                        "label": [
+                          "quote",
+                          "Task"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "toolName"
+                        ],
+                        "label": [
+                          "quote",
+                          "Tool"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "argsJson"
+                        ],
+                        "label": [
+                          "quote",
+                          "Arguments"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "action"
+                        ],
+                        "label": [
+                          "quote",
+                          "Decision"
+                        ]
+                      }
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-child-approvals-table"
+                    ],
+                    "rowKey": [
+                      "quote",
+                      "requestId"
+                    ],
                     "rows": [
                       "array/map",
-                      ["array/slice", "pending_approvals", 0, 12],
+                      [
+                        "array/slice",
+                        "pending_approvals",
+                        0,
+                        12
+                      ],
                       [
                         "lambda",
-                        ["pa"],
+                        [
+                          "pa"
+                        ],
                         [
                           "begin",
-                          ["define", "rid", ["object/get", "pa", ["quote", "requestId"]]],
+                          [
+                            "define",
+                            "rid",
+                            [
+                              "object/get",
+                              "pa",
+                              [
+                                "quote",
+                                "requestId"
+                              ]
+                            ]
+                          ],
                           {
                             "action": [
                               "ui/row",
-                              { "gap": ["quote", "sm"], "id": ["string/concat", ["quote", "ops-ca-act-"], "rid"] },
-                              ["ui/button", { "action": { "requestId": "rid", "type": ["quote", "approve-child"] }, "id": ["string/concat", ["quote", "ops-ca-ok-"], "rid"], "label": ["quote", "Approve"], "tone": ["quote", "ok"], "variant": ["quote", "ghost"] }],
-                              ["ui/button", { "action": { "requestId": "rid", "type": ["quote", "deny-child"] }, "id": ["string/concat", ["quote", "ops-ca-no-"], "rid"], "label": ["quote", "Deny"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                              {
+                                "gap": [
+                                  "quote",
+                                  "sm"
+                                ],
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-ca-act-"
+                                  ],
+                                  "rid"
+                                ]
+                              },
+                              [
+                                "ui/button",
+                                {
+                                  "action": {
+                                    "requestId": "rid",
+                                    "type": [
+                                      "quote",
+                                      "approve-child"
+                                    ]
+                                  },
+                                  "id": [
+                                    "string/concat",
+                                    [
+                                      "quote",
+                                      "ops-ca-ok-"
+                                    ],
+                                    "rid"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Approve"
+                                  ],
+                                  "tone": [
+                                    "quote",
+                                    "ok"
+                                  ],
+                                  "variant": [
+                                    "quote",
+                                    "ghost"
+                                  ]
+                                }
+                              ],
+                              [
+                                "ui/button",
+                                {
+                                  "action": {
+                                    "requestId": "rid",
+                                    "type": [
+                                      "quote",
+                                      "deny-child"
+                                    ]
+                                  },
+                                  "id": [
+                                    "string/concat",
+                                    [
+                                      "quote",
+                                      "ops-ca-no-"
+                                    ],
+                                    "rid"
+                                  ],
+                                  "label": [
+                                    "quote",
+                                    "Deny"
+                                  ],
+                                  "tone": [
+                                    "quote",
+                                    "error"
+                                  ],
+                                  "variant": [
+                                    "quote",
+                                    "ghost"
+                                  ]
+                                }
+                              ]
                             ],
-                            "argsJson": ["short_text", ["object/get", "pa", ["quote", "argsJson"], ["quote", "{}"]], 80],
-                            "childRunId": ["object/get", "pa", ["quote", "childRunId"]],
+                            "argsJson": [
+                              "short_text",
+                              [
+                                "object/get",
+                                "pa",
+                                [
+                                  "quote",
+                                  "argsJson"
+                                ],
+                                [
+                                  "quote",
+                                  "{}"
+                                ]
+                              ],
+                              80
+                            ],
+                            "childRunId": [
+                              "object/get",
+                              "pa",
+                              [
+                                "quote",
+                                "childRunId"
+                              ]
+                            ],
                             "requestId": "rid",
-                            "taskId": ["object/get", "pa", ["quote", "taskId"]],
-                            "toolName": ["ui/badge", { "id": ["string/concat", ["quote", "ops-ca-tool-"], "rid"], "tone": ["quote", "warn"] }, ["object/get", "pa", ["quote", "toolName"]]]
+                            "taskId": [
+                              "object/get",
+                              "pa",
+                              [
+                                "quote",
+                                "taskId"
+                              ]
+                            ],
+                            "toolName": [
+                              "ui/badge",
+                              {
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-ca-tool-"
+                                  ],
+                                  "rid"
+                                ],
+                                "tone": [
+                                  "quote",
+                                  "warn"
+                                ]
+                              },
+                              [
+                                "object/get",
+                                "pa",
+                                [
+                                  "quote",
+                                  "toolName"
+                                ]
+                              ]
+                            ]
                           }
                         ]
                       ]
@@ -6787,32 +7131,194 @@
                   }
                 ]
               ],
-              ["else", ["ui/text", { "id": ["quote", "ops-child-approvals-empty"], "tone": ["quote", "muted"] }, ["quote", "No pending bubbled child approvals."]]]
+              [
+                "else",
+                [
+                  "ui/text",
+                  {
+                    "id": [
+                      "quote",
+                      "ops-child-approvals-empty"
+                    ],
+                    "tone": [
+                      "quote",
+                      "muted"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "No pending bubbled child approvals."
+                  ]
+                ]
+              ]
             ],
             [
               "cond",
               [
-                ["number/greaterThan", ["array/length", "approval_decisions"], 0],
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "approval_decisions"
+                  ],
+                  0
+                ],
                 [
                   "ui/table",
                   {
-                    "columns": ["array/make", { "key": ["quote", "requestId"], "label": ["quote", "Request"] }, { "key": ["quote", "decision"], "label": ["quote", "Outcome"] }, { "key": ["quote", "decidedBy"], "label": ["quote", "Operator"] }, { "key": ["quote", "note"], "label": ["quote", "Note"] }],
-                    "id": ["quote", "ops-child-decisions-table"],
-                    "rowKey": ["quote", "requestId"],
+                    "columns": [
+                      "array/make",
+                      {
+                        "key": [
+                          "quote",
+                          "requestId"
+                        ],
+                        "label": [
+                          "quote",
+                          "Request"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "decision"
+                        ],
+                        "label": [
+                          "quote",
+                          "Outcome"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "decidedBy"
+                        ],
+                        "label": [
+                          "quote",
+                          "Operator"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "note"
+                        ],
+                        "label": [
+                          "quote",
+                          "Note"
+                        ]
+                      }
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-child-decisions-table"
+                    ],
+                    "rowKey": [
+                      "quote",
+                      "requestId"
+                    ],
                     "rows": [
                       "array/map",
-                      ["array/slice", "approval_decisions", 0, 8],
+                      [
+                        "array/slice",
+                        "approval_decisions",
+                        0,
+                        8
+                      ],
                       [
                         "lambda",
-                        ["ad"],
+                        [
+                          "ad"
+                        ],
                         [
                           "begin",
-                          ["define", "drid", ["object/get", "ad", ["quote", "requestId"]]],
-                          ["define", "dval", ["object/get", "ad", ["quote", "decision"]]],
+                          [
+                            "define",
+                            "drid",
+                            [
+                              "object/get",
+                              "ad",
+                              [
+                                "quote",
+                                "requestId"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "dval",
+                            [
+                              "object/get",
+                              "ad",
+                              [
+                                "quote",
+                                "decision"
+                              ]
+                            ]
+                          ],
                           {
-                            "decidedBy": ["object/get", "ad", ["quote", "decidedBy"]],
-                            "decision": ["ui/badge", { "id": ["string/concat", ["quote", "ops-cad-"], "drid"], "tone": ["cond", [["=", "dval", ["quote", "approve"]], ["quote", "ok"]], ["else", ["quote", "error"]]] }, "dval"],
-                            "note": ["short_text", ["object/get", "ad", ["quote", "note"], ["quote", "—"]], 80],
+                            "decidedBy": [
+                              "object/get",
+                              "ad",
+                              [
+                                "quote",
+                                "decidedBy"
+                              ]
+                            ],
+                            "decision": [
+                              "ui/badge",
+                              {
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-cad-"
+                                  ],
+                                  "drid"
+                                ],
+                                "tone": [
+                                  "cond",
+                                  [
+                                    [
+                                      "=",
+                                      "dval",
+                                      [
+                                        "quote",
+                                        "approve"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "ok"
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "quote",
+                                      "error"
+                                    ]
+                                  ]
+                                ]
+                              },
+                              "dval"
+                            ],
+                            "note": [
+                              "short_text",
+                              [
+                                "object/get",
+                                "ad",
+                                [
+                                  "quote",
+                                  "note"
+                                ],
+                                [
+                                  "quote",
+                                  "—"
+                                ]
+                              ],
+                              80
+                            ],
                             "requestId": "drid"
                           }
                         ]
@@ -6821,15 +7327,48 @@
                   }
                 ]
               ],
-              ["else", null]
+              [
+                "else",
+                null
+              ]
             ]
           ],
           [
             "ui/card",
             {
-              "id": ["quote", "ops-board-watchdog-card"],
-              "subtitle": ["string/concat", ["number/toString", ["array/length", "stalled"]], ["quote", " stalled task(s) (0-token Datalog watchdog) · "], ["number/toString", ["array/length", "board_posts"]], ["quote", " board post(s)"]],
-              "title": ["quote", "Coordination Board & Stall Watchdog"]
+              "id": [
+                "quote",
+                "ops-board-watchdog-card"
+              ],
+              "subtitle": [
+                "string/concat",
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "stalled"
+                  ]
+                ],
+                [
+                  "quote",
+                  " stalled task(s) (0-token Datalog watchdog) · "
+                ],
+                [
+                  "number/toString",
+                  [
+                    "array/length",
+                    "board_posts"
+                  ]
+                ],
+                [
+                  "quote",
+                  " board post(s)"
+                ]
+              ],
+              "title": [
+                "quote",
+                "Coordination Board & Stall Watchdog"
+              ]
             },
             [
               "cond",
@@ -21025,6 +21564,258 @@
           ]
         ],
         [
+          "define",
+          "dbh",
+          [
+            "object/get",
+            "snap",
+            [
+              "quote",
+              "dbHealth"
+            ],
+            null
+          ]
+        ],
+        [
+          "define",
+          "db_bytes",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dbh",
+                [
+                  "quote",
+                  "dbBytes"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "wal_bytes",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dbh",
+                [
+                  "quote",
+                  "walBytes"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "db_uncomp",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dbh",
+                [
+                  "quote",
+                  "uncompactedRevisions"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "db_needs",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              false
+            ],
+            [
+              "else",
+              [
+                "=",
+                [
+                  "object/get",
+                  "dbh",
+                  [
+                    "quote",
+                    "needsCompact"
+                  ],
+                  false
+                ],
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "db_saved",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "dbh",
+                null
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "dbh",
+                [
+                  "quote",
+                  "lastSavedBytes"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "db_summary",
+          [
+            "string/concat",
+            [
+              "quote",
+              "SQLite: "
+            ],
+            [
+              "number/toString",
+              [
+                "number/divide",
+                [
+                  "number/round",
+                  [
+                    "number/multiply",
+                    [
+                      "number/divide",
+                      "db_bytes",
+                      1048576
+                    ],
+                    10
+                  ]
+                ],
+                10
+              ]
+            ],
+            [
+              "quote",
+              " MB · WAL: "
+            ],
+            [
+              "number/toString",
+              [
+                "number/round",
+                [
+                  "number/divide",
+                  "wal_bytes",
+                  1024
+                ]
+              ]
+            ],
+            [
+              "quote",
+              " KB · Uncompacted revs: "
+            ],
+            [
+              "number/toString",
+              "db_uncomp"
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  "db_saved",
+                  0
+                ],
+                [
+                  "string/concat",
+                  [
+                    "quote",
+                    " · Last saved: "
+                  ],
+                  [
+                    "number/toString",
+                    [
+                      "number/divide",
+                      [
+                        "number/round",
+                        [
+                          "number/multiply",
+                          [
+                            "number/divide",
+                            "db_saved",
+                            1048576
+                          ],
+                          10
+                        ]
+                      ],
+                      10
+                    ]
+                  ],
+                  [
+                    "quote",
+                    " MB"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "ui/stack",
           {
             "gap": [
@@ -21164,6 +21955,121 @@
                   "label": [
                     "quote",
                     "Run Self-Eval Now"
+                  ],
+                  "variant": [
+                    "quote",
+                    "secondary"
+                  ]
+                }
+              ]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": [
+                "quote",
+                "ops-db-health-card"
+              ],
+              "subtitle": [
+                "quote",
+                "Lock-coordinated Prolly checkpoint, GC & SQLite VACUUM (auto-triggers >= 64 MB or >= 200 uncompacted revs while idle)"
+              ],
+              "title": [
+                "quote",
+                "Shared DB Health & Auto-Compaction"
+              ]
+            },
+            [
+              "ui/row",
+              {
+                "align": [
+                  "quote",
+                  "center"
+                ],
+                "gap": [
+                  "quote",
+                  "sm"
+                ],
+                "id": [
+                  "quote",
+                  "ops-db-health-row"
+                ],
+                "wrap": true
+              },
+              [
+                "ui/badge",
+                {
+                  "id": [
+                    "quote",
+                    "ops-db-health-badge"
+                  ],
+                  "tone": [
+                    "cond",
+                    [
+                      "db_needs",
+                      [
+                        "quote",
+                        "warn"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "ok"
+                      ]
+                    ]
+                  ]
+                },
+                [
+                  "cond",
+                  [
+                    "db_needs",
+                    [
+                      "quote",
+                      "Compact Ready"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "Compact"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "ui/text",
+                {
+                  "id": [
+                    "quote",
+                    "ops-db-health-summary"
+                  ],
+                  "tone": [
+                    "quote",
+                    "muted"
+                  ]
+                },
+                "db_summary"
+              ],
+              [
+                "ui/button",
+                {
+                  "action": {
+                    "type": [
+                      "quote",
+                      "compact-db"
+                    ]
+                  },
+                  "id": [
+                    "quote",
+                    "ops-compact-db-btn"
+                  ],
+                  "label": [
+                    "quote",
+                    "Compact DB"
                   ],
                   "variant": [
                     "quote",

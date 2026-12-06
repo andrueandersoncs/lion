@@ -1,0 +1,117 @@
+[
+  {
+    "area": "metrics",
+    "case": "fair-share-task-scheduler-and-followup-dedup",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "wq", ["repo/read-closure", "packages/metrics/src/work-queue.ts"]],
+      ["define", "fu", ["repo/read-closure", "packages/metrics/src/worker-followups.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kern", ["quote", ["computeWorkTaskRank", "shouldAcceptFollowupEnqueue"]]],
+            ["repo/includes-tokens?", "wq", ["quote", ["computeWorkTaskRank", "classifyWorkTaskLane"]]],
+            ["repo/includes-tokens?", "fu", ["quote", ["shouldAcceptFollowupEnqueue", "computeTaskTokenOverlapPct", "inferFollowupChainDepth"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "conductor-sqlite-auto-compaction-and-db-health",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "qcli", ["repo/read", "packages/metrics/src/queue-cli.ts"]],
+      ["define", "srv", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kern", ["quote", ["shouldAutoCompactSharedDb", "compact-db"]]],
+            ["repo/includes-tokens?", "qcli", ["quote", ["acquireSharedWriteLock", "vacuum"]]],
+            ["repo/includes-tokens?", "srv", ["quote", ["readOpsDbHealth", "runOpsScheduledCompaction", "compact-db"]]],
+            ["string/includes", "app", ["quote", "compact-db"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "tab-scoped-sse-fingerprinting-and-ui-memoization",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "ui", ["repo/read", "packages/metrics/src/ops-ui.ts"]],
+      ["define", "srv", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
+      ["define", "fspec", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "kern", ["quote", "shouldBroadcastTabUpdate"]],
+            ["repo/includes-tokens?", "ui", ["quote", ["computeOpsTabFingerprint", "broadcastOpsSseClients"]]],
+            ["repo/includes-tokens?", "srv", ["quote", ["computeOpsTabFingerprint", "cachedTabUi"]]],
+            ["boolean/not", ["string/includes", "fspec", ["quote", "HITL Enqueue Merge"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "auto-scout-inbox-refill-and-ceiling-headroom-guard",
+    "program": [
+      "begin",
+      ["define", "kern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "srv", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "kern", ["quote", ["shouldAutoHarvestResearchInbox", "shouldEnqueueCeilingSplitTask"]]],
+            ["repo/includes-tokens?", "srv", ["quote", ["shouldAutoHarvestResearchInbox", "checkPolicyCeilingHeadroom", "fix-ceiling-"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "autonomous-fleet-scheduler-compaction-and-sse-formal-proofs",
+    "program": [
+      "begin",
+      ["define", "fspec", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
+      ["define", "tla", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "fspec", ["quote", ["fair_share_roadmap_never_starved", "followup_depth_and_overlap_guard", "db_auto_compact_idle_threshold_guard", "tab_sse_skip_unchanged_sound", "auto_scout_budget_and_empty_inbox_guard", "ceiling_split_dedup_threshold_sound"]]],
+            ["repo/includes-tokens?", "tla", ["quote", ["fair_share_scheduler_starvation_freedom", "lexicographic_starvation_bug_caught", "db_auto_compaction_write_safety", "db_compact_during_write_bug_caught", "db_compaction_bound_liveness", "auto_scout_budget_safety"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

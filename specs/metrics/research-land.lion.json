@@ -39,10 +39,31 @@
   },
   "interfaces": {
     "ResearchAutoLandOptions": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoLand?: boolean | undefined;\n  readonly baseSha: string;\n  readonly branchName: string;\n  readonly commitSha: string;\n  readonly landResearchBranch?: ResearchLandHook | undefined;\n  readonly mergeValidateCmd?: string | undefined;\n  readonly noDefaultMergeValidate?: boolean | undefined;\n  readonly ok: boolean;\n  readonly onQueued?: (() => void) | undefined;\n  readonly repoRoot: string;\n  readonly runId: string;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n}",
-    "ResearchAutoLandResult": "{\n  readonly branchDeleted: boolean;\n  readonly merged: boolean;\n  readonly mergedSha: string | undefined;\n  readonly mergeQueued: boolean;\n}"
+    "ResearchAutoLandResult": "{\n  readonly branchDeleted: boolean;\n  readonly merged: boolean;\n  readonly mergedSha: string | undefined;\n  readonly mergeQueued: boolean;\n}",
+    "ResearchBranchDetail": "{\n  readonly ahead: number;\n  readonly branch: string;\n  readonly status: \"merged\" | \"pending\" | \"queued-merge\";\n}"
   },
   "constants": [],
   "functions": [
+    {
+      "name": "inspectResearchBranchDetail",
+      "export": true,
+      "doc": "Computes commits ahead of main and lifecycle status (merged, queued-merge, or pending) for one local research/auto/* branch.",
+      "params": [
+        ["repoRoot", "string"],
+        ["branch", "string"],
+        ["isQueued", "boolean"]
+      ],
+      "returns": "ResearchBranchDetail",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cntRes", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", ["quote", "main.."], "branch"]]]],
+        ["define", "parsed", ["if", [".", "cntRes", "ok"], [".call", ["global", "Number"], "parseInt", [".call", [".", "cntRes", "stdout"], "trim"], 10], 0]],
+        ["define", "ahead", ["if", ["and", [".call", ["global", "Number"], "isFinite", "parsed"], ["number/greaterThan", "parsed", 0]], "parsed", 0]],
+        ["define", "status", ["as", ["if", ["=", "ahead", 0], ["quote", "merged"], ["if", "isQueued", ["quote", "queued-merge"], ["quote", "pending"]]], "\"merged\" | \"pending\" | \"queued-merge\""]],
+        ["return", { "ahead": "ahead", "branch": "branch", "status": "status" }]
+      ]
+    },
     {
       "name": "resolveResearchTargetBranch",
       "export": true,

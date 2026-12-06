@@ -37,7 +37,22 @@ export interface ResearchAutoLandResult {
   readonly mergeQueued: boolean;
 }
 
+export interface ResearchBranchDetail {
+  readonly ahead: number;
+  readonly branch: string;
+  readonly status: "merged" | "pending" | "queued-merge";
+}
+
 export type ResearchLandHook = (ctx: { readonly branchName: string; readonly repoRoot: string; readonly storePath: string | undefined; readonly targetBranch: string }) => Promise<{ readonly branchDeleted?: boolean | undefined; readonly merged: boolean; readonly mergedSha?: string | undefined; readonly skippedBusy?: boolean | undefined }>;
+
+/** Computes commits ahead of main and lifecycle status (merged, queued-merge, or pending) for one local research/auto/* branch. */
+export const inspectResearchBranchDetail = (repoRoot: string, branch: string, isQueued: boolean): ResearchBranchDetail => {
+  const cntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${branch}`]);
+  const parsed = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
+  const ahead = Number.isFinite(parsed) && (parsed > 0) ? parsed : 0;
+  const status = (ahead === 0 ? "merged" : (isQueued ? "queued-merge" : "pending")) as "merged" | "pending" | "queued-merge";
+  return { ahead, branch, status };
+};
 
 /** Resolves the landing target branch for a research worktree (explicit override, main when refs/heads/main exists, else current branch). */
 export const resolveResearchTargetBranch = (repoRoot: string, explicitTarget: string | undefined): string => {
