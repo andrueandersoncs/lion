@@ -1,7 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import type { LionModuleSpec } from "../extract-ts-core.ts";
-import { validateSpecAst } from "../spec-grammar-rules.ts";
+import {
+  findBareUndefinedOrNullStrings,
+  validateSpecAst,
+} from "../spec-grammar-rules.ts";
 import { safeIdentArb } from "./policy-test-helpers.ts";
 
 const OPTIONS = { arbitrary: { runs: 40 } };
@@ -482,6 +485,109 @@ describe("validateSpecAst parameter default bare-nullish validation", () => {
       );
       expect(arityErrs.length).toBe(1);
       expect(arityErrs[0]).toContain(helperName);
+    },
+    OPTIONS
+  );
+});
+
+describe("findBareUndefinedOrNullStrings lambda parameter default validation", () => {
+  it.prop(
+    "flags bare nullish strings in direct, nested-expression, and nested-lambda parameter defaults across lambda, ts/async-lambda, ts/fn, and ts/gen while ignoring safe forms and non-expression positions",
+    {
+      bareNullish: Arbitrary.schema(Schema.Literals(["undefined", "null"])),
+      innerHead: Arbitrary.schema(
+        Schema.Literals(["lambda", "ts/async-lambda", "ts/fn", "ts/gen"])
+      ),
+      lambdaHead: Arbitrary.schema(
+        Schema.Literals(["lambda", "ts/async-lambda", "ts/fn", "ts/gen"])
+      ),
+      paramA: safeIdentArb,
+      paramB: safeIdentArb,
+      paramType: Arbitrary.schema(
+        Schema.Literals(["", "string", "number | undefined", "unknown"])
+      ),
+      whereLabel: safeIdentArb,
+    },
+    ({
+      bareNullish,
+      innerHead,
+      lambdaHead,
+      paramA,
+      paramB,
+      paramType,
+      whereLabel,
+    }) => {
+      const otherNullish = bareNullish === "undefined" ? "null" : "undefined";
+      const expectedDiag = `${whereLabel}: bare string "${bareNullish}" compiles as a string literal (use ["${bareNullish}"] or ["quote", "${bareNullish}"])`;
+      const expectedOtherDiag = `${whereLabel}: bare string "${otherNullish}" compiles as a string literal (use ["${otherNullish}"] or ["quote", "${otherNullish}"])`;
+
+      // 1. Direct bare nullish string in param default p[2]
+      const directErrs = findBareUndefinedOrNullStrings(
+        [lambdaHead, [[paramA, paramType, bareNullish]], ["return", paramA]],
+        whereLabel
+      );
+      expect(directErrs).toEqual([expectedDiag]);
+
+      // 2. Nested expression & object inside param default p[2] plus body bare nullish
+      const nestedAndBodyErrs = findBareUndefinedOrNullStrings(
+        [
+          lambdaHead,
+          [paramA, [paramB, paramType, ["??", { fallback: bareNullish }, "x"]]],
+          ["return", otherNullish],
+        ],
+        whereLabel
+      );
+      expect(nestedAndBodyErrs).toEqual([expectedDiag, expectedOtherDiag]);
+
+      // 3. Nested callable inside outer param default p[2]
+      const nestedLambdaErrs = findBareUndefinedOrNullStrings(
+        [
+          lambdaHead,
+          [
+            [
+              paramA,
+              "unknown",
+              [
+                innerHead,
+                [[paramB, paramType, bareNullish]],
+                ["return", paramB],
+              ],
+            ],
+          ],
+          ["return", paramA],
+        ],
+        whereLabel
+      );
+      expect(nestedLambdaErrs).toEqual([expectedDiag]);
+
+      // 4. Explicit nullish forms, quoted strings, 2-tuple type annotations, destr params, and return/extraLocals positions are ignored
+      const safeErrs = findBareUndefinedOrNullStrings(
+        [
+          lambdaHead,
+          [
+            paramA,
+            [paramB, bareNullish],
+            ["destr", `[${paramA}, ${paramB}]`, [bareNullish, otherNullish]],
+            [`${paramA}Val`, paramType, [bareNullish]],
+            [`${paramA}Quoted`, paramType, ["quote", bareNullish]],
+            [`${paramA}Other`, paramType, [otherNullish]],
+            [`${paramA}OtherQuoted`, paramType, ["quote", otherNullish]],
+          ],
+          ["return", [bareNullish]],
+          bareNullish,
+          [otherNullish],
+          "T",
+        ],
+        whereLabel
+      );
+      expect(safeErrs).toEqual([]);
+
+      // 5. Non-array params slot still walks lambda body without throwing
+      const malformedParamsErrs = findBareUndefinedOrNullStrings(
+        [lambdaHead, "not-an-array", ["return", bareNullish]],
+        whereLabel
+      );
+      expect(malformedParamsErrs).toEqual([expectedDiag]);
     },
     OPTIONS
   );

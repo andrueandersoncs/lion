@@ -223,8 +223,20 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
       return;
     }
   }
-  if ((h === "define") || (h === "let") || (h === "set!") || (h === "lambda") || (h === "ts/async-lambda") || (h === "ts/fn") || (h === "ts/gen")) {
+  if ((h === "define") || (h === "let") || (h === "set!")) {
     {
+      visit(node[2]);
+      return;
+    }
+  }
+  if ((h === "lambda") || (h === "ts/async-lambda") || (h === "ts/fn") || (h === "ts/gen")) {
+    {
+      const rawParams = Array.isArray(node[1]) ? (node[1] as readonly unknown[]) : [];
+      for (const p of rawParams) {
+        if (Array.isArray(p) && (p.length >= 3) && (p[0] !== "destr")) {
+          visit(p[2]);
+        }
+      }
       visit(node[2]);
       return;
     }

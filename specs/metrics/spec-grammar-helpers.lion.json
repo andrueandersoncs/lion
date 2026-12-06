@@ -1815,7 +1815,27 @@
                       "quote",
                       "set!"
                     ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "visit",
+                    [
+                      "index",
+                      "node",
+                      2
+                    ]
                   ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
                   [
                     "value/equals?",
                     "h",
@@ -1851,6 +1871,95 @@
                 ],
                 [
                   "block",
+                  [
+                    "define",
+                    "rawParams",
+                    [
+                      "cond",
+                      [
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          [
+                            "index",
+                            "node",
+                            1
+                          ]
+                        ],
+                        [
+                          "as",
+                          [
+                            "index",
+                            "node",
+                            1
+                          ],
+                          "readonly unknown[]"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "array/make"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "p",
+                    "rawParams",
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          "p"
+                        ],
+                        [
+                          "number/greaterThanOrEqualTo",
+                          [
+                            ".",
+                            "p",
+                            "length"
+                          ],
+                          3
+                        ],
+                        [
+                          "not",
+                          [
+                            "value/equals?",
+                            [
+                              "index",
+                              "p",
+                              0
+                            ],
+                            [
+                              "quote",
+                              "destr"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "visit",
+                        [
+                          "index",
+                          "p",
+                          2
+                        ]
+                      ]
+                    ]
+                  ],
                   [
                     "visit",
                     [
