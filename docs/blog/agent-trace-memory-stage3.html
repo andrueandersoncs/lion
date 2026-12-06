@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=5302a2c2f2">
+    <link rel="stylesheet" href="../styles.css?v=927f124ec4">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=5302a2c2f2"></script>
+    <script type="module" src="../script.js?v=927f124ec4"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/agent-trace-memory-stage3.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -146,7 +146,7 @@
         </div>
       </header>
       <article class="blog-article">
-<div data-ui-key="" data-ui-kind="prose"><p>In [Stage 1](/blog/agent-trace-memory-stage1.html) and [Stage 2](/blog/agent-trace-memory-stage2.html), Lion established bi-temporal, taint-isolated trace memory, host-only PoEM attestations, a verified typed workflow compiler, and tenant-partitioned MCP memory tools. Stage 3 delivers all six operational followups that close the self-improving loop across <code>@lionlang/agent</code>, <code>@lionlang/cli</code>, <code>@lionlang/typesafe-ai</code>, and <code>@lionlang/metrics</code> — while keeping <strong>`@lionlang/core` completely untouched (`0 LOC`)</strong>.</p><p>Every piece is verified end to end: two new universal <code>proof/prove</code> theorems bring the trace/workflow kernel to <strong>14/14 proved theorems</strong>, <strong>10/10 mutation anchors</strong> are killed (0 missed, 0 stale), on-disk <code>sqlite:///</code> and <code>file:///</code> PoEM chains survive close/reopen at <code>~0.9–1.0 ms/row</code>, and a live paired Claude Haiku evaluation (<code>bun run jaz-eval --suite trace-memory</code>) confirms statistically significant gains (<code>p = 0.0279</code>) at less than one cent of API spend.</p></div>
+<div data-ui-key="" data-ui-kind="prose"><p>In <a href="/blog/agent-trace-memory-stage1.html">Stage 1</a> and <a href="/blog/agent-trace-memory-stage2.html">Stage 2</a>, Lion established bi-temporal, taint-isolated trace memory, host-only PoEM attestations, a verified typed workflow compiler, and tenant-partitioned MCP memory tools. Stage 3 delivers all six operational followups that close the self-improving loop across <code>@lionlang/agent</code>, <code>@lionlang/cli</code>, <code>@lionlang/typesafe-ai</code>, and <code>@lionlang/metrics</code> — while keeping <strong><code>@lionlang/core</code> completely untouched (<code>0 LOC</code>)</strong>.</p><p>Every piece is verified end to end: two new universal <code>proof/prove</code> theorems bring the trace/workflow kernel to <strong>14/14 proved theorems</strong>, <strong>10/10 mutation anchors</strong> are killed (0 missed, 0 stale), on-disk <code>sqlite:///</code> and <code>file:///</code> PoEM chains survive close/reopen at <code>~0.9–1.0 ms/row</code>, and a live paired Claude Haiku evaluation (<code>bun run jaz-eval --suite trace-memory</code>) confirms statistically significant gains (<code>p = 0.0279</code>) at less than one cent of API spend.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">+100% pass</div><div class="blog-metric-label">Live Claude Haiku Eval</div><div class="blog-metric-note">12/12 vs 0/12 baseline; p = 0.0279; $0.0079 spend</div></div>
 <div class="blog-metric"><div class="blog-metric-value">0.87 ms/row</div><div class="blog-metric-label">On-Disk PoEM Speed</div><div class="blog-metric-note">50 HMAC rows: sqlite 0.87 ms/row; file 1.00 ms/row</div></div>

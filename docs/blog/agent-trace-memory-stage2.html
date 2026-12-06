@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=5302a2c2f2">
+    <link rel="stylesheet" href="../styles.css?v=927f124ec4">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=5302a2c2f2"></script>
+    <script type="module" src="../script.js?v=927f124ec4"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/agent-trace-memory-stage2.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -146,7 +146,7 @@
         </div>
       </header>
       <article class="blog-article">
-<div data-ui-key="" data-ui-kind="prose"><p>In [Stage 1](/blog/agent-trace-memory-stage1.html), Lion turned raw execution traces into bi-temporal, taint-isolated, was-fenced agent memory with host-only PoEM attestation. Stage 2 closes the loop: when an agent solves the same class of task cleanly at least three times and expected recurrence justifies compilation cost, Lion compiles those verified traces into a deterministic typed Lion JSON workflow graph (<code>EXECUTE</code>, <code>DECIDE</code>, and strictly non-routing schema-checked <code>GENERATE</code> nodes) and dispatches matching inputs with <strong>zero LLM agent-loop calls</strong> — falling back automatically to <code>@lionlang/agent</code> on any unmatched input, binding drift, or schema violation.</p><p>Alongside the workflow compiler, Stage 2 exposes the entire pipeline through <code>lion memory &lt;distill|consolidate|audit|compile&gt;</code> and five strict-schema (<code>additionalProperties: false</code>) tenant-partitioned MCP tools (<code>lion_trace_ingest</code>, <code>lion_memory_distill</code>, <code>lion_memory_query</code>, <code>lion_memory_audit</code>, and <code>lion_workflow_compile</code>), while landing all five Stage-1 operational followups — still with <strong>zero lines changed in `@lionlang/core`</strong>.</p></div>
+<div data-ui-key="" data-ui-kind="prose"><p>In <a href="/blog/agent-trace-memory-stage1.html">Stage 1</a>, Lion turned raw execution traces into bi-temporal, taint-isolated, was-fenced agent memory with host-only PoEM attestation. Stage 2 closes the loop: when an agent solves the same class of task cleanly at least three times and expected recurrence justifies compilation cost, Lion compiles those verified traces into a deterministic typed Lion JSON workflow graph (<code>EXECUTE</code>, <code>DECIDE</code>, and strictly non-routing schema-checked <code>GENERATE</code> nodes) and dispatches matching inputs with <strong>zero LLM agent-loop calls</strong> — falling back automatically to <code>@lionlang/agent</code> on any unmatched input, binding drift, or schema violation.</p><p>Alongside the workflow compiler, Stage 2 exposes the entire pipeline through <code>lion memory &lt;distill|consolidate|audit|compile&gt;</code> and five strict-schema (<code>additionalProperties: false</code>) tenant-partitioned MCP tools (<code>lion_trace_ingest</code>, <code>lion_memory_distill</code>, <code>lion_memory_query</code>, <code>lion_memory_audit</code>, and <code>lion_workflow_compile</code>), while landing all five Stage-1 operational followups — still with <strong>zero lines changed in <code>@lionlang/core</code></strong>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">@lionlang/core Delta</div><div class="blog-metric-note">Zero core edits; outer specs, agent, CLI, metrics</div></div>
 <div class="blog-metric"><div class="blog-metric-value">61.2x</div><div class="blog-metric-label">Compiled Dispatch Speedup</div><div class="blog-metric-note">50 recurring tasks: 15.1 ms (0 LLM) vs 924.0 ms (50 LLM)</div></div>

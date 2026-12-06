@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=5302a2c2f2">
+    <link rel="stylesheet" href="../styles.css?v=927f124ec4">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=5302a2c2f2"></script>
+    <script type="module" src="../script.js?v=927f124ec4"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/formally-verified-codebase-quality-and-sub-30-extraction.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -146,7 +146,7 @@
         </div>
       </header>
       <article class="blog-article">
-<div data-ui-key="" data-ui-kind="prose"><p>Most code-quality dashboards are ad-hoc scripts with silent blind spots: they skip half the repository, mis-score functional modules with OOP class heuristics, and decay the week after the audit. In Lion, we built <code>bun run quality --proof</code> as a declarative Lion Datalog model backed by <strong>23 zero-solver `proof/valid? = true` obligations</strong> spanning <strong>10,380 / 10,380</strong> repository files, <strong>3,186 / 3,186</strong> implementation files (TypeScript, JS/MJS, Python, Lion specs, JSON models), <strong>11 / 11</strong> workspace packages, <strong>22 / 22</strong> top-level directories, <strong>397</strong> verified specs, and <strong>248</strong> core language symbols.</p><p>Every optimization across eight measured stages is permanently locked in by <code>policy/invariants/quality-ratchet.json</code> and <code>policy/invariants/outer-host-boundary.json</code> via <code>bun run policy</code> (<strong>16,432 facts checked, 0 violations</strong>).</p></div>
+<div data-ui-key="" data-ui-kind="prose"><p>Most code-quality dashboards are ad-hoc scripts with silent blind spots: they skip half the repository, mis-score functional modules with OOP class heuristics, and decay the week after the audit. In Lion, we built <code>bun run quality --proof</code> as a declarative Lion Datalog model backed by <strong>23 zero-solver <code>proof/valid? = true</code> obligations</strong> spanning <strong>10,380 / 10,380</strong> repository files, <strong>3,186 / 3,186</strong> implementation files (TypeScript, JS/MJS, Python, Lion specs, JSON models), <strong>11 / 11</strong> workspace packages, <strong>22 / 22</strong> top-level directories, <strong>397</strong> verified specs, and <strong>248</strong> core language symbols.</p><p>Every optimization across eight measured stages is permanently locked in by <code>policy/invariants/quality-ratchet.json</code> and <code>policy/invariants/outer-host-boundary.json</code> via <code>bun run policy</code> (<strong>16,432 facts checked, 0 violations</strong>).</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">87.28%</div><div class="blog-metric-label">Unified Pareto Health</div><div class="blog-metric-note">Up from 84.84% baseline across 6 cells &amp; 18 metrics (<code>23/23</code> <code>proof/valid?</code> = true)</div></div>
 <div class="blog-metric"><div class="blog-metric-value">94.10%</div><div class="blog-metric-label">Functional Module Cohesion</div><div class="blog-metric-note">Real constant-assembly &amp; class-hub call-graph edges (vs 65.57% naive OOP LCOM4)</div></div>

@@ -14,13 +14,13 @@ import { findDocProbes, formatDocProbeNotice, readRepoDocProbes } from "./src/do
 import { type DocBlock, type DocPage, type DocQuadrant, evaluateUiBlock, loadDocsModel } from "./src/docs-model.ts";
 import { evaluateSource } from "./src/evaluate.ts";
 import { effectiveExampleMs, formatSlowExampleDetail, HARD_WALL_EXAMPLE_MS, MAX_SLOW_EXAMPLE_RETRIES, slowExampleBudgetMs, slowExampleRetryDelayMs } from "./src/example-speed.ts";
-import { type LlmsDoc, type LlmsExample, type LlmsKindGroup, type PackageVersions, renderLlmsFullTxt, renderLlmsTxt } from "./src/llms-txt.ts";
+import { htmlToMarkdown, type LlmsDoc, type LlmsExample, type LlmsKindGroup, type PackageVersions, renderLlmsFullTxt, renderLlmsTxt } from "./src/llms-txt.ts";
 import { packageReadme } from "./src/package-readme.ts";
 import { renderBlogFiles } from "./src/render-blog.ts";
 import { loadImprovementRecord, renderImprovementHtml } from "./src/render-improvement.ts";
 import { renderIndexHtml } from "./src/render-index.ts";
 import { renderUiNodeToHtml, renderUiNodeToMarkdown } from "./src/render-ui-html.ts";
-import { ARTIFACT_SPECS, countUiPrimitives, expandSiteCatalogTokens, renderSiteNav } from "./src/site-catalog.ts";
+import { ARTIFACT_SPECS, countUiPrimitives, expandSiteCatalogTokens, renderArtifactCatalogHtml, renderSiteNav } from "./src/site-catalog.ts";
 
 interface Heading {
   readonly id: string;
@@ -312,8 +312,17 @@ const expandSingleBlock = async (pageId: string, block: DocBlock, database: Awai
       {
         const uiNode = await evaluateUiBlock(block.payload.program, database);
         const name = (typeof block.payload.name) === "string" ? block.payload.name : `ui-${block.seq}`;
-        acc.htmlParts.push(`<div class="lion-ui-block" data-ui-block="${escapeHtmlAttr(name)}">${renderUiNodeToHtml(uiNode)}</div>`);
-        acc.uiMarkdown.push(renderUiNodeToMarkdown(uiNode));
+        const uiCount = countUiPrimitives();
+        const renderedHtml = expandSiteCatalogTokens(renderUiNodeToHtml(uiNode), ARTIFACT_SPECS, uiCount);
+        let renderedMd = renderUiNodeToMarkdown(uiNode);
+        if (renderedMd.includes("{{ARTIFACT_CATALOG_HTML}}")) {
+          renderedMd = renderedMd.replaceAll("{{ARTIFACT_CATALOG_HTML}}", htmlToMarkdown(renderArtifactCatalogHtml(ARTIFACT_SPECS)));
+        }
+        if (renderedMd.includes("{{UI_PRIMITIVE_COUNT}}")) {
+          renderedMd = renderedMd.replaceAll("{{UI_PRIMITIVE_COUNT}}", String(uiCount));
+        }
+        acc.htmlParts.push(`<div class="lion-ui-block" data-ui-block="${escapeHtmlAttr(name)}">${renderedHtml}</div>`);
+        acc.uiMarkdown.push(renderedMd);
         acc.rawParts.push("<lion-ui-block></lion-ui-block>");
         return;
       }
