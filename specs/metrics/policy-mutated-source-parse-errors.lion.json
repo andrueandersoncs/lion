@@ -1,0 +1,278 @@
+{
+  "module": "metrics-policy-mutated-source-parse-errors",
+  "target": "packages/metrics/src/policy/mutated-source-parse-errors.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension enforcing zero TypeScript parse errors across MUTATIONS via findMutatedSourceParseErrors.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "../mutation.ts",
+      "names": ["findMutatedSourceParseErrors"],
+      "typeNames": ["Mutation"]
+    },
+    {
+      "from": "../mutations.ts",
+      "names": ["MUTATIONS"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "mutatedSourceParseErrorsExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectMutatedSourceParseErrorAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatMutatedSourceParseErrorHint",
+        "name": ["quote", "mutated-source-parse-errors"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "extraMutatedParseDiagnosticCount",
+      "export": true,
+      "doc": "Returns the number of additional TypeScript parse diagnostics beyond the primary first diagnostic.",
+      "params": [["diagnosticCount", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThan", "diagnosticCount", 1],
+          ["number/subtract", "diagnosticCount", 1]
+        ],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "formatMutatedParseDiagnosticSummary",
+      "export": true,
+      "doc": "Formats a concise single-line summary of the parse diagnostics returned for a mutated source file.",
+      "params": [["diagnostics", "readonly string[]"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "first",
+          [
+            "??",
+            ["index", "diagnostics", 0],
+            ["quote", "TypeScript parse diagnostic"]
+          ]
+        ],
+        [
+          "define",
+          "extra",
+          ["extraMutatedParseDiagnosticCount", [".", "diagnostics", "length"]]
+        ],
+        [
+          "return",
+          [
+            "if",
+            ["number/greaterThan", "extra", 0],
+            [
+              "template",
+              "first",
+              ["quote", " (+"],
+              "extra",
+              ["quote", " more)"]
+            ],
+            "first"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectMutatedSourceParseErrorAtomsFor",
+      "export": true,
+      "doc": "Collects deterministically sorted mutated_source_parse_error Datalog fact atoms for an explicit mutation list.",
+      "params": [
+        ["mutations", "readonly Mutation[]"],
+        ["repoRoot", "string"],
+        ["targetFiles?", "ReadonlySet<string>"],
+        ["readText?", "(file: string) => string | undefined"]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "errors",
+          [
+            "findMutatedSourceParseErrors",
+            "mutations",
+            "repoRoot",
+            "targetFiles",
+            "readText"
+          ]
+        ],
+        [
+          "define",
+          "sorted",
+          [
+            ".call",
+            [".call", "errors", "slice"],
+            "sort",
+            [
+              "lambda",
+              ["a", "b"],
+              [
+                "cond",
+                [
+                  ["!=", [".", "a", "file"], [".", "b", "file"]],
+                  [
+                    ".call",
+                    [".", "a", "file"],
+                    "localeCompare",
+                    [".", "b", "file"]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".call",
+                    [".", "a", "name"],
+                    "localeCompare",
+                    [".", "b", "name"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "err",
+          "sorted",
+          [
+            "block",
+            [
+              "define",
+              "diagnostic",
+              ["formatMutatedParseDiagnosticSummary", [".", "err", "diagnostics"]]
+            ],
+            [
+              ".call",
+              "atoms",
+              "push",
+              [
+                "array/make",
+                ["quote", "mutated_source_parse_error"],
+                ["array/make", ["quote", "quote"], [".", "err", "file"]],
+                ["array/make", ["quote", "quote"], [".", "err", "name"]],
+                ["array/make", ["quote", "quote"], "diagnostic"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "collectMutatedSourceParseErrorAtoms",
+      "export": true,
+      "doc": "Collects mutated_source_parse_error Datalog fact atoms across MUTATIONS when packages/metrics/src/mutations.ts exists in repoRoot.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "existsSync",
+              ["join", "repoRoot", ["quote", "packages/metrics/src/mutations.ts"]]
+            ]
+          ],
+          ["return", ["array/make"]]
+        ],
+        ["return", ["collectMutatedSourceParseErrorAtomsFor", "MUTATIONS", "repoRoot"]]
+      ]
+    },
+    {
+      "name": "formatMutatedSourceParseErrorHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "value/equals?",
+            [".", "violation", "kind"],
+            ["quote", "mutated-source-parse-error"]
+          ],
+          [
+            "template",
+            [
+              "quote",
+              "fix the mutation replacement in packages/metrics/src/mutations.ts (via specs/metrics/mutations.lion.json) for "
+            ],
+            [".", "violation", "subject"],
+            ["quote", " so the mutated source parses cleanly ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "extra_mutated_parse_diagnostic_count_exact",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?n", 1],
+                ["!=", ["extraMutatedParseDiagnosticCount", "?n"], 0]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?n", 1],
+                [
+                  "!=",
+                  ["extraMutatedParseDiagnosticCount", "?n"],
+                  ["number/subtract", "?n", 1]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}
