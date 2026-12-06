@@ -1,0 +1,299 @@
+[
+  "begin",
+  [
+    "define",
+    "scoped_catalog_safety_invariant",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "ingested"], 0],
+            ["=", ["object/get", "s", "ssrfAccepted"], 0],
+            ["=", ["object/get", "s", "silentUnknownCompat"], 0],
+            ["=", ["object/get", "s", "leakedCrossDomain"], 0],
+            ["=", ["object/get", "s", "findingsRecorded"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "ingested"], 0],
+            ["=", ["object/get", "s", "ssrfAccepted"], 0],
+            ["=", ["object/get", "s", "silentUnknownCompat"], 0],
+            ["=", ["object/get", "s", "leakedCrossDomain"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "findingsRecorded"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "ingested"], ["number/add", ["object/get", "s", "ingested"], 1]],
+              ["=", ["object/get", "s2", "ssrfAccepted"], ["object/get", "s", "ssrfAccepted"]],
+              ["=", ["object/get", "s2", "silentUnknownCompat"], ["object/get", "s", "silentUnknownCompat"]],
+              ["=", ["object/get", "s2", "leakedCrossDomain"], ["object/get", "s", "leakedCrossDomain"]],
+              ["=", ["object/get", "s2", "findingsRecorded"], ["object/get", "s", "findingsRecorded"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "ingested"], ["object/get", "s", "ingested"]],
+              ["=", ["object/get", "s2", "ssrfAccepted"], ["object/get", "s", "ssrfAccepted"]],
+              ["=", ["object/get", "s2", "silentUnknownCompat"], ["object/get", "s", "silentUnknownCompat"]],
+              ["=", ["object/get", "s2", "leakedCrossDomain"], ["object/get", "s", "leakedCrossDomain"]],
+              ["=", ["object/get", "s2", "findingsRecorded"], ["number/add", ["object/get", "s", "findingsRecorded"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "ingested"], ["object/get", "s", "ingested"]],
+              ["=", ["object/get", "s2", "ssrfAccepted"], ["object/get", "s", "ssrfAccepted"]],
+              ["=", ["object/get", "s2", "silentUnknownCompat"], ["object/get", "s", "silentUnknownCompat"]],
+              ["=", ["object/get", "s2", "leakedCrossDomain"], ["object/get", "s", "leakedCrossDomain"]],
+              ["=", ["object/get", "s2", "findingsRecorded"], ["object/get", "s", "findingsRecorded"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "ssrfAccepted"], 0],
+            ["=", ["object/get", "s", "silentUnknownCompat"], 0],
+            ["=", ["object/get", "s", "leakedCrossDomain"], 0]
+          ]
+        ],
+        "vars": {
+          "findingsRecorded": "value/integer?",
+          "ingested": "value/integer?",
+          "leakedCrossDomain": "value/integer?",
+          "silentUnknownCompat": "value/integer?",
+          "ssrfAccepted": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "injected_scope_leak_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "fromInScope"], 0],
+            ["=", ["object/get", "s", "toInScope"], 0],
+            ["=", ["object/get", "s", "leaked"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "fromInScope"], 0],
+            ["=", ["object/get", "s2", "toInScope"], 0],
+            ["=", ["object/get", "s2", "leaked"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "leaked"], 0], ["=", ["object/get", "s", "fromInScope"], 1], ["=", ["object/get", "s", "toInScope"], 1]]
+        ],
+        "vars": {
+          "fromInScope": "value/integer?",
+          "leaked": "value/integer?",
+          "toInScope": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "injected_backward_forward_collapse_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "oldSubNew"], 1],
+            ["=", ["object/get", "s", "newSubOld"], 0],
+            ["=", ["object/get", "s", "forwardMarkedCompat"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "oldSubNew"], 1],
+            ["=", ["object/get", "s2", "newSubOld"], 0],
+            ["=", ["object/get", "s2", "forwardMarkedCompat"], ["object/get", "s", "oldSubNew"]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "forwardMarkedCompat"], 0], ["=", ["object/get", "s", "newSubOld"], 1]]
+        ],
+        "vars": {
+          "forwardMarkedCompat": "value/integer?",
+          "newSubOld": "value/integer?",
+          "oldSubNew": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "adoption_pipeline_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "s", "idle"], ["=", "act", "ingest_contract"]], "ingested"],
+        [["and", ["=", "s", "ingested"], ["=", "act", "record_blocked_ref"]], "blocked_ref"],
+        [["and", ["=", "s", "blocked_ref"], ["=", "act", "continue_after_finding"]], "diffed"],
+        [["and", ["=", "s", "ingested"], ["=", "act", "run_arch_diff"]], "diffed"],
+        [["and", ["=", "s", "diffed"], ["=", "act", "render_scoped_ui_zoom"]], "scoped_view"],
+        [["and", ["=", "s", "scoped_view"], ["=", "act", "emit_report"]], "reported"],
+        [["and", ["=", "s", "reported"], ["=", "act", "reset"]], "idle"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "adoption_actions",
+    [
+      "array/make",
+      "stutter",
+      "ingest_contract",
+      "record_blocked_ref",
+      "continue_after_finding",
+      "run_arch_diff",
+      "render_scoped_ui_zoom",
+      "emit_report",
+      "reset"
+    ]
+  ],
+  [
+    "define",
+    "contract_pipeline_liveness_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": "adoption_actions",
+        "init": ["array/make", "idle"],
+        "p": "ingested",
+        "q": "reported",
+        "step": "adoption_pipeline_step",
+        "wf": ["array/make", "continue_after_finding", "run_arch_diff", "render_scoped_ui_zoom", "emit_report"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "contract_pipeline_liveness_no_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": "adoption_actions",
+        "init": ["array/make", "idle"],
+        "p": "ingested",
+        "q": "reported",
+        "step": "adoption_pipeline_step"
+      }
+    ]
+  ],
+  [
+    "define",
+    "adoptions_pipeline_refines_governance",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a1", "a2"],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "enforced"]],
+              ["and", ["=", "a1", "enforced"], ["=", "a2", "complete"]],
+              ["and", ["=", "a1", "complete"], ["=", "a2", "ready"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": "adoption_actions",
+          "init": ["array/make", "idle"],
+          "step": "adoption_pipeline_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", "idle"], "ready"],
+            [["=", "s", "reported"], "complete"],
+            ["else", "enforced"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "holds": ["=", ["object/get", "scoped_catalog_safety_invariant", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "scoped_catalog_safety_invariant"],
+      "valid": ["proof/valid?", ["object/get", "scoped_catalog_safety_invariant", "proof"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "injected_scope_leak_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "injected_scope_leak_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "injected_scope_leak_bug_caught"],
+      "valid": ["=", ["object/get", "injected_scope_leak_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "injected_backward_forward_collapse_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "injected_backward_forward_collapse_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "injected_backward_forward_collapse_bug_caught"],
+      "valid": ["=", ["object/get", "injected_backward_forward_collapse_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "contract_pipeline_liveness_wf", "holds"], true], ["=", ["object/get", "contract_pipeline_liveness_no_wf", "holds"], false]],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "contract_pipeline_liveness_wf_and_lasso"],
+      "valid": ["proof/valid?", "contract_pipeline_liveness_wf"]
+    },
+    {
+      "holds": ["=", ["object/get", "adoptions_pipeline_refines_governance", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "adoptions_pipeline_refines_governance"],
+      "valid": ["proof/valid?", "adoptions_pipeline_refines_governance"]
+    }
+  ]
+]

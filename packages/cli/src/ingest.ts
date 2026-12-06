@@ -14,8 +14,10 @@ import { isPlainObject as isPlainRecord } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { attachCodeQuotes as attachCodeQuotesImpl, type AttachedQuote, buildAtomicIngestCommitProgram, buildDocumentRecord, buildStagedFactRecord, buildWithdrawDocumentCommitProgram, chunkPassages as chunkPassagesImpl, type CitedFactRecord, collectReconciledFactUpdates, type DecisionFloorEvaluation, type DecisionFloors, type DecisionScores, DEFAULT_DECISION_FLOORS as DEFAULT_DECISION_FLOORS_IMPL, evaluateDecisionFloors as evaluateDecisionFloorsImpl, type ExtractedCandidate, type ExtractFactsResult, formatNumberedPassages as formatNumberedPassagesImpl, type HydratedQuoteResult, type HydrateTextResult, type IngestDocumentRecord, makeHydratedQuote, makeMismatchHydratedQuotes, type PassageChunk, type ProseDocumentInput, type RejectedCandidate, type RetractUndoResult, segmentPassages as segmentPassagesImpl, type SupersedeEdgeInput, type WithdrawDocumentResult } from "./citation-ingest.ts";
+import { type ContractEdgeRecord, type ContractIngestFinding, type ContractIngestReport, type ContractMessageRecord, type ContractServiceRecord, ingestContractSpecDocument as ingestContractSpecDocumentImpl, ingestContractSpecFile as ingestContractSpecFileImpl } from "./contract-ingest.ts";
 import ingestRulesProgram from "./ingest-rules.json";
 
+export type { ContractEdgeRecord, ContractIngestFinding, ContractIngestReport, ContractMessageRecord, ContractServiceRecord } from "./contract-ingest.ts";
 export type { AttachedQuote, CitedFactRecord, DecisionFloors, DecisionScores, ExtractedCandidate, ExtractFactsResult, HydratedQuoteResult, HydrateTextResult, IngestDocumentRecord, Passage, PassageChunk, ProseDocumentInput, RejectedCandidate, RetractUndoResult, WithdrawDocumentResult } from "./citation-ingest.ts";
 
 export interface RawFindingInput {
@@ -667,3 +669,13 @@ export const retractUndo = (journal: JournaledDatabase, factId: string, reason =
   const res = yield* journal.commit(["begin", ["fact", ["fact_retracted", factId, reason]], ...(rec.forms)]);
   return { "restoredFacts": rec.restoredFacts, "revision": res.revision };
 });
+
+/** Declaratively ingests an asyncapi, openapi, avro, or json-schema contract specification into Lion Datalog relations and executable schemas. */
+export const ingestContractSpec = (doc: unknown, sourceUri = "inline://contract.json"): ContractIngestReport => {
+  return ingestContractSpecDocumentImpl(doc, sourceUri);
+};
+
+/** Reads and ingests a local asyncapi, openapi, avro, or json-schema JSON contract file. */
+export const ingestContractSpecFromFile = (filePath: string): ContractIngestReport => {
+  return ingestContractSpecFileImpl(filePath);
+};

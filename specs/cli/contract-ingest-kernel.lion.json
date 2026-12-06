@@ -1,0 +1,148 @@
+{
+  "module": "cli-contract-ingest-kernel",
+  "target": "packages/cli/src/contract-ingest-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified kernel for EventCatalog-inspired contract specification detection (AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, JSON Schema), SSRF-safe local $ref path guards, and inferred-vs-observed topology tagging.",
+  "types": {
+    "ContractSpecKind": "\"asyncapi\" | \"openapi\" | \"avro\" | \"json-schema\" | \"unknown\"",
+    "RefDiagnosticKind": "\"internal\" | \"local_file\" | \"external_blocked\" | \"empty\"",
+    "ContractEdgePresence": "\"observed\" | \"inferred\""
+  },
+  "functions": [
+    {
+      "name": "detectContractSpecKind",
+      "export": true,
+      "doc": "Deterministically classifies a parsed specification document into asyncapi, openapi, avro, json-schema, or unknown.",
+      "params": [
+        ["hasAsyncapi", "boolean"],
+        ["hasOpenapi", "boolean"],
+        ["hasAvroRecord", "boolean"],
+        ["hasJsonSchema", "boolean"]
+      ],
+      "returns": "ContractSpecKind",
+      "body": [
+        "cond",
+        ["hasAsyncapi", ["quote", "asyncapi"]],
+        ["hasOpenapi", ["quote", "openapi"]],
+        ["hasAvroRecord", ["quote", "avro"]],
+        ["hasJsonSchema", ["quote", "json-schema"]],
+        ["else", ["quote", "unknown"]]
+      ]
+    },
+    {
+      "name": "isSafeLocalRefPath",
+      "export": true,
+      "doc": "SSRF-safe $ref guard: accepts internal JSON Pointers (#/...) and clean relative local paths without .. traversal, schemes (http/https/file), backslashes, leading /, or whitespace.",
+      "params": [["rawRef", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "r", ["string/trim", "rawRef"]],
+        [
+          "cond",
+          [["=", ["string/length", "r"], 0], false],
+          [["string/startsWith", "r", ["quote", "#/"]], ["not", ["string/includes", "r", ["quote", " "]]]],
+          [
+            [
+              "or",
+              ["string/includes", "r", ["quote", "://"]],
+              ["string/startsWith", "r", ["quote", "//"]],
+              ["string/startsWith", "r", ["quote", "/"]],
+              ["string/includes", "r", ["quote", ".."]],
+              ["string/includes", "r", ["quote", "\\"]],
+              ["string/includes", "r", ["quote", " "]]
+            ],
+            false
+          ],
+          ["else", true]
+        ]
+      ]
+    },
+    {
+      "name": "classifyRefDiagnostic",
+      "export": true,
+      "doc": "Classifies a $ref string into internal, local_file, external_blocked (SSRF/traversal rejected), or empty.",
+      "params": [["rawRef", "string"]],
+      "returns": "RefDiagnosticKind",
+      "body": [
+        "begin",
+        ["define", "r", ["string/trim", "rawRef"]],
+        [
+          "cond",
+          [["=", ["string/length", "r"], 0], ["quote", "empty"]],
+          [["and", ["string/startsWith", "r", ["quote", "#/"]], ["not", ["string/includes", "r", ["quote", " "]]]], ["quote", "internal"]],
+          [["isSafeLocalRefPath", "r"], ["quote", "local_file"]],
+          ["else", ["quote", "external_blocked"]]
+        ]
+      ]
+    },
+    {
+      "name": "classifyContractEdgePresence",
+      "export": true,
+      "doc": "Tags channel-name-inferred broker links as inferred separate from statically observed edges (per AsyncAPI 3.0.0 topology-inference caveat).",
+      "params": [["observed", "boolean"]],
+      "returns": "ContractEdgePresence",
+      "body": [
+        "cond",
+        ["observed", ["quote", "observed"]],
+        ["else", ["quote", "inferred"]]
+      ]
+    },
+    {
+      "name": "shouldEmitRefFinding",
+      "export": true,
+      "doc": "Returns true iff a $ref diagnostic kind must be recorded as a queryable ingest_finding row without aborting ingestion.",
+      "params": [["diag", "RefDiagnosticKind"]],
+      "returns": "boolean",
+      "body": ["not", ["=", "diag", ["quote", "internal"]]]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "detectContractSpecKind prioritizes asyncapi, openapi, avro, json-schema and falls back to unknown",
+      "goal": [
+        "and",
+        ["=", ["detectContractSpecKind", true, false, false, false], "asyncapi"],
+        ["=", ["detectContractSpecKind", false, true, false, false], "openapi"],
+        ["=", ["detectContractSpecKind", false, false, true, false], "avro"],
+        ["=", ["detectContractSpecKind", false, false, false, true], "json-schema"],
+        ["=", ["detectContractSpecKind", false, false, false, false], "unknown"]
+      ]
+    },
+    {
+      "name": "isSafeLocalRefPath blocks remote HTTP/HTTPS/file URLs and parent directory traversal while allowing internal pointers and clean local paths",
+      "goal": [
+        "and",
+        ["=", ["isSafeLocalRefPath", "#/components/schemas/Order"], true],
+        ["=", ["isSafeLocalRefPath", "./schemas/order.json"], true],
+        ["=", ["isSafeLocalRefPath", "https://evil.example/schema.json"], false],
+        ["=", ["isSafeLocalRefPath", "http://169.254.169.254/latest/meta-data"], false],
+        ["=", ["isSafeLocalRefPath", "file:///etc/passwd"], false],
+        ["=", ["isSafeLocalRefPath", "../../etc/passwd"], false],
+        ["=", ["isSafeLocalRefPath", "/etc/passwd"], false],
+        ["=", ["isSafeLocalRefPath", ""], false]
+      ]
+    },
+    {
+      "name": "classifyRefDiagnostic maps blocked external URLs to external_blocked and requires ingest_finding emission",
+      "goal": [
+        "and",
+        ["=", ["classifyRefDiagnostic", "#/components/schemas/Order"], "internal"],
+        ["=", ["shouldEmitRefFinding", ["classifyRefDiagnostic", "#/components/schemas/Order"]], false],
+        ["=", ["classifyRefDiagnostic", "https://169.254.169.254/a.json"], "external_blocked"],
+        ["=", ["shouldEmitRefFinding", ["classifyRefDiagnostic", "https://169.254.169.254/a.json"]], true],
+        ["=", ["classifyRefDiagnostic", "./local.json"], "local_file"],
+        ["=", ["shouldEmitRefFinding", ["classifyRefDiagnostic", "./local.json"]], true]
+      ]
+    },
+    {
+      "name": "classifyContractEdgePresence strictly separates inferred broker links from observed edges",
+      "goal": [
+        "and",
+        ["=", ["classifyContractEdgePresence", false], "inferred"],
+        ["=", ["classifyContractEdgePresence", true], "observed"],
+        ["not", ["=", ["classifyContractEdgePresence", false], ["classifyContractEdgePresence", true]]]
+      ]
+    }
+  ]
+}
