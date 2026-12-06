@@ -46,6 +46,22 @@ export const bindingsFromDecl = (item: unknown): readonly string[] => {
   return [];
 };
 
+const applyDeclToConstSet = (stmt: unknown, scoped: Set<string>): void => {
+  if (!(Array.isArray(stmt))) {
+    return;
+  }
+  const sh = stmt[0];
+  if ((sh === "define") || (sh === "define-destr")) {
+    for (const bn of bindingsFromDecl(stmt)) {
+      scoped.add(bn);
+    }
+  } else if ((sh === "let") || (sh === "let-decl") || (sh === "let-destr")) {
+    for (const bn of sh === "let-decl" ? extractBoundNames(stmt[1]) : bindingsFromDecl(stmt)) {
+      scoped.delete(bn);
+    }
+  }
+};
+
 const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, where: string, errors: string[]): void => {
   if (!(Array.isArray(expr))) {
     {
@@ -71,20 +87,7 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
         {
           const st = expr[i];
           walkConstReassignments(st, scoped, where, errors);
-          if (Array.isArray(st)) {
-            {
-              const sh = st[0];
-              if ((sh === "define") || (sh === "define-destr")) {
-                for (const bn of bindingsFromDecl(st)) {
-                  scoped.add(bn);
-                }
-              } else if ((sh === "let") || (sh === "let-decl") || (sh === "let-destr")) {
-                for (const bn of sh === "let-decl" ? extractBoundNames(st[1]) : bindingsFromDecl(st)) {
-                  scoped.delete(bn);
-                }
-              }
-            }
-          }
+          applyDeclToConstSet(st, scoped);
         }
       }
       return;
@@ -126,6 +129,51 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
       return;
     }
   }
+  if (head === "cond") {
+    {
+      for (let i = 1; i < expr.length; i += 1) {
+        {
+          const branch = expr[i];
+          if (Array.isArray(branch) && (branch.length >= 2)) {
+            {
+              if (branch[0] !== "else") {
+                walkConstReassignments(branch[0], constSet, where, errors);
+              }
+              for (let j = 1; j < branch.length; j += 1) {
+                walkConstReassignments(branch[j], constSet, where, errors);
+              }
+            }
+          }
+        }
+      }
+      return;
+    }
+  }
+  if (head === "for") {
+    {
+      if (expr.length > 1) {
+        walkConstReassignments(expr[1], constSet, where, errors);
+      }
+      const scoped = new Set<string>(constSet);
+      if (expr.length > 1) {
+        applyDeclToConstSet(expr[1], scoped);
+      }
+      if (expr.length > 2) {
+        walkConstReassignments(expr[2], scoped, where, errors);
+      }
+      if (expr.length > 3) {
+        walkConstReassignments(expr[3], scoped, where, errors);
+      }
+      for (let i = 4; i < expr.length; i += 1) {
+        {
+          const st = expr[i];
+          walkConstReassignments(st, scoped, where, errors);
+          applyDeclToConstSet(st, scoped);
+        }
+      }
+      return;
+    }
+  }
   if (head === "try") {
     {
       walkConstReassignments(expr[1], constSet, where, errors);
@@ -134,6 +182,9 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
         scoped.delete(bn);
       }
       walkConstReassignments(expr[3], scoped, where, errors);
+      if (expr.length >= 5) {
+        walkConstReassignments(expr[4], constSet, where, errors);
+      }
       return;
     }
   }
