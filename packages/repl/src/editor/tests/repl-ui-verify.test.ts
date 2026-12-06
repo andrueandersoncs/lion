@@ -1,6 +1,7 @@
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { describe, expect, it } from "vitest";
+import { createDynamicDocWorkbenchState } from "../dynamic-doc-workbench";
 import { analyzeSource } from "../parse";
 import {
   buildDiagnosticsUi,
@@ -99,6 +100,7 @@ describe("@lionlang/repl @lionlang/ui formal verification", () => {
             "unsaved",
             "conflict",
             "server",
+            "dynamic-doc",
           ] as const),
           evalStatus: element([
             "idle",
@@ -141,6 +143,8 @@ describe("@lionlang/repl @lionlang/ui formal verification", () => {
           const overlaysTree = buildReplOverlaysUi({
             conflictOpen: activeDialog === "conflict",
             deleteOpen: activeDialog === "delete",
+            dynamicDoc: createDynamicDocWorkbenchState(),
+            dynamicDocOpen: activeDialog === "dynamic-doc",
             editor,
             jevKeyError: null,
             jevKeyInput: "",

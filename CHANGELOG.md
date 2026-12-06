@@ -180,6 +180,7 @@
 - Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json (`worker-anti-starvation-and-followup-depth-kernel` is `supported`)
 - Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-ready` is `supported`)
 - Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix. (`lion-agent-dogfood-formal-and-tla-verified` is `supported`)
+- Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes. (`dynamic-document-formal-and-tla-models` is `supported`; `dynamic-document-kernel-safety` is `supported`; `dynamic-document-repl-wiring` is `supported`; `dynamic-document-ui-engine` is `supported`)
 
 ### Documentation
 
@@ -283,6 +284,7 @@
 - guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant (`wal-relation-arity-evolution-guard-design`: `verified-wal-arity-guard-and-policy-invariant` over `name-only-strip-and-manual-discipline`, `destructive-wal-reset`)
 - Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post. (`worker-anti-starvation-and-followup-depth-design`: `depth-1-followups-and-fifo-aging-scheduler` over `lexicographical-unbounded-followup-chains`, `static-priority-without-aging`)
 - Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` over `leave-4k-threshold-compaction-and-16-step-cap`)
+- Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes. (`gradual-enrichment-dynamic-documents-design`: `editable-suggestion-gradual-enrichment` over `core-embedded-prose-parsing`, `silent-auto-commit-extraction`)
 
 ### Rules
 
@@ -394,6 +396,7 @@
 - guard shared SQLite WAL sessions against relation arity evolution in policy/invariants/*.json with both a formally verified mcp-repo runtime arity guard and a modular Datalog policy invariant (rule `wal-relation-arity-evolution-guard-invariant`)
 - Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs. (rule `worker-anti-starvation-and-followup-depth-invariant`)
 - Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks. (rule `lion-agent-cli-context-and-step-preservation-invariant`)
+- Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes. (rule `gradual-enrichment-dynamic-documents-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

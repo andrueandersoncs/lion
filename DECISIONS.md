@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 631 questions have been decided, 387 records explain them, and of what the records assert, 1993 hold when Lion is run, 0 are broken, 806 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 632 questions have been decided, 388 records explain them, and of what the records assert, 1998 hold when Lion is run, 0 are broken, 807 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -637,6 +637,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`wal-relation-arity-evolution-guard-design`](#wal-relation-arity-evolution-guard-design) | `verified-wal-arity-guard-and-policy-invariant` | [Guard shared SQLite WAL sessions against policy relation arity evolution](#wal-relation-arity-evolution-guard) |
 | 2026-12-06 | [`worker-anti-starvation-and-followup-depth-design`](#worker-anti-starvation-and-followup-depth-design) | `depth-1-followups-and-fifo-aging-scheduler` | [Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation work scheduler](#worker-anti-starvation-and-followup-depth) |
 | 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
+| 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
 
 <a id="program-representation"></a>
 
@@ -16160,3 +16161,37 @@ Recorded 2026-12-06 in `history/notes/lion-agent-cli-context-and-step-preservati
 - Holds when Lion is run: rule `lion-agent-cli-context-and-step-preservation-invariant` holds. "Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks."
 - Holds when Lion is run: `lion-agent-cli-context-and-step-preservation-ready` is `supported`. "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds"
 - Holds when Lion is run: `lion-agent-dogfood-formal-and-tla-verified` is `supported`. "Formal proof/prove bounds plus TLA+ safety and negative-BMC compaction-amnesia models verify the fix."
+
+<a id="gradual-enrichment-dynamic-documents-design"></a>
+
+## gradual-enrichment-dynamic-documents-design
+
+Now: `editable-suggestion-gradual-enrichment`.
+
+- 2026-12-06 `gradual-enrichment-dynamic-documents-design`: `editable-suggestion-gradual-enrichment` over `core-embedded-prose-parsing`, `silent-auto-commit-extraction`: "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes." (`gradual-enrichment-dynamic-documents.json`)
+
+<a id="gradual-enrichment-dynamic-documents"></a>
+
+### Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl
+
+Recorded 2026-12-06 in `history/notes/gradual-enrichment-dynamic-documents.json`.
+
+**Context.** Our moldable-ux research run identified Ink & Switch's Potluck gradual-enrichment dynamic document workflow (live pattern searches, formulas, and inline computed annotations) as a Stage-1 UX adoption for @lionlang/ui and @lionlang/repl, gated on mux-c-text-parsing-ambiguity so extracted facts remain editable structured suggestions and committed Lion JSON programs stay exact and deterministic.
+
+**Decision.** Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes.
+
+**Consequences.** Promotes moldable-ux research candidate gradual-enrichment-dynamic-documents to built status (flipping live capability probe cap-mux-dynamic-document-annotations automatically) with zero @lionlang/core changes, formally verified @lionlang/ui lowering, editable-suggestion ambiguity gating, Lion formal-spec and TLA+ models, and property-based test coverage.
+
+**Alternatives considered.**
+
+- Add fuzzy natural-language parsing directly into @lionlang/core evaluation primitives. Violates Lion's core minimality and exact deterministic JSON-Lisp invariants; our moldable-ux research explicitly requires 0 @lionlang/core LOC and marks text parsing ambiguity as an inherent limit.
+- Auto-commit regex-extracted facts silently into the active Lion document without suggestion review. Fails the mux-c-text-parsing-ambiguity mitigation from Potluck research by allowing ambiguous or overlapping prose matches to corrupt exact deterministic Lion JSON programs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `gradual-enrichment-dynamic-documents-design`: `editable-suggestion-gradual-enrichment`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: rule `gradual-enrichment-dynamic-documents-invariant` holds. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: `dynamic-document-kernel-safety` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: `dynamic-document-ui-engine` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: `dynamic-document-repl-wiring` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."
+- Holds when Lion is run: `dynamic-document-formal-and-tla-models` is `supported`. "Extract a formally verified gradual-enrichment kernel (specs/ui/dynamic-document-kernel.lion.json) and DOM-free @lionlang/ui engine/renderer (specs/ui/dynamic-document.lion.json), wire an interactive editable-suggestions workbench (specs/repl/dynamic-doc-workbench.lion.json) into @lionlang/repl overlays and editor actions, and ship Lion formal-spec and TLA+ behavioral models with zero @lionlang/core changes."

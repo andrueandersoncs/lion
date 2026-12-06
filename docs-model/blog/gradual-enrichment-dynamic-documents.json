@@ -1,0 +1,104 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "gradual-enrichment-dynamic-documents",
+      "2026-12-06",
+      "Gradual Enrichment Dynamic Documents: Turning Freeform Notes into Verified Lion Facts",
+      "Potluck-inspired gradual enrichment in @lionlang/ui and @lionlang/repl: live pattern searches extract editable structured fact suggestions with a formally verified ambiguity gate (0 @lionlang/core LOC), live inline computed annotations, and exact deterministic Lion JSON compilation.",
+      [
+        "quote",
+        ["ui", "repl", "moldable-ux", "formal-verification", "tla-plus"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Freeform engineering notes are fast to sketch, while structured Lion Datalog programs are exact, queryable, and provable. Inspired by Ink & Switch's Potluck prototype (*Dynamic Documents as Personal Software*) from our `moldable-ux` research run, we just shipped gradual-enrichment dynamic documents across `@lionlang/ui/dynamic-document` and `@lionlang/repl` — bridging prose notes and deterministic Lion JSON with **zero `@lionlang/core` changes**.",
+              "Every layer of the workflow is authored declaratively in Lion (`specs/ui/dynamic-document-kernel.lion.json`, `specs/ui/dynamic-document.lion.json`, `specs/repl/dynamic-doc-workbench.lion.json`), backed by `7` kernel-checked theorems, a Lion formal specification (`formal-spec.lion.json`), and a full TLA+ behavioral model (`tla-model.lion.json`) proving that ambiguous or unreviewed prose matches can never leak into committed Lion JSON."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Entire gradual-enrichment pipeline lives in @lionlang/ui and @lionlang/repl",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Verified Proofs",
+                "note": "7 kernel theorems + 5 formal-spec checks + 4 TLA+ proofs",
+                "value": "16 proved"
+              },
+              {
+                "label": "Live Probe Flip",
+                "note": "cap-mux-dynamic-document-annotations passed automatically",
+                "value": "2 -> 1"
+              },
+              {
+                "label": "UI Verification",
+                "note": "All presets, edit states, and REPL dialogs pass verifyUiTree",
+                "value": "0 violations"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Live Pattern Searches, Inline Annotations, and Ambiguity Gating"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "In `@lionlang/ui/dynamic-document`, five built-in extensible live pattern searches (`metric-kv`, `checklist-task`, `edge-link`, `dated-milestone`, and `tagged-note`) scan prose lines in real time without touching the browser DOM. As you type, `evaluateDynamicDocument` computes live formula aggregations (`sum`, `avg`, `count`, `min`, `max`, `ratio`) via `computeFormulaMetric` and anchors inline computed annotation badges directly onto each line of the document (such as live percentage shares of a metric total or task completion status).",
+              "Crucially, our `moldable-ux` research flagged `mux-c-text-parsing-ambiguity` as an inherent limit of freeform text extraction. To honor that constraint structurally, `specs/ui/dynamic-document-kernel.lion.json` enforces `canCommitSuggestion(status, isAmbiguous)`: raw `suggested` matches, `rejected` items, and unedited `ambiguous` matches (flagged automatically via `spansOverlap` and duplicate relation-key detection) are strictly blocked from compiling into Lion JSON until the user explicitly clicks **Edit to disambiguate**."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\", \"label\"]],\n  [\"fact\", [\"edge\", \"freeform_notes\", \"pattern_search\", \"extracts\"]],\n  [\"fact\", [\"edge\", \"pattern_search\", \"suggestion_gate\", \"flags_ambiguity\"]],\n  [\"fact\", [\"edge\", \"suggestion_gate\", \"lion_program\", \"commits_exact\"]],\n  [\"fact\", [\"edge\", \"lion_program\", \"moldable_view\", \"inspects\"]],\n  [\n    \"find\",\n    {\"from\": \"?c0\", \"to\": \"?c1\", \"label\": \"?c2\"},\n    [\"edge\", \"?c0\", \"?c1\", \"?c2\"]\n  ]\n]",
+            "kind": "code",
+            "label": "Deterministic Lion JSON emitted from the Architecture Flow Notes preset — runnable in @lionlang/core and automatically inspected as a Moldable Dependency Graph in @lionlang/repl",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Formal Specification & TLA+ Behavioral Verification"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Beyond differential property testing of `dynamic-document-kernel.ts` against Lion's evaluator (`kernel-differential.test.ts`), we ship two executable Lion proof models under `packages/ui/dynamic-document/`: `formal-spec.lion.json` proves non-leakage of unreviewed suggestions (`proof/prove`), ambiguity-gate unsatisfiability (`proof/smt`), span symmetry (`proof/smt`), and exact uncommitted-gap bounds (`proof/bounds` + `proof/valid?`).",
+              "Its sibling `tla-model.lion.json` models the 4-phase enrichment lifecycle (`draft_prose -> extracted_suggestions -> disambiguated -> committed_lion_json`), proving inductive safety (`proof/invariant`: `unreviewedLeaked = 0`), catching an injected buggy auto-committer with a 2-state counterexample trace (`proof/bmc`), proving progress under weak fairness (`proof/liveness`), and proving stuttering-invariant refinement (`proof/refines`) onto an abstract 2-state document specification."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Opening Notes in @lionlang/repl (or via the ⌘K command palette) lets you sketch freeform metrics, tasks, edges, or milestones, review and edit structured suggestions, and click \"Load N facts into Lion & Run\" — handing exact deterministic Lion JSON straight into the Fold Map graph editor and Moldable Contextual Inspector.",
+            "title": "Deep integration across @lionlang/ui, @lionlang/repl, Datalog, and Moldable Views",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & tradeoffs"
+          },
+          {
+            "items": [
+              "**Inherent text parsing ambiguity (`mux-c-text-parsing-ambiguity`)**: Regex pattern searches over arbitrary prose cannot guarantee unambiguous parses. Lion mitigates this by keeping every extraction as an editable structured suggestion and blocking overlapping or duplicate-key matches from committed Lion JSON until explicitly edited.",
+              "**Pure preview vs committed formulas**: Live formulas default to `preview-all` (excluding rejected items) for immediate Potluck feedback while offering a one-click `committed-only` toggle so derived numbers can reflect strictly kernel-approved facts.",
+              "**DOM-free `@lionlang/ui/dynamic-document` boundary**: Both `@lionlang/ui/dynamic-document` and `@lionlang/ui/dynamic-document-kernel` stay 100% DOM-free and outer-package (`0` `@lionlang/core` LOC), trading custom freeform rich-text overlays for formally verified `@lionlang/ui` nodes (`verifyUiTree` = `0` violations, single primary CTA budget enforced)."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]
