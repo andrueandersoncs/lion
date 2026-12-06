@@ -13,12 +13,12 @@ import { createSubquadratic } from "@ai-sdk/subquadratic";
 import { generateText, type LanguageModel, type ModelMessage, tool, type ToolSet } from "ai";
 import { Effect, Semaphore } from "effect";
 import { z } from "zod";
-import { computeBackoffMs, estimateMessagesTokens, extractEncryptedReasoning, extractUsage, isRetryableSubqError, toModelPrompt } from "./model-helpers.ts";
+import { clipAgyPrompt, estimateMessagesTokens, extractEncryptedReasoning, extractUsage, formatAgyDeltaPromptBody, formatResourceMeterLine, normalizeMaxOutputTokens, parseAgyStructuredTurn, runWithRetry, toAgentToolCall, toError, toModelPrompt } from "./model-helpers.ts";
 import { type AtifTrajectoryDiff as AtifTrajectoryDiffSpec, type RecordedModelTurn as RecordedModelTurnSpec, type RecordingModelAdapter as RecordingModelAdapterSpec, ReplayDriftError as ReplayDriftErrorImpl, type ReplayModelAdapter as ReplayModelAdapterSpec, type ReplayModelAdapterOptions as ReplayModelAdapterOptionsSpec } from "./replay.ts";
 import { type AgentAutoCompactMode, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentToolCall, estimateTokens, type ModelAdapter } from "./runtime.ts";
 import { computeAgyUsageDelta, selectAgySessionAction, shouldIncludeAgyJsonSchema } from "./agy-session-kernel.ts";
 
-export { computeBackoffMs, formatResourceMeterLine, isEncryptedReasoningTrace, isRetryableSubqError, toModelMessages, toModelPrompt } from "./model-helpers.ts";
+export { computeBackoffMs, formatResourceMeterLine, isEncryptedReasoningTrace, isRetryableSubqError, parseAgyStructuredTurn, toModelMessages, toModelPrompt } from "./model-helpers.ts";
 export { atifToRecordedTurns, computeRequestFingerprint, createRecordingModelAdapter, createReplayModelAdapter, diffAtifTrajectories, extractRecordedTurnsFromJournal } from "./replay.ts";
 
 export interface AgentTierProfile {
@@ -167,8 +167,6 @@ const AGY_MODEL_EFFORT_SUFFIX_RE: RegExp = /-(?:low|medium|high|xhigh|max)$/i;
 
 export const AGY_NEON_PRICING_PER_MILLION: AgentModelPricing = { "cachedInput": 0.15, "input": 1.25, "output": 5 };
 
-const AGY_JSON_FENCE_RE: RegExp = /```(?:json)?\s*([\s\S]*?)```/i;
-
 export const ReplayDriftError = ReplayDriftErrorImpl;
 
 export const AGY_LION_TURN_JSON_SCHEMA: string = "{\"type\":\"object\",\"properties\":{\"answer\":{\"type\":\"string\"},\"thought\":{\"type\":\"string\"},\"toolCalls\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"args\":{\"additionalProperties\":true,\"type\":\"object\"},\"id\":{\"type\":\"string\"},\"tool\":{\"type\":\"string\"}},\"required\":[\"id\",\"tool\",\"args\"]}}}}";
@@ -183,42 +181,6 @@ export const buildAgentToolSchemas = (options: BuildAgentToolSchemasOptions = { 
   return base;
 };
 
-const toAgentToolCall = (call: {
-  readonly input?: unknown;
-  readonly toolCallId: string;
-  readonly toolName: string;
-}): AgentToolCall =>
-  ({ "args": ((call.input ?? {  }) as Record<string, unknown>), "id": call.toolCallId, "tool": call.toolName });
-
-const normalizeMaxOutputTokens = (requested: number | undefined): number | undefined => {
-  if (requested === undefined) {
-    {
-      return undefined;
-    }
-  }
-  return Math.max(SUBQ_MIN_RECOMMENDED_MAX_TOKENS, Math.floor(requested));
-};
-
-const toError = (err: unknown): Error =>
-  err instanceof Error ? err : new Error(String(err));
-
-const runWithRetry = <A>(operation: () => Effect.Effect<A, Error>, options: {
-    readonly baseRetryDelayMs: number;
-    readonly maxRetries: number;
-    readonly maxRetryDelayMs: number;
-    readonly random: () => number;
-  }, attempt = 0): Effect.Effect<A, Error> =>
-  Effect.catch(operation(), ((error) => {
-  if ((attempt >= options.maxRetries) || !(isRetryableSubqError(error))) {
-    {
-      return Effect.fail(error);
-    }
-  }
-  const delayMs = computeBackoffMs(attempt, options.baseRetryDelayMs, options.maxRetryDelayMs, options.random());
-  const next = runWithRetry(operation, options, (attempt + 1));
-  return delayMs > 0 ? Effect.flatMap(Effect.sleep(delayMs), (() => next)) : next;
-}));
-
 export const createSubqModelAdapter = (options: SubqModelAdapterOptions = {  }): ModelAdapter => {
   const modelId = options.modelId ?? SUBQ_DEFAULT_MODEL_ID;
   const reasoningEffort = options.reasoningEffort ?? "high";
@@ -228,7 +190,7 @@ export const createSubqModelAdapter = (options: SubqModelAdapterOptions = {  }):
   const baseRetryDelayMs = Math.max(0, (options.baseRetryDelayMs ?? 250));
   const maxRetryDelayMs = Math.max(baseRetryDelayMs, (options.maxRetryDelayMs ?? 8000));
   const random = options.random ?? Math.random;
-  const clampedMaxOutputTokens = normalizeMaxOutputTokens(options.maxOutputTokens);
+  const clampedMaxOutputTokens = normalizeMaxOutputTokens(options.maxOutputTokens, SUBQ_MIN_RECOMMENDED_MAX_TOKENS);
   const apiKey = (options.apiKey ?? process.env.SUBQ_API_KEY) ?? process.env.SUBQUADRATIC_API_KEY;
   const model = options.model ?? (createSubquadratic({ ...((apiKey === undefined ? {  } : { apiKey })), ...((options.baseURL === undefined ? {  } : { "baseURL": options.baseURL })), ...((options.fetch === undefined ? {  } : { "fetch": options.fetch })) }))(modelId);
   const requestSemaphore = Semaphore.makeUnsafe(maxConcurrentRequests);
@@ -362,45 +324,6 @@ export const resolveAgentModelFromEnv = (env: Readonly<Record<string, string | u
   return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": FIREWORKS_DEFAULT_COMPACT_THRESHOLD, "contextLimit": FIREWORKS_DEFAULT_CONTEXT_LIMIT, "model": createFireworksModelAdapter({ ...((fireworksKey === undefined ? {  } : { "apiKey": fireworksKey })), modelId, systemPrompt, tier }), modelId, "provider": "fireworks", systemPrompt, tier };
 };
 
-/** Parses a stateless headless Antigravity (`agy`) JSON turn payload into an AgentModelResponse with either Lion toolCalls or final text. */
-export const parseAgyStructuredTurn = (rawResult: string): AgentModelResponse => {
-  const clean = rawResult.trim();
-  const fenced = AGY_JSON_FENCE_RE.exec(clean);
-  const body = (fenced !== null) && (fenced[1] !== undefined) ? fenced[1].trim() : clean;
-  const firstBrace = body.indexOf("{");
-  const lastBrace = body.lastIndexOf("}");
-  const jsonSlice = (firstBrace >= 0) && (lastBrace > firstBrace) ? body.slice(firstBrace, (lastBrace + 1)) : body;
-  try {
-    {
-      const obj = JSON.parse(jsonSlice) as Record<string, unknown>;
-      const rawCalls = obj.toolCalls;
-      if (Array.isArray(rawCalls) && (rawCalls.length > 0)) {
-        {
-          const calls = [] as AgentToolCall[];
-          for (let ci = 0; ci < rawCalls.length; ci += 1) {
-            {
-              const rc = rawCalls[ci] as Record<string, unknown>;
-              const tName = String(((rc.tool ?? rc.name) ?? ""));
-              if (tName.length > 0) {
-                calls.push({ "args": (((rc.args !== null) && ((typeof rc.args) === "object") ? rc.args : {  }) as Readonly<Record<string, unknown>>), "id": String((rc.id ?? `agy-call-${ci}`)), "tool": tName });
-              }
-            }
-          }
-          if (calls.length > 0) {
-            return { "text": String(((obj.thought ?? obj.text) ?? "")), "toolCalls": calls };
-          }
-        }
-      }
-      if (obj.answer !== undefined) {
-        return { "text": String(obj.answer) };
-      }
-    }
-  } catch (jsonErr) {
-    undefined;
-  }
-  return { "text": clean };
-};
-
 /** Parses headless `agy --output-format json` stdout into response text, conversation id, duration, status, and token usage. */
 export const parseAgyCliJsonOutput = (rawStdout: string): AgyCliJsonEnvelope => {
   const empty = { "conversationId": "", "durationMs": 0, "result": "", "status": "UNKNOWN", "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0, "reasoningTokens": 0 } };
@@ -526,6 +449,80 @@ export const parseAgyStreamJsonOutput = (rawStdout: string): AgyCliJsonEnvelope 
   return { conversationId, durationMs, "result": (hasFinalResult ? finalResult : accumText), status, "usage": { cachedTokens, completionTokens, promptTokens, reasoningTokens } };
 };
 
+/** Formats a Lion AgentModelRequest into a lossless CLI prompt preserving compactionSummary, session memory/L0 guardrails, assistant toolCalls, tool names/call IDs, memory deltas, codelets, harness warnings, and resource meter. */
+export const formatCliModelPromptBody = (req: AgentModelRequest): string => {
+  const sections = [] as string[];
+  if ((req.compactionSummary !== undefined) && ((req.compactionSummary.trim()).length > 0)) {
+    sections.push(`COMPACTED CONVERSATION SUMMARY:\n${req.compactionSummary}`);
+  }
+  const baseMemory = req.frozenMemory ?? { "decisions": req.decisions, "notes": req.notes };
+  const l0Entries = req.l0Entries ?? [];
+  if ((baseMemory.decisions.length > 0) || (baseMemory.notes.length > 0) || (l0Entries.length > 0)) {
+    sections.push(`SESSION MEMORY:\n${JSON.stringify({ "active_decisions": baseMemory.decisions, "l0_entries": l0Entries, "notes": baseMemory.notes })}`);
+  }
+  const convLines = ["CONVERSATION:"] as string[];
+  for (const m of req.messages) {
+    if (m.role === "assistant") {
+      {
+        const toolSuffix = (m.toolCalls !== undefined) && (m.toolCalls.length > 0) ? `\nTool calls requested: ${JSON.stringify(m.toolCalls)}` : "";
+        convLines.push(`[assistant (prior step)] ${m.content}${toolSuffix}`);
+      }
+    } else if (m.role === "tool") {
+      convLines.push(`[tool:${m.toolName ?? "tool"} call=${m.toolCallId ?? String(m.seq)}] ${m.content}`);
+    } else {
+      convLines.push(`[${m.role}] ${m.content}`);
+    }
+  }
+  sections.push(convLines.join("\n\n"));
+  if ((req.memoryDelta !== undefined) && ((req.memoryDelta.decisions.length > 0) || (req.memoryDelta.notes.length > 0))) {
+    sections.push(`SESSION MEMORY UPDATE:\n${JSON.stringify(req.memoryDelta)}`);
+  }
+  if ((req.codelets !== undefined) && (req.codelets.length > 0)) {
+    sections.push(`ACTIVE CODELETS:\n${JSON.stringify(req.codelets)}`);
+  }
+  if ((req.tailWarnings !== undefined) && (req.tailWarnings.length > 0)) {
+    {
+      const warnLines = [] as string[];
+      for (const w of req.tailWarnings) {
+        if ((w.trim()).length > 0) {
+          warnLines.push(w);
+        }
+      }
+      if (warnLines.length > 0) {
+        sections.push(`HARNESS WARNINGS:\n${warnLines.join("\n")}`);
+      }
+    }
+  }
+  if (req.resourceMeter !== undefined) {
+    sections.push(formatResourceMeterLine(req.resourceMeter));
+  }
+  sections.push("NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}.");
+  return sections.join("\n\n");
+};
+
+/** Deterministic lossless-task fallback compaction digest preserving the first user prompt and recent message excerpts whenever CLI summarization is unavailable or empty. */
+export const buildFallbackCompactionSummary = (msgs: readonly { readonly content: string; readonly role: string }[]): string => {
+  const parts = [] as string[];
+  let firstUser: string = "";
+  for (const m of msgs) {
+    if ((firstUser.length === 0) && (m.role === "user") && ((m.content.trim()).length > 0)) {
+      firstUser = m.content.slice(0, 1600);
+    }
+  }
+  if (firstUser.length > 0) {
+    parts.push(`ORIGINAL TASK:\n${firstUser}`);
+  }
+  const recent = msgs.slice(-4);
+  const recentLines = [] as string[];
+  for (const r of recent) {
+    if ((r.content.trim()).length > 0) {
+      recentLines.push(`[${r.role}] ${r.content.slice(0, 400)}`);
+    }
+  }
+  parts.push(`RECENT CONTEXT (${msgs.length} prior messages compacted):\n${recentLines.join("\n")}`);
+  return parts.join("\n\n");
+};
+
 /** Formats one user turn payload as an NDJSON line for `agy --input-format stream-json --output-format stream-json`. */
 export const formatAgyStreamInputLine = (content: string): string =>
   `${JSON.stringify({ "event": "user", "message": { content, "role": "user" } })}\n`;
@@ -571,11 +568,11 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
   const agyBin = (options.agyBin ?? process.env.LION_AGENT_BIN) ?? defaultBin;
   const modelId = options.modelId ?? AGY_DEFAULT_MODEL_ID;
   const effort = options.effort;
-  const timeoutMs = Math.max(10_000, Math.floor((options.timeoutMs ?? 180_000)));
+  const timeoutMs = Math.max(10_000, Math.floor((options.timeoutMs ?? 300_000)));
   const enableShell = options.enableShellExec !== false;
   const persistent = options.persistent !== false;
   const resolvedSchema = options.jsonSchema === false ? undefined : (options.jsonSchema ?? AGY_LION_TURN_JSON_SCHEMA);
-  const toolProtocol = `LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in Antigravity tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {"thought": "brief plan", "toolCalls": [{"id": "c1", "tool": "<tool-name>", "args": {...}}]}\n2) {"answer": "final concise summary when the task is fully complete"}\n\nAVAILABLE LION TOOLS:\n- glob-files: {"pattern": "**/*.ts", "path": ".", "maxResults": 100}\n- grep-files: {"pattern": "regex-or-literal", "path": ".", "maxMatches": 50}\n- read-directory: {"path": "."}\n- read-file: {"path": "relative/path"}\n- edit-file: {"path": "relative/path", "old-string": "exact unique snippet", "new-string": "replacement"}\n- multi-edit: {"path": "relative/path", "edits": [{"oldString": "exact snippet 1", "newString": "replacement 1"}]}\n- write-file: {"path": "relative/path", "content": "full utf8 content"}\n- lion-check: {"programJson": "[...]", "applyFixes": false}\n- lion-eval: {"programJson": "[...]"}\n- memory-query: {"programJson": "[...]"}\n- memory-commit: {"programJson": "[...]"}\n- log-search: {"query": "terms", "limit": 5, "relation": "message"}\n- log-read: {"fromSeq": 1, "toSeq": 10, "limit": 10}${enableShell ? "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}" : ""}`;
+  const toolProtocol = `LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in Antigravity tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {"thought": "brief plan", "toolCalls": [{"id": "c1", "tool": "<tool-name>", "args": {...}}]}\n2) {"answer": "final concise summary when the task is fully complete"}\n\nAVAILABLE LION TOOLS:\n- glob-files: {"pattern": "**/*.ts", "path": ".", "maxResults": 100}\n- grep-files: {"pattern": "regex-or-literal", "path": ".", "maxMatches": 50}\n- read-directory: {"path": "."}\n- read-file: {"path": "relative/path"}\n- edit-file: {"path": "relative/path", "old-string": "exact unique snippet", "new-string": "replacement"}\n- multi-edit: {"path": "relative/path", "edits": [{"oldString": "exact snippet 1", "newString": "replacement 1"}]}\n- write-file: {"path": "relative/path", "content": "full utf8 content"}\n- lion-check: {"programJson": "[...]", "applyFixes": false}\n- lion-eval: {"programJson": "[...]"}\n- memory-query: {"programJson": "[...]"}\n- memory-commit: {"programJson": "[...]"}\n- memory-preview: {"changesJson": "[...]", "goalJson": "[...]"}\n- context-curate: {"action": "omit|replace|restore", "seqs": [1], "reason": null, "summary": null}\n- log-search: {"query": "terms", "limit": 5, "relation": "message"}\n- log-read: {"fromSeq": 1, "toSeq": 10, "limit": 10}\n- board-post: {"body": "message", "channel": "coordination", "kind": "note", "mentions": null, "taskId": null}\n- board-eval: {"programJson": "[...]"}\n- board-commit: {"programJson": "[...]"}\n- subagent-invoke: {"task": "subtask prompt", "instructions": null, "maxSteps": 12}${enableShell ? "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}" : ""}`;
   let turnCounter: number = 0;
   let activeChild = null as ChildProcess | null;
   let conversationId: string = "";
@@ -796,8 +793,8 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
   }
   return ch.stdin.write(formatAgyStreamInputLine(promptText));
 }));
-  const sendOneShotTurn = (promptText: string) => new Promise<{ readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }>(((resolve: (v: { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void, reject: (e: Error) => void) => {
-  const child = spawn(agyBin, buildAgyCliArgs(modelId, effort, promptText, resolvedSchema), { "cwd": tmpdir(), "stdio": ["pipe", "pipe", "pipe"] });
+  const sendOneShotTurn = (promptText: string, schemaOverride: string | undefined = resolvedSchema) => new Promise<{ readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }>(((resolve: (v: { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void, reject: (e: Error) => void) => {
+  const child = spawn(agyBin, buildAgyCliArgs(modelId, effort, promptText, schemaOverride), { "cwd": tmpdir(), "stdio": ["pipe", "pipe", "pipe"] });
   child.stdin.end();
   let out: string = "";
   let oneErr: string = "";
@@ -851,22 +848,13 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
   }
 }));
 }));
-  const clipPrompt = (raw: string): string => raw.length > 180_000 ? `${raw.slice(0, 12_000)}\n...[middle omitted]...\n${raw.slice(-160_000)}` : raw;
   return { "close": closeSession, "generate": ((req: AgentModelRequest) => Effect.tryPromise({ "catch": toError, "try": (async () => {
   turnCounter += 1;
   const sys = (req.systemPrompt ?? options.systemPrompt) ?? DEFAULT_AGENT_SYSTEM_PROMPT;
   const fullSys = `${sys}\n\n${toolProtocol}`;
-  const tailBlock = (req.tailWarnings !== undefined) && (req.tailWarnings.length > 0) ? `\n\nWARNINGS:\n${req.tailWarnings.join("\n")}` : "";
   let envRes = { "result": "", "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0, "reasoningTokens": 0 } } as { readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } };
   if (!(persistent)) {
-    {
-      const lines = ["CONVERSATION:"] as string[];
-      for (const m of req.messages) {
-        lines.push(`[${m.role === "assistant" ? "assistant (prior step)" : m.role}] ${m.content}`);
-      }
-      lines.push("NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}.");
-      envRes = await sendOneShotTurn(clipPrompt(`${fullSys}\n\n${lines.join("\n\n")}${tailBlock}`));
-    }
+    envRes = await sendOneShotTurn(clipAgyPrompt(`${fullSys}\n\n${formatCliModelPromptBody(req)}`));
   } else {
     {
       const isAlive = (activeChild !== null) && (activeChild.exitCode === null) && !(activeChild.killed);
@@ -881,28 +869,10 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
           prevCacheTok = 0;
           prevReasonTok = 0;
           lastSysPrompt = fullSys;
-          const lines = ["CONVERSATION:"] as string[];
-          for (const m of req.messages) {
-            lines.push(`[${m.role === "assistant" ? "assistant (prior step)" : m.role}] ${m.content}`);
-          }
-          lines.push("NEXT RESPONSE (RAW JSON ONLY): Output ONE JSON object with {\"thought\":\"...\",\"toolCalls\":[...]} or {\"answer\":\"...\"} when complete.");
-          envRes = await sendPersistentTurn(clipPrompt(`${fullSys}\n\n${lines.join("\n\n")}${tailBlock}`), undefined);
+          envRes = await sendPersistentTurn(clipAgyPrompt(`${fullSys}\n\n${formatCliModelPromptBody(req)}`), undefined);
         }
       } else {
-        {
-          const deltaMsgs = req.messages.slice(sentMsgCount);
-          const deltaLines = [] as string[];
-          for (const m of deltaMsgs) {
-            if (m.role !== "assistant") {
-              deltaLines.push(`[${m.role}] ${m.content}`);
-            }
-          }
-          if (deltaLines.length === 0) {
-            deltaLines.push("Continue with your next Lion toolCalls or final answer JSON.");
-          }
-          deltaLines.push("Respond with ONE JSON object: {\"thought\":\"...\",\"toolCalls\":[...]} to invoke Lion tools, or {\"answer\":\"...\"} when all work & verification have succeeded.");
-          envRes = await sendPersistentTurn(clipPrompt(`${deltaLines.join("\n\n")}${tailBlock}`), (action === "resume" ? conversationId : undefined));
-        }
+        envRes = await sendPersistentTurn(clipAgyPrompt(formatAgyDeltaPromptBody(req, sentMsgCount)), (action === "resume" ? conversationId : undefined));
       }
       sentMsgCount = req.messages.length;
     }
@@ -921,5 +891,20 @@ export const createAgyModelAdapter = (options: AgyCliModelAdapterOptions = {  })
     turn = { ...(turn), "toolCalls": turn.toolCalls.map(((tc: AgentToolCall, idx: number) => ({ ...(tc), "id": `agy-t${turnCounter}-${idx}-${tc.id}` }))) };
   }
   return { ...(turn), usage };
-}) })), "summarize": ((msgs: readonly { readonly content: string; readonly role: string }[]) => Effect.succeed(`Compacted ${msgs.length} prior messages.`)) };
+}) })), "summarize": ((msgs: readonly { readonly content: string; readonly role: string }[]) => Effect.tryPromise({ "catch": toError, "try": (async () => {
+  const fallback = buildFallbackCompactionSummary(msgs);
+  const transcript = (msgs.map(((m) => `[${m.role}] ${m.content.slice(0, 2000)}`))).join("\n\n");
+  try {
+    {
+      const sumRes = await sendOneShotTurn(clipAgyPrompt(`Summarize the agent conversation concisely as plain text. You MUST preserve: (1) the exact original user task, requirements, and target files, (2) files already read/edited and key findings, (3) verification status and remaining steps. Do NOT call tools.\n\nCONVERSATION TO COMPACT:\n\n${transcript.slice(0, 32_000)}`), undefined);
+      const cleanSummary = sumRes.result.trim();
+      if (cleanSummary.length > 20) {
+        return cleanSummary;
+      }
+      return fallback;
+    }
+  } catch (_sumErr) {
+    return fallback;
+  }
+}) })) };
 };
