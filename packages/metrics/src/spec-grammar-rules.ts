@@ -7,7 +7,7 @@
 
 import { nearestNameInSorted } from "@lionlang/core/evaluation/edit-distance-kernel";
 import { type LionModuleSpec, STATEMENT_ONLY_FORMS, SUPPORTED_SPEC_OPERATORS } from "./extract-ts-core.ts";
-import { bindingsFromDecl, extractBoundNames, findConstReassignments, SKIP_SPEC_HEADS } from "./spec-grammar-helpers.ts";
+import { applyDeclToConstScope, bindingsFromDecl, extractBoundNames, findConstReassignments, SKIP_SPEC_HEADS } from "./spec-grammar-helpers.ts";
 import { findUnusedSpecSymbols, formatUnusedSpecSymbolDiagnostic } from "./spec-unused-symbols.ts";
 
 export { bindingsFromDecl, extractBoundNames, findBareUndefinedOrNullStrings, findConstReassignments } from "./spec-grammar-helpers.ts";
@@ -776,26 +776,7 @@ const walkTopLevelStatements = (stmts: readonly unknown[], immutableModuleConsts
       errors.push(ce);
     }
     stmtShadowed = withBindings(stmtShadowed, bindingsFromDecl(stmt));
-    if (Array.isArray(stmt)) {
-      {
-        const sh = stmt[0];
-        if ((sh === "define") || (sh === "define-destr")) {
-          for (const bn of bindingsFromDecl(stmt)) {
-            stmtConsts.add(bn);
-          }
-        } else if ((sh === "let") || (sh === "let-decl") || (sh === "let-destr")) {
-          {
-            const mutNames = sh === "let-decl" ? extractBoundNames(stmt[1]) : bindingsFromDecl(stmt);
-            if (sh === "let-decl") {
-              stmtShadowed = withBindings(stmtShadowed, mutNames);
-            }
-            for (const bn of mutNames) {
-              stmtConsts.delete(bn);
-            }
-          }
-        }
-      }
-    }
+    applyDeclToConstScope(stmt, stmtConsts);
   }
 };
 
