@@ -17,7 +17,11 @@ import {
   extractCoveredReleases,
   type RepoDocsOutput,
 } from "../docs-model.ts";
-import { loadBlogPosts } from "../render-blog.ts";
+import {
+  type BlogBlock,
+  loadBlogPosts,
+  renderBlogBlockHtml,
+} from "../render-blog.ts";
 import {
   renderUiNodeToHtml,
   renderUiNodeToMarkdown,
@@ -77,6 +81,55 @@ const extractSchemaBlockKinds = (): readonly string[] =>
 
 const extractSchemaBlogBlockKinds = (): readonly string[] =>
   extractSchemaAnyOf("BlogBlockKind");
+
+const extractSchemaBlogBlockUnionKinds = (): readonly string[] => {
+  if (!Array.isArray(SCHEMA_PROGRAM)) {
+    return [];
+  }
+  const decl = SCHEMA_PROGRAM.find(
+    (stmt): stmt is unknown[] =>
+      Array.isArray(stmt) && stmt[0] === "schema" && stmt[1] === "BlogBlock"
+  );
+  if (!(decl && Array.isArray(decl[2]) && decl[2][0] === "schema/anyOf")) {
+    return [];
+  }
+  return decl[2]
+    .slice(1)
+    .map((branch) =>
+      branch !== null && typeof branch === "object" && "kind" in branch
+        ? (branch as { readonly kind?: unknown }).kind
+        : undefined
+    )
+    .filter((kind): kind is string => typeof kind === "string");
+};
+
+const buildValidBlogBlock = (
+  kind: string,
+  text: string,
+  multiLine: boolean
+): BlogBlock => {
+  switch (kind) {
+    case "heading":
+      return { kind: "heading", level: multiLine ? 3 : 2, text };
+    case "prose":
+      return { kind: "prose", text: multiLine ? [text, text] : text };
+    case "metrics":
+      return {
+        items: [{ label: text, note: text, value: "42" }],
+        kind: "metrics",
+      };
+    case "table":
+      return { columns: [text], kind: "table", rows: [[text]] };
+    case "code":
+      return { code: text, kind: "code", label: text, lang: "ts" };
+    case "callout":
+      return { kind: "callout", text, title: text, tone: "info" };
+    case "list":
+      return { items: [text], kind: "list", ordered: multiLine };
+    default:
+      throw new Error(`Unexpected BlogBlockKind: ${kind}`);
+  }
+};
 
 const extractRenderBlogTypeBlockKinds = (): readonly string[] => {
   const def = RENDER_BLOG_SPEC.types?.BlogBlock ?? "";
@@ -961,7 +1014,7 @@ describe("docs-model render-repo.json", () => {
   );
 
   it.effect.prop(
-    "keeps BlogBlockKind schema, render-blog BlogBlock union, and renderBlogBlockHtml branches aligned without retired raw html blocks",
+    "keeps BlogBlockKind, discriminated BlogBlock schema, render-blog BlogBlock union, and renderBlogBlockHtml branches aligned while rejecting retired html, unknown kinds, smuggled html props, and missing payload fields",
     {
       badKind: Arbitrary.map(
         Arbitrary.all([
@@ -971,6 +1024,7 @@ describe("docs-model render-repo.json", () => {
         ]),
         ([kind, w, n]) => (kind === "invalid" ? `invalid-${w}-${n}` : kind)
       ),
+      multiLine: Schema.Boolean,
       pick: int(0, 50),
       slug: Arbitrary.map(
         Arbitrary.all([word, int(1, 99)]),
@@ -978,20 +1032,42 @@ describe("docs-model render-repo.json", () => {
       ),
       text: unsafeFragment,
     },
-    ({ badKind, pick, slug, text }) =>
+    ({ badKind, multiLine, pick, slug, text }) =>
       Effect.gen(function* () {
         const schemaKinds = extractSchemaBlogBlockKinds();
+        const unionKinds = extractSchemaBlogBlockUnionKinds();
         const typeKinds = extractRenderBlogTypeBlockKinds();
         const handledKinds = extractRenderBlogHandledKinds();
         expect(schemaKinds.length).toBeGreaterThan(0);
+        expect([...unionKinds].sort()).toEqual([...schemaKinds].sort());
         expect([...typeKinds].sort()).toEqual([...schemaKinds].sort());
         expect([...handledKinds].sort()).toEqual([...schemaKinds].sort());
         expect(schemaKinds).not.toContain("html");
+        expect(unionKinds).not.toContain("html");
         expect(typeKinds).not.toContain("html");
         expect(handledKinds).not.toContain("html");
 
         const validKind = schemaKinds[pick % schemaKinds.length] as string;
+        const validBlock = buildValidBlogBlock(validKind, text, multiLine);
+
         const dbAccepted = yield* newSchemaDb();
+        const includesKind = yield* run(
+          [
+            "schema/includes?",
+            "BlogBlock",
+            ["schema/open", { kind: "BlogBlockKind" }],
+          ],
+          stdlib,
+          { database: dbAccepted }
+        );
+        expect(includesKind).toBe(true);
+        const excludesHtml = yield* run(
+          ["schema/includes?", ["schema/open", { kind: "html" }], "BlogBlock"],
+          stdlib,
+          { database: dbAccepted }
+        );
+        expect(excludesHtml).toBe(false);
+
         const accepted = yield* Effect.exit(
           run(
             [
@@ -1003,7 +1079,7 @@ describe("docs-model render-repo.json", () => {
                 "Title",
                 "Summary",
                 ["quote", ["blog"]],
-                ["quote", [{ kind: validKind, text }]],
+                ["quote", [validBlock]],
               ],
             ],
             stdlib,
@@ -1011,9 +1087,12 @@ describe("docs-model render-repo.json", () => {
           )
         );
         expect(accepted._tag).toBe("Success");
+        const rendered = renderBlogBlockHtml(validBlock);
+        expect(rendered).not.toContain("<script>");
+        expect(rendered).not.toContain("<img ");
 
         const dbRejected = yield* newSchemaDb();
-        const rejected = yield* Effect.exit(
+        const rejectedKind = yield* Effect.exit(
           run(
             [
               "fact",
@@ -1024,14 +1103,54 @@ describe("docs-model render-repo.json", () => {
                 "Title",
                 "Summary",
                 ["quote", ["blog"]],
-                ["quote", [{ html: text, kind: badKind }]],
+                ["quote", [validBlock, { html: text, kind: badKind }]],
               ],
             ],
             stdlib,
             { database: dbRejected }
           )
         );
-        expect(rejected._tag).toBe("Failure");
+        expect(rejectedKind._tag).toBe("Failure");
+
+        const rejectedSmuggledHtml = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [{ ...validBlock, html: text }]],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejectedSmuggledHtml._tag).toBe("Failure");
+
+        const rejectedMissingFields = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [{ kind: validKind }]],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejectedMissingFields._tag).toBe("Failure");
       }),
     OPTIONS
   );
