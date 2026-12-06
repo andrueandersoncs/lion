@@ -11,12 +11,6 @@
       ]
     },
     {
-      "from": "@/errors/evaluation",
-      "names": [
-        "logicError"
-      ]
-    },
-    {
       "from": "@/logic/bmc",
       "names": [
         "dischargeObligation",

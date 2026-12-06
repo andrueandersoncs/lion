@@ -1,0 +1,1172 @@
+{
+  "module": "metrics-policy-spec-unused-imports-constants",
+  "target": "packages/metrics/src/policy/spec-unused-imports-constants.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension flagging unused imports (default, value, aliased, and type bindings) and unused private constants (`export: false`, excluding `exportNames` and leading-underscore bindings) across all `specs/**/*.lion.json` files.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "SpecUnusedSymbolFinding": "{\n  readonly detail: string;\n  readonly kind: \"import\" | \"private-constant\";\n  readonly name: string;\n  readonly source?: string | undefined;\n}",
+    "SpecUnusedSymbolRecord": "{\n  readonly detail: string;\n  readonly kind: \"import\" | \"private-constant\";\n  readonly specRef: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "IDENT_TOKEN_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "[A-Za-z_$][A-Za-z0-9_$]*", "g"]
+    },
+    {
+      "name": "specUnusedImportsConstantsExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          [["repoRoot", "string"]],
+          ["collectSpecUnusedImportsConstantsAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatSpecUnusedImportsConstantsHint",
+        "name": ["quote", "spec-unused-imports-constants"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "shouldFlagUnusedImportBinding",
+      "export": true,
+      "doc": "Formally verified predicate: flags an import binding iff it declares a local name and is not referenced anywhere in the spec.",
+      "params": [
+        ["hasLocalName", "boolean"],
+        ["isReferenced", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "hasLocalName", ["not", "isReferenced"]]
+    },
+    {
+      "name": "shouldFlagUnusedPrivateConstant",
+      "export": true,
+      "doc": "Formally verified predicate: flags a constant iff it is explicitly private (`export: false`), not re-exported via `exportNames`, not underscore-prefixed, and not referenced elsewhere in the spec.",
+      "params": [
+        ["isPrivate", "boolean"],
+        ["isInExportNames", "boolean"],
+        ["startsWithUnderscore", "boolean"],
+        ["isReferencedElsewhere", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isPrivate",
+        ["not", "isInExportNames"],
+        ["not", "startsWithUnderscore"],
+        ["not", "isReferencedElsewhere"]
+      ]
+    },
+    {
+      "name": "shouldAddImplicitOwnGet",
+      "export": true,
+      "doc": "Formally verified predicate mirroring extract-ts-core: 3-argument `object/get` forms (`node.length >= 4`) under `dynamicTypes: true` lower to imported `ownGet`.",
+      "params": [
+        ["dynamicTypes", "boolean"],
+        ["nodeLength", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "dynamicTypes",
+        ["number/greaterThanOrEqualTo", "nodeLength", 4]
+      ]
+    },
+    {
+      "name": "parseImportLocalName",
+      "export": true,
+      "doc": "Extracts the local TypeScript identifier introduced by an import specifier such as `foo`, `orig as local`, `type Foo`, `type Foo as Bar`, or `* as ns`.",
+      "params": [["rawSpec", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "trimmed", [".call", "rawSpec", "trim"]],
+        [
+          "define",
+          "noType",
+          [
+            "cond",
+            [
+              [".call", "trimmed", "startsWith", ["quote", "type "]],
+              [".call", [".call", "trimmed", "slice", 5], "trim"]
+            ],
+            ["else", "trimmed"]
+          ]
+        ],
+        ["define", "asIdx", [".call", "noType", "indexOf", ["quote", " as "]]],
+        [
+          "cond",
+          [
+            ["number/greaterThanOrEqualTo", "asIdx", 0],
+            [".call", [".call", "noType", "slice", ["number/add", "asIdx", 4]], "trim"]
+          ],
+          ["else", "noType"]
+        ]
+      ]
+    },
+    {
+      "name": "parseExportLocalName",
+      "export": false,
+      "params": [["rawEntry", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "trimmed", [".call", "rawEntry", "trim"]],
+        ["define", "asIdx", [".call", "trimmed", "indexOf", ["quote", " as "]]],
+        [
+          "cond",
+          [
+            ["number/greaterThanOrEqualTo", "asIdx", 0],
+            [".call", [".call", "trimmed", "slice", 0, "asIdx"], "trim"]
+          ],
+          ["else", "trimmed"]
+        ]
+      ]
+    },
+    {
+      "name": "collectIdentsFromText",
+      "export": false,
+      "params": [
+        ["text", "unknown"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", "text"], ["quote", "string"]],
+          [
+            "block",
+            ["define", "matches", [".call", ["as", "text", "string"], "match", "IDENT_TOKEN_RE"]],
+            [
+              "if",
+              ["!=", "matches", ["null"]],
+              [
+                "for-of",
+                "tok",
+                "matches",
+                [".call", "out", "add", "tok"]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "text"],
+          [
+            "for-of",
+            "item",
+            "text",
+            ["collectIdentsFromText", "item", "out"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectFromObjectSpreadEntry",
+      "export": false,
+      "params": [
+        ["entry", "unknown"],
+        ["out", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "entry"],
+          [
+            "block",
+            ["if", ["=", [".", "entry", "length"], 0], ["return"]],
+            ["define", "tag", ["index", "entry", 0]],
+            [
+              "if",
+              ["and", ["=", "tag", ["quote", "..."]], ["number/greaterThanOrEqualTo", [".", "entry", "length"], 2]],
+              [
+                "block",
+                ["collectFromExpr", ["index", "entry", 1], "out", "dynamicTypes"],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["or", ["=", "tag", ["quote", "kv"]], ["=", "tag", ["quote", "prop"]], ["=", "tag", ["quote", "getter"]]],
+                ["=", [".", "entry", "length"], 3]
+              ],
+              [
+                "block",
+                ["collectFromExpr", ["index", "entry", 2], "out", "dynamicTypes"],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["or", ["=", "tag", ["quote", "when"]], ["=", "tag", ["quote", "unless"]]],
+                ["=", [".", "entry", "length"], 4]
+              ],
+              [
+                "block",
+                ["collectFromExpr", ["index", "entry", 1], "out", "dynamicTypes"],
+                ["collectFromExpr", ["index", "entry", 3], "out", "dynamicTypes"],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["and", ["=", "tag", ["quote", "computed"]], ["=", [".", "entry", "length"], 3]],
+              [
+                "block",
+                ["collectFromExpr", ["index", "entry", 1], "out", "dynamicTypes"],
+                ["collectFromExpr", ["index", "entry", 2], "out", "dynamicTypes"],
+                ["return"]
+              ]
+            ],
+            ["collectFromExpr", "entry", "out", "dynamicTypes"],
+            ["return"]
+          ]
+        ],
+        ["collectFromExpr", "entry", "out", "dynamicTypes"]
+      ]
+    },
+    {
+      "name": "collectFromExpr",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["out", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", ["typeof", "node"], ["quote", "string"]],
+          [
+            "block",
+            [".call", "out", "add", ["as", "node", "string"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "node"],
+          [
+            "block",
+            ["if", ["=", [".", "node", "length"], 0], ["return"]],
+            ["define", "head", ["index", "node", 0]],
+            ["if", ["or", ["=", "head", ["quote", "quote"]], ["=", "head", ["quote", "regex"]]], ["return"]],
+            [
+              "if",
+              ["and", ["=", ["typeof", "head"], ["quote", "string"]], [".call", ["as", "head", "string"], "startsWith", ["quote", "effect/"]]],
+              [
+                "block",
+                [".call", "out", "add", ["quote", "Effect"]],
+                [
+                  "for-range",
+                  "i",
+                  1,
+                  [".", "node", "length"],
+                  ["collectFromExpr", ["index", "node", "i"], "out", "dynamicTypes"]
+                ],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["and", ["=", "head", ["quote", "object/get"]], ["shouldAddImplicitOwnGet", "dynamicTypes", [".", "node", "length"]]],
+              [".call", "out", "add", ["quote", "ownGet"]]
+            ],
+            [
+              "if",
+              ["=", "head", ["quote", "object/spread"]],
+              [
+                "block",
+                [
+                  "for-range",
+                  "i",
+                  1,
+                  [".", "node", "length"],
+                  ["collectFromObjectSpreadEntry", ["index", "node", "i"], "out", "dynamicTypes"]
+                ],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["=", "head", ["quote", "ts/raw"]],
+                ["=", "head", ["quote", "ts/type"]],
+                ["=", "head", ["quote", "ts/expr"]],
+                ["=", "head", ["quote", "ts/stmt"]]
+              ],
+              [
+                "block",
+                [
+                  "for-range",
+                  "i",
+                  1,
+                  [".", "node", "length"],
+                  [
+                    "if",
+                    ["=", ["typeof", ["index", "node", "i"]], ["quote", "string"]],
+                    ["collectIdentsFromText", ["index", "node", "i"], "out"],
+                    ["collectFromExpr", ["index", "node", "i"], "out", "dynamicTypes"]
+                  ]
+                ],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["=", "head", ["quote", "as"]],
+                ["=", "head", ["quote", "ts/satisfies"]],
+                ["=", "head", ["quote", "ts/inst"]],
+                ["=", "head", ["quote", "instanceof"]]
+              ],
+              [
+                "block",
+                ["collectFromExpr", ["index", "node", 1], "out", "dynamicTypes"],
+                ["collectIdentsFromText", ["index", "node", 2], "out"],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["=", "head", ["quote", "ts/call-t"]],
+              [
+                "block",
+                ["collectFromExpr", ["index", "node", 1], "out", "dynamicTypes"],
+                ["collectIdentsFromText", ["index", "node", 2], "out"],
+                [
+                  "for-range",
+                  "i",
+                  3,
+                  [".", "node", "length"],
+                  ["collectFromExpr", ["index", "node", "i"], "out", "dynamicTypes"]
+                ],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["=", "head", ["quote", "map/new"]],
+                ["=", "head", ["quote", "weakmap/new"]],
+                ["=", "head", ["quote", "set/new"]]
+              ],
+              [
+                "block",
+                ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 2], ["collectIdentsFromText", ["index", "node", 1], "out"]],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["or", ["=", "head", ["quote", "map/from"]], ["=", "head", ["quote", "set/from"]]],
+              [
+                "block",
+                ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 2], ["collectFromExpr", ["index", "node", 1], "out", "dynamicTypes"]],
+                ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 3], ["collectIdentsFromText", ["index", "node", 2], "out"]],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["or", ["=", "head", ["quote", "new"]], ["=", "head", ["quote", "ts/call"]], ["=", "head", ["quote", "ts/opt-call"]]],
+              [
+                "block",
+                [
+                  "if",
+                  ["=", ["typeof", ["index", "node", 1]], ["quote", "string"]],
+                  ["collectIdentsFromText", ["index", "node", 1], "out"],
+                  ["collectFromExpr", ["index", "node", 1], "out", "dynamicTypes"]
+                ],
+                [
+                  "for-range",
+                  "i",
+                  2,
+                  [".", "node", "length"],
+                  ["collectFromExpr", ["index", "node", "i"], "out", "dynamicTypes"]
+                ],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["=", "head", ["quote", "let-decl"]],
+              [
+                "block",
+                ["collectIdentsFromText", ["index", "node", 2], "out"],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["or", ["=", "head", ["quote", "define-destr"]], ["=", "head", ["quote", "let-destr"]]],
+              [
+                "block",
+                ["collectFromExpr", ["index", "node", 3], "out", "dynamicTypes"],
+                ["if", ["=", [".", "node", "length"], 5], ["collectIdentsFromText", ["index", "node", 4], "out"]],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["or", ["=", "head", ["quote", "define"]], ["=", "head", ["quote", "let"]]],
+              [
+                "block",
+                ["collectFromExpr", ["index", "node", 2], "out", "dynamicTypes"],
+                ["if", ["=", [".", "node", "length"], 4], ["collectIdentsFromText", ["index", "node", 3], "out"]],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["=", "head", ["quote", "lambda"]],
+                ["=", "head", ["quote", "ts/async-lambda"]],
+                ["=", "head", ["quote", "ts/fn"]],
+                ["=", "head", ["quote", "ts/gen"]]
+              ],
+              [
+                "block",
+                ["define", "params", ["index", "node", 1]],
+                [
+                  "if",
+                  [".call", ["global", "Array"], "isArray", "params"],
+                  [
+                    "for-of",
+                    "p",
+                    "params",
+                    [
+                      "if",
+                      [".call", ["global", "Array"], "isArray", "p"],
+                      [
+                        "block",
+                        ["if", ["number/greaterThanOrEqualTo", [".", "p", "length"], 2], ["collectIdentsFromText", ["index", "p", 1], "out"]],
+                        ["if", ["number/greaterThanOrEqualTo", [".", "p", "length"], 3], ["collectFromExpr", ["index", "p", 2], "out", "dynamicTypes"]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["collectFromExpr", ["index", "node", 2], "out", "dynamicTypes"],
+                ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 4], ["collectIdentsFromText", ["index", "node", 3], "out"]],
+                ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 6], ["collectIdentsFromText", ["index", "node", 5], "out"]],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["or", ["=", "head", ["quote", "."]], ["=", "head", ["quote", "?."]]],
+              [
+                "block",
+                ["collectFromExpr", ["index", "node", 1], "out", "dynamicTypes"],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["or", ["=", "head", ["quote", ".call"]], ["=", "head", ["quote", "ts/opt-mcall"]]],
+              [
+                "block",
+                ["collectFromExpr", ["index", "node", 1], "out", "dynamicTypes"],
+                [
+                  "if",
+                  ["and", ["=", ["typeof", ["index", "node", 2]], ["quote", "string"]], [".call", ["as", ["index", "node", 2], "string"], "includes", ["quote", "<"]]],
+                  ["collectIdentsFromText", ["index", "node", 2], "out"]
+                ],
+                [
+                  "for-range",
+                  "i",
+                  3,
+                  [".", "node", "length"],
+                  ["collectFromExpr", ["index", "node", "i"], "out", "dynamicTypes"]
+                ],
+                ["return"]
+              ]
+            ],
+            [
+              "for-range",
+              "i",
+              0,
+              [".", "node", "length"],
+              [
+                "if",
+                [
+                  "and",
+                  ["=", "i", 0],
+                  ["=", ["typeof", "head"], ["quote", "string"]],
+                  [".call", ["as", "head", "string"], "includes", ["quote", "<"]]
+                ],
+                ["collectIdentsFromText", "head", "out"],
+                ["collectFromExpr", ["index", "node", "i"], "out", "dynamicTypes"]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", ["typeof", "node"], ["quote", "object"]], ["!=", "node", ["null"]]],
+          [
+            "for-of",
+            "val",
+            [".call", ["global", "Object"], "values", ["as", "node", "Record<string, unknown>"]],
+            ["collectFromExpr", "val", "out", "dynamicTypes"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectParamListRefs",
+      "export": false,
+      "params": [
+        ["params", "unknown"],
+        ["out", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", [".call", ["global", "Array"], "isArray", "params"]], ["return"]],
+        [
+          "for-of",
+          "p",
+          "params",
+          [
+            "if",
+            [".call", ["global", "Array"], "isArray", "p"],
+            [
+              "block",
+              ["if", ["number/greaterThanOrEqualTo", [".", "p", "length"], 2], ["collectIdentsFromText", ["index", "p", 1], "out"]],
+              ["if", ["number/greaterThanOrEqualTo", [".", "p", "length"], 3], ["collectFromExpr", ["index", "p", 2], "out", "dynamicTypes"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findUnusedSpecImportsAndConstants",
+      "export": true,
+      "doc": "Audits a parsed `.lion.json` module spec and returns deterministic findings for every unused import binding (default, value, aliased, or type) and every unused non-underscore private constant (`export: false`).",
+      "params": [["spec", "unknown"]],
+      "returns": "readonly SpecUnusedSymbolFinding[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "findings", ["as", ["array/make"], "SpecUnusedSymbolFinding[]"]],
+        [
+          "if",
+          ["or", ["!=", ["typeof", "spec"], ["quote", "object"]], ["=", "spec", ["null"]], [".call", ["global", "Array"], "isArray", "spec"]],
+          ["return", "findings"]
+        ],
+        ["define", "rec", ["as", "spec", "Record<string, unknown>"]],
+        ["define", "dynamicTypes", ["=", [".", "rec", "dynamicTypes"], true]],
+        ["define", "nonConstRefs", ["set/new", "string"]],
+        [
+          "if",
+          ["and", ["=", ["typeof", [".", "rec", "interfaces"]], ["quote", "object"]], ["!=", [".", "rec", "interfaces"], ["null"]]],
+          [
+            "for-of",
+            "entry",
+            [".call", ["global", "Object"], "entries", ["as", [".", "rec", "interfaces"], "Record<string, unknown>"]],
+            [
+              "block",
+              ["collectIdentsFromText", ["index", "entry", 0], "nonConstRefs"],
+              ["collectIdentsFromText", ["index", "entry", 1], "nonConstRefs"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", ["typeof", [".", "rec", "types"]], ["quote", "object"]], ["!=", [".", "rec", "types"], ["null"]]],
+          [
+            "for-of",
+            "entry",
+            [".call", ["global", "Object"], "entries", ["as", [".", "rec", "types"], "Record<string, unknown>"]],
+            [
+              "block",
+              ["collectIdentsFromText", ["index", "entry", 0], "nonConstRefs"],
+              ["collectIdentsFromText", ["index", "entry", 1], "nonConstRefs"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", ["typeof", [".", "rec", "barrel"]], ["quote", "object"]], ["!=", [".", "rec", "barrel"], ["null"]]],
+          [
+            "block",
+            ["define", "barrelRec", ["as", [".", "rec", "barrel"], "Record<string, unknown>"]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", [".", "barrelRec", "registries"]],
+              [
+                "for-of",
+                "reg",
+                ["as", [".", "barrelRec", "registries"], "unknown[]"],
+                [
+                  "if",
+                  ["and", ["=", ["typeof", "reg"], ["quote", "object"]], ["!=", "reg", ["null"]]],
+                  ["collectIdentsFromText", [".", ["as", "reg", "Record<string, unknown>"], "type"], "nonConstRefs"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "rec", "functions"]],
+          [
+            "for-of",
+            "fn",
+            ["as", [".", "rec", "functions"], "unknown[]"],
+            [
+              "if",
+              ["and", ["=", ["typeof", "fn"], ["quote", "object"]], ["!=", "fn", ["null"]]],
+              [
+                "block",
+                ["define", "fnRec", ["as", "fn", "Record<string, unknown>"]],
+                ["collectIdentsFromText", [".", "fnRec", "typeParams"], "nonConstRefs"],
+                ["collectIdentsFromText", [".", "fnRec", "returns"], "nonConstRefs"],
+                ["collectParamListRefs", [".", "fnRec", "params"], "nonConstRefs", "dynamicTypes"],
+                ["collectFromExpr", [".", "fnRec", "body"], "nonConstRefs", "dynamicTypes"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "rec", "classes"]],
+          [
+            "for-of",
+            "cls",
+            ["as", [".", "rec", "classes"], "unknown[]"],
+            [
+              "if",
+              ["and", ["=", ["typeof", "cls"], ["quote", "object"]], ["!=", "cls", ["null"]]],
+              [
+                "block",
+                ["define", "clsRec", ["as", "cls", "Record<string, unknown>"]],
+                ["collectIdentsFromText", [".", "clsRec", "typeParams"], "nonConstRefs"],
+                ["collectIdentsFromText", [".", "clsRec", "extends"], "nonConstRefs"],
+                ["collectIdentsFromText", [".", "clsRec", "implements"], "nonConstRefs"],
+                [
+                  "if",
+                  [".call", ["global", "Array"], "isArray", [".", "clsRec", "fields"]],
+                  [
+                    "for-of",
+                    "fld",
+                    ["as", [".", "clsRec", "fields"], "unknown[]"],
+                    [
+                      "if",
+                      ["and", ["=", ["typeof", "fld"], ["quote", "object"]], ["!=", "fld", ["null"]]],
+                      [
+                        "block",
+                        ["define", "fldRec", ["as", "fld", "Record<string, unknown>"]],
+                        ["collectIdentsFromText", [".", "fldRec", "type"], "nonConstRefs"],
+                        ["if", ["!=", [".", "fldRec", "init"], ["undefined"]], ["collectFromExpr", [".", "fldRec", "init"], "nonConstRefs", "dynamicTypes"]]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [".call", ["global", "Array"], "isArray", [".", "clsRec", "methods"]],
+                  [
+                    "for-of",
+                    "m",
+                    ["as", [".", "clsRec", "methods"], "unknown[]"],
+                    [
+                      "if",
+                      ["and", ["=", ["typeof", "m"], ["quote", "object"]], ["!=", "m", ["null"]]],
+                      [
+                        "block",
+                        ["define", "mRec", ["as", "m", "Record<string, unknown>"]],
+                        ["collectIdentsFromText", [".", "mRec", "typeParams"], "nonConstRefs"],
+                        ["collectIdentsFromText", [".", "mRec", "returns"], "nonConstRefs"],
+                        ["collectParamListRefs", [".", "mRec", "params"], "nonConstRefs", "dynamicTypes"],
+                        ["collectFromExpr", [".", "mRec", "body"], "nonConstRefs", "dynamicTypes"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "rec", "statements"]],
+          [
+            "for-of",
+            "stmt",
+            ["as", [".", "rec", "statements"], "unknown[]"],
+            ["collectFromExpr", "stmt", "nonConstRefs", "dynamicTypes"]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "rec", "theorems"]],
+          [
+            "for-of",
+            "th",
+            ["as", [".", "rec", "theorems"], "unknown[]"],
+            [
+              "if",
+              ["and", ["=", ["typeof", "th"], ["quote", "object"]], ["!=", "th", ["null"]]],
+              [
+                "block",
+                ["define", "thRec", ["as", "th", "Record<string, unknown>"]],
+                ["collectFromExpr", [".", "thRec", "goal"], "nonConstRefs", "dynamicTypes"],
+                ["collectFromExpr", [".", "thRec", "spec"], "nonConstRefs", "dynamicTypes"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "exportedNames", ["set/new", "string"]],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "rec", "exportNames"]],
+          [
+            "for-of",
+            "ex",
+            ["as", [".", "rec", "exportNames"], "unknown[]"],
+            [
+              "if",
+              ["=", ["typeof", "ex"], ["quote", "string"]],
+              [
+                "block",
+                ["define", "local", ["parseExportLocalName", ["as", "ex", "string"]]],
+                [".call", "exportedNames", "add", "local"],
+                [".call", "nonConstRefs", "add", "local"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "constsArr", ["cond", [[".call", ["global", "Array"], "isArray", [".", "rec", "constants"]], ["as", [".", "rec", "constants"], "unknown[]"]], ["else", ["as", ["array/make"], "unknown[]"]]]],
+        ["define", "constRefSets", ["as", ["array/make"], "Set<string>[]"]],
+        ["define", "refsForImports", ["set/from", "nonConstRefs", "string"]],
+        [
+          "for-range",
+          "ci",
+          0,
+          [".", "constsArr", "length"],
+          [
+            "block",
+            ["define", "cSet", ["set/new", "string"]],
+            ["define", "cItem", ["index", "constsArr", "ci"]],
+            [
+              "if",
+              ["and", ["=", ["typeof", "cItem"], ["quote", "object"]], ["!=", "cItem", ["null"]]],
+              [
+                "block",
+                ["define", "cRec", ["as", "cItem", "Record<string, unknown>"]],
+                ["collectIdentsFromText", [".", "cRec", "type"], "cSet"],
+                ["if", [".call", ["global", "Object"], "hasOwn", "cRec", ["quote", "value"]], ["collectFromExpr", [".", "cRec", "value"], "cSet", "dynamicTypes"]]
+              ]
+            ],
+            [".call", "constRefSets", "push", "cSet"],
+            ["for-of", "sym", "cSet", [".call", "refsForImports", "add", "sym"]]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "rec", "imports"]],
+          [
+            "for-of",
+            "imp",
+            ["as", [".", "rec", "imports"], "unknown[]"],
+            [
+              "if",
+              ["and", ["=", ["typeof", "imp"], ["quote", "object"]], ["!=", "imp", ["null"]]],
+              [
+                "block",
+                ["define", "impRec", ["as", "imp", "Record<string, unknown>"]],
+                ["define", "fromMod", ["cond", [["=", ["typeof", [".", "impRec", "from"]], ["quote", "string"]], ["as", [".", "impRec", "from"], "string"]], ["else", ["quote", "<unknown>"]]]],
+                [
+                  "if",
+                  ["=", ["typeof", [".", "impRec", "defaultName"]], ["quote", "string"]],
+                  [
+                    "block",
+                    ["define", "localDef", ["parseImportLocalName", ["as", [".", "impRec", "defaultName"], "string"]]],
+                    [
+                      "if",
+                      ["shouldFlagUnusedImportBinding", ["number/greaterThan", [".", "localDef", "length"], 0], [".call", "refsForImports", "has", "localDef"]],
+                      [
+                        ".call",
+                        "findings",
+                        "push",
+                        {
+                          "detail": ["template", ["quote", "unused default import `"], "localDef", ["quote", "` from `"], "fromMod", ["quote", "`"]],
+                          "kind": ["quote", "import"],
+                          "name": "localDef",
+                          "source": "fromMod"
+                        }
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [".call", ["global", "Array"], "isArray", [".", "impRec", "names"]],
+                  [
+                    "for-of",
+                    "rawName",
+                    ["as", [".", "impRec", "names"], "unknown[]"],
+                    [
+                      "if",
+                      ["=", ["typeof", "rawName"], ["quote", "string"]],
+                      [
+                        "block",
+                        ["define", "localName", ["parseImportLocalName", ["as", "rawName", "string"]]],
+                        [
+                          "if",
+                          ["shouldFlagUnusedImportBinding", ["number/greaterThan", [".", "localName", "length"], 0], [".call", "refsForImports", "has", "localName"]],
+                          [
+                            ".call",
+                            "findings",
+                            "push",
+                            {
+                              "detail": ["template", ["quote", "unused value import `"], "localName", ["quote", "` from `"], "fromMod", ["quote", "`"]],
+                              "kind": ["quote", "import"],
+                              "name": "localName",
+                              "source": "fromMod"
+                            }
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [".call", ["global", "Array"], "isArray", [".", "impRec", "typeNames"]],
+                  [
+                    "for-of",
+                    "rawType",
+                    ["as", [".", "impRec", "typeNames"], "unknown[]"],
+                    [
+                      "if",
+                      ["=", ["typeof", "rawType"], ["quote", "string"]],
+                      [
+                        "block",
+                        ["define", "localType", ["parseImportLocalName", ["as", "rawType", "string"]]],
+                        [
+                          "if",
+                          ["shouldFlagUnusedImportBinding", ["number/greaterThan", [".", "localType", "length"], 0], [".call", "refsForImports", "has", "localType"]],
+                          [
+                            ".call",
+                            "findings",
+                            "push",
+                            {
+                              "detail": ["template", ["quote", "unused type import `"], "localType", ["quote", "` from `"], "fromMod", ["quote", "`"]],
+                              "kind": ["quote", "import"],
+                              "name": "localType",
+                              "source": "fromMod"
+                            }
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-range",
+          "ci",
+          0,
+          [".", "constsArr", "length"],
+          [
+            "block",
+            ["define", "cItem", ["index", "constsArr", "ci"]],
+            [
+              "if",
+              ["and", ["=", ["typeof", "cItem"], ["quote", "object"]], ["!=", "cItem", ["null"]]],
+              [
+                "block",
+                ["define", "cRec", ["as", "cItem", "Record<string, unknown>"]],
+                [
+                  "if",
+                  ["=", ["typeof", [".", "cRec", "name"]], ["quote", "string"]],
+                  [
+                    "block",
+                    ["define", "cName", ["as", [".", "cRec", "name"], "string"]],
+                    ["let", "usedElsewhere", [".call", "nonConstRefs", "has", "cName"]],
+                    [
+                      "if",
+                      ["not", "usedElsewhere"],
+                      [
+                        "for-range",
+                        "cj",
+                        0,
+                        [".", "constRefSets", "length"],
+                        [
+                          "block",
+                          ["define", "otherSet", ["index", "constRefSets", "cj"]],
+                          [
+                            "if",
+                            ["and", ["!=", "cj", "ci"], ["!=", "otherSet", ["undefined"]], [".call", "otherSet", "has", "cName"]],
+                            [
+                              "block",
+                              ["set!", "usedElsewhere", true],
+                              ["break"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "shouldFlagUnusedPrivateConstant",
+                        ["=", [".", "cRec", "export"], false],
+                        [".call", "exportedNames", "has", "cName"],
+                        [".call", "cName", "startsWith", ["quote", "_"]],
+                        "usedElsewhere"
+                      ],
+                      [
+                        ".call",
+                        "findings",
+                        "push",
+                        {
+                          "detail": ["template", ["quote", "unused private constant `"], "cName", ["quote", "`"]],
+                          "kind": ["quote", "private-constant"],
+                          "name": "cName"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "findings"]
+      ]
+    },
+    {
+      "name": "collectUnusedSpecImportsAndConstants",
+      "export": true,
+      "doc": "Walks `specs/**/*.lion.json` under `repoRoot` in deterministic sorted order and returns every unused import and unused private constant record.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly SpecUnusedSymbolRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "specsRoot", ["join", "repoRoot", ["quote", "specs"]]],
+        ["if", ["not", ["existsSync", "specsRoot"]], ["return", ["array/make"]]],
+        ["define", "records", ["as", ["array/make"], "SpecUnusedSymbolRecord[]"]],
+        ["define", "dirs", ["as", ["array/make", ["quote", ""]], "string[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "dirs", "length"], 0],
+          [
+            "block",
+            ["define", "relDir", [".call", "dirs", "pop"]],
+            ["if", ["=", "relDir", ["undefined"]], ["continue"]],
+            ["define", "absDir", ["cond", [["=", [".", "relDir", "length"], 0], "specsRoot"], ["else", ["join", "specsRoot", "relDir"]]]],
+            [
+              "define",
+              "entries",
+              [
+                ".call",
+                ["readdirSync", "absDir", { "withFileTypes": true }],
+                "sort",
+                ["lambda", [["a", ""], ["b", ""]], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+              ]
+            ],
+            [
+              "for-of",
+              "entry",
+              "entries",
+              [
+                "block",
+                ["define", "nextRel", ["cond", [["=", [".", "relDir", "length"], 0], [".", "entry", "name"]], ["else", ["template", "relDir", ["quote", "/"], [".", "entry", "name"]]]]],
+                [
+                  "if",
+                  [".call", "entry", "isDirectory"],
+                  [".call", "dirs", "push", "nextRel"],
+                  [
+                    "if",
+                    ["and", [".call", "entry", "isFile"], [".call", [".", "entry", "name"], "endsWith", ["quote", ".lion.json"]]],
+                    [
+                      "try",
+                      [
+                        "block",
+                        ["define", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "specsRoot", "nextRel"], ["quote", "utf8"]]]],
+                        ["define", "specRel", ["template", ["quote", "specs/"], "nextRel"]],
+                        [
+                          "for-of",
+                          "hit",
+                          ["findUnusedSpecImportsAndConstants", "parsed"],
+                          [
+                            ".call",
+                            "records",
+                            "push",
+                            {
+                              "detail": [".", "hit", "detail"],
+                              "kind": [".", "hit", "kind"],
+                              "specRef": "specRel"
+                            }
+                          ]
+                        ]
+                      ],
+                      "parseErr",
+                      ["undefined"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "records"]
+      ]
+    },
+    {
+      "name": "collectSpecUnusedImportsConstantsAtoms",
+      "export": true,
+      "doc": "Emits `spec_unused_import` and `spec_unused_private_constant` Datalog atoms for all unused imports and private constants under `specs/**/*.lion.json`.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "rec",
+          ["collectUnusedSpecImportsAndConstants", "repoRoot"],
+          [
+            "block",
+            [
+              "define",
+              "relName",
+              [
+                "cond",
+                [["=", [".", "rec", "kind"], ["quote", "import"]], ["quote", "spec_unused_import"]],
+                ["else", ["quote", "spec_unused_private_constant"]]
+              ]
+            ],
+            [
+              ".call",
+              "atoms",
+              "push",
+              [
+                "array/make",
+                "relName",
+                ["array/make", ["quote", "quote"], [".", "rec", "specRef"]],
+                ["array/make", ["quote", "quote"], [".", "rec", "detail"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatSpecUnusedImportsConstantsHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["=", [".", "violation", "kind"], ["quote", "spec-unused-import"]],
+          ["template", ["quote", "remove unused import from "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") and regenerate with `bun run extract --changed`"]]
+        ],
+        [
+          ["=", [".", "violation", "kind"], ["quote", "spec-unused-private-constant"]],
+          ["template", ["quote", "remove unused private constant from "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", ") (or move top-level side effects to `statements` / prefix `_`) and regenerate with `bun run extract --changed`"]]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "shouldFlagUnusedImportBinding flags iff binding has local name and is unreferenced",
+      "goal": [
+        "and",
+        ["=", ["shouldFlagUnusedImportBinding", false, false], false],
+        ["=", ["shouldFlagUnusedImportBinding", false, true], false],
+        ["=", ["shouldFlagUnusedImportBinding", true, true], false],
+        ["=", ["shouldFlagUnusedImportBinding", true, false], true]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedPrivateConstant never flags exported, re-exported, underscore-prefixed, or referenced constants",
+      "goal": [
+        "and",
+        ["=", ["shouldFlagUnusedPrivateConstant", false, false, false, false], false],
+        ["=", ["shouldFlagUnusedPrivateConstant", true, true, false, false], false],
+        ["=", ["shouldFlagUnusedPrivateConstant", true, false, true, false], false],
+        ["=", ["shouldFlagUnusedPrivateConstant", true, false, false, true], false],
+        ["=", ["shouldFlagUnusedPrivateConstant", true, false, false, false], true]
+      ]
+    },
+    {
+      "name": "shouldAddImplicitOwnGet holds iff dynamicTypes is true and nodeLength >= 4",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldAddImplicitOwnGet", false, "?n"], true],
+              ["and", ["number/lessThan", "?n", 4], ["=", ["shouldAddImplicitOwnGet", true, "?n"], true]],
+              ["and", ["number/greaterThanOrEqualTo", "?n", 4], ["=", ["shouldAddImplicitOwnGet", true, "?n"], false]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

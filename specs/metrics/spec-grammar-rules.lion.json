@@ -26,7 +26,6 @@
         "SKIP_SPEC_HEADS",
         "bindingsFromDecl",
         "extractBoundNames",
-        "findBareUndefinedOrNullStrings",
         "findConstReassignments"
       ]
     }

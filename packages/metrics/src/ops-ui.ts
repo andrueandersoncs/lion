@@ -21,7 +21,7 @@ import type { UiNode } from "@lionlang/ui/types";
 import type { OpsBoardEvalResult } from "./ops-board.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { resolveGitSha } from "./merge-queue-cli.ts";
-import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
+import { type OpsInboxItem, type OpsSnapshot, readResearchExplorerHtml } from "./ops-snapshot.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";

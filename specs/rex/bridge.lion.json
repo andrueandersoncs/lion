@@ -301,25 +301,61 @@
           [
             "object/spread",
             {
-              "cache-control": ["quote", "no-store"],
-              "content-type": ["quote", "application/json; charset=utf-8"],
-              "cross-origin-resource-policy": ["quote", "same-origin"],
-              "referrer-policy": ["quote", "no-referrer"],
-              "x-content-type-options": ["quote", "nosniff"],
-              "x-frame-options": ["quote", "DENY"]
+              "cache-control": [
+                "quote",
+                "no-store"
+              ],
+              "content-type": [
+                "quote",
+                "application/json; charset=utf-8"
+              ],
+              "cross-origin-resource-policy": [
+                "quote",
+                "same-origin"
+              ],
+              "referrer-policy": [
+                "quote",
+                "no-referrer"
+              ],
+              "x-content-type-options": [
+                "quote",
+                "nosniff"
+              ],
+              "x-frame-options": [
+                "quote",
+                "DENY"
+              ]
             },
             [
               "cond",
               [
-                ["!=", "corsOrigin", ["undefined"]],
+                [
+                  "!=",
+                  "corsOrigin",
+                  [
+                    "undefined"
+                  ]
+                ],
                 {
-                  "access-control-allow-headers": ["quote", "authorization, content-type"],
-                  "access-control-allow-methods": ["quote", "GET, POST, OPTIONS"],
+                  "access-control-allow-headers": [
+                    "quote",
+                    "authorization, content-type"
+                  ],
+                  "access-control-allow-methods": [
+                    "quote",
+                    "GET, POST, OPTIONS"
+                  ],
                   "access-control-allow-origin": "corsOrigin",
-                  "vary": ["quote", "Origin"]
+                  "vary": [
+                    "quote",
+                    "Origin"
+                  ]
                 }
               ],
-              ["else", {}]
+              [
+                "else",
+                {}
+              ]
             ]
           ]
         ],
@@ -504,7 +540,10 @@
         ],
         [
           "return",
-          ["quote", ""]
+          [
+            "quote",
+            ""
+          ]
         ]
       ],
       "export": false,
@@ -2584,13 +2623,34 @@
                 "writeHead",
                 200,
                 {
-                  "cache-control": ["quote", "no-cache"],
-                  "connection": ["quote", "keep-alive"],
-                  "content-type": ["quote", "text/event-stream; charset=utf-8"],
-                  "cross-origin-resource-policy": ["quote", "same-origin"],
-                  "referrer-policy": ["quote", "no-referrer"],
-                  "x-content-type-options": ["quote", "nosniff"],
-                  "x-frame-options": ["quote", "DENY"]
+                  "cache-control": [
+                    "quote",
+                    "no-cache"
+                  ],
+                  "connection": [
+                    "quote",
+                    "keep-alive"
+                  ],
+                  "content-type": [
+                    "quote",
+                    "text/event-stream; charset=utf-8"
+                  ],
+                  "cross-origin-resource-policy": [
+                    "quote",
+                    "same-origin"
+                  ],
+                  "referrer-policy": [
+                    "quote",
+                    "no-referrer"
+                  ],
+                  "x-content-type-options": [
+                    "quote",
+                    "nosniff"
+                  ],
+                  "x-frame-options": [
+                    "quote",
+                    "DENY"
+                  ]
                 }
               ],
               [
@@ -4006,13 +4066,34 @@
                 "writeHead",
                 200,
                 {
-                  "cache-control": ["quote", "no-cache"],
-                  "connection": ["quote", "keep-alive"],
-                  "content-type": ["quote", "text/event-stream; charset=utf-8"],
-                  "cross-origin-resource-policy": ["quote", "same-origin"],
-                  "referrer-policy": ["quote", "no-referrer"],
-                  "x-content-type-options": ["quote", "nosniff"],
-                  "x-frame-options": ["quote", "DENY"]
+                  "cache-control": [
+                    "quote",
+                    "no-cache"
+                  ],
+                  "connection": [
+                    "quote",
+                    "keep-alive"
+                  ],
+                  "content-type": [
+                    "quote",
+                    "text/event-stream; charset=utf-8"
+                  ],
+                  "cross-origin-resource-policy": [
+                    "quote",
+                    "same-origin"
+                  ],
+                  "referrer-policy": [
+                    "quote",
+                    "no-referrer"
+                  ],
+                  "x-content-type-options": [
+                    "quote",
+                    "nosniff"
+                  ],
+                  "x-frame-options": [
+                    "quote",
+                    "DENY"
+                  ]
                 }
               ],
               [
@@ -4335,8 +4416,27 @@
             ]
           ]
         ],
-        ["let", "boundPort", "port", "number"],
-        ["define", "allowedCors", ["??", [".", "options", "corsOrigins"], ["array/make"]]],
+        [
+          "let",
+          "boundPort",
+          "port",
+          "number"
+        ],
+        [
+          "define",
+          "allowedCors",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "corsOrigins"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
         [
           "define",
           "server",
@@ -4350,40 +4450,446 @@
               ],
               [
                 "begin",
-                ["define", "url", ["new", "URL", ["??", [".", "req", "url"], ["quote", "/"]], ["template", ["quote", "http://"], "host"]]],
-                ["define", "pathname", [".", "url", "pathname"]],
-                ["define", "hostHdr", ["cond", [["=", ["typeof", [".", [".", "req", "headers"], "host"]], ["quote", "string"]], [".", [".", "req", "headers"], "host"]], ["else", ["quote", ""]]]],
-                ["define", "originHdr", ["cond", [["=", ["typeof", [".", [".", "req", "headers"], "origin"]], ["quote", "string"]], [".", [".", "req", "headers"], "origin"]], ["else", ["quote", ""]]]],
-                ["define", "secFetchSite", ["cond", [["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]], "string"]], ["else", ["quote", ""]]]],
-                ["define", "hostOk", ["isExactLoopbackHostHeader", "hostHdr", "boundPort"]],
-                ["define", "crossSite", ["isCrossSiteFetchMetadata", "secFetchSite"]],
-                ["define", "hasOrigin", ["number/greaterThan", [".", [".call", "originHdr", "trim"], "length"], 0]],
-                ["define", "originSame", ["and", "hasOrigin", ["isSameLoopbackOrigin", "originHdr", "boundPort"]]],
-                ["define", "originAllowedCors", ["and", "hasOrigin", ["isAllowedCorsOrigin", "originHdr", "allowedCors"]]],
-                ["define", "corsOrigin", ["cond", ["originAllowedCors", "originHdr"], ["else", ["undefined"]]]],
-                ["define", "isPreflight", ["=", [".", "req", "method"], ["quote", "OPTIONS"]]],
-                ["define", "isHealth", ["and", ["=", "pathname", ["quote", "/rex/health"]], ["=", [".", "req", "method"], ["quote", "GET"]]]],
-                ["define", "requireAuth", ["and", ["not", "isPreflight"], ["not", "isHealth"]]],
-                ["define", "tokenOk", ["cond", ["requireAuth", ["tokensMatch", "authToken", ["extractToken", "req"]]], ["else", true]]],
-                ["define", "verdict", ["classifyLoopbackHttpAdmission", "hostOk", "crossSite", "hasOrigin", "originSame", "originAllowedCors", "requireAuth", "tokenOk"]],
                 [
-                  "if",
-                  ["!=", "verdict", ["quote", "admit"]],
+                  "define",
+                  "url",
                   [
-                    "block",
-                    ["sendJson", "res", ["loopbackAdmissionStatusCode", "verdict"], { "error": "verdict", "ok": false }, "corsOrigin"],
-                    ["return"]
+                    "new",
+                    "URL",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "req",
+                        "url"
+                      ],
+                      [
+                        "quote",
+                        "/"
+                      ]
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "http://"
+                      ],
+                      "host"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "pathname",
+                  [
+                    ".",
+                    "url",
+                    "pathname"
+                  ]
+                ],
+                [
+                  "define",
+                  "hostHdr",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "req",
+                              "headers"
+                            ],
+                            "host"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "req",
+                          "headers"
+                        ],
+                        "host"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "originHdr",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "req",
+                              "headers"
+                            ],
+                            "origin"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "req",
+                          "headers"
+                        ],
+                        "origin"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "secFetchSite",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            "index",
+                            [
+                              ".",
+                              "req",
+                              "headers"
+                            ],
+                            [
+                              "quote",
+                              "sec-fetch-site"
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "as",
+                        [
+                          "index",
+                          [
+                            ".",
+                            "req",
+                            "headers"
+                          ],
+                          [
+                            "quote",
+                            "sec-fetch-site"
+                          ]
+                        ],
+                        "string"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "hostOk",
+                  [
+                    "isExactLoopbackHostHeader",
+                    "hostHdr",
+                    "boundPort"
+                  ]
+                ],
+                [
+                  "define",
+                  "crossSite",
+                  [
+                    "isCrossSiteFetchMetadata",
+                    "secFetchSite"
+                  ]
+                ],
+                [
+                  "define",
+                  "hasOrigin",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".call",
+                        "originHdr",
+                        "trim"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "originSame",
+                  [
+                    "and",
+                    "hasOrigin",
+                    [
+                      "isSameLoopbackOrigin",
+                      "originHdr",
+                      "boundPort"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "originAllowedCors",
+                  [
+                    "and",
+                    "hasOrigin",
+                    [
+                      "isAllowedCorsOrigin",
+                      "originHdr",
+                      "allowedCors"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "corsOrigin",
+                  [
+                    "cond",
+                    [
+                      "originAllowedCors",
+                      "originHdr"
+                    ],
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "isPreflight",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "req",
+                      "method"
+                    ],
+                    [
+                      "quote",
+                      "OPTIONS"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "isHealth",
+                  [
+                    "and",
+                    [
+                      "=",
+                      "pathname",
+                      [
+                        "quote",
+                        "/rex/health"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "req",
+                        "method"
+                      ],
+                      [
+                        "quote",
+                        "GET"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "requireAuth",
+                  [
+                    "and",
+                    [
+                      "not",
+                      "isPreflight"
+                    ],
+                    [
+                      "not",
+                      "isHealth"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "tokenOk",
+                  [
+                    "cond",
+                    [
+                      "requireAuth",
+                      [
+                        "tokensMatch",
+                        "authToken",
+                        [
+                          "extractToken",
+                          "req"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      true
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "verdict",
+                  [
+                    "classifyLoopbackHttpAdmission",
+                    "hostOk",
+                    "crossSite",
+                    "hasOrigin",
+                    "originSame",
+                    "originAllowedCors",
+                    "requireAuth",
+                    "tokenOk"
                   ]
                 ],
                 [
                   "if",
-                  ["!=", "corsOrigin", ["undefined"]],
+                  [
+                    "!=",
+                    "verdict",
+                    [
+                      "quote",
+                      "admit"
+                    ]
+                  ],
                   [
                     "block",
-                    [".call", "res", "setHeader", ["quote", "access-control-allow-origin"], "corsOrigin"],
-                    [".call", "res", "setHeader", ["quote", "access-control-allow-headers"], ["quote", "authorization, content-type"]],
-                    [".call", "res", "setHeader", ["quote", "access-control-allow-methods"], ["quote", "GET, POST, OPTIONS"]],
-                    [".call", "res", "setHeader", ["quote", "vary"], ["quote", "Origin"]]
+                    [
+                      "sendJson",
+                      "res",
+                      [
+                        "loopbackAdmissionStatusCode",
+                        "verdict"
+                      ],
+                      {
+                        "error": "verdict",
+                        "ok": false
+                      },
+                      "corsOrigin"
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    "corsOrigin",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "res",
+                      "setHeader",
+                      [
+                        "quote",
+                        "access-control-allow-origin"
+                      ],
+                      "corsOrigin"
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "setHeader",
+                      [
+                        "quote",
+                        "access-control-allow-headers"
+                      ],
+                      [
+                        "quote",
+                        "authorization, content-type"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "setHeader",
+                      [
+                        "quote",
+                        "access-control-allow-methods"
+                      ],
+                      [
+                        "quote",
+                        "GET, POST, OPTIONS"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "res",
+                      "setHeader",
+                      [
+                        "quote",
+                        "vary"
+                      ],
+                      [
+                        "quote",
+                        "Origin"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -4391,8 +4897,16 @@
                   "isPreflight",
                   [
                     "block",
-                    ["sendJson", "res", 204, {}, "corsOrigin"],
-                    ["return"]
+                    [
+                      "sendJson",
+                      "res",
+                      204,
+                      {},
+                      "corsOrigin"
+                    ],
+                    [
+                      "return"
+                    ]
                   ]
                 ],
                 [
@@ -4400,30 +4914,71 @@
                   "isHealth",
                   [
                     "block",
-                    ["define", "state", ["ts/await", [".call", "conductor", "getCanvasState"]]],
+                    [
+                      "define",
+                      "state",
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          "conductor",
+                          "getCanvasState"
+                        ]
+                      ]
+                    ],
                     [
                       "sendJson",
                       "res",
                       200,
                       {
                         "apiRevision": "lastApiRev",
-                        "blocksCount": [".", [".", "state", "blocks"], "length"],
+                        "blocksCount": [
+                          ".",
+                          [
+                            ".",
+                            "state",
+                            "blocks"
+                          ],
+                          "length"
+                        ],
                         "connected": "lastConnected",
                         "ok": true,
-                        "revision": [".", "state", "revision"],
-                        "sessionsCount": [".", [".", "state", "sessions"], "length"],
+                        "revision": [
+                          ".",
+                          "state",
+                          "revision"
+                        ],
+                        "sessionsCount": [
+                          ".",
+                          [
+                            ".",
+                            "state",
+                            "sessions"
+                          ],
+                          "length"
+                        ],
                         "tier": "lastTier"
                       },
                       "corsOrigin"
                     ],
-                    ["return"]
+                    [
+                      "return"
+                    ]
                   ]
                 ],
                 [
                   "try",
                   [
                     "block",
-                    ["ts/await", ["dispatchAuthedRoute", "req", "res", "pathname"]]
+                    [
+                      "ts/await",
+                      [
+                        "dispatchAuthedRoute",
+                        "req",
+                        "res",
+                        "pathname"
+                      ]
+                    ]
                   ],
                   "error",
                   [
@@ -4433,7 +4988,32 @@
                       "res",
                       400,
                       {
-                        "error": ["cond", [["instanceof", "error", "Error"], [".", "error", "message"]], ["else", ["ts/call", ["global", "String"], "error"]]],
+                        "error": [
+                          "cond",
+                          [
+                            [
+                              "instanceof",
+                              "error",
+                              "Error"
+                            ],
+                            [
+                              ".",
+                              "error",
+                              "message"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              "error"
+                            ]
+                          ]
+                        ],
                         "ok": false
                       },
                       "corsOrigin"
@@ -4444,10 +5024,42 @@
             ]
           ]
         ],
-        ["set!", [".", "server", "headersTimeout"], "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS"],
-        ["set!", [".", "server", "requestTimeout"], "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"],
-        ["set!", [".", "server", "keepAliveTimeout"], "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS"],
-        ["set!", [".", "server", "maxConnections"], "LOOPBACK_HTTP_MAX_CONNECTIONS"],
+        [
+          "set!",
+          [
+            ".",
+            "server",
+            "headersTimeout"
+          ],
+          "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS"
+        ],
+        [
+          "set!",
+          [
+            ".",
+            "server",
+            "requestTimeout"
+          ],
+          "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
+        ],
+        [
+          "set!",
+          [
+            ".",
+            "server",
+            "keepAliveTimeout"
+          ],
+          "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS"
+        ],
+        [
+          "set!",
+          [
+            ".",
+            "server",
+            "maxConnections"
+          ],
+          "LOOPBACK_HTTP_MAX_CONNECTIONS"
+        ],
         [
           "ts/await",
           [
@@ -6121,9 +6733,6 @@
       "from": "./events.ts",
       "names": [
         "streamRexEvents"
-      ],
-      "typeNames": [
-        "RexEventSubscription"
       ]
     },
     {

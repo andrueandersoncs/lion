@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 623 questions have been decided, 379 records explain them, and of what the records assert, 1963 hold when Lion is run, 0 are broken, 798 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 624 questions have been decided, 380 records explain them, and of what the records assert, 1967 hold when Lion is run, 0 are broken, 799 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -629,6 +629,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`columnar-block-compression-in-prolly-spines-design`](#columnar-block-compression-in-prolly-spines-design) | `version-tagged-columnar-deflate-block-codec-at-object-store-boundary` | [Columnar block compression in Prolly spines and ObjectStoreBlockStore](#columnar-block-compression-in-prolly-spines) |
 | 2026-12-06 | [`docs-model-ui-prose-migration-design`](#docs-model-ui-prose-migration-design) | `declarative-ui-prose-docs-model` | [Migrate all docs-model/pages raw HTML blocks to declarative ui/prose and ui/* blocks](#docs-model-ui-prose-migration) |
 | 2026-12-06 | [`mutation-stale-ceiling-locked-at-zero`](#mutation-stale-ceiling-locked-at-zero) | `zero-mutation-stale-ceiling-probe-and-balanced-property-test` | [Lock mutation_stale_ceiling at zero across all 842 catalog mutations](#mutation-stale-ceiling-zero) |
+| 2026-12-06 | [`spec-unused-imports-constants-design`](#spec-unused-imports-constants-design) | `modular-policy-spec-unused-imports-constants` | [Enforce no unused spec imports and private constants repo-wide](#spec-unused-imports-constants) |
 
 <a id="program-representation"></a>
 
@@ -15892,3 +15893,35 @@ Recorded 2026-12-06 in `history/notes/mutation-stale-ceiling-zero.json`.
 
 - Stated, not checked by running Lion: decided `mutation-stale-ceiling-locked-at-zero`: `zero-mutation-stale-ceiling-probe-and-balanced-property-test`. "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run."
 - Holds when Lion is run: rule `policy-enforces-zero-mutation-stale-ceiling` holds. "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run."
+
+<a id="spec-unused-imports-constants-design"></a>
+
+## spec-unused-imports-constants-design
+
+Now: `modular-policy-spec-unused-imports-constants`.
+
+- 2026-12-06 `spec-unused-imports-constants-design`: `modular-policy-spec-unused-imports-constants` over `ad-hoc-per-spec-cleanup`: "Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide." (`spec-unused-imports-constants.json`)
+
+<a id="spec-unused-imports-constants"></a>
+
+### Enforce no unused spec imports and private constants repo-wide
+
+Recorded 2026-12-06 in `history/notes/spec-unused-imports-constants.json`.
+
+**Context.** Dead imports (including duplicated reExport imports and unused type imports) and dead private constants (`export: false`) accumulated across 47 Lion spec files because no repo-wide policy invariant audited symbol usage at the `specs/**/*.lion.json` level.
+
+**Decision.** Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide.
+
+**Consequences.** Every future edit to any specs/**/*.lion.json file is automatically checked by `bun run policy` for unused imports (default, value, aliased, and type imports) and unused private constants (`export: false`, excluding `exportNames` and leading-underscore side-effect bindings), and all pre-existing dead symbols across the 585-spec corpus are removed.
+
+**Alternatives considered.**
+
+- Check unused imports and private constants per-spec ad hoc or rely only on generated TypeScript lint checks. Dead spec imports and private constants slip into specs/**/*.lion.json when Biome/TS rules do not cover every unused type import or re-export duplication, causing dead bindings to accumulate across the 585-spec corpus.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-unused-imports-constants-design`: `modular-policy-spec-unused-imports-constants`. "Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide."
+- Holds when Lion is run: rule `spec-unused-imports-constants-invariant` holds. "Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide."
+- Holds when Lion is run: `spec-unused-imports-constants-policy-extension` is `supported`. "Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide."
+- Holds when Lion is run: `spec-unused-imports-constants-invariant-rules` is `supported`. "Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide."
+- Holds when Lion is run: `spec-unused-imports-constants-blog-published` is `supported`. "Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide."

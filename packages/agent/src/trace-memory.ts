@@ -10,7 +10,7 @@ import type { JournaledDatabase } from "@lionlang/core/logic/journal";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
 import { collectRedactionSecrets, redactDiagnosticText } from "./diagnostics.ts";
-import { type AtifTrajectoryExport, computeUsageCostUsd, type CurationProposal, exportAtifTrajectory, type ProposalEnqueueDecision, type ProposalStatus, type WorkloadBudgetStatus, type WorkloadKind } from "./governance.ts";
+import { type AtifTrajectoryExport, computeUsageCostUsd, type CurationProposal, exportAtifTrajectory, type ProposalEnqueueDecision, type WorkloadBudgetStatus, type WorkloadKind } from "./governance.ts";
 import { adjustProceduralMemory, type ConsolidationHostContext, type ProceduralAdjustmentRequest, type ProceduralAdjustmentResult, runConsolidateMemory } from "./protocol-and-consolidation.ts";
 import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
 import { computePhase1BackoffMs, isTraceIdleEligible, isValidAtTimestamp, passesTraceDistillationGate, poemAllowsSafetySkip, shouldRunPhase2Consolidation, taintAllowsAutoPromote } from "./trace-memory-kernel.ts";

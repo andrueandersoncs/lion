@@ -9,15 +9,6 @@
       "names": [
         "loadScaledBudgetMs"
       ]
-    },
-    {
-      "from": "./example-speed-kernel.ts",
-      "fromSpec": "specs/site-runtime/example-speed-kernel.lion.json",
-      "names": [
-        "effectiveExampleMs",
-        "HARD_WALL_EXAMPLE_MS",
-        "slowExampleRetryDelayMs"
-      ]
     }
   ],
   "reExports": [

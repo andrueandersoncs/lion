@@ -3312,13 +3312,6 @@
       ]
     },
     {
-      "from": "./merge-file-sets.ts",
-      "names": [],
-      "typeNames": [
-        "MergeFileSets"
-      ]
-    },
-    {
       "from": "./mutation.ts",
       "names": [
         "DEFAULT_TESTS"

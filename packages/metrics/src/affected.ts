@@ -11,7 +11,6 @@ import { unquotedString as unquoteString } from "@lionlang/core/logic/terms";
 import { Effect } from "effect";
 import { buildLockReverseGraph as buildLockReverseGraphImpl, classifyBunLockChange as classifyBunLockChangeImpl, classifyScopedRootChange as classifyScopedRootChangeImpl, isTestExclusionOnlyBuildChange as isTestExclusionOnlyBuildChangeImpl, lockPackageSegments as lockPackageSegmentsImpl, reachableWorkspacesForLockKey as reachableWorkspacesForLockKeyImpl } from "./affected-root-scope.ts";
 import { evaluate, type Lion } from "./lion.ts";
-import type { MergeFileSets } from "./merge-file-sets.ts";
 import { DEFAULT_TESTS, type Mutation } from "./mutation.ts";
 import { quoteFactRows as fact } from "./repo-helpers.ts";
 

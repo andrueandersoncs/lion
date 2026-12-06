@@ -7,7 +7,7 @@
 
 import { nearestNameInSorted } from "@lionlang/core/evaluation/edit-distance-kernel";
 import { type LionModuleSpec, STATEMENT_ONLY_FORMS, SUPPORTED_SPEC_OPERATORS } from "./extract-ts-core.ts";
-import { bindingsFromDecl, extractBoundNames, findBareUndefinedOrNullStrings, findConstReassignments, SKIP_SPEC_HEADS } from "./spec-grammar-helpers.ts";
+import { bindingsFromDecl, extractBoundNames, findConstReassignments, SKIP_SPEC_HEADS } from "./spec-grammar-helpers.ts";
 
 export { bindingsFromDecl, extractBoundNames, findBareUndefinedOrNullStrings, findConstReassignments } from "./spec-grammar-helpers.ts";
 

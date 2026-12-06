@@ -72,15 +72,6 @@
   },
   "constants": [
     {
-      "name": "STATIC_VIEWER_BOOTED",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "autoBootStaticViewer"
-      ]
-    },
-    {
       "name": "DEMO_PAGE",
       "export": true,
       "type": "ViewerPagePayload",
@@ -5732,5 +5723,10 @@
         ]
       ]
     }
+  ],
+  "statements": [
+    [
+      "autoBootStaticViewer"
+    ]
   ]
 }

@@ -44,12 +44,6 @@
       ]
     },
     {
-      "from": "@lionlang/ui/types",
-      "typeNames": [
-        "UiNode"
-      ]
-    },
-    {
       "from": "@lionlang/rex",
       "names": [
         "createOsc7501Reporter",
@@ -122,7 +116,6 @@
         "collectOpsSnapshot"
       ],
       "typeNames": [
-        "OpsManagedProcess",
         "OpsSnapshot"
       ]
     },
@@ -142,7 +135,6 @@
         "handleOpsTeamworkAction",
         "normalizeOpsTabValue",
         "persistOpsTokenFile",
-        "runOpsFormalVerification",
         "runOpsFormalVerificationAsync",
         "sendOpsAdmissionRejection",
         "sendOpsJson as sendJson",

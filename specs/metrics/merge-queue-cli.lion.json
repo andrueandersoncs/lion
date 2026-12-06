@@ -96,7 +96,6 @@
       "from": "./merge-queue-recovery.ts",
       "names": [
         "advanceTargetRefCas",
-        "findCheckedOutBranchWorktree",
         "loadExistingMergeItemsByBranch",
         "normalizeBranchSlug",
         "reconcileMergedBranchesInDb",

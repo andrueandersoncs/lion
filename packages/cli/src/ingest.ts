@@ -14,7 +14,7 @@ import { isPlainObject as isPlainRecord } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { attachCodeQuotes as attachCodeQuotesImpl, type AttachedQuote, buildAtomicIngestCommitProgram, buildDocumentRecord, buildStagedFactRecord, buildWithdrawDocumentCommitProgram, chunkPassages as chunkPassagesImpl, type CitedFactRecord, collectReconciledFactUpdates, type DecisionFloorEvaluation, type DecisionFloors, type DecisionScores, DEFAULT_DECISION_FLOORS as DEFAULT_DECISION_FLOORS_IMPL, evaluateDecisionFloors as evaluateDecisionFloorsImpl, type ExtractedCandidate, type ExtractFactsResult, formatNumberedPassages as formatNumberedPassagesImpl, type HydratedQuoteResult, type HydrateTextResult, type IngestDocumentRecord, makeHydratedQuote, makeMismatchHydratedQuotes, type PassageChunk, type ProseDocumentInput, type RejectedCandidate, type RetractUndoResult, segmentPassages as segmentPassagesImpl, type SupersedeEdgeInput, type WithdrawDocumentResult } from "./citation-ingest.ts";
-import { type ContractEdgeRecord, type ContractIngestFinding, type ContractIngestReport, type ContractMessageRecord, type ContractServiceRecord, ingestContractSpecDocument as ingestContractSpecDocumentImpl, ingestContractSpecFile as ingestContractSpecFileImpl } from "./contract-ingest.ts";
+import { type ContractIngestReport, ingestContractSpecDocument as ingestContractSpecDocumentImpl, ingestContractSpecFile as ingestContractSpecFileImpl } from "./contract-ingest.ts";
 import ingestRulesProgram from "./ingest-rules.json";
 
 export type { ContractEdgeRecord, ContractIngestFinding, ContractIngestReport, ContractMessageRecord, ContractServiceRecord } from "./contract-ingest.ts";

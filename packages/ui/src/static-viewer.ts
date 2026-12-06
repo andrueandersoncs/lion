@@ -286,4 +286,4 @@ const autoBootStaticViewer = (): boolean => {
   return true;
 };
 
-const STATIC_VIEWER_BOOTED = autoBootStaticViewer();
+autoBootStaticViewer();

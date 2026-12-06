@@ -7,7 +7,7 @@
  * - [prove] clampHeadlessBudgetUsd always stays inside [1, 5000] cents and is idempotent (proved: true, proof/valid?: true)
  */
 
-import { type LionAgentWorktreeTaskResult, runLionAgentWorktreeTask } from "./dogfood-runner.ts";
+import { runLionAgentWorktreeTask } from "./dogfood-runner.ts";
 import type { AtifTrajectoryExport, BudgetPoolSnapshot } from "./governance.ts";
 import { type AgentModelProvider, AGY_DEFAULT_MODEL_ID } from "./models.ts";
 import { type AgentModelPricing, createMemoryWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";

@@ -162,6 +162,7 @@
 - the version-tagged LCB2 column-transposed dict/RLE/delta + deflate-raw codec in specs/columnar-block-codec.lion.json (`columnar-block-codec-spine-boundary` is `supported`)
 - verify with property-based tests and a Lion TLA+ behavioral model (`columnar-block-codec-tla-and-prop-tests` is `supported`)
 - wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification (`object-store-block-store-dual-sha256` is `supported`)
+- Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide. (`spec-unused-imports-constants-invariant-rules` is `supported`; `spec-unused-imports-constants-policy-extension` is `supported`)
 
 ### Documentation
 
@@ -177,6 +178,7 @@
 - export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml (`ui-ssr-and-bindings-exports` is `supported`)
 - Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata. (`docs-model-declarative-ui` is `supported`)
 - Extend @lionlang/ui lowering with XSS-safe inline links, nested bold/code, keyboard shortcuts, prose lists, heading/table data-* metadata, and ui/kv entries layout without adding new UI_KINDS. (`ui-prose-structured-docs-primitives` is `supported`)
+- Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide. (`spec-unused-imports-constants-blog-published` is `supported`)
 
 ### Decided
 
@@ -255,6 +257,7 @@
 - Implement verified columnar codec decision and delta arithmetic in specs/spine-kernel.lion.json, the version-tagged LCB2 column-transposed dict/RLE/delta + deflate-raw codec in specs/columnar-block-codec.lion.json, wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification, re-export and wire blockCodec in specs/spine.lion.json, and verify with property-based tests and a Lion TLA+ behavioral model. (`columnar-block-compression-in-prolly-spines-design`: `version-tagged-columnar-deflate-block-codec-at-object-store-boundary` over `uncompressed-v1-row-json-only`, `compressed-byte-merkle-root-rehash`, `unthresholded-unconditional-compression`)
 - Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata. (`docs-model-ui-prose-migration-design`: `declarative-ui-prose-docs-model` over `raw-html-doc-blocks`, `separate-markdown-renderer`)
 - Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run. (`mutation-stale-ceiling-locked-at-zero`: `zero-mutation-stale-ceiling-probe-and-balanced-property-test` over `leave-probe-ceiling-at-94`, `uniform-500-stale-sampling`)
+- Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide. (`spec-unused-imports-constants-design`: `modular-policy-spec-unused-imports-constants` over `ad-hoc-per-spec-cleanup`)
 
 ### Rules
 
@@ -358,6 +361,7 @@
 - wire columnarBlockCodec by default at the ObjectStoreBlockStore boundary in specs/object-store.lion.json with dual SHA-256 verification (rule `object-store-block-store-columnar-sha256`)
 - Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata. (rule `docs-model-declarative-ui-invariant`)
 - Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run. (rule `policy-enforces-zero-mutation-stale-ceiling`)
+- Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide. (rule `spec-unused-imports-constants-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

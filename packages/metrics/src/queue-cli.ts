@@ -13,7 +13,7 @@ import { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
-import { acquireSharedWriteLock, isProcessAlive, isTransientWalFenceError, openRepoBrain, releasePidLockFile } from "./mcp-repo.ts";
+import { acquireSharedWriteLock, isTransientWalFenceError, openRepoBrain, releasePidLockFile } from "./mcp-repo.ts";
 import { computeSharedQueueBackoffMs, SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS } from "./merge-queue-lock-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";

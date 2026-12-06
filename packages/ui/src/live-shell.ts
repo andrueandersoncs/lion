@@ -480,4 +480,4 @@ const autoBootLiveShell = (): boolean => {
   return true;
 };
 
-const LIVE_SHELL_BOOTED = autoBootLiveShell();
+autoBootLiveShell();
