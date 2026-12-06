@@ -6,6 +6,8 @@
  * - [prove] clampDogfoodMaxTurns always stays inside [1, 100] and is idempotent (proved: true, proof/valid?: true)
  * - [prove] clampDogfoodBudgetCents always stays inside [5, 5000] cents and is idempotent (proved: true, proof/valid?: true)
  * - [prove] computeDogfoodReconcileMaxSteps always stays in [16, 400] and covers >= 4x maxTurns for all valid turns (proved: true, proof/valid?: true)
+ * - [prove] computeDogfoodMaxToolSteps always stays in [64, 800] and covers >= 8x maxTurns and >= 2x reconcile steps for all valid turns (proved: true, proof/valid?: true)
+ * - [prove] shouldWarnDogfoodToolStepBudget never fires for non-positive maxSteps or below 75% and always fires at >= 75% (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
@@ -75,6 +77,20 @@ export const computeDogfoodReconcileMaxSteps = (maxTurns: number): number => {
   return scaled;
 };
 
+/** Computes per-turn individual tool-call step budget from maxTurns (8x maxTurns, floor 64, ceiling 800) so parallel 5-8 tool waves never starve mid-task. */
+export const computeDogfoodMaxToolSteps = (maxTurns: number): number => {
+  const clamped = clampDogfoodMaxTurns(maxTurns);
+  const scaled = clamped * 8;
+  if (scaled < 64) {
+    return 64;
+  }
+  return scaled;
+};
+
+/** Returns true once individual tool-call usage reaches 75% of maxSteps (4*usedSteps >= 3*maxSteps) so the agent receives a proactive harness warning before hitting max_tool_steps. */
+export const shouldWarnDogfoodToolStepBudget = (usedSteps: number, maxSteps: number): boolean =>
+  (maxSteps > 0) && (usedSteps > 0) && ((usedSteps * 4) >= (maxSteps * 3));
+
 const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined } => {
   if (options.modelAdapter !== undefined) {
     return { "model": options.modelAdapter, "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
@@ -92,9 +108,10 @@ const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { re
 
 /** Executes an autonomous coding task using Lion's own @lionlang/agent inside an isolated git worktree, seeding preloaded Lion trace memories before turn 1, streaming live tool progress, and exporting a lossless ATIF-v1.6 trajectory. */
 export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOptions): Promise<LionAgentWorktreeTaskResult> => {
-  const maxTurns = clampDogfoodMaxTurns(Math.floor((options.maxTurns ?? 20)));
+  const maxTurns = clampDogfoodMaxTurns(Math.floor((options.maxTurns ?? 30)));
   const maxBudgetUsd = clampDogfoodBudgetCents(Math.round(((options.maxBudgetUsd ?? 15) * 100))) / 100;
   const reconcileMaxSteps = computeDogfoodReconcileMaxSteps(maxTurns);
+  const maxToolSteps = computeDogfoodMaxToolSteps(maxTurns);
   const budgetPool = createBudgetPool({ "maxCalls": Math.max((maxTurns * 2), (maxTurns + 16)), "maxCostUsd": maxBudgetUsd });
   const resolved = resolveDogfoodModelAdapter(options);
   const toolCalls = [] as string[];
@@ -108,13 +125,16 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
       }
     }
   }
+  if ((ctx.stage === "LLMQueryEnter") && shouldWarnDogfoodToolStepBudget(toolCalls.length, maxToolSteps)) {
+    return { "content": `[harness warning] Tool step budget: ${toolCalls.length}/${maxToolSteps} tool calls used (${Math.max(0, (maxToolSteps - toolCalls.length))} remaining). Stop broad exploration and immediately apply the required spec/code edits and run verification now.`, "kind": "add-tail-message" };
+  }
   return undefined;
 }) }] as readonly AgentHook[];
   const workspace = options.workspace ?? createNodeWorkspace(options.cwd);
   const shell = options.quarantined === true ? undefined : (options.shell !== undefined ? options.shell : (options.enableShellExec === false ? undefined : createNodeShellAdapter({ "cwd": options.cwd })));
   const sysPrompt = options.systemPrompt ?? DEFAULT_AGENT_SYSTEM_PROMPT;
   const resolvedBoard = options.board !== undefined ? options.board : (options.boardStorePath !== undefined ? createSqliteSharedBoard({ "storePath": options.boardStorePath }) : undefined);
-  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": options.contextLimit ?? SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": options.contextWindow ?? 1_000_000, hooks, "maxToolOutputChars": 24_000, "maxToolSteps": reconcileMaxSteps, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
+  const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": options.contextLimit ?? SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": options.contextWindow ?? 1_000_000, hooks, "maxToolOutputChars": 24_000, maxToolSteps, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
   if (resolvedBoard !== undefined) {
     try {
       {

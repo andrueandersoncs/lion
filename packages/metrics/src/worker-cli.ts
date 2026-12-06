@@ -190,6 +190,14 @@ const cleanupWorkerWorktree = (repoRoot: string, wtDir: string): void => {
   return;
 };
 
+/** Builds a self-repair continuation prompt preserving a bounded excerpt of the prior attempt's finalText handoff and tailoring guidance for empty-diff vs already-modified worktrees. */
+export const buildWorkerSelfRepairPrompt = (taskId: string, taskTitle: string | undefined, passNum: number, maxRepairs: number, repairDiag: string, priorFinalText: string, changedFiles: readonly string[], validateCmd: string): string => {
+  const trimmedHandoff = priorFinalText.trim();
+  const handoffSection = trimmedHandoff.length > 0 ? `\nPrior attempt summary / handoff (reuse these findings directly instead of re-reading the codebase from scratch):\n${trimmedHandoff.slice(0, 3000)}\n` : "";
+  const actionGuidance = changedFiles.length === 0 ? `No files have been modified yet in this worktree. Do NOT repeat broad codebase discovery; use the prior findings above to start implementing the required spec/code edits immediately (never hand-edit generated TS; edit specs/ and run \`bun run extract --changed\`), verify \`${validateCmd}\`, and leave clean changes without running \`git commit\`.\n` : `Modified files currently in this worktree (${changedFiles.length}): ${(changedFiles.slice(0, 20)).join(", ")}. Inspect those files, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run \`bun run extract --changed\`), verify \`${validateCmd}\`, and leave clean changes without running \`git commit\`.\n`;
+  return `Self-repair continuation pass ${passNum}/${maxRepairs} for queued task \`${taskId}\` (${taskTitle ?? taskId}).\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n${repairDiag}${handoffSection}\n${actionGuidance}`;
+};
+
 const executeSingleClaimedTask = async (repoRoot: string, storePath: string, targetBranch: string, agentId: string, receipt: WorkLeaseReceipt, taskTitle: string | undefined, magnitude: string, ttlMs: number, options: WorkerPoolOptions): Promise<WorkerTaskOutcome> => {
   const baseSha = resolveGitSha(repoRoot, targetBranch);
   const branch = `worker/${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}`;
@@ -284,7 +292,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const effectiveValidateCmd = options.validateCmd !== undefined ? options.validateCmd : (isRealAgent && (options.noDefaultValidate !== true) && isLionRepo ? DEFAULT_WORKER_VALIDATE_CMD : undefined);
   const maxRepairs = isRealAgent ? Math.min(3, Math.max(0, (options.maxRepairs ?? 1))) : 0;
   const runWorktreeGate = async () => {
-  const files = collectChangedRepoPaths(wtDir, baseSha);
+  const files = (collectChangedRepoPaths(wtDir, baseSha)).filter(((p: string) => !(p.endsWith(".building.json"))));
   const slugs = extractBlogSlugsFromPaths(files);
   const urls = slugs.map(formatBlogLiveUrl);
   const noteFiles = files.filter(((p: string) => p.startsWith("history/notes/") && p.endsWith(".json")));
@@ -432,7 +440,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           selfRepairs += 1;
           const repairDiag = gate.diagnostic.length > 0 ? gate.diagnostic : (errMsg ?? "verification failed");
           process.stderr.write(`[${agentId}] starting self-repair pass ${selfRepairs}/${maxRepairs} after ${errMsg ?? "failure"}\n`);
-          const repairPrompt = `Self-repair continuation pass ${selfRepairs}/${maxRepairs} for queued task \`${receipt.taskId}\` (${taskTitle ?? receipt.taskId}).\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n${repairDiag}\nInspect the existing modified files in this worktree, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run \`bun run extract --changed\`), verify \`${DEFAULT_WORKER_VALIDATE_CMD}\`, and leave clean changes without running \`git commit\`.\n`;
+          const repairPrompt = buildWorkerSelfRepairPrompt(receipt.taskId, taskTitle, selfRepairs, maxRepairs, repairDiag, finalText, changedFiles, DEFAULT_WORKER_VALIDATE_CMD);
           const repRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "effort": (options.effort ?? "high"), "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "lionModelAdapter": options.lionModelAdapter, "liveLogPath": join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}-r${selfRepairs}.live.ndjson`), "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[${agentId}:repair] ${line}\n`)), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": repairPrompt, "rolloutId": `${receipt.taskId}#e${receipt.epoch}#r${selfRepairs}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin, "seedMemoryForms": buildSeedMemoryFormsForLionAgent(preloadedGuardrails), agentId, "boardStorePath": storePath, "onLogChunk": ((stream: "stderr" | "stdout", chunk: string) => {
   for (const ln of formatAgentStreamLogLines(stream, chunk)) {
     appendWorkerLogLine(workerLogPath, ln);
@@ -469,7 +477,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   try {
     {
       if (changedFiles.length === 0) {
-        changedFiles = collectChangedRepoPaths(wtDir, baseSha);
+        changedFiles = (collectChangedRepoPaths(wtDir, baseSha)).filter(((p: string) => !(p.endsWith(".building.json"))));
       }
       const stDirtyRes = spawnSync("git", ["status", "--porcelain", "-uall"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
       if ((stDirtyRes.status === 0) && (((stDirtyRes.stdout ?? "")).length > 0)) {

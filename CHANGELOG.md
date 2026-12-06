@@ -210,6 +210,7 @@
 - Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json. (`agent-cross-session-coordination-ready` is `supported`)
 - spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization. (`unify-spec-expr-ref-walker-ready` is `supported`)
 - All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling. (`ops-control-plane-and-ceiling-targets-under-850` is `supported`)
+- All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests. (`fix-dogfood-eval-regression-ready` is `supported`)
 
 ### Documentation
 
@@ -324,6 +325,7 @@
 - Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite` (`agent-cross-session-coordination-design`: `hook-enforced-cross-agent-coordination` over `advisory-agents-md-only`, `full-journal-replay-per-hook`)
 - We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json. (`unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker` over `three-way-walker-patches`)
 - Split packages/metrics/src/tests/ops-control-plane.test.ts (994/1000) into cohesive fixture, kernel/UI, and live-server test modules below 850 lines each while confirming packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000) stay below 850 lines. (`ops-control-plane-ceiling-split-design`: `split-ops-control-plane-tests-below-850` over `leave-ops-control-plane-test-near-ceiling`, `grandfather-legacy-ceiling-for-ops-control-plane-test`)
+- Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations. (`dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready` over `mask-eval-regression-only`, `disable-tool-step-bounds`)
 
 ### Rules
 
@@ -455,6 +457,7 @@
 - Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json. (rule `agent-cross-session-coordination-invariant`)
 - spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization. (rule `unify-spec-expr-ref-walker-invariant`)
 - All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling. (rule `ops-control-plane-ceiling-split-invariant`)
+- createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts. (rule `dogfood-agent-resilience-and-handoff-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

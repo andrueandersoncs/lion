@@ -579,6 +579,206 @@
       ]
     },
     {
+      "name": "buildWorkerSelfRepairPrompt",
+      "export": true,
+      "doc": "Builds a self-repair continuation prompt preserving a bounded excerpt of the prior attempt's finalText handoff and tailoring guidance for empty-diff vs already-modified worktrees.",
+      "params": [
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "taskTitle",
+          "string | undefined"
+        ],
+        [
+          "passNum",
+          "number"
+        ],
+        [
+          "maxRepairs",
+          "number"
+        ],
+        [
+          "repairDiag",
+          "string"
+        ],
+        [
+          "priorFinalText",
+          "string"
+        ],
+        [
+          "changedFiles",
+          "readonly string[]"
+        ],
+        [
+          "validateCmd",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "trimmedHandoff",
+          [
+            ".call",
+            "priorFinalText",
+            "trim"
+          ]
+        ],
+        [
+          "define",
+          "handoffSection",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "trimmedHandoff",
+                "length"
+              ],
+              0
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "\nPrior attempt summary / handoff (reuse these findings directly instead of re-reading the codebase from scratch):\n"
+              ],
+              [
+                ".call",
+                "trimmedHandoff",
+                "slice",
+                0,
+                3000
+              ],
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "actionGuidance",
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "changedFiles",
+                "length"
+              ],
+              0
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "No files have been modified yet in this worktree. Do NOT repeat broad codebase discovery; use the prior findings above to start implementing the required spec/code edits immediately (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `"
+              ],
+              "validateCmd",
+              [
+                "quote",
+                "`, and leave clean changes without running `git commit`.\n"
+              ]
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "Modified files currently in this worktree ("
+              ],
+              [
+                ".",
+                "changedFiles",
+                "length"
+              ],
+              [
+                "quote",
+                "): "
+              ],
+              [
+                ".call",
+                [
+                  ".call",
+                  "changedFiles",
+                  "slice",
+                  0,
+                  20
+                ],
+                "join",
+                [
+                  "quote",
+                  ", "
+                ]
+              ],
+              [
+                "quote",
+                ". Inspect those files, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `"
+              ],
+              "validateCmd",
+              [
+                "quote",
+                "`, and leave clean changes without running `git commit`.\n"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              "quote",
+              "Self-repair continuation pass "
+            ],
+            "passNum",
+            [
+              "quote",
+              "/"
+            ],
+            "maxRepairs",
+            [
+              "quote",
+              " for queued task `"
+            ],
+            "taskId",
+            [
+              "quote",
+              "` ("
+            ],
+            [
+              "??",
+              "taskTitle",
+              "taskId"
+            ],
+            [
+              "quote",
+              ").\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n"
+            ],
+            "repairDiag",
+            "handoffSection",
+            [
+              "quote",
+              "\n"
+            ],
+            "actionGuidance"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "executeSingleClaimedTask",
       "export": false,
       "async": true,
@@ -1781,9 +1981,34 @@
                 "define",
                 "files",
                 [
-                  "collectChangedRepoPaths",
-                  "wtDir",
-                  "baseSha"
+                  ".call",
+                  [
+                    "collectChangedRepoPaths",
+                    "wtDir",
+                    "baseSha"
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "p",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "boolean/not",
+                      [
+                        ".call",
+                        "p",
+                        "endsWith",
+                        [
+                          "quote",
+                          ".building.json"
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
               ],
               [
@@ -3964,53 +4189,19 @@
                     "define",
                     "repairPrompt",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "Self-repair continuation pass "
-                      ],
-                      "selfRepairs",
-                      [
-                        "quote",
-                        "/"
-                      ],
-                      "maxRepairs",
-                      [
-                        "quote",
-                        " for queued task `"
-                      ],
+                      "buildWorkerSelfRepairPrompt",
                       [
                         ".",
                         "receipt",
                         "taskId"
                       ],
-                      [
-                        "quote",
-                        "` ("
-                      ],
-                      [
-                        "??",
-                        "taskTitle",
-                        [
-                          ".",
-                          "receipt",
-                          "taskId"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        ").\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n"
-                      ],
+                      "taskTitle",
+                      "selfRepairs",
+                      "maxRepairs",
                       "repairDiag",
-                      [
-                        "quote",
-                        "\nInspect the existing modified files in this worktree, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `"
-                      ],
-                      "DEFAULT_WORKER_VALIDATE_CMD",
-                      [
-                        "quote",
-                        "`, and leave clean changes without running `git commit`.\n"
-                      ]
+                      "finalText",
+                      "changedFiles",
+                      "DEFAULT_WORKER_VALIDATE_CMD"
                     ]
                   ],
                   [
@@ -4586,9 +4777,34 @@
                 "set!",
                 "changedFiles",
                 [
-                  "collectChangedRepoPaths",
-                  "wtDir",
-                  "baseSha"
+                  ".call",
+                  [
+                    "collectChangedRepoPaths",
+                    "wtDir",
+                    "baseSha"
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "p",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "boolean/not",
+                      [
+                        ".call",
+                        "p",
+                        "endsWith",
+                        [
+                          "quote",
+                          ".building.json"
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],
