@@ -154,8 +154,8 @@
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastSelfEvalAtMs?: number | undefined;\n  readonly lastSelfEvalHeadSha?: string | undefined;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n  readonly selfEvalIntervalMin?: number | undefined;\n  readonly workerRunFilter: string;\n}",
-    "OpsDraftState": "{\n  readonly boardAuthor: string;\n  readonly boardBody: string;\n  readonly boardChannel: string;\n  readonly boardChannelFilter: string;\n  readonly boardClaimTopic: string;\n  readonly boardEvalQuery: string;\n  readonly boardKind: string;\n  readonly boardMentions: string;\n  readonly boardPath: string;\n  readonly boardProofProgram: string;\n  readonly boardReplyTo: string;\n  readonly boardRequireProof: boolean;\n  readonly boardTaskId: string;\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly principleStatement?: string | undefined;\n  readonly principleTitle?: string | undefined;\n  readonly qaMismatchKind?: string | undefined;\n  readonly qaNote?: string | undefined;\n  readonly queueFilter?: string | undefined;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"lion\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly signalNote?: string | undefined;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
+    "OpsAutonomyState": "{\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastSelfEvalAtMs?: number | undefined;\n  readonly lastSelfEvalHeadSha?: string | undefined;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n  readonly selfEvalIntervalMin?: number | undefined;\n}",
+    "OpsDraftState": "{\n  readonly boardAuthor: string;\n  readonly boardBody: string;\n  readonly boardChannel: string;\n  readonly boardChannelFilter: string;\n  readonly boardClaimTopic: string;\n  readonly boardEvalQuery: string;\n  readonly boardKind: string;\n  readonly boardMentions: string;\n  readonly boardPath: string;\n  readonly boardProofProgram: string;\n  readonly boardReplyTo: string;\n  readonly boardRequireProof: boolean;\n  readonly boardTaskId: string;\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly principleStatement?: string | undefined;\n  readonly principleTitle?: string | undefined;\n  readonly qaMismatchKind?: string | undefined;\n  readonly qaNote?: string | undefined;\n  readonly queueFilter?: string | undefined;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"lion\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly signalNote?: string | undefined;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"board\" | \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly boardEvalResult?: OpsBoardEvalResult | undefined;\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
@@ -429,11 +429,7 @@
           "lastTriggeredAtMs": 0,
           "mergeSweepIntervalMin": 0,
           "researchIntervalMin": 60,
-          "selfEvalIntervalMin": 60,
-          "workerRunFilter": [
-            "quote",
-            ""
-          ]
+          "selfEvalIntervalMin": 60
         },
         "drafts": {
           "boardDraftBody": [
@@ -547,10 +543,6 @@
             "agy"
           ],
           "workerStrictProcedure": true,
-          "workerTaskFilter": [
-            "quote",
-            ""
-          ],
           "workerTimeoutSec": [
             "quote",
             "0"
@@ -4999,15 +4991,11 @@
     {
       "name": "buildOpsWorkerCmdArgs",
       "export": true,
-      "doc": "Builds CLI arguments for spawning a managed Mission Control worker subprocess.",
+      "doc": "Builds CLI arguments for spawning a generic oldest-first FIFO Mission Control worker pool subprocess.",
       "params": [
         [
           "d",
           "OpsDraftState"
-        ],
-        [
-          "explicitTask",
-          "string"
         ],
         [
           "conc",
@@ -5016,10 +5004,6 @@
         [
           "storePath",
           "string | undefined"
-        ],
-        [
-          "isRunTask",
-          "boolean"
         ]
       ],
       "returns": "string[]",
@@ -5133,28 +5117,6 @@
         [
           "if",
           [
-            "number/greaterThan",
-            [
-              ".",
-              "explicitTask",
-              "length"
-            ],
-            0
-          ],
-          [
-            ".call",
-            "cmdArgs",
-            "push",
-            [
-              "quote",
-              "--task"
-            ],
-            "explicitTask"
-          ]
-        ],
-        [
-          "if",
-          [
             ".",
             "d",
             "workerStrictProcedure"
@@ -5193,16 +5155,9 @@
         [
           "if",
           [
-            "and",
-            [
-              ".",
-              "d",
-              "workerWatch"
-            ],
-            [
-              "not",
-              "isRunTask"
-            ]
+            ".",
+            "d",
+            "workerWatch"
           ],
           [
             ".call",
@@ -5216,13 +5171,9 @@
           [
             "if",
             [
-              "or",
-              [
-                ".",
-                "d",
-                "workerOnce"
-              ],
-              "isRunTask"
+              ".",
+              "d",
+              "workerOnce"
             ],
             [
               ".call",
@@ -5232,156 +5183,6 @@
                 "quote",
                 "--once"
               ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "d",
-              "workerDrainMerge"
-            ],
-            false
-          ],
-          [
-            ".call",
-            "cmdArgs",
-            "push",
-            [
-              "quote",
-              "--no-drain-merge-queue"
-            ]
-          ]
-        ],
-        [
-          "return",
-          "cmdArgs"
-        ]
-      ]
-    },
-    {
-      "name": "buildOpsRetryCmdArgs",
-      "export": true,
-      "doc": "Builds CLI arguments for spawning a single-task retry worker subprocess.",
-      "params": [
-        [
-          "d",
-          "OpsDraftState"
-        ],
-        [
-          "tid",
-          "string"
-        ],
-        [
-          "storePath",
-          "string | undefined"
-        ]
-      ],
-      "returns": "string[]",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "cmdArgs",
-          [
-            "array/make",
-            [
-              "quote",
-              "run"
-            ],
-            [
-              "quote",
-              "worker"
-            ],
-            [
-              "quote",
-              "--concurrency"
-            ],
-            [
-              "quote",
-              "1"
-            ],
-            [
-              "quote",
-              "--once"
-            ],
-            [
-              "quote",
-              "--task"
-            ],
-            "tid",
-            [
-              "quote",
-              "--runner"
-            ],
-            [
-              ".",
-              "d",
-              "workerRunner"
-            ],
-            [
-              "quote",
-              "--print-timeout"
-            ],
-            [
-              "template",
-              [
-                "??",
-                [
-                  ".",
-                  "d",
-                  "workerTimeoutSec"
-                ],
-                [
-                  "quote",
-                  "0"
-                ]
-              ],
-              [
-                "quote",
-                "s"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "!=",
-            "storePath",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            ".call",
-            "cmdArgs",
-            "push",
-            [
-              "quote",
-              "--store"
-            ],
-            "storePath"
-          ]
-        ],
-        [
-          "if",
-          [
-            ".",
-            "d",
-            "workerStrictProcedure"
-          ],
-          [
-            ".call",
-            "cmdArgs",
-            "push",
-            [
-              "quote",
-              "--strict-procedure"
             ]
           ]
         ],
@@ -6353,7 +6154,7 @@
     {
       "name": "buildOpsAutoDrainCmdArgs",
       "export": true,
-      "doc": "Builds bounded single-wave CLI arguments for Mission Control's automatic background worker drain loop.",
+      "doc": "Builds bounded single-wave CLI arguments for Mission Control's generic oldest-first FIFO background worker drain loop.",
       "params": [
         [
           "d",
@@ -6366,45 +6167,12 @@
         [
           "storePath",
           "string | undefined"
-        ],
-        [
-          "workerRunFilter",
-          "string = \"\""
         ]
       ],
       "returns": "string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        [
-          "define",
-          "explicitTask",
-          [
-            ".call",
-            [
-              "??",
-              [
-                ".",
-                "d",
-                "workerTaskFilter"
-              ],
-              [
-                "quote",
-                ""
-              ]
-            ],
-            "trim"
-          ]
-        ],
-        [
-          "define",
-          "rf",
-          [
-            ".call",
-            "workerRunFilter",
-            "trim"
-          ]
-        ],
         [
           "define",
           "cmdArgs",
@@ -6518,50 +6286,6 @@
               "--store"
             ],
             "storePath"
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
-            [
-              ".",
-              "rf",
-              "length"
-            ],
-            0
-          ],
-          [
-            ".call",
-            "cmdArgs",
-            "push",
-            [
-              "quote",
-              "--run"
-            ],
-            "rf"
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
-            [
-              ".",
-              "explicitTask",
-              "length"
-            ],
-            0
-          ],
-          [
-            ".call",
-            "cmdArgs",
-            "push",
-            [
-              "quote",
-              "--task"
-            ],
-            "explicitTask"
           ]
         ],
         [

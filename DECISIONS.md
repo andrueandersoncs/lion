@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 647 questions have been decided, 400 records explain them, and of what the records assert, 2057 hold when Lion is run, 0 are broken, 822 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 648 questions have been decided, 401 records explain them, and of what the records assert, 2061 hold when Lion is run, 0 are broken, 823 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -639,6 +639,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`autonomous-fleet-scheduler-compaction-and-sse-design`](#autonomous-fleet-scheduler-compaction-and-sse-design) | `fair-share-scheduler-auto-compaction-tab-sse-cache-and-scout-ceiling-guard` | [Fair-share task scheduler, SQLite auto-compaction, tab-scoped SSE caching, and auto-scout ceiling guard](#autonomous-fleet-scheduler-compaction-and-sse) |
 | 2026-12-06 | [`prod-db-test-guard-and-merge-hygiene-design`](#prod-db-test-guard-and-merge-hygiene-design) | `fail-closed-prod-db-test-guard-and-orphan-rejection-pruning` | [Fail-closed test-to-production Project DB write guard and orphan merge_rejection pruning](#prod-db-test-guard-and-merge-hygiene) |
 | 2026-12-06 | [`auto-integrate-research-branches-design`](#auto-integrate-research-branches-design) | `automatic-research-branch-integration-and-cleanup` | [Automatically integrate, merge, and clean up verified research branches](#auto-integrate-research-branches) |
+| 2026-12-06 | [`fifo-generic-work-queue-design`](#fifo-generic-work-queue-design) | `oldest-first-fifo-queue-and-generic-workers` | [Enforce strict oldest-first FIFO work queue ordering and purely generic workers](#fifo-generic-work-queue) |
 | 2026-12-06 | [`lion-agent-cli-context-and-step-preservation-design`](#lion-agent-cli-context-and-step-preservation-design) | `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` | [Fix @lionlang/agent CLI context compaction amnesia, tool/memory prompt rendering, and reconciliation step limits](#lion-agent-cli-context-and-step-preservation) |
 | 2026-12-06 | [`unified-queue-selective-qa-and-intent-alignment-design`](#unified-queue-selective-qa-and-intent-alignment-design) | `unified-single-queue-selective-qa-and-measurable-intent-alignment` | [Unified single-queue lifecycle, selective live QA, and measurable intent alignment](#unified-queue-selective-qa-and-intent-alignment) |
 | 2026-12-06 | [`research-self-review-and-auto-queue-design`](#research-self-review-and-auto-queue-design) | `fail-closed-self-review-auto-land-and-queue` | [Self-reviewing autonomous research with automatic landing, branch pruning, and deduplicated work-queue promotion](#research-self-review-and-auto-queue) |
@@ -16252,6 +16253,38 @@ Recorded 2026-12-06 in `history/notes/auto-integrate-research-branches.json`.
 - Holds when Lion is run: `research-execute-auto-land-and-cleanup` is `supported`. "research-execute, research-runner"
 - Holds when Lion is run: `ops-auto-integrate-and-ui-lifecycle` is `supported`. "ops-snapshot, ops-server, and Mission Control UI"
 - Holds when Lion is run: `ops-auto-integrate-formal-and-tla-proofs` is `supported`. "Lion formal proofs, TLA+ models, and property-based tests"
+
+<a id="fifo-generic-work-queue-design"></a>
+
+## fifo-generic-work-queue-design
+
+Now: `oldest-first-fifo-queue-and-generic-workers`.
+
+- 2026-12-06 `fifo-generic-work-queue-design`: `oldest-first-fifo-queue-and-generic-workers` over `alphabetical-taskid-queue-with-task-specific-workers`: "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue." (`fifo-generic-work-queue.json`)
+
+<a id="fifo-generic-work-queue"></a>
+
+### Enforce strict oldest-first FIFO work queue ordering and purely generic workers
+
+Recorded 2026-12-06 in `history/notes/fifo-generic-work-queue.json`.
+
+**Context.** queryClaimableWork and ops-snapshot sorted tasks alphabetically by taskId while ignoring work/task created_at, causing newly spawned followup-* tasks to jump ahead of older res-* and rex-* tasks and motivating task/run-specific worker filter flags (--run, --task, --match, --worker-run) across worker and Mission Control CLIs and UI.
+
+**Decision.** Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue. Prove FIFO fairness with Lion theorems, formal/TLA+ models, property-based tests, and modular policy guards.
+
+**Consequences.** Eliminates alphabetical starvation across Lion's shared SQLite WAL work queue, removes redundant task/run worker-scoping plumbing across 10 specs and Mission Control UI, enforces strict FIFO fairness with universally quantified Lion theorems, TLA+ liveness/negative-BMC models, and permanent policy guards, with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Keep alphabetical taskId ordering in queryClaimableWork/ops-snapshot and retain --run/--task/--match/--worker-run task-specific worker filters. Causes unbounded FIFO starvation whenever newer lexicographically-earlier tasks (such as followup-*) preempt older res-* or rex-* tasks, and multiplies filter plumbing across work-queue, queue-cli, worker-entry, worker-cli, ops-entry, hot-reload, ops-ui, ops-server, and Mission Control UI.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `fifo-generic-work-queue-design`: `oldest-first-fifo-queue-and-generic-workers`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
+- Holds when Lion is run: rule `fifo-generic-work-queue-invariant` holds. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
+- Holds when Lion is run: `fifo-oldest-first-queue-ordering` is `supported`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
+- Holds when Lion is run: `generic-fifo-workers-without-task-filters` is `supported`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
+- Holds when Lion is run: `fifo-queue-formal-and-tla-proofs` is `supported`. "Order Lion's CALM work queue and Mission Control strictly oldest-first FIFO via verified compareClaimableTasksFifo and remove task/run-specific worker filters so every worker pulls generically from the top of the queue."
 
 <a id="lion-agent-cli-context-and-step-preservation-design"></a>
 

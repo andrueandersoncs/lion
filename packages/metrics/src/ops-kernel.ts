@@ -24,7 +24,6 @@
  * - [prove] shouldRunScheduledSelfEval never triggers when disabled, overlapping, unchanged since last eval, or before interval elapses (proved: true, proof/valid?: true)
  * - [prove] detectEvalRegression never flags flat or improved scores and never fires without a positive baseline (proved: true, proof/valid?: true)
  * - [prove] classifyWorkTaskLane maps urgent fixes to 0, roadmap tasks to 1, and followup tasks to 2 (proved: true, proof/valid?: true)
- * - [prove] computeWorkTaskRank prioritizes urgent first and guarantees mutual anti-starvation between roadmap and followup lanes (proved: true, proof/valid?: true)
  * - [prove] shouldAcceptFollowupEnqueue rejects chains at/above maxDepth or near-duplicates at/above maxOverlapPct (proved: true, proof/valid?: true)
  * - [prove] shouldAutoCompactSharedDb never compacts during active writes, inside cooldown, or below both thresholds (proved: true, proof/valid?: true)
  * - [prove] shouldBroadcastTabUpdate never broadcasts with zero clients or when neither tab fingerprint nor UI state changed (proved: true, proof/valid?: true)
@@ -50,7 +49,7 @@ export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
 export type OpsTaskLane = "urgent" | "roadmap" | "followup";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -204,7 +203,7 @@ export const shouldRunScheduledSelfEval = (intervalMin: number, runningEvalCount
 export const detectEvalRegression = (prevScoreBps: number, currScoreBps: number, toleranceBps: number): boolean =>
   (prevScoreBps > 0) && (toleranceBps >= 0) && ((currScoreBps + toleranceBps) < prevScoreBps);
 
-/** Classifies a work/task ID into scheduling lanes: 0 = urgent repair (fix-eval-regression-*, fix-ceiling-*, reconcile-*), 1 = roadmap feature work (res-* and general tasks), 2 = maintenance followup (followup-*). */
+/** Classifies a work/task ID into UI display badge categories: 0 = urgent repair (fix-eval-regression-*, fix-ceiling-*, reconcile-*), 1 = roadmap feature work (res-* and general tasks), 2 = maintenance followup (followup-*). Used for Mission Control badges only; queue execution order is strictly oldest-first FIFO. */
 export const classifyWorkTaskLane = (taskId: string): number => {
   if ((taskId).startsWith("fix-eval-regression-") || (taskId).startsWith("fix-ceiling-") || (taskId).startsWith("reconcile-")) {
     return 0;
@@ -213,26 +212,6 @@ export const classifyWorkTaskLane = (taskId: string): number => {
     return 2;
   }
   return 1;
-};
-
-/** Computes weighted fair-share scheduling rank (lower runs first): urgent repairs (lane 0) always rank 0, roadmap work (lane 1) strictly beats followup maintenance (lane 2) whenever followup streak >= maxConsecutiveFollowups or roadmap quota not yet met, and maintenance gets a bounded turn after roadmapQuota consecutive roadmap completions. */
-export const computeWorkTaskRank = (lane: number, recentRoadmapDone: number, roadmapQuota: number, recentFollowupDone: number, maxConsecutiveFollowups: number): number => {
-  if (lane <= 0) {
-    return 0;
-  }
-  if ((lane === 1) && ((recentFollowupDone >= maxConsecutiveFollowups) || (recentRoadmapDone < roadmapQuota))) {
-    return 1;
-  }
-  if (lane === 1) {
-    return 2;
-  }
-  if (recentFollowupDone >= maxConsecutiveFollowups) {
-    return 3;
-  }
-  if (recentRoadmapDone >= roadmapQuota) {
-    return 1;
-  }
-  return 2;
 };
 
 /** Fail-closed guard for FOLLOWUP: task enqueueing: rejects recursive chains at/above maxDepth and near-duplicate open tasks at/above maxOverlapPct. */

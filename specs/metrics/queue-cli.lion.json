@@ -80,7 +80,6 @@
         "DEFAULT_LEASE_TTL_MS",
         "enqueueMergeItem",
         "enqueueWorkTask",
-        "matchesWorkTaskFilter",
         "queryClaimableWork",
         "recordWorkFriction",
         "releaseWorkLease",
@@ -90,8 +89,7 @@
       "typeNames": [
         "WorkClaimableTask",
         "WorkLeaseReceipt",
-        "WorkScopeLockInput",
-        "WorkTaskFilter"
+        "WorkScopeLockInput"
       ]
     },
     {
@@ -1542,7 +1540,7 @@
     },
     {
       "name": "claimNextClaimableWork",
-      "doc": "Claims the next unblocked claimable task matching optional WorkTaskFilter with OCC retry, immediately propagating transient WAL fence errors to withSharedQueueRetry instead of spinning on a fenced session.",
+      "doc": "Claims the oldest unblocked claimable task from the top of the FIFO queue with OCC retry, immediately propagating transient WAL fence errors to withSharedQueueRetry instead of spinning on a fenced session.",
       "export": true,
       "async": true,
       "params": [
@@ -1552,7 +1550,7 @@
         ],
         [
           "req",
-          "{ readonly agentId: string; readonly filter?: WorkTaskFilter | undefined; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly taskFilter?: string | undefined; readonly ttlMs?: number }"
+          "{ readonly agentId: string; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }"
         ]
       ],
       "returns": "Promise<WorkLeaseReceipt | undefined>",
@@ -1598,41 +1596,12 @@
           "attempts",
           [
             "define",
-            "allClaimable",
+            "claimable",
             [
               "ts/await",
               [
                 "queryClaimableWork",
-                "session",
-                [
-                  ".",
-                  "req",
-                  "nowMs"
-                ]
-              ]
-            ]
-          ],
-          [
-            "define",
-            "claimable",
-            [
-              ".call",
-              "allClaimable",
-              "filter",
-              [
-                "lambda",
-                [
-                  "c"
-                ],
-                [
-                  "matchesWorkTaskFilter",
-                  "c",
-                  [
-                    ".",
-                    "req",
-                    "filter"
-                  ]
-                ]
+                "session"
               ]
             ]
           ],
@@ -1643,129 +1612,6 @@
               [
                 ".",
                 "claimable",
-                "length"
-              ],
-              0
-            ],
-            [
-              "return",
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "define",
-            "rawFilter",
-            [
-              "if",
-              [
-                "=",
-                [
-                  "typeof",
-                  [
-                    ".",
-                    "req",
-                    "taskFilter"
-                  ]
-                ],
-                [
-                  "quote",
-                  "string"
-                ]
-              ],
-              [
-                ".call",
-                [
-                  ".",
-                  "req",
-                  "taskFilter"
-                ],
-                "trim"
-              ],
-              [
-                "quote",
-                ""
-              ]
-            ]
-          ],
-          [
-            "define",
-            "filteredClaimable",
-            [
-              "if",
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  "rawFilter",
-                  "length"
-                ],
-                0
-              ],
-              [
-                ".call",
-                "claimable",
-                "filter",
-                [
-                  "lambda",
-                  [
-                    "c"
-                  ],
-                  [
-                    "or",
-                    [
-                      "=",
-                      [
-                        ".",
-                        "c",
-                        "taskId"
-                      ],
-                      "rawFilter"
-                    ],
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "c",
-                        "taskId"
-                      ],
-                      "startsWith",
-                      "rawFilter"
-                    ],
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "c",
-                        "taskId"
-                      ],
-                      "includes",
-                      "rawFilter"
-                    ],
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "c",
-                        "title"
-                      ],
-                      "includes",
-                      "rawFilter"
-                    ]
-                  ]
-                ]
-              ],
-              "claimable"
-            ]
-          ],
-          [
-            "if",
-            [
-              "=",
-              [
-                ".",
-                "filteredClaimable",
                 "length"
               ],
               0
@@ -1780,7 +1626,7 @@
           [
             "for-of",
             "candidate",
-            "filteredClaimable",
+            "claimable",
             [
               "define",
               "candidateLocks",
