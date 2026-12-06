@@ -17,7 +17,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { slugifyHeading, vnodeToHtml } from "@lionlang/ui/html";
-import { parseInlineProse } from "@lionlang/ui/ssr";
+import {
+  parseInlineProse,
+  renderUiToHtml,
+  type UiNode,
+} from "@lionlang/ui/ssr";
 import { Arbitrary, Effect, Schema } from "effect";
 import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
 import { evaluateSource } from "../evaluate.ts";
@@ -41,6 +45,7 @@ import {
   renderImprovementHtml,
 } from "../render-improvement.ts";
 import { renderIndexHtml } from "../render-index.ts";
+import { renderUiNodeToHtml } from "../render-ui-html.ts";
 import {
   ARTIFACT_SPECS,
   countUiPrimitives,
@@ -849,6 +854,111 @@ describe("blog renderer", () => {
       expect(html).not.toContain("vbscript:");
       expect(html).not.toContain("<script>alert(1)</script>");
       expect(html).not.toContain('"><img src=x');
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  const ssrMigratedModuleArb = Arbitrary.schema(
+    Schema.Literals(["render-blog", "render-index", "render-ui-html"])
+  );
+  const ssrUiKindArb = Arbitrary.schema(
+    Schema.Literals(["prose", "metric", "link", "heading"])
+  );
+
+  it.prop(
+    "migrates render-blog, render-index, and render-ui-html from @lionlang/ui/lower-ui to DOM-free @lionlang/ui/ssr renderUiToHtml with exact HTML parity",
+    {
+      label: inlineTokenArb,
+      moduleName: ssrMigratedModuleArb,
+      safeHref: safeHrefArb,
+      tail: inlineTailArb,
+      uiKind: ssrUiKindArb,
+    },
+    ({ label, moduleName, safeHref, tail, uiKind }) => {
+      const repoRoot = resolve(import.meta.dirname, "../../../..");
+      const specText = readFileSync(
+        join(repoRoot, `specs/site-runtime/${moduleName}.lion.json`),
+        "utf8"
+      );
+      const tsText = readFileSync(
+        join(repoRoot, `packages/site-runtime/src/${moduleName}.ts`),
+        "utf8"
+      );
+
+      expect(specText).toContain('"@lionlang/ui/ssr"');
+      expect(specText).toContain('"renderUiToHtml"');
+      expect(specText).not.toContain("@lionlang/ui/lower-ui");
+      expect(specText).not.toContain("lowerUiToVNode");
+
+      expect(tsText).toContain("@lionlang/ui/ssr");
+      expect(tsText).toContain("renderUiToHtml");
+      expect(tsText).not.toContain("@lionlang/ui/lower-ui");
+      expect(tsText).not.toContain("lowerUiToVNode");
+
+      const paragraphs = [`Inspect \`${label}\` with **${tail}**`];
+      expect(renderBlogBlockHtml({ kind: "prose", text: paragraphs })).toBe(
+        renderUiToHtml(
+          {
+            $ui: "prose",
+            children: [],
+            props: { inline: true, text: paragraphs },
+          },
+          { unstyled: true }
+        )
+      );
+
+      const nodeByKind: Record<typeof uiKind, UiNode> = {
+        heading: {
+          $ui: "heading",
+          children: [],
+          props: { level: 3, text: label },
+        },
+        link: {
+          $ui: "link",
+          children: [label],
+          props: { className: "studio-chip", href: safeHref },
+        },
+        metric: {
+          $ui: "metric",
+          children: [],
+          props: { label, value: tail },
+        },
+        prose: {
+          $ui: "prose",
+          children: [],
+          props: { inline: true, text: paragraphs },
+        },
+      };
+      const sampleNode = nodeByKind[uiKind];
+      expect(renderUiNodeToHtml(sampleNode)).toBe(renderUiToHtml(sampleNode));
+
+      const flagship = ARTIFACT_SPECS.find((a) => a.group === "flagship");
+      expect(flagship).toBeDefined();
+      if (flagship) {
+        const indexHtml = renderIndexHtml({
+          artifacts: [flagship],
+          packageVersions: {
+            cli: "0.14.0",
+            core: "0.14.0",
+            typesafeAi: "0.14.0",
+            ui: "0.14.0",
+          },
+          uiPrimitiveCount: 47,
+        });
+        expect(indexHtml).toContain(
+          renderUiToHtml(
+            {
+              $ui: "link",
+              children: ["Open in Studio →"],
+              props: {
+                className: "package-link",
+                href: `playground.html#preset=${flagship.id}`,
+              },
+            },
+            { unstyled: true }
+          )
+        );
+      }
     },
     { arbitrary: { runs: 60 } }
   );

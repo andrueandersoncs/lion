@@ -86,11 +86,16 @@
       ["define", "types", ["repo/read", "packages/ui/src/types.ts"]],
       ["define", "idx", ["repo/read", "packages/site-runtime/src/render-index.ts"]],
       ["define", "blog", ["repo/read", "packages/site-runtime/src/render-blog.ts"]],
+      ["define", "uiHtml", ["repo/read", "packages/site-runtime/src/render-ui-html.ts"]],
       [
         "and",
         ["string/includes", "types", "\"prose\""],
-        ["string/includes", "idx", "lowerUiToVNode"],
-        ["string/includes", "blog", "lowerUiToVNode"]
+        ["string/includes", "idx", "renderUiToHtml"],
+        ["not", ["string/includes", "idx", "@lionlang/ui/lower-ui"]],
+        ["string/includes", "blog", "renderUiToHtml"],
+        ["not", ["string/includes", "blog", "@lionlang/ui/lower-ui"]],
+        ["string/includes", "uiHtml", "renderUiToHtml"],
+        ["not", ["string/includes", "uiHtml", "@lionlang/ui/lower-ui"]]
       ]
     ],
     "run": "dogfooding"

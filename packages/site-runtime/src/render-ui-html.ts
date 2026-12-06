@@ -5,9 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { lowerUiToVNode } from "@lionlang/ui/lower-ui";
-import { isUiNode, type UiChild, type UiNode, type UiProps } from "@lionlang/ui/types";
-import { vnodeToHtml } from "@lionlang/ui/html";
+import { isUiNode, renderUiToHtml, type UiChild, type UiNode, type UiProps } from "@lionlang/ui/ssr";
 import { summarizeProofStatus } from "@lionlang/ui/proof-inspect";
 
 const asText = (value: unknown): string => {
@@ -29,7 +27,7 @@ const asSafeUrl = (value: unknown): string => {
 };
 
 export const renderUiNodeToHtml = (node: UiNode): string =>
-  vnodeToHtml(lowerUiToVNode(node));
+  renderUiToHtml(node);
 
 const renderChildMarkdown = (child: UiChild): string =>
   isUiNode(child) ? renderUiNodeToMarkdown(child) : String(child);
