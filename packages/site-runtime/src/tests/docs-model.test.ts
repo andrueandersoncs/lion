@@ -1243,6 +1243,9 @@ describe("docs-model render-repo.json", () => {
         expect(schemaTones).not.toContain("note");
         expect(codeKeys).toContain("label");
         expect(codeKeys).not.toContain("caption");
+        expect(cssText).toContain(
+          ".blog-article :not(pre) > code { overflow-wrap: anywhere; white-space: break-spaces; }"
+        );
         for (const tone of schemaTones) {
           if (tone !== "amber") {
             expect(cssText).toContain(`.blog-callout-${tone}`);
