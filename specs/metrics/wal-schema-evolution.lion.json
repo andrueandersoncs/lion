@@ -2,7 +2,7 @@
   "module": "metrics-wal-schema-evolution",
   "target": "packages/metrics/src/wal-schema-evolution.ts",
   "tier": "compiled-module",
-  "description": "Runtime SQLite WAL relation-arity schema-evolution guard and static policy/invariants/*.json arity scanner backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing policy relations mutate arity while preserving live work/* and session_* WAL commits.",
+  "description": "Runtime SQLite WAL relation-arity schema-evolution guard and static WAL ontology arity scanner (policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json) backed by wal-schema-evolution-kernel. Prevents LogicError arity mismatches when existing WAL relations mutate arity while preserving live work/* and session_* WAL commits.",
   "imports": [
     {
       "from": "node:fs",
@@ -28,6 +28,20 @@
     "PolicyRelationArityEntry": "{\n  readonly arity: number;\n  readonly file: string;\n  readonly name: string;\n}",
     "PolicyRelationArityIssue": "{\n  readonly detail: string;\n  readonly subject: string;\n}"
   },
+  "constants": [
+    {
+      "name": "WAL_LOCKED_ONTOLOGY_FILES",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "policy/work-queue.json"],
+        ["quote", "policy/project-db.json"],
+        ["quote", "packages/agent/src/board-ontology.json"]
+      ]
+    }
+  ],
   "functions": [
     {
       "name": "extractExistingRelationArities",
@@ -579,7 +593,7 @@
                 "template",
                 ["quote", ""],
                 ["ts/call", ["global", "String"], "head"],
-                ["quote", " form calls a policy relation with mismatched arity"]
+                ["quote", " form calls a WAL relation with mismatched arity"]
               ],
               "subject": "relPath"
             }
@@ -590,7 +604,7 @@
     {
       "name": "scanPolicyInvariantRelationArities",
       "export": true,
-      "doc": "Scans policy/repo-invariants.json and policy/invariants/*.json, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches.",
+      "doc": "Scans policy/repo-invariants.json, policy/invariants/*.json, policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json, returning every declared relation arity plus any internal rule/fact/invariant arity mismatches.",
       "params": [["repoRoot", "string"]],
       "returns": "{ readonly entries: readonly PolicyRelationArityEntry[]; readonly internalIssues: readonly PolicyRelationArityIssue[] }",
       "runtimeOnly": true,
@@ -623,6 +637,16 @@
               "names",
               [".call", "relFiles", "push", ["template", ["quote", "policy/invariants/"], "name"]]
             ]
+          ]
+        ],
+        [
+          "for-of",
+          "extraRel",
+          "WAL_LOCKED_ONTOLOGY_FILES",
+          [
+            "if",
+            ["existsSync", ["join", "repoRoot", "extraRel"]],
+            [".call", "relFiles", "push", "extraRel"]
           ]
         ],
         ["define", "parsedFiles", ["as", ["array/make"], "{ readonly parsed: unknown; readonly relPath: string }[]"]],
