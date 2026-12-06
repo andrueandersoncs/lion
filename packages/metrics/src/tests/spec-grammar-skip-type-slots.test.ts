@@ -669,7 +669,7 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
   );
 
   it.prop(
-    "skips non-expression node[1] type slots for map/new, set/new, and weakmap/new in findBareUndefinedOrNullStrings while preserving surrounding expression checks and SKIP_SPEC_HEADS parity",
+    "skips non-expression node[1] type-arg slots for map/new, set/new, and weakmap/new in findBareUndefinedOrNullStrings while preserving surrounding expression checks and SKIP_SPEC_HEADS parity",
     {
       bareNullish: bareNullishArb,
       collHead: collectionNewHeadArb,
@@ -725,10 +725,25 @@ describe("walkSpecExpr SPECIAL_WALKERS skip non-expression type annotation and t
           where
         )
       ).toEqual([expectedOtherDiag]);
-
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "begin",
+            ["define", varName, [collHead, bareNullish]],
+            ["set!", varName, otherNullish],
+          ],
+          where
+        )
+      ).toEqual([expectedOtherDiag]);
       expect(
         findBareUndefinedOrNullStrings(
           ["array/make", [collHead, bareNullish], otherNullish],
+          where
+        )
+      ).toEqual([expectedOtherDiag]);
+      expect(
+        findBareUndefinedOrNullStrings(
+          { bad: otherNullish, ok: [collHead, bareNullish] },
           where
         )
       ).toEqual([expectedOtherDiag]);
