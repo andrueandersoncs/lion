@@ -142,6 +142,26 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
       return;
     }
   }
+  if (head === "cond") {
+    {
+      for (let i = 1; i < expr.length; i += 1) {
+        {
+          const branch = expr[i];
+          if (Array.isArray(branch) && (branch.length >= 2)) {
+            {
+              if (branch[0] !== "else") {
+                walkConstReassignments(branch[0], constSet, where, errors);
+              }
+              for (let j = 1; j < branch.length; j += 1) {
+                walkConstReassignments(branch[j], constSet, where, errors);
+              }
+            }
+          }
+        }
+      }
+      return;
+    }
+  }
   if (head === "try") {
     {
       walkConstReassignments(expr[1], constSet, where, errors);
