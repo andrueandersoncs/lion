@@ -52,6 +52,10 @@ const RENDER_BLOG_SPEC = JSON.parse(
     "utf8"
   )
 ) as {
+  readonly constants?: readonly {
+    readonly name: string;
+    readonly value?: unknown;
+  }[];
   readonly functions?: readonly {
     readonly body: unknown;
     readonly name: string;
@@ -59,6 +63,8 @@ const RENDER_BLOG_SPEC = JSON.parse(
   readonly types?: Readonly<Record<string, string>>;
 };
 const BLOG_BLOCK_KIND_RE = /\bkind:\s*"([^"]+)"/g;
+const BLOG_CALLOUT_TONE_LINE_RE = /\btone\?:\s*([^;]+);/;
+const QUOTED_STRING_LITERAL_RE = /"([^"]+)"/g;
 
 const extractSchemaAnyOf = (schemaName: string): readonly string[] => {
   if (!Array.isArray(SCHEMA_PROGRAM)) {
@@ -81,6 +87,55 @@ const extractSchemaBlockKinds = (): readonly string[] =>
 
 const extractSchemaBlogBlockKinds = (): readonly string[] =>
   extractSchemaAnyOf("BlogBlockKind");
+
+const extractSchemaBlogCalloutTones = (): readonly string[] =>
+  extractSchemaAnyOf("BlogCalloutTone");
+
+const extractSchemaBlogBlockBranchKeys = (kind: string): readonly string[] => {
+  if (!Array.isArray(SCHEMA_PROGRAM)) {
+    return [];
+  }
+  const decl = SCHEMA_PROGRAM.find(
+    (stmt): stmt is unknown[] =>
+      Array.isArray(stmt) && stmt[0] === "schema" && stmt[1] === "BlogBlock"
+  );
+  if (!(decl && Array.isArray(decl[2]) && decl[2][0] === "schema/anyOf")) {
+    return [];
+  }
+  const branch = decl[2]
+    .slice(1)
+    .find(
+      (entry): entry is Record<string, unknown> =>
+        entry !== null &&
+        typeof entry === "object" &&
+        "kind" in entry &&
+        (entry as { readonly kind?: unknown }).kind === kind
+    );
+  return branch ? Object.keys(branch) : [];
+};
+
+const extractRenderBlogTypeCalloutTones = (): readonly string[] => {
+  const def = RENDER_BLOG_SPEC.types?.BlogBlock ?? "";
+  const match = BLOG_CALLOUT_TONE_LINE_RE.exec(def);
+  if (!match?.[1]) {
+    return [];
+  }
+  return [...match[1].matchAll(QUOTED_STRING_LITERAL_RE)].map(
+    (m) => m[1] as string
+  );
+};
+
+const extractRenderBlogCssText = (): string => {
+  const entry = RENDER_BLOG_SPEC.constants?.find((c) => c.name === "BLOG_CSS");
+  if (
+    Array.isArray(entry?.value) &&
+    entry.value[0] === "quote" &&
+    typeof entry.value[1] === "string"
+  ) {
+    return entry.value[1];
+  }
+  return "";
+};
 
 const extractSchemaBlogBlockUnionKinds = (): readonly string[] => {
   if (!Array.isArray(SCHEMA_PROGRAM)) {
@@ -1154,6 +1209,152 @@ describe("docs-model render-repo.json", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "keeps BlogCalloutTone schema, render-blog BlogBlock tone union, CSS modifiers, and code label schema aligned while rejecting retired tones and code caption",
+    {
+      badTone: Arbitrary.map(
+        Arbitrary.all([
+          element(["green", "note", "danger", "invalid"] as const),
+          word,
+          int(1, 99),
+        ]),
+        ([tone, w, n]) => (tone === "invalid" ? `invalid-${w}-${n}` : tone)
+      ),
+      omitTone: Schema.Boolean,
+      pickTone: int(0, 50),
+      slug: Arbitrary.map(
+        Arbitrary.all([word, int(1, 99)]),
+        ([w, n]) => `${w}-${n}`
+      ),
+      text: unsafeFragment,
+      title: unsafeFragment,
+    },
+    ({ badTone, omitTone, pickTone, slug, text, title }) =>
+      Effect.gen(function* () {
+        const schemaTones = extractSchemaBlogCalloutTones();
+        const typeTones = extractRenderBlogTypeCalloutTones();
+        const cssText = extractRenderBlogCssText();
+        const codeKeys = extractSchemaBlogBlockBranchKeys("code");
+
+        expect(schemaTones.length).toBeGreaterThan(0);
+        expect([...typeTones].sort()).toEqual([...schemaTones].sort());
+        expect(schemaTones).not.toContain("green");
+        expect(schemaTones).not.toContain("note");
+        expect(codeKeys).toContain("label");
+        expect(codeKeys).not.toContain("caption");
+        for (const tone of schemaTones) {
+          if (tone !== "amber") {
+            expect(cssText).toContain(`.blog-callout-${tone}`);
+          }
+        }
+
+        const chosenTone = omitTone
+          ? undefined
+          : (schemaTones[pickTone % schemaTones.length] as
+              | "amber"
+              | "emerald"
+              | "info"
+              | "warn");
+        const calloutBlock: BlogBlock =
+          chosenTone === undefined
+            ? { kind: "callout", text, title }
+            : { kind: "callout", text, title, tone: chosenTone };
+        const codeBlock: BlogBlock = {
+          code: text,
+          kind: "code",
+          label: title,
+          lang: "json",
+        };
+
+        const dbAccepted = yield* newSchemaDb();
+        const accepted = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [calloutBlock, codeBlock]],
+              ],
+            ],
+            stdlib,
+            { database: dbAccepted }
+          )
+        );
+        expect(accepted._tag).toBe("Success");
+
+        const expectedClass =
+          chosenTone === undefined || chosenTone === "amber"
+            ? "blog-callout"
+            : `blog-callout blog-callout-${chosenTone}`;
+        const calloutHtml = renderBlogBlockHtml(calloutBlock);
+        expect(calloutHtml).toContain(`<aside class="${expectedClass}">`);
+        expect(calloutHtml).not.toContain("<script>");
+        expect(calloutHtml).not.toContain("<img ");
+
+        const codeHtml = renderBlogBlockHtml(codeBlock);
+        expect(codeHtml).toContain('<div class="blog-code-label">');
+        expect(codeHtml).not.toContain("<script>");
+
+        const dbRejected = yield* newSchemaDb();
+        const rejectedTone = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                ["quote", [{ kind: "callout", text, title, tone: badTone }]],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejectedTone._tag).toBe("Failure");
+        expect(() =>
+          renderBlogBlockHtml({
+            kind: "callout",
+            text,
+            title,
+            tone: badTone,
+          } as unknown as BlogBlock)
+        ).toThrow(`Unsupported blog callout tone: ${badTone}`);
+
+        const rejectedCaption = yield* Effect.exit(
+          run(
+            [
+              "fact",
+              [
+                "blog_post",
+                slug,
+                "2026-12-06",
+                "Title",
+                "Summary",
+                ["quote", ["blog"]],
+                [
+                  "quote",
+                  [{ caption: title, code: text, kind: "code", lang: "json" }],
+                ],
+              ],
+            ],
+            stdlib,
+            { database: dbRejected }
+          )
+        );
+        expect(rejectedCaption._tag).toBe("Failure");
+      }),
+    OPTIONS
+  );
 });
 
 const LION_PROGRAM_HEADS = new Set([
@@ -1257,10 +1458,15 @@ describe("blog code snippets verification", () => {
         let jsonProgramsEvaluated = 0;
 
         const allowedBlogKinds = new Set(extractSchemaBlogBlockKinds());
+        const allowedBlogTones = new Set(extractSchemaBlogCalloutTones());
         for (const post of posts) {
           for (const [idx, block] of post.blocks.entries()) {
             expect(allowedBlogKinds.has(block.kind)).toBe(true);
             expect(block.kind).not.toBe("html");
+            if (block.kind === "callout" && block.tone !== undefined) {
+              expect(allowedBlogTones.has(block.tone)).toBe(true);
+            }
+            expect(renderBlogBlockHtml(block).length).toBeGreaterThan(0);
             if (block.kind !== "code") {
               continue;
             }

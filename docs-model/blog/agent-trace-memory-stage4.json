@@ -94,7 +94,7 @@
             "kind": "callout",
             "text": "Upfront caveats and tradeoffs: (1) `createClaudeCliModelAdapter` runs one stateless `claude -p` process per turn for zero-API-key hermetic isolation (`--tools \"\" --strict-mcp-config --no-session-persistence`), which avoids host tool leakage and costs ~$0.00035/turn on Haiku but incurs ~1.5–3 s subprocess startup latency per turn compared with persistent HTTP API adapters (`subq` / `fireworks`); (2) Live dogfooding verified a small multi-file TypeScript bugfix + `bun test` cycle (`4` turns, `9` ATIF steps) rather than a multi-hour full-monorepo refactor — multi-hour autonomous dogfooding remains the next benchmark milestone; (3) Mission Control 1-click curation mints a process-local ephemeral operator token scoped strictly to loopback + `X-Lion-Ops: 1` CSRF-verified requests, while external stdio MCP clients still fail closed unless `--operator-token` or `$LION_MCP_OPERATOR_TOKEN` is explicitly supplied; and (4) `selectPromptGuardrailsForTask` defaults to Lion's offline 64-dim hybrid BM25 + RaBitQ ANN embedder unless a custom neural `MemoryEmbedder` is configured.",
             "title": "Tradeoffs & Measured Caveats",
-            "tone": "note"
+            "tone": "info"
           }
         ]
       ]

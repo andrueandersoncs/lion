@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -171,7 +172,7 @@
           [&quot;=&quot;, [&quot;cond&quot;, [[&quot;and&quot;, [&quot;=&quot;, &quot;?te&quot;, 1], [&quot;=&quot;, &quot;?tests&quot;, 1], [&quot;=&quot;, &quot;?bisect&quot;, 1], [&quot;=&quot;, &quot;?sem&quot;, 1]], 1], [&quot;else&quot;, 0]], 1]]]]]],
   {&quot;proved&quot;: [&quot;object/get&quot;, &quot;combine_gate&quot;, &quot;proved&quot;], &quot;valid&quot;: [&quot;proof/valid?&quot;, &quot;combine_gate&quot;]}
 ]</code></pre></div></div>
-<aside class="blog-callout"><div class="blog-callout-title">19/19 Machine-Verified Stage-2 Guarantees</div><p>Stage 2 ships 19/19 machine-checked guarantees: 6 kernel theorems (<code>fleet-orchestrator-kernel.lion.json</code>), 8 formal proofs (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code> in <code>packages/metrics/fleet/formal-spec.lion.json</code>), and 5 TLA+ checks (<code>proof/invariant</code>, 2 negative <code>proof/bmc</code> counterexamples catching unverified combine shortcuts and over-budget runaway workers, <code>proof/liveness</code> with <code>wf</code>, and <code>proof/refines</code> in <code>packages/metrics/fleet/tla-model.lion.json</code>).</p></aside>
+<aside class="blog-callout blog-callout-emerald"><div class="blog-callout-title">19/19 Machine-Verified Stage-2 Guarantees</div><p>Stage 2 ships 19/19 machine-checked guarantees: 6 kernel theorems (<code>fleet-orchestrator-kernel.lion.json</code>), 8 formal proofs (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code> in <code>packages/metrics/fleet/formal-spec.lion.json</code>), and 5 TLA+ checks (<code>proof/invariant</code>, 2 negative <code>proof/bmc</code> counterexamples catching unverified combine shortcuts and over-budget runaway workers, <code>proof/liveness</code> with <code>wf</code>, and <code>proof/refines</code> in <code>packages/metrics/fleet/tla-model.lion.json</code>).</p></aside>
 <h2 id="3-caveats-measured-tradeoffs">3. Caveats &amp; Measured Tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Paired multi-fidelity savings verified by <code>harness-stats.ts</code></strong>: Property tests running <code>pairedSignFlipPermutation</code> and <code>hierarchicalClusterBootstrap</code> over 8 paired procedure tasks confirm statistically significant wall-clock savings (<code>p &lt;= 0.05</code>, 95% CI strictly <code>&lt; 0</code>) when validated per-category yardsticks prune weak candidates before <code>1,006</code> s true evaluations.</li>

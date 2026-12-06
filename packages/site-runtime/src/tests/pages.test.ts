@@ -605,6 +605,78 @@ describe("blog renderer", () => {
     },
     { arbitrary: { runs: 60 } }
   );
+
+  const validToneArb = Arbitrary.schema(
+    Schema.Literals(["default", "amber", "emerald", "info", "warn"])
+  );
+  const badToneArb = Arbitrary.map(
+    Arbitrary.all([
+      Arbitrary.schema(Schema.Literals(["green", "note", "danger", "invalid"])),
+      int(1, 99),
+    ]),
+    ([tone, n]) => (tone === "invalid" ? `unknown-${n}` : tone)
+  );
+
+  it.prop(
+    "renders every supported callout tone with its exact CSS class and rejects retired or unknown callout tones at runtime",
+    {
+      badTone: badToneArb,
+      body: unsafeArb,
+      slug: slugArb,
+      title: unsafeArb,
+      toneChoice: validToneArb,
+    },
+    ({ badTone, body, slug, title, toneChoice }) => {
+      const tone = toneChoice === "default" ? undefined : toneChoice;
+      const validCallout: BlogBlock =
+        tone === undefined
+          ? { kind: "callout", text: body, title }
+          : { kind: "callout", text: body, title, tone };
+      const expectedClass =
+        tone === undefined || tone === "amber"
+          ? "blog-callout"
+          : `blog-callout blog-callout-${tone}`;
+
+      const blockHtml = renderBlogBlockHtml(validCallout);
+      expect(blockHtml).toContain(`<aside class="${expectedClass}">`);
+      expect(blockHtml).not.toContain("<script>alert(1)</script>");
+      expect(blockHtml).not.toContain('"><img src=x');
+
+      const postHtml = renderBlogPostHtml({
+        blocks: [validCallout],
+        date: "2026-12-06",
+        slug,
+        summary: "Callout tone alignment check",
+        tags: ["blog"],
+        title: "Callout tone check",
+      });
+      expect(postHtml).toContain(`<aside class="${expectedClass}">`);
+      if (tone !== undefined && tone !== "amber") {
+        expect(postHtml).toContain(`.blog-callout-${tone}`);
+      }
+
+      const invalidCallout = {
+        kind: "callout",
+        text: body,
+        title,
+        tone: badTone,
+      } as unknown as BlogBlock;
+      expect(() => renderBlogBlockHtml(invalidCallout)).toThrow(
+        `Unsupported blog callout tone: ${badTone}`
+      );
+      expect(() =>
+        renderBlogPostHtml({
+          blocks: [invalidCallout],
+          date: "2026-12-06",
+          slug,
+          summary: "Invalid callout tone check",
+          tags: ["blog"],
+          title: "Invalid callout tone check",
+        })
+      ).toThrow(`Unsupported blog callout tone: ${badTone}`);
+    },
+    { arbitrary: { runs: 60 } }
+  );
 });
 
 describe("improvement record loader and DOM-free SSR renderer", () => {

@@ -109,7 +109,7 @@
             "kind": "callout",
             "text": "Upfront caveats and tradeoffs: (1) Trace ingestion is duplicated lightly between `@lionlang/cli` (`trace-ingest.ts`) and `@lionlang/agent` (`trace-memory.ts`) to keep the published `@lionlang/cli` package decoupled from private `@lionlang/agent` and avoid pulling UI/REPL build graphs into agent tests; (2) HMAC-SHA256 attestation keys live strictly in host process memory so cross-process verification requires injecting a shared host key via `createExecutionAttestationLedger(journal, nowMs, secretKey)`; (3) Stage 1 focuses on deterministic/symbolic extraction, Datalog taint, and CoW consolidation — semantic embedding retrieval, graph-guided skill induction, and live benchmark evals are slated for Stage 2.",
             "title": "Tradeoffs & Boundaries",
-            "tone": "note"
+            "tone": "info"
           }
         ]
       ]

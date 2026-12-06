@@ -90,7 +90,7 @@
             "kind": "callout",
             "text": "Upfront caveats and tradeoffs: (1) Even though `--runner lion` solved the live benchmark in fewer turns than raw `--runner agy` (`4` vs `5`), it was `1.52x` slower wall-clock (`37.0 s` vs `24.3 s`) because each turn spawns a fresh stateless `agy --output-format stream-json` process (`0` `cacheReadTokens` vs `34,231` / `64%` cache reuse in `agy`'s warm single conversation) — making persistent/resumed Agy session prompt caching the highest-leverage next optimization; (2) `buildMetaOptimizeProposalProgram` intentionally leaves every promoted `metaOptimize` candidate in `status: \"pending\"` with `allowAutoApply: false` until an authenticated Mission Control operator clicks Approve; (3) the N-ary `??` compiler fix changed emitted TS in 4 existing non-core files (`contract-ingest.ts`, `research-execute.ts`, `live-shell.ts`, `static-viewer.ts`) by restoring 8 previously dropped fallback operands, while leaving `@lionlang/core` at `0 LOC` diff (`git diff --stat packages/core/ package.json bun.lock` empty); and (4) `bun run mutate --in ...` verified `8/8` Stage-4/5/6 mutants killed (`0` missed, `0` stale).",
             "title": "Tradeoffs & Measured Caveats",
-            "tone": "note"
+            "tone": "info"
           }
         ]
       ]

@@ -72,6 +72,7 @@
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
 .blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
 .blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
 .blog-list li { overflow-wrap: anywhere; }
@@ -155,7 +156,7 @@
 </div>
 <h2 id="exact-rational-analytics-in-datalog-and-plain-code">Exact Rational Analytics in Datalog and Plain Code</h2>
 <div data-ui-key="" data-ui-kind="prose"><p>Because Lion represents numbers as exact arbitrary-precision rationals, <code>aggregate/lttb</code> computes exact 2× triangle areas <code>|(ax - cx)(by - ay) - (ax - bx)(cy - ay)|</code> without overflowing 53-bit IEEE-754 mantissas on nanosecond epoch timestamps, and <code>aggregate/variance</code> / <code>aggregate/covar</code> avoid catastrophic cancellation completely. Parameterized aggregates (<code>quantile</code>, <code>binnedHistogram</code>, <code>lttb</code>) work uniformly as 1-argument tuple folds in Datalog rule heads and as 2-argument <code>(list, param)</code> calls in plain Lion code.</p></div>
-<div class="blog-code-wrap"><div class="code-block"><pre><code data-highlight="lion">[&quot;begin&quot;,
+<div class="blog-code-wrap"><div class="blog-code-label">Exact rational Datalog analytics over nanosecond-timestamped telemetry</div><div class="code-block"><pre><code data-highlight="lion">[&quot;begin&quot;,
   [&quot;relation&quot;, &quot;telemetry&quot;, [&quot;service&quot;, &quot;ts&quot;, &quot;latency&quot;, &quot;cpu&quot;]],
   [&quot;fact&quot;,
     [&quot;telemetry&quot;, &quot;api&quot;, 1700000000000000001, 10, 20],
