@@ -1,0 +1,152 @@
+[
+  {
+    "area": "ai",
+    "case": "agent-agy-persistent-stream-json-and-schema-kernel",
+    "program": [
+      "begin",
+      ["define", "kernFiles", ["repo/files", "packages/agent/src/agy-session-kernel.ts"]],
+      ["define", "md", ["repo/read", "packages/agent/src/models.ts"]],
+      ["define", "dr", ["repo/read", "packages/agent/src/dogfood-runner.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "kernFiles"], 0],
+            ["string/includes", "md", ["quote", "computeAgyUsageDelta"]],
+            ["string/includes", "md", ["quote", "buildAgyPersistentArgs"]],
+            ["string/includes", "md", ["quote", "formatAgyStreamInputLine"]],
+            ["string/includes", "md", ["quote", "--input-format"]],
+            ["string/includes", "md", ["quote", "--json-schema"]],
+            ["string/includes", "md", ["quote", "--resume"]],
+            ["boolean/not", ["string/includes", "md", ["quote", "claude-call-"]]],
+            ["string/includes", "dr", ["quote", "close"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-jaz-eval-stage-proposals-to-ops-db",
+    "program": [
+      "begin",
+      ["define", "je", ["repo/read", "packages/metrics/jaz-eval.ts"]],
+      ["define", "jc", ["repo/read", "packages/metrics/src/jaz-eval-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "je", ["quote", "stage-proposals"]],
+            ["string/includes", "je", ["quote", "stageProposals"]],
+            ["string/includes", "jc", ["quote", "stageMetaOptimizeProposalToStore"]],
+            ["string/includes", "jc", ["quote", "buildMetaOptimizeProposalProgram"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-zero-claude-runner-paths",
+    "program": [
+      "begin",
+      ["define", "ar", ["repo/read", "packages/metrics/src/agent-runner.ts"]],
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "tla", ["repo/read", "packages/agent/src/headless-tla-model.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["boolean/not", ["string/includes", "ar", ["quote", "which\", [\"claude\"]"]]],
+            ["boolean/not", ["string/includes", "ar", ["quote", "runner === \"claude\""]]],
+            ["boolean/not", ["string/includes", "wc", ["quote", "agy|claude|cmd"]]],
+            ["boolean/not", ["string/includes", "tla", ["quote", "run_claude"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-four-near-ceiling-files-trimmed-below-850",
+    "program": [
+      "begin",
+      ["define", "sl", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/spec-lift.ts"], "\n"]]],
+      ["define", "mq", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/merge-queue-cli.ts"], "\n"]]],
+      ["define", "re", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/research-execute.ts"], "\n"]]],
+      ["define", "qa", ["array/length", ["string/split", ["repo/read", "packages/metrics/src/quality-analysis.ts"], "\n"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/lessThan", "sl", 850],
+            ["number/lessThan", "mq", 850],
+            ["number/lessThan", "re", 850],
+            ["number/lessThan", "qa", 850]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "ai",
+    "case": "agent-headless-tla-and-session-formal-verification",
+    "program": [
+      "begin",
+      ["define", "kernFiles", ["repo/files", "specs/agent/agy-session-kernel.lion.json"]],
+      ["define", "tla", ["repo/read", "packages/agent/src/headless-tla-model.lion.json"]],
+      [
+        "cond",
+        [
+          ["=", ["array/length", "kernFiles"], 0],
+          ["quote", "missing"]
+        ],
+        [
+          [
+            "and",
+            ["string/includes", ["repo/read", "specs/agent/agy-session-kernel.lion.json"], ["quote", "computeAgyUsageDelta"]],
+            ["string/includes", ["repo/read", "specs/agent/agy-session-kernel.lion.json"], ["quote", "selectAgySessionAction"]],
+            ["string/includes", "tla", ["quote", "proof/invariant"]],
+            ["string/includes", "tla", ["quote", "proof/refines"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-stage7-mutation-anchors",
+    "program": [
+      "begin",
+      ["define", "mut", ["repo/read", "packages/metrics/src/mutations.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mut", ["quote", "agent-agy-session-kernel: computeAgyUsageDelta skips non-negative clamp"]],
+            ["string/includes", "mut", ["quote", "agent-models: buildAgyPersistentArgs drops json-schema flag"]],
+            ["string/includes", "mut", ["quote", "metrics-jaz-eval-cli: stageMetaOptimizeProposalToStore skips commit"]],
+            ["string/includes", "mut", ["quote", "metrics-agent-runner: resolveRunnerKind still accepts claude"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

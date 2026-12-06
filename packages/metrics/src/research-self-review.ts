@@ -270,32 +270,3 @@ export const finalizeLandedResearchBranch = (repoRoot: string, branchName: strin
   }
   return { branchDeleted, inboxUpdated, reportUpdated };
 };
-
-/** Updates matching research/inbox.json entry metadata, branchName, qualityScore, and lifecycle status (landed | queued_merge | failed). */
-export const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: string, meta: ResearchReviewLeadMeta, status: string, branchName: string, qualityScore: string): void => {
-  const inboxPath = join(repoRoot, "research/inbox.json");
-  if (!(existsSync(inboxPath))) {
-    return;
-  }
-  try {
-    {
-      const parsed = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number };
-      const items = parsed.items ?? [];
-      let matched: boolean = false;
-      const nextItems = items.map(((it: Record<string, unknown>) => {
-  const same = (String((it["id"] ?? "")) === leadId) || (String((it["url"] ?? "")) === url);
-  if (!(same)) {
-    return it;
-  }
-  matched = true;
-  return { ...(it), branchName, "domain": meta.domain, "level": meta.level, qualityScore, "runId": meta.slug, status, "title": meta.title };
-}));
-      if (matched) {
-        writeFileSync(inboxPath, `${JSON.stringify({ "description": (parsed.description ?? "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."), "items": nextItems, "version": (parsed.version ?? 1) }, null, 2)}\n`, "utf8");
-      }
-    }
-  } catch (inboxErr) {
-    undefined;
-  }
-  return;
-};

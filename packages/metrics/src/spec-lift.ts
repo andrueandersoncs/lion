@@ -5,9 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isCaseClause, isComputedPropertyName, isConditionalExpression, isContinueStatement, isDefaultClause, isDeleteExpression, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isGetAccessorDeclaration, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isMethodDeclaration, isNamedExports, isNamedImports, isNamespaceImport, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isSatisfiesExpression, isSetAccessorDeclaration, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isSwitchStatement, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
-import type { LionConstantSpec, LionFunctionSpec, LionImportSpec, LionModuleSpec, LionParamSpec, LionReExportSpec } from "./extract-ts-core.ts";
-import { astReferencesAny, extractLeadingJsDoc, hasModifier, KNOWN_JS_GLOBALS, liftRegexLiteral, type NamespaceBinding, prependPreludeToBody, rewriteSpecNamespaces } from "./spec-lift-helpers.ts";
+import { type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBlock, isBreakStatement, isCallExpression, isCaseClause, isComputedPropertyName, isConditionalExpression, isContinueStatement, isDefaultClause, isDeleteExpression, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isGetAccessorDeclaration, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isMethodDeclaration, isNamedExports, isNamedImports, isNamespaceImport, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isSatisfiesExpression, isSetAccessorDeclaration, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isSwitchStatement, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, NodeFlags, ScriptKind, ScriptTarget, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
+import type { LionConstantSpec, LionFunctionSpec, LionImportSpec, LionModuleSpec, LionReExportSpec } from "./extract-ts-core.ts";
+import { astReferencesAny, extractLeadingJsDoc, extractParamSpecsWithPrelude, hasModifier, KNOWN_JS_GLOBALS, liftBinaryExpr, type LiftCtx, liftDestructuringPrelude, liftLambdaParams, liftRegexLiteral, type NamespaceBinding, nextTempName, prependPreludeToBody, rewriteSpecNamespaces } from "./spec-lift-helpers.ts";
 
 export interface LiftSpecOptions {
   readonly description?: string | undefined;
@@ -19,217 +19,6 @@ export interface LiftSpecResult {
   readonly spec: LionModuleSpec;
   readonly warnings: readonly string[];
 }
-
-interface LiftCtx {
-  readonly sf: SourceFile;
-  tempIdx: number;
-  readonly warnings: string[];
-}
-
-const nextTempName = (prefix: string, ctx: LiftCtx): string => {
-  const n = ctx.tempIdx;
-  ctx.tempIdx = n + 1;
-  return `${prefix}${n}`;
-};
-
-const liftDestructuringPrelude = (pattern: Node, sourceVar: string, isConst: boolean, ctx: LiftCtx): readonly unknown[] => {
-  const declOp = isConst ? "define" : "let";
-  const prelude = [] as unknown[];
-  if (isObjectBindingPattern(pattern)) {
-    {
-      for (const el of pattern.elements) {
-        if (isBindingElement(el)) {
-          {
-            if (!(((el.dotDotDotToken) === undefined))) {
-              {
-                (ctx.warnings).push(`Unsupported object rest destructuring: ${el.getText(ctx.sf)}`);
-                continue;
-              }
-            }
-            const elName = el.name;
-            const propKey = !(((el.propertyName) === undefined)) ? (isIdentifier(el.propertyName) || isStringLiteral(el.propertyName) ? el.propertyName.text : el.propertyName.getText(ctx.sf)) : (isIdentifier(elName) ? elName.text : elName.getText(ctx.sf));
-            const baseAccess = [".", sourceVar, propKey];
-            const accessExpr = !(((el.initializer) === undefined)) ? ["??", baseAccess, liftExpr(el.initializer, ctx)] : baseAccess;
-            if (isIdentifier(elName)) {
-              (prelude).push([declOp, elName.text, accessExpr]);
-            } else if (isObjectBindingPattern(elName) || isArrayBindingPattern(elName)) {
-              {
-                const subVar = nextTempName("__d", ctx);
-                (prelude).push(["define", subVar, accessExpr]);
-                for (const subStmt of liftDestructuringPrelude(elName, subVar, isConst, ctx)) {
-                  (prelude).push(subStmt);
-                }
-              }
-            }
-          }
-        }
-      }
-      return prelude;
-    }
-  }
-  if (isArrayBindingPattern(pattern)) {
-    {
-      let j = 0;
-      for (const el of pattern.elements) {
-        {
-          if (isBindingElement(el)) {
-            {
-              const elName = el.name;
-              if (!(((el.dotDotDotToken) === undefined))) {
-                if (isIdentifier(elName)) {
-                  (prelude).push([declOp, elName.text, [".call", sourceVar, "slice", j]]);
-                }
-              } else {
-                {
-                  const baseAccess = ["index", sourceVar, j];
-                  const accessExpr = !(((el.initializer) === undefined)) ? ["??", baseAccess, liftExpr(el.initializer, ctx)] : baseAccess;
-                  if (isIdentifier(elName)) {
-                    (prelude).push([declOp, elName.text, accessExpr]);
-                  } else if (isObjectBindingPattern(elName) || isArrayBindingPattern(elName)) {
-                    {
-                      const subVar = nextTempName("__d", ctx);
-                      (prelude).push(["define", subVar, accessExpr]);
-                      for (const subStmt of liftDestructuringPrelude(elName, subVar, isConst, ctx)) {
-                        (prelude).push(subStmt);
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-          j += 1;
-        }
-      }
-      return prelude;
-    }
-  }
-  return prelude;
-};
-
-const extractParamSpecsWithPrelude = (params: NodeArray<ParameterDeclaration>, ctx: LiftCtx): { readonly params: readonly LionParamSpec[]; readonly prelude: readonly unknown[] } => {
-  const out = [] as LionParamSpec[];
-  const prelude = [] as unknown[];
-  let idx = 0;
-  for (const p of params) {
-    {
-      const pNode = p.name;
-      const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
-      const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
-      const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : (!(((p.initializer) === undefined)) ? "" : "unknown");
-      if (isObjectBindingPattern(pNode) || isArrayBindingPattern(pNode)) {
-        {
-          const synth = `__p${idx}`;
-          const pName = `${synth}${suffix}`;
-          if (!(((p.initializer) === undefined))) {
-            (out).push([pName, pType, liftExpr(p.initializer, ctx)]);
-          } else {
-            (out).push([pName, pType]);
-          }
-          for (const st of liftDestructuringPrelude(pNode, synth, true, ctx)) {
-            (prelude).push(st);
-          }
-        }
-      } else {
-        {
-          const rawName = pNode.getText(ctx.sf);
-          const pName = `${prefix}${rawName}${suffix}`;
-          if (!(((p.initializer) === undefined))) {
-            (out).push([pName, pType, liftExpr(p.initializer, ctx)]);
-          } else {
-            (out).push([pName, pType]);
-          }
-        }
-      }
-      idx += 1;
-    }
-  }
-  return { "params": out, prelude };
-};
-
-const liftAssignment = (node: BinaryExpression, ctx: LiftCtx): unknown => {
-  const opKind = node.operatorToken.kind;
-  const rhsBase = liftExpr(node.right, ctx);
-  const lhs = node.left;
-  const compoundOp = opKind === SyntaxKind.PlusEqualsToken ? "number/add" : (opKind === SyntaxKind.MinusEqualsToken ? "number/subtract" : (opKind === SyntaxKind.AsteriskEqualsToken ? "number/multiply" : ""));
-  const rhs = compoundOp !== "" ? [compoundOp, liftExpr(lhs, ctx), rhsBase] : rhsBase;
-  if (isIdentifier(lhs)) {
-    return ["set!", lhs.text, rhs];
-  }
-  if (isPropertyAccessExpression(lhs)) {
-    return ["set-prop!", liftExpr(lhs.expression, ctx), lhs.name.text, rhs];
-  }
-  if (isElementAccessExpression(lhs)) {
-    return ["set-index!", liftExpr(lhs.expression, ctx), liftExpr(lhs.argumentExpression, ctx), rhs];
-  }
-  (ctx.warnings).push(`Unsupported assignment target: ${node.getText(ctx.sf)}`);
-  return ["raw", node.getText(ctx.sf)];
-};
-
-const liftBinaryExpr = (node: BinaryExpression, ctx: LiftCtx): unknown => {
-  const k = node.operatorToken.kind;
-  if ((k === SyntaxKind.EqualsToken) || (k === SyntaxKind.PlusEqualsToken) || (k === SyntaxKind.MinusEqualsToken) || (k === SyntaxKind.AsteriskEqualsToken)) {
-    return liftAssignment(node, ctx);
-  }
-  const a = liftExpr(node.left, ctx);
-  const b = liftExpr(node.right, ctx);
-  if (k === SyntaxKind.EqualsEqualsEqualsToken) {
-    return ["=", a, b];
-  }
-  if (k === SyntaxKind.ExclamationEqualsEqualsToken) {
-    return ["not", ["=", a, b]];
-  }
-  if (k === SyntaxKind.PlusToken) {
-    return ["number/add", a, b];
-  }
-  if (k === SyntaxKind.MinusToken) {
-    return ["number/subtract", a, b];
-  }
-  if (k === SyntaxKind.AsteriskToken) {
-    return ["number/multiply", a, b];
-  }
-  if (k === SyntaxKind.SlashToken) {
-    return ["number/divide", a, b];
-  }
-  if (k === SyntaxKind.PercentToken) {
-    return ["number/remainder", a, b];
-  }
-  if (k === SyntaxKind.LessThanToken) {
-    return ["number/lessThan", a, b];
-  }
-  if (k === SyntaxKind.LessThanEqualsToken) {
-    return ["number/lessThanOrEqualTo", a, b];
-  }
-  if (k === SyntaxKind.GreaterThanToken) {
-    return ["number/greaterThan", a, b];
-  }
-  if (k === SyntaxKind.GreaterThanEqualsToken) {
-    return ["number/greaterThanOrEqualTo", a, b];
-  }
-  if (k === SyntaxKind.AmpersandAmpersandToken) {
-    return ["and", a, b];
-  }
-  if (k === SyntaxKind.BarBarToken) {
-    return ["or", a, b];
-  }
-  if (k === SyntaxKind.QuestionQuestionToken) {
-    return ["??", a, b];
-  }
-  if (k === SyntaxKind.AmpersandToken) {
-    return ["bit/and", a, b];
-  }
-  if (k === SyntaxKind.BarToken) {
-    return ["bit/or", a, b];
-  }
-  if (k === SyntaxKind.InstanceOfKeyword) {
-    return ["instanceof", a, node.right.getText(ctx.sf)];
-  }
-  if (k === SyntaxKind.InKeyword) {
-    return ["in-op", a, b];
-  }
-  (ctx.warnings).push(`Unsupported binary expression: ${node.getText(ctx.sf)}`);
-  return ["raw", node.getText(ctx.sf)];
-};
 
 const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
   if (isParenthesizedExpression(node)) {
@@ -434,7 +223,7 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
     }
   }
   if (isBinaryExpression(node)) {
-    return liftBinaryExpr(node, ctx);
+    return liftBinaryExpr(node, ctx, liftExpr);
   }
   if (isConditionalExpression(node)) {
     return ["cond", [liftExpr(node.condition, ctx), liftExpr(node.whenTrue, ctx)], ["else", liftExpr(node.whenFalse, ctx)]];
@@ -442,7 +231,7 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
   if (isArrowFunction(node) || isFunctionExpression(node)) {
     {
       const isAsync = hasModifier(node.modifiers, SyntaxKind.AsyncKeyword);
-      const lp = liftLambdaParams(node.parameters, ctx);
+      const lp = liftLambdaParams(node.parameters, ctx, liftExpr);
       const rawBody = isBlock(node.body) ? liftBlock(node.body, ctx, true) : liftExpr(node.body, ctx);
       const body = prependPreludeToBody(lp.prelude, rawBody, isBlock(node.body));
       {
@@ -474,56 +263,6 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
   }
   (ctx.warnings).push(`Unsupported expression lifted as raw: ${node.getText(ctx.sf)}`);
   return ["raw", node.getText(ctx.sf)];
-};
-
-const liftLambdaParams = (params: NodeArray<ParameterDeclaration>, ctx: LiftCtx): { readonly names: readonly unknown[]; readonly prelude: readonly unknown[] } => {
-  const names = [] as unknown[];
-  const prelude = [] as unknown[];
-  let idx = 0;
-  for (const p of params) {
-    {
-      const pNode = p.name;
-      if (isObjectBindingPattern(pNode) || isArrayBindingPattern(pNode)) {
-        {
-          const synth = `__p${idx}`;
-          if (!(((p.type) === undefined))) {
-            (names).push([synth, p.type.getText(ctx.sf)]);
-          } else {
-            (names).push(synth);
-          }
-          if (!(((p.initializer) === undefined))) {
-            {
-              const srcVar = nextTempName("__d", ctx);
-              (prelude).push(["define", srcVar, ["??", synth, liftExpr(p.initializer, ctx)]]);
-              for (const st of liftDestructuringPrelude(pNode, srcVar, true, ctx)) {
-                (prelude).push(st);
-              }
-            }
-          } else {
-            for (const st of liftDestructuringPrelude(pNode, synth, true, ctx)) {
-              (prelude).push(st);
-            }
-          }
-        }
-      } else {
-        {
-          const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
-          const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
-          const pName = `${prefix}${pNode.getText(ctx.sf)}${suffix}`;
-          const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : "";
-          if (!(((p.initializer) === undefined))) {
-            (names).push([pName, pType, liftExpr(p.initializer, ctx)]);
-          } else if (pType !== "") {
-            (names).push([pName, pType]);
-          } else {
-            (names).push(pName);
-          }
-        }
-      }
-      idx += 1;
-    }
-  }
-  return { names, prelude };
 };
 
 const liftVariableInit = (decl: VariableDeclaration, ctx: LiftCtx): unknown => {
@@ -567,7 +306,7 @@ const liftStatementToList = (stmt: Statement, ctx: LiftCtx): readonly unknown[] 
               {
                 const tempVar = nextTempName("__d", ctx);
                 (out).push(["define", tempVar, liftVariableInit(decl, ctx)]);
-                for (const st of liftDestructuringPrelude(dName, tempVar, isConst, ctx)) {
+                for (const st of liftDestructuringPrelude(dName, tempVar, isConst, ctx, liftExpr)) {
                   (out).push(st);
                 }
               }
@@ -647,7 +386,7 @@ const liftStatement = (stmt: Statement, ctx: LiftCtx): unknown => {
             {
               const isConst = (init.flags & NodeFlags.Const) !== 0;
               const itemVar = nextTempName("__item", ctx);
-              const prelude = liftDestructuringPrelude(d0Name, itemVar, isConst, ctx);
+              const prelude = liftDestructuringPrelude(d0Name, itemVar, isConst, ctx, liftExpr);
               const rawBody = liftStatement(stmt.statement, ctx);
               const loopBody = isBlock(stmt.statement) ? ["block", ...(prelude), ...(((rawBody as readonly unknown[])).slice(1))] : ["block", ...(prelude), rawBody];
               return [loopHead, itemVar, liftExpr(stmt.expression, ctx), loopBody];
@@ -861,7 +600,7 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
           const isExp = hasModifier(stmt.modifiers, SyntaxKind.ExportKeyword);
           const isAsync = hasModifier(stmt.modifiers, SyntaxKind.AsyncKeyword);
           const ret = !(((stmt.type) === undefined)) ? stmt.type.getText(sf) : "";
-          const ps = extractParamSpecsWithPrelude(stmt.parameters, ctx);
+          const ps = extractParamSpecsWithPrelude(stmt.parameters, ctx, liftExpr);
           const rawBody = !(((stmt.body) === undefined)) ? liftBlock(stmt.body, ctx, true) : ["begin"];
           const body = prependPreludeToBody(ps.prelude, rawBody, true);
           const fnObj = { body, "export": isExp, "functionDecl": true, "name": fName, "params": ps.params, "returns": ret, "runtimeOnly": true } as Record<string, unknown>;
@@ -894,7 +633,7 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
                 {
                   const isAsync = hasModifier(init.modifiers, SyntaxKind.AsyncKeyword);
                   const ret = !(((init.type) === undefined)) ? init.type.getText(sf) : "";
-                  const ps = extractParamSpecsWithPrelude(init.parameters, ctx);
+                  const ps = extractParamSpecsWithPrelude(init.parameters, ctx, liftExpr);
                   const rawBody = isBlock(init.body) ? liftBlock(init.body, ctx, true) : liftExpr(init.body, ctx);
                   const body = prependPreludeToBody(ps.prelude, rawBody, isBlock(init.body));
                   const fnObj = { body, "export": isExp, "name": dName, "params": ps.params, "returns": ret, "runtimeOnly": true } as Record<string, unknown>;

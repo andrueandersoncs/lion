@@ -218,7 +218,7 @@
             "branches": "branches",
             "conflictEffort": [".call", "args", "option", ["quote", "effort"]],
             "conflictModel": [".call", "args", "option", ["quote", "model"]],
-            "conflictRunner": ["as", [".call", "args", "option", ["quote", "runner"]], "\"agy\" | \"claude\" | \"cmd\" | undefined"],
+            "conflictRunner": ["as", [".call", "args", "option", ["quote", "runner"]], "\"agy\" | \"cmd\" | \"lion\" | \"lion-agent\" | undefined"],
             "drainAll": [".call", "args", "flag", ["quote", "drain-all"]],
             "dryRun": [".call", "args", "flag", ["quote", "dry-run"]],
             "help": [".call", "args", "flag", ["quote", "help"]],

@@ -627,16 +627,3 @@ export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newS
   }
   return;
 };
-
-/** Resolves a git ref to its full commit SHA using cleanGitEnv. */
-export const resolveGitSha = (repoRoot: string, ref: string): string => {
-  const res = gitExec(repoRoot, ["rev-parse", ref]);
-  if (!(res.ok)) {
-    throw new Error(`git rev-parse ${ref} failed: ${res.stderr}`);
-  }
-  return res.stdout;
-};
-
-/** Normalizes a rejected worker, research/auto, or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter. */
-export const buildReconcileSlug = (branch: string): string =>
-  normalizeBranchSlug(branch);

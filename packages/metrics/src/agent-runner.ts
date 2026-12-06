@@ -1,6 +1,6 @@
 // Generated from specs/metrics/agent-runner.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|claude|cmd|lion (dogfooding @lionlang/agent with native ATIF-v1.6 export), NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.
+ * Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|cmd|lion|lion-agent (dogfooding @lionlang/agent with native ATIF-v1.6 export), NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] clampWorkerConcurrency always returns an integer inside [1, 16] (proved: true, proof/valid?: true)
@@ -106,7 +106,7 @@ export interface AgentRunResult {
   readonly runner: AgentRunnerKind;
 }
 
-export type AgentRunnerKind = "agy" | "claude" | "cmd" | "lion" | "lion-agent";
+export type AgentRunnerKind = "agy" | "cmd" | "lion" | "lion-agent";
 
 export const DEFAULT_AGY_APP_PATH: string = "/Applications/Gemini.app/Contents/Helpers/agy";
 
@@ -278,11 +278,8 @@ export const clampHeartbeatMs = (ttlMs: number): number => {
 export const isLionAgentRunner = (runner: AgentRunnerKind | undefined): boolean =>
   (runner === "lion") || (runner === "lion-agent");
 
-/** Normalizes a CLI --runner string to agy (default), claude, cmd, lion, or lion-agent. */
+/** Normalizes a CLI --runner string to agy (default), cmd, lion, or lion-agent (legacy claude values normalize cleanly to agy). */
 export const resolveRunnerKind = (raw: string | undefined): AgentRunnerKind => {
-  if (raw === "claude") {
-    return "claude";
-  }
   if (raw === "cmd") {
     return "cmd";
   }
@@ -295,7 +292,7 @@ export const resolveRunnerKind = (raw: string | undefined): AgentRunnerKind => {
   return "agy";
 };
 
-/** Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), claude, cmd, or @lionlang/agent. */
+/** Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), cmd, or @lionlang/agent. */
 export const resolveAgentBinary = (runner: AgentRunnerKind = "agy", explicitBin: string | undefined = undefined): string => {
   if (isLionAgentRunner(runner)) {
     return "@lionlang/agent";
@@ -306,34 +303,25 @@ export const resolveAgentBinary = (runner: AgentRunnerKind = "agy", explicitBin:
   if ((explicitBin !== undefined) && ((explicitBin.trim()).length > 0)) {
     return explicitBin.trim();
   }
-  if (runner === "agy") {
-    {
-      const envBin = process.env.LION_AGENT_BIN;
-      if ((envBin !== undefined) && ((envBin.trim()).length > 0)) {
-        return envBin.trim();
-      }
-      const found = spawnSync("which", ["agy"], { "encoding": "utf8" });
-      if ((found.status === 0) && ((((found.stdout ?? "")).trim()).length > 0)) {
-        return found.stdout.trim();
-      }
-      if (existsSync(DEFAULT_AGY_APP_PATH)) {
-        return DEFAULT_AGY_APP_PATH;
-      }
-      throw new Error("Antigravity CLI (`agy`) not found on PATH, in LION_AGENT_BIN, or at /Applications/Gemini.app/Contents/Helpers/agy.");
-    }
+  const envBin = process.env.LION_AGENT_BIN;
+  if ((envBin !== undefined) && ((envBin.trim()).length > 0)) {
+    return envBin.trim();
   }
-  const foundClaude = spawnSync("which", ["claude"], { "encoding": "utf8" });
-  if ((foundClaude.status === 0) && ((((foundClaude.stdout ?? "")).trim()).length > 0)) {
-    return foundClaude.stdout.trim();
+  const found = spawnSync("which", ["agy"], { "encoding": "utf8" });
+  if ((found.status === 0) && ((((found.stdout ?? "")).trim()).length > 0)) {
+    return found.stdout.trim();
   }
-  throw new Error("Claude CLI (`claude`) not found on PATH.");
+  if (existsSync(DEFAULT_AGY_APP_PATH)) {
+    return DEFAULT_AGY_APP_PATH;
+  }
+  throw new Error("Antigravity CLI (`agy`) not found on PATH, in LION_AGENT_BIN, or at /Applications/Gemini.app/Contents/Helpers/agy.");
 };
 
 const isDbQueryCommand = (cmd: string): boolean =>
   cmd.includes("project:prime") || cmd.includes("project-prime") || cmd.includes("work/preflight") || cmd.includes("lion_eval") || cmd.includes("mcp:repo") || cmd.includes("bun run mcp-repo") || cmd.includes("bun run queue");
 
 const isEditToolName = (name: string): boolean =>
-  (name === "write_to_file") || (name === "replace_file_content") || (name === "multi_replace_file_content") || (name === "sed_file") || (name === "notebook_edit") || (name === "write_file") || (name === "write-file") || (name === "edit_file") || (name === "edit-file") || (name === "Edit") || (name === "Write") || (name === "MultiEdit");
+  (name === "write_to_file") || (name === "replace_file_content") || (name === "multi_replace_file_content") || (name === "sed_file") || (name === "notebook_edit") || (name === "write_file") || (name === "write-file") || (name === "edit_file") || (name === "edit-file") || (name === "Edit") || (name === "Write") || (name === "MultiEdit") || (name === "multi-edit");
 
 const isShellEditCommand = (cmd: string): boolean =>
   !(cmd.includes("> /dev/null")) && (cmd.includes("sed -i") || cmd.includes("perl -i") || cmd.includes("tee ") || cmd.includes("cat <<"));
@@ -540,29 +528,6 @@ const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly
         argv.push("--settings", req.settingsJson);
       }
     }
-  } else if (runner === "claude") {
-    {
-      bin = resolveAgentBinary("claude", req.runnerBin);
-      argv = ["-p", req.prompt, "--output-format", "json", "--model", (req.model ?? "sonnet"), "--max-turns", String((req.maxTurns ?? 30))];
-      if (req.maxBudgetUsd !== undefined) {
-        argv.push("--max-budget-usd", String(req.maxBudgetUsd));
-      }
-      if (req.settingSources !== undefined) {
-        argv.push("--setting-sources", req.settingSources);
-      }
-      if (req.disableSlashCommands === true) {
-        argv.push("--disable-slash-commands");
-      }
-      if (req.noSessionPersistence === true) {
-        argv.push("--no-session-persistence");
-      }
-      if ((req.allowedTools !== undefined) && (req.allowedTools.length > 0)) {
-        argv.push("--allowedTools", ...(req.allowedTools));
-      }
-      if ((req.disallowedTools !== undefined) && (req.disallowedTools.length > 0)) {
-        argv.push("--disallowedTools", ...(req.disallowedTools));
-      }
-    }
   } else {
     {
       const cmd = req.customCmd;
@@ -577,7 +542,7 @@ const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly
   return { argv, bin, env, runner };
 };
 
-/** Executes one headless agent prompt synchronously using agy (default), claude, or custom shell command and returns structured ParsedAgentTranscript telemetry. */
+/** Executes one headless agent prompt synchronously using agy (default) or custom shell command and returns structured ParsedAgentTranscript telemetry. */
 export const runAgentPrompt = (req: AgentRunRequest): AgentRunResult => {
   const inv = prepareAgentInvocation(req);
   const res = spawnSync(inv.bin, [...(inv.argv)], { "cwd": req.cwd, "encoding": "utf8", "env": inv.env, "maxBuffer": 67_108_864 });
@@ -588,7 +553,7 @@ export const runAgentPrompt = (req: AgentRunRequest): AgentRunResult => {
   return { "commandLine": `${inv.bin} ${inv.argv.join(" ")}`, exitCode, parsed, rawStderr, rawStdout, "runner": inv.runner };
 };
 
-/** Executes one headless agent prompt asynchronously via @lionlang/agent (--runner lion) or non-blocking child_process.spawn (agy/claude/cmd) so parallel worker pools and proc-eval worktrees run concurrently. */
+/** Executes one headless agent prompt asynchronously via @lionlang/agent (--runner lion) or non-blocking child_process.spawn (agy/cmd) so parallel worker pools and proc-eval worktrees run concurrently. */
 export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRunResult> => {
   const resolvedKind = resolveRunnerKind(req.runner);
   if (isLionAgentRunner(resolvedKind)) {

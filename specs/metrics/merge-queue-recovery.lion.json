@@ -5317,37 +5317,6 @@
           "return"
         ]
       ]
-    },
-    {
-      "name": "resolveGitSha",
-      "doc": "Resolves a git ref to its full commit SHA using cleanGitEnv.",
-      "export": true,
-      "params": [
-        ["repoRoot", "string"],
-        ["ref", "string"]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "res", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], "ref"]]],
-        ["if", ["not", [".", "res", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "git rev-parse "], "ref", ["quote", " failed: "], [".", "res", "stderr"]]]]],
-        ["return", [".", "res", "stdout"]]
-      ]
-    },
-    {
-      "name": "buildReconcileSlug",
-      "export": true,
-      "doc": "Normalizes a rejected worker, research/auto, or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter.",
-      "params": [
-        ["branch", "string"]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "normalizeBranchSlug",
-        "branch"
-      ]
     }
   ],
   "theorems": []

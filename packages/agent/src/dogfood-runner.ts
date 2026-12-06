@@ -157,6 +157,10 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
         emitLog("stderr", `lion-agent error: ${errMsg}\n`);
       }
     }
+  } finally {
+    if ((options.modelAdapter === undefined) && (resolved.model.close !== undefined)) {
+      resolved.model.close.call(undefined);
+    }
   }
   const atif = host.exportAtif();
   if (ok && ((finalText.trim()).length === 0) && (atif.failedActs.length > 0)) {

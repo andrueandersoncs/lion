@@ -24,6 +24,7 @@ import {
   runOpsFormalVerification,
 } from "../ops-ui.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
+import { updateInboxLeadStatus } from "../research-execute-helpers.ts";
 import {
   loadResearchRoadmap,
   promoteRoadmapCandidatesToQueue,
@@ -46,7 +47,6 @@ import {
   resolveSharedResearchRunsDir,
   summarizeQueueForSelfReview,
   tokenizeTaskTitle,
-  updateInboxLeadStatus,
 } from "../research-self-review.ts";
 import { REPOSITORY } from "../sources.ts";
 import { enqueueWorkTask } from "../work-queue.ts";
@@ -575,8 +575,14 @@ describe("Autonomous Research Fail-Closed Self-Review, Semantic Dedup & Auto-Lan
             `lead-${slug}`,
             `https://example.org/${slug}`,
             {
+              abstract: "",
+              arxivId: "",
+              authors: "",
+              categories: "",
               domain: "pl_compilers",
+              htmlUrl: `https://example.org/${slug}`,
               level: "system",
+              publishedCompact: "20261206",
               slug,
               title: `Updated ${slug}`,
               url: `https://example.org/${slug}`,

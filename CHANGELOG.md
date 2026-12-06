@@ -195,6 +195,12 @@
 - prove self-review gating and auto-queue liveness via Lion SMT and TLA+ models with negative BMC counterexamples (`research-self-review-formal-and-tla-proofs` is `supported`)
 - enforce a fail-closed review.json self-review verdict with bounded revision before landing or promoting tasks (`research-self-review-verdict-and-fail-closed-gate` is `supported`)
 - deduplicate promoted candidates semantically against existing work/task items, store run reports in shared lion-research-runs, and prune merged research/auto/* branches automatically (`research-semantic-dedup-and-post-merge-cleanup` is `supported`)
+- specs/agent/agy-session-kernel.lion.json proves computeAgyUsageDelta and selectAgySessionAction in Lion, specs/agent/models.lion.json upgrades createAgyModelAdapter to persistent bidirectional --input-format stream-json --output-format stream-json with --json-schema, --resume recovery, and zero claude-call- fallback IDs, and specs/agent/dogfood-runner.lion.json closes the model adapter cleanly in finally. (`agent-agy-persistent-stream-json-and-schema-kernel` is `supported`)
+- specs/agent/agy-session-kernel.lion.json and packages/agent/src/headless-tla-model.lion.json ship kernel-verified Lion proofs and TLA+ invariant/refinement models. (`agent-headless-tla-and-session-formal-verification` is `supported`)
+- Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each. (`metrics-four-near-ceiling-files-trimmed-below-850` is `supported`)
+- specs/metrics/jaz-eval-entry.lion.json and specs/metrics/jaz-eval-cli.lion.json add --stage-proposals [--store <path>] and stageMetaOptimizeProposalToStore so held-out-verified metaOptimize winners commit pending human-gated curation_proposal rows into the shared Project DB for Mission Control. (`metrics-jaz-eval-stage-proposals-to-ops-db` is `supported`)
+- specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection. (`metrics-stage7-mutation-anchors` is `supported`)
+- specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches. (`metrics-zero-claude-runner-paths` is `supported`)
 
 ### Documentation
 
@@ -302,6 +308,7 @@
 - 12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control (`auto-integrate-research-branches-design`: `automatic-research-branch-integration-and-cleanup` over `manual-staged-hitl-merge-and-manual-branch-cleanup`, `direct-execution-on-main`)
 - Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds (`lion-agent-cli-context-and-step-preservation-design`: `frontier-overflow-compaction-lossless-cli-adapter-and-verified-step-bounds` over `leave-4k-threshold-compaction-and-16-step-cap`)
 - replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion (`research-self-review-and-auto-queue-design`: `fail-closed-self-review-auto-land-and-queue` over `manual-staged-research-review`)
+- Implement Stage 7 (Option C) upgrading @lionlang/agent to persistent bidirectional Agy stream-json + --json-schema + --resume sessions, wiring jaz-eval --stage-proposals into Mission Control, retiring remaining --runner claude paths, and trimming four near-ceiling metrics modules below 850 LOC strictly outside @lionlang/core (`agent-trace-memory-stage7-design`: `stage7-persistent-agy-stream-json-and-cleanup` over `keep-stateless-per-turn-agy-spawns`, `defer-near-ceiling-loc-splits-and-claude-runner-cleanup`)
 
 ### Rules
 
@@ -421,6 +428,12 @@
 - 12/12-verified research/auto/* runs automatically merge onto main, prune their temporary branch upon verified ancestry, never falsely drop follow-up slug runs, and reflect merged status across reports, inbox, and Mission Control (rule `auto-integrate-research-branches-invariant`)
 - Autonomous @lionlang/agent CLI workers preserve compaction summaries, tool calls, session memory, and full reconciliation step budgets with kernel-verified bounds and TLA+ safety and negative-BMC checks. (rule `lion-agent-cli-context-and-step-preservation-invariant`)
 - replace manual research staging with a fail-closed structured self-review gate, immediate merge-queue landing with automatic branch cleanup, shared cross-worktree run reports, and semantically deduplicated automatic work/task promotion (rule `research-self-review-and-auto-queue-invariant`)
+- specs/agent/agy-session-kernel.lion.json proves computeAgyUsageDelta and selectAgySessionAction in Lion, specs/agent/models.lion.json upgrades createAgyModelAdapter to persistent bidirectional --input-format stream-json --output-format stream-json with --json-schema, --resume recovery, and zero claude-call- fallback IDs, and specs/agent/dogfood-runner.lion.json closes the model adapter cleanly in finally. (rule `agent-agy-persistent-stream-json-and-schema-rule`)
+- specs/agent/agy-session-kernel.lion.json and packages/agent/src/headless-tla-model.lion.json ship kernel-verified Lion proofs and TLA+ invariant/refinement models. (rule `agent-headless-tla-and-session-formal-verification-rule`)
+- Acyclic leaf helper specs trim spec-lift.ts, merge-queue-cli.ts, research-execute.ts, and quality-analysis.ts below 850 LOC each. (rule `metrics-four-near-ceiling-files-under-850-rule`)
+- specs/metrics/jaz-eval-entry.lion.json and specs/metrics/jaz-eval-cli.lion.json add --stage-proposals [--store <path>] and stageMetaOptimizeProposalToStore so held-out-verified metaOptimize winners commit pending human-gated curation_proposal rows into the shared Project DB for Mission Control. (rule `metrics-jaz-eval-stage-proposals-rule`)
+- specs/metrics/mutations.lion.json adds Stage-7 mutation anchors covering computeAgyUsageDelta, buildAgyPersistentArgs --json-schema, stageMetaOptimizeProposalToStore, and claude runner rejection. (rule `metrics-stage7-mutation-anchors-rule`)
+- specs/metrics/agent-runner.lion.json, specs/metrics/worker-cli.lion.json, and packages/agent/src/headless-tla-model.lion.json retire remaining --runner claude execution branches. (rule `metrics-zero-claude-runner-paths-rule`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

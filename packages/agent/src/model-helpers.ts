@@ -7,7 +7,8 @@
 
 import { type ModelMessage } from "ai";
 import { type AgentModelPrompt, type AgentModelProvider, type ToModelMessagesOptions } from "./models.ts";
-import { estimateTokens, type AgentContextMessage, type AgentMemorySnapshot, type AgentModelRequest, type AgentModelUsage, type AgentResourceMeter } from "./runtime.ts";
+import { estimateTokens, type AgentContextMessage, type AgentMemorySnapshot, type AgentModelRequest, type AgentModelResponse, type AgentModelUsage, type AgentResourceMeter, type AgentToolCall } from "./runtime.ts";
+import { Effect } from "effect";
 
 interface RetryableErrorShape {
   readonly cause?: unknown;
@@ -52,6 +53,8 @@ const RETRYABLE_STATUS_RE: RegExp = /\b(429|502|503|504|529)\b/;
 const RETRYABLE_HTTP_STATUSES: ReadonlySet<number> = new Set([429, 502, 503, 504, 529]);
 
 const RETRYABLE_ERROR_CODES: readonly string[] = ["rate_limit_exceeded", "model_rejected_request", "model_backend_unavailable", "model_backend_error", "upstream_error", "authorization_failed", "model_backend_timeout", "model_overloaded"];
+
+const AGY_JSON_FENCE_RE: RegExp = /```(?:json)?\s*([\s\S]*?)```/i;
 
 /** Formats a single concise, deterministic [harness] resource line for the prompt tail. */
 export const formatResourceMeterLine = (meter: AgentResourceMeter): string => {
@@ -220,4 +223,110 @@ export const estimateMessagesTokens = (messages: readonly ModelMessage[]): numbe
     total += estimateTokens(text);
   }
   return Math.max(1, total);
+};
+
+export const toAgentToolCall = (call: {
+  readonly input?: unknown;
+  readonly toolCallId: string;
+  readonly toolName: string;
+}): AgentToolCall =>
+  ({ "args": ((call.input ?? {  }) as Record<string, unknown>), "id": call.toolCallId, "tool": call.toolName });
+
+export const normalizeMaxOutputTokens = (requested: number | undefined, minTokens: number): number | undefined => {
+  if (requested === undefined) {
+    {
+      return undefined;
+    }
+  }
+  return Math.max(minTokens, Math.floor(requested));
+};
+
+export const toError = (err: unknown): Error =>
+  err instanceof Error ? err : new Error(String(err));
+
+export const runWithRetry = <A>(operation: () => Effect.Effect<A, Error>, options: {
+    readonly baseRetryDelayMs: number;
+    readonly maxRetries: number;
+    readonly maxRetryDelayMs: number;
+    readonly random: () => number;
+  }, attempt = 0): Effect.Effect<A, Error> =>
+  Effect.catch(operation(), ((error) => {
+  if ((attempt >= options.maxRetries) || !(isRetryableSubqError(error))) {
+    {
+      return Effect.fail(error);
+    }
+  }
+  const delayMs = computeBackoffMs(attempt, options.baseRetryDelayMs, options.maxRetryDelayMs, options.random());
+  const next = runWithRetry(operation, options, (attempt + 1));
+  return delayMs > 0 ? Effect.flatMap(Effect.sleep(delayMs), (() => next)) : next;
+}));
+
+/** Parses a stateless headless Antigravity (`agy`) JSON turn payload into an AgentModelResponse with either Lion toolCalls or final text. */
+export const parseAgyStructuredTurn = (rawResult: string): AgentModelResponse => {
+  const clean = rawResult.trim();
+  const fenced = AGY_JSON_FENCE_RE.exec(clean);
+  const body = (fenced !== null) && (fenced[1] !== undefined) ? fenced[1].trim() : clean;
+  const firstBrace = body.indexOf("{");
+  const lastBrace = body.lastIndexOf("}");
+  const jsonSlice = (firstBrace >= 0) && (lastBrace > firstBrace) ? body.slice(firstBrace, (lastBrace + 1)) : body;
+  try {
+    {
+      const obj = JSON.parse(jsonSlice) as Record<string, unknown>;
+      const rawCalls = obj.toolCalls;
+      if (Array.isArray(rawCalls) && (rawCalls.length > 0)) {
+        {
+          const calls = [] as AgentToolCall[];
+          for (let ci = 0; ci < rawCalls.length; ci += 1) {
+            {
+              const rc = rawCalls[ci] as Record<string, unknown>;
+              const tName = String(((rc.tool ?? rc.name) ?? ""));
+              if (tName.length > 0) {
+                calls.push({ "args": (((rc.args !== null) && ((typeof rc.args) === "object") ? rc.args : {  }) as Readonly<Record<string, unknown>>), "id": String((rc.id ?? `agy-call-${ci}`)), "tool": tName });
+              }
+            }
+          }
+          if (calls.length > 0) {
+            return { "text": String(((obj.thought ?? obj.text) ?? "")), "toolCalls": calls };
+          }
+        }
+      }
+      if (obj.answer !== undefined) {
+        return { "text": String(obj.answer) };
+      }
+    }
+  } catch (jsonErr) {
+    undefined;
+  }
+  return { "text": clean };
+};
+
+/** Clips oversized Agy CLI prompt strings to <= 180k chars preserving both prefix and tail. */
+export const clipAgyPrompt = (raw: string): string =>
+  raw.length > 180_000 ? `${raw.slice(0, 12_000)}\n...[middle omitted]...\n${raw.slice(-160_000)}` : raw;
+
+/** Formats incremental delta turns for a persistent Agy stream-json session, preserving toolName/toolCallId, memoryDelta, tailWarnings, and resourceMeter. */
+export const formatAgyDeltaPromptBody = (req: AgentModelRequest, sentMsgCount: number): string => {
+  const deltaMsgs = req.messages.slice(sentMsgCount);
+  const deltaLines = [] as string[];
+  for (const m of deltaMsgs) {
+    if (m.role === "tool") {
+      deltaLines.push(`[tool:${m.toolName ?? "tool"} call=${m.toolCallId ?? String(m.seq)}] ${m.content}`);
+    } else if (m.role !== "assistant") {
+      deltaLines.push(`[${m.role}] ${m.content}`);
+    }
+  }
+  if ((req.memoryDelta !== undefined) && ((req.memoryDelta.decisions.length > 0) || (req.memoryDelta.notes.length > 0))) {
+    deltaLines.push(`SESSION MEMORY UPDATE:\n${JSON.stringify(req.memoryDelta)}`);
+  }
+  if ((req.tailWarnings !== undefined) && (req.tailWarnings.length > 0)) {
+    deltaLines.push(`HARNESS WARNINGS:\n${req.tailWarnings.join("\n")}`);
+  }
+  if (req.resourceMeter !== undefined) {
+    deltaLines.push(formatResourceMeterLine(req.resourceMeter));
+  }
+  if (deltaLines.length === 0) {
+    deltaLines.push("Continue with your next Lion toolCalls or final answer JSON.");
+  }
+  deltaLines.push("Respond with ONE JSON object: {\"thought\":\"...\",\"toolCalls\":[...]} to invoke Lion tools, or {\"answer\":\"...\"} when all work & verification have succeeded.");
+  return deltaLines.join("\n\n");
 };
