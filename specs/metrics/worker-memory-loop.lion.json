@@ -33,6 +33,7 @@
       "names": [
         "clampPromptMemoryLimit",
         "shouldAutoPromoteWorkerGuardrail",
+        "shouldStageMetaOptimizeProposal",
         "shouldStageWorkerProcedureProposal"
       ]
     }
@@ -40,7 +41,9 @@
   "interfaces": {
     "PromptMemoryGuardrailItem": "{\n  readonly id: string;\n  readonly kind: \"failure_guardrail\" | \"procedural_memory\";\n  readonly score: number;\n  readonly text: string;\n  readonly topic: string;\n  readonly trustTier: string;\n}",
     "WorkerAutoDistillInput": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly error?: string | undefined;\n  readonly extractBounces?: number | undefined;\n  readonly isHostAttested?: boolean | undefined;\n  readonly lintBounces?: number | undefined;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly policyBounces?: number | undefined;\n  readonly runId: string;\n  readonly taskId: string;\n  readonly taskTitle?: string | undefined;\n}",
-    "WorkerAutoDistillOutput": "{\n  readonly guardrailId?: string | undefined;\n  readonly program: readonly unknown[];\n  readonly proposalId?: string | undefined;\n  readonly wroteFacts: boolean;\n}"
+    "WorkerAutoDistillOutput": "{\n  readonly guardrailId?: string | undefined;\n  readonly program: readonly unknown[];\n  readonly proposalId?: string | undefined;\n  readonly wroteFacts: boolean;\n}",
+    "MetaOptimizeProposalInput": "{\n  readonly baselinePassRate: number;\n  readonly candidateId: string;\n  readonly deltaPassRate: number;\n  readonly guidance: string;\n  readonly helperNames?: readonly string[] | undefined;\n  readonly isHostAttested?: boolean | undefined;\n  readonly model?: string | undefined;\n  readonly promotionAllowed: boolean;\n  readonly sourceRunId: string;\n  readonly suite: string;\n  readonly treatmentPassRate: number;\n}",
+    "MetaOptimizeProposalOutput": "{\n  readonly memoryId?: string | undefined;\n  readonly program: readonly unknown[];\n  readonly proposalId?: string | undefined;\n  readonly staged: boolean;\n}"
   },
   "functions": [
     {
@@ -354,6 +357,52 @@
             ["prop", "wroteFacts", true]
           ]
         ]
+      ]
+    },
+    {
+      "name": "buildMetaOptimizeProposalProgram",
+      "export": true,
+      "doc": "Stages a held-out-verified metaOptimize/jaz-eval winner into a pending human-gated Mission Control curation_proposal (allowAutoApply = false) gated by the kernel-proved shouldStageMetaOptimizeProposal predicate.",
+      "params": [
+        ["input", "MetaOptimizeProposalInput"],
+        ["existingRelations", "ReadonlySet<string> | undefined", ["undefined"]]
+      ],
+      "returns": "MetaOptimizeProposalOutput",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cid", [".call", [".", "input", "candidateId"], "trim"]],
+        ["define", "deltaBps", [".call", ["global", "Math"], "round", ["number/multiply", [".", "input", "deltaPassRate"], 10000]]],
+        ["define", "isHost", ["!=", [".", "input", "isHostAttested"], false]],
+        ["define", "allowStage", ["shouldStageMetaOptimizeProposal", [".", "input", "promotionAllowed"], "deltaBps", ["number/greaterThan", [".", "cid", "length"], 0], "isHost"]],
+        ["if", ["not", "allowStage"], ["return", { "program": ["array/make", ["quote", "begin"]], "staged": false }]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "decl",
+          "MEMORY_SURFACE_SCHEMA_FORMS",
+          [
+            "if",
+            [".call", ["global", "Array"], "isArray", "decl"],
+            [
+              "begin",
+              ["define", "relName", ["index", "decl", 1]],
+              [
+                "if",
+                ["and", ["=", ["typeof", "relName"], ["quote", "string"]], ["or", ["=", "existingRelations", ["undefined"]], ["not", [".call", "existingRelations", "has", "relName"]]]],
+                [".call", "forms", "push", "decl"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+        ["define", "memoryId", ["template", ["quote", "proc:meta:"], "cid"]],
+        ["define", "proposalId", ["template", ["quote", "prop:"], "memoryId"]],
+        ["define", "topic", ["template", ["quote", "meta-optimize:"], [".", "input", "suite"]]],
+        ["define", "helpers", ["??", [".", "input", "helperNames"], ["array/make"]]],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "procedural_memory"], ["quoteData", "memoryId"], ["quoteData", "topic"], ["quoteData", ["quote", "meta_optimize_winner"]], ["quoteData", "topic"], ["quoteData", [".", "input", "guidance"]], ["quoteData", ["quote", "verified_user"]], "nowMs", null, 0, "nowMs", ["quoteData", [".", "input", "sourceRunId"]], ["quoteData", ["array/make", 0]]]]],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "curation_proposal"], ["quoteData", "proposalId"], ["quoteData", ["template", ["quote", "meta-optimize:"], "memoryId"]], ["quoteData", ["quote", "procedural_memory"]], ["quoteData", { "baselinePassRate": [".", "input", "baselinePassRate"], "candidateId": "cid", "deltaPassRate": [".", "input", "deltaPassRate"], "helperNames": "helpers", "memoryId": "memoryId", "model": ["??", [".", "input", "model"], ["quote", "gemini-4-neon-medium"]], "sourceRunId": [".", "input", "sourceRunId"], "suite": [".", "input", "suite"], "treatmentPassRate": [".", "input", "treatmentPassRate"], "trustTier": ["quote", "verified_user"] }], 0, ["quote", "pending"], false]]],
+        ["return", { "memoryId": "memoryId", "program": ["array/concat", ["array/make", ["quote", "begin"]], "forms"], "proposalId": "proposalId", "staged": true }]
       ]
     },
     {

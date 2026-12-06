@@ -53,6 +53,7 @@
     "program": [
       "begin",
       ["define", "rp", ["repo/read", "packages/metrics/src/research-promote.ts"]],
+      ["define", "rpk", ["repo/read", "packages/metrics/src/research-promote-kernel.ts"]],
       [
         "cond",
         [
@@ -60,7 +61,8 @@
             "and",
             ["not", ["string/includes", "rp", "HITL gate:"]],
             ["string/includes", "rp", "isUnexamined"],
-            ["string/includes", "rp", "autoSelectAll"]
+            ["string/includes", "rp", "shouldSelectRoadmapCandidate"],
+            ["string/includes", "rpk", "shouldSelectRoadmapCandidate"]
           ],
           ["quote", "supported"]
         ],

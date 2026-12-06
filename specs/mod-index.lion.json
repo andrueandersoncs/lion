@@ -84,6 +84,12 @@
       ]
     },
     {
+      "from": "./sketch.ts",
+      "names": [
+        "module as sketch"
+      ]
+    },
+    {
       "from": "./string.ts",
       "names": [
         "module as string"
@@ -366,6 +372,38 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "sketchEntries",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "namespaceEntries",
+        [
+          "quote",
+          "sketch"
+        ],
+        "sketch"
+      ]
+    },
+    {
+      "name": "approxStdlib",
+      "doc": "Opt-in standard library extending `stdlib` with approximate Otmar Ertl HyperLogLog `sketch/*` operations (strictly excluded from `safeStdlib` and exact symbolic proofs).",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, unknown>>",
+      "value": [
+        "object/spread",
+        [
+          "...",
+          "stdlib"
+        ],
+        [
+          "...",
+          "sketchEntries"
+        ]
+      ]
     }
   ],
   "functions": [
@@ -442,8 +480,16 @@
       "stdlib"
     ],
     [
+      "nameFunctions",
+      "approxStdlib"
+    ],
+    [
       "readsOnlyArguments",
       "pureStdlib"
+    ],
+    [
+      "readsOnlyArguments",
+      "sketchEntries"
     ]
   ],
   "theorems": []

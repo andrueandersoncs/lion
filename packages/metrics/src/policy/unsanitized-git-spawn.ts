@@ -41,6 +41,20 @@ const walkTsFiles = (dir: string, out: string[]): void => {
   }
 };
 
+const isRawProcessEnvExpr = (node: Node): boolean => {
+  if (isPropertyAccessExpression(node) && isIdentifier(node.expression) && (node.expression.text === "process") && (node.name.text === "env")) {
+    return true;
+  }
+  if (isObjectLiteralExpression(node)) {
+    for (const p of node.properties) {
+      if (isSpreadAssignment(p) && isRawProcessEnvExpr(p.expression)) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
 /** Scans a TypeScript source string for git child-process spawns and reports whether each satisfies explicit env sanitization rules. */
 export const auditGitSpawnsInSource = (relPath: string, sourceText: string): readonly GitSpawnAudit[] => {
   const kind = relPath.endsWith(".tsx") ? ScriptKind.TSX : ScriptKind.TS;
@@ -73,6 +87,7 @@ export const auditGitSpawnsInSource = (relPath: string, sourceText: string): rea
               const arg2 = node.arguments[2];
               let isDynamicCwd = false;
               let hasEnv = false;
+              let envSpreadsRawProcessEnv = false;
               if ((arg2 !== undefined) && isObjectLiteralExpression(arg2)) {
                 for (const prop of arg2.properties) {
                   {
@@ -99,7 +114,12 @@ export const auditGitSpawnsInSource = (relPath: string, sourceText: string): rea
                         const pNode = prop.name;
                         const pName = isIdentifier(pNode) || isStringLiteral(pNode) ? pNode.text : "";
                         if (pName === "env") {
-                          hasEnv = true;
+                          {
+                            hasEnv = true;
+                            if (isRawProcessEnvExpr(prop.initializer)) {
+                              envSpreadsRawProcessEnv = true;
+                            }
+                          }
                         }
                         if (pName === "cwd") {
                           {
@@ -116,7 +136,7 @@ export const auditGitSpawnsInSource = (relPath: string, sourceText: string): rea
               }
               const pos = sf.getLineAndCharacterOfPosition(node.getStart(sf));
               const line = pos.line + 1;
-              const safe = gitSpawnEnvSafe(isDynamicCwd, isRepoInit, hasEnv);
+              const safe = gitSpawnEnvSafe(isDynamicCwd, isRepoInit, hasEnv, envSpreadsRawProcessEnv);
               results.push({ "file": relPath, line, safe });
             }
           }

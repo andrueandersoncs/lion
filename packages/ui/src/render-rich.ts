@@ -9,7 +9,8 @@ import { isUiNode, type UiChild, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
 import { isSafeHrefProtocol } from "./vdom-kernel.ts";
 import { clampDiffProgress, diffEdgeStrokeDashoffset, diffNodeOpacity } from "./graph-layout-kernel.ts";
-import { barycenterOrderLayer, bundleIdenticalExternals, computeGroupRegions, fitLayoutToViewport, type GroupRegionBox, shortenDottedLabels, unionGraphForDiff } from "./graph-layout-ops.ts";
+import { bundleIdenticalExternals, type GroupRegionBox, shortenDottedLabels, unionGraphForDiff } from "./graph-layout-ops.ts";
+import { layoutGraph } from "./geometry-scene.ts";
 
 export interface LowerRichContext {
   readonly classes: Readonly<Partial<Record<string, string>>> | undefined;
@@ -139,195 +140,8 @@ export const sanitizeHref = (raw: unknown): string => {
   return isSafeHrefProtocol(href) ? href : "#";
 };
 
-const measureNodeBox = (n: GraphNodeSpec): { readonly h: number; readonly w: number } => {
-  const subText = (n.subtitle || n.group) || n.metric;
-  const titleW = n.label.length * 8.4;
-  const subW = subText.length * 6.8;
-  const w = Math.max(128, Math.min(232, Math.ceil((Math.max(titleW, subW) + 36))));
-  const boxH = subText ? 54 : 38;
-  return { "h": boxH, w };
-};
-
-const computeNodeRanks = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[]): Map<string, number> => {
-  const rank = new Map<string, number>();
-  for (const n of nodes) {
-    rank.set(n.id, 0);
-  }
-  for (const _pass of nodes) {
-    for (const e of edges) {
-      const rFrom = rank.get(e.from);
-      const rTo = rank.get(e.to);
-      if (((rFrom !== undefined) && (rTo !== undefined)) && ((rFrom + 1) > rTo)) {
-        rank.set(e.to, Math.min((nodes.length - 1), (rFrom + 1)));
-      }
-    }
-  }
-  return rank;
-};
-
-const hasSkipOrBackEdge = (edges: readonly GraphEdgeSpec[], ranks: ReadonlyMap<string, number>): boolean =>
-  edges.some(((e) => {
-  const r1 = ranks.get(e.from);
-  const r2 = ranks.get(e.to);
-  return ((r1 !== undefined) && (r2 !== undefined)) && ((r2 <= r1) || (Math.abs((r2 - r1)) > 1));
-}));
-
-const layoutLayeredGraph = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult => {
-  const ranks = computeNodeRanks(nodes, edges);
-  const layers = new Map<number, GraphNodeSpec[]>();
-  const sizes = new Map<string, { readonly h: number; readonly w: number }>();
-  for (const n of nodes) {
-    {
-      (sizes).set(n.id, measureNodeBox(n));
-      const r = (ranks).get(n.id) ?? 0;
-      const bucket = (layers).get(r) ?? ([] as GraphNodeSpec[]);
-      (bucket).push(n);
-      (layers).set(r, bucket);
-    }
-  }
-  const sortedRanks = (Array.from(layers.keys())).sort(((a, b) => a - b));
-  let prevOrder = new Map<string, number>();
-  for (const r of sortedRanks) {
-    {
-      const rawBucket = (layers).get(r) ?? ([] as GraphNodeSpec[]);
-      const ordered = barycenterOrderLayer(rawBucket, edges, prevOrder) as GraphNodeSpec[];
-      (layers).set(r, ordered);
-      const nextOrder = new Map<string, number>();
-      ordered.forEach(((n, idx) => (nextOrder).set(n.id, idx)));
-      prevOrder = nextOrder;
-    }
-  }
-  const hasGroups = nodes.some(((n) => n.group !== ""));
-  if (((sortedRanks).length === 1) && ((edges).length === 0) && !(hasGroups) && ((nodes).length > 4)) {
-    {
-      const gridBucket = (layers).get((sortedRanks[0] ?? 0)) ?? nodes;
-      const gridCols = Math.min(4, Math.max(2, Math.ceil(Math.sqrt((gridBucket).length))));
-      const gridRows = Math.ceil(((gridBucket).length / gridCols));
-      const maxNodeW = Math.max(140, ...(gridBucket.map(((n) => ((sizes).get(n.id))?.w ?? 140))));
-      const maxNodeH = Math.max(54, ...(gridBucket.map(((n) => ((sizes).get(n.id))?.h ?? 54))));
-      const gGapX = 28;
-      const gGapY = 24;
-      const gPad = 32;
-      const gridContentW = (gridCols * maxNodeW) + ((gridCols - 1) * gGapX);
-      const gridContentH = (gridRows * maxNodeH) + ((gridRows - 1) * gGapY);
-      const gWidth = Math.max(minWidth, (gridContentW + (gPad * 2)));
-      const gHeight = Math.max(minHeight, (gridContentH + (gPad * 2)));
-      const gStartX = (gWidth - gridContentW) / 2;
-      const gStartY = (gHeight - gridContentH) / 2;
-      const gridPositions = new Map<string, GraphNodeBox>();
-      gridBucket.forEach(((n, idx) => {
-  const box = (sizes).get(n.id) ?? { "h": 54, "w": 140 };
-  const col = idx % gridCols;
-  const row = Math.floor((idx / gridCols));
-  const cx = gStartX + ((col * (maxNodeW + gGapX)) + (maxNodeW / 2));
-  const cy = gStartY + ((row * (maxNodeH + gGapY)) + (maxNodeH / 2));
-  return (gridPositions).set(n.id, { "h": box.h, "id": n.id, "rank": 0, "w": box.w, "x": cx, "y": cy });
-}));
-      return fitLayoutToViewport(gridPositions, [], gWidth, gHeight);
-    }
-  }
-  const colWidths = sortedRanks.map(((r) => Math.max(...((((layers).get(r) ?? [])).map(((n) => ((sizes).get(n.id))?.w ?? 140))))));
-  const adjEdges = edges.filter(((e) => {
-  const r1 = (ranks).get(e.from) ?? 0;
-  const r2 = (ranks).get(e.to) ?? 0;
-  return r2 === (r1 + 1);
-}));
-  const maxAdjLabel = Math.max(0, ...(adjEdges.map(((e) => (e.label.length * 6.8) + 28))));
-  const colGap = Math.max((hasGroups ? 104 : 76), Math.min(156, Math.ceil(maxAdjLabel)));
-  const rowGap = hasGroups ? 48 : 36;
-  const padX = hasGroups ? 68 : 36;
-  const topArcPad = (hasSkipOrBackEdge(edges, ranks) ? 84 : 36) + (hasGroups ? 32 : 0);
-  const padBottom = hasGroups ? 56 : 36;
-  const contentW = colWidths.reduce(((sum, w) => sum + w), 0) + (Math.max(0, ((sortedRanks).length - 1)) * colGap);
-  const maxLayerH = Math.max(54, ...(sortedRanks.map(((r) => {
-  const bucket = (layers).get(r) ?? [];
-  const sumH = bucket.reduce(((acc, n) => acc + (((sizes).get(n.id))?.h ?? 54)), 0);
-  return sumH + (Math.max(0, ((bucket).length - 1)) * rowGap);
-}))));
-  const width = Math.max(minWidth, (contentW + (padX * 2)));
-  const height = Math.max(minHeight, ((maxLayerH + topArcPad) + padBottom));
-  const startX = (width - contentW) / 2;
-  const centerY = topArcPad + (((height - topArcPad) - padBottom) / 2);
-  const positions = new Map<string, GraphNodeBox>();
-  let cursorX = startX;
-  sortedRanks.forEach(((r, ci) => {
-  const bucket = (layers).get(r) ?? [];
-  const colW = colWidths[ci] ?? 140;
-  const layerH = bucket.reduce(((acc, n) => acc + (((sizes).get(n.id))?.h ?? 54)), 0) + (Math.max(0, ((bucket).length - 1)) * rowGap);
-  let cursorY = centerY - (layerH / 2);
-  for (const n of bucket) {
-    {
-      const box = (sizes).get(n.id) ?? { "h": 54, "w": 140 };
-      (positions).set(n.id, { "h": box.h, "id": n.id, "rank": r, "w": box.w, "x": (cursorX + (colW / 2)), "y": (cursorY + (box.h / 2)) });
-      cursorY += (box.h + rowGap);
-    }
-  }
-  cursorX += (colW + colGap);
-}));
-  const groupRegions = computeGroupRegions(nodes, positions, groupParents);
-  return fitLayoutToViewport(positions, groupRegions, width, height);
-};
-
-const layoutDisconnectedGrid = (nodes: readonly GraphNodeSpec[], minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult => {
-  const boxes = nodes.map(((n) => ({ "box": measureNodeBox(n), n })));
-  const maxW = Math.max(140, ...(boxes.map(((b) => b.box.w))));
-  const maxH = Math.max(54, ...(boxes.map(((b) => b.box.h))));
-  const colGap = 24;
-  const rowGap = 20;
-  const padX = 32;
-  const padY = 28;
-  const targetW = Math.max(minWidth, 960);
-  const fitCols = Math.floor((((targetW - (padX * 2)) + colGap) / (maxW + colGap)));
-  const cols = Math.min((nodes).length, Math.max(2, Math.min(5, fitCols)));
-  const rows = Math.ceil(((nodes).length / cols));
-  const contentW = (cols * maxW) + (Math.max(0, (cols - 1)) * colGap);
-  const contentH = (rows * maxH) + (Math.max(0, (rows - 1)) * rowGap);
-  const width = Math.max(minWidth, (contentW + (padX * 2)));
-  const height = Math.max(minHeight, (contentH + (padY * 2)));
-  const startX = (width - contentW) / 2;
-  const startY = (height - contentH) / 2;
-  const positions = new Map<string, GraphNodeBox>();
-  boxes.forEach(((item, idx) => {
-  const col = idx % cols;
-  const row = Math.floor((idx / cols));
-  const box = item.box;
-  const n = item.n;
-  return (positions).set(n.id, { "h": box.h, "id": n.id, "rank": row, "w": box.w, "x": (startX + ((col * (maxW + colGap)) + (maxW / 2))), "y": (startY + ((row * (maxH + rowGap)) + (maxH / 2))) });
-}));
-  const groupRegions = computeGroupRegions(nodes, positions, groupParents);
-  return fitLayoutToViewport(positions, groupRegions, width, height);
-};
-
-export const computeGraphLayout = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], layout: string, minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult => {
-  if ((nodes).length === 0) {
-    return { "groupRegions": [], "height": minHeight, "positions": new Map(), "width": minWidth };
-  }
-  if ((layout === "grid") || ((layout === "layered") && ((edges).length === 0) && ((nodes).length > 4) && !(nodes.some(((n) => n.group !== ""))))) {
-    return layoutDisconnectedGrid(nodes, minWidth, minHeight, groupParents);
-  }
-  if (layout === "layered") {
-    return layoutLayeredGraph(nodes, edges, minWidth, minHeight, groupParents);
-  }
-  const sizes = nodes.map(((n) => ({ "box": measureNodeBox(n), n })));
-  const maxW = Math.max(...(sizes.map(((s) => s.box.w))));
-  const maxH = Math.max(...(sizes.map(((s) => s.box.h))));
-  const sinHalf = Math.max(0.01, Math.sin((Math.PI / Math.max(2, (nodes).length))));
-  const rx = Math.max(120, Math.ceil(((maxW + 28) / (Math.SQRT2 * sinHalf))), (((minWidth / 2) - (maxW / 2)) - 40));
-  const ry = Math.max(90, Math.ceil(((maxH + 28) / (Math.SQRT2 * sinHalf))), (((minHeight / 2) - (maxH / 2)) - 40));
-  const width = Math.max(minWidth, Math.ceil((((rx * 2) + maxW) + 80)));
-  const height = Math.max(minHeight, Math.ceil((((ry * 2) + maxH) + 80)));
-  const cx = width / 2;
-  const cy = height / 2;
-  const positions = new Map<string, GraphNodeBox>();
-  sizes.forEach(((item, idx) => {
-  const box = item.box;
-  const n = item.n;
-  const angle = (((2 * Math.PI) * idx) / (nodes).length) - (Math.PI / 2);
-  return (positions).set(n.id, { "h": box.h, "id": n.id, "rank": idx, "w": box.w, "x": (cx + (rx * Math.cos(angle))), "y": (cy + (ry * Math.sin(angle))) });
-}));
-  const groupRegions = computeGroupRegions(nodes, positions, groupParents);
-  return fitLayoutToViewport(positions, groupRegions, width, height);
-};
+export const computeGraphLayout = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], layout: string, minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult =>
+  layoutGraph(nodes, edges, { groupParents, layout, minHeight, minWidth });
 
 const parseGraphNodes = (raw: unknown): readonly GraphNodeSpec[] =>
   Array.isArray(raw) ? (raw.filter(((x) => (typeof (x) === "object" && (x) !== null && !Array.isArray(x)) && !(((x) === null))))).map(((rawN) => {
@@ -609,8 +423,8 @@ export const lowerList: RichLowerer = (node, ctx) => {
 export const lowerLink: RichLowerer = (node, ctx) => {
   const key = keyOf(node);
   const href = sanitizeHref(node.props.href);
-  const hasTextChildren = (node.children.length > 0) && !(node.children.every(((c) => isUiNode(c))));
-  return h("a", { "attrs": { href, ...((node.props.external === true ? { "rel": "noopener noreferrer", "target": "_blank" } : {  })) }, "className": nodeClass(ctx, "link", "lion-ui-link", node), "dataset": { "uiKey": key, "uiKind": "link" }, key }, (hasTextChildren ? node.children.map(ctx.lowerChild) : [str(node.props.label, href)]));
+  const hasChildren = node.children.length > 0;
+  return h("a", { "attrs": { href, ...((node.props.external === true ? { "rel": "noopener noreferrer", "target": "_blank" } : {  })), ...((node.props.current === true ? { "aria-current": "page" } : {  })) }, "className": nodeClass(ctx, "link", "lion-ui-link", node), "dataset": { "uiKey": key, "uiKind": "link" }, key }, (hasChildren ? node.children.map(ctx.lowerChild) : [str(node.props.label, href)]));
 };
 
 const ARROW_MARKER_VARIANTS: readonly (readonly [string, string])[] = [["lion-graph-arrow", "lion-ui-graph-arrow-fill"], ["lion-graph-arrow-ok", "lion-ui-graph-arrow-fill is-ok"], ["lion-graph-arrow-accent", "lion-ui-graph-arrow-fill is-accent"], ["lion-graph-arrow-warn", "lion-ui-graph-arrow-fill is-warn"], ["lion-graph-arrow-error", "lion-ui-graph-arrow-fill is-error"]];
@@ -670,7 +484,7 @@ export const lowerDialog: RichLowerer = (node, ctx) => {
       dismiss();
     }
   }
-}) }), key, "modalOpen": open }, h("div", { "className": "lion-ui-dialog-surface", "key": "surface" }, h("div", { "className": "lion-ui-dialog-head", "dataset": { "dialogHead": "" }, "key": "head" }, h("h2", { "attrs": { "id": titleId }, "className": "lion-ui-dialog-title", "dataset": { "dialogTitle": "" } }, titleText), (closeAction === undefined ? null : h("button", { "attrs": { "aria-label": str(node.props.closeLabel, "Close dialog") }, "className": "lion-ui-dialog-close", "dataset": { "dialogClose": "" }, "events": { "click": (() => dismiss()) }, "type": "button" }, "×"))), h("div", { "className": "lion-ui-dialog-body", "dataset": { "dialogBody": "" }, "key": "body" }, node.children.map(ctx.lowerChild))));
+}) }), key, "modalOpen": open }, h("div", { "className": "lion-ui-dialog-surface", "key": "surface" }, h("div", { "className": "lion-ui-dialog-head", "dataset": { "dialogHead": "" }, "key": "head" }, h("h2", { "attrs": { "id": titleId }, "className": "lion-ui-dialog-title", "dataset": { "dialogTitle": "" } }, titleText), (closeAction === undefined ? null : h("button", { "attrs": { "aria-label": str(node.props.closeLabel, "Close dialog") }, "className": "lion-ui-dialog-close", "dataset": { "dialogClose": "", ...(((typeof closeAction) === "string" ? { "uxAction": closeAction } : {  })) }, "events": { "click": (() => dismiss()) }, "type": "button" }, "×"))), h("div", { "className": "lion-ui-dialog-body", "dataset": { "dialogBody": "" }, "key": "body" }, node.children.map(ctx.lowerChild))));
 };
 
 export const lowerIsland: RichLowerer = (node, ctx) => {

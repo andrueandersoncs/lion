@@ -16,15 +16,15 @@ import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
-import { makeUiBindings } from "../../ui/src/bindings.ts";
-import type { UiNode } from "../../ui/src/types.ts";
+import { makeUiBindings } from "@lionlang/ui/bindings";
+import type { UiNode } from "@lionlang/ui/types";
 import type { OpsBoardEvalResult } from "./ops-board.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { resolveGitSha } from "./merge-queue-cli.ts";
 import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
-import { approveWorkBrief, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
+import { approveWorkBrief, decideWorkChildApproval, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 
 export interface OpsAutonomyState {
   readonly autoDrainWorkers: boolean;
@@ -64,7 +64,7 @@ export interface OpsDraftState {
   readonly inboxUrl: string;
   readonly mergeSweepScheduleMin: string;
   readonly researchModel: string;
-  readonly researchRunner: "agy";
+  readonly researchRunner: "agy" | "lion";
   readonly researchScheduleMin: string;
   readonly roadmapRunFilter: string;
   readonly taskBlockedBy: string;
@@ -406,8 +406,20 @@ export const sendOpsJson = (res: ServerResponse, status: number, payload: unknow
   return;
 };
 
-/** Handles Mission Control HITL approve-brief and post-board mutations against the shared SQLite Project DB session. */
+/** Handles Mission Control operator approve-brief, approve-child, deny-child, and post-board mutations against the shared SQLite Project DB session. */
 export const handleOpsTeamworkAction = async (session: LionRuntimeSession, type: string, action: Record<string, unknown>, drafts: OpsDraftState): Promise<string> => {
+  if ((type === "approve-child") || (type === "deny-child")) {
+    {
+      const reqId = (String((action["requestId"] ?? ""))).trim();
+      if (reqId.length === 0) {
+        throw new Error(`Missing requestId for ${type}.`);
+      }
+      const dec = type === "deny-child" ? "deny" : "approve";
+      const note = (String((action["note"] ?? ""))).trim();
+      await decideWorkChildApproval(session, reqId, dec, "human-ops", note);
+      return `Child approval ${reqId} -> ${dec}`;
+    }
+  }
   if (type === "approve-brief") {
     {
       const briefId = (String((action["briefId"] ?? ""))).trim();

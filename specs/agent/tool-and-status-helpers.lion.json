@@ -51,7 +51,8 @@
     },
     {
       "from": "./runtime-helpers.ts",
-      "names": ["globMemoryFiles", "grepMemoryFiles", "listMemoryEntries"]
+      "names": ["applyMultiEditOperations", "globMemoryFiles", "grepMemoryFiles", "listMemoryEntries"],
+      "typeNames": ["MultiEditOperation"]
     },
     {
       "from": "./runtime-kernel.ts",
@@ -188,6 +189,30 @@
               "lambda",
               [["pattern", "string"], ["prefix", "string", ["quote", "."]], ["maxMatches", "number", 50]],
               [".call", "Effect", "sync", ["lambda", [], ["grepMemoryFiles", "files", "pattern", "prefix", "maxMatches"]]]
+            ],
+            "multiEdit": [
+              "lambda",
+              [["path", "string"], ["edits", "readonly MultiEditOperation[]"]],
+              [
+                ".call",
+                "Effect",
+                "try",
+                {
+                  "catch": ["lambda", [["err", "unknown"]], ["cond", [["instanceof", "err", "Error"], "err"], ["else", ["new", "Error", ["ts/call", ["global", "String"], "err"]]]]],
+                  "try": [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      ["define", "contents", [".call", "files", "get", "path"]],
+                      ["if", ["=", "contents", ["undefined"]], ["throw", ["new", "Error", ["template", ["quote", "File not found: "], "path"]]]],
+                      ["define", "updated", ["applyMultiEditOperations", "contents", "edits"]],
+                      ["stmt", [".call", "files", "set", "path", "updated"]],
+                      ["return", ["template", ["quote", "Applied "], [".", "edits", "length"], ["quote", " edit(s) to "], "path"]]
+                    ]
+                  ]
+                }
+              ]
             ],
             "readDirectory": [
               "lambda",

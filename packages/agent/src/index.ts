@@ -8,6 +8,7 @@ import {
   createSqliteSharedBoard,
   resolveDefaultBoardDbPath,
 } from "./board-sqlite.ts";
+import { isHeadlessCliInvocation, runHeadlessAgentCli } from "./headless.ts";
 import { resolveAgentModelFromEnv } from "./models.ts";
 import {
   createAgentHost,
@@ -15,10 +16,14 @@ import {
   resolveDefaultAgentShellAdapter,
 } from "./runtime.ts";
 
+const cliArgs = process.argv.slice(2);
+if (isHeadlessCliInvocation(cliArgs)) {
+  const exitCode = await runHeadlessAgentCli(cliArgs);
+  process.exit(exitCode);
+}
+
 const resolved = resolveAgentModelFromEnv();
-const defaultRexShell = resolveDefaultAgentShellAdapter({
-  argv: process.argv.slice(2),
-});
+const defaultRexShell = resolveDefaultAgentShellAdapter({ argv: cliArgs });
 const agentId = process.env.LION_AGENT_ID?.trim() || "lion-agent-tui";
 const sharedBoard =
   process.env.LION_BOARD_EPHEMERAL === "1"
@@ -57,12 +62,7 @@ if (sharedBoard !== undefined) {
 }
 
 const node = Effect.runSync(
-  run(agent, {
-    ...stdlib,
-    LionHost,
-    OpenTUI,
-    renderer,
-  })
+  run(agent, { ...stdlib, LionHost, OpenTUI, renderer })
 );
 
 renderer.root.add(node);

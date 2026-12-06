@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=fd4c4cde77">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=5302a2c2f2">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -56,8 +56,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=fd4c4cde77"></script>
+    <script type="module" src="../script.js?v=5302a2c2f2"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/nonstop-research-to-moldable-repl.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Most engineering research dies as an orphaned markdown note. In Lion, every research investigation already lives inside a queryable Datalog model (<code>research/model.json</code>) backed by verbatim source quotes and offline live capability probes (<code>research/probes/capabilities/*.json</code>). We just closed the entire end-to-end loop — from automated multi-level discovery all the way to promoted work-queue tasks, shipped moldable REPL views, live probe closure, and autonomous workers that execute Lion's full engineering procedure.</p>
-<p>Every piece of this pipeline lives strictly outside <code>@lionlang/core</code> (<code>0</code> core LOC added), compiled from declarative Lion specifications (<code>specs/metrics/</code> and <code>specs/repl/</code>) with formally verified kernels (<code>proof/valid? = true</code>).</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Most engineering research dies as an orphaned markdown note. In Lion, every research investigation already lives inside a queryable Datalog model (<code>research/model.json</code>) backed by verbatim source quotes and offline live capability probes (<code>research/probes/capabilities/*.json</code>). We just closed the entire end-to-end loop — from automated multi-level discovery all the way to promoted work-queue tasks, shipped moldable REPL views, live probe closure, and autonomous workers that execute Lion's full engineering procedure.</p><p>Every piece of this pipeline lives strictly outside <code>@lionlang/core</code> (<code>0</code> core LOC added), compiled from declarative Lion specifications (<code>specs/metrics/</code> and <code>specs/repl/</code>) with formally verified kernels (<code>proof/valid? = true</code>).</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Scout, bridge, worker, and moldable views live outside core</div></div>
 <div class="blog-metric"><div class="blog-metric-value">12 proved</div><div class="blog-metric-label">Kernel Theorems</div><div class="blog-metric-note">Verified across promote gates, moldable views, and worker AFI</div></div>
@@ -153,40 +152,37 @@
 <div class="blog-metric"><div class="blog-metric-value">0 issues</div><div class="blog-metric-label">UI Verification</div><div class="blog-metric-note">Every contextual lens passes verifyUiTree and overflow checks</div></div>
 </div>
 <h2 id="1-nonstop-multi-level-discovery-and-human-gated-queue-promotion">1. Nonstop Multi-Level Discovery and Human-Gated Queue Promotion</h2>
-<p>Instead of relying on ad-hoc social feeds, <code>bun run research-scout</code> tracks a 54-cell MAP-Elites frontier (<code>9</code> domains × <code>6</code> abstraction levels from <code>L0</code> paradigm shifts to <code>L5</code> end-user UX patterns) across arXiv, OpenAlex (with citation snowballing), Semantic Scholar Recommendations, GitHub, Hacker News, Lobsters, lab RSS, and <code>research/inbox.json</code>. Scheduled loops (<code>bun run research-runner</code>) enforce daily/weekly budgets via an atomic ledger, spotlight untrusted text inside zero-tool <code>quarantined-reader.mjs</code> boundaries, and stage isolated <code>research/auto/*</code> branches (<code>allowAutoMergeToMain: false</code>).</p>
-<p>Once a research branch merges, <code>bun run research-runner roadmap</code> queries open <code>to_build</code> candidates directly from <code>research/model.json</code>, and <code>bun run research-runner promote</code> bridges approved items into Lion's fenced SQLite WAL CALM work queue (<code>work/task</code>), wiring <code>builds_on -&gt; blockedBy</code>, skipping duplicates idempotently, and refusing any <code>unexamined_adoption</code> candidate lacking caveat analysis:</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Instead of relying on ad-hoc social feeds, <code>bun run research-scout</code> tracks a 54-cell MAP-Elites frontier (<code>9</code> domains × <code>6</code> abstraction levels from <code>L0</code> paradigm shifts to <code>L5</code> end-user UX patterns) across arXiv, OpenAlex (with citation snowballing), Semantic Scholar Recommendations, GitHub, Hacker News, Lobsters, lab RSS, and <code>research/inbox.json</code>. Scheduled loops (<code>bun run research-runner</code>) enforce daily/weekly budgets via an atomic ledger, spotlight untrusted text inside zero-tool <code>quarantined-reader.mjs</code> boundaries, and stage isolated <code>research/auto/*</code> branches (<code>allowAutoMergeToMain: false</code>).</p><p>Once a research branch merges, <code>bun run research-runner roadmap</code> queries open <code>to_build</code> candidates directly from <code>research/model.json</code>, and <code>bun run research-runner promote</code> bridges approved items into Lion's fenced SQLite WAL CALM work queue (<code>work/task</code>), wiring <code>builds_on -&gt; blockedBy</code>, skipping duplicates idempotently, and refusing any <code>unexamined_adoption</code> candidate lacking caveat analysis:</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Research roadmap inspection, HITL queue promotion, and autonomous worker execution</div><div class="code-block terminal"><pre><code># Inspect open to_build candidates with stages, caveats, and live probes
 bun run research-runner roadmap --run moldable-ux
 
-# Human-gated promotion into Lion's shared SQLite WAL CALM work queue
+# Human-gated promotion into Lion&#39;s shared SQLite WAL CALM work queue
 bun run research-runner promote --run moldable-ux
 
 # Inspect claimable tasks or run autonomous full-procedure workers
 bun run queue status
 bun run worker --concurrency 2 --strict-procedure --drain-merge-queue</code></pre></div></div>
 <h2 id="2-first-promoted-feature-moldable-contextual-inspector-views-in-lionlang-repl">2. First Promoted Feature: Moldable Contextual Inspector Views in @lionlang/repl</h2>
-<p>Our first live nonstop pilot (<code>research/runs/moldable-ux/</code>) illuminated Lion's previously empty <code>hci_ux_end_user / ux_pattern</code> niche across Glamorous Toolkit, Ink &amp; Switch's Potluck, and Hazel. Promoting the pilot queued three Stage-1 tasks; claiming <code>res-moldable-contextual-inspector-views</code> shipped Glamorous Toolkit's inversion-of-control inspector pattern straight into <code>@lionlang/repl</code>.</p>
-<p>Instead of dumping every structured Datalog query into raw monospace JSON, <code>specs/repl/moldable-views-kernel.lion.json</code> (4 verified theorems) matches relation/schema predicates declaratively and activates contextual <code>@lionlang/ui</code> lenses (<code>Caveat Audit</code>, layered SVG <code>Dependency Graph</code>, <code>Timeline</code>, <code>Metric Bars</code>, <code>Relational Table</code>, <code>Record Inspector</code>, or inline <code>$moldable</code> descriptors) with live multi-lens switching and a collapsible <code>Raw JSON</code> accordion:</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Our first live nonstop pilot (<code>research/runs/moldable-ux/</code>) illuminated Lion's previously empty <code>hci_ux_end_user / ux_pattern</code> niche across Glamorous Toolkit, Ink &amp; Switch's Potluck, and Hazel. Promoting the pilot queued three Stage-1 tasks; claiming <code>res-moldable-contextual-inspector-views</code> shipped Glamorous Toolkit's inversion-of-control inspector pattern straight into <code>@lionlang/repl</code>.</p><p>Instead of dumping every structured Datalog query into raw monospace JSON, <code>specs/repl/moldable-views-kernel.lion.json</code> (4 verified theorems) matches relation/schema predicates declaratively and activates contextual <code>@lionlang/ui</code> lenses (<code>Caveat Audit</code>, layered SVG <code>Dependency Graph</code>, <code>Timeline</code>, <code>Metric Bars</code>, <code>Relational Table</code>, <code>Record Inspector</code>, or inline <code>$moldable</code> descriptors) with live multi-lens switching and a collapsible <code>Raw JSON</code> accordion:</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Evaluating binary edge tuples in @lionlang/repl automatically activates the layered SVG Dependency Graph + Table lenses</div><div class="code-block"><pre><code data-highlight="lion">[
-  "begin",
-  ["relation", "edge", ["from", "to", "label"]],
-  ["fact", ["edge", "research-model", "roadmap-cli", "queries"]],
-  ["fact", ["edge", "roadmap-cli", "calm-queue", "promotes"]],
-  ["fact", ["edge", "calm-queue", "repl-inspector", "claims"]],
-  ["fact", ["edge", "repl-inspector", "live-probe", "flips"]],
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;edge&quot;, [&quot;from&quot;, &quot;to&quot;, &quot;label&quot;]],
+  [&quot;fact&quot;, [&quot;edge&quot;, &quot;research-model&quot;, &quot;roadmap-cli&quot;, &quot;queries&quot;]],
+  [&quot;fact&quot;, [&quot;edge&quot;, &quot;roadmap-cli&quot;, &quot;calm-queue&quot;, &quot;promotes&quot;]],
+  [&quot;fact&quot;, [&quot;edge&quot;, &quot;calm-queue&quot;, &quot;repl-inspector&quot;, &quot;claims&quot;]],
+  [&quot;fact&quot;, [&quot;edge&quot;, &quot;repl-inspector&quot;, &quot;live-probe&quot;, &quot;flips&quot;]],
   [
-    "find",
-    {"from": "?a", "label": "?l", "to": "?b"},
-    ["edge", "?a", "?b", "?l"]
+    &quot;find&quot;,
+    {&quot;from&quot;: &quot;?a&quot;, &quot;label&quot;: &quot;?l&quot;, &quot;to&quot;: &quot;?b&quot;},
+    [&quot;edge&quot;, &quot;?a&quot;, &quot;?b&quot;, &quot;?l&quot;]
   ]
 ]</code></pre></div></div>
 <aside class="blog-callout"><div class="blog-callout-title">Self-updating research truth via live capability probes</div><p>The moment <code>packages/repl/src/editor/moldable-inspector.ts</code> landed, replaying <code>research/model.json</code> evaluated live probe <code>cap-mux-moldable-inspector-views</code> to <code>true</code> — automatically flipping <code>moldable-contextual-inspector-views</code> from <code>worth adopting</code> to <code>Lion does this already</code> and shrinking <code>bun run research-runner roadmap --run moldable-ux</code> from <code>3</code> to <code>2</code> open items without editing a single research step.</p></aside>
 <h2 id="3-full-lion-procedure-workers-bun-run-worker">3. Full Lion Procedure Workers (<code>bun run worker</code>)</h2>
-<p>To ensure unattended parallel workers match interactive engineering rigor, we upgraded <code>specs/metrics/worker-cli.lion.json</code> with a formally verified procedure kernel (<code>specs/metrics/worker-procedure-kernel.lion.json</code>, 5 theorems). For feature (<code>M</code>/<code>L</code>/<code>P-N</code>) and research-promoted (<code>res-*</code>) tasks, <code>buildWorkerPrompt</code> now injects the complete Lion Procedure checklist (DB-first preflight, reified <code>history/notes/</code> plan, spec extraction, property tests, <code>docs-model/blog/&lt;slug&gt;.json</code> publication, <code>policy/friction/</code> logging, and live probe replay).</p>
-<p>Every worker run — whether it succeeds or fails — computes deterministic Agent Friction Index (<code>AFI &gt;= 0</code>) from parsed <code>agy</code>/<code>claude</code> stream telemetry, commits <code>work/telemetry</code> and bounce/procedure <code>work/friction_event</code> facts into the shared SQLite Project DB, persists a structured run report under <code>.cache/worker-runs/&lt;task&gt;-e&lt;epoch&gt;.json</code> (preserving <code>finalText</code> and published <code>https://lionlang.dev/blog/&lt;slug&gt;.html</code> URLs), and supports <code>--strict-procedure</code> fail-closed deliverable gating before committing to the speculative merge queue.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>To ensure unattended parallel workers match interactive engineering rigor, we upgraded <code>specs/metrics/worker-cli.lion.json</code> with a formally verified procedure kernel (<code>specs/metrics/worker-procedure-kernel.lion.json</code>, 5 theorems). For feature (<code>M</code>/<code>L</code>/<code>P-N</code>) and research-promoted (<code>res-*</code>) tasks, <code>buildWorkerPrompt</code> now injects the complete Lion Procedure checklist (DB-first preflight, reified <code>history/notes/</code> plan, spec extraction, property tests, <code>docs-model/blog/&lt;slug&gt;.json</code> publication, <code>policy/friction/</code> logging, and live probe replay).</p><p>Every worker run — whether it succeeds or fails — computes deterministic Agent Friction Index (<code>AFI &gt;= 0</code>) from parsed <code>agy</code>/<code>claude</code> stream telemetry, commits <code>work/telemetry</code> and bounce/procedure <code>work/friction_event</code> facts into the shared SQLite Project DB, persists a structured run report under <code>.cache/worker-runs/&lt;task&gt;-e&lt;epoch&gt;.json</code> (preserving <code>finalText</code> and published <code>https://lionlang.dev/blog/&lt;slug&gt;.html</code> URLs), and supports <code>--strict-procedure</code> fail-closed deliverable gating before committing to the speculative merge queue.</p></div>
 <h2 id="caveats-tradeoffs">Caveats &amp; tradeoffs</h2>
 <ul class="blog-list">
-<li><strong>Schema-predicate heuristics vs inline <code>$moldable</code></strong>: Built-in moldable lenses match canonical column names (<code>candidate</code>/<code>verdict</code>, <code>from</code>/<code>to</code>, <code>date</code>/<code>time</code>, numeric metrics); custom schemas fall back cleanly to <code>Table</code> unless the Lion program emits an explicit <code>{ "$moldable": { "kind": ... }, "rows": [...] }</code> descriptor.</li>
+<li><strong>Schema-predicate heuristics vs inline <code>$moldable</code></strong>: Built-in moldable lenses match canonical column names (<code>candidate</code>/<code>verdict</code>, <code>from</code>/<code>to</code>, <code>date</code>/<code>time</code>, numeric metrics); custom schemas fall back cleanly to <code>Table</code> unless the Lion program emits an explicit <code>{ &quot;$moldable&quot;: { &quot;kind&quot;: ... }, &quot;rows&quot;: [...] }</code> descriptor.</li>
 <li><strong>Opt-in <code>--strict-procedure</code> vs default warnings</strong>: Lightweight <code>XS</code>/<code>S</code> tasks bypass heavy feature deliverables (<code>[]</code>), and <code>--strict-procedure</code> is opt-in on <code>bun run worker</code> so smoke/maintenance queues stay fast while feature swarms can enforce plan + blog + test presence before merge.</li>
 <li><strong>Replay cold-start cost</strong>: <code>research-runner roadmap</code> runs <code>replay.mjs</code> (cached via SHA-256 when unchanged, ~15–25s cold after repo edits) before querying <code>research/model.json</code>.</li>
 <li><strong>Independent queue vs probe truth</strong>: Completing a <code>work/task</code> does not blindly mark a research item built; the candidate remains open in <code>research-runner roadmap</code> until its offline capability probe in <code>research/probes/capabilities/</code> passes at <code>HEAD</code>.</li>
@@ -204,7 +200,7 @@ bun run worker --concurrency 2 --strict-procedure --drain-merge-queue</code></pr
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

@@ -10,7 +10,7 @@ import { isPlainObject } from "@lionlang/core/logic/terms";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { type ArchImpactKind, classifyArchImpactKind, classifySchemaCompatDirection, isBreakingArchImpact, normalizeCompatStrategy, type SchemaCompatStrategy, type SchemaCompatVerdict } from "./arch-diff-kernel.ts";
-import { convertAvroToLionSchema, convertJsonSchemaToLionSchema } from "./contract-ingest.ts";
+import { type ContractIngestReport, convertAvroToLionSchema, convertJsonSchemaToLionSchema } from "./contract-ingest.ts";
 
 export interface ArchCatalogMessage {
   readonly consumers: readonly string[];
@@ -260,4 +260,41 @@ export const renderArchitectureDiffMarkdown = (report: ArchitectureDiffBlastRadi
     }
   }
   return `${lines.join("\n")}\n`;
+};
+
+/** Projects a ContractIngestReport (AsyncAPI, OpenAPI, Avro, or JSON Schema) into an ArchCatalogSnapshot ready for computeArchitectureDiffBlastRadius. */
+export const contractReportToCatalogSnapshot = (report: ContractIngestReport): ArchCatalogSnapshot => {
+  const serviceOwners = {  } as Record<string, string>;
+  for (const s of report.services) {
+    serviceOwners[s.id] = s.owner;
+  }
+  const channelProducers = new Map<string, Set<string>>();
+  const channelConsumers = new Map<string, Set<string>>();
+  for (const e of report.edges) {
+    {
+      if (e.role === "receive") {
+        {
+          const cs = channelConsumers.get(e.channel) ?? new Set<string>();
+          cs.add(e.to);
+          channelConsumers.set(e.channel, cs);
+        }
+      } else {
+        {
+          const ps = channelProducers.get(e.channel) ?? new Set<string>();
+          ps.add(e.from);
+          channelProducers.set(e.channel, ps);
+        }
+      }
+    }
+  }
+  const messages = [] as ArchCatalogMessage[];
+  for (const m of report.messages) {
+    {
+      const prods = new Set<string>(channelProducers.get(m.channel));
+      prods.add(m.serviceId);
+      const cons = new Set<string>(channelConsumers.get(m.channel));
+      messages.push({ "consumers": (Array.from(cons)).sort(), "id": m.id, "producers": (Array.from(prods)).sort(), "rawSchema": m.rawSchema });
+    }
+  }
+  return { messages, serviceOwners };
 };

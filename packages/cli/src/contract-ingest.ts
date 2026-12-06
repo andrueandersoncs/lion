@@ -6,9 +6,11 @@
  */
 
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { isPlainObject } from "@lionlang/core/logic/terms";
-import { classifyContractEdgePresence, classifyRefDiagnostic, type ContractEdgePresence, type ContractSpecKind, detectContractSpecKind, isSafeLocalRefPath, type RefDiagnosticKind, shouldEmitRefFinding } from "./contract-ingest-kernel.ts";
+import { classifyContractEdgePresence, classifyRefDiagnostic, type ContractEdgePresence, type ContractSpecKind, detectContractSpecKind, isPathContainedInRoot, isSafeLocalRefPath, type RefDiagnosticKind, shouldEmitRefFinding } from "./contract-ingest-kernel.ts";
+import { parseYaml } from "./ossie.ts";
 
 export interface ContractIngestFinding {
   readonly detail: string;
@@ -233,9 +235,9 @@ export const ingestContractSpecDocument = (doc: unknown, sourceUri: string = "in
   const edges = [] as ContractEdgeRecord[];
   const schemas = {  } as Record<string, unknown>;
   const infoRec = isPlainObject(rec["info"]) ? (rec["info"] as Record<string, unknown>) : ({  } as Record<string, unknown>);
-  const svcId = String((infoRec["title"] ?? rec["name"]));
+  const svcId = String((((infoRec["title"] ?? rec["name"]) ?? rec["title"]) ?? sourceUri));
   const svcVer = String((infoRec["version"] ?? "1.0.0"));
-  const svcDomain = String((infoRec["x-domain"] ?? rec["namespace"]));
+  const svcDomain = String(((infoRec["x-domain"] ?? rec["namespace"]) ?? "default"));
   const svcOwner = String((infoRec["x-owner"] ?? "unassigned"));
   if (kind !== "unknown") {
     services.push({ "domain": svcDomain, "id": svcId, kind, "owner": svcOwner, "version": svcVer });
@@ -361,9 +363,123 @@ export const ingestContractSpecDocument = (doc: unknown, sourceUri: string = "in
   return { edges, findings, kind, "lionProgram": program, messages, schemas, services, "sha256": digest, sourceUri };
 };
 
-/** Reads a local JSON AsyncAPI/OpenAPI/Avro/JSON-Schema contract file and emits its Lion Datalog + schema report. */
-export const ingestContractSpecFile = (filePath: string): ContractIngestReport => {
-  const rawText = readFileSync(filePath, "utf8");
-  const parsed = JSON.parse(rawText);
-  return ingestContractSpecDocument(parsed, filePath);
+/** Parses either JSON or YAML contract text (AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, JSON Schema) using JSON.parse or Lion's spec-extracted parseYaml. */
+export const parseContractSourceText = (rawText: string): unknown => {
+  const trimmed = rawText.trim();
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    return JSON.parse(trimmed);
+  }
+  return parseYaml(rawText);
+};
+
+/** Navigates a JSON Pointer fragment (#/a/b) inside a parsed contract document. */
+const resolveJsonPointerSegment = (doc: unknown, pointer: string): unknown => {
+  if ((pointer === "") || (pointer === "/")) {
+    return doc;
+  }
+  const clean = pointer.startsWith("/") ? pointer.slice(1) : pointer;
+  const parts = clean.split("/");
+  let cur: unknown = doc;
+  for (const seg of parts) {
+    {
+      if (!(isPlainObject(cur))) {
+        return undefined;
+      }
+      const unesc = (seg.replaceAll("~1", "/")).replaceAll("~0", "~");
+      cur = ((cur as Record<string, unknown>))[unesc];
+    }
+  }
+  return cur;
+};
+
+/** Resolves relative local-file $ref pointers strictly within rootDir using symlink-safe realpathSync containment and cycle/depth guards, leaving remote URLs blocked and emitting queryable findings. */
+export const resolveLocalRefsWithinRoot = (node: unknown, currentFile: string, rootDir: string, findings: ContractIngestFinding[], visited: ReadonlySet<string> = new Set(), depth: number = 0): unknown => {
+  if (depth > 16) {
+    return node;
+  }
+  if (Array.isArray(node)) {
+    return node.map(((item) => resolveLocalRefsWithinRoot(item, currentFile, rootDir, findings, visited, (depth + 1))));
+  }
+  if (!(isPlainObject(node))) {
+    return node;
+  }
+  const rec = node as Record<string, unknown>;
+  const rawRef = rec["$ref"];
+  if ((typeof rawRef) === "string") {
+    {
+      const diag = classifyRefDiagnostic(rawRef);
+      if (diag === "local_file") {
+        {
+          const hashIdx = rawRef.indexOf("#");
+          const filePart = hashIdx >= 0 ? rawRef.slice(0, hashIdx) : rawRef;
+          const ptrPart = hashIdx >= 0 ? rawRef.slice((hashIdx + 1)) : "";
+          const candPath = resolve(dirname(currentFile), filePart);
+          if (!(existsSync(candPath))) {
+            {
+              findings.push({ "detail": `Missing local $ref target: ${rawRef}`, "kind": "unresolved_local_ref", "path": "$ref", "sourceUri": currentFile });
+              return node;
+            }
+          }
+          const realRoot = (realpathSync(resolve(rootDir))).replaceAll("\\", "/");
+          const realCand = (realpathSync(candPath)).replaceAll("\\", "/");
+          if (!(isPathContainedInRoot(realRoot, realCand))) {
+            {
+              findings.push({ "detail": `Blocked symlink/root-escape local $ref: ${rawRef}`, "kind": "external_ref_blocked", "path": "$ref", "sourceUri": currentFile });
+              return node;
+            }
+          }
+          const visitKey = `${realCand}#${ptrPart}`;
+          if (visited.has(visitKey)) {
+            {
+              findings.push({ "detail": `Cyclic local $ref stopped: ${rawRef}`, "kind": "unresolved_local_ref", "path": "$ref", "sourceUri": currentFile });
+              return node;
+            }
+          }
+          const nextVisited = new Set<string>(visited);
+          nextVisited.add(visitKey);
+          const targetText = readFileSync(realCand, "utf8");
+          const targetDoc = parseContractSourceText(targetText);
+          const resolvedSub = resolveJsonPointerSegment(targetDoc, ptrPart);
+          if (resolvedSub === undefined) {
+            {
+              findings.push({ "detail": `Unresolved JSON pointer in local $ref: ${rawRef}`, "kind": "unresolved_local_ref", "path": "$ref", "sourceUri": currentFile });
+              return node;
+            }
+          }
+          return resolveLocalRefsWithinRoot(resolvedSub, realCand, rootDir, findings, nextVisited, (depth + 1));
+        }
+      }
+    }
+  }
+  const out = {  } as Record<string, unknown>;
+  for (const entry of Object.entries(rec)) {
+    out[entry[0]] = resolveLocalRefsWithinRoot(entry[1], currentFile, rootDir, findings, visited, (depth + 1));
+  }
+  return out;
+};
+
+/** Parses JSON or YAML contract text (AsyncAPI/OpenAPI/Avro/JSON Schema) and emits its Lion Datalog + schema report. */
+export const ingestContractSpecText = (rawText: string, sourceUri: string = "inline://contract.yaml"): ContractIngestReport => {
+  const parsed = parseContractSourceText(rawText);
+  return ingestContractSpecDocument(parsed, sourceUri);
+};
+
+/** Reads a local JSON or YAML AsyncAPI/OpenAPI/Avro/JSON-Schema contract file, safely resolves repo-contained local $refs, and emits its Lion Datalog + schema report. */
+export const ingestContractSpecFile = (filePath: string, rootDir?: string): ContractIngestReport => {
+  const absFile = resolve(filePath);
+  const effectiveRoot = resolve((rootDir ?? dirname(absFile)));
+  const rawText = readFileSync(absFile, "utf8");
+  const parsed = parseContractSourceText(rawText);
+  const refFindings = [] as ContractIngestFinding[];
+  const resolvedDoc = resolveLocalRefsWithinRoot(parsed, absFile, effectiveRoot, refFindings, new Set<string>(), 0);
+  const report = ingestContractSpecDocument(resolvedDoc, filePath);
+  if (refFindings.length === 0) {
+    return report;
+  }
+  const mergedFindings = refFindings.concat(report.findings);
+  const mergedProgram = report.lionProgram.slice();
+  for (const f of refFindings) {
+    mergedProgram.push(["fact", ["ingest_finding", f.sourceUri, f.kind, f.path, f.detail]]);
+  }
+  return { "edges": report.edges, "findings": mergedFindings, "kind": report.kind, "lionProgram": mergedProgram, "messages": report.messages, "schemas": report.schemas, "services": report.services, "sha256": report.sha256, "sourceUri": report.sourceUri };
 };

@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "spec-ts-fn-arity-silent-return-type-as-body",
+      "agent",
+      "metrics",
+      "open",
+      "specs/metrics/spec-grammar-rules.lion.json",
+      "todo:reject-ts-fn-arity-not-3-in-spec-grammar-rules"
+    ],
+    [
+      "friction_lesson",
+      "spec-root-3arg-if-emits-void-statement",
+      "agent",
+      "metrics",
+      "open",
+      "specs/lion-compiler.lion.json",
+      "todo:return-value-from-root-3arg-if-or-lint-prefer-cond"
+    ]
+  ]
+]

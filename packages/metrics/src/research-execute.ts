@@ -531,7 +531,7 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
           const crRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/check-report.mjs"), "--report", reportFile, "--facts", modelPath], { "cwd": absWorktreeDir, "encoding": "utf8", "env": lionEnv });
           proseOk = crRes.status === 0;
           if (!(proseOk)) {
-            detailLog.push(`check-report.mjs --facts failed: ${((crRes.stderr ?? crRes.stdout)).slice(0, 350)}`);
+            detailLog.push(`check-report.mjs --facts failed: ${(((crRes.stderr ?? crRes.stdout) ?? "error")).slice(0, 350)}`);
           }
         }
       }

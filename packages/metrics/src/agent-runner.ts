@@ -11,11 +11,14 @@
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { runLionAgentWorktreeTask } from "../../agent/src/dogfood-runner.ts";
-import type { AtifTrajectoryExport } from "../../agent/src/governance.ts";
-import type { ModelAdapter } from "../../agent/src/runtime.ts";
+import type { AtifTrajectoryExport } from "@lionlang/agent/governance";
+import { formatHeadlessAgentJsonOutput, runHeadlessAgent } from "@lionlang/agent/headless";
+import type { AgentModelProvider } from "@lionlang/agent/models";
+import type { ModelAdapter } from "@lionlang/agent/runtime";
 import type { TraceCommandRecord, TraceEventRecord } from "./failure-analysis.ts";
 import { cleanGitEnv } from "./git-env.ts";
+
+export { runLionAgentWorktreeTask } from "@lionlang/agent/dogfood-runner";
 
 export interface AgentToolCall {
   readonly command?: string | undefined;
@@ -63,25 +66,34 @@ export interface ParsedAgentTranscript {
 
 export interface AgentRunRequest {
   readonly agentId?: string | undefined;
+  readonly allowedTools?: readonly string[] | undefined;
+  readonly blockedTools?: readonly string[] | undefined;
   readonly boardStorePath?: string | undefined;
   readonly customCmd?: string | undefined;
   readonly cwd: string;
+  readonly disallowedTools?: readonly string[] | undefined;
+  readonly disableSlashCommands?: boolean | undefined;
   readonly effort?: string | undefined;
   readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
   readonly lionModelAdapter?: ModelAdapter | undefined;
+  readonly lionProvider?: AgentModelProvider | undefined;
   readonly liveLogPath?: string | undefined;
   readonly maxBudgetUsd?: number | undefined;
   readonly maxTurns?: number | undefined;
   readonly model?: string | undefined;
+  readonly noSessionPersistence?: boolean | undefined;
   readonly onLogChunk?: ((stream: "stderr" | "stdout", chunk: string) => void) | undefined;
   readonly onProgress?: ((line: string) => void) | undefined;
   readonly printTimeout?: string | undefined;
   readonly prompt: string;
+  readonly quarantined?: boolean | undefined;
   readonly rolloutId?: string | undefined;
   readonly runner?: AgentRunnerKind | undefined;
   readonly runnerBin?: string | undefined;
   readonly seedMemoryForms?: readonly unknown[] | undefined;
+  readonly settingSources?: string | undefined;
   readonly settingsJson?: string | undefined;
+  readonly timeoutSeconds?: number | undefined;
 }
 
 export interface AgentRunResult {
@@ -94,7 +106,7 @@ export interface AgentRunResult {
   readonly runner: AgentRunnerKind;
 }
 
-export type AgentRunnerKind = "agy" | "claude" | "cmd" | "lion";
+export type AgentRunnerKind = "agy" | "claude" | "cmd" | "lion" | "lion-agent";
 
 export const DEFAULT_AGY_APP_PATH: string = "/Applications/Gemini.app/Contents/Helpers/agy";
 
@@ -175,7 +187,7 @@ export const extractAtifBounceTelemetry = (atif: AtifTrajectoryExport, rolloutId
             if (cmdStr.length > 0) {
               cmdByCallId.set(tc.id, cmdStr);
             }
-            if ((tName === "edit-file") || (tName === "write-file")) {
+            if ((tName === "edit-file") || (tName === "multi-edit") || (tName === "write-file")) {
               sawEdit = true;
             } else if (!(sawEdit) && (((tName === "read-file") || (tName === "read-directory")) || ((tName === "glob-files") || (tName === "grep-files")) || ((tName === "memory-query") || (tName === "lion-eval")) || ((tName === "log-search") || (tName === "log-read")) || cmdStr.includes("project:prime") || cmdStr.includes("preflight"))) {
               queriedBeforeFirstEdit = true;
@@ -262,7 +274,11 @@ export const clampHeartbeatMs = (ttlMs: number): number => {
   return Math.floor((ttlMs / 3));
 };
 
-/** Normalizes a CLI --runner string to agy (default), claude, or cmd. */
+/** Returns true when a runner kind targets Lion's own @lionlang/agent runtime ("lion" or "lion-agent"). */
+export const isLionAgentRunner = (runner: AgentRunnerKind | undefined): boolean =>
+  (runner === "lion") || (runner === "lion-agent");
+
+/** Normalizes a CLI --runner string to agy (default), claude, cmd, lion, or lion-agent. */
 export const resolveRunnerKind = (raw: string | undefined): AgentRunnerKind => {
   if (raw === "claude") {
     return "claude";
@@ -270,14 +286,20 @@ export const resolveRunnerKind = (raw: string | undefined): AgentRunnerKind => {
   if (raw === "cmd") {
     return "cmd";
   }
+  if (raw === "lion-agent") {
+    return "lion-agent";
+  }
   if (raw === "lion") {
     return "lion";
   }
   return "agy";
 };
 
-/** Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), claude, or cmd. */
+/** Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), claude, cmd, or @lionlang/agent. */
 export const resolveAgentBinary = (runner: AgentRunnerKind = "agy", explicitBin: string | undefined = undefined): string => {
+  if (isLionAgentRunner(runner)) {
+    return "@lionlang/agent";
+  }
   if (runner === "cmd") {
     return "sh";
   }
@@ -311,7 +333,7 @@ const isDbQueryCommand = (cmd: string): boolean =>
   cmd.includes("project:prime") || cmd.includes("project-prime") || cmd.includes("work/preflight") || cmd.includes("lion_eval") || cmd.includes("mcp:repo") || cmd.includes("bun run mcp-repo") || cmd.includes("bun run queue");
 
 const isEditToolName = (name: string): boolean =>
-  (name === "write_to_file") || (name === "replace_file_content") || (name === "multi_replace_file_content") || (name === "sed_file") || (name === "notebook_edit") || (name === "write_file") || (name === "edit_file") || (name === "Edit") || (name === "Write") || (name === "MultiEdit");
+  (name === "write_to_file") || (name === "replace_file_content") || (name === "multi_replace_file_content") || (name === "sed_file") || (name === "notebook_edit") || (name === "write_file") || (name === "write-file") || (name === "edit_file") || (name === "edit-file") || (name === "Edit") || (name === "Write") || (name === "MultiEdit");
 
 const isShellEditCommand = (cmd: string): boolean =>
   !(cmd.includes("> /dev/null")) && (cmd.includes("sed -i") || cmd.includes("perl -i") || cmd.includes("tee ") || cmd.includes("cat <<"));
@@ -525,6 +547,21 @@ const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly
       if (req.maxBudgetUsd !== undefined) {
         argv.push("--max-budget-usd", String(req.maxBudgetUsd));
       }
+      if (req.settingSources !== undefined) {
+        argv.push("--setting-sources", req.settingSources);
+      }
+      if (req.disableSlashCommands === true) {
+        argv.push("--disable-slash-commands");
+      }
+      if (req.noSessionPersistence === true) {
+        argv.push("--no-session-persistence");
+      }
+      if ((req.allowedTools !== undefined) && (req.allowedTools.length > 0)) {
+        argv.push("--allowedTools", ...(req.allowedTools));
+      }
+      if ((req.disallowedTools !== undefined) && (req.disallowedTools.length > 0)) {
+        argv.push("--disallowedTools", ...(req.disallowedTools));
+      }
     }
   } else {
     {
@@ -553,15 +590,16 @@ export const runAgentPrompt = (req: AgentRunRequest): AgentRunResult => {
 
 /** Executes one headless agent prompt asynchronously via @lionlang/agent (--runner lion) or non-blocking child_process.spawn (agy/claude/cmd) so parallel worker pools and proc-eval worktrees run concurrently. */
 export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRunResult> => {
-  if (resolveRunnerKind(req.runner) === "lion") {
+  const resolvedKind = resolveRunnerKind(req.runner);
+  if (isLionAgentRunner(resolvedKind)) {
     {
       const startedAt = Date.now();
-      const lionRes = await runLionAgentWorktreeTask({ "agyBin": req.runnerBin, "cwd": req.cwd, "effort": req.effort, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "seedMemoryForms": req.seedMemoryForms, "agentId": req.agentId, "boardStorePath": req.boardStorePath });
+      const lionRes = await runHeadlessAgent({ "agentId": req.agentId, "agyBin": req.runnerBin, "allowedTools": req.allowedTools, "blockedTools": req.blockedTools, "boardStorePath": req.boardStorePath, "cwd": req.cwd, "effort": req.effort, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "provider": req.lionProvider, "quarantined": req.quarantined, "seedMemoryForms": req.seedMemoryForms });
       const durationSeconds = (Date.now() - startedAt) / 1000;
       const tele = extractAtifBounceTelemetry(lionRes.atif, (req.rolloutId ?? "rollout#0"));
       const totalTok = tele.totalTokens > 0 ? tele.totalTokens : lionRes.tokens;
       const inTok = tele.inputTokens > 0 ? tele.inputTokens : lionRes.tokens;
-      return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "gemini-4-neon-medium"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": tele.cacheReadTokens, "commands": tele.commands, "costUsd": lionRes.costUsd, durationSeconds, "events": tele.events, "extractBounces": tele.extractBounces, "finalText": lionRes.finalText, "inputTokens": inTok, "lintBounces": tele.lintBounces, "outputTokens": tele.outputTokens, "policyBounces": tele.policyBounces, "queriedBeforeFirstEdit": tele.queriedBeforeFirstEdit, "retries": tele.retries, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": tele.thinkingTokens, "toolCalls": tele.toolCalls, "totalTokens": totalTok, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": lionRes.finalText, "runner": "lion" };
+      return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "gemini-4-neon-medium"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": tele.cacheReadTokens, "commands": tele.commands, "costUsd": lionRes.costUsd, durationSeconds, "events": tele.events, "extractBounces": tele.extractBounces, "finalText": lionRes.finalText, "inputTokens": inTok, "lintBounces": tele.lintBounces, "outputTokens": tele.outputTokens, "policyBounces": tele.policyBounces, "queriedBeforeFirstEdit": tele.queriedBeforeFirstEdit, "retries": tele.retries, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": tele.thinkingTokens, "toolCalls": tele.toolCalls, "totalTokens": totalTok, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": formatHeadlessAgentJsonOutput(lionRes), "runner": resolvedKind };
     }
   }
   const inv = prepareAgentInvocation(req);
@@ -668,7 +706,18 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
   const parsed = parseAgyStreamJson(rawStdout, (req.rolloutId ?? "rollout#0"), (req.model ?? DEFAULT_AGENT_MODEL));
   return resolvePromise({ "commandLine": `${inv.bin} ${inv.argv.join(" ")}`, "exitCode": code, parsed, rawStderr, rawStdout, "runner": inv.runner });
 };
-  child.on("error", ((err) => finish(1, String(err))));
-  return child.on("close", ((code) => finish((code ?? 1), undefined)));
+  const killTimer = (req.timeoutSeconds !== undefined) && (req.timeoutSeconds > 0) ? setTimeout((() => child.kill("SIGTERM")), (req.timeoutSeconds * 1000)) : undefined;
+  child.on("error", ((err) => {
+  if (killTimer !== undefined) {
+    clearTimeout(killTimer);
+  }
+  return finish(1, String(err));
+}));
+  return child.on("close", ((code) => {
+  if (killTimer !== undefined) {
+    clearTimeout(killTimer);
+  }
+  return finish((code ?? 1), undefined);
+}));
 }));
 };

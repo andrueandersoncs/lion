@@ -7,9 +7,16 @@
     {
       "from": "./circuit-layout-kernel.ts",
       "names": [
-        "axisMatchesLock",
-        "clampNumber",
-        "computeFitScale"
+        "axisMatchesLock"
+      ]
+    },
+    {
+      "from": "./viewport-controller.ts",
+      "names": [
+        "createViewportController"
+      ],
+      "typeNames": [
+        "ViewportController"
       ]
     },
     {
@@ -31,7 +38,7 @@
       ]
     },
     {
-      "from": "./vdom.ts",
+      "from": "./html.ts",
       "names": [
         "escapeHtmlAttr"
       ]
@@ -4415,44 +4422,19 @@
           "type": "ShadowRoot"
         },
         {
-          "name": "tx",
-          "modifiers": "private",
-          "init": 14
-        },
-        {
-          "name": "ty",
-          "modifiers": "private",
-          "init": 14
-        },
-        {
-          "name": "zoom",
-          "modifiers": "private",
-          "init": 0.62
-        },
-        {
-          "name": "dragging",
-          "modifiers": "private",
-          "init": false
-        },
-        {
-          "name": "dragStartX",
-          "modifiers": "private",
-          "init": 0
-        },
-        {
-          "name": "dragStartY",
-          "modifiers": "private",
-          "init": 0
-        },
-        {
-          "name": "dragOriginTx",
-          "modifiers": "private",
-          "init": 0
-        },
-        {
-          "name": "dragOriginTy",
-          "modifiers": "private",
-          "init": 0
+          "name": "viewport",
+          "modifiers": "private readonly",
+          "type": "ViewportController",
+          "init": [
+            "createViewportController",
+            {
+              "initialPanX": 14,
+              "initialPanY": 14,
+              "initialZoom": 0.62,
+              "maxZoom": 1.8,
+              "minZoom": 0.3
+            }
+          ]
         },
         {
           "name": "fittedScope",
@@ -4882,79 +4864,35 @@
               ]
             ],
             [
-              "set-prop!",
-              "this",
-              "zoom",
-              [
-                "computeFitScale",
-                [
-                  ".",
-                  "scene",
-                  "width"
-                ],
-                [
-                  ".",
-                  "scene",
-                  "height"
-                ],
-                "viewW",
-                "viewH",
-                0.35,
-                1
-              ]
-            ],
-            [
-              "set-prop!",
-              "this",
-              "tx",
+              "define",
+              "fitted",
               [
                 ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "max",
-                10,
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Math"
-                  ],
-                  "round",
-                  [
-                    "number/divide",
-                    [
-                      "number/subtract",
-                      [
-                        "number/add",
-                        "viewW",
-                        24
-                      ],
-                      [
-                        "number/multiply",
-                        [
-                          ".",
-                          "scene",
-                          "width"
-                        ],
-                        [
-                          ".",
-                          "this",
-                          "zoom"
-                        ]
-                      ]
-                    ],
-                    2
-                  ]
-                ]
+                [".", "this", "viewport"],
+                "fitContent",
+                [".", "scene", "width"],
+                [".", "scene", "height"],
+                ["number/add", "viewW", 24],
+                ["number/add", "viewH", 24],
+                {
+                  "maxScale": 1,
+                  "minPanX": 10,
+                  "minScale": 0.35,
+                  "padX": 24,
+                  "padY": 24,
+                  "round": true
+                }
               ]
             ],
             [
-              "set-prop!",
-              "this",
-              "ty",
-              12
+              "stmt",
+              [
+                ".call",
+                [".", "this", "viewport"],
+                "setPan",
+                [".", "fitted", "panX"],
+                12
+              ]
             ],
             [
               "set-prop!",
@@ -4977,21 +4915,19 @@
             "begin",
             [
               "define",
+              "st",
+              [".call", [".", "this", "viewport"], "getState"]
+            ],
+            [
+              "define",
               "canvas",
               [
                 "as",
                 [
                   ".call",
-                  [
-                    ".",
-                    "this",
-                    "shadow"
-                  ],
+                  [".", "this", "shadow"],
                   "querySelector",
-                  [
-                    "quote",
-                    "[data-ncd-canvas]"
-                  ]
+                  ["quote", "[data-ncd-canvas]"]
                 ],
                 "HTMLElement | null"
               ]
@@ -5000,38 +4936,10 @@
               "if",
               "canvas",
               [
-                "begin",
-                [
-                  "set-prop!",
-                  [
-                    ".",
-                    "canvas",
-                    "style"
-                  ],
-                  "transform",
-                  [
-                    "template",
-                    "translate(",
-                    [
-                      ".",
-                      "this",
-                      "tx"
-                    ],
-                    "px, ",
-                    [
-                      ".",
-                      "this",
-                      "ty"
-                    ],
-                    "px) scale(",
-                    [
-                      ".",
-                      "this",
-                      "zoom"
-                    ],
-                    ")"
-                  ]
-                ]
+                "set-prop!",
+                [".", "canvas", "style"],
+                "transform",
+                [".call", [".", "this", "viewport"], "cssTransform"]
               ]
             ],
             [
@@ -5041,16 +4949,9 @@
                 "as",
                 [
                   ".call",
-                  [
-                    ".",
-                    "this",
-                    "shadow"
-                  ],
+                  [".", "this", "shadow"],
                   "querySelector",
-                  [
-                    "quote",
-                    ".ncd-zoom-slider"
-                  ]
+                  ["quote", ".ncd-zoom-slider"]
                 ],
                 "HTMLInputElement | null"
               ]
@@ -5059,34 +4960,17 @@
               "if",
               "slider",
               [
-                "begin",
+                "set-prop!",
+                "slider",
+                "value",
                 [
-                  "set-prop!",
-                  "slider",
-                  "value",
+                  "ts/call",
+                  ["global", "String"],
                   [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Math"
-                      ],
-                      "round",
-                      [
-                        "number/multiply",
-                        [
-                          ".",
-                          "this",
-                          "zoom"
-                        ],
-                        100
-                      ]
-                    ]
+                    ".call",
+                    ["global", "Math"],
+                    "round",
+                    ["number/multiply", [".", "st", "zoom"], 100]
                   ]
                 ]
               ]
@@ -5098,16 +4982,9 @@
                 "as",
                 [
                   ".call",
-                  [
-                    ".",
-                    "this",
-                    "shadow"
-                  ],
+                  [".", "this", "shadow"],
                   "querySelector",
-                  [
-                    "quote",
-                    "[data-zoom-reset]"
-                  ]
+                  ["quote", "[data-zoom-reset]"]
                 ],
                 "HTMLElement | null"
               ]
@@ -5116,33 +4993,19 @@
               "if",
               "btn",
               [
-                "begin",
+                "set-prop!",
+                "btn",
+                "textContent",
                 [
-                  "set-prop!",
-                  "btn",
-                  "textContent",
+                  "template",
+                  "",
                   [
-                    "template",
-                    "",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Math"
-                      ],
-                      "round",
-                      [
-                        "number/multiply",
-                        [
-                          ".",
-                          "this",
-                          "zoom"
-                        ],
-                        100
-                      ]
-                    ],
-                    "%"
-                  ]
+                    ".call",
+                    ["global", "Math"],
+                    "round",
+                    ["number/multiply", [".", "st", "zoom"], 100]
+                  ],
+                  "%"
                 ]
               ]
             ]
@@ -5644,23 +5507,8 @@
                           ]
                         ],
                         [
-                          "set-prop!",
-                          "this",
-                          "zoom",
-                          [
-                            "clampNumber",
-                            [
-                              "number/add",
-                              [
-                                ".",
-                                "this",
-                                "zoom"
-                              ],
-                              "delta"
-                            ],
-                            0.3,
-                            1.8
-                          ]
+                          "stmt",
+                          [".call", [".", "this", "viewport"], "zoomByDelta", "delta"]
                         ],
                         [
                           "stmt",
@@ -5889,32 +5737,22 @@
                             ],
                             [
                               "begin",
+                              ["define", "curSt", [".call", [".", "this", "viewport"], "getState"]],
                               [
-                                "set-prop!",
-                                "this",
-                                "ty",
+                                "stmt",
                                 [
                                   ".call",
+                                  [".", "this", "viewport"],
+                                  "setPan",
+                                  [".", "curSt", "panX"],
                                   [
-                                    "global",
-                                    "Math"
-                                  ],
-                                  "round",
-                                  [
-                                    "number/subtract",
-                                    280,
+                                    ".call",
+                                    ["global", "Math"],
+                                    "round",
                                     [
-                                      "number/multiply",
-                                      [
-                                        ".",
-                                        "rc",
-                                        "y"
-                                      ],
-                                      [
-                                        ".",
-                                        "this",
-                                        "zoom"
-                                      ]
+                                      "number/subtract",
+                                      280,
+                                      ["number/multiply", [".", "rc", "y"], [".", "curSt", "zoom"]]
                                     ]
                                   ]
                                 ]
@@ -6380,29 +6218,20 @@
                       [
                         "begin",
                         [
-                          "set-prop!",
-                          "this",
-                          "zoom",
+                          "stmt",
                           [
-                            "clampNumber",
+                            ".call",
+                            [".", "this", "viewport"],
+                            "zoomTo",
                             [
                               "number/divide",
                               [
                                 "ts/call",
-                                [
-                                  "global",
-                                  "parseFloat"
-                                ],
-                                [
-                                  ".",
-                                  "target",
-                                  "value"
-                                ]
+                                ["global", "parseFloat"],
+                                [".", "target", "value"]
                               ],
                               100
-                            ],
-                            0.3,
-                            1.8
+                            ]
                           ]
                         ],
                         [
@@ -6530,89 +6359,25 @@
                       ]
                     ],
                     [
-                      "set-prop!",
-                      "this",
-                      "dragging",
-                      true
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "dragStartX",
-                      [
-                        ".",
-                        "pe",
-                        "clientX"
-                      ]
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "dragStartY",
-                      [
-                        ".",
-                        "pe",
-                        "clientY"
-                      ]
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "dragOriginTx",
-                      [
-                        ".",
-                        "this",
-                        "tx"
-                      ]
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "dragOriginTy",
-                      [
-                        ".",
-                        "this",
-                        "ty"
-                      ]
+                      "stmt",
+                      [".call", [".", "this", "viewport"], "startDrag", [".", "pe", "clientX"], [".", "pe", "clientY"]]
                     ],
                     [
                       "define",
                       "stage",
                       [
                         ".call",
-                        [
-                          ".",
-                          "this",
-                          "shadow"
-                        ],
+                        [".", "this", "shadow"],
                         "querySelector",
-                        [
-                          "quote",
-                          "[data-ncd-stage]"
-                        ]
+                        ["quote", "[data-ncd-stage]"]
                       ]
                     ],
                     [
                       "if",
                       "stage",
                       [
-                        "begin",
-                        [
-                          "stmt",
-                          [
-                            ".call",
-                            [
-                              ".",
-                              "stage",
-                              "classList"
-                            ],
-                            "add",
-                            [
-                              "quote",
-                              "is-dragging"
-                            ]
-                          ]
-                        ]
+                        "stmt",
+                        [".call", [".", "stage", "classList"], "add", ["quote", "is-dragging"]]
                       ]
                     ]
                   ]
@@ -6623,128 +6388,32 @@
               "stmt",
               [
                 ".call",
-                [
-                  ".",
-                  "this",
-                  "shadow"
-                ],
+                [".", "this", "shadow"],
                 "addEventListener",
-                [
-                  "quote",
-                  "pointermove"
-                ],
+                ["quote", "pointermove"],
                 [
                   "lambda",
-                  [
-                    [
-                      "ev",
-                      "Event"
-                    ]
-                  ],
+                  [["ev", "Event"]],
                   [
                     "begin",
+                    ["define", "pe", ["as", "ev", "PointerEvent"]],
                     [
                       "if",
-                      [
-                        "not",
-                        [
-                          ".",
-                          "this",
-                          "dragging"
-                        ]
-                      ],
-                      [
-                        "begin",
-                        [
-                          "return"
-                        ]
-                      ]
+                      ["not", [".call", [".", "this", "viewport"], "moveDrag", [".", "pe", "clientX"], [".", "pe", "clientY"]]],
+                      ["return"]
                     ],
-                    [
-                      "define",
-                      "pe",
-                      [
-                        "as",
-                        "ev",
-                        "PointerEvent"
-                      ]
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "tx",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Math"
-                        ],
-                        "round",
-                        [
-                          "number/add",
-                          [
-                            ".",
-                            "this",
-                            "dragOriginTx"
-                          ],
-                          [
-                            "number/subtract",
-                            [
-                              ".",
-                              "pe",
-                              "clientX"
-                            ],
-                            [
-                              ".",
-                              "this",
-                              "dragStartX"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "ty",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Math"
-                        ],
-                        "round",
-                        [
-                          "number/add",
-                          [
-                            ".",
-                            "this",
-                            "dragOriginTy"
-                          ],
-                          [
-                            "number/subtract",
-                            [
-                              ".",
-                              "pe",
-                              "clientY"
-                            ],
-                            [
-                              ".",
-                              "this",
-                              "dragStartY"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
+                    ["define", "moved", [".call", [".", "this", "viewport"], "getState"]],
                     [
                       "stmt",
                       [
                         ".call",
-                        "this",
-                        "applyTransform"
+                        [".", "this", "viewport"],
+                        "setPan",
+                        [".call", ["global", "Math"], "round", [".", "moved", "panX"]],
+                        [".call", ["global", "Math"], "round", [".", "moved", "panY"]]
                       ]
-                    ]
+                    ],
+                    ["stmt", [".call", "this", "applyTransform"]]
                   ]
                 ]
               ]
@@ -6759,65 +6428,25 @@
                   "begin",
                   [
                     "if",
-                    [
-                      "not",
-                      [
-                        ".",
-                        "this",
-                        "dragging"
-                      ]
-                    ],
-                    [
-                      "begin",
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "set-prop!",
-                    "this",
-                    "dragging",
-                    false
+                    ["not", [".call", [".", "this", "viewport"], "endDrag"]],
+                    ["return"]
                   ],
                   [
                     "define",
                     "stage",
                     [
                       ".call",
-                      [
-                        ".",
-                        "this",
-                        "shadow"
-                      ],
+                      [".", "this", "shadow"],
                       "querySelector",
-                      [
-                        "quote",
-                        "[data-ncd-stage]"
-                      ]
+                      ["quote", "[data-ncd-stage]"]
                     ]
                   ],
                   [
                     "if",
                     "stage",
                     [
-                      "begin",
-                      [
-                        "stmt",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "stage",
-                            "classList"
-                          ],
-                          "remove",
-                          [
-                            "quote",
-                            "is-dragging"
-                          ]
-                        ]
-                      ]
+                      "stmt",
+                      [".call", [".", "stage", "classList"], "remove", ["quote", "is-dragging"]]
                     ]
                   ]
                 ]
@@ -6975,23 +6604,8 @@
                       ]
                     ],
                     [
-                      "set-prop!",
-                      "this",
-                      "zoom",
-                      [
-                        "clampNumber",
-                        [
-                          "number/multiply",
-                          [
-                            ".",
-                            "this",
-                            "zoom"
-                          ],
-                          "factor"
-                        ],
-                        0.3,
-                        1.8
-                      ]
+                      "stmt",
+                      [".call", [".", "this", "viewport"], "zoomBy", "factor"]
                     ],
                     [
                       "stmt",
@@ -7068,46 +6682,23 @@
             ],
             [
               "define",
+              "vp",
+              [".call", [".", "this", "viewport"], "getState"]
+            ],
+            [
+              "define",
               "markup",
               [
                 "renderCircuitViewerMarkup",
-                [
-                  ".",
-                  "this",
-                  "payload"
-                ],
+                [".", "this", "payload"],
                 "scene",
                 {
-                  "lightMode": [
-                    ".",
-                    "this",
-                    "lightMode"
-                  ],
-                  "popupOp": [
-                    ".",
-                    "this",
-                    "popupOp"
-                  ],
-                  "selectedBlock": [
-                    ".",
-                    "this",
-                    "selectedBlock"
-                  ],
-                  "tx": [
-                    ".",
-                    "this",
-                    "tx"
-                  ],
-                  "ty": [
-                    ".",
-                    "this",
-                    "ty"
-                  ],
-                  "zoom": [
-                    ".",
-                    "this",
-                    "zoom"
-                  ]
+                  "lightMode": [".", "this", "lightMode"],
+                  "popupOp": [".", "this", "popupOp"],
+                  "selectedBlock": [".", "this", "selectedBlock"],
+                  "tx": [".", "vp", "panX"],
+                  "ty": [".", "vp", "panY"],
+                  "zoom": [".", "vp", "zoom"]
                 }
               ]
             ],

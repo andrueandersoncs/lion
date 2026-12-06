@@ -2,7 +2,7 @@
   "module": "metrics-policy-turbo-docs-cache",
   "target": "packages/metrics/src/policy/turbo-docs-cache.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension ensuring every turbo.json task that caches generated docs/ outputs declares ../../docs-model/** and ../../history/releases/** in inputs.",
+  "description": "Modular policy extension ensuring every turbo.json task that caches generated docs/ or docs/artifacts/ outputs declares all required docs-model, history/releases, examples, policy/invariants, research, and specs inputs.",
   "imports": [
     {
       "from": "node:fs",
@@ -19,7 +19,7 @@
   ],
   "interfaces": {
     "TurboTaskConfigShape": "{\n  readonly cache?: boolean;\n  readonly inputs?: readonly string[];\n  readonly outputs?: readonly string[];\n}",
-    "TurboDocsCacheRecord": "{\n  readonly cacheEnabled: boolean;\n  readonly cachesDocsOutput: boolean;\n  readonly hasDocsModelInput: boolean;\n  readonly hasHistoryReleasesInput: boolean;\n  readonly task: string;\n}",
+    "TurboDocsCacheRecord": "{\n  readonly cacheEnabled: boolean;\n  readonly cachesArtifactsOutput: boolean;\n  readonly cachesDocsOutput: boolean;\n  readonly hasDocsModelInput: boolean;\n  readonly hasExamplesInput: boolean;\n  readonly hasHistoryReleasesInput: boolean;\n  readonly hasInvariantsInput: boolean;\n  readonly hasResearchInput: boolean;\n  readonly hasSpecsInput: boolean;\n  readonly task: string;\n}",
     "private:TurboConfigShape": "{\n  readonly tasks?: Readonly<Record<string, TurboTaskConfigShape>>;\n}"
   },
   "constants": [
@@ -75,6 +75,16 @@
         ],
         [
           "define",
+          "cachesArtifactsOutput",
+          [
+            ".call",
+            "outputs",
+            "some",
+            ["lambda", ["out"], [".call", "out", "includes", ["quote", "/docs/artifacts"]]]
+          ]
+        ],
+        [
+          "define",
           "cacheEnabled",
           ["not", ["value/equals?", [".", "config", "cache"], false]]
         ],
@@ -99,12 +109,57 @@
           ]
         ],
         [
+          "define",
+          "hasExamplesInput",
+          [
+            ".call",
+            "inputs",
+            "some",
+            ["lambda", ["inp"], [".call", "inp", "includes", ["quote", "packages/examples"]]]
+          ]
+        ],
+        [
+          "define",
+          "hasInvariantsInput",
+          [
+            ".call",
+            "inputs",
+            "some",
+            ["lambda", ["inp"], [".call", "inp", "includes", ["quote", "policy/invariants"]]]
+          ]
+        ],
+        [
+          "define",
+          "hasResearchInput",
+          [
+            ".call",
+            "inputs",
+            "some",
+            ["lambda", ["inp"], [".call", "inp", "includes", ["quote", "research"]]]
+          ]
+        ],
+        [
+          "define",
+          "hasSpecsInput",
+          [
+            ".call",
+            "inputs",
+            "some",
+            ["lambda", ["inp"], [".call", "inp", "includes", ["quote", "specs"]]]
+          ]
+        ],
+        [
           "return",
           {
             "cacheEnabled": "cacheEnabled",
+            "cachesArtifactsOutput": "cachesArtifactsOutput",
             "cachesDocsOutput": "cachesDocsOutput",
             "hasDocsModelInput": "hasDocsModelInput",
+            "hasExamplesInput": "hasExamplesInput",
             "hasHistoryReleasesInput": "hasHistoryReleasesInput",
+            "hasInvariantsInput": "hasInvariantsInput",
+            "hasResearchInput": "hasResearchInput",
+            "hasSpecsInput": "hasSpecsInput",
             "task": "task"
           }
         ]
@@ -178,6 +233,26 @@
                 [".", "rec", "hasDocsModelInput"],
                 [".", "rec", "hasHistoryReleasesInput"]
               ]
+            ],
+            [
+              "if",
+              [".", "rec", "cachesArtifactsOutput"],
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "turbo_artifact_cache_task"],
+                  ["array/make", ["quote", "quote"], [".", "rec", "task"]],
+                  [".", "rec", "cachesArtifactsOutput"],
+                  [".", "rec", "cacheEnabled"],
+                  [".", "rec", "hasExamplesInput"],
+                  [".", "rec", "hasInvariantsInput"],
+                  [".", "rec", "hasResearchInput"],
+                  [".", "rec", "hasSpecsInput"]
+                ]
+              ]
             ]
           ]
         ],
@@ -199,6 +274,15 @@
             ["quote", "add `../../docs-model/**` and `../../history/releases/**` to `"],
             [".", "violation", "subject"],
             ["quote", "` inputs in `turbo.json` (or set `\"cache\": false`) so cached builds never restore stale docs"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "turbo-artifact-cache-missing-input"]],
+          [
+            "template",
+            ["quote", "add `../../packages/examples/**`, `../../policy/invariants/**`, `../../research/**`, and `../../specs/**` to `"],
+            [".", "violation", "subject"],
+            ["quote", "` inputs in `turbo.json` (or set `\"cache\": false`) so shared worktree caches never replay stale docs/artifacts/"]
           ]
         ],
         ["else", ["undefined"]]

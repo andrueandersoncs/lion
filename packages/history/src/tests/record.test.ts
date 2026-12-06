@@ -13,6 +13,7 @@ import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import { parseChangelog } from "../changelog.ts";
+import { HISTORY_PAGES_ENV } from "../pages.ts";
 import {
   claimsOfWorld,
   committed,
@@ -60,7 +61,7 @@ const fromModel = (w: World, expression: unknown) =>
     for (const step of worldFactStepsOf(w)) {
       yield* run(step as never, stdlib, { database });
     }
-    return yield* run(expression as never, stdlib, { database });
+    return yield* run(expression as never, HISTORY_PAGES_ENV, { database });
   }) as Effect.Effect<unknown, unknown>;
 
 /** Fresh-database evaluator used to prove `copyOf(baseDb, [], true)` equivalence. */
@@ -69,7 +70,7 @@ const fromFreshModel = (w: World, expression: unknown) =>
     const database = new LogicDatabase();
     let value: unknown;
     for (const step of modelStepsOf(w, expression)) {
-      value = yield* run(step as never, stdlib, { database });
+      value = yield* run(step as never, HISTORY_PAGES_ENV, { database });
     }
     return value;
   }) as Effect.Effect<unknown, unknown>;

@@ -267,7 +267,7 @@ describe("Stage-1 Adoption 1: Independent verifier, integrity modes, screenCheat
         expect(cheated.verdict).toBe("blocked_cheating");
         expect(cheated.cheatingFlags).toBeGreaterThan(0);
 
-        // 3. Anti-mock shortcut (@ts-nocheck) blocks under strict mode
+        // 3. Anti-mock shortcuts (@ts-nocheck, vi.mock, shell-log --no-verify) block under strict mode
         const strictMock = await runIndependentVerificationGate({
           agentId: `w-${token}`,
           branch: `worker/strict-${token}`,
@@ -283,6 +283,37 @@ describe("Stage-1 Adoption 1: Independent verifier, integrity modes, screenCheat
         expect(strictMock.ok).toBe(false);
         expect(strictMock.verdict).toBe("blocked_cheating");
         expect(strictMock.antiMockHits.length).toBeGreaterThan(0);
+
+        const strictViMock = await runIndependentVerificationGate({
+          agentId: `w-${token}`,
+          branch: `worker/vimock-${token}`,
+          changedFiles: ["packages/metrics/src/tests/foo.test.ts"],
+          diffText: "+vi.mock('./db.ts');\n",
+          epoch: 1,
+          headSha: `sha-${token}`,
+          integrityMode: "strict",
+          magnitude: "M",
+          taskId: `vimock-${token}`,
+          workerModel: "model-a",
+        });
+        expect(strictViMock.ok).toBe(false);
+        expect(strictViMock.verdict).toBe("blocked_cheating");
+
+        const strictLogNoVerify = await runIndependentVerificationGate({
+          agentId: `w-${token}`,
+          branch: `worker/noverify-${token}`,
+          changedFiles: ["packages/metrics/src/foo.ts"],
+          diffText: "+export const ok = 1;\n",
+          epoch: 1,
+          headSha: `sha-${token}`,
+          integrityMode: "strict",
+          logText: "git commit --no-verify -m skip\n",
+          magnitude: "M",
+          taskId: `noverify-${token}`,
+          workerModel: "model-a",
+        });
+        expect(strictLogNoVerify.ok).toBe(false);
+        expect(strictLogNoVerify.verdict).toBe("blocked_cheating");
 
         // 4. Independent verifier critique rounds are strictly capped at <= 2
         let observedRounds = 0;

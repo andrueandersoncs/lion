@@ -1,0 +1,67 @@
+[
+  {
+    "area": "logic",
+    "case": "exact-analytical-aggregates",
+    "program": [
+      "begin",
+      ["define", "a", ["repo/read", "packages/core/src/logic/aggregates.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "a", "\"quantile\""],
+            ["string/includes", "a", "\"variance\""],
+            ["string/includes", "a", "\"varianceSample\""],
+            ["string/includes", "a", "\"covar\""],
+            ["string/includes", "a", "\"covarSample\""],
+            ["string/includes", "a", "\"histogram\""],
+            ["string/includes", "a", "\"binnedHistogram\""],
+            ["string/includes", "a", "\"lttb\""]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "logic",
+    "case": "hll-lattice-sketch-and-proof-separation",
+    "program": [
+      "begin",
+      ["define", "hllFiles", ["repo/files", "packages/core/src/logic/*hyperloglog*.ts"]],
+      ["define", "sketchFiles", ["repo/files", "packages/core/src/modules/sketch.ts"]],
+      ["define", "sym", ["repo/read", "packages/core/src/logic/symbolic.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "hllFiles"], 0],
+            ["number/greaterThan", ["array/length", "sketchFiles"], 0],
+            ["string/includes", "sym", "isApproximateSketchOp"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "logic",
+    "case": "analytical-aggregates-formal-tla-model",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", "packages/examples/analytical-aggregates-and-hll.json"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "f"], 0],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

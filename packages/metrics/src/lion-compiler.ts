@@ -958,7 +958,7 @@ const compileInteropCall = (head: unknown, args: unknown, env: unknown): string 
     return `${"("}${compileExpr(((args as unknown as readonly unknown[])).at(0), env)}${" as "}${(((args as unknown as readonly unknown[])).at(1) ?? "")}${")"}`;
   }
   if (head === "??") {
-    return `${"("}${compileExpr(((args as unknown as readonly unknown[])).at(0), env)}${" ?? "}${compileExpr(((args as unknown as readonly unknown[])).at(1), env)}${")"}`;
+    return ((((((args as unknown as readonly unknown[])).slice(1) as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, item: unknown) => `${"("}${acc}${" ?? "}${compileExpr(item, env)}${")"}`), compileExpr(((args as unknown as readonly unknown[])).at(0), env))) as unknown as string | undefined);
   }
   if (head === "in-op") {
     return `${"("}${compileExpr(((args as unknown as readonly unknown[])).at(0), env)}${" in "}${compileExpr(((args as unknown as readonly unknown[])).at(1), env)}${")"}`;

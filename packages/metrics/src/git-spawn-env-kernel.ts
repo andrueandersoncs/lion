@@ -4,7 +4,8 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] dynamic cwd or repo-init git spawns without env are always unsafe (proved: true, proof/valid?: true)
- * - [prove] passing an explicit env option always satisfies the git-spawn safety invariant (proved: true, proof/valid?: true)
+ * - [prove] passing a sanitized explicit env option always satisfies the git-spawn safety invariant (proved: true, proof/valid?: true)
+ * - [prove] spreading raw process.env on dynamic cwd or repo-init git spawns is always unsafe (proved: true, proof/valid?: true)
  * - [prove] fixed repo-root read-only git spawns remain safe without overriding hook env (proved: true, proof/valid?: true)
  */
 
@@ -12,6 +13,6 @@
 export const requiresExplicitGitEnv = (isDynamicCwd: boolean, isRepoInitSubcommand: boolean): boolean =>
   isDynamicCwd || isRepoInitSubcommand;
 
-/** Returns true iff a git spawn either does not require explicit env sanitization or explicitly passes an env option. */
-export const gitSpawnEnvSafe = (isDynamicCwd: boolean, isRepoInitSubcommand: boolean, hasEnvOption: boolean): boolean =>
-  !(requiresExplicitGitEnv(isDynamicCwd, isRepoInitSubcommand)) || hasEnvOption;
+/** Returns true iff a git spawn either does not require explicit env sanitization or passes a sanitized env option that does not spread raw process.env. */
+export const gitSpawnEnvSafe = (isDynamicCwd: boolean, isRepoInitSubcommand: boolean, hasEnvOption: boolean, envSpreadsRawProcessEnv = false): boolean =>
+  !(requiresExplicitGitEnv(isDynamicCwd, isRepoInitSubcommand)) || (hasEnvOption && !(envSpreadsRawProcessEnv));

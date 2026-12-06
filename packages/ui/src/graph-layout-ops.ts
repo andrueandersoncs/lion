@@ -18,6 +18,7 @@ export interface DiffGraphNode {
   readonly kind?: string | undefined;
   readonly label: string;
   readonly metric: string;
+  readonly owner?: string | undefined;
   readonly subtitle: string;
   readonly tone: string;
 }
@@ -213,7 +214,7 @@ export const shortenDottedLabels = (nodes: readonly DiffGraphNode[]): readonly D
       }
     }
   }
-  return nodes.map(((n) => ({ "bundledIds": n.bundledIds, "ch": n.ch, "fullLabel": (n.fullLabel ?? n.label), "group": n.group, "groups": n.groups, "id": n.id, "kind": n.kind, "label": ((chosen).get(n.id) ?? n.label), "metric": n.metric, "subtitle": n.subtitle, "tone": n.tone })));
+  return nodes.map(((n) => ({ "bundledIds": n.bundledIds, "ch": n.ch, "fullLabel": (n.fullLabel ?? n.label), "group": n.group, "groups": n.groups, "id": n.id, "kind": n.kind, "label": ((chosen).get(n.id) ?? n.label), "metric": n.metric, "owner": n.owner, "subtitle": n.subtitle, "tone": n.tone })));
 };
 
 /** Collapses >= threshold identically connected ungrouped unchanged external nodes into a single 'N outside systems' bundle node. */
@@ -250,7 +251,7 @@ export const bundleIdenticalExternals = (nodes: readonly DiffGraphNode[], edges:
           for (const x of groupList) {
             (remap).set(x.id, bid);
           }
-          (bundleNodes).push({ "bundledIds": ids, "ch": "same", "fullLabel": (groupList.map(((x) => x.label))).join(", "), "group": "", "id": bid, "kind": "external", "label": `${(groupList).length} outside systems`, "metric": "", "subtitle": ((groupList.slice(0, 2)).map(((x) => x.label))).join(", "), "tone": "" });
+          (bundleNodes).push({ "bundledIds": ids, "ch": "same", "fullLabel": (groupList.map(((x) => x.label))).join(", "), "group": "", "id": bid, "kind": "external", "label": `${(groupList).length} outside systems`, "metric": "", "owner": (groupList[0]?.owner ?? "external-vendors"), "subtitle": ((groupList.slice(0, 2)).map(((x) => x.label))).join(", "), "tone": "" });
         }
       }
     }
@@ -542,7 +543,7 @@ export const projectArchGraphForZoom = (nodes: readonly DiffGraphNode[], edges: 
     {
       const isDetailNode = (n: DiffGraphNode) => {
   const k = n.kind ?? "";
-  return !(isZoomDetailIncluded(((k === "message") || (k === "schema") || (k === "channel") || (k === "event") || (k === "topic") ? 2 : 1), "services"));
+  return !(isZoomDetailIncluded(((k === "message") || (k === "schema") || (k === "channel") || (k === "queue") || (k === "event") || (k === "topic") ? 2 : 1), "services"));
 };
       const keptNodes = [] as DiffGraphNode[];
       const hiddenIds = new Set<string>();
@@ -729,7 +730,8 @@ export const projectArchGraphForZoom = (nodes: readonly DiffGraphNode[], edges: 
       if (r === undefined) {
         continue;
       }
-      const lbl = r.broken ? `BREAKING · ${r.count} links` : `${r.count} links`;
+      const unit = r.count === 1 ? " link" : " links";
+      const lbl = r.broken ? `BREAKING · ${r.count}${unit}` : `${r.count}${unit}`;
       (overviewEdges).push({ "broken": r.broken, "ch": "same", "from": r.from, "label": lbl, "to": r.to, "tone": (r.broken ? "error" : "accent") });
     }
   }
@@ -742,8 +744,9 @@ export const computeOwnerSwimlaneLayout = (nodes: readonly DiffGraphNode[], edge
   const nodeW = options.nodeWidth ?? 180;
   const nodeH = options.nodeHeight ?? 64;
   const pad = options.padding ?? SWIMLANE_PADDING;
+  const topPad = pad + 48;
   const gap = options.gap ?? SWIMLANE_GAP;
-  const rowGap = options.rowGap ?? 28;
+  const rowGap = options.rowGap ?? 36;
   const laneW = options.laneWidth ?? (nodeW + (pad * 2));
   const ownerOf = options.ownerOf ?? {  };
   const inDeg = new Map<string, number>();
@@ -754,7 +757,7 @@ export const computeOwnerSwimlaneLayout = (nodes: readonly DiffGraphNode[], edge
   for (const n of nodes) {
     {
       const ownerVal = ownerOf[n.id];
-      const rawLane = mode === "owner" ? (ownerVal ?? n.subtitle) : (mode === "system" ? ((n.groups !== undefined) && ((n.groups).length > 0) ? n.groups[0] : n.group) : n.group);
+      const rawLane = mode === "owner" ? ((ownerVal ?? n.owner) ?? n.group) : (mode === "system" ? ((n.groups !== undefined) && ((n.groups).length > 0) ? n.groups[0] : n.group) : n.group);
       const laneKey = ((typeof rawLane) === "string") && (rawLane.length > 0) ? rawLane : "unassigned";
       const arr = (lanesMap).get(laneKey) ?? [];
       (arr).push(n);
@@ -764,7 +767,7 @@ export const computeOwnerSwimlaneLayout = (nodes: readonly DiffGraphNode[], edge
   const sortedLanes = (Array.from(lanesMap.keys())).sort();
   const positions = new Map<string, LayoutNodeBox>();
   const swimlanes = [] as SwimlaneRegionBox[];
-  let maxHeight: number = 180;
+  let maxHeight: number = 220;
   let laneIdx: number = 0;
   for (const laneName of sortedLanes) {
     {
@@ -777,23 +780,23 @@ export const computeOwnerSwimlaneLayout = (nodes: readonly DiffGraphNode[], edge
   return a.id.localeCompare(b.id);
 }));
       const laneX = pad + computeSwimlaneOriginX(laneIdx, laneW, gap);
-      const headerH = 40;
+      const headerH = 44;
       const memberIds = [] as string[];
       let rowIdx: number = 0;
       for (const m of members) {
         {
           (memberIds).push(m.id);
           const cx = laneX + (laneW / 2);
-          const cy = ((pad + headerH) + (nodeH / 2)) + (rowIdx * (nodeH + rowGap));
+          const cy = ((topPad + headerH) + (nodeH / 2)) + (rowIdx * (nodeH + rowGap));
           (positions).set(m.id, { "h": nodeH, "id": m.id, "rank": rowIdx, "w": nodeW, "x": cx, "y": cy });
           rowIdx += 1;
         }
       }
       const laneH = Math.max(120, ((headerH + ((members).length * (nodeH + rowGap))) + pad));
-      if ((laneH + (pad * 2)) > maxHeight) {
-        maxHeight = laneH + (pad * 2);
+      if (((topPad + laneH) + pad) > maxHeight) {
+        maxHeight = (topPad + laneH) + pad;
       }
-      (swimlanes).push({ "h": laneH, "id": `swimlane:${mode}:${laneName}`, "label": laneName, "laneIndex": laneIdx, memberIds, mode, "w": laneW, "x": laneX, "y": pad });
+      (swimlanes).push({ "h": laneH, "id": `swimlane:${mode}:${laneName}`, "label": laneName, "laneIndex": laneIdx, memberIds, mode, "w": laneW, "x": laneX, "y": topPad });
       laneIdx += 1;
     }
   }

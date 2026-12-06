@@ -1,0 +1,486 @@
+{
+  "module": "hyperloglog",
+  "target": "packages/core/src/logic/hyperloglog.ts",
+  "tier": "compiled-module",
+  "description": "Opt-in Otmar Ertl HyperLogLog (arXiv:1702.01284) join-semilattice distinct-count sketch with deterministic 64-bit SplitMix64 hashing, strictly separated from exact symbolic proofs.",
+  "imports": [
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "expectsText"
+      ]
+    },
+    {
+      "from": "@/logic/hyperloglog-kernel",
+      "names": [
+        "hllMaxRegister",
+        "hllPrecisionValid",
+        "isApproximateSketchOp"
+      ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "valueKey"
+      ]
+    }
+  ],
+  "interfaces": {
+    "HllSketch": "{\n  readonly kind: \"hll\";\n  readonly p: number;\n  readonly registers: readonly number[];\n}"
+  },
+  "constants": [
+    {
+      "name": "HLL_DEFAULT_PRECISION",
+      "doc": "Default HyperLogLog precision `p = 10` (`1,024` registers, ~3.25% standard error).",
+      "runtimeOnly": true,
+      "type": "number",
+      "value": 10
+    },
+    {
+      "name": "MASK_64",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "bigint",
+      "value": [
+        "ts/bigint",
+        "0xffffffffffffffff"
+      ]
+    },
+    {
+      "name": "FNV_OFFSET_64",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "bigint",
+      "value": [
+        "ts/bigint",
+        "0xcbf29ce484222325"
+      ]
+    },
+    {
+      "name": "FNV_PRIME_64",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "bigint",
+      "value": [
+        "ts/bigint",
+        "0x100000001b3"
+      ]
+    },
+    {
+      "name": "SPLITMIX_C1",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "bigint",
+      "value": [
+        "ts/bigint",
+        "0xbf58476d1ce4e5b9"
+      ]
+    },
+    {
+      "name": "SPLITMIX_C2",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "bigint",
+      "value": [
+        "ts/bigint",
+        "0x94d049bb133111eb"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isHllSketch",
+      "doc": "Runtime type guard for JSON-serializable HyperLogLog sketch objects.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "value is HllSketch",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["=", "value", ["null"]], ["not", ["=", ["typeof", "value"], "object"]], ["value/array?", "value"]],
+          ["return", false]
+        ],
+        ["define", "rec", ["as", "value", "Record<string, unknown>"]],
+        ["define", "p", ["index", "rec", "p"]],
+        ["define", "regs", ["index", "rec", "registers"]],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", ["index", "rec", "kind"], "hll"]],
+            ["not", ["=", ["typeof", "p"], "number"]],
+            ["not", [".call", ["global", "Number"], "isInteger", "p"]],
+            ["not", ["hllPrecisionValid", "p"]],
+            ["not", ["value/array?", "regs"]],
+            ["not", ["=", ["array/length", "regs"], ["bit/shl", 1, "p"]]]
+          ],
+          ["return", false]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "regs",
+            "every",
+            [
+              "lambda",
+              ["r"],
+              [
+                "and",
+                ["=", ["typeof", "r"], "number"],
+                [".call", ["global", "Number"], "isInteger", "r"],
+                ["number/greaterThanOrEqualTo", "r", 0],
+                ["number/lessThanOrEqualTo", "r", 64]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hash64Value",
+      "doc": "Deterministic 64-bit FNV-1a + SplitMix64 hash over a Lion value's canonical `valueKey`.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "bigint",
+      "body": [
+        "begin",
+        ["define", "text", ["valueKey", "value"]],
+        ["let", "h", "FNV_OFFSET_64"],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "text", "length"],
+          ["set!", "h", ["bit/xor", "h", ["bigint/from", [".call", "text", "charCodeAt", "i"]]]],
+          ["set!", "h", ["bit/and", ["number/multiply", "h", "FNV_PRIME_64"], "MASK_64"]]
+        ],
+        ["set!", "h", ["bit/and", ["number/multiply", ["bit/xor", "h", ["bit/shr", "h", ["ts/bigint", "30"]]], "SPLITMIX_C1"], "MASK_64"]],
+        ["set!", "h", ["bit/and", ["number/multiply", ["bit/xor", "h", ["bit/shr", "h", ["ts/bigint", "27"]]], "SPLITMIX_C2"], "MASK_64"]],
+        ["return", ["bit/xor", "h", ["bit/shr", "h", ["ts/bigint", "31"]]]]
+      ]
+    },
+    {
+      "name": "leadingZerosInBits",
+      "doc": "Counts leading zero bits in the lowest `width` bits of unsigned 64-bit integer `x`.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "x",
+          "bigint"
+        ],
+        [
+          "width",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["let", "count", 0],
+        ["let", "bit", ["number/subtract", "width", 1]],
+        [
+          "while",
+          ["number/greaterThanOrEqualTo", "bit", 0],
+          [
+            "if",
+            ["not", ["=", ["bit/and", ["bit/shr", "x", ["bigint/from", "bit"]], ["ts/bigint", "1"]], ["ts/bigint", "0"]]],
+            ["return", "count"]
+          ],
+          ["set!", "count", ["number/add", "count", 1]],
+          ["set!", "bit", ["number/subtract", "bit", 1]]
+        ],
+        ["return", "width"]
+      ]
+    },
+    {
+      "name": "hllEmpty",
+      "doc": "Creates an empty HyperLogLog sketch with `2^p` zeroed registers (`4 <= p <= 16`).",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "p",
+          "number",
+          "HLL_DEFAULT_PRECISION"
+        ]
+      ],
+      "returns": "HllSketch",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Number"], "isInteger", "p"]], ["not", ["hllPrecisionValid", "p"]]],
+          ["throw", ["new", "RangeError", ["expectsText", "hll", "a number", "p"]]]
+        ],
+        ["define", "m", ["bit/shl", 1, "p"]],
+        ["define", "registers", ["as", ["array/make"], "number[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "m",
+          ["array/push!", "registers", 0]
+        ],
+        ["return", { "kind": "hll", "p": "p", "registers": "registers" }]
+      ]
+    },
+    {
+      "name": "hllAdd",
+      "doc": "Immutably adds a value to a HyperLogLog sketch using deterministic 64-bit hashing.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "sketch",
+          "HllSketch"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "HllSketch",
+      "body": [
+        "begin",
+        ["define", "p", [".", "sketch", "p"]],
+        ["define", "q", ["number/subtract", 64, "p"]],
+        ["define", "h", ["hash64Value", "value"]],
+        ["define", "idx", [".call", ["global", "Number"], "call", ["global", "Number"], ["bit/shr", "h", ["bigint/from", "q"]]]],
+        ["define", "rank", ["number/add", ["leadingZerosInBits", "h", "q"], 1]],
+        ["define", "prev", ["as", ["index", [".", "sketch", "registers"], "idx"], "number"]],
+        ["define", "next", ["hllMaxRegister", "prev", "rank"]],
+        ["if", ["=", "next", "prev"], ["return", "sketch"]],
+        ["define", "registers", [".call", [".", "sketch", "registers"], "slice"]],
+        ["set-index!", "registers", "idx", "next"],
+        ["return", { "kind": "hll", "p": "p", "registers": "registers" }]
+      ]
+    },
+    {
+      "name": "hllFromValues",
+      "doc": "Builds a HyperLogLog sketch from an array of values in one pass.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ],
+        [
+          "p",
+          "number",
+          "HLL_DEFAULT_PRECISION"
+        ]
+      ],
+      "returns": "HllSketch",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Number"], "isInteger", "p"]], ["not", ["hllPrecisionValid", "p"]]],
+          ["throw", ["new", "RangeError", ["expectsText", "hll", "a number", "p"]]]
+        ],
+        ["define", "m", ["bit/shl", 1, "p"]],
+        ["define", "q", ["number/subtract", 64, "p"]],
+        ["define", "registers", ["as", ["array/make"], "number[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "m",
+          ["array/push!", "registers", 0]
+        ],
+        [
+          "for-of",
+          "value",
+          "values",
+          ["define", "h", ["hash64Value", "value"]],
+          ["define", "idx", [".call", ["global", "Number"], "call", ["global", "Number"], ["bit/shr", "h", ["bigint/from", "q"]]]],
+          ["define", "rank", ["number/add", ["leadingZerosInBits", "h", "q"], 1]],
+          ["set-index!", "registers", "idx", ["hllMaxRegister", ["as", ["index", "registers", "idx"], "number"], "rank"]]
+        ],
+        ["return", { "kind": "hll", "p": "p", "registers": "registers" }]
+      ]
+    },
+    {
+      "name": "hllMerge",
+      "doc": "CALM join-semilattice merge of two HyperLogLog sketches via pointwise `hllMaxRegister`.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "a",
+          "HllSketch"
+        ],
+        [
+          "b",
+          "HllSketch"
+        ]
+      ],
+      "returns": "HllSketch",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["=", [".", "a", "p"], [".", "b", "p"]]],
+          ["throw", ["new", "RangeError", ["expectsText", "hllMerge", "an object", "b"]]]
+        ],
+        ["define", "len", ["array/length", [".", "a", "registers"]]],
+        ["define", "registers", ["as", ["array/make"], "number[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "len",
+          ["array/push!", "registers", ["hllMaxRegister", ["as", ["index", [".", "a", "registers"], "i"], "number"], ["as", ["index", [".", "b", "registers"], "i"], "number"]]]
+        ],
+        ["return", { "kind": "hll", "p": [".", "a", "p"], "registers": "registers" }]
+      ]
+    },
+    {
+      "name": "ertlSigma",
+      "doc": "Otmar Ertl's `sigma(x)` series (arXiv:1702.01284 Section 4) for small-cardinality HyperLogLog estimation without bias tables.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "xIn",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["if", ["=", "xIn", 1], ["return", [".", ["global", "Number"], "POSITIVE_INFINITY"]]],
+        ["let", "x", "xIn"],
+        ["let", "y", 1],
+        ["let", "z", "x"],
+        ["let", "zPrime", ["number/subtract", "z", 1]],
+        [
+          "while",
+          ["not", ["=", "zPrime", "z"]],
+          ["set!", "x", ["number/multiply", "x", "x"]],
+          ["set!", "zPrime", "z"],
+          ["set!", "z", ["number/add", "z", ["number/multiply", "x", "y"]]],
+          ["set!", "y", ["number/add", "y", "y"]]
+        ],
+        ["return", "z"]
+      ]
+    },
+    {
+      "name": "ertlTau",
+      "doc": "Otmar Ertl's `tau(x)` series (arXiv:1702.01284 Section 4) for large-cardinality HyperLogLog estimation.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "xIn",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["if", ["or", ["=", "xIn", 0], ["=", "xIn", 1]], ["return", 0]],
+        ["let", "x", "xIn"],
+        ["let", "y", 1],
+        ["let", "z", ["number/subtract", 1, "x"]],
+        ["let", "zPrime", ["number/subtract", "z", 1]],
+        [
+          "while",
+          ["not", ["=", "zPrime", "z"]],
+          ["set!", "x", [".call", ["global", "Math"], "sqrt", "x"]],
+          ["set!", "zPrime", "z"],
+          ["set!", "y", ["number/multiply", "y", 0.5]],
+          ["define", "d", ["number/subtract", 1, "x"]],
+          ["set!", "z", ["number/subtract", "z", ["number/multiply", ["number/multiply", "d", "d"], "y"]]]
+        ],
+        ["return", ["number/divide", "z", 3]]
+      ]
+    },
+    {
+      "name": "hllEstimate",
+      "doc": "Otmar Ertl's improved HyperLogLog cardinality estimator (arXiv:1702.01284): continuous across all cardinalities with zero empirical lookup tables.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "sketch",
+          "HllSketch"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "p", [".", "sketch", "p"]],
+        ["define", "m", ["bit/shl", 1, "p"]],
+        ["define", "q", ["number/subtract", 64, "p"]],
+        ["define", "c", ["as", ["array/make"], "number[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          ["number/add", "q", 2],
+          ["array/push!", "c", 0]
+        ],
+        [
+          "for-of",
+          "r",
+          [".", "sketch", "registers"],
+          ["define", "clamped", ["cond", [["number/greaterThan", "r", ["number/add", "q", 1]], ["number/add", "q", 1]], ["else", "r"]]],
+          ["set-index!", "c", "clamped", ["number/add", ["as", ["index", "c", "clamped"], "number"], 1]]
+        ],
+        ["let", "z", ["number/multiply", "m", ["ertlTau", ["number/subtract", 1, ["number/divide", ["as", ["index", "c", ["number/add", "q", 1]], "number"], "m"]]]]],
+        ["let", "k", "q"],
+        [
+          "while",
+          ["number/greaterThanOrEqualTo", "k", 1],
+          ["set!", "z", ["number/multiply", ["number/add", "z", ["as", ["index", "c", "k"], "number"]], 0.5]],
+          ["set!", "k", ["number/subtract", "k", 1]]
+        ],
+        ["set!", "z", ["number/add", "z", ["number/multiply", "m", ["ertlSigma", ["number/divide", ["as", ["index", "c", 0], "number"], "m"]]]]],
+        [
+          "if",
+          ["or", ["=", "z", 0], ["not", [".call", ["global", "Number"], "isFinite", "z"]]],
+          ["return", 0]
+        ],
+        ["define", "alphaInf", ["number/divide", 0.5, [".", ["global", "Math"], "LN2"]]],
+        ["define", "raw", ["number/divide", ["number/multiply", ["number/multiply", "m", "m"], "alphaInf"], "z"]],
+        ["return", ["number/divide", [".call", ["global", "Math"], "round", ["number/multiply", "raw", 100]], 100]]
+      ]
+    },
+    {
+      "name": "hllApproxCountDistinct",
+      "doc": "One-shot opt-in Otmar Ertl HyperLogLog approximate distinct count over `values`.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "values",
+          "readonly unknown[]"
+        ],
+        [
+          "p",
+          "number",
+          "HLL_DEFAULT_PRECISION"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "hllEstimate",
+        [
+          "hllFromValues",
+          "values",
+          "p"
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

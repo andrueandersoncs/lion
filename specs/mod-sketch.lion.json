@@ -1,0 +1,258 @@
+{
+  "module": "mod-sketch",
+  "target": "packages/core/src/modules/sketch.ts",
+  "tier": "compiled-module",
+  "description": "Opt-in `sketch/*` Lion module providing Otmar Ertl HyperLogLog join-semilattice distinct-count sketches, strictly separated from exact stdlib and symbolic proofs.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "expects",
+        "takes"
+      ]
+    },
+    {
+      "from": "@/logic/hyperloglog",
+      "names": [
+        "HLL_DEFAULT_PRECISION",
+        "hllAdd",
+        "hllApproxCountDistinct",
+        "hllEmpty",
+        "hllEstimate",
+        "hllFromValues",
+        "hllMerge",
+        "isHllSketch"
+      ]
+    },
+    {
+      "from": "@/logic/hyperloglog-kernel",
+      "names": [
+        "hllPrecisionValid"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "module",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": {
+        "approx-count-distinct": [
+          "approxCountDistinct"
+        ],
+        "hll-add": [
+          "hllAddFn"
+        ],
+        "hll-empty": [
+          "hllEmptyFn"
+        ],
+        "hll-estimate": [
+          "hllEstimateFn"
+        ],
+        "hll-from": [
+          "hllFromFn"
+        ],
+        "hll-merge": [
+          "hllMergeFn"
+        ],
+        "symbol": [
+          "ts/call",
+          [
+            "global",
+            "Symbol"
+          ],
+          [
+            "quote",
+            "sketch"
+          ]
+        ]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "parsePrecision",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "raw",
+          "unknown"
+        ]
+      ],
+      "returns": "number | undefined",
+      "body": [
+        "begin",
+        ["if", ["=", "raw", ["undefined"]], ["return", "HLL_DEFAULT_PRECISION"]],
+        [
+          "if",
+          ["or", ["not", ["=", ["typeof", "raw"], "number"]], ["not", [".call", ["global", "Number"], "isInteger", "raw"]], ["not", ["hllPrecisionValid", "raw"]]],
+          ["return", ["undefined"]]
+        ],
+        ["return", "raw"]
+      ]
+    },
+    {
+      "name": "hllEmptyFn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "takes",
+        ["as", ["array/make", 0, 1], "readonly [number, number]"],
+        [
+          "lambda",
+          [["p?", "unknown"]],
+          [
+            "begin",
+            ["define", "parsed", ["parsePrecision", "p"]],
+            ["if", ["=", "parsed", ["undefined"]], ["return", ["expects", ["quote", "sketch/hll-empty"], "a number", "p"]]],
+            ["return", [".call", "Effect", "succeed", ["hllEmpty", "parsed"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hllAddFn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "takes",
+        2,
+        [
+          "lambda",
+          [["sketch", "unknown"], ["value", "unknown"]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", ["isHllSketch", "sketch"]],
+              ["return", ["expects", ["quote", "sketch/hll-add"], "an object", "sketch"]]
+            ],
+            ["return", [".call", "Effect", "succeed", ["hllAdd", "sketch", "value"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hllFromFn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "takes",
+        ["as", ["array/make", 1, 2], "readonly [number, number]"],
+        [
+          "lambda",
+          [["values", "unknown"], ["p?", "unknown"]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", ["value/array?", "values"]],
+              ["return", ["expects", ["quote", "sketch/hll-from"], "a list", "values"]]
+            ],
+            ["define", "parsed", ["parsePrecision", "p"]],
+            ["if", ["=", "parsed", ["undefined"]], ["return", ["expects", ["quote", "sketch/hll-from"], "a number", "p"]]],
+            ["return", [".call", "Effect", "succeed", ["hllFromValues", "values", "parsed"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hllMergeFn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "takes",
+        2,
+        [
+          "lambda",
+          [["a", "unknown"], ["b", "unknown"]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", ["isHllSketch", "a"]],
+              ["return", ["expects", ["quote", "sketch/hll-merge"], "an object", "a"]]
+            ],
+            [
+              "if",
+              ["not", ["isHllSketch", "b"]],
+              ["return", ["expects", ["quote", "sketch/hll-merge"], "an object", "b"]]
+            ],
+            [
+              "if",
+              ["not", ["=", [".", "a", "p"], [".", "b", "p"]]],
+              ["return", ["expects", ["quote", "sketch/hll-merge"], "an object", "b"]]
+            ],
+            ["return", [".call", "Effect", "succeed", ["hllMerge", "a", "b"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hllEstimateFn",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "takes",
+        1,
+        [
+          "lambda",
+          [["sketch", "unknown"]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", ["isHllSketch", "sketch"]],
+              ["return", ["expects", ["quote", "sketch/hll-estimate"], "an object", "sketch"]]
+            ],
+            ["return", [".call", "Effect", "succeed", ["hllEstimate", "sketch"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "approxCountDistinct",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "takes",
+        ["as", ["array/make", 1, 2], "readonly [number, number]"],
+        [
+          "lambda",
+          [["values", "unknown"], ["p?", "unknown"]],
+          [
+            "begin",
+            [
+              "if",
+              ["not", ["value/array?", "values"]],
+              ["return", ["expects", ["quote", "sketch/approx-count-distinct"], "a list", "values"]]
+            ],
+            ["define", "parsed", ["parsePrecision", "p"]],
+            ["if", ["=", "parsed", ["undefined"]], ["return", ["expects", ["quote", "sketch/approx-count-distinct"], "a number", "p"]]],
+            ["return", [".call", "Effect", "succeed", ["hllApproxCountDistinct", "values", "parsed"]]]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

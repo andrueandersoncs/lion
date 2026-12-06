@@ -13,20 +13,25 @@ import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
 import { SqliteObjectStore } from "../../../cli/src/storage.ts";
+import { projectDbPermissionsForRole } from "../mcp-repo.ts";
 import { isAllowedOpsAction } from "../ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "../ops-snapshot.ts";
 import {
   buildOpsDashboardUi,
   createDefaultOpsUiState,
   handleOpsTeamworkAction,
+  runOpsFormalVerification,
 } from "../ops-ui.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
 import {
   approveWorkBrief,
   buildMilestoneHandoffContext,
+  decideWorkChildApproval,
   enqueueWorkTask,
   queryBoardPosts,
+  queryChildApprovalDecisions,
+  queryPendingChildApprovals,
   queryRows,
   queryWorkBriefs,
   queryWorkMilestones,
@@ -590,5 +595,239 @@ describe("Stage-1 Teamwork Ops: work/brief, work/milestone, board, watchdog & ve
         }
       }),
     { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "bubbled child approvals enforce non-delegable human ACLs, block self-approval, render in Mission Control Queue tab, and pass formal SMT + TLA+ proofs",
+    {
+      actionKind: Arbitrary.schema(
+        Schema.Literals(["approve-child", "deny-child"])
+      ),
+      slug: slugArb,
+    },
+    ({ actionKind, slug }) =>
+      Effect.gen(function* () {
+        expect(isAllowedOpsAction("approve-child")).toBe(true);
+        expect(isAllowedOpsAction("deny-child")).toBe(true);
+
+        const dir = mkdtempSync(join(tmpdir(), "lion-child-appr-"));
+        const storePath = join(dir, "project.sqlite");
+        try {
+          const reqId = `req-${slug}`;
+          const childRunId = `child-${slug}`;
+          const taskId = `task-${slug}`;
+
+          // 1. Shared WAL session enforces worker/evaluator writableRelations ACLs, blocks self-approval, renders in Queue UI, and settles on approve-child / deny-child.
+          const handle = yield* Effect.promise(() =>
+            openSharedQueueSession(REPOSITORY, storePath)
+          );
+          try {
+            const workerPerms = projectDbPermissionsForRole("worker");
+            const evalPerms = projectDbPermissionsForRole("evaluator");
+            const conductorPerms = projectDbPermissionsForRole("conductor");
+            const hasRel = (
+              rels: readonly string[] | ReadonlySet<string> | undefined,
+              rel: string
+            ): boolean => Array.from(rels ?? []).includes(rel);
+            expect(
+              hasRel(
+                workerPerms.writableRelations,
+                "work/child_approval_request"
+              )
+            ).toBe(true);
+            expect(
+              hasRel(
+                workerPerms.writableRelations,
+                "work/child_approval_decision"
+              )
+            ).toBe(false);
+            expect(
+              hasRel(
+                evalPerms.writableRelations,
+                "work/child_approval_decision"
+              )
+            ).toBe(false);
+            expect(
+              hasRel(
+                conductorPerms.writableRelations,
+                "work/child_approval_decision"
+              )
+            ).toBe(true);
+
+            const journal = handle.session.journal;
+            if (journal === undefined) {
+              throw new Error("Expected writable journal on shared queue");
+            }
+            const workerReqExit = yield* Effect.exit(
+              journal.commit(
+                [
+                  "fact",
+                  [
+                    "work/child_approval_request",
+                    ["quote", reqId],
+                    ["quote", taskId],
+                    ["quote", childRunId],
+                    ["quote", `call-${slug}`],
+                    ["quote", "shell"],
+                    ["quote", JSON.stringify({ cmd: `echo ${slug}` })],
+                    Date.now(),
+                  ],
+                ],
+                { permissions: workerPerms }
+              )
+            );
+            expect(workerReqExit._tag).toBe("Success");
+
+            const workerSpoofExit = yield* Effect.exit(
+              journal.commit(
+                [
+                  "fact",
+                  [
+                    "work/child_approval_decision",
+                    ["quote", reqId],
+                    ["quote", "approve"],
+                    ["quote", "human-ops"],
+                    ["quote", "spoofed"],
+                    Date.now(),
+                  ],
+                ],
+                { permissions: workerPerms }
+              )
+            );
+            expect(workerSpoofExit._tag).toBe("Failure");
+
+            const evalSpoofExit = yield* Effect.exit(
+              journal.commit(
+                [
+                  "fact",
+                  [
+                    "work/child_approval_decision",
+                    ["quote", reqId],
+                    ["quote", "approve"],
+                    ["quote", "human-ops"],
+                    ["quote", "spoofed-eval"],
+                    Date.now(),
+                  ],
+                ],
+                { permissions: evalPerms }
+              )
+            );
+            expect(evalSpoofExit._tag).toBe("Failure");
+
+            // Self-approval forbidden by runtime guard and kernel invariant
+            yield* Effect.promise(() =>
+              expect(
+                decideWorkChildApproval(
+                  handle.session,
+                  reqId,
+                  "approve",
+                  childRunId,
+                  "self"
+                )
+              ).rejects.toThrow("Self-approval forbidden")
+            );
+            yield* Effect.promise(() =>
+              expect(
+                Effect.runPromise(
+                  handle.session.commit([
+                    "fact",
+                    [
+                      "work/child_approval_decision",
+                      ["quote", reqId],
+                      ["quote", "approve"],
+                      ["quote", childRunId],
+                      ["quote", "raw-self"],
+                      Date.now(),
+                    ],
+                  ])
+                )
+              ).rejects.toThrow()
+            );
+
+            const pendingBefore = yield* Effect.promise(() =>
+              queryPendingChildApprovals(handle.session, taskId)
+            );
+            expect(pendingBefore.length).toBe(1);
+            expect(pendingBefore[0]?.requestId).toBe(reqId);
+
+            // Snapshot + Mission Control Queue UI must render Pending Child Approvals card cleanly with 0 verifyUiTree violations
+            const snapBefore = yield* Effect.promise(() =>
+              collectOpsSnapshot({
+                includeRoadmap: false,
+                processes: [],
+                repoRoot: dir,
+                storePath,
+              })
+            );
+            expect(
+              snapBefore.pendingChildApprovals?.some(
+                (r) => r.requestId === reqId
+              )
+            ).toBe(true);
+            const uiState = {
+              ...createDefaultOpsUiState(),
+              activeTab: "queue" as const,
+            };
+            const tree = buildOpsDashboardUi(snapBefore, uiState, []);
+            const serialized = JSON.stringify(tree);
+            expect(serialized).toContain("Pending Child Approvals");
+            expect(serialized).toContain("approve-child");
+            expect(serialized).toContain("deny-child");
+            expect(serialized).toContain(reqId);
+            const uiCheck = yield* verifyUiTree(tree);
+            expect(uiCheck.violations).toEqual([]);
+            expect(uiCheck.hardPassed).toBe(true);
+
+            // Operator action approves or denies request
+            const msg = yield* Effect.promise(() =>
+              handleOpsTeamworkAction(
+                handle.session,
+                actionKind,
+                { note: `reviewed-${slug}`, requestId: reqId },
+                uiState.drafts
+              )
+            );
+            const expectedOutcome =
+              actionKind === "deny-child" ? "deny" : "approve";
+            expect(msg).toContain(expectedOutcome);
+
+            const pendingAfter = yield* Effect.promise(() =>
+              queryPendingChildApprovals(handle.session, taskId)
+            );
+            expect(pendingAfter).toEqual([]);
+            const decisions = yield* Effect.promise(() =>
+              queryChildApprovalDecisions(handle.session)
+            );
+            const matched = decisions.find((d) => d.requestId === reqId);
+            expect(matched?.decision).toBe(expectedOutcome);
+            expect(matched?.decidedBy).toBe("human-ops");
+          } finally {
+            handle.close();
+          }
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect(
+    "formal-spec.lion.json and tla-model.lion.json verify all child approval SMT and TLA+ proofs",
+    () =>
+      Effect.sync(() => {
+        const checks = runOpsFormalVerification(REPOSITORY);
+        const byName = new Map(checks.map((c) => [c.name, c]));
+        for (const name of [
+          "child_approval_human_only_smt",
+          "child_approval_bubbling_safety",
+          "child_self_approval_bypass_caught",
+          "child_approval_resolution_liveness",
+        ]) {
+          const rec = byName.get(name);
+          expect(rec, `missing formal check ${name}`).toBeDefined();
+          expect(rec?.holds, `check ${name} did not hold`).toBe(true);
+          expect(rec?.valid, `check ${name} invalid proof`).toBe(true);
+        }
+      })
   );
 });

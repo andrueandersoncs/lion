@@ -16,6 +16,8 @@
  * - [prove] shouldAllowWorkerCompletion rejects empty diffs and failed runs across all boolean combinations (proved: true, proof/valid?: true)
  * - [prove] shouldRunSelfRepair never retries passing runs or exceeds maxRepairs <= 3 (proved: true, proof/valid?: true)
  * - [prove] shouldRunConflictResolve never triggers without handwritten conflicts or beyond maxResolves <= 2 (proved: true, proof/valid?: true)
+ * - [prove] shouldRunCasConflictResolve enforces single-batch, shared <= 2 conflict bound, and <= 3 CAS retries (proved: true, proof/valid?: true)
+ * - [prove] shouldPruneOrphanWorkerBranch never prunes non-worker or active-worktree branches and preserves unmerged active epochs (proved: true, proof/valid?: true)
  */
 
 /** Returns true when a queued task magnitude (M, L, or P-N) requires full Lion Procedure deliverables (reified history plan, live blog post, and property tests). */
@@ -85,3 +87,11 @@ export const shouldRunSelfRepair = (ok: boolean, attempt: number, maxRepairs: nu
 /** Returns true iff a merge candidate hit handwritten git conflicts and still has bounded conflict-resolution budget (0 <= attempt < maxResolves <= 2). */
 export const shouldRunConflictResolve = (hasHandwrittenConflict: boolean, attempt: number, maxResolves: number): boolean =>
   hasHandwrittenConflict && (attempt >= 0) && (maxResolves > 0) && (maxResolves <= 2) && (attempt < maxResolves);
+
+/** Returns true iff a single-branch CAS-race re-validation hit a conflict within the shared bounded conflict budget (0 <= totalAttempts < maxResolves <= 2) and bounded CAS retry cap (1 <= casTry <= maxCasTries <= 3). */
+export const shouldRunCasConflictResolve = (hasConflict: boolean, isSingleBatch: boolean, totalAttempts: number, maxResolves: number, casTry: number, maxCasTries: number): boolean =>
+  isSingleBatch && shouldRunConflictResolve(hasConflict, totalAttempts, maxResolves) && (casTry >= 1) && (maxCasTries >= 1) && (maxCasTries <= 3) && (casTry <= maxCasTries);
+
+/** Fail-closed orphan worker-branch prune predicate: only prunes local worker/* branches not checked out in any active worktree that are already merged into target, belong to a done task, or are superseded by a higher-epoch branch. */
+export const shouldPruneOrphanWorkerBranch = (isWorkerBranch: boolean, hasActiveWorktree: boolean, isMergedIntoTarget: boolean, isTaskDone: boolean, isSupersededEpoch: boolean): boolean =>
+  isWorkerBranch && !(hasActiveWorktree) && (isMergedIntoTarget || isTaskDone || isSupersededEpoch);

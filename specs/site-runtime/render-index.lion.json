@@ -11,16 +11,35 @@
       ]
     },
     {
-      "from": "@lionlang/ui/vdom",
+      "from": "@lionlang/ui/html",
       "names": [
         "escapeHtml",
-        "escapeHtmlAttr"
+        "vnodeToHtml"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/lower-ui",
+      "names": [
+        "lowerUiToVNode"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/ssr",
+      "names": [
+        "buildStaticPageHtml"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/types",
+      "typeNames": [
+        "UiNode"
       ]
     },
     {
       "from": "./site-catalog.ts",
       "names": [
         "GITHUB_REPO_URL",
+        "renderSiteFooter",
         "renderSiteNav"
       ],
       "typeNames": [
@@ -32,6 +51,28 @@
     "RenderIndexInput": "{\n  readonly artifacts: readonly ArtifactSpec[];\n  readonly packageVersions: PackageVersions;\n  readonly uiPrimitiveCount: number;\n}"
   },
   "functions": [
+    {
+      "name": "renderUi",
+      "export": false,
+      "params": [
+        [
+          "node",
+          "UiNode"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "vnodeToHtml",
+        [
+          "lowerUiToVNode",
+          "node",
+          {
+            "unstyled": true
+          }
+        ]
+      ]
+    },
     {
       "name": "shortMinor",
       "export": false,
@@ -209,31 +250,83 @@
             "body",
             [
               "quote",
-              "</p>\n            <div class=\"proof-app-actions\">\n              <a class=\"package-link\" href=\"playground.html#preset="
+              "</p>\n            <div class=\"proof-app-actions\">\n              "
             ],
             [
-              "escapeHtmlAttr",
-              [
-                ".",
-                "app",
-                "id"
-              ]
+              "renderUi",
+              {
+                "$ui": [
+                  "quote",
+                  "link"
+                ],
+                "children": [
+                  "array/make",
+                  [
+                    "quote",
+                    "Open in Studio →"
+                  ]
+                ],
+                "props": {
+                  "className": [
+                    "quote",
+                    "package-link"
+                  ],
+                  "href": [
+                    "template",
+                    [
+                      "quote",
+                      "playground.html#preset="
+                    ],
+                    [
+                      ".",
+                      "app",
+                      "id"
+                    ]
+                  ]
+                }
+              }
             ],
             [
               "quote",
-              "\">Open in Studio &rarr;</a>\n              <a class=\"proof-app-secondary-link\" href=\"artifacts/"
+              "\n              "
             ],
             [
-              "escapeHtmlAttr",
-              [
-                ".",
-                "app",
-                "slug"
-              ]
+              "renderUi",
+              {
+                "$ui": [
+                  "quote",
+                  "link"
+                ],
+                "children": [
+                  "array/make",
+                  [
+                    "quote",
+                    "Standalone →"
+                  ]
+                ],
+                "props": {
+                  "className": [
+                    "quote",
+                    "proof-app-secondary-link"
+                  ],
+                  "href": [
+                    "template",
+                    [
+                      "quote",
+                      "artifacts/"
+                    ],
+                    [
+                      ".",
+                      "app",
+                      "slug"
+                    ]
+                  ]
+                }
+              }
             ],
             [
               "quote",
-              "\">Standalone &rarr;</a>\n            </div>\n          </article>"
+              "\n            </div>\n          </article>"
             ]
           ]
         ]
@@ -399,35 +492,39 @@
                   ]
                 ],
                 [
-                  "template",
-                  [
-                    "quote",
-                    "<a class=\"studio-chip\" href=\"playground.html#preset="
-                  ],
-                  [
-                    "escapeHtmlAttr",
-                    [
-                      ".",
-                      "app",
-                      "id"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "\">"
-                  ],
-                  [
-                    "escapeHtml",
-                    [
-                      ".",
-                      "app",
-                      "shortTitle"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "</a>"
-                  ]
+                  "renderUi",
+                  {
+                    "$ui": [
+                      "quote",
+                      "link"
+                    ],
+                    "children": [
+                      "array/make",
+                      [
+                        ".",
+                        "app",
+                        "shortTitle"
+                      ]
+                    ],
+                    "props": {
+                      "className": [
+                        "quote",
+                        "studio-chip"
+                      ],
+                      "href": [
+                        "template",
+                        [
+                          "quote",
+                          "playground.html#preset="
+                        ],
+                        [
+                          ".",
+                          "app",
+                          "id"
+                        ]
+                      ]
+                    }
+                  }
                 ]
               ]
             ],
@@ -439,25 +536,13 @@
           ]
         ],
         [
-          "return",
+          "define",
+          "mainBody",
           [
             "template",
             [
               "quote",
-              "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Lion — Executable JSON, Verifiable Logic</title>\n    <meta\n      name=\"description\"\n      content=\"A programming language written in plain JSON — with a built-in database, exact math, constraint solving, and mathematical proofs. Runs anywhere in memory, explains every answer with why, and verifies every proof automatically.\"\n    >\n    <meta name=\"theme-color\" content=\"#09090b\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:url\" content=\"https://lionlang.dev/\">\n    <meta property=\"og:title\" content=\"Lion — Executable JSON, Verifiable Logic\">\n    <meta\n      property=\"og:description\"\n      content=\"A programming language written in plain JSON — with a built-in database, exact math, constraint solving, and mathematical proofs. Runs anywhere in memory, explains every answer with why, and verifies every proof automatically.\"\n    >\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n    <link rel=\"alternate\" type=\"text/markdown\" href=\"llms.txt\" title=\"Lion for LLMs and agents\">\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n    <link\n      href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap\"\n      rel=\"stylesheet\"\n    >\n    <link rel=\"stylesheet\" href=\"styles.css\">\n    <link\n      rel=\"icon\"\n      href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>\"\n    >\n    <script>\n    \"use strict\";\n    document.documentElement.classList.add(\"js\");\n    </script>\n    <script type=\"module\" src=\"script.js\"></script>\n  </head>\n  <body class=\"landing-page\">\n    <!-- Generated from Lion site catalog & docs-model/ by `bun run docs`. Edit `packages/site-runtime/src/render-index.ts` or `site-catalog.ts`, not this file. -->\n    <div class=\"ambient-glow\" aria-hidden=\"true\"></div>\n\n    "
-            ],
-            [
-              "renderSiteNav",
-              {
-                "page": [
-                  "quote",
-                  "index"
-                ]
-              }
-            ],
-            [
-              "quote",
-              "\n\n    <main id=\"top\">\n      <header class=\"hero hero-calm\">\n        <div class=\"hero-content\">\n          <a class=\"hero-badge\" href=\"changelog.html\">\n            <span class=\"pulse-dot\" aria-hidden=\"true\"></span>\n            @lionlang/core "
+              "      <header class=\"hero hero-calm\">\n        <div class=\"hero-content\">\n          <a class=\"hero-badge\" href=\"changelog.html\">\n            <span class=\"pulse-dot\" aria-hidden=\"true\"></span>\n            @lionlang/core "
             ],
             [
               "escapeHtml",
@@ -570,33 +655,120 @@
             ],
             [
               "quote",
-              "</span>\n            </div>\n            <p>\n              TypeSafe AI bindings for combining structured AI judgments and\n              probabilities directly with Lion&apos;s rules and proofs.\n            </p>\n            <div class=\"code-block terminal\">\n              <pre><code>npm install @lionlang/typesafe-ai</code></pre>\n            </div>\n            <a\n              class=\"package-link\"\n              href=\"https://www.npmjs.com/package/@lionlang/typesafe-ai\"\n              target=\"_blank\"\n              rel=\"noopener\"\n              >View on npm →</a\n            >\n          </article>\n        </div>\n      </section>\n    </main>\n\n    <footer class=\"footer\">\n      <div class=\"footer-content\">\n        <div class=\"footer-logo\">\n          <span class=\"logo-icon\">Lion</span>\n          <p>Executable JSON. Verifiable logic.</p>\n        </div>\n        <div class=\"footer-links\">\n          <div class=\"footer-column\">\n            <h4>Resources</h4>\n            <a href=\"playground.html\">Lion Studio</a>\n            <a href=\"artifacts/capability-atlas.html\">Capabilities</a>\n            <a href=\"#proof-apps\">Proof Apps</a>\n            <a href=\"docs.html\">Documentation</a>\n            <a href=\"blog.html\">Blog</a>\n            <a href=\"llms.txt\">llms.txt</a>\n            <a href=\"llms-full.txt\">llms-full.txt</a>\n            <a href=\"changelog.html\">Changelog</a>\n          </div>\n          <div class=\"footer-column\">\n            <h4>Packages &amp; Skills</h4>\n            <a href=\"https://www.npmjs.com/package/@lionlang/core\" target=\"_blank\" rel=\"noopener\">@lionlang/core</a>\n            <a href=\"https://www.npmjs.com/package/@lionlang/ui\" target=\"_blank\" rel=\"noopener\">@lionlang/ui</a>\n            <a href=\"https://www.npmjs.com/package/@lionlang/cli\" target=\"_blank\" rel=\"noopener\">@lionlang/cli</a>\n            <a href=\"https://www.npmjs.com/package/@lionlang/typesafe-ai\" target=\"_blank\" rel=\"noopener\">@lionlang/typesafe-ai</a>\n            <a href=\""
-            ],
-            "GITHUB_REPO_URL",
-            [
-              "quote",
-              "/tree/main/skills/lion-research\" target=\"_blank\" rel=\"noopener\">lion-research skill</a>\n            <a href=\""
-            ],
-            "GITHUB_REPO_URL",
-            [
-              "quote",
-              "/tree/main/skills/lion-reasoning\" target=\"_blank\" rel=\"noopener\">lion-reasoning skill</a>\n          </div>\n          <div class=\"footer-column\">\n            <h4>Community</h4>\n            <a href=\""
-            ],
-            "GITHUB_REPO_URL",
-            [
-              "quote",
-              "\" target=\"_blank\" rel=\"noopener\">GitHub</a>\n            <a href=\""
-            ],
-            "GITHUB_REPO_URL",
-            [
-              "quote",
-              "/issues\" target=\"_blank\" rel=\"noopener\">Issues</a>\n            <a href=\""
-            ],
-            "GITHUB_REPO_URL",
-            [
-              "quote",
-              "/pulls\" target=\"_blank\" rel=\"noopener\">Contribute</a>\n          </div>\n        </div>\n      </div>\n      <div class=\"footer-bottom\">\n        <p>Released under the MIT License.</p>\n      </div>\n    </footer>\n  </body>\n</html>\n"
+              "</span>\n            </div>\n            <p>\n              TypeSafe AI bindings for combining structured AI judgments and\n              probabilities directly with Lion&apos;s rules and proofs.\n            </p>\n            <div class=\"code-block terminal\">\n              <pre><code>npm install @lionlang/typesafe-ai</code></pre>\n            </div>\n            <a\n              class=\"package-link\"\n              href=\"https://www.npmjs.com/package/@lionlang/typesafe-ai\"\n              target=\"_blank\"\n              rel=\"noopener\"\n              >View on npm →</a\n            >\n          </article>\n        </div>\n      </section>"
             ]
+          ]
+        ],
+        [
+          "define",
+          "footerHtml",
+          [
+            "renderSiteFooter",
+            {
+              "includePackages": true,
+              "variant": [
+                "quote",
+                "index"
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          [
+            "buildStaticPageHtml",
+            {
+              "body": "mainBody",
+              "bodyClass": [
+                "quote",
+                "landing-page"
+              ],
+              "footerHtml": "footerHtml",
+              "generatedComment": [
+                "quote",
+                "Generated from Lion site catalog & docs-model/ by `bun run docs`. Edit `specs/site-runtime/render-index.lion.json` or `site-catalog.lion.json`, not this file."
+              ],
+              "headHtml": [
+                "quote",
+                "    <script>\n    \"use strict\";\n    document.documentElement.classList.add(\"js\");\n    </script>"
+              ],
+              "mainId": [
+                "quote",
+                "top"
+              ],
+              "meta": {
+                "alternateLlmsHref": [
+                  "quote",
+                  "llms.txt"
+                ],
+                "description": [
+                  "quote",
+                  "A programming language written in plain JSON — with a built-in database, exact math, constraint solving, and mathematical proofs. Runs anywhere in memory, explains every answer with why, and verifies every proof automatically."
+                ],
+                "ogDescription": [
+                  "quote",
+                  "A programming language written in plain JSON — with a built-in database, exact math, constraint solving, and mathematical proofs. Runs anywhere in memory, explains every answer with why, and verifies every proof automatically."
+                ],
+                "ogTitle": [
+                  "quote",
+                  "Lion — Executable JSON, Verifiable Logic"
+                ],
+                "ogType": [
+                  "quote",
+                  "website"
+                ],
+                "ogUrl": [
+                  "quote",
+                  "https://lionlang.dev/"
+                ],
+                "themeColor": [
+                  "quote",
+                  "#09090b"
+                ],
+                "twitterCard": [
+                  "quote",
+                  "summary_large_image"
+                ]
+              },
+              "navHtml": [
+                "renderSiteNav",
+                {
+                  "page": [
+                    "quote",
+                    "index"
+                  ]
+                }
+              ],
+              "preambleHtml": [
+                "quote",
+                "    <div class=\"ambient-glow\" aria-hidden=\"true\"></div>"
+              ],
+              "preconnectFonts": true,
+              "scripts": [
+                "array/make",
+                {
+                  "src": [
+                    "quote",
+                    "script.js"
+                  ],
+                  "type": [
+                    "quote",
+                    "module"
+                  ]
+                }
+              ],
+              "stylesheets": [
+                "array/make",
+                [
+                  "quote",
+                  "styles.css"
+                ]
+              ],
+              "title": [
+                "quote",
+                "Lion — Executable JSON, Verifiable Logic"
+              ]
+            }
           ]
         ]
       ],

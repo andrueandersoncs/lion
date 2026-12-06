@@ -5,15 +5,6 @@
   "description": "Loopback-only HTTP+SSE control plane server for Lion Mission Control (bun run ops) serving @lionlang/ui live-shell, live OpsSnapshot JSON, SSE updates, SQLite WAL mutations, inbox/roadmap promotion, and managed worker/researcher subprocess supervision.",
   "imports": [
     {
-      "from": "node:child_process",
-      "names": [
-        "spawn"
-      ],
-      "typeNames": [
-        "ChildProcess"
-      ]
-    },
-    {
       "from": "node:crypto",
       "names": [
         "randomBytes"
@@ -53,7 +44,7 @@
       ]
     },
     {
-      "from": "../../ui/src/types.ts",
+      "from": "@lionlang/ui/types",
       "typeNames": [
         "UiNode"
       ]
@@ -66,12 +57,6 @@
       ],
       "typeNames": [
         "OscStreamWriter"
-      ]
-    },
-    {
-      "from": "./git-env.ts",
-      "names": [
-        "cleanGitEnv"
       ]
     },
     {
@@ -142,17 +127,13 @@
         "handleOpsMergeItemAction",
         "handleOpsTeamworkAction",
         "normalizeOpsTabValue",
-        "parseOpsQueryTab",
         "persistOpsTokenFile",
-        "readOpsRequestBody as readRequestBody",
-        "resolveOpsActionMeta",
         "runOpsFormalVerification",
         "runOpsFormalVerificationAsync",
         "sendOpsAdmissionRejection",
         "sendOpsJson as sendJson",
         "tryServeOpsStaticGet",
-        "writeInboxItems",
-        "writeOpsSseHandshake"
+        "writeInboxItems"
       ],
       "typeNames": [
         "OpsProofCheckResult",
@@ -162,7 +143,13 @@
     {
       "from": "./ops-server-helpers.ts",
       "names": [
-        "runOpsBranchAction"
+        "handleOpsHttpApiRoute",
+        "runOpsBranchAction",
+        "runOpsQueueAndInboxActions",
+        "spawnOpsManagedProcess"
+      ],
+      "typeNames": [
+        "ManagedProcRecord"
       ]
     },
     {
@@ -185,8 +172,7 @@
     {
       "from": "./research-promote.ts",
       "names": [
-        "loadResearchRoadmapAsync",
-        "promoteRoadmapCandidatesToQueue"
+        "loadResearchRoadmapAsync"
       ],
       "typeNames": [
         "RoadmapCandidateItem"
@@ -201,9 +187,7 @@
     {
       "from": "./work-queue.ts",
       "names": [
-        "advanceWorkClock",
-        "enqueueWorkTask",
-        "releaseWorkLease"
+        "advanceWorkClock"
       ]
     },
     {
@@ -215,8 +199,7 @@
   ],
   "interfaces": {
     "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly autoWorkers?: number | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n  readonly workerRunFilter?: string | undefined;\n}",
-    "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}",
-    "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
+    "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}"
   },
   "constants": [],
   "functions": [
@@ -1181,7 +1164,7 @@
             [
               [
                 "kind",
-                "\"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\""
+                "ManagedProcRecord[\"kind\"]"
               ],
               [
                 "args",
@@ -1189,582 +1172,101 @@
               ]
             ],
             [
-              "begin",
-              [
-                "set!",
-                "procSeq",
-                [
-                  "number/add",
-                  "procSeq",
-                  1
-                ]
-              ],
-              [
-                "define",
-                "id",
-                [
-                  "template",
-                  "kind",
-                  [
-                    "quote",
-                    "-"
-                  ],
-                  "procSeq"
-                ]
-              ],
-              [
-                "define",
-                "cmdText",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "bun "
-                  ],
-                  [
-                    ".call",
-                    "args",
-                    "join",
-                    [
-                      "quote",
-                      " "
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "child",
-                [
-                  "spawn",
-                  [
-                    "quote",
-                    "bun"
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "spread",
-                      "args"
-                    ]
-                  ],
-                  {
-                    "cwd": "repoRoot",
-                    "env": [
-                      "cleanGitEnv"
-                    ],
-                    "stdio": [
-                      "array/make",
-                      [
-                        "quote",
-                        "ignore"
-                      ],
-                      [
-                        "quote",
-                        "pipe"
-                      ],
-                      [
-                        "quote",
-                        "pipe"
-                      ]
-                    ]
-                  }
-                ]
-              ],
-              [
-                "define",
-                "rec",
-                [
-                  "as",
-                  {
-                    "child": "child",
-                    "command": "cmdText",
-                    "exitCode": [
-                      "null"
-                    ],
-                    "id": "id",
-                    "kind": "kind",
-                    "logLines": [
-                      "array/make",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "[started] "
-                        ],
-                        "cmdText"
-                      ]
-                    ],
-                    "pid": [
-                      ".",
-                      "child",
-                      "pid"
-                    ],
-                    "startedAt": [
-                      ".call",
-                      [
-                        "new",
-                        "Date"
-                      ],
-                      "toISOString"
-                    ],
-                    "status": [
-                      "quote",
-                      "running"
-                    ]
-                  },
-                  "ManagedProcRecord"
-                ]
-              ],
-              [
-                ".call",
-                "procs",
-                "unshift",
-                "rec"
-              ],
-              [
-                "if",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "procs",
-                    "length"
-                  ],
-                  20
-                ],
-                [
-                  ".call",
-                  "procs",
-                  "pop"
-                ]
-              ],
-              [
-                ".call",
-                "osc7501",
-                "reportSubagent",
-                "id",
-                [
-                  "quote",
-                  "inferring"
-                ],
-                "cmdText"
-              ],
-              [
-                "let",
-                "chunkTimer",
-                [
-                  "null"
-                ],
-                "ReturnType<typeof setTimeout> | null"
-              ],
-              [
-                "define",
-                "scheduleLogBroadcast",
-                [
+              "spawnOpsManagedProcess",
+              {
+                "broadcastUi": [
                   "lambda",
                   [],
                   [
-                    "if",
-                    [
-                      "=",
-                      "chunkTimer",
-                      [
-                        "null"
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "chunkTimer",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "setTimeout"
-                        ],
-                        [
-                          "lambda",
-                          [],
-                          [
-                            "begin",
-                            [
-                              "set!",
-                              "chunkTimer",
-                              [
-                                "null"
-                              ]
-                            ],
-                            [
-                              "set!",
-                              "latestSnap",
-                              [
-                                "object/spread",
-                                "latestSnap",
-                                {
-                                  "processes": [
-                                    "ts/call",
-                                    "snapshotProcs"
-                                  ]
-                                }
-                              ]
-                            ],
-                            [
-                              "ts/call",
-                              "broadcastUi"
-                            ]
-                          ]
-                        ],
-                        120
-                      ]
-                    ]
+                    "ts/call",
+                    "broadcastUi"
                   ]
-                ]
-              ],
-              [
-                "define",
-                "appendChunk",
-                [
+                ],
+                "buildCurrentSnapshot": "buildCurrentSnapshot",
+                "getLatestSnap": [
+                  "lambda",
+                  [],
+                  "latestSnap"
+                ],
+                "nextProcId": [
                   "lambda",
                   [
                     [
-                      "chunk",
-                      "Buffer"
+                      "k",
+                      "ManagedProcRecord[\"kind\"]"
                     ]
                   ],
                   [
                     "begin",
                     [
-                      "for-of",
-                      "line",
-                      [
-                        ".call",
-                        [
-                          ".call",
-                          "chunk",
-                          "toString",
-                          [
-                            "quote",
-                            "utf8"
-                          ]
-                        ],
-                        "split",
-                        [
-                          "quote",
-                          "\n"
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            [
-                              ".call",
-                              "line",
-                              "trim"
-                            ],
-                            "length"
-                          ],
-                          0
-                        ],
-                        [
-                          "block",
-                          [
-                            ".call",
-                            [
-                              ".",
-                              "rec",
-                              "logLines"
-                            ],
-                            "push",
-                            "line"
-                          ],
-                          [
-                            "if",
-                            [
-                              "number/greaterThan",
-                              [
-                                ".",
-                                [
-                                  ".",
-                                  "rec",
-                                  "logLines"
-                                ],
-                                "length"
-                              ],
-                              80
-                            ],
-                            [
-                              ".call",
-                              [
-                                ".",
-                                "rec",
-                                "logLines"
-                              ],
-                              "shift"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "sseClients",
-                          "size"
-                        ],
-                        0
-                      ],
-                      [
-                        "ts/call",
-                        "scheduleLogBroadcast"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "!=",
-                  [
-                    ".",
-                    "child",
-                    "stdout"
-                  ],
-                  [
-                    "null"
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    ".",
-                    "child",
-                    "stdout"
-                  ],
-                  "on",
-                  [
-                    "quote",
-                    "data"
-                  ],
-                  "appendChunk"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "!=",
-                  [
-                    ".",
-                    "child",
-                    "stderr"
-                  ],
-                  [
-                    "null"
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    ".",
-                    "child",
-                    "stderr"
-                  ],
-                  "on",
-                  [
-                    "quote",
-                    "data"
-                  ],
-                  "appendChunk"
-                ]
-              ],
-              [
-                ".call",
-                "child",
-                "on",
-                [
-                  "quote",
-                  "close"
-                ],
-                [
-                  "lambda",
-                  [
-                    [
-                      "code",
-                      "number | null"
-                    ]
-                  ],
-                  [
-                    "begin",
-                    [
-                      "if",
-                      [
-                        "!=",
-                        "chunkTimer",
-                        [
-                          "null"
-                        ]
-                      ],
-                      [
-                        "block",
-                        [
-                          "ts/call",
-                          [
-                            "global",
-                            "clearTimeout"
-                          ],
-                          "chunkTimer"
-                        ],
-                        [
-                          "set!",
-                          "chunkTimer",
-                          [
-                            "null"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
                       "set!",
+                      "procSeq",
                       [
-                        ".",
-                        "rec",
-                        "child"
-                      ],
-                      [
-                        "null"
+                        "number/add",
+                        "procSeq",
+                        1
                       ]
                     ],
                     [
-                      "set!",
-                      [
-                        ".",
-                        "rec",
-                        "exitCode"
-                      ],
-                      "code"
-                    ],
-                    [
-                      "if",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "rec",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "running"
-                        ]
-                      ],
-                      [
-                        "set!",
-                        [
-                          ".",
-                          "rec",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "exited"
-                        ]
-                      ]
-                    ],
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "rec",
-                        "logLines"
-                      ],
-                      "push",
+                      "return",
                       [
                         "template",
+                        "k",
                         [
                           "quote",
-                          "[exited code="
+                          "-"
                         ],
-                        [
-                          "??",
-                          "code",
-                          -1
-                        ],
-                        [
-                          "quote",
-                          "]"
-                        ]
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "osc7501",
-                      "reportSubagent",
-                      "id",
-                      [
-                        "cond",
-                        [
-                          [
-                            "=",
-                            "code",
-                            0
-                          ],
-                          [
-                            "quote",
-                            "completed"
-                          ]
-                        ],
-                        [
-                          "else",
-                          [
-                            "quote",
-                            "error"
-                          ]
-                        ]
-                      ],
-                      "cmdText"
-                    ],
-                    [
-                      ".call",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ],
-                      "then",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "s",
-                            "OpsSnapshot"
-                          ]
-                        ],
-                        [
-                          "begin",
-                          [
-                            "set!",
-                            "latestSnap",
-                            "s"
-                          ],
-                          [
-                            "ts/call",
-                            "broadcastUi"
-                          ]
-                        ]
+                        "procSeq"
                       ]
                     ]
                   ]
-                ]
-              ],
-              [
-                "return",
-                "rec"
-              ]
+                ],
+                "procs": "procs",
+                "repoRoot": "repoRoot",
+                "reportSubagent": [
+                  "lambda",
+                  [
+                    [
+                      "id",
+                      "string"
+                    ],
+                    [
+                      "st",
+                      "\"completed\" | \"error\" | \"inferring\""
+                    ],
+                    [
+                      "lbl",
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "osc7501",
+                    "reportSubagent",
+                    "id",
+                    "st",
+                    "lbl"
+                  ]
+                ],
+                "setLatestSnap": [
+                  "lambda",
+                  [
+                    [
+                      "s",
+                      "OpsSnapshot"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "latestSnap",
+                    "s"
+                  ]
+                ],
+                "snapshotProcs": "snapshotProcs",
+                "sseClients": "sseClients"
+              },
+              "kind",
+              "args"
             ]
           ]
         ],
@@ -3047,622 +2549,62 @@
                 ]
               ],
               [
+                "define",
+                "qiRes",
+                [
+                  "ts/await",
+                  [
+                    "runOpsQueueAndInboxActions",
+                    {
+                      "drafts": [
+                        ".",
+                        "uiState",
+                        "drafts"
+                      ],
+                      "repoRoot": "repoRoot",
+                      "storePath": "storePath"
+                    },
+                    "type",
+                    "action"
+                  ]
+                ]
+              ],
+              [
                 "if",
                 [
-                  "=",
-                  "type",
+                  "!=",
+                  "qiRes",
                   [
-                    "quote",
-                    "enqueue-task"
+                    "undefined"
                   ]
                 ],
                 [
                   "block",
-                  [
-                    "define",
-                    "d",
-                    [
-                      ".",
-                      "uiState",
-                      "drafts"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "tid",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "d",
-                        "taskId"
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "ttl",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "d",
-                        "taskTitle"
-                      ],
-                      "trim"
-                    ]
-                  ],
                   [
                     "if",
                     [
-                      "or",
+                      "!=",
                       [
-                        "=",
-                        [
-                          ".",
-                          "tid",
-                          "length"
-                        ],
-                        0
+                        ".",
+                        "qiRes",
+                        "drafts"
                       ],
                       [
-                        "=",
-                        [
-                          ".",
-                          "ttl",
-                          "length"
-                        ],
-                        0
+                        "undefined"
                       ]
                     ],
                     [
-                      "throw",
-                      [
-                        "new",
-                        "Error",
-                        [
-                          "quote",
-                          "Task ID and Title are required to enqueue a task."
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "deps",
-                    [
-                      ".call",
-                      [
-                        ".call",
-                        [
-                          ".call",
-                          [
-                            ".",
-                            "d",
-                            "taskBlockedBy"
-                          ],
-                          "split",
-                          [
-                            "quote",
-                            ","
-                          ]
-                        ],
-                        "map",
-                        [
-                          "lambda",
-                          [
-                            [
-                              "s",
-                              "string"
-                            ]
-                          ],
-                          [
-                            ".call",
-                            "s",
-                            "trim"
-                          ]
-                        ]
-                      ],
-                      "filter",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "s",
-                            "string"
-                          ]
-                        ],
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "s",
-                            "length"
-                          ],
-                          0
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "mag",
-                    [
-                      "as",
-                      [
-                        ".",
-                        "d",
-                        "taskMagnitude"
-                      ],
-                      "\"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\""
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "withSharedQueueRetry",
-                      "repoRoot",
-                      "storePath",
-                      [
-                        "ts/async-lambda",
-                        [
-                          [
-                            "h",
-                            "SharedQueueSessionHandle"
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "enqueueWorkTask",
-                            [
-                              ".",
-                              "h",
-                              "session"
-                            ],
-                            {
-                              "blockedBy": "deps",
-                              "createdAtMs": [
-                                ".call",
-                                [
-                                  "global",
-                                  "Date"
-                                ],
-                                "now"
-                              ],
-                              "id": "tid",
-                              "magnitude": "mag",
-                              "title": "ttl"
-                            }
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
+                      "set!",
                       "uiState",
-                      {
-                        "drafts": [
-                          "object/spread",
-                          "d",
-                          {
-                            "taskBlockedBy": [
-                              "quote",
-                              ""
-                            ],
-                            "taskId": [
-                              "quote",
-                              ""
-                            ],
-                            "taskTitle": [
-                              "quote",
-                              ""
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
                       [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Enqueued task "
-                      ],
-                      "tid",
-                      [
-                        "quote",
-                        " ["
-                      ],
-                      "mag",
-                      [
-                        "quote",
-                        "]"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "release-task"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "tid",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "taskId"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "aid",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "agentId"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "ep",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "Number"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "epoch"
-                          ]
-                        ],
-                        1
-                      ]
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "withSharedQueueRetry",
-                      "repoRoot",
-                      "storePath",
-                      [
-                        "ts/async-lambda",
-                        [
-                          [
-                            "h",
-                            "SharedQueueSessionHandle"
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "releaseWorkLease",
-                            [
-                              ".",
-                              "h",
-                              "session"
-                            ],
-                            {
-                              "agentId": "aid",
-                              "epoch": "ep",
-                              "taskId": "tid"
-                            }
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Released lease on "
-                      ],
-                      "tid",
-                      [
-                        "quote",
-                        " (epoch "
-                      ],
-                      "ep",
-                      [
-                        "quote",
-                        ")"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "advance-clock"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "nowMs",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Date"
-                      ],
-                      "now"
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "withSharedQueueRetry",
-                      "repoRoot",
-                      "storePath",
-                      [
-                        "ts/async-lambda",
-                        [
-                          [
-                            "h",
-                            "SharedQueueSessionHandle"
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "advanceWorkClock",
-                            [
-                              ".",
-                              "h",
-                              "session"
-                            ],
-                            "nowMs"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Advanced work/clock to "
-                      ],
-                      "nowMs"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "or",
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "promote-candidate"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "promote-run"
-                    ]
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "candId",
-                    [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "action",
-                            [
-                              "quote",
-                              "candidateId"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "candidateId"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "runId",
-                    [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "action",
-                            [
-                              "quote",
-                              "runId"
-                            ]
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "runId"
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "rep",
-                    [
-                      "ts/await",
-                      [
-                        "promoteRoadmapCandidatesToQueue",
+                        "object/spread",
+                        "uiState",
                         {
-                          "candidateIds": [
-                            "if",
-                            [
-                              "!=",
-                              "candId",
-                              [
-                                "undefined"
-                              ]
-                            ],
-                            [
-                              "array/make",
-                              "candId"
-                            ],
-                            [
-                              "array/make"
-                            ]
-                          ],
-                          "dryRun": false,
-                          "repoRoot": "repoRoot",
-                          "runId": "runId",
-                          "storePath": "storePath"
+                          "drafts": [
+                            ".",
+                            "qiRes",
+                            "drafts"
+                          ]
                         }
                       ]
                     ]
@@ -3681,29 +2623,9 @@
                   [
                     "return",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "Promoted "
-                      ],
-                      [
-                        ".",
-                        "rep",
-                        "enqueuedCount"
-                      ],
-                      [
-                        "quote",
-                        " candidate(s) into work queue (skipped "
-                      ],
-                      [
-                        ".",
-                        "rep",
-                        "skippedCount"
-                      ],
-                      [
-                        "quote",
-                        ")"
-                      ]
+                      ".",
+                      "qiRes",
+                      "message"
                     ]
                   ]
                 ]
@@ -4165,328 +3087,6 @@
                       [
                         "quote",
                         "Added inbox lead: "
-                      ],
-                      "title"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "remove-inbox-lead"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "lid",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "leadId"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "kept",
-                    [
-                      ".call",
-                      [
-                        "readResearchInbox",
-                        "repoRoot"
-                      ],
-                      "filter",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "it",
-                            "OpsSnapshot[\"inboxItems\"][number]"
-                          ]
-                        ],
-                        [
-                          "!=",
-                          [
-                            ".",
-                            "it",
-                            "id"
-                          ],
-                          "lid"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "writeInboxItems",
-                    "repoRoot",
-                    "kept"
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Removed inbox lead "
-                      ],
-                      "lid"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "type",
-                  [
-                    "quote",
-                    "queue-scout-lead"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "define",
-                    "rawUrl",
-                    [
-                      ".call",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        [
-                          "??",
-                          [
-                            "index",
-                            "action",
-                            [
-                              "quote",
-                              "url"
-                            ]
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      "trim"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        "validateInboxUrl",
-                        "rawUrl"
-                      ]
-                    ],
-                    [
-                      "throw",
-                      [
-                        "new",
-                        "Error",
-                        [
-                          "quote",
-                          "Scout lead URL must be a valid http:// or https:// URL."
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "title",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "title"
-                          ]
-                        ],
-                        "rawUrl"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "dom",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "domain"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "pl_compilers"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "lvl",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "action",
-                          [
-                            "quote",
-                            "level"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "system"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "existing",
-                    [
-                      "readResearchInbox",
-                      "repoRoot"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "nextId",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "inbox-"
-                      ],
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Date"
-                        ],
-                        "now"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "nextItems",
-                    [
-                      ".call",
-                      "existing",
-                      "concat",
-                      [
-                        "array/make",
-                        {
-                          "addedAt": [
-                            ".call",
-                            [
-                              "new",
-                              "Date"
-                            ],
-                            "toISOString"
-                          ],
-                          "domain": "dom",
-                          "id": "nextId",
-                          "level": "lvl",
-                          "notes": [
-                            "quote",
-                            "Promoted from Harvested Scout Leads in Mission Control"
-                          ],
-                          "title": "title",
-                          "url": "rawUrl"
-                        }
-                      ]
-                    ]
-                  ],
-                  [
-                    "writeInboxItems",
-                    "repoRoot",
-                    "nextItems"
-                  ],
-                  [
-                    "set!",
-                    "latestSnap",
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "buildCurrentSnapshot"
-                      ]
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Added scout lead to Research Inbox: "
                       ],
                       "title"
                     ]
@@ -5887,6 +4487,22 @@
                     "type",
                     [
                       "quote",
+                      "approve-child"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
+                      "deny-child"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
                       "post-board"
                     ]
                   ]
@@ -6302,620 +4918,89 @@
                     ]
                   ],
                   [
-                    "if",
+                    "ts/await",
                     [
-                      "and",
-                      [
-                        "=",
-                        "reqMethod",
-                        [
-                          "quote",
-                          "GET"
-                        ]
-                      ],
-                      [
-                        "=",
-                        "pathOnly",
-                        [
-                          "quote",
-                          "/api/ops/snapshot"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "latestSnap",
-                        [
-                          "ts/await",
-                          [
-                            "ts/call",
-                            "buildCurrentSnapshot"
-                          ]
-                        ]
-                      ],
-                      [
-                        "sendJson",
-                        "res",
-                        200,
-                        "latestSnap",
-                        "corsHeaderOrigin"
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "=",
-                        "reqMethod",
-                        [
-                          "quote",
-                          "GET"
-                        ]
-                      ],
-                      [
-                        "=",
-                        "pathOnly",
-                        [
-                          "quote",
-                          "/api/ops/ui"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "reqTab",
-                        [
-                          "??",
-                          [
-                            "parseOpsQueryTab",
-                            "rawUrl"
-                          ],
-                          [
-                            ".",
-                            "uiState",
-                            "activeTab"
-                          ]
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "latestSnap",
-                        [
-                          "ts/await",
-                          [
-                            "ts/call",
-                            "buildCurrentSnapshot"
-                          ]
-                        ]
-                      ],
-                      [
-                        "sendJson",
-                        "res",
-                        200,
-                        {
-                          "activeTab": "reqTab",
-                          "rev": "rev",
-                          "tree": [
-                            "ts/call",
-                            "renderForTab",
-                            "reqTab"
-                          ]
-                        },
-                        "corsHeaderOrigin"
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "=",
-                        "reqMethod",
-                        [
-                          "quote",
-                          "GET"
-                        ]
-                      ],
-                      [
-                        "=",
-                        "pathOnly",
-                        [
-                          "quote",
-                          "/api/ops/events"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "clientTab",
-                        [
-                          "??",
-                          [
-                            "parseOpsQueryTab",
-                            "rawUrl"
-                          ],
-                          [
-                            ".",
-                            "uiState",
-                            "activeTab"
-                          ]
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "sseClients",
-                        "set",
-                        "res",
-                        "clientTab"
-                      ],
-                      [
-                        "writeOpsSseHandshake",
-                        "res",
-                        "clientTab",
-                        "rev",
-                        [
-                          "ts/call",
-                          "renderForTab",
-                          "clientTab"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "req",
-                        "on",
-                        [
-                          "quote",
-                          "close"
-                        ],
-                        [
+                      "handleOpsHttpApiRoute",
+                      {
+                        "broadcastUi": "broadcastUi",
+                        "buildCurrentSnapshot": "buildCurrentSnapshot",
+                        "getRev": [
                           "lambda",
                           [],
+                          "rev"
+                        ],
+                        "getUiState": [
+                          "lambda",
+                          [],
+                          "uiState"
+                        ],
+                        "handleAction": "handleAction",
+                        "renderForTab": "renderForTab",
+                        "setLatestSnap": [
+                          "lambda",
                           [
-                            ".call",
-                            "sseClients",
-                            "delete",
-                            "res"
-                          ]
-                        ]
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "=",
-                        "reqMethod",
-                        [
-                          "quote",
-                          "POST"
-                        ]
-                      ],
-                      [
-                        "=",
-                        "pathOnly",
-                        [
-                          "quote",
-                          "/api/ops/action"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "if",
-                        [
-                          "!=",
-                          [
-                            "index",
                             [
-                              ".",
-                              "req",
-                              "headers"
-                            ],
-                            [
-                              "quote",
-                              "x-lion-ops"
+                              "s",
+                              "OpsSnapshot"
                             ]
                           ],
                           [
-                            "quote",
-                            "1"
+                            "set!",
+                            "latestSnap",
+                            "s"
                           ]
                         ],
-                        [
-                          "block",
+                        "setToast": [
+                          "lambda",
                           [
-                            "sendJson",
-                            "res",
-                            403,
-                            {
-                              "error": [
-                                "quote",
-                                "Missing X-Lion-Ops: 1 CSRF header."
-                              ]
-                            },
-                            "corsHeaderOrigin"
-                          ],
-                          [
-                            "return"
-                          ]
-                        ]
-                      ],
-                      [
-                        "define",
-                        "queryTab",
-                        [
-                          "parseOpsQueryTab",
-                          "rawUrl"
-                        ]
-                      ],
-                      [
-                        "define",
-                        "rawBody",
-                        [
-                          "ts/await",
-                          [
-                            "readRequestBody",
-                            "req"
-                          ]
-                        ]
-                      ],
-                      [
-                        "define",
-                        "parsed",
-                        [
-                          "as",
-                          [
-                            ".call",
                             [
-                              "global",
-                              "JSON"
-                            ],
-                            "parse",
-                            "rawBody"
-                          ],
-                          "{ readonly action?: Record<string, unknown>; readonly value?: unknown }"
-                        ]
-                      ],
-                      [
-                        "define",
-                        "act",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "parsed",
-                            "action"
-                          ],
-                          {}
-                        ]
-                      ],
-                      [
-                        "define",
-                        "actType",
-                        [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              "index",
-                              "act",
-                              [
-                                "quote",
-                                "type"
-                              ]
+                              "m",
+                              "string"
                             ],
                             [
-                              "quote",
-                              ""
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "try",
-                        [
-                          "block",
-                          [
-                            "define",
-                            "msg",
-                            [
-                              "ts/await",
-                              [
-                                "ts/call",
-                                "handleAction",
-                                "act",
-                                [
-                                  ".",
-                                  "parsed",
-                                  "value"
-                                ]
-                              ]
+                              "t",
+                              "\"error\" | \"ok\""
                             ]
                           ],
                           [
-                            "if",
+                            "begin",
                             [
-                              "and",
+                              "set!",
+                              "toastSetAtMs",
                               [
-                                "=",
-                                "actType",
-                                [
-                                  "quote",
-                                  "update-draft"
-                                ]
-                              ],
-                              [
-                                "=",
-                                [
-                                  "index",
-                                  "act",
-                                  [
-                                    "quote",
-                                    "debounce"
-                                  ]
-                                ],
-                                true
-                              ]
-                            ],
-                            [
-                              "block",
-                              [
-                                "sendJson",
-                                "res",
-                                200,
-                                {
-                                  "message": "msg",
-                                  "ok": true,
-                                  "rev": "rev"
-                                },
-                                "corsHeaderOrigin"
-                              ],
-                              [
-                                "return"
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "meta",
-                            [
-                              "resolveOpsActionMeta",
-                              "actType",
-                              "queryTab",
-                              [
-                                ".",
-                                "uiState",
-                                "activeTab"
-                              ]
-                            ]
-                          ],
-                          [
-                            "if",
-                            [
-                              ".",
-                              "meta",
-                              "showToast"
-                            ],
-                            [
-                              "block",
-                              [
-                                "set!",
-                                "toastSetAtMs",
-                                [
-                                  ".call",
-                                  [
-                                    "global",
-                                    "Date"
-                                  ],
-                                  "now"
-                                ]
-                              ],
-                              [
-                                "set!",
-                                "uiState",
-                                [
-                                  "object/spread",
-                                  "uiState",
-                                  {
-                                    "toast": {
-                                      "message": "msg",
-                                      "tone": [
-                                        "quote",
-                                        "ok"
-                                      ]
-                                    }
-                                  }
-                                ]
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "responseTab",
-                            [
-                              ".",
-                              "meta",
-                              "responseTab"
-                            ]
-                          ],
-                          [
-                            "define",
-                            "tree",
-                            [
-                              "if",
-                              [
-                                "=",
-                                "actType",
-                                [
-                                  "quote",
-                                  "set-tab"
-                                ]
-                              ],
-                              [
-                                "ts/call",
-                                "renderForTab",
-                                "responseTab"
-                              ],
-                              [
-                                "ts/call",
-                                "broadcastUi",
-                                "responseTab"
-                              ]
-                            ]
-                          ],
-                          [
-                            "sendJson",
-                            "res",
-                            200,
-                            {
-                              "activeTab": "responseTab",
-                              "message": "msg",
-                              "ok": true,
-                              "rev": "rev",
-                              "tree": "tree"
-                            },
-                            "corsHeaderOrigin"
-                          ]
-                        ],
-                        "actErr",
-                        [
-                          "block",
-                          [
-                            "define",
-                            "errText",
-                            [
-                              "if",
-                              [
-                                "instanceof",
-                                "actErr",
-                                "Error"
-                              ],
-                              [
-                                ".",
-                                "actErr",
-                                "message"
-                              ],
-                              [
-                                "ts/call",
+                                ".call",
                                 [
                                   "global",
-                                  "String"
+                                  "Date"
                                 ],
-                                "actErr"
+                                "now"
                               ]
-                            ]
-                          ],
-                          [
-                            "set!",
-                            "toastSetAtMs",
+                            ],
                             [
-                              ".call",
-                              [
-                                "global",
-                                "Date"
-                              ],
-                              "now"
-                            ]
-                          ],
-                          [
-                            "set!",
-                            "uiState",
-                            [
-                              "object/spread",
+                              "set!",
                               "uiState",
-                              {
-                                "toast": {
-                                  "message": "errText",
-                                  "tone": [
-                                    "quote",
-                                    "error"
-                                  ]
-                                }
-                              }
-                            ]
-                          ],
-                          [
-                            "define",
-                            "errTab",
-                            [
-                              "??",
-                              "queryTab",
                               [
-                                ".",
+                                "object/spread",
                                 "uiState",
-                                "activeTab"
+                                {
+                                  "toast": {
+                                    "message": "m",
+                                    "tone": "t"
+                                  }
+                                }
                               ]
                             ]
-                          ],
-                          [
-                            "define",
-                            "tree",
-                            [
-                              "ts/call",
-                              "broadcastUi",
-                              "errTab"
-                            ]
-                          ],
-                          [
-                            "sendJson",
-                            "res",
-                            400,
-                            {
-                              "activeTab": "errTab",
-                              "error": "errText",
-                              "ok": false,
-                              "rev": "rev",
-                              "tree": "tree"
-                            },
-                            "corsHeaderOrigin"
                           ]
-                        ]
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    "sendJson",
-                    "res",
-                    404,
-                    {
-                      "error": [
-                        "template",
-                        [
-                          "quote",
-                          "Not found: "
                         ],
-                        "pathOnly"
-                      ]
-                    },
-                    "corsHeaderOrigin"
+                        "sseClients": "sseClients"
+                      },
+                      "req",
+                      "res",
+                      "rawUrl",
+                      "pathOnly",
+                      "reqMethod",
+                      "corsHeaderOrigin"
+                    ]
                   ]
                 ],
                 "reqErr",
@@ -7664,21 +5749,351 @@
             [],
             [
               "begin",
-              ["for-of", "b", ["??", [".", [".", "latestSnap", "branches"], "workerBranchDetails"], ["array/make"]], ["if", ["and", ["=", [".", "b", "status"], ["quote", "orphan"]], ["=", [".", "b", "ahead"], 0]], ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-d"], [".", "b", "branch"]]]]],
-              ["define", "autoCfg", [".", "uiState", "autonomy"]],
-              ["if", ["not", [".", "autoCfg", "autoLandBranches"]], ["return", false]],
-              ["define", "queuedCount", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", "OpsSnapshot[\"mergeItems\"][number]"]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
-              ["define", "runningMerge", ["number/add", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]], "length"], ["if", ["isExternalMergeQueueLockActive", "repoRoot", "storePath"], 1, 0]]],
-              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
-              ["define", "cooldownMs", 30000],
-              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoLandAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoLandAtMs"]]]],
-              ["if", ["not", ["shouldAutoLandMergeQueue", [".", "autoCfg", "autoLandBranches"], "queuedCount", "runningMerge", "elapsedMs", "cooldownMs"]], ["return", false]],
-              ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"], ["quote", "--auto-resolve-conflicts"]]],
-              ["if", [".", "autoCfg", "autoPushMain"], [".call", "mqArgs", "push", ["quote", "--auto-push"]]],
-              ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
-              ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"],
-              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoLandAtMs": "nowMs" }] }]],
-              ["return", true]
+              [
+                "for-of",
+                "b",
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "latestSnap",
+                      "branches"
+                    ],
+                    "workerBranchDetails"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "b",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "orphan"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "b",
+                        "ahead"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "gitExec",
+                    "repoRoot",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "branch"
+                      ],
+                      [
+                        "quote",
+                        "-d"
+                      ],
+                      [
+                        ".",
+                        "b",
+                        "branch"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "autoCfg",
+                [
+                  ".",
+                  "uiState",
+                  "autonomy"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".",
+                    "autoCfg",
+                    "autoLandBranches"
+                  ]
+                ],
+                [
+                  "return",
+                  false
+                ]
+              ],
+              [
+                "define",
+                "queuedCount",
+                [
+                  ".",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "latestSnap",
+                      "mergeItems"
+                    ],
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "m",
+                          "OpsSnapshot[\"mergeItems\"][number]"
+                        ]
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "m",
+                          "status"
+                        ],
+                        [
+                          "quote",
+                          "queued"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "length"
+                ]
+              ],
+              [
+                "define",
+                "runningMerge",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      "procs",
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "p",
+                            "ManagedProcRecord"
+                          ]
+                        ],
+                        [
+                          "and",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "p",
+                              "status"
+                            ],
+                            [
+                              "quote",
+                              "running"
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              ".",
+                              "p",
+                              "kind"
+                            ],
+                            [
+                              "quote",
+                              "merge-queue"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    "length"
+                  ],
+                  [
+                    "if",
+                    [
+                      "isExternalMergeQueueLockActive",
+                      "repoRoot",
+                      "storePath"
+                    ],
+                    1,
+                    0
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "nowMs",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Date"
+                  ],
+                  "now"
+                ]
+              ],
+              [
+                "define",
+                "cooldownMs",
+                30000
+              ],
+              [
+                "define",
+                "elapsedMs",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastAutoLandAtMs"
+                    ],
+                    0
+                  ],
+                  "cooldownMs",
+                  [
+                    "number/subtract",
+                    "nowMs",
+                    [
+                      ".",
+                      "autoCfg",
+                      "lastAutoLandAtMs"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "shouldAutoLandMergeQueue",
+                    [
+                      ".",
+                      "autoCfg",
+                      "autoLandBranches"
+                    ],
+                    "queuedCount",
+                    "runningMerge",
+                    "elapsedMs",
+                    "cooldownMs"
+                  ]
+                ],
+                [
+                  "return",
+                  false
+                ]
+              ],
+              [
+                "define",
+                "mqArgs",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "run"
+                  ],
+                  [
+                    "quote",
+                    "merge-queue"
+                  ],
+                  [
+                    "quote",
+                    "--drain-all"
+                  ],
+                  [
+                    "quote",
+                    "--auto-resolve-conflicts"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".",
+                  "autoCfg",
+                  "autoPushMain"
+                ],
+                [
+                  ".call",
+                  "mqArgs",
+                  "push",
+                  [
+                    "quote",
+                    "--auto-push"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  "storePath",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  "mqArgs",
+                  "push",
+                  [
+                    "quote",
+                    "--store"
+                  ],
+                  "storePath"
+                ]
+              ],
+              [
+                "ts/call",
+                "spawnManaged",
+                [
+                  "quote",
+                  "merge-queue"
+                ],
+                "mqArgs"
+              ],
+              [
+                "set!",
+                "uiState",
+                [
+                  "object/spread",
+                  "uiState",
+                  {
+                    "autonomy": [
+                      "object/spread",
+                      "autoCfg",
+                      {
+                        "lastAutoLandAtMs": "nowMs"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              [
+                "return",
+                true
+              ]
             ]
           ]
         ],

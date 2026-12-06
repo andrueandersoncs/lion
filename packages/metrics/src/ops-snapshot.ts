@@ -17,7 +17,7 @@ import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promo
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
-import { dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
+import { dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
@@ -250,6 +250,7 @@ export interface OpsSnapshot {
   readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;
   readonly branches: OpsBranchSummary;
   readonly budget: OpsResearchBudget;
+  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;
   readonly claimableCount: number;
   readonly fleetState?: LiveFleetStateSnapshot | undefined;
   readonly frictionEvents: readonly OpsFrictionItem[];
@@ -258,6 +259,7 @@ export interface OpsSnapshot {
   readonly liveWorkers: readonly OpsLiveWorkerItem[];
   readonly mergeItems: readonly OpsMergeItem[];
   readonly milestones?: readonly WorkMilestoneRow[] | undefined;
+  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;
   readonly processes: readonly OpsManagedProcess[];
   readonly researchRuns: readonly OpsResearchRunReport[];
   readonly roadmap: readonly RoadmapCandidateItem[];
@@ -576,6 +578,8 @@ export const collectOpsSnapshot = async (options: {
   const workBriefs = [] as WorkBriefRow[];
   const verificationGates = [] as WorkVerificationGateRow[];
   const milestones = [] as WorkMilestoneRow[];
+  const pendingChildApprovals = [] as WorkChildApprovalPendingRow[];
+  const childApprovalDecisions = [] as WorkChildApprovalDecisionRow[];
   const hbRows = [] as Record<string, unknown>[];
   let boardSnapshot: BoardSnapshot | undefined = undefined as BoardSnapshot | undefined;
   let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
@@ -637,6 +641,22 @@ export const collectOpsSnapshot = async (options: {
           const rawMs = await queryWorkMilestones(handle.session);
           for (const ms of rawMs.slice(0, 20)) {
             milestones.push(ms);
+          }
+        }
+      }
+      if (handle.session.database.relations.has("work/child_approval_pending")) {
+        {
+          const rawPendingAppr = await queryPendingChildApprovals(handle.session);
+          for (const pa of rawPendingAppr.slice(0, 20)) {
+            pendingChildApprovals.push(pa);
+          }
+        }
+      }
+      if (handle.session.database.relations.has("work/child_approval_decision")) {
+        {
+          const rawApprDecs = await queryChildApprovalDecisions(handle.session);
+          for (const ad of rawApprDecs.slice(0, 20)) {
+            childApprovalDecisions.push(ad);
           }
         }
       }
@@ -899,5 +919,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot };
+  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot };
 };

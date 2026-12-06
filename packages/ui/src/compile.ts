@@ -16,11 +16,20 @@
 import { Effect } from "effect";
 import { buildPublicArtifactHtml } from "./artifact.ts";
 import {
+  escapeHtml,
+  escapeScriptJson,
+  type HtmlVChild,
+  type HtmlVNode,
+  vnodeToHtml,
+} from "./html.ts";
+import { lowerUiToVNode } from "./lower-ui.ts";
+import {
   applySkillsToSpec,
   type HardSkillConstraints,
   type UiUxSkill,
 } from "./skills.ts";
 import { isUiNode, type UiChild, type UiNode } from "./types.ts";
+import { isVoidHtmlTag } from "./vdom-kernel.ts";
 import {
   type InteractionFlowSpec,
   type TransitionDescriptor,
@@ -118,14 +127,6 @@ const toPascalCase = (raw: string): string => {
 const toCssTokenName = (raw: string): string =>
   raw.replace(/[^a-zA-Z0-9_-]+/g, "-").toLowerCase();
 
-const escapeHtml = (text: string): string =>
-  text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-
 const escapeJsxText = (text: string): string =>
   text
     .replaceAll("&", "&amp;")
@@ -133,6 +134,101 @@ const escapeJsxText = (text: string): string =>
     .replaceAll(">", "&gt;")
     .replaceAll("{", "&#123;")
     .replaceAll("}", "&#125;");
+
+const JSX_ATTR_RENAMES: Readonly<Record<string, string>> = {
+  class: "className",
+  for: "htmlFor",
+  tabindex: "tabIndex",
+  "stroke-width": "strokeWidth",
+  "stroke-dasharray": "strokeDasharray",
+  "stroke-dashoffset": "strokeDashoffset",
+  "stroke-linecap": "strokeLinecap",
+  "stroke-linejoin": "strokeLinejoin",
+  "text-anchor": "textAnchor",
+  "dominant-baseline": "dominantBaseline",
+  "marker-end": "markerEnd",
+  "marker-start": "markerStart",
+  preserveAspectRatio: "preserveAspectRatio",
+};
+
+const CAMEL_TO_KEBAB_RE = /[A-Z]/g;
+
+const toJsxAttrName = (name: string): string => JSX_ATTR_RENAMES[name] ?? name;
+
+const collectJsxCoreAttrs = (vnode: HtmlVNode): string[] => {
+  const attrs: string[] = [];
+  if (vnode.className) {
+    attrs.push(`className=${JSON.stringify(vnode.className)}`);
+  }
+  if (vnode.type) {
+    attrs.push(`type=${JSON.stringify(vnode.type)}`);
+  }
+  if (vnode.value !== undefined && vnode.tag !== "textarea") {
+    attrs.push(`defaultValue=${JSON.stringify(vnode.value)}`);
+  }
+  if (vnode.checked) {
+    attrs.push("defaultChecked");
+  }
+  if (vnode.disabled) {
+    attrs.push("disabled");
+  }
+  if (vnode.hidden || vnode.initialHidden) {
+    attrs.push("hidden");
+  }
+  if (vnode.initialOpen || vnode.modalOpen) {
+    attrs.push("open");
+  }
+  if (vnode.tabIndex !== undefined) {
+    attrs.push(`tabIndex={${vnode.tabIndex}}`);
+  }
+  return attrs;
+};
+
+const collectJsxAttrs = (vnode: HtmlVNode): string => {
+  const attrs = collectJsxCoreAttrs(vnode);
+  for (const [k, v] of Object.entries(vnode.dataset ?? {})) {
+    if (v !== undefined) {
+      const kebab = k.replace(
+        CAMEL_TO_KEBAB_RE,
+        (ch) => `-${ch.toLowerCase()}`
+      );
+      attrs.push(`data-${kebab}=${JSON.stringify(v)}`);
+    }
+  }
+  for (const [k, raw] of Object.entries(vnode.attrs ?? {})) {
+    if (raw === undefined || raw === false) {
+      continue;
+    }
+    const jsxName = toJsxAttrName(k);
+    attrs.push(
+      raw === true ? jsxName : `${jsxName}=${JSON.stringify(String(raw))}`
+    );
+  }
+  return attrs.length > 0 ? ` ${attrs.join(" ")}` : "";
+};
+
+const vnodeToJsx = (vnode: HtmlVChild, indent: string): string => {
+  if (vnode === null || vnode === undefined || vnode === false) {
+    return "";
+  }
+  if (typeof vnode === "string") {
+    return `${indent}${escapeJsxText(vnode)}`;
+  }
+  const attrStr = collectJsxAttrs(vnode);
+  if (vnode.ns !== "svg" && isVoidHtmlTag(vnode.tag)) {
+    return `${indent}<${vnode.tag}${attrStr} />`;
+  }
+  if (vnode.tag === "textarea" && vnode.value !== undefined) {
+    return `${indent}<textarea${attrStr} defaultValue=${JSON.stringify(vnode.value)} />`;
+  }
+  const renderedChildren = (vnode.children ?? [])
+    .map((c) => vnodeToJsx(c, `${indent}  `))
+    .filter(Boolean);
+  if (renderedChildren.length === 0) {
+    return `${indent}<${vnode.tag}${attrStr} />`;
+  }
+  return `${indent}<${vnode.tag}${attrStr}>\n${renderedChildren.join("\n")}\n${indent}</${vnode.tag}>`;
+};
 
 const sanitizeHref = (href: unknown): string => {
   const value = typeof href === "string" ? href.trim() : "";
@@ -695,130 +791,40 @@ const compileNodeToJsx = (
   if (renderer) {
     return renderer(node, ctx);
   }
-  return `${indent}<div${ctx.idAttr} className="ux-stack" data-ui-kind=${JSON.stringify(node.$ui)}>\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${indent}</div>`;
-};
-
-// ---------------------------------------------------------------------------
-// Static HTML compilation from verified UiNode tree
-// ---------------------------------------------------------------------------
-
-const renderInputStaticHtml = (node: UiNode): string => {
-  const label = str(node.props.label ?? node.props.ariaLabel, "Input");
-  const inputId =
-    typeof node.props.id === "string"
-      ? node.props.id
-      : `field-${toCssTokenName(label)}`;
-  const control =
-    node.$ui === "textarea"
-      ? `<textarea id="${escapeHtml(inputId)}" class="ux-input">${escapeHtml(str(node.props.value))}</textarea>`
-      : `<input id="${escapeHtml(inputId)}" class="ux-input" type="${node.$ui === "number" ? "number" : "text"}" value="${escapeHtml(str(node.props.value))}">`;
-  return `<label class="ux-field" for="${escapeHtml(inputId)}"><span>${escapeHtml(label)}</span>${control}</label>`;
-};
-
-const renderTitledStaticHtml =
-  (
-    tag: "div" | "section",
-    className: string,
-    headingTag: "h2" | "strong",
-    roleAttr = ""
-  ) =>
-  (node: UiNode, idAttr: string, childrenHtml: string): string => {
-    const title = str(node.props.title);
-    let heading = "";
-    if (title) {
-      heading =
-        headingTag === "strong"
-          ? `<strong>${escapeHtml(title)}</strong>`
-          : `<h2 class="ux-heading-2">${escapeHtml(title)}</h2>`;
-    }
-    return `<${tag}${idAttr}${roleAttr} class="${className}">${heading}${childrenHtml}</${tag}>`;
-  };
-
-const STATIC_HTML_RENDERERS: Readonly<
-  Record<string, (node: UiNode, idAttr: string, childrenHtml: string) => string>
-> = {
-  alert: renderTitledStaticHtml("div", "ux-card", "strong", ' role="alert"'),
-  button: (node, idAttr) => {
-    const label = str(node.props.label) || plainChildText(node) || "Action";
-    const rawAction = node.props.onClick ?? node.props.action;
-    const actionAttr =
-      typeof rawAction === "string"
-        ? ` data-ux-action="${escapeHtml(rawAction)}"`
-        : "";
-    const disabledAttr = node.props.disabled === true ? " disabled" : "";
-    return `<button${idAttr} type="button" class="ux-button${buttonVariantClass(node)}"${actionAttr}${disabledAttr}>${escapeHtml(label)}</button>`;
-  },
-  card: renderTitledStaticHtml("div", "ux-card", "h2"),
-  dialog: (node, idAttr, childrenHtml) => {
-    if (node.props.open === false) {
-      return "";
-    }
-    const title = str(node.props.title ?? node.props.label, "Dialog");
-    const titleId = `dialog-title-${toCssTokenName(str(node.props.id, title))}`;
-    const closeAction = node.props.onClose ?? node.props.closeAction;
-    const closeAttr =
-      typeof closeAction === "string"
-        ? ` data-ux-action="${escapeHtml(closeAction)}"`
-        : "";
-    return `<div${idAttr} class="ux-dialog-backdrop"><div role="dialog" aria-modal="true" aria-labelledby="${escapeHtml(titleId)}" class="ux-dialog" tabindex="-1"><div class="ux-dialog-head"><h2 id="${escapeHtml(titleId)}" class="ux-heading-2">${escapeHtml(title)}</h2><button type="button" class="ux-dialog-close" aria-label="Close dialog"${closeAttr}>×</button></div>${childrenHtml}</div></div>`;
-  },
-  form: (node, idAttr, childrenHtml) => {
-    const label = str(node.props.label ?? node.props.title, "Form");
-    return `<form${idAttr} class="ux-form" aria-label="${escapeHtml(label)}">${childrenHtml}</form>`;
-  },
-  heading: (node, idAttr) => {
-    const level = clampHeadingLevel(node.props.level);
-    const text =
-      str(node.props.text ?? node.props.title) || plainChildText(node);
-    return `<h${level}${idAttr} class="ux-heading-${Math.min(4, level)}">${escapeHtml(text)}</h${level}>`;
-  },
-  input: (node) => renderInputStaticHtml(node),
-  island: (node, idAttr, childrenHtml) => {
-    const reason = str(node.props.reason, "Unverified custom UI island");
-    return `<div${idAttr} class="ux-island" data-unverified="true" data-unverified-reason="${escapeHtml(reason)}">${childrenHtml}</div>`;
-  },
-  link: (node, idAttr) => {
-    const label = str(node.props.label) || plainChildText(node) || "Link";
-    return `<a${idAttr} class="ux-link" href="${escapeHtml(sanitizeHref(node.props.href))}">${escapeHtml(label)}</a>`;
-  },
-  metric: (node, idAttr) => {
-    const label = str(node.props.label, "Metric");
-    const value = str(node.props.value, "0");
-    return `<div${idAttr} class="ux-card"><div class="ux-text">${escapeHtml(label)}</div><strong class="ux-heading-2">${escapeHtml(value)}</strong></div>`;
-  },
-  nav: (node, idAttr, childrenHtml) => {
-    const label = str(node.props.label ?? node.props.ariaLabel, "Navigation");
-    return `<nav${idAttr} class="ux-nav" aria-label="${escapeHtml(label)}">${childrenHtml}</nav>`;
-  },
-  number: (node) => renderInputStaticHtml(node),
-  section: renderTitledStaticHtml("section", "ux-section", "h2"),
-  text: (node, idAttr) => {
-    const text = str(node.props.text) || plainChildText(node);
-    return `<p${idAttr} class="ux-text">${escapeHtml(text)}</p>`;
-  },
-  textarea: (node) => renderInputStaticHtml(node),
-};
-
-const compileNodeToStaticHtml = (node: UiNode): string => {
-  const childrenHtml = node.children
-    .map((child) =>
-      isUiNode(child)
-        ? compileNodeToStaticHtml(child)
-        : escapeHtml(String(child))
-    )
-    .join("\n");
-  const idAttr =
-    typeof node.props.id === "string"
-      ? ` id="${escapeHtml(node.props.id)}"`
-      : "";
-  const renderer = STATIC_HTML_RENDERERS[node.$ui];
-  if (renderer) {
-    return renderer(node, idAttr, childrenHtml);
+  if (node.$ui === "stack" || node.$ui === "row" || node.$ui === "grid") {
+    return `${indent}<div${ctx.idAttr} className="ux-${node.$ui}" data-ui-kind=${JSON.stringify(node.$ui)}>\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${indent}</div>`;
   }
-  const layoutClass =
-    node.$ui === "row" || node.$ui === "grid" ? node.$ui : "stack";
-  return `<div${idAttr} class="ux-${layoutClass}">${childrenHtml}</div>`;
+  return vnodeToJsx(lowerUiToVNode(node), indent);
 };
+
+// ---------------------------------------------------------------------------
+// Unified Static HTML compilation via lowerUiToVNode + vnodeToHtml (all UI_KINDS)
+// ---------------------------------------------------------------------------
+
+const STATIC_UX_CLASSES: Readonly<Partial<Record<string, string>>> = {
+  alert: "ux-card",
+  button: "ux-button",
+  card: "ux-card",
+  dialog: "ux-dialog",
+  field: "ux-field",
+  form: "ux-form",
+  grid: "ux-grid",
+  heading: "ux-heading-2",
+  input: "ux-input",
+  island: "ux-island",
+  link: "ux-link",
+  metric: "ux-card",
+  nav: "ux-nav",
+  number: "ux-input",
+  row: "ux-row",
+  section: "ux-section",
+  stack: "ux-stack",
+  text: "ux-text",
+  textarea: "ux-input",
+};
+
+const compileNodeToStaticHtml = (node: UiNode): string =>
+  vnodeToHtml(lowerUiToVNode(node, { classes: STATIC_UX_CLASSES }));
 
 // ---------------------------------------------------------------------------
 // Proof-Gated Public Compilers
@@ -947,8 +953,8 @@ const buildStaticFlowScript = (
   const transitions = flow.transitionDescriptors ?? [];
   return `<script>
 (function () {
-  var state = ${JSON.stringify(initial).replaceAll("<", "\\u003c")};
-  var transitions = ${JSON.stringify(transitions).replaceAll("<", "\\u003c")};
+  var state = ${escapeScriptJson(initial)};
+  var transitions = ${escapeScriptJson(transitions)};
   function dispatch(type) {
     for (var i = 0; i < transitions.length; i++) {
       var t = transitions[i];
@@ -980,7 +986,7 @@ const buildStaticFlowScript = (
   });
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape") {
-      var closeBtn = document.querySelector(".ux-dialog-close[data-ux-action]");
+      var closeBtn = document.querySelector(".lion-ui-dialog-close[data-ux-action], .ux-dialog-close[data-ux-action]");
       if (closeBtn) dispatch(closeBtn.getAttribute("data-ux-action"));
     }
   });

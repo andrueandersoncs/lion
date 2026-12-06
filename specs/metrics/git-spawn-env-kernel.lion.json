@@ -16,17 +16,18 @@
     },
     {
       "name": "gitSpawnEnvSafe",
-      "doc": "Returns true iff a git spawn either does not require explicit env sanitization or explicitly passes an env option.",
+      "doc": "Returns true iff a git spawn either does not require explicit env sanitization or passes a sanitized env option that does not spread raw process.env.",
       "params": [
         ["isDynamicCwd", "boolean"],
         ["isRepoInitSubcommand", "boolean"],
-        ["hasEnvOption", "boolean"]
+        ["hasEnvOption", "boolean"],
+        ["envSpreadsRawProcessEnv", "boolean", false]
       ],
       "returns": "boolean",
       "body": [
         "or",
         ["not", ["requiresExplicitGitEnv", "isDynamicCwd", "isRepoInitSubcommand"]],
-        "hasEnvOption"
+        ["and", "hasEnvOption", ["not", "envSpreadsRawProcessEnv"]]
       ]
     }
   ],
@@ -35,13 +36,13 @@
       "name": "dynamic cwd or repo-init git spawns without env are always unsafe",
       "goal": [
         "and",
-        ["=", ["gitSpawnEnvSafe", true, false, false], false],
-        ["=", ["gitSpawnEnvSafe", false, true, false], false],
-        ["=", ["gitSpawnEnvSafe", true, true, false], false]
+        ["=", ["gitSpawnEnvSafe", true, false, false, false], false],
+        ["=", ["gitSpawnEnvSafe", false, true, false, false], false],
+        ["=", ["gitSpawnEnvSafe", true, true, false, false], false]
       ]
     },
     {
-      "name": "passing an explicit env option always satisfies the git-spawn safety invariant",
+      "name": "passing a sanitized explicit env option always satisfies the git-spawn safety invariant",
       "goal": [
         "not",
         [
@@ -51,16 +52,25 @@
             "and",
             ["in", "?dyn", ["quote", [true, false]]],
             ["in", "?init", ["quote", [true, false]]],
-            ["=", ["gitSpawnEnvSafe", "?dyn", "?init", true], false]
+            ["=", ["gitSpawnEnvSafe", "?dyn", "?init", true, false], false]
           ]
         ]
+      ]
+    },
+    {
+      "name": "spreading raw process.env on dynamic cwd or repo-init git spawns is always unsafe",
+      "goal": [
+        "and",
+        ["=", ["gitSpawnEnvSafe", true, false, true, true], false],
+        ["=", ["gitSpawnEnvSafe", false, true, true, true], false],
+        ["=", ["gitSpawnEnvSafe", true, true, true, true], false]
       ]
     },
     {
       "name": "fixed repo-root read-only git spawns remain safe without overriding hook env",
       "goal": [
         "=",
-        ["gitSpawnEnvSafe", false, false, false],
+        ["gitSpawnEnvSafe", false, false, false, false],
         true
       ]
     }

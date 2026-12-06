@@ -6318,6 +6318,10 @@
         ],
         [
           "quote",
+          "work/child_approval_request"
+        ],
+        [
+          "quote",
           "board/channel"
         ],
         [
@@ -6376,6 +6380,10 @@
         [
           "quote",
           "work/brief"
+        ],
+        [
+          "quote",
+          "work/child_approval_decision"
         ],
         [
           "quote",

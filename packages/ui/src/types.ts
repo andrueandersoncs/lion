@@ -14,13 +14,13 @@ export interface UiNode {
   readonly props: UiProps;
 }
 
-export type UiKind = "stack" | "row" | "grid" | "split" | "section" | "card" | "hero" | "nav" | "form" | "dialog" | "popover" | "menu" | "tooltip" | "palette" | "toast" | "island" | "tabs" | "accordion" | "divider" | "heading" | "text" | "badge" | "metric" | "kv" | "list" | "link" | "alert" | "table" | "progress" | "code" | "chart" | "graph" | "timeline" | "diff" | "source" | "input" | "textarea" | "number" | "slider" | "select" | "toggle" | "checkbox" | "button" | "why" | "proof";
+export type UiKind = "stack" | "row" | "grid" | "split" | "section" | "card" | "hero" | "nav" | "form" | "dialog" | "popover" | "menu" | "tooltip" | "palette" | "toast" | "island" | "tabs" | "accordion" | "divider" | "heading" | "text" | "prose" | "badge" | "metric" | "kv" | "list" | "link" | "alert" | "table" | "progress" | "code" | "playground" | "chart" | "graph" | "timeline" | "diff" | "source" | "input" | "textarea" | "number" | "slider" | "select" | "toggle" | "checkbox" | "button" | "why" | "proof";
 
 export type UiChild = UiNode | string | number | boolean;
 
 export type UiProps = Readonly<Record<string, unknown>>;
 
-export const UI_KINDS: readonly UiKind[] = ["stack", "row", "grid", "split", "section", "card", "hero", "nav", "form", "dialog", "popover", "menu", "tooltip", "palette", "toast", "island", "tabs", "accordion", "divider", "heading", "text", "badge", "metric", "kv", "list", "link", "alert", "table", "progress", "code", "chart", "graph", "timeline", "diff", "source", "input", "textarea", "number", "slider", "select", "toggle", "checkbox", "button", "why", "proof"];
+export const UI_KINDS: readonly UiKind[] = ["stack", "row", "grid", "split", "section", "card", "hero", "nav", "form", "dialog", "popover", "menu", "tooltip", "palette", "toast", "island", "tabs", "accordion", "divider", "heading", "text", "prose", "badge", "metric", "kv", "list", "link", "alert", "table", "progress", "code", "playground", "chart", "graph", "timeline", "diff", "source", "input", "textarea", "number", "slider", "select", "toggle", "checkbox", "button", "why", "proof"];
 
 const __get = (o: unknown, k: string, fb: unknown): unknown =>
   Object.hasOwn(o as Record<string, unknown>, k)

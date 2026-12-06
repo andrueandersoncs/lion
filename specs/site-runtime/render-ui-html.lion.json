@@ -22,9 +22,15 @@
       ]
     },
     {
-      "from": "@lionlang/ui/vdom",
+      "from": "@lionlang/ui/html",
       "names": [
         "vnodeToHtml"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/proof-inspect",
+      "names": [
+        "summarizeProofStatus"
       ]
     }
   ],
@@ -191,232 +197,6 @@
             "quote",
             "#"
           ]
-        ]
-      ]
-    },
-    {
-      "name": "proofStatusLabel",
-      "export": false,
-      "params": [
-        [
-          "data",
-          "unknown"
-        ]
-      ],
-      "returns": "{ readonly ok: boolean; readonly text: string }",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    "typeof",
-                    "data"
-                  ],
-                  [
-                    "quote",
-                    "object"
-                  ]
-                ]
-              ],
-              [
-                "=",
-                "data",
-                [
-                  "null"
-                ]
-              ]
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Array"
-              ],
-              "isArray",
-              "data"
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": false,
-              "text": [
-                "quote",
-                "unknown"
-              ]
-            }
-          ]
-        ],
-        [
-          "define",
-          "rec",
-          [
-            "as",
-            "data",
-            "Record<string, unknown>"
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "proved"
-                ],
-                true
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "holds"
-                ],
-                true
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "rec",
-                "refines"
-              ],
-              true
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": true,
-              "text": [
-                "quote",
-                "verified"
-              ]
-            }
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "rec",
-              "status"
-            ],
-            [
-              "quote",
-              "unsat"
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": true,
-              "text": [
-                "quote",
-                "unsat (verified)"
-              ]
-            }
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "or",
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "proved"
-                ],
-                false
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  "rec",
-                  "holds"
-                ],
-                false
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "rec",
-                "refines"
-              ],
-              false
-            ]
-          ],
-          [
-            "return",
-            {
-              "ok": false,
-              "text": [
-                "quote",
-                "refuted"
-              ]
-            }
-          ]
-        ],
-        [
-          "return",
-          {
-            "ok": true,
-            "text": [
-              "or",
-              [
-                "asText",
-                [
-                  "??",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "rec",
-                      "kind"
-                    ],
-                    [
-                      ".",
-                      "rec",
-                      "status"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "certificate"
-                  ]
-                ]
-              ],
-              [
-                "quote",
-                "certificate"
-              ]
-            ]
-          }
         ]
       ]
     },
@@ -1087,7 +867,7 @@
                 "define",
                 "status",
                 [
-                  "proofStatusLabel",
+                  "summarizeProofStatus",
                   [
                     ".",
                     "props",
@@ -1379,6 +1159,222 @@
                   [
                     "quote",
                     ")"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "prose"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "title",
+                [
+                  "asText",
+                  [
+                    ".",
+                    "props",
+                    "title"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "lead",
+                [
+                  "asText",
+                  [
+                    ".",
+                    "props",
+                    "lead"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "rawText",
+                [
+                  ".",
+                  "props",
+                  "text"
+                ]
+              ],
+              [
+                "define",
+                "bodyText",
+                [
+                  "cond",
+                  [
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Array"
+                      ],
+                      "isArray",
+                      "rawText"
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "rawText",
+                        "map",
+                        "asText"
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        "\n\n"
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "asText",
+                      "rawText"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "parts",
+                [
+                  ".call",
+                  [
+                    "array/make",
+                    [
+                      "cond",
+                      [
+                        "title",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "### "
+                          ],
+                          "title"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    "lead",
+                    "bodyText",
+                    "inner"
+                  ],
+                  "filter",
+                  [
+                    "global",
+                    "Boolean"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  ".call",
+                  "parts",
+                  "join",
+                  [
+                    "quote",
+                    "\n\n"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "playground"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "src",
+                [
+                  "or",
+                  [
+                    "asText",
+                    [
+                      ".",
+                      "props",
+                      "source"
+                    ]
+                  ],
+                  "inner"
+                ]
+              ],
+              [
+                "define",
+                "res",
+                [
+                  "asText",
+                  [
+                    ".",
+                    "props",
+                    "result"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "cond",
+                  [
+                    "res",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "```json\n"
+                      ],
+                      "src",
+                      [
+                        "quote",
+                        "\n```\n\nResult:\n```\n"
+                      ],
+                      "res",
+                      [
+                        "quote",
+                        "\n```"
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "```json\n"
+                      ],
+                      "src",
+                      [
+                        "quote",
+                        "\n```"
+                      ]
+                    ]
                   ]
                 ]
               ]

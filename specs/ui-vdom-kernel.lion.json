@@ -89,15 +89,25 @@
     },
     {
       "name": "isSafeHrefProtocol",
-      "doc": "Fail-closed allowlist for hyperlink hrefs: accepts only https://, http://, root-relative /, and fragment # targets.",
+      "doc": "Fail-closed allowlist for hyperlink hrefs: accepts https://, http://, root-relative / (excluding protocol-relative //), fragment #, and colon-free relative paths.",
       "params": [["href", "string"]],
       "returns": "boolean",
       "body": [
         "or",
         ["string/startsWith", "href", "https://"],
         ["string/startsWith", "href", "http://"],
-        ["string/startsWith", "href", "/"],
-        ["string/startsWith", "href", "#"]
+        [
+          "and",
+          ["string/startsWith", "href", "/"],
+          ["not", ["string/startsWith", "href", "//"]]
+        ],
+        ["string/startsWith", "href", "#"],
+        [
+          "and",
+          ["number/greaterThan", ["string/length", "href"], 0],
+          ["not", ["string/includes", "href", ":"]],
+          ["not", ["string/startsWith", "href", "//"]]
+        ]
       ]
     },
     {
@@ -208,13 +218,16 @@
       ]
     },
     {
-      "name": "isSafeHrefProtocol accepts safe URLs and rejects javascript:, data:, and vbscript: schemes",
+      "name": "isSafeHrefProtocol accepts safe URLs and relative paths and rejects javascript:, data:, vbscript:, and protocol-relative // schemes",
       "goal": [
         "and",
         ["=", ["isSafeHrefProtocol", "https://lionlang.dev"], true],
         ["=", ["isSafeHrefProtocol", "http://127.0.0.1:4219"], true],
         ["=", ["isSafeHrefProtocol", "/docs"], true],
         ["=", ["isSafeHrefProtocol", "#section-1"], true],
+        ["=", ["isSafeHrefProtocol", "playground.html#preset=x"], true],
+        ["=", ["isSafeHrefProtocol", "../blog.html"], true],
+        ["=", ["isSafeHrefProtocol", "//evil.example/x"], false],
         ["=", ["isSafeHrefProtocol", "javascript:alert(1)"], false],
         ["=", ["isSafeHrefProtocol", "data:text/html,<script>alert(1)</script>"], false],
         ["=", ["isSafeHrefProtocol", "vbscript:msgbox(1)"], false],

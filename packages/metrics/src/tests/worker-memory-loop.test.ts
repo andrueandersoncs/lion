@@ -27,13 +27,16 @@ import {
 } from "../worker-cli.ts";
 import {
   buildAutoDistilledWorkerMemoryProgram,
+  buildMetaOptimizeProposalProgram,
   buildSeedMemoryFormsForLionAgent,
+  curateOpsProposalOnSession,
   formatPromptGuardrailsSection,
   selectPromptGuardrailsForTask,
 } from "../worker-memory-loop.ts";
 import {
   clampPromptMemoryLimit,
   shouldAutoPromoteWorkerGuardrail,
+  shouldStageMetaOptimizeProposal,
   shouldStageWorkerProcedureProposal,
 } from "../worker-memory-loop-kernel.ts";
 
@@ -673,5 +676,85 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
         }
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.effect.prop(
+    "Stage-6: shouldStageMetaOptimizeProposal and buildMetaOptimizeProposalProgram gate held-out winners into pending human-curated Mission Control proposals",
+    {
+      deltaBps: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 10_000, minimum: -5000 }))
+      ),
+      hasId: Arbitrary.schema(Schema.Boolean),
+      isHost: Arbitrary.schema(Schema.Boolean),
+      promoted: Arbitrary.schema(Schema.Boolean),
+      slug: safeToken,
+    },
+    ({ deltaBps, hasId, isHost, promoted, slug }) =>
+      Effect.gen(function* () {
+        const expectedStage = promoted && deltaBps > 0 && hasId && isHost;
+        expect(
+          shouldStageMetaOptimizeProposal(promoted, deltaBps, hasId, isHost)
+        ).toBe(expectedStage);
+
+        const staged = buildMetaOptimizeProposalProgram({
+          baselinePassRate: 0.4,
+          candidateId: hasId ? `cand-${slug}` : "   ",
+          deltaPassRate: deltaBps / 10_000,
+          guidance: `Use calc_billing_net helper for ${slug}`,
+          helperNames: ["calc_billing_net"],
+          isHostAttested: isHost,
+          model: "gemini-4-neon-medium",
+          promotionAllowed: promoted,
+          sourceRunId: `meta-run-${slug}`,
+          suite: "meta-optimize",
+          treatmentPassRate: 0.4 + deltaBps / 10_000,
+        });
+        expect(staged.staged).toBe(expectedStage);
+
+        if (!expectedStage) {
+          expect(staged.proposalId).toBeUndefined();
+          expect(staged.program).toEqual(["begin"]);
+          return;
+        }
+
+        expect(staged.proposalId).toBe(`prop:proc:meta:cand-${slug}`);
+        expect(staged.memoryId).toBe(`proc:meta:cand-${slug}`);
+
+        // Commit into a live LionRuntimeSession and confirm Mission Control approval promotes it cleanly
+        const session = yield* LionRuntimeSession.create({});
+        yield* session.commit(staged.program);
+
+        // Before operator approval, procedural_memory must NOT be injected
+        const beforeHits = yield* Effect.promise(() =>
+          selectPromptGuardrailsForTask(
+            session.database,
+            `meta-optimize ${slug}`,
+            4
+          )
+        );
+        expect(beforeHits.some((h) => h.id === `proc:meta:cand-${slug}`)).toBe(
+          false
+        );
+
+        const approveMsg = yield* Effect.promise(() =>
+          curateOpsProposalOnSession(session, "op-tok-stage6", "approved", {
+            note: "held-out winner verified",
+            proposalId: staged.proposalId,
+          })
+        );
+        expect(approveMsg).toContain(`prop:proc:meta:cand-${slug}`);
+
+        const afterHits = yield* Effect.promise(() =>
+          selectPromptGuardrailsForTask(
+            session.database,
+            `meta-optimize ${slug}`,
+            4
+          )
+        );
+        expect(afterHits.some((h) => h.id === `proc:meta:cand-${slug}`)).toBe(
+          true
+        );
+      }),
+    { arbitrary: { runs: 12 } }
   );
 });

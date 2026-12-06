@@ -47,12 +47,18 @@
         "queryRows",
         "reopenOrQuarantineWorkTask"
       ]
+    },
+    {
+      "from": "./worker-procedure-kernel.ts",
+      "names": [
+        "shouldPruneOrphanWorkerBranch"
+      ]
     }
   ],
   "interfaces": {
     "MergeQueueBranchState": "{\n  readonly ahead: number;\n  readonly exists: boolean;\n  readonly mergedIntoTarget: boolean;\n}",
     "MergeQueueLockHandle": "{\n  readonly acquired: boolean;\n  readonly lockPath: string;\n}",
-    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedPhantoms: readonly string[];\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
+    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms: readonly string[];\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
     "AutoPushResult": "{\n  readonly error?: string | undefined;\n  readonly pushed: boolean;\n}"
   },
   "constants": [],
@@ -985,6 +991,101 @@
           ]
         ],
         [
+          "define",
+          "taskStatusById",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "for-of",
+          "tRow",
+          "taskRows",
+          [
+            "block",
+            [
+              "define",
+              "tid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "tRow",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "tst",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "tRow",
+                    [
+                      "quote",
+                      "status"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "taskStatusById",
+              "set",
+              "tid",
+              "tst"
+            ],
+            [
+              "if",
+              [
+                "=",
+                "tst",
+                [
+                  "quote",
+                  "done"
+                ]
+              ],
+              [
+                ".call",
+                "mergedSlugs",
+                "add",
+                [
+                  "normalizeBranchSlug",
+                  "tid"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "for-of",
           "row",
           "itemRows",
@@ -1126,68 +1227,6 @@
               "array/make"
             ],
             "{ readonly epoch: number; readonly taskId: string }[]"
-          ]
-        ],
-        [
-          "define",
-          "taskStatusById",
-          [
-            "new",
-            "Map<string, string>"
-          ]
-        ],
-        [
-          "for-of",
-          "tRow",
-          "taskRows",
-          [
-            ".call",
-            "taskStatusById",
-            "set",
-            [
-              "ts/call",
-              [
-                "global",
-                "String"
-              ],
-              [
-                "??",
-                [
-                  "index",
-                  "tRow",
-                  [
-                    "quote",
-                    "id"
-                  ]
-                ],
-                [
-                  "quote",
-                  ""
-                ]
-              ]
-            ],
-            [
-              "ts/call",
-              [
-                "global",
-                "String"
-              ],
-              [
-                "??",
-                [
-                  "index",
-                  "tRow",
-                  [
-                    "quote",
-                    "status"
-                  ]
-                ],
-                [
-                  "quote",
-                  ""
-                ]
-              ]
-            ]
           ]
         ],
         [
@@ -1968,9 +2007,46 @@
           ]
         ],
         [
+          "for-of",
+          "doneTid",
+          "tasksToComplete",
+          [
+            ".call",
+            "taskStatusById",
+            "set",
+            "doneTid",
+            [
+              "quote",
+              "done"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prunedBranches",
+          [
+            "if",
+            "lockHeld",
+            [
+              "pruneSupersededWorkerBranches",
+              "repoRoot",
+              "targetBranch",
+              "taskStatusById"
+            ],
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "readonly string[]"
+            ]
+          ]
+        ],
+        [
           "return",
           {
             "closedReconciles": "closedReconciles",
+            "prunedBranches": "prunedBranches",
             "prunedPhantoms": "prunedPhantoms",
             "recoveredTesting": "recoveredTesting",
             "supersededMerged": "supersededMerged"
@@ -1979,10 +2055,632 @@
       ]
     },
     {
+      "name": "extractBranchEpoch",
+      "export": false,
+      "doc": "Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent.",
+      "params": [
+        [
+          "branch",
+          "string"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "m",
+          [
+            ".call",
+            "branch",
+            "match",
+            [
+              "regex",
+              "-e(\\d+)$",
+              ""
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "m",
+              [
+                "null"
+              ]
+            ],
+            [
+              "=",
+              [
+                "index",
+                "m",
+                1
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "define",
+          "parsed",
+          [
+            ".call",
+            [
+              "global",
+              "Number"
+            ],
+            "parseInt",
+            [
+              "index",
+              "m",
+              1
+            ],
+            10
+          ]
+        ],
+        [
+          "return",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "parsed"
+              ],
+              [
+                "number/greaterThan",
+                "parsed",
+                0
+              ]
+            ],
+            "parsed",
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "pruneSupersededWorkerBranches",
+      "export": true,
+      "doc": "Safely deletes local worker/* branches that are not checked out in any active worktree and are already merged into targetBranch, belong to a done task, or are superseded by a higher-epoch branch.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ],
+        [
+          "taskStatusById",
+          "ReadonlyMap<string, string>"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "pruned",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "listRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "for-each-ref"
+              ],
+              [
+                "quote",
+                "--format=%(refname:short)"
+              ],
+              [
+                "quote",
+                "refs/heads/worker/"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".",
+                "listRes",
+                "ok"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "listRes",
+                  "stdout"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            "pruned"
+          ]
+        ],
+        [
+          "define",
+          "branches",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".",
+                  "listRes",
+                  "stdout"
+                ],
+                "split",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  [
+                    "l",
+                    "string"
+                  ]
+                ],
+                [
+                  ".call",
+                  "l",
+                  "trim"
+                ]
+              ]
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "l",
+                  "string"
+                ]
+              ],
+              [
+                ".call",
+                "l",
+                "startsWith",
+                [
+                  "quote",
+                  "worker/"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "branches",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            "pruned"
+          ]
+        ],
+        [
+          "define",
+          "activeWtBranches",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "wtRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "worktree"
+              ],
+              [
+                "quote",
+                "list"
+              ],
+              [
+                "quote",
+                "--porcelain"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".",
+            "wtRes",
+            "ok"
+          ],
+          [
+            "for-of",
+            "rawLine",
+            [
+              ".call",
+              [
+                ".",
+                "wtRes",
+                "stdout"
+              ],
+              "split",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "line",
+                [
+                  ".call",
+                  "rawLine",
+                  "trim"
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "line",
+                  "startsWith",
+                  [
+                    "quote",
+                    "branch refs/heads/"
+                  ]
+                ],
+                [
+                  ".call",
+                  "activeWtBranches",
+                  "add",
+                  [
+                    ".call",
+                    "line",
+                    "slice",
+                    18
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxEpochBySlug",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
+          "for-of",
+          "br",
+          "branches",
+          [
+            "block",
+            [
+              "define",
+              "slug",
+              [
+                "normalizeBranchSlug",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "ep",
+              [
+                "extractBranchEpoch",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "prev",
+              [
+                "??",
+                [
+                  ".call",
+                  "maxEpochBySlug",
+                  "get",
+                  "slug"
+                ],
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "ep",
+                "prev"
+              ],
+              [
+                ".call",
+                "maxEpochBySlug",
+                "set",
+                "slug",
+                "ep"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "doneSlugs",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            ".call",
+            "taskStatusById",
+            "entries"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "tid",
+              [
+                "index",
+                "entry",
+                0
+              ]
+            ],
+            [
+              "define",
+              "st",
+              [
+                "index",
+                "entry",
+                1
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "st",
+                [
+                  "quote",
+                  "done"
+                ]
+              ],
+              [
+                ".call",
+                "doneSlugs",
+                "add",
+                [
+                  "normalizeBranchSlug",
+                  "tid"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "br",
+          "branches",
+          [
+            "block",
+            [
+              "define",
+              "hasActiveWorktree",
+              [
+                ".call",
+                "activeWtBranches",
+                "has",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "bState",
+              [
+                "inspectBranchState",
+                "repoRoot",
+                "targetBranch",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "slug",
+              [
+                "normalizeBranchSlug",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "ep",
+              [
+                "extractBranchEpoch",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "maxEp",
+              [
+                "??",
+                [
+                  ".call",
+                  "maxEpochBySlug",
+                  "get",
+                  "slug"
+                ],
+                "ep"
+              ]
+            ],
+            [
+              "define",
+              "isSupersededEpoch",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "ep",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "maxEp",
+                  "ep"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "isTaskDone",
+              [
+                ".call",
+                "doneSlugs",
+                "has",
+                "slug"
+              ]
+            ],
+            [
+              "if",
+              [
+                "shouldPruneOrphanWorkerBranch",
+                [
+                  ".call",
+                  "br",
+                  "startsWith",
+                  [
+                    "quote",
+                    "worker/"
+                  ]
+                ],
+                "hasActiveWorktree",
+                [
+                  ".",
+                  "bState",
+                  "mergedIntoTarget"
+                ],
+                "isTaskDone",
+                "isSupersededEpoch"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "delRes",
+                  [
+                    "gitExec",
+                    "repoRoot",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "branch"
+                      ],
+                      [
+                        "quote",
+                        "-D"
+                      ],
+                      "br"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "delRes",
+                    "ok"
+                  ],
+                  [
+                    ".call",
+                    "pruned",
+                    "push",
+                    "br"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "pruned"
+        ]
+      ]
+    },
+    {
       "name": "reconcileMergedBranchesInDb",
       "export": true,
       "async": true,
-      "doc": "Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled slugs) and auto-closes open reconcile-<slug>-r* tasks.",
+      "doc": "Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled slugs), auto-closes open reconcile-<slug>-r* tasks, and safely prunes superseded/merged local worker/* branches.",
       "params": [
         [
           "repoRoot",
@@ -1995,9 +2693,17 @@
         [
           "mergedBranches",
           "readonly string[]"
+        ],
+        [
+          "targetBranch",
+          "string",
+          [
+            "quote",
+            "main"
+          ]
         ]
       ],
-      "returns": "Promise<{ readonly closedReconciles: readonly string[]; readonly supersededItems: readonly string[] }>",
+      "returns": "Promise<{ readonly closedReconciles: readonly string[]; readonly prunedBranches: readonly string[]; readonly supersededItems: readonly string[] }>",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -2038,6 +2744,13 @@
             "return",
             {
               "closedReconciles": "closedReconciles",
+              "prunedBranches": [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ],
               "supersededItems": "supersededItems"
             }
           ]
@@ -2065,6 +2778,14 @@
           [
             "new",
             "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "taskStatusById",
+          [
+            "new",
+            "Map<string, string>"
           ]
         ],
         [
@@ -2512,6 +3233,13 @@
                       ]
                     ],
                     [
+                      ".call",
+                      "taskStatusById",
+                      "set",
+                      "tid",
+                      "tst"
+                    ],
+                    [
                       "if",
                       [
                         "=",
@@ -2564,6 +3292,16 @@
                         ],
                         [
                           ".call",
+                          "taskStatusById",
+                          "set",
+                          "tid",
+                          [
+                            "quote",
+                            "done"
+                          ]
+                        ],
+                        [
+                          ".call",
                           "closedReconciles",
                           "push",
                           "tid"
@@ -2594,6 +3332,16 @@
                             ],
                             "tid"
                           ]
+                        ],
+                        [
+                          ".call",
+                          "taskStatusById",
+                          "set",
+                          "tid",
+                          [
+                            "quote",
+                            "done"
+                          ]
                         ]
                       ]
                     ]
@@ -2604,9 +3352,20 @@
           ]
         ],
         [
+          "define",
+          "prunedBranches",
+          [
+            "pruneSupersededWorkerBranches",
+            "repoRoot",
+            "targetBranch",
+            "taskStatusById"
+          ]
+        ],
+        [
           "return",
           {
             "closedReconciles": "closedReconciles",
+            "prunedBranches": "prunedBranches",
             "supersededItems": "supersededItems"
           }
         ]

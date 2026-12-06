@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 609 questions have been decided, 365 records explain them, and of what the records assert, 1894 hold when Lion is run, 0 are broken, 783 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 619 questions have been decided, 375 records explain them, and of what the records assert, 1941 hold when Lion is run, 0 are broken, 794 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -613,7 +613,17 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
 | 2026-12-05 | [`ops-merge-rejection-ux-and-reconcile-hygiene-design`](#ops-merge-rejection-ux-and-reconcile-hygiene-design) | `verified-merge-rejection-disposition-and-reconcile-hygiene` | [Gate Mission Control Auto-Resolve & Merge on live unmerged branches and eliminate stale merge-queue rejections](#ops-merge-rejection-ux-and-reconcile-hygiene) |
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
+| 2026-12-05 | [`dom-free-ui-html-viewport-and-site-chrome-consolidation`](#dom-free-ui-html-viewport-and-site-chrome-consolidation) | `dom-free-ui-html-viewport-and-site-chrome` | [Consolidate DOM-free @lionlang/ui/html, unified viewport controller, VDOM static viewer & compiler, shared proof/share/worker/chrome, and clean REPL workspace](#dom-free-ui-html-viewport-and-site-chrome) |
 | 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
+| 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
+| 2026-12-05 | [`research-promote-all-stage1-filter-design`](#research-promote-all-stage1-filter-design) | `verified-kernel-shouldSelectRoadmapCandidate` | [Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel](#research-promote-all-stage1-filter) |
+| 2026-12-05 | [`eventcatalog-cli-viewer-polish-design`](#eventcatalog-cli-viewer-polish-design) | `eventcatalog-cli-viewer-polish` | [EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests](#eventcatalog-cli-viewer-polish) |
+| 2026-12-05 | [`teamwork-followups-and-guards-design`](#teamwork-followups-and-guards-design) | `ops-child-approval-and-modular-guards` | [Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards](#teamwork-followups-and-guards) |
+| 2026-12-05 | [`agent-trace-memory-stage6-design`](#agent-trace-memory-stage6-design) | `stage6-root-hardening-and-agy-streaming-dogfood` | [Stage 6: Root-cause policy/compiler hardening, zero-Claude cleanup, Agy stream-json + multi-edit, and live Lion vs Agy dogfooding](#agent-trace-memory-stage6) |
+| 2026-12-05 | [`df-lion-agent-unified-workers-and-evals-design`](#df-lion-agent-unified-workers-and-evals-design) | `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research` | [Package and unify headless @lionlang/agent across workers, evals, Mission Control, and quarantined research-runner](#df-lion-agent-unified-workers-and-evals) |
+| 2026-12-05 | [`ui-ssr-and-unified-static-site-architecture`](#ui-ssr-and-unified-static-site-architecture) | `dom-free-ui-ssr-and-unified-static-site` | [DOM-free @lionlang/ui/ssr, unified static compileToHtml, and @lionlang/ui static site migration](#df-ui-ssr-and-unified-static-site) |
+| 2026-12-05 | [`asof-and-inequality-range-joins-design`](#asof-and-inequality-range-joins-design) | `threshold-gated-asof-iejoin-window-tree-specs` | [Partitioned sort-merge ASOF join, two-inequality IEJoin, and fanout-16 Window Segment Tree](#asof-and-inequality-range-joins) |
+| 2026-12-05 | [`analytical-aggregates-and-lattice-sketches-design`](#analytical-aggregates-and-lattice-sketches-design) | `exact-analytical-aggregates-with-opt-in-hll-separation` | [Exact rational analytical aggregates and opt-in HyperLogLog lattice sketches](#analytical-aggregates-and-lattice-sketches) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -14472,8 +14482,8 @@ Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage4.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `agent-trace-memory-stage4-operational-activation`: `dogfood-lion-agent-and-close-live-memory-loop`. "Implement Stage 4 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly outside @lionlang/core: upgrade @lionlang/agent with confined write-file tool, first-class local createClaudeCliModelAdapter, and runLionAgentWorktreeTask; wire --runner lion into agent-runner and worker-cli; close the live trace -> auto-distill -> project:prime/worker guardrail-injection loop via verified worker-memory-loop-kernel; add 1-click CSRF-gated approve-proposal/reject-proposal curation and lion runner selection in Mission Control; and expose --operator-token / LION_MCP_OPERATOR_TOKEN on lion mcp and bun run mcp:repo."
-- Holds when Lion is run: rule `agent-dogfood-write-file-and-local-claude-rule` holds. "specs/agent/runtime.lion.json, specs/agent/models.lion.json, and specs/agent/dogfood-runner.lion.json add confined write-file tool support, first-class createClaudeCliModelAdapter (provider claude), and runLionAgentWorktreeTask with preloaded L0/guardrail journal seeding and lossless ATIF-v1.6 export."
-- Holds when Lion is run: `agent-write-file-claude-adapter-and-dogfood-runner` is `supported`. "specs/agent/runtime.lion.json, specs/agent/models.lion.json, and specs/agent/dogfood-runner.lion.json add confined write-file tool support, first-class createClaudeCliModelAdapter (provider claude), and runLionAgentWorktreeTask with preloaded L0/guardrail journal seeding and lossless ATIF-v1.6 export."
+- Replaced by a later word: rule `agent-dogfood-write-file-and-local-claude-rule` holds. "specs/agent/runtime.lion.json, specs/agent/models.lion.json, and specs/agent/dogfood-runner.lion.json add confined write-file tool support, first-class createClaudeCliModelAdapter (provider claude), and runLionAgentWorktreeTask with preloaded L0/guardrail journal seeding and lossless ATIF-v1.6 export."
+- Replaced by a later word: `agent-write-file-claude-adapter-and-dogfood-runner` is `supported`. "specs/agent/runtime.lion.json, specs/agent/models.lion.json, and specs/agent/dogfood-runner.lion.json add confined write-file tool support, first-class createClaudeCliModelAdapter (provider claude), and runLionAgentWorktreeTask with preloaded L0/guardrail journal seeding and lossless ATIF-v1.6 export."
 - Holds when Lion is run: `metrics-worker-memory-loop-and-preflight-guardrails` is `supported`. "specs/metrics/worker-memory-loop-kernel.lion.json and specs/metrics/worker-memory-loop.lion.json verify shouldAutoPromoteWorkerGuardrail and close the live trace -> auto-distill -> hybrid-ranked guardrail injection loop across bun run worker and bun run project:prime."
 - Holds when Lion is run: `metrics-first-class-lion-agent-worker-runner` is `supported`. "specs/metrics/agent-runner.lion.json and specs/metrics/worker-cli.lion.json expose --runner lion executing @lionlang/agent in isolated git worktrees with native ATIF-v1.6 trace ingestion and live guardrail seeding."
 - Holds when Lion is run: `metrics-ops-proposal-curation-and-lion-runner` is `supported`. "specs/metrics/ops-kernel.lion.json, specs/metrics/ops-server.lion.json, and packages/metrics/ops/app.lion.json add CSRF-gated approve-proposal and reject-proposal buttons plus lion runner selection in Mission Control while preserving all formal proofs and verifyUiTree."
@@ -15339,6 +15349,40 @@ Recorded 2026-12-05 in `history/notes/fast-write-time-mirrors-and-git-migration-
 - Holds when Lion is run: `mirrors-idf-restatements-and-git-migration-arrows` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `mirrors-fast-advice-snapshot-and-pretool-hook` is `supported`. "implement IDF-surprisal restatement detection, scoped git-history directional import migration arrow mining, and sub-10ms precomputed .lion/advice.json write-time advice in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
 
+<a id="dom-free-ui-html-viewport-and-site-chrome-consolidation"></a>
+
+## dom-free-ui-html-viewport-and-site-chrome-consolidation
+
+Now: `dom-free-ui-html-viewport-and-site-chrome`.
+
+- 2026-12-05 `dom-free-ui-html-viewport-and-site-chrome-consolidation`: `dom-free-ui-html-viewport-and-site-chrome` over `duplicated-ui-html-viewport-and-chrome`, `node-imports-browser-vdom`: "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock" (`dom-free-ui-html-viewport-and-site-chrome.json`)
+
+<a id="dom-free-ui-html-viewport-and-site-chrome"></a>
+
+### Consolidate DOM-free @lionlang/ui/html, unified viewport controller, VDOM static viewer & compiler, shared proof/share/worker/chrome, and clean REPL workspace
+
+Recorded 2026-12-05 in `history/notes/dom-free-ui-html-viewport-and-site-chrome.json`.
+
+**Context.** Pillar 9 of the code-redundancy architectural audit (research/runs/code-redundancy/report.md) identified Type-3/Type-4 duplication across @lionlang/ui, @lionlang/repl, @lionlang/rex, @lionlang/site-runtime, and @lionlang/cli: multiple HTML and script-JSON escapers, 3 independent pan/zoom Custom Elements and geometry kernels, separate graph layout pipelines in render-rich.ts and geometry-scene.ts, imperative DOM assembly in static-viewer.ts, partial 15-kind static HTML rendering in compile.ts, duplicated proof certificate inspection, #deflate-raw share codecs, Worker RPC formatting, site chrome, globToRegExp/decodeEntities/slugifyHeading/moldable-inspector helpers, and a tracked 106,756-byte orphan packages/repl/bun.lock.
+
+**Decision.** Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock.
+
+**Consequences.** Collapses HTML/script-JSON escapers onto DOM-free @lionlang/ui/html, unifies all 3 pan/zoom Custom Elements on @lionlang/ui/viewport-kernel + viewport-controller with formal proofs and TLA+ protocol verification, backs static-viewer.ts (zero @lionlang/core or effect imports) and compile.ts (all 45 UI_KINDS) with VDOM IR and unified layoutGraph, shares inspectProofCertificate, share-codec, worker-rpc (preserving CLI load/run aliases), and site chrome, and deletes orphan packages/repl/bun.lock.
+
+**Alternatives considered.**
+
+- Keep per-package HTML escapers, separate Custom Element pan/zoom controllers, and hand-rolled static-viewer/compile HTML strings. Leaves 7 HTML escapers, 5 script-JSON escapers, 3 diverging pan/zoom Custom Elements, 30 unsupported UI_KINDS in compile.ts, duplicated proof/share/worker/chrome code, and the tracked 106 KiB orphan packages/repl/bun.lock.
+- Import @lionlang/ui/vdom directly from Node-only packages. Violates dom-boundary-hygiene.ts because vdom.ts includes browser patchDom; extracting pure DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths preserves strict browser/Node separation.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `dom-free-ui-html-viewport-and-site-chrome-consolidation`: `dom-free-ui-html-viewport-and-site-chrome`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: rule `dom-free-ui-html-viewport-and-site-chrome-invariant` holds. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `dom-free-ui-html-single-source` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `unified-viewport-kernel-and-controller` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `unified-layout-graph-and-vdom-viewer-compile` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+- Holds when Lion is run: `shared-proof-share-worker-and-site-chrome` is `supported`. "Extract DOM-free @lionlang/ui/html, viewport-kernel, viewport-controller, share-codec, proof-inspect, and worker-rpc subpaths, unify pan/zoom Custom Elements, layoutGraph, VDOM static-viewer/compile, and site chrome, and remove orphan packages/repl/bun.lock"
+
 <a id="stale-comp-cycle-baseline-shrink-design"></a>
 
 ## stale-comp-cycle-baseline-shrink-design
@@ -15368,6 +15412,310 @@ Recorded 2026-12-05 in `history/notes/stale-comp-cycle-baseline-shrink.json`.
 - Stated, not checked by running Lion: decided `stale-comp-cycle-baseline-shrink-design`: `policy-enforced-stale-cycle-baseline-shrink`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
 - Holds when Lion is run: rule `stale-comp-cycle-baseline-shrink-invariant` holds. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
 - Holds when Lion is run: `stale-comp-cycle-baseline-shrink-ready` is `supported`. "enforce stale_comp_cycle_baseline in .lion/model.json and component_stale_cycle_baseline in bun run policy with verified kernel and TLA+ proofs"
+
+<a id="merge-queue-cas-conflict-resolve-design"></a>
+
+## merge-queue-cas-conflict-resolve-design
+
+Now: `cas-conflict-resolve-and-orphan-branch-pruning`.
+
+- 2026-12-05 `merge-queue-cas-conflict-resolve-design`: `cas-conflict-resolve-and-orphan-branch-pruning` over `single-resolve-no-cas-budget`, `unbounded-cas-conflict-retries`: "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post." (`merge-queue-cas-conflict-resolve.json`)
+
+<a id="merge-queue-cas-conflict-resolve"></a>
+
+### CAS-race bounded conflict resolution and safe orphan worker-branch pruning
+
+Recorded 2026-12-05 in `history/notes/merge-queue-cas-conflict-resolve.json`.
+
+**Context.** Live autonomous fleet dogfooding exposed two remaining high-concurrency landing stalls: (1) branches that used 1 initial conflict resolution exhausted the default maxConflictResolves=1 budget when main advanced mid-validation, failing with CAS-race re-validation git-merge-conflict while advanceTargetRefCas also sat outside the CAS retry loop; and (2) recoverStaleMergeQueueItems did not seed mergedSlugs from work/task done statuses or prune merged/superseded worker/* git branches, leaving stale reconcile tasks and 10+ dead worker branches behind.
+
+**Decision.** Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post.
+
+**Consequences.** Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs.
+
+**Alternatives considered.**
+
+- Leave default maxConflictResolves at 1 and leave advanceTargetRefCas outside the CAS retry loop without orphan branch pruning. Branches that resolved one initial conflict immediately fail CAS-race re-validation under concurrent main updates, and completed/superseded worker/* branches and reconcile tasks pile up indefinitely.
+- Allow unbounded CAS-race conflict resolution retries per branch. Unbounded retries can livelock the merge queue on hot files; the shared kernel bound (<= 2 total conflict resolutions, <= 3 CAS retries) guarantees finite termination and fail-closed rejection.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-cas-conflict-resolve-design`: `cas-conflict-resolve-and-orphan-branch-pruning`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json, raise default maxConflictResolves to 2, fold advanceTargetRefCas into the bounded <= 3 CAS retry loop, seed done-task slugs and safe orphan branch pruning in merge-queue-recovery.lion.json, and ship full Goal #11 formal specs, TLA+ models, property-based tests, and a live blog post."
+- Holds when Lion is run: rule `merge-queue-cas-conflict-resolve-invariant` holds. "Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs."
+- Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json"
+- Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
+
+<a id="research-promote-all-stage1-filter-design"></a>
+
+## research-promote-all-stage1-filter-design
+
+Now: `verified-kernel-shouldSelectRoadmapCandidate`.
+
+- 2026-12-05 `research-promote-all-stage1-filter-design`: `verified-kernel-shouldSelectRoadmapCandidate` over `inline-runtime-only-selection-guard`: "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate." (`research-promote-all-stage1-filter.json`)
+
+<a id="research-promote-all-stage1-filter"></a>
+
+### Honor --all-stage1 conjunctively with --run and --candidate via verified promotion selection kernel
+
+Recorded 2026-12-05 in `history/notes/research-promote-all-stage1-filter.json`.
+
+**Context.** Running `bun run research-runner promote --run ibelick-skills --all-stage1` enqueued Stage-2 `local-session-reel-visual-recap` (as dependency-blocked) alongside the 5 Stage-1 candidates because `promoteRoadmapCandidatesToQueue` checked `options.runId === undefined && wantCandidates.length === 0` inside the `stage1Only` branch.
+
+**Decision.** Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate. Wire specs/metrics/research-promote.lion.json to it and add property-based tests in packages/metrics/src/tests/research-promote.test.ts.
+
+**Consequences.** Eliminates shadowed CLI filter predicates in roadmap promotion by proving the 5-boolean/stage selection truth table directly inside specs/metrics/research-promote-kernel.lion.json (5 kernel-checked theorems) and covering both unit and multi-stage SQLite WAL promotion with property tests.
+
+**Alternatives considered.**
+
+- Patch the imperative if-condition inline inside runtimeOnly promoteRoadmapCandidatesToQueue. Leaves selection semantics unverified outside the Lion kernel and susceptible to future shadowed-predicate regressions when combining --run, --candidate, and --all-stage1.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-promote-all-stage1-filter-design`: `verified-kernel-shouldSelectRoadmapCandidate`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+- Holds when Lion is run: rule `research-promote-all-stage1-conjunctive-filter-rule` holds. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+- Holds when Lion is run: `research-promote-all-stage1-conjunctive-filter` is `supported`. "Move research roadmap candidate selection into verified-kernel shouldSelectRoadmapCandidate with Lion theorems so explicit --all-stage1 always filters conjunctively even with --run or --candidate."
+
+<a id="eventcatalog-cli-viewer-polish-design"></a>
+
+## eventcatalog-cli-viewer-polish-design
+
+Now: `eventcatalog-cli-viewer-polish`.
+
+- 2026-12-05 `eventcatalog-cli-viewer-polish-design`: `eventcatalog-cli-viewer-polish` over `external-yaml-dependency`, `library-only-without-cli-or-viewer-ux`: "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC." (`eventcatalog-cli-viewer-polish.json`)
+
+<a id="eventcatalog-cli-viewer-polish"></a>
+
+### EventCatalog Stage-1 CLI & interactive viewer polish, YAML + local $ref ingestion, and isolated history fingerprint tests
+
+Recorded 2026-12-05 in `history/notes/eventcatalog-cli-viewer-polish.json`.
+
+**Context.** After landing the four EventCatalog v5 Stage-1 outer-package adoptions as verified library and MCP-protocol APIs, follow-up QA identified four concrete polish items: CLI command/flag wiring, interactive viewer zoom/swimlane toolbar controls, YAML + symlink-safe local $ref contract ingestion, and isolating probes.test.ts from concurrent multi-worktree .git churn.
+
+**Decision.** Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC.
+
+**Consequences.** Users can ingest JSON or YAML AsyncAPI/OpenAPI/Avro contracts with root-contained local $ref resolution via lion ingest --contract, gate breaking changes in CI with lion contract-diff, pin MCP/HTTP servers to a domain via --scope-domain, switch Overview/Services/Full zoom and Owner/Domain/System swimlanes live in offline viewers, and run probes.test.ts without cross-worktree flakes.
+
+**Alternatives considered.**
+
+- Add an external npm YAML dependency (e.g. js-yaml) to @lionlang/cli. Duplicates Lion's existing spec-extracted parseYaml in specs/cli/ossie.lion.json and adds third-party parser surface.
+- Keep zoom and swimlanes as TypeScript library functions only without interactive viewer toolbar controls or CLI flags. Leaves users unable to use contract ingestion, directional contract diffing, --scope-domain isolation, or progressive zoom/swimlanes directly from lion CLI and offline HTML viewers.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `eventcatalog-cli-viewer-polish-design`: `eventcatalog-cli-viewer-polish`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: rule `eventcatalog-cli-viewer-polish-invariant` holds. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `contract-ingest-yaml-and-safe-local-ref-supported` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `cli-contract-ingest-diff-and-scope-domain-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `static-viewer-zoom-and-swimlanes-toolbar-wired` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+- Holds when Lion is run: `history-probes-fingerprint-test-isolated` is `supported`. "Wire all four EventCatalog Stage-1 adoptions into first-class CLI flags and interactive offline viewer controls, close the YAML and repo-contained local $ref ingestion caveats cleanly using Lion's spec-extracted YAML parser, and eliminate the multi-worktree concurrency flake in packages/history/src/tests/probes.test.ts with zero @lionlang/core LOC."
+
+<a id="teamwork-followups-and-guards-design"></a>
+
+## teamwork-followups-and-guards-design
+
+Now: `ops-child-approval-and-modular-guards`.
+
+- 2026-12-05 `teamwork-followups-and-guards-design`: `ops-child-approval-and-modular-guards` over `in-process-only-approvals-and-manual-checks`: "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants" (`teamwork-followups-and-guards.json`)
+
+<a id="teamwork-followups-and-guards"></a>
+
+### Mission Control child approval bubbling, Capability Atlas CLI sync, and modular WAL/Turbo policy guards
+
+Recorded 2026-12-05 in `history/notes/teamwork-followups-and-guards.json`.
+
+**Context.** After landing Stage-1 Antigravity Teamwork adoptions and live browser QA fixes onto main, three concrete follow-ups remain: (1) wiring interactive child approval bubbling into Mission Control plus empirical verifier/proc-eval calibration, (2) fixing Capability Atlas showing All 0 CLI Subcommands because CLI_REG_RE misses quoted keys emitted by Lion spec extraction, and (3) promoting the caught Turbo shared-worktree cache poisoning and hardcoded WAL schema probe friction classes into modular policy invariants.
+
+**Decision.** We will wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants while keeping @lionlang/core at zero non-test LOC changes.
+
+**Consequences.** The change will surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs, parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0, and enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants.
+
+**Alternatives considered.**
+
+- Leave child approval bubbling only inside in-process @lionlang/agent without Mission Control Queue UI, keep capability-atlas.json at 0 CLI subcommands, and rely on manual checks for Turbo inputs and WAL schema probes. Leaves operators without a live Mission Control approval path for bubbled child requests, renders stale 0 CLI subcommands on lionlang.dev, and allows cross-worktree cache poisoning and hardcoded WAL schema probes to regress.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `teamwork-followups-and-guards-design`: `ops-child-approval-and-modular-guards`. "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants"
+- Holds when Lion is run: rule `teamwork-followups-and-guards-invariant` holds. "wire non-delegable child approval bubbling into policy/work-queue.json and Mission Control Queue UI, fix Capability Atlas CLI subcommand extraction, and enforce Turbo artifact cache inputs and full WAL schema-diff evolution via modular policy invariants"
+- Holds when Lion is run: `ops-child-approval-bubbling-live` is `supported`. "surface non-delegable work/child_approval_pending requests with approve-child and deny-child controls in Mission Control backed by SMT and TLA+ proofs"
+- Holds when Lion is run: `capability-atlas-cli-subcommands-synced` is `supported`. "parse quoted and unquoted CLI_SUBCOMMAND_REGISTRY names so Capability Atlas reports all live CLI subcommands instead of 0"
+- Holds when Lion is run: `policy-turbo-and-wal-guards-enforced` is `supported`. "enforce Turbo docs/artifacts cache inputs and complete WAL schema evolution without hardcoded relation subsets in modular policy invariants"
+
+<a id="agent-trace-memory-stage6-design"></a>
+
+## agent-trace-memory-stage6-design
+
+Now: `stage6-root-hardening-and-agy-streaming-dogfood`.
+
+- 2026-12-05 `agent-trace-memory-stage6-design`: `stage6-root-hardening-and-agy-streaming-dogfood` over `defer-policy-and-compiler-hardening`, `keep-claude-cli-fallbacks-in-agent-and-jaz-eval`: "Implement Stage 6 (Option C) combining root-cause hardening with @lionlang/agent Agy + Gemini 4 Neon streaming, atomic multi-edit, and live metaOptimize curation proposals strictly outside @lionlang/core" (`agent-trace-memory-stage6.json`)
+
+<a id="agent-trace-memory-stage6"></a>
+
+### Stage 6: Root-cause policy/compiler hardening, zero-Claude cleanup, Agy stream-json + multi-edit, and live Lion vs Agy dogfooding
+
+Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage6.json`.
+
+**Context.** After Stage 5 landed Agy + Gemini 4 Neon dogfooding, grep/glob, and real ATIF bounce telemetry, four root friction classes and three high-leverage @lionlang/agent dogfooding upgrades remained: (1) unsanitized-git-spawn allowed env: { ...process.env } which flipped core.bare=true during pre-commit hooks, (2) ?? silently dropped 3rd operands in Stage-0/Stage-1 spec compilers, (3) ops-server.ts grew back to 946/1000 LOC after merging main while legacy Claude CLI fallbacks remained in agent/jaz-eval, and (4) createAgyModelAdapter buffered per-turn JSON without stream-json live chunks, lacked atomic multi-edit, and needed a verified bridge from jaz-eval/metaOptimize winners into Mission Control curation plus a live Lion vs Agy real-repo benchmark.
+
+**Decision.** Implement Stage 6 (Option C) combining root-cause hardening with @lionlang/agent Agy + Gemini 4 Neon streaming, atomic multi-edit, and live metaOptimize curation proposals strictly outside @lionlang/core. Specifically: Retire the legacy Stage-4 local Claude CLI rule in favor of strictly Antigravity (agy) + Gemini 4 Neon across @lionlang/agent, dogfood-runner, and jaz-eval. specs/metrics/git-spawn-env-kernel.lion.json and specs/metrics/policy-unsanitized-git-spawn.lion.json reject raw process.env spreads ({ ...process.env, ... } or env: process.env) on dynamic-cwd or init/clone/worktree git spawns. packages/metrics/src/extract-ts-core.ts, specs/lion-compiler.lion.json, and specs/metrics/spec-grammar-rules.lion.json compile n-ary ?? (2+ operands) in Stage-0/Stage-1 lockstep and reject arity < 2. specs/metrics/ops-server.lion.json delegates HTTP request dispatch/autonomy helpers to specs/metrics/ops-server-helpers.lion.json (keeping ops-server.ts under 800 LOC), and specs/agent/models.lion.json, specs/agent/dogfood-runner.lion.json, and specs/metrics/jaz-eval-cli.lion.json remove remaining createClaudeCliModelAdapter paths. specs/agent/models.lion.json upgrades createAgyModelAdapter to stream-json with parseAgyStreamJsonOutput and live onLogChunk streaming, and specs/agent/runtime-helpers.lion.json plus specs/agent/runtime.lion.json add atomic confined multi-edit. specs/metrics/worker-memory-loop-kernel.lion.json and specs/metrics/worker-memory-loop.lion.json add kernel-verified shouldStageMetaOptimizeProposal and buildMetaOptimizeProposalProgram to surface held-out-verified metaOptimize winners as pending Mission Control curation proposals. specs/metrics/mutations.lion.json adds Stage-6 mutation anchors covering raw process.env git-spawn rejection, parseAgyStreamJsonOutput, multi-edit dispatch, and shouldStageMetaOptimizeProposal gating.
+
+**Consequences.** Zero changes to @lionlang/core, package.json, or bun.lock. Eliminates raw process.env git-spawn corruption and binary-only ?? spec traps permanently, restores >200 lines of headroom on ops-server.ts, removes remaining legacy Claude CLI code from @lionlang/agent and jaz-eval, upgrades createAgyModelAdapter to real-time stream-json streaming, adds atomic multi-edit, and connects verified metaOptimize winners into Mission Control's 1-click curation queue.
+
+**Alternatives considered.**
+
+- Leave unsanitized-git-spawn checking only whether an env key exists, keep ?? binary-only, keep legacy Claude CLI fallbacks in @lionlang/agent and jaz-eval, and leave createAgyModelAdapter buffered per turn without multi-edit or metaOptimize curation proposals. Leaves four structural friction classes open (raw process.env spread corrupting shared core.bare=true inside commit hooks, silent 3-arg ?? fallback dropping in specs, ops-server.ts at 946/1000 LOC, and legacy Claude paths contradicting strict Agy + Gemini 4 Neon dogfooding) while limiting @lionlang/agent live repo dogfooding speed and editing ergonomics.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-trace-memory-stage6-design`: `stage6-root-hardening-and-agy-streaming-dogfood`. "Implement Stage 6 (Option C) combining root-cause hardening with @lionlang/agent Agy + Gemini 4 Neon streaming, atomic multi-edit, and live metaOptimize curation proposals strictly outside @lionlang/core"
+- Holds when Lion is run: rule `agent-agy-stream-json-and-multi-edit-rule` holds. "specs/agent/models.lion.json upgrades createAgyModelAdapter to stream-json with parseAgyStreamJsonOutput and live onLogChunk streaming, and specs/agent/runtime-helpers.lion.json plus specs/agent/runtime.lion.json add atomic confined multi-edit."
+- Holds when Lion is run: `agent-agy-stream-json-and-multi-edit-tool` is `supported`. "specs/agent/models.lion.json upgrades createAgyModelAdapter to stream-json with parseAgyStreamJsonOutput and live onLogChunk streaming, and specs/agent/runtime-helpers.lion.json plus specs/agent/runtime.lion.json add atomic confined multi-edit."
+- Holds when Lion is run: rule `metrics-meta-optimize-to-ops-curation-bridge-rule` holds. "specs/metrics/worker-memory-loop-kernel.lion.json and specs/metrics/worker-memory-loop.lion.json add kernel-verified shouldStageMetaOptimizeProposal and buildMetaOptimizeProposalProgram to surface held-out-verified metaOptimize winners as pending Mission Control curation proposals."
+- Holds when Lion is run: `metrics-meta-optimize-to-ops-curation-bridge` is `supported`. "specs/metrics/worker-memory-loop-kernel.lion.json and specs/metrics/worker-memory-loop.lion.json add kernel-verified shouldStageMetaOptimizeProposal and buildMetaOptimizeProposalProgram to surface held-out-verified metaOptimize winners as pending Mission Control curation proposals."
+- Holds when Lion is run: rule `metrics-stage6-mutation-anchors-rule` holds. "specs/metrics/mutations.lion.json adds Stage-6 mutation anchors covering raw process.env git-spawn rejection, parseAgyStreamJsonOutput, multi-edit dispatch, and shouldStageMetaOptimizeProposal gating."
+- Holds when Lion is run: `metrics-stage6-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-6 mutation anchors covering raw process.env git-spawn rejection, parseAgyStreamJsonOutput, multi-edit dispatch, and shouldStageMetaOptimizeProposal gating."
+- Stated, not checked by running Lion: rule `agent-dogfood-write-file-and-local-claude-rule` is withdrawn. "Retire the legacy Stage-4 local Claude CLI rule in favor of strictly Antigravity (agy) + Gemini 4 Neon across @lionlang/agent, dogfood-runner, and jaz-eval."
+- Holds when Lion is run: `agent-write-file-claude-adapter-and-dogfood-runner` is `missing`. "Retire the legacy Stage-4 local Claude CLI rule in favor of strictly Antigravity (agy) + Gemini 4 Neon across @lionlang/agent, dogfood-runner, and jaz-eval."
+- Holds when Lion is run: rule `policy-unsanitized-git-spawn-raw-process-env-rule` holds. "specs/metrics/git-spawn-env-kernel.lion.json and specs/metrics/policy-unsanitized-git-spawn.lion.json reject raw process.env spreads ({ ...process.env, ... } or env: process.env) on dynamic-cwd or init/clone/worktree git spawns."
+- Holds when Lion is run: `policy-unsanitized-git-spawn-rejects-raw-process-env` is `supported`. "specs/metrics/git-spawn-env-kernel.lion.json and specs/metrics/policy-unsanitized-git-spawn.lion.json reject raw process.env spreads ({ ...process.env, ... } or env: process.env) on dynamic-cwd or init/clone/worktree git spawns."
+- Holds when Lion is run: rule `spec-compiler-nary-nullish-coalescing-rule` holds. "packages/metrics/src/extract-ts-core.ts, specs/lion-compiler.lion.json, and specs/metrics/spec-grammar-rules.lion.json compile n-ary ?? (2+ operands) in Stage-0/Stage-1 lockstep and reject arity < 2."
+- Holds when Lion is run: `spec-compiler-nary-nullish-coalescing-lockstep` is `supported`. "packages/metrics/src/extract-ts-core.ts, specs/lion-compiler.lion.json, and specs/metrics/spec-grammar-rules.lion.json compile n-ary ?? (2+ operands) in Stage-0/Stage-1 lockstep and reject arity < 2."
+- Holds when Lion is run: rule `ops-server-under-800-and-zero-claude-agent-paths-rule` holds. "specs/metrics/ops-server.lion.json delegates HTTP request dispatch/autonomy helpers to specs/metrics/ops-server-helpers.lion.json (keeping ops-server.ts under 800 LOC), and specs/agent/models.lion.json, specs/agent/dogfood-runner.lion.json, and specs/metrics/jaz-eval-cli.lion.json remove remaining createClaudeCliModelAdapter paths."
+- Holds when Lion is run: `metrics-ops-server-headroom-and-zero-claude-agent-paths` is `supported`. "specs/metrics/ops-server.lion.json delegates HTTP request dispatch/autonomy helpers to specs/metrics/ops-server-helpers.lion.json (keeping ops-server.ts under 800 LOC), and specs/agent/models.lion.json, specs/agent/dogfood-runner.lion.json, and specs/metrics/jaz-eval-cli.lion.json remove remaining createClaudeCliModelAdapter paths."
+
+<a id="df-lion-agent-unified-workers-and-evals-design"></a>
+
+## df-lion-agent-unified-workers-and-evals-design
+
+Now: `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research`.
+
+- 2026-12-05 `df-lion-agent-unified-workers-and-evals-design`: `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research` over `fragmented-claude-spawns-and-unexported-tui-only-agent`, `removing-paired-agy-claude-baselines`: "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion." (`df-lion-agent-unified-workers-and-evals.json`)
+
+<a id="df-lion-agent-unified-workers-and-evals"></a>
+
+### Package and unify headless @lionlang/agent across workers, evals, Mission Control, and quarantined research-runner
+
+Recorded 2026-12-05 in `history/notes/df-lion-agent-unified-workers-and-evals.json`.
+
+**Context.** Stage-1 dogfooding initiative df-lion-agent-unified-workers-and-evals (research/runs/dogfooding/report.md) identified that @lionlang/agent had 0 workspace package imports, lacked exports/bin, launched OpenTUI unconditionally in index.ts, while packages/metrics fragmented CLI spawns across agent-runner (missing lion-agent and falling through resolveAgentBinary to claude), corpus-run, skill-eval, and jaz-eval-cli, Mission Control restricted researchRunner to agy, and research-runner never invoked a quarantined agent or evaluateAntiSlopGate.
+
+**Decision.** Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion.
+
+**Consequences.** packages/agent exposes workspace exports and a lion-agent headless CLI bin via spec-generated modules (respecting the 100-LOC host boundary), packages/metrics imports @lionlang/agent via workspace:* with zero hardcoded spawn("claude") in corpus-run/skill-eval/jaz-eval-cli, agent-runner supports first-class lion-agent/lion alongside agy/claude/cmd baselines, Mission Control enables lion for both workerRunner and researchRunner, research-runner wires zero-tool quarantined @lionlang/agent extraction with quarantined-reader.mjs and fail-closed evaluateAntiSlopGate, and standalone formal-spec + TLA+ models prove quarantine isolation, runner normalization, and liveness with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Leave @lionlang/agent unexported with OpenTUI-only index.ts and keep 4 fragmented Claude CLI spawn sites in packages/metrics. Leaves @lionlang/agent with 0 workspace imports, breaks proc-eval/corpus-run/skill-eval/jaz-eval headless dogfooding, and leaves research-runner without quarantined execution or evaluateAntiSlopGate enforcement.
+- Remove agy and claude runners and replace all external baselines with @lionlang/agent only. Violates dogfooding guardrail df-c-agent-dogfood-baseline-and-ceiling by eliminating paired external benchmark baselines and isolated held-out judges.
+- Hand-write TypeScript modules in packages/agent/src/ instead of extracting from declarative Lion specs. Violates AGENTS.md Goal #11 and outer-host-boundary package_host_loc_ceiling (100 LOC) for @lionlang/agent.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `df-lion-agent-unified-workers-and-evals-design`: `packaged-headless-lion-agent-unified-workers-evals-and-quarantined-research`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: rule `df-lion-agent-unified-workers-and-evals-invariant` holds. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: `agent-packaged-headless-exports-and-bin` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: `unified-lion-agent-runner-across-metrics-and-ops` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: `quarantined-research-runner-and-anti-slop-gate` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+- Holds when Lion is run: `agent-headless-formal-spec-and-tla-model` is `supported`. "Package @lionlang/agent with workspace exports and a spec-generated headless/quarantined CLI bin, wire @lionlang/agent as a workspace:* dependency of @lionlang/metrics, unify worker-cli, proc-eval, corpus-run, skill-eval, jaz-eval-cli, and Mission Control onto the shared lion-agent runner while preserving agy/claude paired baselines, wire zero-tool quarantined @lionlang/agent extraction + evaluateAntiSlopGate into research-runner, and ship formal proofs + TLA+ models in Lion."
+
+<a id="ui-ssr-and-unified-static-site-architecture"></a>
+
+## ui-ssr-and-unified-static-site-architecture
+
+Now: `dom-free-ui-ssr-and-unified-static-site`.
+
+- 2026-12-05 `ui-ssr-and-unified-static-site-architecture`: `dom-free-ui-ssr-and-unified-static-site` over `duplicated-static-html-renderers`, `full-core-bundle-on-static-pages`: "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui" (`df-ui-ssr-and-unified-static-site.json`)
+
+<a id="df-ui-ssr-and-unified-static-site"></a>
+
+### DOM-free @lionlang/ui/ssr, unified static compileToHtml, and @lionlang/ui static site migration
+
+Recorded 2026-12-05 in `history/notes/df-ui-ssr-and-unified-static-site.json`.
+
+**Context.** Lion's dogfooding audit (df-ui-ssr-and-unified-static-site) measured that compileToHtml("static") covered only 15/45 (33.33%) UI_KINDS via a duplicate STATIC_HTML_RENDERERS map, vdom.ts DOM coupling forced relative ../../ui/src/ imports in packages/metrics/src/ops-ui.ts and ops-server.ts, and lionlang.dev static pages (index, blog, docs, playground chrome, changelog) hand-built raw HTML alongside an orphaned 535-line docs/constellation.js.
+
+**Decision.** We will export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui with formal proofs and a TLA+ behavioral model.
+
+**Consequences.** Node-only packages import @lionlang/ui/ssr and @lionlang/ui/bindings cleanly without DOM globals or relative path hacks, compileToHtml("static") covers 100% of UI_KINDS (47/47, >3x uplift from 15/45), lionlang.dev static pages render via @lionlang/ui zero-JS SSR preserving SEO/OG/Twitter cards and lightweight chrome scripts, docs/constellation.js is removed, and formal-spec + tla-model certify coverage, XSS escaping, and hydration payload bounds.
+
+**Alternatives considered.**
+
+- Maintain separate STATIC_HTML_RENDERERS and hand-concatenated HTML templates across docs, blog, index, changelog, and playground. Leaves compileToHtml("static") at 15/45 UI_KINDS (33.33%), forces relative ../../ui/src/ imports from Node-only packages, and duplicates XSS escaping and layout semantics across 5 site renderers.
+- Ship the full 775 KB @lionlang/core browser bundle on every static docs, blog, and landing page. Violates df-c-static-site-hydration-and-seo by bloating static pages and hurting SEO/TTI; zero-JS SSR with lightweight DOM-only chrome scripts preserves SEO, OpenGraph, and sub-25 KB interactive hydration.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ui-ssr-and-unified-static-site-architecture`: `dom-free-ui-ssr-and-unified-static-site`. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"
+- Holds when Lion is run: rule `ui-ssr-and-unified-static-site-invariant` holds. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml, unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS, add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"
+- Holds when Lion is run: `ui-ssr-and-bindings-exports` is `supported`. "export DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings with buildStaticPageHtml"
+- Holds when Lion is run: `ui-compile-static-unified` is `supported`. "unify compileToHtml("static") over lowerUiToVNode + vnodeToHtml across all UI_KINDS"
+- Holds when Lion is run: `ui-prose-playground-and-static-site` is `supported`. "add ui/prose and ui/playground, and migrate ops-ui, index, blog, docs, playground chrome, and changelog onto @lionlang/ui"
+
+<a id="asof-and-inequality-range-joins-design"></a>
+
+## asof-and-inequality-range-joins-design
+
+Now: `threshold-gated-asof-iejoin-window-tree-specs`.
+
+- 2026-12-05 `asof-and-inequality-range-joins-design`: `threshold-gated-asof-iejoin-window-tree-specs` over `quadratic-nested-loops`, `separate-vectorized-engine`: "Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json)" (`asof-and-inequality-range-joins.json`)
+
+<a id="asof-and-inequality-range-joins"></a>
+
+### Partitioned sort-merge ASOF join, two-inequality IEJoin, and fanout-16 Window Segment Tree
+
+Recorded 2026-12-05 in `history/notes/asof-and-inequality-range-joins.json`.
+
+**Context.** DuckDB deep research (research/runs/duckdb/report.md) measured 4.57x 2x-N quadratic scaling on Lion Datalog ASOF argMax rules and 3.25x 2x-N scaling on two-inequality interval overlaps, and identified DuckDB's fanout-16 Window Segment Tree for O(log_16 N) associative sliding-window aggregation with holistic-aggregate rejection.
+
+**Decision.** Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json) with formal Lion proofs and TLA+ behavioral models, and wire them with threshold gating and incremental fallback directly into specs/model.lion.json and specs/weights.lion.json.
+
+**Consequences.** Eliminates quadratic scaling for ASOF nearest-preceding temporal joins, two-inequality interval overlaps (IEJoin), and associative sliding-window aggregates while preserving exact BigInt/Rational arithmetic, canonical slot order, why provenance, and incremental maintenance.
+
+**Alternatives considered.**
+
+- Keep quadratic nested-loop evaluation for ASOF argMax, two-inequality interval overlaps, and sliding-window range aggregates. Leaves 3.25x-4.57x 2x-N quadratic scaling on temporal joins, interval overlaps, and sliding windows.
+- Add separate SQL-style syntax or a second vectorized engine in @lionlang/core. Violates Lion's single-engine simplicity (Goal #2) and JSON-Lisp syntax invariants.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `asof-and-inequality-range-joins-design`: `threshold-gated-asof-iejoin-window-tree-specs`. "Implement three declarative Lion specs (specs/asof-join.lion.json, specs/iejoin.lion.json, specs/window-segment-tree.lion.json)"
+- Holds when Lion is run: rule `asof-and-inequality-range-joins-invariant` holds. "wire them with threshold gating and incremental fallback directly into specs/model.lion.json and specs/weights.lion.json."
+- Holds when Lion is run: `asof-join-spec-and-hook` is `supported`. "specs/asof-join.lion.json"
+- Holds when Lion is run: `iejoin-spec-and-hook` is `supported`. "specs/iejoin.lion.json"
+- Holds when Lion is run: `window-segment-tree-spec-and-hook` is `supported`. "specs/window-segment-tree.lion.json"
+
+<a id="analytical-aggregates-and-lattice-sketches-design"></a>
+
+## analytical-aggregates-and-lattice-sketches-design
+
+Now: `exact-analytical-aggregates-with-opt-in-hll-separation`.
+
+- 2026-12-05 `analytical-aggregates-and-lattice-sketches-design`: `exact-analytical-aggregates-with-opt-in-hll-separation` over `ieee754-floats-and-mixed-approx-proofs`: "Implement exact rational analytical aggregates in specs/aggregate-kernel.lion.json, specs/aggregates.lion.json, and specs/mod-aggregate.lion.json; implement Otmar Ertl HyperLogLog in specs/hyperloglog-kernel.lion.json, specs/hyperloglog.lion.json, and opt-in specs/mod-sketch.lion.json; enforce explicit rejection of approximate sketches in specs/symbolic.lion.json; and ship a comprehensive Lion formal proof and TLA+ model." (`analytical-aggregates-and-lattice-sketches.json`)
+
+<a id="analytical-aggregates-and-lattice-sketches"></a>
+
+### Exact rational analytical aggregates and opt-in HyperLogLog lattice sketches
+
+Recorded 2026-12-05 in `history/notes/analytical-aggregates-and-lattice-sketches.json`.
+
+**Context.** DuckDB deep research (research/runs/duckdb/report.md) identified an analytical aggregate gap in Lion (quantile, variance/covar, histogram, LTTB downsampling) and proved Otmar Ertl's HyperLogLog register max-merge is a CALM join-semilattice, with the explicit guardrail (dk-c-hll-approximate-solver-leakage) that approximate sketches must stay strictly isolated from exact symbolic proofs.
+
+**Decision.** Implement exact rational analytical aggregates in specs/aggregate-kernel.lion.json, specs/aggregates.lion.json, and specs/mod-aggregate.lion.json; implement Otmar Ertl HyperLogLog in specs/hyperloglog-kernel.lion.json, specs/hyperloglog.lion.json, and opt-in specs/mod-sketch.lion.json; enforce explicit rejection of approximate sketches in specs/symbolic.lion.json; and ship a comprehensive Lion formal proof and TLA+ model.
+
+**Consequences.** Adds exact rational quantile, variance/varianceSample, covar/covarSample, histogram/binnedHistogram, and exact rational LTTB chart downsampling to @lionlang/core aggregates, plus opt-in Otmar Ertl HyperLogLog join-semilattice sketches in packages/core/src/logic/hyperloglog.ts and packages/core/src/modules/sketch.ts strictly excluded from exact symbolic proofs.
+
+**Alternatives considered.**
+
+- Use IEEE-754 floating-point Kahan summation and mix approximate HLL sketches into exact stdlib and proof/prove. Breaks exact rational arithmetic soundness between Lion's evaluator and its symbolic proof kernel (dk-c-hll-approximate-solver-leakage).
+- Keep analytical aggregates outside @lionlang/core. Prevents Datalog rule heads, find, assuming, why provenance, and symbolic proofs from composing with quantile, variance, covar, histogram, and exact rational LTTB.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `analytical-aggregates-and-lattice-sketches-design`: `exact-analytical-aggregates-with-opt-in-hll-separation`. "Implement exact rational analytical aggregates in specs/aggregate-kernel.lion.json, specs/aggregates.lion.json, and specs/mod-aggregate.lion.json; implement Otmar Ertl HyperLogLog in specs/hyperloglog-kernel.lion.json, specs/hyperloglog.lion.json, and opt-in specs/mod-sketch.lion.json; enforce explicit rejection of approximate sketches in specs/symbolic.lion.json; and ship a comprehensive Lion formal proof and TLA+ model."
+- Holds when Lion is run: rule `analytical-aggregates-and-lattice-sketches-invariant` holds. "Adds exact rational quantile, variance/varianceSample, covar/covarSample, histogram/binnedHistogram, and exact rational LTTB chart downsampling to @lionlang/core aggregates, plus opt-in Otmar Ertl HyperLogLog join-semilattice sketches in packages/core/src/logic/hyperloglog.ts and packages/core/src/modules/sketch.ts strictly excluded from exact symbolic proofs."
+- Holds when Lion is run: `exact-analytical-aggregates` is `supported`. "Adds exact rational quantile, variance/varianceSample, covar/covarSample, histogram/binnedHistogram, and exact rational LTTB chart downsampling to @lionlang/core aggregates"
+- Holds when Lion is run: `hll-lattice-sketch-and-proof-separation` is `supported`. "opt-in Otmar Ertl HyperLogLog join-semilattice sketches in packages/core/src/logic/hyperloglog.ts and packages/core/src/modules/sketch.ts strictly excluded from exact symbolic proofs"
+- Holds when Lion is run: `analytical-aggregates-formal-tla-model` is `supported`. "ship a comprehensive Lion formal proof and TLA+ model"
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 

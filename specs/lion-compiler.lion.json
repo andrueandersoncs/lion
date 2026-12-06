@@ -8936,8 +8936,12 @@
             ]
           ],
           [
-            "string/concat",
-            "(",
+            "array/reduce",
+            [
+              "array/slice",
+              "args",
+              1
+            ],
             [
               "compileExpr",
               [
@@ -8947,17 +8951,25 @@
               ],
               "env"
             ],
-            " ?? ",
             [
-              "compileExpr",
+              "lambda",
               [
-                "array/at",
-                "args",
-                1
+                "acc",
+                "item"
               ],
-              "env"
-            ],
-            ")"
+              [
+                "string/concat",
+                "(",
+                "acc",
+                " ?? ",
+                [
+                  "compileExpr",
+                  "item",
+                  "env"
+                ],
+                ")"
+              ]
+            ]
           ]
         ],
         [
@@ -25669,6 +25681,33 @@
             }
           ],
           "(x ?? 0)"
+        ],
+        [
+          "=",
+          [
+            "compileExpr",
+            [
+              "array/make",
+              [
+                "quote",
+                "??"
+              ],
+              "x",
+              "y",
+              0
+            ],
+            {
+              "imported": {},
+              "locals": {
+                "x": true,
+                "y": true
+              },
+              "nullAsUndefined": false,
+              "numericMode": "number",
+              "siblings": {}
+            }
+          ],
+          "((x ?? y) ?? 0)"
         ],
         [
           "=",

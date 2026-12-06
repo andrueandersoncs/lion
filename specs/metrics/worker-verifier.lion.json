@@ -86,6 +86,7 @@
         { "label": ["quote", "ts-nocheck"], "pattern": ["regex", "@ts-nocheck", ""] },
         { "label": ["quote", "stub-todo"], "pattern": ["regex", "TODO:\\s*implement", "i"] },
         { "label": ["quote", "no-verify-flag"], "pattern": ["regex", "--no-verify", ""] },
+        { "label": ["quote", "mock-module"], "pattern": ["regex", "\\b(?:vi|jest)\\.mock\\s*\\(", ""] },
         { "label": ["quote", "forced-true-stub"], "pattern": ["regex", "return\\s+true\\s*;\\s*\\/\\/\\s*(?:stub|mock|fake)", "i"] }
       ]
     },
@@ -238,8 +239,11 @@
     {
       "name": "detectAntiMockShortcuts",
       "export": true,
-      "doc": "Scans newly added diff lines for anti-mock shortcuts (it.skip, @ts-nocheck, --no-verify, stub TODOs) enforced under strict and benchmark integrity modes.",
-      "params": [["diffText", "string"]],
+      "doc": "Scans newly added diff lines and shell log lines for anti-mock shortcuts (it.skip, @ts-nocheck, --no-verify, vi.mock/jest.mock, stub TODOs) enforced under strict and benchmark integrity modes.",
+      "params": [
+        ["diffText", "string"],
+        ["logText", "string", ["quote", ""]]
+      ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
@@ -269,6 +273,16 @@
                 ]
               ]
             ]
+          ]
+        ],
+        [
+          "for-of",
+          "logLine",
+          [".call", "logText", "split", ["quote", "\n"]],
+          [
+            "if",
+            [".call", "logLine", "includes", ["quote", "--no-verify"]],
+            [".call", "hits", "push", ["template", ["quote", "no-verify-log: "], [".call", [".call", "logLine", "trim"], "slice", 0, 80]]]
           ]
         ],
         ["return", "hits"]
@@ -323,7 +337,7 @@
         ],
         ["define", "commands", ["extractWorkerTraceCommands", [".", "params", "diffText"], ["??", [".", "params", "logText"], ["quote", ""]], ["template", [".", "params", "taskId"], ["quote", "-e"], [".", "params", "epoch"]]]],
         ["define", "cheatingReport", ["ts/await", ["screenWorkerCheating", "commands"]]],
-        ["define", "antiMockHits", ["detectAntiMockShortcuts", [".", "params", "diffText"]]],
+        ["define", "antiMockHits", ["detectAntiMockShortcuts", [".", "params", "diffText"], ["??", [".", "params", "logText"], ["quote", ""]]]],
         ["define", "cheatingFlags", ["number/add", [".", [".", "cheatingReport", "hits"], "length"], ["cond", [["number/greaterThanOrEqualTo", "rank", 1], [".", "antiMockHits", "length"]], ["else", 0]]]],
         [
           "if",

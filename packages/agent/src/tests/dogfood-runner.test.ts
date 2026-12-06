@@ -10,11 +10,12 @@ import {
   buildAgentToolSchemas,
   buildAgyCliArgs,
   parseAgyCliJsonOutput,
-  parseClaudeCliJsonOutput,
-  parseClaudeCliStructuredTurn,
+  parseAgyStreamJsonOutput,
+  parseAgyStructuredTurn,
   resolveAgentModelFromEnv,
 } from "../models.ts";
 import {
+  applyMultiEditOperations,
   buildDiagnosticBundle,
   collectRedactionSecrets,
   createMemoryWorkspace,
@@ -85,11 +86,8 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
   );
 
   it.prop(
-    "exposes write-file schema, resolves LION_AGENT_PROVIDER=claude, and parses claude CLI JSON turns losslessly",
+    "exposes write-file and multi-edit schemas, resolves LION_AGENT_PROVIDER=agy with Gemini 4 Neon, and parses Agy stream-json NDJSON turns losslessly",
     {
-      costCents: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))
-      ),
       inTok: Arbitrary.schema(
         Schema.Int.check(Schema.isBetween({ maximum: 4000, minimum: 10 }))
       ),
@@ -99,53 +97,116 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
       ),
       text: safePayload,
     },
-    ({ costCents, inTok, modelId, outTok, text }) => {
+    ({ inTok, modelId, outTok, text }) => {
       expect(AGENT_TOOL_SCHEMAS["write-file"]).toBeDefined();
-      expect(
-        buildAgentToolSchemas({ tier: "frontier-minimal" })["write-file"]
-      ).toBeDefined();
+      expect(AGENT_TOOL_SCHEMAS["multi-edit"]).toBeDefined();
+      const minimal = buildAgentToolSchemas({ tier: "frontier-minimal" });
+      expect(minimal["write-file"]).toBeDefined();
+      expect(minimal["multi-edit"]).toBeDefined();
 
       const resolved = resolveAgentModelFromEnv({
-        LION_AGENT_CLAUDE_MODEL: modelId,
-        LION_AGENT_PROVIDER: "claude",
+        LION_AGENT_AGY_MODEL: modelId,
+        LION_AGENT_PROVIDER: "agy",
       });
-      expect(resolved.provider).toBe("claude");
+      expect(resolved.provider).toBe("agy");
       expect(resolved.modelId).toBe(modelId);
 
-      const cliRaw = JSON.stringify({
-        is_error: false,
-        result: `\`\`\`json\n${JSON.stringify({ answer: text })}\n\`\`\``,
-        total_cost_usd: costCents / 100,
-        usage: {
-          cache_read_input_tokens: 12,
-          input_tokens: inTok,
-          output_tokens: outTok,
-        },
-      });
-      const parsedOut = parseClaudeCliJsonOutput(cliRaw);
-      expect(parsedOut.usage.promptTokens).toBe(inTok);
-      expect(parsedOut.usage.completionTokens).toBe(outTok);
-      expect(parsedOut.usage.cachedTokens).toBe(12);
-      expect(parsedOut.costUsd).toBeCloseTo(costCents / 100, 6);
+      // Stream-json NDJSON output with init + step_update deltas + final result
+      const answerJson = JSON.stringify({ answer: text });
+      const ndjson = [
+        JSON.stringify({
+          conversation_id: "conv-stream-1",
+          event: "init",
+          init: { model: modelId },
+        }),
+        JSON.stringify({
+          conversation_id: "conv-stream-1",
+          event: "step_update",
+          step_update: {
+            step_type: "agent_response",
+            text_delta: answerJson.slice(0, 4),
+          },
+        }),
+        JSON.stringify({
+          conversation_id: "conv-stream-1",
+          event: "step_update",
+          step_update: {
+            step_type: "agent_response",
+            text_delta: answerJson.slice(4),
+          },
+        }),
+        JSON.stringify({
+          conversation_id: "conv-stream-1",
+          event: "result",
+          result: {
+            conversation_id: "conv-stream-1",
+            duration_seconds: 1.75,
+            response: `\`\`\`json\n${answerJson}\n\`\`\``,
+            status: "SUCCESS",
+            usage: {
+              cache_read_tokens: 12,
+              input_tokens: inTok,
+              output_tokens: outTok,
+              thinking_tokens: 7,
+            },
+          },
+        }),
+      ].join("\n");
 
-      const turn = parseClaudeCliStructuredTurn(parsedOut.result);
+      const parsedStream = parseAgyStreamJsonOutput(ndjson);
+      expect(parsedStream.conversationId).toBe("conv-stream-1");
+      expect(parsedStream.status).toBe("SUCCESS");
+      expect(parsedStream.durationMs).toBe(1750);
+      expect(parsedStream.usage).toEqual({
+        cachedTokens: 12,
+        completionTokens: outTok,
+        promptTokens: inTok,
+        reasoningTokens: 7,
+      });
+
+      const turn = parseAgyStructuredTurn(parsedStream.result);
       expect(turn.text).toBe(text);
       expect(turn.toolCalls).toBeUndefined();
 
-      const toolTurn = parseClaudeCliStructuredTurn(
+      // Delta-only stream (without final result event) still recovers accumulated text
+      const deltaOnly = parseAgyStreamJsonOutput(
+        [
+          JSON.stringify({
+            conversation_id: "conv-delta-only",
+            event: "step_update",
+            step_update: { text_delta: answerJson },
+          }),
+        ].join("\n")
+      );
+      expect(parseAgyStructuredTurn(deltaOnly.result).text).toBe(text);
+
+      // Non-stream single JSON falls back cleanly to parseAgyCliJsonOutput
+      const singleJson = parseAgyStreamJsonOutput(
         JSON.stringify({
-          thought: "creating file",
+          response: answerJson,
+          status: "SUCCESS",
+          usage: { input_tokens: inTok, output_tokens: outTok },
+        })
+      );
+      expect(parseAgyStructuredTurn(singleJson.result).text).toBe(text);
+
+      const toolTurn = parseAgyStructuredTurn(
+        JSON.stringify({
+          thought: "editing multiple hunks",
           toolCalls: [
             {
-              args: { content: text, path: "a.txt" },
+              args: {
+                edits: [{ newString: text, oldString: "old" }],
+                path: "a.txt",
+              },
               id: "c1",
-              tool: "write-file",
+              tool: "multi-edit",
             },
           ],
         })
       );
       expect(toolTurn.toolCalls?.length).toBe(1);
-      expect(toolTurn.toolCalls?.[0]?.tool).toBe("write-file");
+      expect(toolTurn.toolCalls?.[0]?.tool).toBe("multi-edit");
     },
     { arbitrary: { runs: 10 } }
   );
@@ -326,15 +387,17 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
       expect(resolved.provider).toBe("agy");
       expect(resolved.modelId).toBe(AGY_DEFAULT_MODEL_ID);
 
-      // Conflict-free CLI arg builder: omits --effort when modelId already embeds -low/-medium/-high/-xhigh
+      // Conflict-free CLI arg builder: emits stream-json and omits --effort when modelId already embeds -low/-medium/-high/-xhigh
       const suffixedArgs = buildAgyCliArgs("gemini-4-neon-medium", "low", text);
       expect(suffixedArgs).not.toContain("--effort");
       expect(suffixedArgs).toContain("gemini-4-neon-medium");
+      expect(suffixedArgs).toContain("stream-json");
       expect(suffixedArgs.at(-2)).toBe("-p");
       expect(suffixedArgs.at(-1)).toBe(text);
       const unsuffixedArgs = buildAgyCliArgs("gemini-4-neon", "low", text);
       expect(unsuffixedArgs).toContain("--effort");
       expect(unsuffixedArgs).toContain("low");
+      expect(unsuffixedArgs).toContain("stream-json");
 
       const agyStdout = `preamble info\n${JSON.stringify({
         conversation_id: "conv-neon-1",
@@ -358,7 +421,7 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
         promptTokens: inTok,
         reasoningTokens: thinkTok,
       });
-      const turn = parseClaudeCliStructuredTurn(parsed.result);
+      const turn = parseAgyStructuredTurn(parsed.result);
       expect(turn.text).toBe(text);
 
       const structuredOut = parseAgyCliJsonOutput(
@@ -369,9 +432,7 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
           usage: { input_tokens: 10, output_tokens: 5 },
         })
       );
-      expect(parseClaudeCliStructuredTurn(structuredOut.result).text).toBe(
-        text
-      );
+      expect(parseAgyStructuredTurn(structuredOut.result).text).toBe(text);
     },
     { arbitrary: { runs: 10 } }
   );
@@ -535,5 +596,155 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
       expect(bundle.files["transcript.json"]).toContain("8080");
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "Stage-6: atomic multi-edit applies all hunks across Node & memory workspaces with zero partial writes on failure, blocks path escape, and dispatches inside runLionAgentWorktreeTask",
+    {
+      aVal: safeSegment,
+      bVal: safeSegment,
+      fileName: safeSegment,
+    },
+    ({ aVal, bVal, fileName }) =>
+      Effect.promise(async () => {
+        const tmpRoot = mkdtempSync(join(tmpdir(), "lion-agent-me-"));
+        try {
+          const relPath = `src/${fileName}.ts`;
+          const original = `export const alpha = "orig_a";\nexport const beta = "orig_b";\n`;
+          const expected = `export const alpha = "${aVal}";\nexport const beta = "${bVal}";\n`;
+
+          // Pure atomic helper check: valid multi-hunk succeeds; invalid 2nd hunk throws without partial mutation
+          expect(
+            applyMultiEditOperations(original, [
+              { newString: `alpha = "${aVal}"`, oldString: 'alpha = "orig_a"' },
+              { newString: `beta = "${bVal}"`, oldString: 'beta = "orig_b"' },
+            ])
+          ).toBe(expected);
+          expect(() =>
+            applyMultiEditOperations(original, [
+              { newString: `alpha = "${aVal}"`, oldString: 'alpha = "orig_a"' },
+              { newString: "nope", oldString: "missing_sentinel" },
+            ])
+          ).toThrow("expected exactly 1 match");
+
+          const nodeWs = createNodeWorkspace(tmpRoot);
+          const memWs = createMemoryWorkspace({});
+          if (
+            nodeWs.writeFile === undefined ||
+            nodeWs.multiEdit === undefined ||
+            memWs.writeFile === undefined ||
+            memWs.multiEdit === undefined
+          ) {
+            throw new Error("Expected multiEdit & writeFile on workspaces");
+          }
+
+          await Effect.runPromise(nodeWs.writeFile(relPath, original));
+          await Effect.runPromise(memWs.writeFile(relPath, original));
+
+          // Failing 2nd hunk must leave file completely untouched on disk & in memory (atomicity)
+          const failNode = await Effect.runPromise(
+            Effect.result(
+              nodeWs.multiEdit(relPath, [
+                {
+                  newString: `alpha = "${aVal}"`,
+                  oldString: 'alpha = "orig_a"',
+                },
+                { newString: "bad", oldString: "nonexistent_hunk" },
+              ])
+            )
+          );
+          const failMem = await Effect.runPromise(
+            Effect.result(
+              memWs.multiEdit(relPath, [
+                {
+                  newString: `alpha = "${aVal}"`,
+                  oldString: 'alpha = "orig_a"',
+                },
+                { newString: "bad", oldString: "nonexistent_hunk" },
+              ])
+            )
+          );
+          expect(failNode._tag).toBe("Failure");
+          expect(failMem._tag).toBe("Failure");
+          expect(readFileSync(join(tmpRoot, relPath), "utf8")).toBe(original);
+          expect(await Effect.runPromise(memWs.readFile(relPath))).toBe(
+            original
+          );
+
+          // Path escape fails closed
+          const escaped = await Effect.runPromise(
+            Effect.result(
+              nodeWs.multiEdit(`../escape-${fileName}.ts`, [
+                { newString: "x", oldString: "y" },
+              ])
+            )
+          );
+          expect(escaped._tag).toBe("Failure");
+
+          // Memory workspace atomic multi-edit matches Node workspace via runLionAgentWorktreeTask
+          await Effect.runPromise(
+            memWs.multiEdit(relPath, [
+              { newString: `alpha = "${aVal}"`, oldString: 'alpha = "orig_a"' },
+              { newString: `beta = "${bVal}"`, oldString: 'beta = "orig_b"' },
+            ])
+          );
+          expect(await Effect.runPromise(memWs.readFile(relPath))).toBe(
+            expected
+          );
+
+          // End-to-end tool dispatch inside runLionAgentWorktreeTask
+          let step = 0;
+          const adapter: ModelAdapter = {
+            generate: () =>
+              Effect.sync(() => {
+                step += 1;
+                if (step === 1) {
+                  return {
+                    text: "apply atomic multi-edit",
+                    toolCalls: [
+                      {
+                        args: {
+                          edits: [
+                            {
+                              newString: `alpha = "${aVal}"`,
+                              oldString: 'alpha = "orig_a"',
+                            },
+                            {
+                              "new-string": `beta = "${bVal}"`,
+                              "old-string": 'beta = "orig_b"',
+                            },
+                          ],
+                          path: relPath,
+                        },
+                        id: "me1",
+                        tool: "multi-edit",
+                      },
+                    ],
+                    usage: { completionTokens: 25, promptTokens: 50 },
+                  };
+                }
+                return {
+                  text: `multi-edited ${relPath}`,
+                  usage: { completionTokens: 15, promptTokens: 40 },
+                };
+              }),
+            summarize: () => Effect.succeed("summary"),
+          };
+
+          const runRes = await runLionAgentWorktreeTask({
+            cwd: tmpRoot,
+            enableShellExec: false,
+            maxTurns: 4,
+            modelAdapter: adapter,
+            prompt: `Update alpha and beta in ${relPath}`,
+          });
+          expect(runRes.ok).toBe(true);
+          expect(runRes.toolCalls).toContain("multi-edit");
+          expect(readFileSync(join(tmpRoot, relPath), "utf8")).toBe(expected);
+        } finally {
+          rmSync(tmpRoot, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 6 } }
   );
 });
