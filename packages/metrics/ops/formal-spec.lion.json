@@ -4819,6 +4819,149 @@
   ],
   [
     "define",
+    "dogfood_reconcile_steps_and_budget_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?turns",
+            "?cents"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?turns",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cents",
+              "value/integer?"
+            ],
+            [
+              "define",
+              "ct",
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    "?turns",
+                    1
+                  ],
+                  1
+                ],
+                [
+                  [
+                    "number/greaterThan",
+                    "?turns",
+                    100
+                  ],
+                  100
+                ],
+                [
+                  "else",
+                  "?turns"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "steps",
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    [
+                      "number/multiply",
+                      "ct",
+                      4
+                    ],
+                    16
+                  ],
+                  16
+                ],
+                [
+                  "else",
+                  [
+                    "number/multiply",
+                    "ct",
+                    4
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "cb",
+              [
+                "cond",
+                [
+                  [
+                    "number/lessThan",
+                    "?cents",
+                    5
+                  ],
+                  5
+                ],
+                [
+                  [
+                    "number/greaterThan",
+                    "?cents",
+                    5000
+                  ],
+                  5000
+                ],
+                [
+                  "else",
+                  "?cents"
+                ]
+              ]
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                "steps",
+                16
+              ],
+              [
+                "number/greaterThan",
+                "steps",
+                400
+              ],
+              [
+                "number/lessThan",
+                "steps",
+                [
+                  "number/multiply",
+                  "ct",
+                  4
+                ]
+              ],
+              [
+                "number/lessThan",
+                "cb",
+                5
+              ],
+              [
+                "number/greaterThan",
+                "cb",
+                5000
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "prod_db_test_write_guard_proof",
     [
       "proof/prove",
@@ -6359,6 +6502,33 @@
       "valid": [
         "proof/valid?",
         "anti_starvation_priority_aging_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "@lionlang/agent dogfood reconcile maxSteps stays in [16, 400] with >= 4x clamped maxTurns and budget cents stays in [5, 5000]"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "dogfood_reconcile_steps_and_budget_sound_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "dogfood_reconcile_steps_and_budget_sound"
+      ],
+      "valid": [
+        "proof/valid?",
+        "dogfood_reconcile_steps_and_budget_sound_proof"
       ]
     },
     {
