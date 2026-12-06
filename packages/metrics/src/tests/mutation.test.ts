@@ -528,39 +528,47 @@ describe("summarizeMutationVerdicts and parseMutateArgs", () => {
   );
 });
 
-describe("weights.ts mutation anchors", () => {
-  const weightsFile = "packages/core/src/logic/weights.ts";
-  const weightsSource = readFileSync(join(REPOSITORY, weightsFile), "utf8");
-  const weightsMutations = MUTATIONS.filter((m) => m.file === weightsFile);
+const REANCHORED_LOGIC_FILES = [
+  "packages/core/src/logic/weights.ts",
+  "packages/core/src/logic/maintain.ts",
+  "packages/core/src/logic/certificate.ts",
+  "packages/core/src/logic/fit.ts",
+] as const;
 
-  it.prop(
-    "every weights.ts mutation anchor matches extracted weights.ts uniquely and mutates its source",
-    {
-      mutation: element(weightsMutations),
-    },
-    ({ mutation }) => {
-      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
-      const broken = mutated(weightsSource, mutation);
-      expect(broken).toBeDefined();
-      expect(broken).not.toBe(weightsSource);
-    }
-  );
+describe("re-anchored logic module mutation anchors", () => {
+  for (const targetFile of REANCHORED_LOGIC_FILES) {
+    const source = readFileSync(join(REPOSITORY, targetFile), "utf8");
+    const targetMutations = MUTATIONS.filter((m) => m.file === targetFile);
 
-  it.prop(
-    "findStaleMutations reports zero stale anchors for any non-empty subset of weights.ts mutations",
-    {
-      indices: Arbitrary.array(between(0, weightsMutations.length - 1), {
-        maxLength: 16,
-        minLength: 1,
-      }),
-    },
-    ({ indices }) => {
-      const subset = indices.map(
-        (idx) => weightsMutations[idx] as (typeof weightsMutations)[number]
-      );
-      expect(
-        findStaleMutations(subset, REPOSITORY, new Set([weightsFile]))
-      ).toEqual([]);
-    }
-  );
+    it.prop(
+      `every ${targetFile} mutation anchor matches extracted source uniquely and mutates it`,
+      {
+        mutation: element(targetMutations),
+      },
+      ({ mutation }) => {
+        expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+        const broken = mutated(source, mutation);
+        expect(broken).toBeDefined();
+        expect(broken).not.toBe(source);
+      }
+    );
+
+    it.prop(
+      `findStaleMutations reports zero stale anchors for any non-empty subset of ${targetFile} mutations`,
+      {
+        indices: Arbitrary.array(between(0, targetMutations.length - 1), {
+          maxLength: 16,
+          minLength: 1,
+        }),
+      },
+      ({ indices }) => {
+        const subset = indices.map(
+          (idx) => targetMutations[idx] as (typeof targetMutations)[number]
+        );
+        expect(
+          findStaleMutations(subset, REPOSITORY, new Set([targetFile]))
+        ).toEqual([]);
+      }
+    );
+  }
 });
