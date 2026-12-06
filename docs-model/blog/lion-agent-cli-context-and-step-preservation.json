@@ -1,0 +1,104 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "lion-agent-cli-context-and-step-preservation",
+      "2026-12-06",
+      "Dogfooding @lionlang/agent Live: Eliminating CLI Compaction Amnesia and Landing Real PRs via --runner lion",
+      "Live dogfooding of `bun run worker --runner lion` exposed Turn-2 compaction amnesia (4,000-token threshold compaction + dropped compactionSummary/toolCalls/memory + stub summarize) and a 100-tool-call parallel-wave ceiling. Fixing the full failure class with frontier overflow-only compaction, lossless CLI prompt rendering, 3 kernel-proved bounds, and TLA+ safety/negative-BMC checks took `--runner lion` from 2-turn amnesia to landing a verified 3-file commit (`8a848dba`) onto `main` in 33 turns for $0.49.",
+      [
+        "quote",
+        ["agent", "dogfooding", "workers", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Running `bun run worker --runner lion` live on real queued Lion tasks exposed two compounding structural defects in `@lionlang/agent`'s autonomous CLI harness that synthetic unit tests missed:",
+              "**1. Turn-2 Compaction Amnesia (`e1`, 2 turns -> `\"No task was provided\"`):** `runLionAgentWorktreeTask` omitted `autoCompactMode`, `compactThreshold`, and `contextLimit` when creating `AgentHost`, inheriting `harness.json`'s legacy `4,000`-token threshold compaction. As soon as Turn 1's parallel file reads crossed 4,000 tokens, the harness auto-compacted through a stub `summarize` (`\"Compacted N prior messages.\"`) while the CLI adapter omitted `compactionSummary`, `toolCalls`, `toolName`/`toolCallId`, `l0Entries`/`notes`/`decisions`, and `tailWarnings` — leaving Turn 2 with a completely blank `CONVERSATION:`.",
+              "**2. Premature Step & Parallel-Wave Caps (`e2`, 198 tool calls -> `max_tool_steps=100`):** `runLionAgentWorktreeTask` omitted `{ maxSteps }` on `submitUserMessage` (defaulting `reconcileUntilIdle` to `16` acts) and passed `maxToolSteps: maxTurns` (`100` individual tool calls), which parallel 5-6 tool waves exhausted in ~18 LLM turns during codebase discovery, alongside an `8 KB` `maxToolOutputChars` cap that forced repeated chunked reads."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Zero changes to @lionlang/core",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Kernel & TLA+ Proofs",
+                "note": "3 proof/prove bounds + TLA+ safety & neg-BMC amnesia check",
+                "value": "+6 verified"
+              },
+              {
+                "label": "Live --runner lion Landing",
+                "note": "33 turns, $0.4896 vs $2.2026 agy S-mag avg (0 rejections)",
+                "value": "8a848dba"
+              },
+              {
+                "label": "Follow-Up Depth Enforced",
+                "note": "Depth-1 cap emitted 0 recursive child follow-ups live",
+                "value": "0 spawned"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Frontier Overflow-Only Context & Kernel-Proved Step/Budget Bounds"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/agent/dogfood-runner.lion.json` now configures `createAgentHost` with frontier defaults (`autoCompactMode: \"overflow_only\"`, `compactThreshold: SUBQ_DEFAULT_COMPACT_THRESHOLD` = 256,000, `contextLimit: SUBQ_DEFAULT_CONTEXT_LIMIT` = 200, `contextWindow: 1_000_000`, `maxToolOutputChars: 24_000`) and derives both `reconcileUntilIdle` `maxSteps` and `maxToolSteps` from three kernel-verified Lion functions (`clampDogfoodMaxTurns`, `clampDogfoodBudgetCents`, and `computeDogfoodReconcileMaxSteps`, all proved with `proof/prove` + `proof/valid? = true`).",
+              "For `--max-turns 100`, `computeDogfoodReconcileMaxSteps(100) = 400`, allowing parallel 5-6 tool waves across long multi-turn coding sessions without cutting off mid-discovery, while raising the default budget cap from `$2` to `$15` (clamped into `[$0.05, $50.00]`)."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Lossless CLI Prompt Serialization & Semantic Compaction Fallback"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/agent/models.lion.json` extracts two exported, property-tested helpers: `formatCliModelPromptBody(req)` (which losslessly renders `COMPACTED CONVERSATION SUMMARY`, `SESSION MEMORY` including preloaded `l0_entries` guardrails, assistant `Tool calls requested`, `[tool:<name> call=<id>]` headers, memory deltas, codelets, harness warnings, and `[harness]` resource meter lines) and `buildFallbackCompactionSummary(msgs)` (which guarantees that even if a CLI summarization subprocess fails, the original user task and recent excerpts are preserved instead of `\"Compacted N prior messages.\"`).",
+              "`specs/metrics/worker-cli.lion.json` also forwards `agentId`, `boardStorePath`, and `onLogChunk` into self-repair passes so tool telemetry and shared-board presence stay live across repairs."
+            ]
+          },
+          {
+            "code": "# Dogfood @lionlang/agent end-to-end on a real queued task with strict Lion Procedure & merge-queue landing\nbun run worker --runner lion --task followup-walk-try-finally-in-const-reassignment --concurrency 1 --once --max-turns 100 --drain-merge-queue --strict-procedure --prefix lion-live --json",
+            "kind": "code",
+            "label": "Running @lionlang/agent headlessly via bun run worker --runner lion",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Measured Live A/B Progression & Benchmark vs agy"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "**Epoch 1 (before fix):** Failed at Turn 2 (`5` turns with self-repair, `0` edits) after 4,000-token threshold compaction wiped `CONVERSATION:` to empty (`\"No task was provided\"`).",
+              "**Epoch 2 (after compaction & prompt fix):** Sustained `38` turns and `198` parallel Lion tool calls (`1.95M` tokens, `$2.24`) with zero context amnesia, exposing the `max_tool_steps=100` parallel-wave ceiling.",
+              "**Live Landing (`lion-live-1`, after `maxToolSteps: reconcileMaxSteps` + `24KB` output cap):** Autonomously edited `specs/metrics/spec-grammar-helpers.lion.json` (+51 lines), extracted `packages/metrics/src/spec-grammar-helpers.ts`, authored a 154-line `it.prop` property test in `packages/metrics/src/tests/spec-const-reassignment-control-flow.test.ts`, passed `extract`, `typecheck`, `policy`, `check`, `history check`, `affected --run`, and `build`, emitted `0` recursive follow-ups, and merged atomically onto `main` (`8a848dba` -> `df04d076`) in **33 turns** for **$0.4896** (compared to **35.17 turns** and **$2.2026** average across 88 passing S-magnitude `agy` runs)."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\n    \"define\",\n    \"reconcile_steps_sound\",\n    [\n      \"proof/prove\",\n      [\n        \"not\",\n        [\n          \"exists\",\n          [\"?t\"],\n          [\n            \"and\",\n            [\"schema/fits?\", \"?t\", \"value/integer?\"],\n            [\"number/greaterThanOrEqualTo\", \"?t\", 1],\n            [\"number/lessThanOrEqualTo\", \"?t\", 100],\n            [\n              \"define\",\n              \"steps\",\n              [\"cond\", [[\"number/lessThan\", [\"number/multiply\", \"?t\", 4], 16], 16], [\"else\", [\"number/multiply\", \"?t\", 4]]]\n            ],\n            [\"or\", [\"number/lessThan\", \"steps\", 16], [\"number/greaterThan\", \"steps\", 400], [\"number/lessThan\", \"steps\", [\"number/multiply\", \"?t\", 4]]]\n          ]\n        ]\n      ]\n    ]\n  ],\n  {\n    \"proved\": [\"object/get\", \"reconcile_steps_sound\", \"proved\"],\n    \"valid\": [\"proof/valid?\", \"reconcile_steps_sound\"]\n  }\n]",
+            "kind": "code",
+            "label": "Runnable Lion proof verifying dogfood reconcileUntilIdle step bounds",
+            "lang": "json"
+          }
+        ]
+      ]
+    ]
+  ]
+]
