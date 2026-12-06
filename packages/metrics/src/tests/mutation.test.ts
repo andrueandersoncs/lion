@@ -564,3 +564,51 @@ describe("weights.ts mutation anchors", () => {
     }
   );
 });
+
+describe("re-anchored lambda, solver, analyze, proof, and proof-kernel mutation anchors", () => {
+  const targetFiles = [
+    "packages/core/src/evaluation/special-forms/lambda.ts",
+    "packages/core/src/logic/solver.ts",
+    "packages/core/src/analysis/analyze.ts",
+    "packages/core/src/logic/proof.ts",
+    "packages/core/src/logic/proof-kernel.ts",
+  ] as const;
+  const targetFileSet = new Set<string>(targetFiles);
+  const sources = new Map<string, string>(
+    targetFiles.map((file) => [
+      file,
+      readFileSync(join(REPOSITORY, file), "utf8"),
+    ])
+  );
+  const targetMutations = MUTATIONS.filter((m) => targetFileSet.has(m.file));
+
+  it.prop(
+    "every mutation anchor in lambda/solver/analyze/proof/proof-kernel matches extracted source uniquely and mutates it",
+    {
+      mutation: element(targetMutations),
+    },
+    ({ mutation }) => {
+      expect(findStaleMutations([mutation], REPOSITORY)).toEqual([]);
+      const source = sources.get(mutation.file) as string;
+      const broken = mutated(source, mutation);
+      expect(broken).toBeDefined();
+      expect(broken).not.toBe(source);
+    }
+  );
+
+  it.prop(
+    "findStaleMutations reports zero stale anchors for any non-empty subset across lambda/solver/analyze/proof/proof-kernel",
+    {
+      indices: Arbitrary.array(between(0, targetMutations.length - 1), {
+        maxLength: 24,
+        minLength: 1,
+      }),
+    },
+    ({ indices }) => {
+      const subset = indices.map(
+        (idx) => targetMutations[idx] as (typeof targetMutations)[number]
+      );
+      expect(findStaleMutations(subset, REPOSITORY, targetFileSet)).toEqual([]);
+    }
+  );
+});
