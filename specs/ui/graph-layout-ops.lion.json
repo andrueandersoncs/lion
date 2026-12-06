@@ -28,7 +28,7 @@
     }
   ],
   "interfaces": {
-    "DiffGraphNode": "{\n  readonly bundledIds?: readonly string[] | undefined;\n  readonly ch?: string | undefined;\n  readonly fullLabel?: string | undefined;\n  readonly group: string;\n  readonly groups?: readonly string[] | undefined;\n  readonly id: string;\n  readonly kind?: string | undefined;\n  readonly label: string;\n  readonly metric: string;\n  readonly subtitle: string;\n  readonly tone: string;\n}",
+    "DiffGraphNode": "{\n  readonly bundledIds?: readonly string[] | undefined;\n  readonly ch?: string | undefined;\n  readonly fullLabel?: string | undefined;\n  readonly group: string;\n  readonly groups?: readonly string[] | undefined;\n  readonly id: string;\n  readonly kind?: string | undefined;\n  readonly label: string;\n  readonly metric: string;\n  readonly owner?: string | undefined;\n  readonly subtitle: string;\n  readonly tone: string;\n}",
     "DiffGraphEdge": "{\n  readonly broken?: boolean | undefined;\n  readonly ch?: string | undefined;\n  readonly from: string;\n  readonly label: string;\n  readonly to: string;\n  readonly tone: string;\n  readonly via?: string | undefined;\n}",
     "GroupRegionBox": "{\n  readonly depth: number;\n  readonly h: number;\n  readonly id: string;\n  readonly label: string;\n  readonly parent: string;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}",
     "LayoutNodeBox": "{\n  readonly h: number;\n  readonly id: string;\n  readonly rank: number;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}",
@@ -207,6 +207,7 @@
                 "kind": [".", "n", "kind"],
                 "label": ["??", ["map/get", "chosen", [".", "n", "id"]], [".", "n", "label"]],
                 "metric": [".", "n", "metric"],
+                "owner": [".", "n", "owner"],
                 "subtitle": [".", "n", "subtitle"],
                 "tone": [".", "n", "tone"]
               }
@@ -284,6 +285,7 @@
                     "kind": ["quote", "external"],
                     "label": ["template", ["array/length", "groupList"], ["quote", " outside systems"]],
                     "metric": ["quote", ""],
+                    "owner": ["??", ["?.", ["index", "groupList", 0], "owner"], ["quote", "external-vendors"]],
                     "subtitle": [".call", [".call", [".call", "groupList", "slice", 0, 2], "map", ["lambda", ["x"], [".", "x", "label"]]], "join", ["quote", ", "]],
                     "tone": ["quote", ""]
                   }
@@ -634,7 +636,7 @@
           ["=", "level", ["quote", "services"]],
           [
             "block",
-            ["define", "isDetailNode", ["lambda", [["n", "DiffGraphNode"]], ["block", ["define", "k", ["??", [".", "n", "kind"], ["quote", ""]]], ["return", ["not", ["isZoomDetailIncluded", ["cond", [["or", ["=", "k", ["quote", "message"]], ["=", "k", ["quote", "schema"]], ["=", "k", ["quote", "channel"]], ["=", "k", ["quote", "event"]], ["=", "k", ["quote", "topic"]]], 2], ["else", 1]], ["quote", "services"]]]]]]],
+            ["define", "isDetailNode", ["lambda", [["n", "DiffGraphNode"]], ["block", ["define", "k", ["??", [".", "n", "kind"], ["quote", ""]]], ["return", ["not", ["isZoomDetailIncluded", ["cond", [["or", ["=", "k", ["quote", "message"]], ["=", "k", ["quote", "schema"]], ["=", "k", ["quote", "channel"]], ["=", "k", ["quote", "queue"]], ["=", "k", ["quote", "event"]], ["=", "k", ["quote", "topic"]]], 2], ["else", 1]], ["quote", "services"]]]]]]],
             ["define", "keptNodes", ["as", ["array/make"], "DiffGraphNode[]"]],
             ["define", "hiddenIds", ["new", "Set<string>"]],
             ["define", "nodeById", ["new", "Map<string, DiffGraphNode>"]],
@@ -830,7 +832,8 @@
             "block",
             ["define", "r", ["map/get", "domEdges", "ek"]],
             ["if", ["=", "r", ["undefined"]], ["continue"]],
-            ["define", "lbl", ["cond", [[".", "r", "broken"], ["template", ["quote", "BREAKING · "], [".", "r", "count"], ["quote", " links"]]], ["else", ["template", [".", "r", "count"], ["quote", " links"]]]]],
+            ["define", "unit", ["cond", [["=", [".", "r", "count"], 1], ["quote", " link"]], ["else", ["quote", " links"]]]],
+            ["define", "lbl", ["cond", [[".", "r", "broken"], ["template", ["quote", "BREAKING · "], [".", "r", "count"], "unit"]], ["else", ["template", [".", "r", "count"], "unit"]]]],
             ["array/push!", "overviewEdges", { "broken": [".", "r", "broken"], "ch": ["quote", "same"], "from": [".", "r", "from"], "label": "lbl", "to": [".", "r", "to"], "tone": ["cond", [[".", "r", "broken"], ["quote", "error"]], ["else", ["quote", "accent"]]] }]
           ]
         ],
@@ -854,8 +857,9 @@
         ["define", "nodeW", ["??", [".", "options", "nodeWidth"], 180]],
         ["define", "nodeH", ["??", [".", "options", "nodeHeight"], 64]],
         ["define", "pad", ["??", [".", "options", "padding"], "SWIMLANE_PADDING"]],
+        ["define", "topPad", ["number/add", "pad", 48]],
         ["define", "gap", ["??", [".", "options", "gap"], "SWIMLANE_GAP"]],
-        ["define", "rowGap", ["??", [".", "options", "rowGap"], 28]],
+        ["define", "rowGap", ["??", [".", "options", "rowGap"], 36]],
         ["define", "laneW", ["??", [".", "options", "laneWidth"], ["number/add", "nodeW", ["number/multiply", "pad", 2]]]],
         ["define", "ownerOf", ["??", [".", "options", "ownerOf"], {}]],
         ["define", "inDeg", ["new", "Map<string, number>"]],
@@ -868,7 +872,7 @@
           [
             "block",
             ["define", "ownerVal", ["index", "ownerOf", [".", "n", "id"]]],
-            ["define", "rawLane", ["cond", [["=", "mode", ["quote", "owner"]], ["??", "ownerVal", [".", "n", "subtitle"]]], [["=", "mode", ["quote", "system"]], ["cond", [["and", ["!=", [".", "n", "groups"], ["undefined"]], ["number/greaterThan", ["array/length", [".", "n", "groups"]], 0]], ["index", [".", "n", "groups"], 0]], ["else", [".", "n", "group"]]]], ["else", [".", "n", "group"]]]],
+            ["define", "rawLane", ["cond", [["=", "mode", ["quote", "owner"]], ["??", "ownerVal", [".", "n", "owner"], [".", "n", "group"]]], [["=", "mode", ["quote", "system"]], ["cond", [["and", ["!=", [".", "n", "groups"], ["undefined"]], ["number/greaterThan", ["array/length", [".", "n", "groups"]], 0]], ["index", [".", "n", "groups"], 0]], ["else", [".", "n", "group"]]]], ["else", [".", "n", "group"]]]],
             ["define", "laneKey", ["cond", [["and", ["=", ["typeof", "rawLane"], ["quote", "string"]], ["number/greaterThan", [".", "rawLane", "length"], 0]], "rawLane"], ["else", ["quote", "unassigned"]]]],
             ["define", "arr", ["??", ["map/get", "lanesMap", "laneKey"], ["array/make"]]],
             ["array/push!", "arr", "n"],
@@ -878,7 +882,7 @@
         ["define", "sortedLanes", [".call", ["ts/call", ["global", "Array.from"], [".call", "lanesMap", "keys"]], "sort"]],
         ["define", "positions", ["new", "Map<string, LayoutNodeBox>"]],
         ["define", "swimlanes", ["as", ["array/make"], "SwimlaneRegionBox[]"]],
-        ["let", "maxHeight", 180, "number"],
+        ["let", "maxHeight", 220, "number"],
         ["let", "laneIdx", 0, "number"],
         [
           "for-of",
@@ -888,7 +892,7 @@
             "block",
             ["define", "members", [".call", [".call", ["??", ["map/get", "lanesMap", "laneName"], ["array/make"]], "slice"], "sort", ["lambda", ["a", "b"], ["block", ["define", "da", ["??", ["map/get", "inDeg", [".", "a", "id"]], 0]], ["define", "db", ["??", ["map/get", "inDeg", [".", "b", "id"]], 0]], ["if", ["!=", "da", "db"], ["return", ["number/subtract", "da", "db"]]], ["return", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]]]]],
             ["define", "laneX", ["number/add", "pad", ["computeSwimlaneOriginX", "laneIdx", "laneW", "gap"]]],
-            ["define", "headerH", 40],
+            ["define", "headerH", 44],
             ["define", "memberIds", ["as", ["array/make"], "string[]"]],
             ["let", "rowIdx", 0, "number"],
             [
@@ -899,14 +903,14 @@
                 "block",
                 ["array/push!", "memberIds", [".", "m", "id"]],
                 ["define", "cx", ["number/add", "laneX", ["number/divide", "laneW", 2]]],
-                ["define", "cy", ["number/add", ["number/add", ["number/add", "pad", "headerH"], ["number/divide", "nodeH", 2]], ["number/multiply", "rowIdx", ["number/add", "nodeH", "rowGap"]]]],
+                ["define", "cy", ["number/add", ["number/add", ["number/add", "topPad", "headerH"], ["number/divide", "nodeH", 2]], ["number/multiply", "rowIdx", ["number/add", "nodeH", "rowGap"]]]],
                 ["map/set!", "positions", [".", "m", "id"], { "h": "nodeH", "id": [".", "m", "id"], "rank": "rowIdx", "w": "nodeW", "x": "cx", "y": "cy" }],
                 ["set!", "rowIdx", ["number/add", "rowIdx", 1]]
               ]
             ],
             ["define", "laneH", ["number/max", 120, ["number/add", ["number/add", "headerH", ["number/multiply", ["array/length", "members"], ["number/add", "nodeH", "rowGap"]]], "pad"]]],
-            ["if", ["number/greaterThan", ["number/add", "laneH", ["number/multiply", "pad", 2]], "maxHeight"], ["set!", "maxHeight", ["number/add", "laneH", ["number/multiply", "pad", 2]]]],
-            ["array/push!", "swimlanes", { "h": "laneH", "id": ["template", ["quote", "swimlane:"], "mode", ["quote", ":"], "laneName"], "label": "laneName", "laneIndex": "laneIdx", "memberIds": "memberIds", "mode": "mode", "w": "laneW", "x": "laneX", "y": "pad" }],
+            ["if", ["number/greaterThan", ["number/add", ["number/add", "topPad", "laneH"], "pad"], "maxHeight"], ["set!", "maxHeight", ["number/add", ["number/add", "topPad", "laneH"], "pad"]]],
+            ["array/push!", "swimlanes", { "h": "laneH", "id": ["template", ["quote", "swimlane:"], "mode", ["quote", ":"], "laneName"], "label": "laneName", "laneIndex": "laneIdx", "memberIds": "memberIds", "mode": "mode", "w": "laneW", "x": "laneX", "y": "topPad" }],
             ["set!", "laneIdx", ["number/add", "laneIdx", 1]]
           ]
         ],

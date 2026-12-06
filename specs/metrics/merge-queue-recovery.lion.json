@@ -6,30 +6,60 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "unlinkSync", "writeFileSync"]
+      "names": [
+        "existsSync",
+        "mkdirSync",
+        "readFileSync",
+        "unlinkSync",
+        "writeFileSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["dirname", "join"]
+      "names": [
+        "dirname",
+        "join"
+      ]
     },
     {
       "from": "./hot-reload.ts",
-      "names": ["gitExec", "isLocalPidAlive"]
+      "names": [
+        "gitExec",
+        "isLocalPidAlive"
+      ]
     },
     {
       "from": "./queue-cli.ts",
-      "names": ["openSharedQueueSession", "withSharedQueueRetry"],
-      "typeNames": ["SharedQueueSessionHandle"]
+      "names": [
+        "openSharedQueueSession",
+        "withSharedQueueRetry"
+      ],
+      "typeNames": [
+        "SharedQueueSessionHandle"
+      ]
     },
     {
       "from": "./work-queue.ts",
-      "names": ["completeMergedWorkTask", "dismissMergeItem", "enqueueMergeItem", "extractTaskIdFromMergeItem", "queryRows", "reopenOrQuarantineWorkTask"]
+      "names": [
+        "completeMergedWorkTask",
+        "dismissMergeItem",
+        "enqueueMergeItem",
+        "extractTaskIdFromMergeItem",
+        "queryRows",
+        "reopenOrQuarantineWorkTask"
+      ]
+    },
+    {
+      "from": "./worker-procedure-kernel.ts",
+      "names": [
+        "shouldPruneOrphanWorkerBranch"
+      ]
     }
   ],
   "interfaces": {
     "MergeQueueBranchState": "{\n  readonly ahead: number;\n  readonly exists: boolean;\n  readonly mergedIntoTarget: boolean;\n}",
     "MergeQueueLockHandle": "{\n  readonly acquired: boolean;\n  readonly lockPath: string;\n}",
-    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedPhantoms: readonly string[];\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
+    "MergeQueueRecoveryReport": "{\n  readonly closedReconciles: readonly string[];\n  readonly prunedBranches?: readonly string[] | undefined;\n  readonly prunedPhantoms: readonly string[];\n  readonly recoveredTesting: readonly string[];\n  readonly supersededMerged: readonly string[];\n}",
     "AutoPushResult": "{\n  readonly error?: string | undefined;\n  readonly pushed: boolean;\n}"
   },
   "constants": [],
@@ -38,16 +68,167 @@
       "name": "normalizeBranchSlug",
       "export": true,
       "doc": "Normalizes a worker, research/auto, or reconcile branch name into a canonical slug so repeated attempts and post-merge dedup share one identity.",
-      "params": [["branch", "string"]],
+      "params": [
+        [
+          "branch",
+          "string"
+        ]
+      ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "step0", ["if", [".call", "branch", "startsWith", ["quote", "worker/"]], [".call", "branch", "slice", 7], ["if", [".call", "branch", "startsWith", ["quote", "research/auto/"]], [".call", "branch", "slice", 14], "branch"]]],
-        ["define", "step1", [".call", "step0", "replace", ["regex", "-e\\d+$", ""], ["quote", ""]]],
-        ["define", "step2", [".call", [".call", "step1", "replace", ["regex", "^reconcile-", ""], ["quote", ""]], "replace", ["regex", "-r\\d+$", ""], ["quote", ""]]],
-        ["define", "clean", [".call", [".call", [".call", [".call", "step2", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]], "slice", 0, 56]],
-        ["return", ["if", ["number/greaterThan", [".", "clean", "length"], 0], "clean", ["quote", "branch"]]]
+        [
+          "define",
+          "step0",
+          [
+            "if",
+            [
+              ".call",
+              "branch",
+              "startsWith",
+              [
+                "quote",
+                "worker/"
+              ]
+            ],
+            [
+              ".call",
+              "branch",
+              "slice",
+              7
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "branch",
+                "startsWith",
+                [
+                  "quote",
+                  "research/auto/"
+                ]
+              ],
+              [
+                ".call",
+                "branch",
+                "slice",
+                14
+              ],
+              "branch"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "step1",
+          [
+            ".call",
+            "step0",
+            "replace",
+            [
+              "regex",
+              "-e\\d+$",
+              ""
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "step2",
+          [
+            ".call",
+            [
+              ".call",
+              "step1",
+              "replace",
+              [
+                "regex",
+                "^reconcile-",
+                ""
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            "replace",
+            [
+              "regex",
+              "-r\\d+$",
+              ""
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "clean",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  "step2",
+                  "toLowerCase"
+                ],
+                "replace",
+                [
+                  "regex",
+                  "[^a-z0-9-]+",
+                  "g"
+                ],
+                [
+                  "quote",
+                  "-"
+                ]
+              ],
+              "replace",
+              [
+                "regex",
+                "^-+|-+$",
+                "g"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            "slice",
+            0,
+            56
+          ]
+        ],
+        [
+          "return",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "clean",
+                "length"
+              ],
+              0
+            ],
+            "clean",
+            [
+              "quote",
+              "branch"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -55,58 +236,305 @@
       "export": true,
       "doc": "Returns true iff branch is a research/auto/<date>-<slug> branch whose research/runs/<slug>/report.md is already landed on targetBranch.",
       "params": [
-        ["repoRoot", "string"],
-        ["targetBranch", "string"],
-        ["branch", "string"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ],
+        [
+          "branch",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["not", [".call", "branch", "startsWith", ["quote", "research/auto/"]]], ["return", false]],
-        ["define", "rawSlug", [".call", "branch", "slice", 14]],
-        ["define", "slug", [".call", "rawSlug", "replace", ["regex", "^\\d{8}-", ""], ["quote", ""]]],
-        ["if", ["=", [".", "slug", "length"], 0], ["return", false]],
-        ["define", "catRes", ["gitExec", "repoRoot", ["array/make", ["quote", "cat-file"], ["quote", "-e"], ["template", "targetBranch", ["quote", ":research/runs/"], "slug", ["quote", "/report.md"]]]]],
-        ["return", [".", "catRes", "ok"]]
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              "branch",
+              "startsWith",
+              [
+                "quote",
+                "research/auto/"
+              ]
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "rawSlug",
+          [
+            ".call",
+            "branch",
+            "slice",
+            14
+          ]
+        ],
+        [
+          "define",
+          "slug",
+          [
+            ".call",
+            "rawSlug",
+            "replace",
+            [
+              "regex",
+              "^\\d{8}-",
+              ""
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "slug",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "catRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "cat-file"
+              ],
+              [
+                "quote",
+                "-e"
+              ],
+              [
+                "template",
+                "targetBranch",
+                [
+                  "quote",
+                  ":research/runs/"
+                ],
+                "slug",
+                [
+                  "quote",
+                  "/report.md"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "catRes",
+            "ok"
+          ]
+        ]
       ]
     },
     {
       "name": "acquireMergeQueueLock",
       "export": true,
       "doc": "Acquires a PID-fenced lockfile beside the shared queue store, automatically reclaiming locks left behind by dead processes.",
-      "params": [["lockDir", "string"]],
+      "params": [
+        [
+          "lockDir",
+          "string"
+        ]
+      ],
       "returns": "MergeQueueLockHandle",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "lockPath", ["join", "lockDir", ["quote", "lion-merge-queue.lock"]]],
-        ["try", ["mkdirSync", "lockDir", { "recursive": true }], "mkErr", ["undefined"]],
+        [
+          "define",
+          "lockPath",
+          [
+            "join",
+            "lockDir",
+            [
+              "quote",
+              "lion-merge-queue.lock"
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "mkdirSync",
+            "lockDir",
+            {
+              "recursive": true
+            }
+          ],
+          "mkErr",
+          [
+            "undefined"
+          ]
+        ],
         [
           "if",
-          ["existsSync", "lockPath"],
+          [
+            "existsSync",
+            "lockPath"
+          ],
           [
             "try",
             [
               "block",
-              ["define", "rawPid", [".call", ["readFileSync", "lockPath", ["quote", "utf8"]], "trim"]],
-              ["define", "existingPid", [".call", ["global", "Number"], "parseInt", "rawPid", 10]],
-              ["if", ["and", ["!=", "existingPid", [".", ["global", "process"], "pid"]], ["isLocalPidAlive", "existingPid"]], ["return", { "acquired": false, "lockPath": "lockPath" }]],
-              ["unlinkSync", "lockPath"]
+              [
+                "define",
+                "rawPid",
+                [
+                  ".call",
+                  [
+                    "readFileSync",
+                    "lockPath",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  "trim"
+                ]
+              ],
+              [
+                "define",
+                "existingPid",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "parseInt",
+                  "rawPid",
+                  10
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "!=",
+                    "existingPid",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "pid"
+                    ]
+                  ],
+                  [
+                    "isLocalPidAlive",
+                    "existingPid"
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "acquired": false,
+                    "lockPath": "lockPath"
+                  }
+                ]
+              ],
+              [
+                "unlinkSync",
+                "lockPath"
+              ]
             ],
             "readLockErr",
-            ["try", ["unlinkSync", "lockPath"], "rmErr", ["undefined"]]
+            [
+              "try",
+              [
+                "unlinkSync",
+                "lockPath"
+              ],
+              "rmErr",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
           "try",
           [
             "block",
-            ["writeFileSync", "lockPath", ["ts/call", ["global", "String"], [".", ["global", "process"], "pid"]], { "encoding": ["quote", "utf8"], "flag": ["quote", "wx"] }],
-            ["return", { "acquired": true, "lockPath": "lockPath" }]
+            [
+              "writeFileSync",
+              "lockPath",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "pid"
+                ]
+              ],
+              {
+                "encoding": [
+                  "quote",
+                  "utf8"
+                ],
+                "flag": [
+                  "quote",
+                  "wx"
+                ]
+              }
+            ],
+            [
+              "return",
+              {
+                "acquired": true,
+                "lockPath": "lockPath"
+              }
+            ]
           ],
           "wxErr",
-          ["return", { "acquired": false, "lockPath": "lockPath" }]
+          [
+            "return",
+            {
+              "acquired": false,
+              "lockPath": "lockPath"
+            }
+          ]
         ]
       ]
     },
@@ -114,22 +542,72 @@
       "name": "releaseMergeQueueLock",
       "export": true,
       "doc": "Releases the PID-fenced merge-queue lockfile only when it is still owned by the current process.",
-      "params": [["lockPath", "string"]],
+      "params": [
+        [
+          "lockPath",
+          "string"
+        ]
+      ],
       "returns": "void",
       "runtimeOnly": true,
       "body": [
         "try",
         [
           "if",
-          ["existsSync", "lockPath"],
+          [
+            "existsSync",
+            "lockPath"
+          ],
           [
             "block",
-            ["define", "rawPid", [".call", ["readFileSync", "lockPath", ["quote", "utf8"]], "trim"]],
-            ["if", ["=", "rawPid", ["ts/call", ["global", "String"], [".", ["global", "process"], "pid"]]], ["unlinkSync", "lockPath"]]
+            [
+              "define",
+              "rawPid",
+              [
+                ".call",
+                [
+                  "readFileSync",
+                  "lockPath",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "rawPid",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    ".",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "pid"
+                  ]
+                ]
+              ],
+              [
+                "unlinkSync",
+                "lockPath"
+              ]
+            ]
           ]
         ],
         "relErr",
-        ["undefined"]
+        [
+          "undefined"
+        ]
       ]
     },
     {
@@ -137,21 +615,186 @@
       "export": true,
       "doc": "Checks whether a local git branch exists, how many commits it is ahead of targetBranch, and whether it is already merged into targetBranch.",
       "params": [
-        ["repoRoot", "string"],
-        ["targetBranch", "string"],
-        ["branch", "string"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ],
+        [
+          "branch",
+          "string"
+        ]
       ],
       "returns": "MergeQueueBranchState",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "ver", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["quote", "--quiet"], ["template", ["quote", "refs/heads/"], "branch"]]]],
-        ["if", ["not", [".", "ver", "ok"]], ["return", { "ahead": 0, "exists": false, "mergedIntoTarget": false }]],
-        ["define", "cnt", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", "targetBranch", ["quote", ".."], "branch"]]]],
-        ["define", "parsedAhead", [".call", ["global", "Number"], "parseInt", [".", "cnt", "stdout"], 10]],
-        ["define", "ahead", ["if", ["and", [".", "cnt", "ok"], [".call", ["global", "Number"], "isFinite", "parsedAhead"]], "parsedAhead", 0]],
-        ["define", "anc", ["gitExec", "repoRoot", ["array/make", ["quote", "merge-base"], ["quote", "--is-ancestor"], "branch", "targetBranch"]]],
-        ["return", { "ahead": "ahead", "exists": true, "mergedIntoTarget": ["or", [".", "anc", "ok"], ["=", "ahead", 0]] }]
+        [
+          "define",
+          "ver",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "--verify"
+              ],
+              [
+                "quote",
+                "--quiet"
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "refs/heads/"
+                ],
+                "branch"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "ver",
+              "ok"
+            ]
+          ],
+          [
+            "return",
+            {
+              "ahead": 0,
+              "exists": false,
+              "mergedIntoTarget": false
+            }
+          ]
+        ],
+        [
+          "define",
+          "cnt",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-list"
+              ],
+              [
+                "quote",
+                "--count"
+              ],
+              [
+                "template",
+                "targetBranch",
+                [
+                  "quote",
+                  ".."
+                ],
+                "branch"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parsedAhead",
+          [
+            ".call",
+            [
+              "global",
+              "Number"
+            ],
+            "parseInt",
+            [
+              ".",
+              "cnt",
+              "stdout"
+            ],
+            10
+          ]
+        ],
+        [
+          "define",
+          "ahead",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".",
+                "cnt",
+                "ok"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "parsedAhead"
+              ]
+            ],
+            "parsedAhead",
+            0
+          ]
+        ],
+        [
+          "define",
+          "anc",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "merge-base"
+              ],
+              [
+                "quote",
+                "--is-ancestor"
+              ],
+              "branch",
+              "targetBranch"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "ahead": "ahead",
+            "exists": true,
+            "mergedIntoTarget": [
+              "or",
+              [
+                ".",
+                "anc",
+                "ok"
+              ],
+              [
+                "=",
+                "ahead",
+                0
+              ]
+            ]
+          }
+        ]
       ]
     },
     {
@@ -160,59 +803,415 @@
       "async": true,
       "doc": "Crash-safe pre-cycle recovery: requeues testing rows abandoned by dead mergers (when lockHeld), prunes phantom non-existent branches, supersedes rows already merged into targetBranch, and closes stale reconcile tasks.",
       "params": [
-        ["repoRoot", "string"],
-        ["targetBranch", "string"],
-        ["storePath", "string | undefined"],
-        ["lockHeld", "boolean"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined"
+        ],
+        [
+          "lockHeld",
+          "boolean"
+        ]
       ],
       "returns": "Promise<MergeQueueRecoveryReport>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "recoveredTesting", ["as", ["array/make"], "string[]"]],
-        ["define", "prunedPhantoms", ["as", ["array/make"], "string[]"]],
-        ["define", "supersededMerged", ["as", ["array/make"], "string[]"]],
-        ["define", "closedReconciles", ["as", ["array/make"], "string[]"]],
-        ["define", "readH", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]]],
-        ["let", "itemRows", ["as", ["array/make"], "readonly Record<string, unknown>[]"], "readonly Record<string, unknown>[]"],
-        ["let", "taskRows", ["as", ["array/make"], "readonly Record<string, unknown>[]"], "readonly Record<string, unknown>[]"],
+        [
+          "define",
+          "recoveredTesting",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "prunedPhantoms",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "supersededMerged",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "closedReconciles",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "readH",
+          [
+            "ts/await",
+            [
+              "openSharedQueueSession",
+              "repoRoot",
+              "storePath",
+              {
+                "readOnly": true
+              }
+            ]
+          ]
+        ],
+        [
+          "let",
+          "itemRows",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "readonly Record<string, unknown>[]"
+          ],
+          "readonly Record<string, unknown>[]"
+        ],
+        [
+          "let",
+          "taskRows",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "readonly Record<string, unknown>[]"
+          ],
+          "readonly Record<string, unknown>[]"
+        ],
         [
           "try",
           [
             "block",
-            ["set!", "itemRows", ["ts/await", ["queryRows", [".", "readH", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?base_sha"], ["quote", "?head_sha"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
-            ["set!", "taskRows", ["ts/await", ["queryRows", [".", "readH", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?status"], ["quote", "?_ts"]]]]]],
-            [".call", "readH", "close"]
+            [
+              "set!",
+              "itemRows",
+              [
+                "ts/await",
+                [
+                  "queryRows",
+                  [
+                    ".",
+                    "readH",
+                    "session"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "work/merge_item"
+                      ],
+                      [
+                        "quote",
+                        "?id"
+                      ],
+                      [
+                        "quote",
+                        "?branch"
+                      ],
+                      [
+                        "quote",
+                        "?base_sha"
+                      ],
+                      [
+                        "quote",
+                        "?head_sha"
+                      ],
+                      [
+                        "quote",
+                        "?epoch"
+                      ],
+                      [
+                        "quote",
+                        "?status"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "taskRows",
+              [
+                "ts/await",
+                [
+                  "queryRows",
+                  [
+                    ".",
+                    "readH",
+                    "session"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "work/task"
+                      ],
+                      [
+                        "quote",
+                        "?id"
+                      ],
+                      [
+                        "quote",
+                        "?_t"
+                      ],
+                      [
+                        "quote",
+                        "?_m"
+                      ],
+                      [
+                        "quote",
+                        "?status"
+                      ],
+                      [
+                        "quote",
+                        "?_ts"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "readH",
+              "close"
+            ]
           ],
           "scanErr",
-          ["block", [".call", "readH", "close"], ["throw", "scanErr"]]
-        ],
-        ["define", "stateCache", ["new", "Map<string, MergeQueueBranchState>"]],
-        ["define", "getState", ["lambda", [["br", "string"]], ["begin", ["define", "cached", [".call", "stateCache", "get", "br"]], ["if", ["!=", "cached", ["undefined"]], ["return", "cached"]], ["define", "st", ["inspectBranchState", "repoRoot", "targetBranch", "br"]], [".call", "stateCache", "set", "br", "st"], ["return", "st"]]]],
-        ["define", "mergedBranches", ["new", "Set<string>"]],
-        ["define", "mergedSlugs", ["new", "Set<string>"]],
-        [
-          "for-of",
-          "row",
-          "itemRows",
           [
             "block",
-            ["define", "br", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "branch"]], ["quote", ""]]]],
-            ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]]],
-            ["define", "bState", ["ts/call", "getState", "br"]],
-            ["if", ["or", ["=", "st", ["quote", "merged"]], ["and", [".", "bState", "exists"], [".", "bState", "mergedIntoTarget"]]], ["block", [".call", "mergedBranches", "add", "br"], [".call", "mergedSlugs", "add", ["normalizeBranchSlug", "br"]]]]
+            [
+              ".call",
+              "readH",
+              "close"
+            ],
+            [
+              "throw",
+              "scanErr"
+            ]
           ]
         ],
-        ["define", "itemUpdates", ["as", ["array/make"], "{ readonly baseSha: string; readonly branch: string; readonly epoch: number; readonly headSha: string; readonly id: string; readonly status: \"merged\" | \"queued\" | \"rejected\" }[]"]],
-        ["define", "itemsToDismiss", ["as", ["array/make"], "string[]"]],
-        ["define", "tasksToComplete", ["new", "Set<string>"]],
-        ["define", "phantomTasksToReopen", ["as", ["array/make"], "{ readonly epoch: number; readonly taskId: string }[]"]],
-        ["define", "taskStatusById", ["new", "Map<string, string>"]],
+        [
+          "define",
+          "stateCache",
+          [
+            "new",
+            "Map<string, MergeQueueBranchState>"
+          ]
+        ],
+        [
+          "define",
+          "getState",
+          [
+            "lambda",
+            [
+              [
+                "br",
+                "string"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "cached",
+                [
+                  ".call",
+                  "stateCache",
+                  "get",
+                  "br"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "!=",
+                  "cached",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "return",
+                  "cached"
+                ]
+              ],
+              [
+                "define",
+                "st",
+                [
+                  "inspectBranchState",
+                  "repoRoot",
+                  "targetBranch",
+                  "br"
+                ]
+              ],
+              [
+                ".call",
+                "stateCache",
+                "set",
+                "br",
+                "st"
+              ],
+              [
+                "return",
+                "st"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "mergedBranches",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "mergedSlugs",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "taskStatusById",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
         [
           "for-of",
           "tRow",
           "taskRows",
-          [".call", "taskStatusById", "set", ["ts/call", ["global", "String"], ["??", ["index", "tRow", ["quote", "id"]], ["quote", ""]]], ["ts/call", ["global", "String"], ["??", ["index", "tRow", ["quote", "status"]], ["quote", ""]]]]
+          [
+            "block",
+            [
+              "define",
+              "tid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "tRow",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "tst",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "tRow",
+                    [
+                      "quote",
+                      "status"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "taskStatusById",
+              "set",
+              "tid",
+              "tst"
+            ],
+            [
+              "if",
+              [
+                "=",
+                "tst",
+                [
+                  "quote",
+                  "done"
+                ]
+              ],
+              [
+                ".call",
+                "mergedSlugs",
+                "add",
+                [
+                  "normalizeBranchSlug",
+                  "tid"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "for-of",
@@ -220,60 +1219,791 @@
           "itemRows",
           [
             "block",
-            ["define", "id", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]],
-            ["define", "br", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "branch"]], ["quote", ""]]]],
-            ["define", "baseSha", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "base_sha"]], ["quote", ""]]]],
-            ["define", "headSha", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "head_sha"]], ["quote", ""]]]],
-            ["define", "epoch", ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "epoch"]], 1]]],
-            ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]]],
-            ["if", ["=", "st", ["quote", "merged"]], ["continue"]],
-            ["define", "bState", ["ts/call", "getState", "br"]],
-            ["define", "slug", ["normalizeBranchSlug", "br"]],
-            ["define", "coveredResearch", ["isResearchRunCoveredOnTarget", "repoRoot", "targetBranch", "br"]],
-            ["define", "alreadyMerged", ["or", [".call", "mergedBranches", "has", "br"], ["and", [".", "bState", "exists"], [".", "bState", "mergedIntoTarget"]], ["and", ["=", "st", ["quote", "rejected"]], [".call", "mergedSlugs", "has", "slug"]], "coveredResearch"]],
+            [
+              "define",
+              "br",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "branch"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "st",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "status"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "bState",
+              [
+                "ts/call",
+                "getState",
+                "br"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  "st",
+                  [
+                    "quote",
+                    "merged"
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    ".",
+                    "bState",
+                    "exists"
+                  ],
+                  [
+                    ".",
+                    "bState",
+                    "mergedIntoTarget"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "mergedBranches",
+                  "add",
+                  "br"
+                ],
+                [
+                  ".call",
+                  "mergedSlugs",
+                  "add",
+                  [
+                    "normalizeBranchSlug",
+                    "br"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "itemUpdates",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ readonly baseSha: string; readonly branch: string; readonly epoch: number; readonly headSha: string; readonly id: string; readonly status: \"merged\" | \"queued\" | \"rejected\" }[]"
+          ]
+        ],
+        [
+          "define",
+          "itemsToDismiss",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "tasksToComplete",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "phantomTasksToReopen",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ readonly epoch: number; readonly taskId: string }[]"
+          ]
+        ],
+        [
+          "for-of",
+          "row",
+          "itemRows",
+          [
+            "block",
+            [
+              "define",
+              "id",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "br",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "branch"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "baseSha",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "base_sha"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "headSha",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "head_sha"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "epoch",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "epoch"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "define",
+              "st",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "status"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "st",
+                [
+                  "quote",
+                  "merged"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "bState",
+              [
+                "ts/call",
+                "getState",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "slug",
+              [
+                "normalizeBranchSlug",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "coveredResearch",
+              [
+                "isResearchRunCoveredOnTarget",
+                "repoRoot",
+                "targetBranch",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "alreadyMerged",
+              [
+                "or",
+                [
+                  ".call",
+                  "mergedBranches",
+                  "has",
+                  "br"
+                ],
+                [
+                  "and",
+                  [
+                    ".",
+                    "bState",
+                    "exists"
+                  ],
+                  [
+                    ".",
+                    "bState",
+                    "mergedIntoTarget"
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "=",
+                    "st",
+                    [
+                      "quote",
+                      "rejected"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "mergedSlugs",
+                    "has",
+                    "slug"
+                  ]
+                ],
+                "coveredResearch"
+              ]
+            ],
             [
               "if",
               "alreadyMerged",
               [
                 "block",
-                [".call", "itemUpdates", "push", { "baseSha": "baseSha", "branch": "br", "epoch": "epoch", "headSha": "headSha", "id": "id", "status": ["quote", "merged"] }],
-                [".call", "supersededMerged", "push", "id"],
-                ["if", ["=", "st", ["quote", "testing"]], [".call", "recoveredTesting", "push", ["template", "id", ["quote", ":merged"]]]],
-                ["define", "tid", ["extractTaskIdFromMergeItem", "id", "br"]],
-                ["if", ["and", ["!=", "tid", ["undefined"]], ["!=", [".call", "taskStatusById", "get", "tid"], ["quote", "done"]], ["!=", [".call", "taskStatusById", "get", "tid"], ["undefined"]]], [".call", "tasksToComplete", "add", "tid"]],
-                ["continue"]
+                [
+                  ".call",
+                  "itemUpdates",
+                  "push",
+                  {
+                    "baseSha": "baseSha",
+                    "branch": "br",
+                    "epoch": "epoch",
+                    "headSha": "headSha",
+                    "id": "id",
+                    "status": [
+                      "quote",
+                      "merged"
+                    ]
+                  }
+                ],
+                [
+                  ".call",
+                  "supersededMerged",
+                  "push",
+                  "id"
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "st",
+                    [
+                      "quote",
+                      "testing"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "recoveredTesting",
+                    "push",
+                    [
+                      "template",
+                      "id",
+                      [
+                        "quote",
+                        ":merged"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "tid",
+                  [
+                    "extractTaskIdFromMergeItem",
+                    "id",
+                    "br"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      "tid",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      [
+                        ".call",
+                        "taskStatusById",
+                        "get",
+                        "tid"
+                      ],
+                      [
+                        "quote",
+                        "done"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      [
+                        ".call",
+                        "taskStatusById",
+                        "get",
+                        "tid"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "tasksToComplete",
+                    "add",
+                    "tid"
+                  ]
+                ],
+                [
+                  "continue"
+                ]
               ]
             ],
             [
               "if",
-              ["and", ["not", [".", "bState", "exists"]], ["=", "st", ["quote", "rejected"]]],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    ".",
+                    "bState",
+                    "exists"
+                  ]
+                ],
+                [
+                  "=",
+                  "st",
+                  [
+                    "quote",
+                    "rejected"
+                  ]
+                ]
+              ],
               [
                 "block",
-                [".call", "itemsToDismiss", "push", "id"],
-                [".call", "prunedPhantoms", "push", "id"],
-                ["continue"]
+                [
+                  "define",
+                  "rejTid",
+                  [
+                    "extractTaskIdFromMergeItem",
+                    "id",
+                    "br"
+                  ]
+                ],
+                [
+                  "define",
+                  "rejTaskSt",
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "rejTid",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "taskStatusById",
+                      "get",
+                      "rejTid"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "rejTaskSt",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "rejTaskSt",
+                      [
+                        "quote",
+                        "done"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "itemsToDismiss",
+                      "push",
+                      "id"
+                    ],
+                    [
+                      ".call",
+                      "prunedPhantoms",
+                      "push",
+                      "id"
+                    ]
+                  ]
+                ],
+                [
+                  "continue"
+                ]
               ]
             ],
             [
               "if",
-              ["and", ["not", [".", "bState", "exists"]], ["or", ["=", "st", ["quote", "queued"]], ["=", "st", ["quote", "testing"]]]],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    ".",
+                    "bState",
+                    "exists"
+                  ]
+                ],
+                [
+                  "or",
+                  [
+                    "=",
+                    "st",
+                    [
+                      "quote",
+                      "queued"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "st",
+                    [
+                      "quote",
+                      "testing"
+                    ]
+                  ]
+                ]
+              ],
               [
                 "block",
-                [".call", "itemUpdates", "push", { "baseSha": "baseSha", "branch": "br", "epoch": "epoch", "headSha": "headSha", "id": "id", "status": ["quote", "rejected"] }],
-                [".call", "prunedPhantoms", "push", "id"],
-                ["if", ["=", "st", ["quote", "testing"]], [".call", "recoveredTesting", "push", ["template", "id", ["quote", ":rejected"]]]],
-                ["define", "tid", ["extractTaskIdFromMergeItem", "id", "br"]],
-                ["if", ["and", ["!=", "tid", ["undefined"]], ["=", [".call", "taskStatusById", "get", "tid"], ["quote", "merging"]]], [".call", "phantomTasksToReopen", "push", { "epoch": "epoch", "taskId": "tid" }]],
-                ["continue"]
+                [
+                  ".call",
+                  "itemUpdates",
+                  "push",
+                  {
+                    "baseSha": "baseSha",
+                    "branch": "br",
+                    "epoch": "epoch",
+                    "headSha": "headSha",
+                    "id": "id",
+                    "status": [
+                      "quote",
+                      "rejected"
+                    ]
+                  }
+                ],
+                [
+                  ".call",
+                  "prunedPhantoms",
+                  "push",
+                  "id"
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "st",
+                    [
+                      "quote",
+                      "testing"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "recoveredTesting",
+                    "push",
+                    [
+                      "template",
+                      "id",
+                      [
+                        "quote",
+                        ":rejected"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "tid",
+                  [
+                    "extractTaskIdFromMergeItem",
+                    "id",
+                    "br"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "!=",
+                      "tid",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".call",
+                        "taskStatusById",
+                        "get",
+                        "tid"
+                      ],
+                      [
+                        "quote",
+                        "merging"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "phantomTasksToReopen",
+                    "push",
+                    {
+                      "epoch": "epoch",
+                      "taskId": "tid"
+                    }
+                  ]
+                ],
+                [
+                  "continue"
+                ]
               ]
             ],
             [
               "if",
-              ["and", "lockHeld", ["=", "st", ["quote", "testing"]], [".", "bState", "exists"], ["not", [".", "bState", "mergedIntoTarget"]]],
+              [
+                "and",
+                "lockHeld",
+                [
+                  "=",
+                  "st",
+                  [
+                    "quote",
+                    "testing"
+                  ]
+                ],
+                [
+                  ".",
+                  "bState",
+                  "exists"
+                ],
+                [
+                  "not",
+                  [
+                    ".",
+                    "bState",
+                    "mergedIntoTarget"
+                  ]
+                ]
+              ],
               [
                 "block",
-                [".call", "itemUpdates", "push", { "baseSha": "baseSha", "branch": "br", "epoch": "epoch", "headSha": "headSha", "id": "id", "status": ["quote", "queued"] }],
-                [".call", "recoveredTesting", "push", ["template", "id", ["quote", ":requeued"]]]
+                [
+                  ".call",
+                  "itemUpdates",
+                  "push",
+                  {
+                    "baseSha": "baseSha",
+                    "branch": "br",
+                    "epoch": "epoch",
+                    "headSha": "headSha",
+                    "id": "id",
+                    "status": [
+                      "quote",
+                      "queued"
+                    ]
+                  }
+                ],
+                [
+                  ".call",
+                  "recoveredTesting",
+                  "push",
+                  [
+                    "template",
+                    "id",
+                    [
+                      "quote",
+                      ":requeued"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -284,23 +2014,162 @@
           "taskRows",
           [
             "block",
-            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "tRow", ["quote", "id"]], ["quote", ""]]]],
-            ["define", "tst", ["ts/call", ["global", "String"], ["??", ["index", "tRow", ["quote", "status"]], ["quote", ""]]]],
-            ["if", ["=", "tst", ["quote", "done"]], ["continue"]],
+            [
+              "define",
+              "tid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "tRow",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "tst",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "tRow",
+                    [
+                      "quote",
+                      "status"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
             [
               "if",
-              [".call", "tid", "startsWith", ["quote", "reconcile-"]],
+              [
+                "=",
+                "tst",
+                [
+                  "quote",
+                  "done"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "tid",
+                "startsWith",
+                [
+                  "quote",
+                  "reconcile-"
+                ]
+              ],
               [
                 "block",
-                ["define", "rSlug", ["normalizeBranchSlug", "tid"]],
-                ["if", [".call", "mergedSlugs", "has", "rSlug"], ["block", [".call", "tasksToComplete", "add", "tid"], [".call", "closedReconciles", "push", "tid"]]]
+                [
+                  "define",
+                  "rSlug",
+                  [
+                    "normalizeBranchSlug",
+                    "tid"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "mergedSlugs",
+                    "has",
+                    "rSlug"
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "tasksToComplete",
+                      "add",
+                      "tid"
+                    ],
+                    [
+                      ".call",
+                      "closedReconciles",
+                      "push",
+                      "tid"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "if",
-          ["or", ["number/greaterThan", [".", "itemUpdates", "length"], 0], ["number/greaterThan", [".", "itemsToDismiss", "length"], 0], ["number/greaterThan", [".", "tasksToComplete", "size"], 0], ["number/greaterThan", [".", "phantomTasksToReopen", "length"], 0]],
+          [
+            "or",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "itemUpdates",
+                "length"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "itemsToDismiss",
+                "length"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "tasksToComplete",
+                "size"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "phantomTasksToReopen",
+                "length"
+              ],
+              0
+            ]
+          ],
           [
             "ts/await",
             [
@@ -309,50 +2178,926 @@
               "storePath",
               [
                 "ts/async-lambda",
-                [["h", "SharedQueueSessionHandle"]],
+                [
+                  [
+                    "h",
+                    "SharedQueueSessionHandle"
+                  ]
+                ],
                 [
                   "begin",
-                  ["for-of", "upd", "itemUpdates", ["ts/await", ["enqueueMergeItem", [".", "h", "session"], "upd"]]],
-                  ["for-of", "did", "itemsToDismiss", ["ts/await", ["dismissMergeItem", [".", "h", "session"], "did"]]],
-                  ["for-of", "tid", "tasksToComplete", ["ts/await", ["completeMergedWorkTask", [".", "h", "session"], "tid"]]],
-                  ["for-of", "pt", "phantomTasksToReopen", ["ts/await", ["reopenOrQuarantineWorkTask", [".", "h", "session"], { "agentId": ["quote", "merge-queue-recovery"], "epoch": [".", "pt", "epoch"], "reason": ["quote", "phantom-branch-pruned"], "taskId": [".", "pt", "taskId"] }]]]
+                  [
+                    "for-of",
+                    "upd",
+                    "itemUpdates",
+                    [
+                      "ts/await",
+                      [
+                        "enqueueMergeItem",
+                        [
+                          ".",
+                          "h",
+                          "session"
+                        ],
+                        "upd"
+                      ]
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "did",
+                    "itemsToDismiss",
+                    [
+                      "ts/await",
+                      [
+                        "dismissMergeItem",
+                        [
+                          ".",
+                          "h",
+                          "session"
+                        ],
+                        "did"
+                      ]
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "tid",
+                    "tasksToComplete",
+                    [
+                      "ts/await",
+                      [
+                        "completeMergedWorkTask",
+                        [
+                          ".",
+                          "h",
+                          "session"
+                        ],
+                        "tid"
+                      ]
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "pt",
+                    "phantomTasksToReopen",
+                    [
+                      "ts/await",
+                      [
+                        "reopenOrQuarantineWorkTask",
+                        [
+                          ".",
+                          "h",
+                          "session"
+                        ],
+                        {
+                          "agentId": [
+                            "quote",
+                            "merge-queue-recovery"
+                          ],
+                          "epoch": [
+                            ".",
+                            "pt",
+                            "epoch"
+                          ],
+                          "reason": [
+                            "quote",
+                            "phantom-branch-pruned"
+                          ],
+                          "taskId": [
+                            ".",
+                            "pt",
+                            "taskId"
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", { "closedReconciles": "closedReconciles", "prunedPhantoms": "prunedPhantoms", "recoveredTesting": "recoveredTesting", "supersededMerged": "supersededMerged" }]
+        [
+          "for-of",
+          "doneTid",
+          "tasksToComplete",
+          [
+            ".call",
+            "taskStatusById",
+            "set",
+            "doneTid",
+            [
+              "quote",
+              "done"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "prunedBranches",
+          [
+            "if",
+            "lockHeld",
+            [
+              "pruneSupersededWorkerBranches",
+              "repoRoot",
+              "targetBranch",
+              "taskStatusById"
+            ],
+            [
+              "as",
+              [
+                "array/make"
+              ],
+              "readonly string[]"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "closedReconciles": "closedReconciles",
+            "prunedBranches": "prunedBranches",
+            "prunedPhantoms": "prunedPhantoms",
+            "recoveredTesting": "recoveredTesting",
+            "supersededMerged": "supersededMerged"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "extractBranchEpoch",
+      "export": false,
+      "doc": "Extracts trailing -e<epoch> integer suffix from a worker branch name, or 0 when absent.",
+      "params": [
+        [
+          "branch",
+          "string"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "m",
+          [
+            ".call",
+            "branch",
+            "match",
+            [
+              "regex",
+              "-e(\\d+)$",
+              ""
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "m",
+              [
+                "null"
+              ]
+            ],
+            [
+              "=",
+              [
+                "index",
+                "m",
+                1
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "define",
+          "parsed",
+          [
+            ".call",
+            [
+              "global",
+              "Number"
+            ],
+            "parseInt",
+            [
+              "index",
+              "m",
+              1
+            ],
+            10
+          ]
+        ],
+        [
+          "return",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "parsed"
+              ],
+              [
+                "number/greaterThan",
+                "parsed",
+                0
+              ]
+            ],
+            "parsed",
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "pruneSupersededWorkerBranches",
+      "export": true,
+      "doc": "Safely deletes local worker/* branches that are not checked out in any active worktree and are already merged into targetBranch, belong to a done task, or are superseded by a higher-epoch branch.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ],
+        [
+          "taskStatusById",
+          "ReadonlyMap<string, string>"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "pruned",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "listRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "for-each-ref"
+              ],
+              [
+                "quote",
+                "--format=%(refname:short)"
+              ],
+              [
+                "quote",
+                "refs/heads/worker/"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".",
+                "listRes",
+                "ok"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  "listRes",
+                  "stdout"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            "pruned"
+          ]
+        ],
+        [
+          "define",
+          "branches",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".",
+                  "listRes",
+                  "stdout"
+                ],
+                "split",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  [
+                    "l",
+                    "string"
+                  ]
+                ],
+                [
+                  ".call",
+                  "l",
+                  "trim"
+                ]
+              ]
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "l",
+                  "string"
+                ]
+              ],
+              [
+                ".call",
+                "l",
+                "startsWith",
+                [
+                  "quote",
+                  "worker/"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "branches",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            "pruned"
+          ]
+        ],
+        [
+          "define",
+          "activeWtBranches",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "wtRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "worktree"
+              ],
+              [
+                "quote",
+                "list"
+              ],
+              [
+                "quote",
+                "--porcelain"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".",
+            "wtRes",
+            "ok"
+          ],
+          [
+            "for-of",
+            "rawLine",
+            [
+              ".call",
+              [
+                ".",
+                "wtRes",
+                "stdout"
+              ],
+              "split",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "line",
+                [
+                  ".call",
+                  "rawLine",
+                  "trim"
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "line",
+                  "startsWith",
+                  [
+                    "quote",
+                    "branch refs/heads/"
+                  ]
+                ],
+                [
+                  ".call",
+                  "activeWtBranches",
+                  "add",
+                  [
+                    ".call",
+                    "line",
+                    "slice",
+                    18
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxEpochBySlug",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
+          "for-of",
+          "br",
+          "branches",
+          [
+            "block",
+            [
+              "define",
+              "slug",
+              [
+                "normalizeBranchSlug",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "ep",
+              [
+                "extractBranchEpoch",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "prev",
+              [
+                "??",
+                [
+                  ".call",
+                  "maxEpochBySlug",
+                  "get",
+                  "slug"
+                ],
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "ep",
+                "prev"
+              ],
+              [
+                ".call",
+                "maxEpochBySlug",
+                "set",
+                "slug",
+                "ep"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "doneSlugs",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            ".call",
+            "taskStatusById",
+            "entries"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "tid",
+              [
+                "index",
+                "entry",
+                0
+              ]
+            ],
+            [
+              "define",
+              "st",
+              [
+                "index",
+                "entry",
+                1
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "st",
+                [
+                  "quote",
+                  "done"
+                ]
+              ],
+              [
+                ".call",
+                "doneSlugs",
+                "add",
+                [
+                  "normalizeBranchSlug",
+                  "tid"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "br",
+          "branches",
+          [
+            "block",
+            [
+              "define",
+              "hasActiveWorktree",
+              [
+                ".call",
+                "activeWtBranches",
+                "has",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "bState",
+              [
+                "inspectBranchState",
+                "repoRoot",
+                "targetBranch",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "slug",
+              [
+                "normalizeBranchSlug",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "ep",
+              [
+                "extractBranchEpoch",
+                "br"
+              ]
+            ],
+            [
+              "define",
+              "maxEp",
+              [
+                "??",
+                [
+                  ".call",
+                  "maxEpochBySlug",
+                  "get",
+                  "slug"
+                ],
+                "ep"
+              ]
+            ],
+            [
+              "define",
+              "isSupersededEpoch",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "ep",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "maxEp",
+                  "ep"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "isTaskDone",
+              [
+                ".call",
+                "doneSlugs",
+                "has",
+                "slug"
+              ]
+            ],
+            [
+              "if",
+              [
+                "shouldPruneOrphanWorkerBranch",
+                [
+                  ".call",
+                  "br",
+                  "startsWith",
+                  [
+                    "quote",
+                    "worker/"
+                  ]
+                ],
+                "hasActiveWorktree",
+                [
+                  ".",
+                  "bState",
+                  "mergedIntoTarget"
+                ],
+                "isTaskDone",
+                "isSupersededEpoch"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "delRes",
+                  [
+                    "gitExec",
+                    "repoRoot",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "branch"
+                      ],
+                      [
+                        "quote",
+                        "-D"
+                      ],
+                      "br"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "delRes",
+                    "ok"
+                  ],
+                  [
+                    ".call",
+                    "pruned",
+                    "push",
+                    "br"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "pruned"
+        ]
       ]
     },
     {
       "name": "reconcileMergedBranchesInDb",
       "export": true,
       "async": true,
-      "doc": "Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled slugs) and auto-closes open reconcile-<slug>-r* tasks.",
+      "doc": "Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled slugs), auto-closes open reconcile-<slug>-r* tasks, and safely prunes superseded/merged local worker/* branches.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined"],
-        ["mergedBranches", "readonly string[]"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined"
+        ],
+        [
+          "mergedBranches",
+          "readonly string[]"
+        ],
+        [
+          "targetBranch",
+          "string",
+          [
+            "quote",
+            "main"
+          ]
+        ]
       ],
-      "returns": "Promise<{ readonly closedReconciles: readonly string[]; readonly supersededItems: readonly string[] }>",
+      "returns": "Promise<{ readonly closedReconciles: readonly string[]; readonly prunedBranches: readonly string[]; readonly supersededItems: readonly string[] }>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "closedReconciles", ["as", ["array/make"], "string[]"]],
-        ["define", "supersededItems", ["as", ["array/make"], "string[]"]],
-        ["if", ["=", [".", "mergedBranches", "length"], 0], ["return", { "closedReconciles": "closedReconciles", "supersededItems": "supersededItems" }]],
-        ["define", "exactSet", ["new", "Set<string>", "mergedBranches"]],
-        ["define", "slugSet", ["new", "Set<string>"]],
-        ["define", "reconciledSlugs", ["new", "Set<string>"]],
+        [
+          "define",
+          "closedReconciles",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "supersededItems",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "mergedBranches",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            {
+              "closedReconciles": "closedReconciles",
+              "prunedBranches": [
+                "as",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ],
+              "supersededItems": "supersededItems"
+            }
+          ]
+        ],
+        [
+          "define",
+          "exactSet",
+          [
+            "new",
+            "Set<string>",
+            "mergedBranches"
+          ]
+        ],
+        [
+          "define",
+          "slugSet",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "reconciledSlugs",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "taskStatusById",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
         [
           "for-of",
           "br",
           "mergedBranches",
           [
             "block",
-            ["define", "sl", ["normalizeBranchSlug", "br"]],
-            [".call", "slugSet", "add", "sl"],
-            ["if", [".call", "br", "includes", ["quote", "reconcile-"]], [".call", "reconciledSlugs", "add", "sl"]]
+            [
+              "define",
+              "sl",
+              [
+                "normalizeBranchSlug",
+                "br"
+              ]
+            ],
+            [
+              ".call",
+              "slugSet",
+              "add",
+              "sl"
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "br",
+                "includes",
+                [
+                  "quote",
+                  "reconcile-"
+                ]
+              ],
+              [
+                ".call",
+                "reconciledSlugs",
+                "add",
+                "sl"
+              ]
+            ]
           ]
         ],
         [
@@ -363,51 +3108,514 @@
             "storePath",
             [
               "ts/async-lambda",
-              [["h", "SharedQueueSessionHandle"]],
+              [
+                [
+                  "h",
+                  "SharedQueueSessionHandle"
+                ]
+              ],
               [
                 "begin",
-                ["define", "mRows", ["ts/await", ["queryRows", [".", "h", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?base_sha"], ["quote", "?head_sha"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
+                [
+                  "define",
+                  "mRows",
+                  [
+                    "ts/await",
+                    [
+                      "queryRows",
+                      [
+                        ".",
+                        "h",
+                        "session"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "query"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "work/merge_item"
+                          ],
+                          [
+                            "quote",
+                            "?id"
+                          ],
+                          [
+                            "quote",
+                            "?branch"
+                          ],
+                          [
+                            "quote",
+                            "?base_sha"
+                          ],
+                          [
+                            "quote",
+                            "?head_sha"
+                          ],
+                          [
+                            "quote",
+                            "?epoch"
+                          ],
+                          [
+                            "quote",
+                            "?status"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
                 [
                   "for-of",
                   "row",
                   "mRows",
                   [
                     "block",
-                    ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]]],
-                    ["if", ["=", "st", ["quote", "merged"]], ["continue"]],
-                    ["define", "id", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]],
-                    ["define", "br", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "branch"]], ["quote", ""]]]],
-                    ["define", "sl", ["normalizeBranchSlug", "br"]],
+                    [
+                      "define",
+                      "st",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "row",
+                            [
+                              "quote",
+                              "status"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ],
                     [
                       "if",
-                      ["or", [".call", "exactSet", "has", "br"], ["and", ["=", "st", ["quote", "rejected"]], [".call", "slugSet", "has", "sl"]]],
+                      [
+                        "=",
+                        "st",
+                        [
+                          "quote",
+                          "merged"
+                        ]
+                      ],
+                      [
+                        "continue"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "id",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "row",
+                            [
+                              "quote",
+                              "id"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "br",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "row",
+                            [
+                              "quote",
+                              "branch"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "sl",
+                      [
+                        "normalizeBranchSlug",
+                        "br"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "or",
+                        [
+                          ".call",
+                          "exactSet",
+                          "has",
+                          "br"
+                        ],
+                        [
+                          "and",
+                          [
+                            "=",
+                            "st",
+                            [
+                              "quote",
+                              "rejected"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "slugSet",
+                            "has",
+                            "sl"
+                          ]
+                        ]
+                      ],
                       [
                         "block",
-                        ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "base_sha"]], ["quote", ""]]], "branch": "br", "epoch": ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "epoch"]], 1]], "headSha": ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "head_sha"]], ["quote", ""]]], "id": "id", "status": ["quote", "merged"] }]],
-                        [".call", "supersededItems", "push", "id"]
+                        [
+                          "ts/await",
+                          [
+                            "enqueueMergeItem",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            {
+                              "baseSha": [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                [
+                                  "??",
+                                  [
+                                    "index",
+                                    "row",
+                                    [
+                                      "quote",
+                                      "base_sha"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ]
+                              ],
+                              "branch": "br",
+                              "epoch": [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "Number"
+                                ],
+                                [
+                                  "??",
+                                  [
+                                    "index",
+                                    "row",
+                                    [
+                                      "quote",
+                                      "epoch"
+                                    ]
+                                  ],
+                                  1
+                                ]
+                              ],
+                              "headSha": [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                [
+                                  "??",
+                                  [
+                                    "index",
+                                    "row",
+                                    [
+                                      "quote",
+                                      "head_sha"
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ]
+                              ],
+                              "id": "id",
+                              "status": [
+                                "quote",
+                                "merged"
+                              ]
+                            }
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "supersededItems",
+                          "push",
+                          "id"
+                        ]
                       ]
                     ]
                   ]
                 ],
-                ["define", "tRows", ["ts/await", ["queryRows", [".", "h", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?status"], ["quote", "?_ts"]]]]]],
+                [
+                  "define",
+                  "tRows",
+                  [
+                    "ts/await",
+                    [
+                      "queryRows",
+                      [
+                        ".",
+                        "h",
+                        "session"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "query"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "work/task"
+                          ],
+                          [
+                            "quote",
+                            "?id"
+                          ],
+                          [
+                            "quote",
+                            "?_t"
+                          ],
+                          [
+                            "quote",
+                            "?_m"
+                          ],
+                          [
+                            "quote",
+                            "?status"
+                          ],
+                          [
+                            "quote",
+                            "?_ts"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
                 [
                   "for-of",
                   "tRow",
                   "tRows",
                   [
                     "block",
-                    ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "tRow", ["quote", "id"]], ["quote", ""]]]],
-                    ["define", "tst", ["ts/call", ["global", "String"], ["??", ["index", "tRow", ["quote", "status"]], ["quote", ""]]]],
-                    ["if", ["=", "tst", ["quote", "done"]], ["continue"]],
                     [
-                      "if",
-                      ["and", [".call", "tid", "startsWith", ["quote", "reconcile-"]], [".call", "slugSet", "has", ["normalizeBranchSlug", "tid"]]],
-                      ["block", ["ts/await", ["completeMergedWorkTask", [".", "h", "session"], "tid"]], [".call", "closedReconciles", "push", "tid"]]
+                      "define",
+                      "tid",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "tRow",
+                            [
+                              "quote",
+                              "id"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tst",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "tRow",
+                            [
+                              "quote",
+                              "status"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "taskStatusById",
+                      "set",
+                      "tid",
+                      "tst"
                     ],
                     [
                       "if",
-                      [".call", "reconciledSlugs", "has", ["normalizeBranchSlug", "tid"]],
-                      ["block", ["ts/await", ["completeMergedWorkTask", [".", "h", "session"], "tid"]]]
+                      [
+                        "=",
+                        "tst",
+                        [
+                          "quote",
+                          "done"
+                        ]
+                      ],
+                      [
+                        "continue"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          ".call",
+                          "tid",
+                          "startsWith",
+                          [
+                            "quote",
+                            "reconcile-"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "slugSet",
+                          "has",
+                          [
+                            "normalizeBranchSlug",
+                            "tid"
+                          ]
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "ts/await",
+                          [
+                            "completeMergedWorkTask",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            "tid"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "taskStatusById",
+                          "set",
+                          "tid",
+                          [
+                            "quote",
+                            "done"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "closedReconciles",
+                          "push",
+                          "tid"
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".call",
+                        "reconciledSlugs",
+                        "has",
+                        [
+                          "normalizeBranchSlug",
+                          "tid"
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "ts/await",
+                          [
+                            "completeMergedWorkTask",
+                            [
+                              ".",
+                              "h",
+                              "session"
+                            ],
+                            "tid"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "taskStatusById",
+                          "set",
+                          "tid",
+                          [
+                            "quote",
+                            "done"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -415,7 +3623,24 @@
             ]
           ]
         ],
-        ["return", { "closedReconciles": "closedReconciles", "supersededItems": "supersededItems" }]
+        [
+          "define",
+          "prunedBranches",
+          [
+            "pruneSupersededWorkerBranches",
+            "repoRoot",
+            "targetBranch",
+            "taskStatusById"
+          ]
+        ],
+        [
+          "return",
+          {
+            "closedReconciles": "closedReconciles",
+            "prunedBranches": "prunedBranches",
+            "supersededItems": "supersededItems"
+          }
+        ]
       ]
     },
     {
@@ -423,18 +3648,128 @@
       "export": true,
       "doc": "Best-effort non-fatal git push origin <targetBranch> when --auto-push is enabled and an origin remote exists.",
       "params": [
-        ["repoRoot", "string"],
-        ["targetBranch", "string"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ]
       ],
       "returns": "AutoPushResult",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "rem", ["gitExec", "repoRoot", ["array/make", ["quote", "remote"], ["quote", "get-url"], ["quote", "origin"]]]],
-        ["if", ["not", [".", "rem", "ok"]], ["return", { "error": ["quote", "no-origin-remote"], "pushed": false }]],
-        ["define", "pushRes", ["gitExec", "repoRoot", ["array/make", ["quote", "push"], ["quote", "origin"], "targetBranch"]]],
-        ["if", [".", "pushRes", "ok"], ["return", { "pushed": true }]],
-        ["return", { "error": ["if", ["number/greaterThan", [".", [".", "pushRes", "stderr"], "length"], 0], [".", "pushRes", "stderr"], ["quote", "git-push-failed"]], "pushed": false }]
+        [
+          "define",
+          "rem",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "remote"
+              ],
+              [
+                "quote",
+                "get-url"
+              ],
+              [
+                "quote",
+                "origin"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "rem",
+              "ok"
+            ]
+          ],
+          [
+            "return",
+            {
+              "error": [
+                "quote",
+                "no-origin-remote"
+              ],
+              "pushed": false
+            }
+          ]
+        ],
+        [
+          "define",
+          "pushRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "push"
+              ],
+              [
+                "quote",
+                "origin"
+              ],
+              "targetBranch"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".",
+            "pushRes",
+            "ok"
+          ],
+          [
+            "return",
+            {
+              "pushed": true
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "error": [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "pushRes",
+                    "stderr"
+                  ],
+                  "length"
+                ],
+                0
+              ],
+              [
+                ".",
+                "pushRes",
+                "stderr"
+              ],
+              [
+                "quote",
+                "git-push-failed"
+              ]
+            ],
+            "pushed": false
+          }
+        ]
       ]
     },
     {
@@ -442,15 +3777,803 @@
       "export": true,
       "doc": "Resolves the directory holding lion-merge-queue.lock beside the shared SQLite queue store.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined"
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["!=", "storePath", ["undefined"]], ["return", ["dirname", "storePath"]]],
-        ["return", ["join", "repoRoot", ["quote", ".cache/project-db"]]]
+        [
+          "if",
+          [
+            "!=",
+            "storePath",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "dirname",
+              "storePath"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              ".cache/project-db"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "loadExistingMergeItemsByBranch",
+      "export": true,
+      "async": true,
+      "doc": "Loads existing non-merged work/merge_item rows indexed by branch so explicit --branches merge runs reuse existing item IDs instead of minting duplicate branch:<name> rows.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined"
+        ]
+      ],
+      "returns": "Promise<Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "existingMergeByBranch",
+          [
+            "new",
+            "Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>"
+          ]
+        ],
+        [
+          "define",
+          "exHandle",
+          [
+            "ts/await",
+            [
+              "openSharedQueueSession",
+              "repoRoot",
+              "storePath",
+              {
+                "readOnly": true
+              }
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "define",
+              "allMergeRows",
+              [
+                "ts/await",
+                [
+                  "queryRows",
+                  [
+                    ".",
+                    "exHandle",
+                    "session"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "work/merge_item"
+                      ],
+                      [
+                        "quote",
+                        "?id"
+                      ],
+                      [
+                        "quote",
+                        "?branch"
+                      ],
+                      [
+                        "quote",
+                        "?_b"
+                      ],
+                      [
+                        "quote",
+                        "?_h"
+                      ],
+                      [
+                        "quote",
+                        "?epoch"
+                      ],
+                      [
+                        "quote",
+                        "?status"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "exHandle",
+              "close"
+            ],
+            [
+              "for-of",
+              "mRow",
+              "allMergeRows",
+              [
+                "block",
+                [
+                  "define",
+                  "mBr",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "mRow",
+                        [
+                          "quote",
+                          "branch"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "mId",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "mRow",
+                        [
+                          "quote",
+                          "id"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "mSt",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "mRow",
+                        [
+                          "quote",
+                          "status"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "mEp",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "mRow",
+                        [
+                          "quote",
+                          "epoch"
+                        ]
+                      ],
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "mBr",
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "mId",
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "=",
+                      "mSt",
+                      [
+                        "quote",
+                        "merged"
+                      ]
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
+                  "prev",
+                  [
+                    ".call",
+                    "existingMergeByBranch",
+                    "get",
+                    "mBr"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "prev",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "mSt",
+                      [
+                        "quote",
+                        "queued"
+                      ]
+                    ],
+                    [
+                      "and",
+                      [
+                        "=",
+                        "mSt",
+                        [
+                          "quote",
+                          "testing"
+                        ]
+                      ],
+                      [
+                        "!=",
+                        [
+                          ".",
+                          "prev",
+                          "status"
+                        ],
+                        [
+                          "quote",
+                          "queued"
+                        ]
+                      ]
+                    ],
+                    [
+                      "and",
+                      [
+                        "=",
+                        "mSt",
+                        [
+                          "quote",
+                          "rejected"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "mId",
+                        "startsWith",
+                        [
+                          "quote",
+                          "mq-"
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "prev",
+                            "id"
+                          ],
+                          "startsWith",
+                          [
+                            "quote",
+                            "mq-"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "existingMergeByBranch",
+                    "set",
+                    "mBr",
+                    {
+                      "epoch": "mEp",
+                      "id": "mId",
+                      "status": "mSt"
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "exErr",
+          [
+            "block",
+            [
+              ".call",
+              "exHandle",
+              "close"
+            ],
+            [
+              "throw",
+              "exErr"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "existingMergeByBranch"
+        ]
+      ]
+    },
+    {
+      "name": "findCheckedOutBranchWorktree",
+      "doc": "Finds the worktree directory (primary or sibling) that currently has refs/heads/<targetBranch> checked out, if any.",
+      "export": true,
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "worktree"
+              ],
+              [
+                "quote",
+                "list"
+              ],
+              [
+                "quote",
+                "--porcelain"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "res",
+              "ok"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "wantRef",
+          [
+            "template",
+            [
+              "quote",
+              "branch refs/heads/"
+            ],
+            "targetBranch"
+          ]
+        ],
+        [
+          "let",
+          "currentWt",
+          [
+            "undefined"
+          ],
+          "string | undefined"
+        ],
+        [
+          "for-of",
+          "line",
+          [
+            ".call",
+            [
+              ".",
+              "res",
+              "stdout"
+            ],
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "trimmed",
+              [
+                ".call",
+                "line",
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "trimmed",
+                "startsWith",
+                [
+                  "quote",
+                  "worktree "
+                ]
+              ],
+              [
+                "set!",
+                "currentWt",
+                [
+                  ".call",
+                  "trimmed",
+                  "slice",
+                  9
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    "trimmed",
+                    "wantRef"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "currentWt",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  "currentWt"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "advanceTargetRefCas",
+      "doc": "Atomically advances refs/heads/<targetBranch> from expectedOldSha to newSha using git update-ref compare-and-swap, verifying cleanliness and synchronizing whichever worktree has targetBranch checked out.",
+      "export": true,
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "targetBranch",
+          "string"
+        ],
+        [
+          "newSha",
+          "string"
+        ],
+        [
+          "expectedOldSha",
+          "string"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "ref",
+          [
+            "template",
+            [
+              "quote",
+              "refs/heads/"
+            ],
+            "targetBranch"
+          ]
+        ],
+        [
+          "define",
+          "checkedOutWt",
+          [
+            "findCheckedOutBranchWorktree",
+            "repoRoot",
+            "targetBranch"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "checkedOutWt",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "dirty",
+              [
+                "gitExec",
+                "checkedOutWt",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "--porcelain"
+                  ],
+                  [
+                    "quote",
+                    "--untracked-files=no"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  ".",
+                  "dirty",
+                  "ok"
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "dirty",
+                      "stdout"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "Refusing CAS update-ref for "
+                    ],
+                    "ref",
+                    [
+                      "quote",
+                      ": checked-out worktree "
+                    ],
+                    "checkedOutWt",
+                    [
+                      "quote",
+                      " has uncommitted changes."
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "upd",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "update-ref"
+              ],
+              "ref",
+              "newSha",
+              "expectedOldSha"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "upd",
+              "ok"
+            ]
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                [
+                  "quote",
+                  "Atomic CAS git update-ref failed for "
+                ],
+                "ref",
+                [
+                  "quote",
+                  ": "
+                ],
+                [
+                  ".",
+                  "upd",
+                  "stderr"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "checkedOutWt",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "stmt",
+            [
+              "gitExec",
+              "checkedOutWt",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "reset"
+                ],
+                [
+                  "quote",
+                  "--hard"
+                ],
+                "newSha"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return"
+        ]
       ]
     }
   ],

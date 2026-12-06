@@ -6968,6 +6968,7 @@
                           ],
                           "drainAll": true,
                           "dryRun": false,
+                          "maxConflictResolves": 2,
                           "maxAttempts": [
                             "??",
                             [

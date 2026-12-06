@@ -27,6 +27,7 @@ describe("component-boundaries modular policy invariant", () => {
         const tgtFile = `packages/demo/src/${compB}/internal.ts`;
         const tgtComp = `demo/${compB}`;
         const cycComp = `demo/cyc${compA}`;
+        const staleComp = `demo/stale${compB}`;
         const report = yield* evaluateRepoPolicy(
           lion,
           policyProgram,
@@ -43,6 +44,7 @@ describe("component-boundaries modular policy invariant", () => {
                 ["quote", cycComp],
                 ["quote", `${cycComp} <-> demo/cyc${compB}`],
               ],
+              ["component_stale_cycle_baseline", ["quote", staleComp]],
             ],
           })
         );
@@ -69,6 +71,20 @@ describe("component-boundaries modular policy invariant", () => {
           expect(cycleHit.detail).toContain(cycComp);
           expect(componentBoundariesExtension.formatHint?.(cycleHit)).toContain(
             cycComp
+          );
+        }
+
+        const staleHit = report.violations.find(
+          (v) =>
+            v.kind === "component-stale-cycle-baseline" &&
+            v.subject === staleComp
+        );
+        expect(staleHit).toBeDefined();
+        if (staleHit !== undefined) {
+          expect(staleHit.proofValid).toBe(true);
+          expect(staleHit.detail).toContain("comp_cycle_baseline");
+          expect(componentBoundariesExtension.formatHint?.(staleHit)).toContain(
+            staleComp
           );
         }
       }),
@@ -208,6 +224,27 @@ describe("component-boundaries modular policy invariant", () => {
         writeFileSync(
           join(tmp, ".lion", "model.json"),
           JSON.stringify(cleanModel),
+          "utf8"
+        );
+        expect(collectComponentBoundariesAtoms(tmp)).toEqual([]);
+
+        // Breaking the alpha <-> beta cycle while leaving both in comp_cycle_baseline flags both as stale
+        writeFileSync(
+          join(tmp, "packages", pkg, "src", "beta", "three.ts"),
+          "export const b3 = 3;\n",
+          "utf8"
+        );
+        const staleAtoms = (
+          collectComponentBoundariesAtoms(
+            tmp
+          ) as readonly (readonly unknown[])[]
+        ).filter((a) => a[0] === "component_stale_cycle_baseline");
+        expect(staleAtoms.length).toBe(2);
+
+        // Removing the broken entries from comp_cycle_baseline tightens the baseline back to 0 atoms
+        writeFileSync(
+          join(tmp, ".lion", "model.json"),
+          JSON.stringify(model),
           "utf8"
         );
         expect(collectComponentBoundariesAtoms(tmp)).toEqual([]);

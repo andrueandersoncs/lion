@@ -1,19 +1,20 @@
 // Generated from specs/metrics/ops-server-helpers.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Leaf helpers extracted from ops-server for branch-isolated safety actions (prune-branch, queue-branch, enqueue-research-merge, discard-research-branch).
+ * Leaf helpers extracted from ops-server for branch-isolated safety actions (prune-branch, prune-closed-merge-items, queue-branch, enqueue-research-merge, discard-research-branch).
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { Effect } from "effect";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { validateInboxUrl } from "./ops-kernel.ts";
+import { classifyRejectedMergeItem, validateInboxUrl } from "./ops-kernel.ts";
+import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
+import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, queryRows, releaseWorkLease } from "./work-queue.ts";
 import { clearOpsBranchCache, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { type OpsUiState, writeInboxItems } from "./ops-ui.ts";
-import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
-import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
-import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
 
 /** Executes branch-isolated safety actions (prune-branch, queue-branch, enqueue-research-merge, discard-research-branch) and returns the confirmation toast message, or undefined for other action types. */
 export const runOpsBranchAction = async (repoRoot: string, storePath: string | undefined, type: string, action: Record<string, unknown>): Promise<string | undefined> => {
@@ -72,6 +73,49 @@ export const runOpsBranchAction = async (repoRoot: string, storePath: string | u
       }
       clearOpsBranchCache();
       return `Discarded staged research branch ${br}`;
+    }
+  }
+  if (type === "prune-closed-merge-items") {
+    {
+      const prunedCount = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  const baseRev = h.session.revision;
+  const rows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+  const mergedSet = new Set<string>();
+  for (const r of rows) {
+    if (String((r["status"] ?? "")) === "merged") {
+      mergedSet.add(String((r["branch"] ?? "")));
+    }
+  }
+  const retracts = [] as unknown[];
+  for (const r of rows) {
+    {
+      const st = String((r["status"] ?? ""));
+      if (st !== "rejected") {
+        continue;
+      }
+      const br = String((r["branch"] ?? ""));
+      const isManaged = br.startsWith("worker/") || br.startsWith("research/auto/");
+      const bExists = (br.length > 0) && (gitExec(repoRoot, ["rev-parse", "--verify", `refs/heads/${br}`])).ok;
+      let cAhead: number = 0;
+      if (bExists) {
+        {
+          const cnt = gitExec(repoRoot, ["rev-list", "--count", `main..${br}`]);
+          const parsed = cnt.ok ? Number.parseInt(cnt.stdout.trim(), 10) : 0;
+          cAhead = Number.isFinite(parsed) && (parsed > 0) ? parsed : 0;
+        }
+      }
+      const disp = classifyRejectedMergeItem(st, isManaged, bExists, cAhead, mergedSet.has(br));
+      if ((disp === "closed_gone") || (disp === "already_landed") || (disp === "superseded_merged")) {
+        retracts.push(["retract", ["work/merge_item", ["quote", String((r["id"] ?? ""))], ["quote", br], ["quote", String((r["base_sha"] ?? ""))], ["quote", String((r["head_sha"] ?? ""))], Number((r["epoch"] ?? 1)), ["quote", st]]]);
+      }
+    }
+  }
+  if (retracts.length > 0) {
+    await Effect.runPromise(h.session.commit(["begin", ...(retracts)], { "expectedRevision": baseRev }));
+  }
+  return retracts.length;
+}));
+      return prunedCount === 0 ? "No closed or already-landed rejected merge items to prune." : `Pruned ${prunedCount} closed/already-landed rejected merge item(s)`;
     }
   }
   return undefined;

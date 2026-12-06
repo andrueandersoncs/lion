@@ -21,6 +21,16 @@
     }
   ],
   [
+    "relation",
+    "component_stale_cycle_baseline",
+    ["component"],
+    {
+      "certified": true,
+      "description": "Component still listed in comp_cycle_baseline in .lion/model.json even though it no longer participates in any intra-package component SCC cycle",
+      "key": ["component"]
+    }
+  ],
+  [
     "fact",
     [
       "policy_hint",
@@ -31,6 +41,11 @@
       "policy_hint",
       "component-new-cycle",
       "break the new intra-package component cycle involving {subject} ({detail}); never widen comp_cycle_baseline without a cited architectural decision"
+    ],
+    [
+      "policy_hint",
+      "component-stale-cycle-baseline",
+      "remove stale comp_cycle_baseline entry {subject} from .lion/model.json to lock in the broken component cycle"
     ]
   ],
   [
@@ -72,5 +87,15 @@
         "?scc"
       ]
     ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "component-stale-cycle-baseline",
+      "?comp",
+      "comp_cycle_baseline entry is no longer in an intra-package component cycle; remove it from .lion/model.json to tighten the shrink-only baseline"
+    ],
+    ["component_stale_cycle_baseline", "?comp"]
   ]
 ]

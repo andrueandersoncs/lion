@@ -126,12 +126,13 @@
     "program": [
       "begin",
       ["define", "o", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "u", ["repo/read", "packages/metrics/src/ops-ui.ts"]],
       ["define", "s", ["repo/read", "packages/cli/src/server.ts"]],
       ["define", "b", ["repo/read", "packages/rex/src/bridge.ts"]],
       [
         "and",
-        ["string/includes", "o", ["quote", "sec-fetch-site"]],
-        ["string/includes", "o", ["quote", "timingSafeEqual"]],
+        ["or", ["string/includes", "o", ["quote", "sec-fetch-site"]], ["string/includes", "u", ["quote", "sec-fetch-site"]]],
+        ["or", ["string/includes", "o", ["quote", "timingSafeEqual"]], ["string/includes", "u", ["quote", "timingSafeEqual"]]],
         ["boolean/not", ["string/includes", "s", ["quote", "\"access-control-allow-origin\": \"*\""]]],
         ["boolean/not", ["string/includes", "b", ["quote", "\"access-control-allow-origin\": \"*\""]]]
       ]

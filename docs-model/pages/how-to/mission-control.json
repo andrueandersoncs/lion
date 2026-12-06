@@ -74,13 +74,28 @@
               "columns": [
                 "quote",
                 [
-                  { "key": "stage", "label": "Subsystem" },
-                  { "key": "boot", "label": "Auto on Boot?" },
-                  { "key": "guard", "label": "Verified Guard / Control" }
+                  {
+                    "key": "stage",
+                    "label": "Subsystem"
+                  },
+                  {
+                    "key": "boot",
+                    "label": "Auto on Boot?"
+                  },
+                  {
+                    "key": "guard",
+                    "label": "Verified Guard / Control"
+                  }
                 ]
               ],
-              "id": ["quote", "doc-ops-autonomy-table"],
-              "rowKey": ["quote", "stage"],
+              "id": [
+                "quote",
+                "doc-ops-autonomy-table"
+              ],
+              "rowKey": [
+                "quote",
+                "stage"
+              ],
               "rows": [
                 "quote",
                 [
@@ -137,7 +152,7 @@
       [
         "quote",
         {
-          "html": "<h2>What each of the 6 tabs does</h2>\n<ul>\n  <li><strong>Overview:</strong> Live KPI strip (claimable queue, active workers, frontier coverage, daily spend), live activity across local and external workers, recent worker runs, and 1-click <strong>Trace Memory &amp; Proposals</strong> approval/rejection.</li>\n  <li><strong>Queue:</strong> Enqueue new tasks with comma-separated <code>blockedBy</code> dependencies, inspect the dependency DAG SVG, trigger a targeted single-task <strong>Run</strong>, and view active <code>work/scope_lock</code>s.</li>\n  <li><strong>Workers:</strong> Inspect <strong>Active Workers</strong> (including external CLI <code>bun run worker</code> processes via SQLite heartbeats with live log tails), toggle <strong>Auto-drain open queue</strong>, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slot allocations, release leases, retry or archive worker run reports, and review <strong>Friction Events</strong>.</li>\n  <li><strong>Researchers:</strong> Drop primary + companion <strong>Related URLs</strong> into the <strong>Research Inbox</strong> (with <strong>Auto-Fill from URL</strong> and <strong>Research Now</strong>), monitor charter budget &amp; optional scheduled loops, inspect live phase pills (<code>1. Fetch</code> · <code>2. Agent</code> · <code>3. Gate/Repair</code> · <code>4. Staged</code> + <code>Auto-Promoted N tasks</code>) and formatted reports, browse the 9×6 MAP-Elites frontier heatmap, and selectively promote open <strong>Adoption Roadmap</strong> items.</li>\n  <li><strong>Merge:</strong> Toggle <strong>Auto-land queued branches</strong>, trigger manual or dry-run merge cycles, inspect staged <code>research/auto/*</code> and <code>worker/*</code> branches, and run 1-click <strong>Auto-Resolve Conflicts</strong> or <strong>Prune</strong>.</li>\n  <li><strong>Proofs:</strong> Live readout of all 104 machine-checked Lion formal proofs (<code>proof/prove</code>, <code>proof/smt</code>) and TLA+ models (<code>proof/invariant</code>, negative <code>proof/bmc</code>, <code>proof/liveness</code> with <code>wf</code>, <code>proof/refines</code>) governing Mission Control itself, plus the change-gated <strong>Self-Improvement Eval Loop</strong> card with 1-click <strong>Run Self-Eval Now</strong>.</li>\n</ul>\n\n<h2>Verify the auto-drain slot guard directly in Lion</h2>\n<p>Mission Control's auto-drain concurrency logic is a verified Lion kernel (<code>specs/metrics/ops-kernel.lion.json</code>). You can evaluate the exact bounded-slot calculation directly in Lion:</p>"
+          "html": "<h2>What each of the 6 tabs does</h2>\n<ul>\n  <li><strong>Overview:</strong> Live KPI strip (claimable queue, active workers, frontier coverage, daily spend), live activity across local and external workers, recent worker runs, and 1-click <strong>Trace Memory &amp; Proposals</strong> approval/rejection.</li>\n  <li><strong>Queue:</strong> Enqueue new tasks with comma-separated <code>blockedBy</code> dependencies, inspect the dependency DAG SVG, trigger a targeted single-task <strong>Run</strong>, and view active <code>work/scope_lock</code>s.</li>\n  <li><strong>Workers:</strong> Inspect <strong>Active Workers</strong> (including external CLI <code>bun run worker</code> processes via SQLite heartbeats with live log tails), toggle <strong>Auto-drain open queue</strong>, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slot allocations, release leases, retry or archive worker run reports, and review <strong>Friction Events</strong>.</li>\n  <li><strong>Researchers:</strong> Drop primary + companion <strong>Related URLs</strong> into the <strong>Research Inbox</strong> (with <strong>Auto-Fill from URL</strong> and <strong>Research Now</strong>), monitor charter budget &amp; optional scheduled loops, inspect live phase pills (<code>1. Fetch</code> · <code>2. Agent</code> · <code>3. Gate/Repair</code> · <code>4. Staged</code> + <code>Auto-Promoted N tasks</code>) and formatted reports, browse the 9×6 MAP-Elites frontier heatmap, and selectively promote open <strong>Adoption Roadmap</strong> items.</li>\n  <li><strong>Merge:</strong> Toggle <strong>Auto-land queued branches</strong>, trigger manual or dry-run merge cycles, inspect exact rejection details, run 1-click <strong>Auto-Resolve &amp; Merge</strong> on live conflicted branches, or click <strong>Prune Closed</strong> to clear historical deleted/already-landed rows.</li>\n  <li><strong>Proofs:</strong> Live readout of all 118 machine-checked Lion formal proofs (<code>proof/prove</code>, <code>proof/smt</code>) and TLA+ models (<code>proof/invariant</code>, negative <code>proof/bmc</code>, <code>proof/liveness</code> with <code>wf</code>, <code>proof/refines</code>) governing Mission Control itself, plus the change-gated <strong>Self-Improvement Eval Loop</strong> card with 1-click <strong>Run Self-Eval Now</strong>.</li>\n</ul>\n\n<h2>Understanding Speculative Merge Queue statuses</h2>\n<p>In the <strong>Merge</strong> tab, a rejected merge attempt means a specific speculative merge cycle failed to fast-forward onto <code>main</code> (usually a handwritten git conflict because <code>main</code> moved concurrently, or a validation failure) — it does <em>not</em> mean the underlying task is permanently abandoned. Mission Control classifies every rejected row with the verified kernel function <code>classifyRejectedMergeItem</code>:</p>\n<ul>\n  <li><strong><code>conflict (retryable)</code>:</strong> The branch still exists in git with unmerged commits ahead of <code>main</code> (<code>ahead &gt; 0</code>) and has not been superseded by a merged sibling. The <strong>Detail</strong> column shows the recorded rejection reason (e.g. <code>git-merge-conflict</code>) and the row offers <strong>Auto-Resolve &amp; Merge</strong> to run a bounded conflict-resolution + full validation pass.</li>\n  <li><strong><code>already landed</code>:</strong> The branch has <code>0</code> commits ahead of <code>main</code> or was superseded by a newer <code>merged</code> row. No retry button is shown.</li>\n  <li><strong><code>closed (gone)</code>:</strong> The branch was deleted or superseded after an earlier rejection. No retry button is shown; click <strong>Prune Closed</strong> to retract all non-actionable closed/landed rows safely (live conflicted, queued, testing, and merged rows are never pruned).</li>\n</ul>\n\n<h2>Verify the auto-drain slot guard directly in Lion</h2>\n<p>Mission Control's auto-drain concurrency logic is a verified Lion kernel (<code>specs/metrics/ops-kernel.lion.json</code>). You can evaluate the exact bounded-slot calculation directly in Lion:</p>"
         }
       ]
     ]
@@ -160,7 +175,11 @@
               "compute_auto_drain_slots",
               [
                 "lambda",
-                ["claimable", "alive_external", "target"],
+                [
+                  "claimable",
+                  "alive_external",
+                  "target"
+                ],
                 [
                   "begin",
                   [
@@ -168,26 +187,96 @@
                     "cap",
                     [
                       "cond",
-                      [["number/lessThanOrEqualTo", "target", 0], 0],
-                      [["number/greaterThan", "target", 16], 16],
-                      ["else", "target"]
+                      [
+                        [
+                          "number/lessThanOrEqualTo",
+                          "target",
+                          0
+                        ],
+                        0
+                      ],
+                      [
+                        [
+                          "number/greaterThan",
+                          "target",
+                          16
+                        ],
+                        16
+                      ],
+                      [
+                        "else",
+                        "target"
+                      ]
                     ]
                   ],
-                  ["define", "headroom", ["number/subtract", "cap", "alive_external"]],
+                  [
+                    "define",
+                    "headroom",
+                    [
+                      "number/subtract",
+                      "cap",
+                      "alive_external"
+                    ]
+                  ],
                   [
                     "cond",
-                    [["or", ["number/lessThanOrEqualTo", "claimable", 0], ["number/lessThanOrEqualTo", "headroom", 0]], 0],
-                    [["number/lessThan", "claimable", "headroom"], "claimable"],
-                    ["else", "headroom"]
+                    [
+                      [
+                        "or",
+                        [
+                          "number/lessThanOrEqualTo",
+                          "claimable",
+                          0
+                        ],
+                        [
+                          "number/lessThanOrEqualTo",
+                          "headroom",
+                          0
+                        ]
+                      ],
+                      0
+                    ],
+                    [
+                      [
+                        "number/lessThan",
+                        "claimable",
+                        "headroom"
+                      ],
+                      "claimable"
+                    ],
+                    [
+                      "else",
+                      "headroom"
+                    ]
                   ]
                 ]
               ]
             ],
             {
-              "freshQueueTwoSlots": ["compute_auto_drain_slots", 6, 0, 2],
-              "oneExternalRunning": ["compute_auto_drain_slots", 6, 1, 2],
-              "saturatedByExternal": ["compute_auto_drain_slots", 6, 2, 2],
-              "singleTaskRemaining": ["compute_auto_drain_slots", 1, 0, 4]
+              "freshQueueTwoSlots": [
+                "compute_auto_drain_slots",
+                6,
+                0,
+                2
+              ],
+              "oneExternalRunning": [
+                "compute_auto_drain_slots",
+                6,
+                1,
+                2
+              ],
+              "saturatedByExternal": [
+                "compute_auto_drain_slots",
+                6,
+                2,
+                2
+              ],
+              "singleTaskRemaining": [
+                "compute_auto_drain_slots",
+                1,
+                0,
+                4
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"compute_auto_drain_slots\",\n    [\"lambda\", [\"claimable\", \"alive_external\", \"target\"],\n      [\"begin\",\n        [\"define\", \"cap\",\n          [\"cond\",\n            [[\"number/lessThanOrEqualTo\", \"target\", 0], 0],\n            [[\"number/greaterThan\", \"target\", 16], 16],\n            [\"else\", \"target\"]]],\n        [\"define\", \"headroom\", [\"number/subtract\", \"cap\", \"alive_external\"]],\n        [\"cond\",\n          [[\"or\", [\"number/lessThanOrEqualTo\", \"claimable\", 0], [\"number/lessThanOrEqualTo\", \"headroom\", 0]], 0],\n          [[\"number/lessThan\", \"claimable\", \"headroom\"], \"claimable\"],\n          [\"else\", \"headroom\"]]]]],\n  {\"freshQueueTwoSlots\": [\"compute_auto_drain_slots\", 6, 0, 2],\n   \"oneExternalRunning\": [\"compute_auto_drain_slots\", 6, 1, 2],\n   \"saturatedByExternal\": [\"compute_auto_drain_slots\", 6, 2, 2],\n   \"singleTaskRemaining\": [\"compute_auto_drain_slots\", 1, 0, 4]}]"

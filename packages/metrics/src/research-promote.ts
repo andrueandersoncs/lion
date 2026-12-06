@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { gitEnvForCwd } from "./git-env.ts";
 import { openSharedQueueSession, queryQueueStatus } from "./queue-cli.ts";
-import { buildPromotionTaskTitle, deriveTaskIdForCandidate, inferCandidateMagnitude, isCandidatePromotable } from "./research-promote-kernel.ts";
+import { buildPromotionTaskTitle, deriveTaskIdForCandidate, inferCandidateMagnitude, isCandidatePromotable, shouldSelectRoadmapCandidate } from "./research-promote-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 import { enqueueWorkTask } from "./work-queue.ts";
 
@@ -234,16 +234,15 @@ export const promoteRoadmapCandidatesToQueue = async (options: PromoteCandidates
   const repoRoot = options.repoRoot || REPOSITORY;
   const dryRun = options.dryRun === true;
   const wantCandidates = options.candidateIds || [];
-  const autoSelectAll = (options.runId === undefined) && (wantCandidates.length === 0);
-  const stage1Only = (options.allStage1 === true) || autoSelectAll;
+  const allStage1 = options.allStage1 === true;
+  const hasRunFilter = (options.runId !== undefined) && (options.runId.length > 0);
+  const hasCandidateFilter = wantCandidates.length > 0;
   const roadmap = loadResearchRoadmap(repoRoot, options.runId);
   const selected = [] as RoadmapCandidateItem[];
   for (const item of roadmap.items) {
     {
-      if ((wantCandidates.length > 0) && !(wantCandidates.includes(item.candidateId))) {
-        continue;
-      }
-      if (stage1Only && (options.runId === undefined) && (wantCandidates.length === 0) && (item.stage !== 1)) {
+      const matchesCandidateFilter = hasCandidateFilter && wantCandidates.includes(item.candidateId);
+      if (!(shouldSelectRoadmapCandidate(item.stage, allStage1, hasRunFilter, hasCandidateFilter, matchesCandidateFilter))) {
         continue;
       }
       selected.push(item);

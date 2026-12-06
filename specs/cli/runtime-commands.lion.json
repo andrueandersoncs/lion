@@ -101,8 +101,18 @@
       ]
     },
     {
+      "from": "./arch-diff.ts",
+      "fromSpec": "specs/cli/arch-diff.lion.json",
+      "names": [
+        "computeArchitectureDiffBlastRadius",
+        "contractReportToCatalogSnapshot",
+        "renderArchitectureDiffMarkdown"
+      ]
+    },
+    {
       "from": "./ingest.ts",
       "names": [
+        "ingestContractSpecFromFile",
         "ingestFromDirectory"
       ],
       "typeNames": [
@@ -886,6 +896,19 @@
       ]
     },
     {
+      "name": "scopeDomainFlag",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [".call", "Flag", "String", ["quote", "scope-domain"]],
+        "pipe",
+        [".call", "Flag", "withDescription", ["quote", "Pin reads and ui:// MCP resources to one domain via native Lion db/filter isolation"]],
+        [".", "Flag", "optional"]
+      ]
+    },
+    {
       "name": "serveCommand",
       "export": true,
       "afterFunctions": true,
@@ -920,6 +943,7 @@
                 false
               ]
             ],
+            "scopeDomain": "scopeDomainFlag",
             "authToken": [
               ".call",
               [
@@ -2319,6 +2343,8 @@
                     ]
                   ]
                 ],
+                ["define", "serveScopeVal", [".call", "Option", "getOrUndefined", [".", "args", "scopeDomain"]]],
+                ["if", ["and", ["not", ["value/undefined?", "serveScopeVal"]], ["number/greaterThan", [".", "serveScopeVal", "length"], 0]], ["set-prop!", "serverOpts", "scopeDomain", "serveScopeVal"]],
                 [
                   "define",
                   "running",
@@ -2507,6 +2533,7 @@
             "operatorToken": "operatorTokenFlag",
             "readOnly": "serveReadOnlyFlag",
             "replica": "replicaFlag",
+            "scopeDomain": "scopeDomainFlag",
             "store": "storeFlag"
           },
           [
@@ -2850,6 +2877,8 @@
                     "operatorTokenVal"
                   ]
                 ],
+                ["define", "mcpScopeVal", [".call", "Option", "getOrUndefined", [".", "args", "scopeDomain"]]],
+                ["if", ["and", ["not", ["value/undefined?", "mcpScopeVal"]], ["number/greaterThan", [".", "mcpScopeVal", "length"], 0]], ["set-prop!", "mcpOpts", "scopeDomain", "mcpScopeVal"]],
                 [
                   "yield*",
                   [
@@ -3837,6 +3866,13 @@
             "ingest"
           ],
           {
+            "contract": [
+              ".call",
+              [".call", "Flag", "Boolean", ["quote", "contract"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Ingest an AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contract file (JSON or YAML) with safe root-contained local $ref resolution"]],
+              [".call", "Flag", "withDefault", false]
+            ],
             "database": "dbOptFlag",
             "manifest": [
               ".call",
@@ -3925,6 +3961,36 @@
               ".call",
               [
                 "effect/gen",
+                [
+                  "if",
+                  [".", "args", "contract"],
+                  [
+                    "block",
+                    ["define", "cReport", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["ingestContractSpecFromFile", [".", "args", "manifest"], [".call", "Option", "getOrUndefined", [".", "args", "root"]]]] }]]],
+                    ["define", "cDbPath", [".call", "Option", "getOrUndefined", [".", "args", "database"]]],
+                    [
+                      "if",
+                      ["not", ["value/undefined?", "cDbPath"]],
+                      [
+                        "block",
+                        ["define", "cLoaded", ["yield*", ["readDatabaseOrEmpty", "cDbPath"]]],
+                        ["yield*", ["run", [".", "cReport", "lionProgram"], "stdlib", { "database": [".", "cLoaded", "store"] }]],
+                        ["define", "cSaved", ["yield*", ["saveDatabase", [".", "cLoaded", "store"]]]],
+                        ["define", "cJson", ["yield*", ["writeJson", "cSaved"]]],
+                        ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["writeFile", "cDbPath", ["template", "cJson", ["quote", "\n"]], ["quote", "utf8"]]] }]],
+                        ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", { "database": "cDbPath", "edges": [".", "cReport", "edges"], "findings": [".", "cReport", "findings"], "kind": [".", "cReport", "kind"], "messages": [".", [".", "cReport", "messages"], "length"], "services": [".", "cReport", "services"], "sha256": [".", "cReport", "sha256"], "sourceUri": [".", "cReport", "sourceUri"] }, ["null"], 2]]],
+                        ["return"]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [".", "args", "printProgram"],
+                      ["block", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", [".", "cReport", "lionProgram"], ["null"], 2]]], ["return"]]
+                    ],
+                    ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", { "edges": [".", "cReport", "edges"], "findings": [".", "cReport", "findings"], "kind": [".", "cReport", "kind"], "messages": [".", [".", "cReport", "messages"], "length"], "schemas": [".call", ["global", "Object"], "keys", [".", "cReport", "schemas"]], "services": [".", "cReport", "services"], "sha256": [".", "cReport", "sha256"], "sourceUri": [".", "cReport", "sourceUri"] }, ["null"], 2]]],
+                    ["return"]
+                  ]
+                ],
                 [
                   "define",
                   "rawManifest",
@@ -4544,6 +4610,60 @@
         "pipe",
         [".call", "Command", "withSubcommands", ["array/make", "traceIngestCommand"]],
         [".call", "Command", "withDescription", ["quote", "Ingest, redact, and screen multi-format agent execution traces into canonical Lion memory facts"]]
+      ]
+    },
+    {
+      "name": "contractDiffCommand",
+      "export": true,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Command",
+          "make",
+          ["quote", "contract-diff"],
+          {
+            "baseline": [".call", [".call", "Argument", "String", ["quote", "baseline"]], "pipe", [".call", "Argument", "withDescription", ["quote", "Path to baseline contract file (AsyncAPI, OpenAPI, Avro, or JSON Schema in JSON or YAML)"]]],
+            "failOnBreaking": [".call", [".call", "Flag", "Boolean", ["quote", "fail-on-breaking"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Exit non-zero if breaking schema or topology changes are detected"]], [".call", "Flag", "withDefault", false]],
+            "markdown": [".call", [".call", "Flag", "Boolean", ["quote", "markdown"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Render blast-radius report as PR Markdown instead of JSON"]], [".call", "Flag", "withDefault", false]],
+            "proposed": [".call", [".call", "Argument", "String", ["quote", "proposed"]], "pipe", [".call", "Argument", "withDescription", ["quote", "Path to proposed contract file (AsyncAPI, OpenAPI, Avro, or JSON Schema in JSON or YAML)"]]],
+            "root": [".call", [".call", "Flag", "String", ["quote", "root"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Root directory boundary for symlink-safe local $ref resolution"]], [".", "Flag", "optional"]],
+            "strategy": [".call", [".call", "Flag", "String", ["quote", "strategy"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Directional compatibility strategy: BACKWARD, FORWARD, FULL, or NONE (default: BACKWARD)"]], [".call", "Flag", "withDefault", ["quote", "BACKWARD"]]]
+          },
+          [
+            "lambda",
+            ["args"],
+            [
+              ".call",
+              [
+                "effect/gen",
+                ["define", "rootOpt", [".call", "Option", "getOrUndefined", [".", "args", "root"]]],
+                ["define", "baseReport", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["ingestContractSpecFromFile", [".", "args", "baseline"], "rootOpt"]] }]]],
+                ["define", "propReport", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["ingestContractSpecFromFile", [".", "args", "proposed"], "rootOpt"]] }]]],
+                ["define", "baseSnap", ["contractReportToCatalogSnapshot", "baseReport"]],
+                ["define", "propSnap", ["contractReportToCatalogSnapshot", "propReport"]],
+                ["define", "diffReport", ["computeArchitectureDiffBlastRadius", "baseSnap", "propSnap", [".", "args", "strategy"]]],
+                [
+                  "if",
+                  [".", "args", "markdown"],
+                  ["yield*", [".call", "Console", "log", ["renderArchitectureDiffMarkdown", "diffReport"]]],
+                  ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "diffReport", ["null"], 2]]]
+                ],
+                [
+                  "if",
+                  ["and", [".", "args", "failOnBreaking"], ["number/greaterThan", [".", "diffReport", "breakingCount"], 0]],
+                  ["return", ["yield*", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", ["template", ["quote", "Detected "], [".", "diffReport", "breakingCount"], ["quote", " breaking contract change(s) under "], [".", "diffReport", "strategy"], ["quote", "."]]] }]]]]
+                ]
+              ],
+              "pipe",
+              [".call", "Effect", "mapError", "toUserError"]
+            ]
+          ]
+        ],
+        "pipe",
+        [".call", "Command", "withDescription", ["quote", "Diff two AsyncAPI, OpenAPI, Avro, or JSON Schema contracts (JSON or YAML) for directional BACKWARD/FORWARD/FULL breaking changes and blast radius"]]
       ]
     }
   ],
