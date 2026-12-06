@@ -5,6 +5,16 @@
       "rejected": "Changing harness.json default compact_threshold would break existing unit-tested threshold compaction contracts and leave buildCliBackedModelAdapter dropping compactionSummary, toolCalls, memory/L0, and stubbing summarize, as well as leaving dogfood-runner capped at 16 reconciliation steps."
     }
   ],
+  "commits": [
+    {
+      "commit": "ad8152d6",
+      "quote": "eliminate CLI compaction amnesia, preserve tool/memory context, and align dogfood step/budget bounds"
+    },
+    {
+      "commit": "c71fa07f",
+      "quote": "scale dogfood maxToolSteps to reconcileMaxSteps and raise maxToolOutputChars to 24KB"
+    }
+  ],
   "claims": [
     {
       "quote": "Configure runLionAgentWorktreeTask with frontier overflow_only compaction defaults and verified step bounds",

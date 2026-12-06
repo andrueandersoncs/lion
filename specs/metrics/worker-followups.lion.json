@@ -28,6 +28,12 @@
       "names": [
         "effectiveFollowupLimit"
       ]
+    },
+    {
+      "from": "./ops-kernel.ts",
+      "names": [
+        "shouldAcceptFollowupEnqueue"
+      ]
     }
   ],
   "interfaces": {
@@ -43,23 +49,74 @@
         "Set<string>",
         [
           "array/make",
-          ["quote", "followup"],
-          ["quote", "reconcile"],
-          ["quote", "across"],
-          ["quote", "from"],
-          ["quote", "into"],
-          ["quote", "with"],
-          ["quote", "that"],
-          ["quote", "this"],
-          ["quote", "when"],
-          ["quote", "only"],
-          ["quote", "before"],
-          ["quote", "after"],
-          ["quote", "more"],
-          ["quote", "less"],
-          ["quote", "also"],
-          ["quote", "must"],
-          ["quote", "should"]
+          [
+            "quote",
+            "followup"
+          ],
+          [
+            "quote",
+            "reconcile"
+          ],
+          [
+            "quote",
+            "across"
+          ],
+          [
+            "quote",
+            "from"
+          ],
+          [
+            "quote",
+            "into"
+          ],
+          [
+            "quote",
+            "with"
+          ],
+          [
+            "quote",
+            "that"
+          ],
+          [
+            "quote",
+            "this"
+          ],
+          [
+            "quote",
+            "when"
+          ],
+          [
+            "quote",
+            "only"
+          ],
+          [
+            "quote",
+            "before"
+          ],
+          [
+            "quote",
+            "after"
+          ],
+          [
+            "quote",
+            "more"
+          ],
+          [
+            "quote",
+            "less"
+          ],
+          [
+            "quote",
+            "also"
+          ],
+          [
+            "quote",
+            "must"
+          ],
+          [
+            "quote",
+            "should"
+          ]
         ]
       ]
     }
@@ -69,23 +126,76 @@
       "name": "extractFollowupTokens",
       "export": false,
       "doc": "Extracts normalized content tokens (>= 4 chars, excluding boilerplate stopwords) from a follow-up id and title for deterministic near-duplicate detection.",
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "ReadonlySet<string>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "tokens", ["new", "Set<string>"]],
+        [
+          "define",
+          "tokens",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "part",
-          [".call", [".call", "text", "toLowerCase"], "split", ["regex", "[^a-z0-9]+", "g"]],
+          [
+            ".call",
+            [
+              ".call",
+              "text",
+              "toLowerCase"
+            ],
+            "split",
+            [
+              "regex",
+              "[^a-z0-9]+",
+              "g"
+            ]
+          ],
           [
             "if",
-            ["and", ["number/greaterThanOrEqualTo", [".", "part", "length"], 4], ["not", [".call", "FOLLOWUP_STOPWORDS", "has", "part"]]],
-            [".call", "tokens", "add", "part"]
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "part",
+                  "length"
+                ],
+                4
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "FOLLOWUP_STOPWORDS",
+                  "has",
+                  "part"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "tokens",
+              "add",
+              "part"
+            ]
           ]
         ],
-        ["return", "tokens"]
+        [
+          "return",
+          "tokens"
+        ]
       ]
     },
     {
@@ -93,47 +203,249 @@
       "export": true,
       "doc": "Returns true when a candidate follow-up matches an existing task by exact ID, shared >= 36-char followup-* prefix, or token Jaccard overlap >= 0.6 with at least 3 shared content tokens.",
       "params": [
-        ["candidateId", "string"],
-        ["candidateTitle", "string"],
-        ["existingTasks", "readonly { readonly id: string; readonly title: string }[]"]
+        [
+          "candidateId",
+          "string"
+        ],
+        [
+          "candidateTitle",
+          "string"
+        ],
+        [
+          "existingTasks",
+          "readonly { readonly id: string; readonly title: string }[]"
+        ]
       ],
       "returns": "boolean",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "candTokens", ["extractFollowupTokens", ["template", "candidateId", ["quote", " "], "candidateTitle"]]],
+        [
+          "define",
+          "candTokens",
+          [
+            "extractFollowupTokens",
+            [
+              "template",
+              "candidateId",
+              [
+                "quote",
+                " "
+              ],
+              "candidateTitle"
+            ]
+          ]
+        ],
         [
           "for-of",
           "ex",
           "existingTasks",
           [
             "block",
-            ["if", ["=", [".", "ex", "id"], "candidateId"], ["return", true]],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "ex",
+                  "id"
+                ],
+                "candidateId"
+              ],
+              [
+                "return",
+                true
+              ]
+            ],
             [
               "if",
               [
                 "and",
-                [".call", "candidateId", "startsWith", ["quote", "followup-"]],
-                [".call", [".", "ex", "id"], "startsWith", ["quote", "followup-"]],
-                ["number/greaterThanOrEqualTo", [".", "candidateId", "length"], 36],
-                ["number/greaterThanOrEqualTo", [".", [".", "ex", "id"], "length"], 36],
-                ["=", [".call", "candidateId", "slice", 0, 36], [".call", [".", "ex", "id"], "slice", 0, 36]]
+                [
+                  ".call",
+                  "candidateId",
+                  "startsWith",
+                  [
+                    "quote",
+                    "followup-"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "ex",
+                    "id"
+                  ],
+                  "startsWith",
+                  [
+                    "quote",
+                    "followup-"
+                  ]
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "candidateId",
+                    "length"
+                  ],
+                  36
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "ex",
+                      "id"
+                    ],
+                    "length"
+                  ],
+                  36
+                ],
+                [
+                  "=",
+                  [
+                    ".call",
+                    "candidateId",
+                    "slice",
+                    0,
+                    36
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "ex",
+                      "id"
+                    ],
+                    "slice",
+                    0,
+                    36
+                  ]
+                ]
               ],
-              ["return", true]
+              [
+                "return",
+                true
+              ]
             ],
-            ["define", "exTokens", ["extractFollowupTokens", ["template", [".", "ex", "id"], ["quote", " "], [".", "ex", "title"]]]],
-            ["let", "shared", 0, "number"],
+            [
+              "define",
+              "exTokens",
+              [
+                "extractFollowupTokens",
+                [
+                  "template",
+                  [
+                    ".",
+                    "ex",
+                    "id"
+                  ],
+                  [
+                    "quote",
+                    " "
+                  ],
+                  [
+                    ".",
+                    "ex",
+                    "title"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "let",
+              "shared",
+              0,
+              "number"
+            ],
             [
               "for-of",
               "tok",
               "candTokens",
-              ["if", [".call", "exTokens", "has", "tok"], ["set!", "shared", ["number/add", "shared", 1]]]
+              [
+                "if",
+                [
+                  ".call",
+                  "exTokens",
+                  "has",
+                  "tok"
+                ],
+                [
+                  "set!",
+                  "shared",
+                  [
+                    "number/add",
+                    "shared",
+                    1
+                  ]
+                ]
+              ]
             ],
-            ["define", "unionSize", ["number/subtract", ["number/add", [".", "candTokens", "size"], [".", "exTokens", "size"]], "shared"]],
-            ["if", ["and", ["number/greaterThanOrEqualTo", "shared", 3], ["number/greaterThan", "unionSize", 0], ["number/greaterThanOrEqualTo", ["number/multiply", "shared", 10], ["number/multiply", "unionSize", 6]]], ["return", true]]
+            [
+              "define",
+              "unionSize",
+              [
+                "number/subtract",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "candTokens",
+                    "size"
+                  ],
+                  [
+                    ".",
+                    "exTokens",
+                    "size"
+                  ]
+                ],
+                "shared"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "shared",
+                  3
+                ],
+                [
+                  "number/greaterThan",
+                  "unionSize",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/multiply",
+                    "shared",
+                    10
+                  ],
+                  [
+                    "number/multiply",
+                    "unionSize",
+                    6
+                  ]
+                ]
+              ],
+              [
+                "return",
+                true
+              ]
+            ]
           ]
         ],
-        ["return", false]
+        [
+          "return",
+          false
+        ]
       ]
     },
     {
@@ -141,69 +453,1018 @@
       "doc": "Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, enforcing depth <= 1 via verified effectiveFollowupLimit (returning [] for followup-* and reconcile-* parents), deduplicating, and excluding the parent task.",
       "export": true,
       "params": [
-        ["finalText", "string"],
-        ["parentTaskId", "string"],
-        ["maxFollowups", "number", 3]
+        [
+          "finalText",
+          "string"
+        ],
+        [
+          "parentTaskId",
+          "string"
+        ],
+        [
+          "maxFollowups",
+          "number",
+          3
+        ]
       ],
       "returns": "readonly FollowupTaskDraft[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "cap", ["effectiveFollowupLimit", [".call", "parentTaskId", "startsWith", ["quote", "followup-"]], [".call", "parentTaskId", "startsWith", ["quote", "reconcile-"]], "maxFollowups"]],
-        ["if", ["or", ["number/lessThanOrEqualTo", "cap", 0], ["=", [".", "finalText", "length"], 0]], ["return", ["array/make"]]],
-        ["define", "out", ["as", ["array/make"], "FollowupTaskDraft[]"]],
-        ["define", "parentNorm", [".call", [".call", [".call", "parentTaskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
-        ["define", "seen", ["new", "Set<string>", ["array/make", "parentTaskId", "parentNorm", ["template", ["quote", "followup-"], "parentNorm"]]]],
+        [
+          "define",
+          "cap",
+          [
+            "effectiveFollowupLimit",
+            [
+              ".call",
+              "parentTaskId",
+              "startsWith",
+              [
+                "quote",
+                "followup-"
+              ]
+            ],
+            [
+              ".call",
+              "parentTaskId",
+              "startsWith",
+              [
+                "quote",
+                "reconcile-"
+              ]
+            ],
+            "maxFollowups"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "number/lessThanOrEqualTo",
+              "cap",
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                "finalText",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "FollowupTaskDraft[]"
+          ]
+        ],
+        [
+          "define",
+          "parentNorm",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                "parentTaskId",
+                "toLowerCase"
+              ],
+              "replace",
+              [
+                "regex",
+                "[^a-z0-9-]+",
+                "g"
+              ],
+              [
+                "quote",
+                "-"
+              ]
+            ],
+            "replace",
+            [
+              "regex",
+              "^-+|-+$",
+              "g"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>",
+            [
+              "array/make",
+              "parentTaskId",
+              "parentNorm",
+              [
+                "template",
+                [
+                  "quote",
+                  "followup-"
+                ],
+                "parentNorm"
+              ]
+            ]
+          ]
+        ],
         [
           "for-of",
           "rawLine",
-          [".call", "finalText", "split", ["quote", "\n"]],
+          [
+            ".call",
+            "finalText",
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ],
           [
             "block",
-            ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "cap"], ["break"]],
-            ["define", "stripped", [".call", [".call", [".call", [".call", "rawLine", "trim"], "replace", ["regex", "^(?:[-*]|\\d+[.)])\\s+", ""], ["quote", ""]], "replace", ["regex", "^`+|`+$", "g"], ["quote", ""]], "trim"]],
-            ["define", "m", [".call", ["regex", "^FOLLOWUP:\\s*(.+)$", "i"], "exec", "stripped"]],
-            ["if", ["or", ["=", "m", ["null"]], ["=", ["index", "m", 1], ["undefined"]]], ["continue"]],
-            ["define", "payload", [".call", ["index", "m", 1], "trim"]],
-            ["define", "parts", [".call", [".call", "payload", "split", ["quote", "|"]], "map", ["lambda", [["p", "string"]], [".call", "p", "trim"]]]],
-            ["let", "rawSlug", ["quote", ""], "string"],
-            ["let", "rawMag", ["quote", "M"], "string"],
-            ["let", "rawTitle", ["quote", ""], "string"],
             [
               "if",
-              ["number/greaterThanOrEqualTo", [".", "parts", "length"], 3],
               [
-                "block",
-                ["set!", "rawSlug", ["??", ["index", "parts", 0], ["quote", ""]]],
-                ["set!", "rawMag", [".call", ["??", ["index", "parts", 1], ["quote", "M"]], "toUpperCase"]],
-                ["set!", "rawTitle", [".call", [".call", [".call", "parts", "slice", 2], "join", ["quote", " | "]], "trim"]]
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "out",
+                  "length"
+                ],
+                "cap"
               ],
               [
-                "if",
-                ["=", [".", "parts", "length"], 2],
+                "break"
+              ]
+            ],
+            [
+              "define",
+              "stripped",
+              [
+                ".call",
                 [
-                  "block",
-                  ["set!", "rawSlug", ["??", ["index", "parts", 0], ["quote", ""]]],
-                  ["set!", "rawTitle", ["??", ["index", "parts", 1], ["quote", ""]]]
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "rawLine",
+                      "trim"
+                    ],
+                    "replace",
+                    [
+                      "regex",
+                      "^(?:[-*]|\\d+[.)])\\s+",
+                      ""
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "replace",
+                  [
+                    "regex",
+                    "^`+|`+$",
+                    "g"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "define",
+              "m",
+              [
+                ".call",
+                [
+                  "regex",
+                  "^FOLLOWUP:\\s*(.+)$",
+                  "i"
+                ],
+                "exec",
+                "stripped"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  "m",
+                  [
+                    "null"
+                  ]
                 ],
                 [
-                  "block",
-                  ["set!", "rawTitle", ["??", ["index", "parts", 0], ["quote", ""]]],
-                  ["set!", "rawSlug", [".call", "rawTitle", "slice", 0, 48]]
+                  "=",
+                  [
+                    "index",
+                    "m",
+                    1
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "payload",
+              [
+                ".call",
+                [
+                  "index",
+                  "m",
+                  1
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "define",
+              "parts",
+              [
+                ".call",
+                [
+                  ".call",
+                  "payload",
+                  "split",
+                  [
+                    "quote",
+                    "|"
+                  ]
+                ],
+                "map",
+                [
+                  "lambda",
+                  [
+                    [
+                      "p",
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "p",
+                    "trim"
+                  ]
                 ]
               ]
             ],
-            ["if", ["number/lessThan", [".", "rawTitle", "length"], 4], ["continue"]],
-            ["define", "mag", ["as", ["if", ["or", ["=", "rawMag", ["quote", "XS"]], ["=", "rawMag", ["quote", "S"]], ["=", "rawMag", ["quote", "M"]], ["=", "rawMag", ["quote", "L"]]], "rawMag", ["quote", "M"]], "\"XS\" | \"S\" | \"M\" | \"L\""]],
-            ["define", "cleanSlug", [".call", [".call", [".call", [".call", "rawSlug", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]], "slice", 0, 48]],
-            ["if", ["=", [".", "cleanSlug", "length"], 0], ["continue"]],
-            ["define", "id", ["if", ["or", [".call", "cleanSlug", "startsWith", ["quote", "followup-"]], [".call", "cleanSlug", "startsWith", ["quote", "reconcile-"]]], "cleanSlug", ["template", ["quote", "followup-"], "cleanSlug"]]],
-            ["if", [".call", "seen", "has", "id"], ["continue"]],
-            [".call", "seen", "add", "id"],
-            [".call", "out", "push", { "id": "id", "magnitude": "mag", "title": [".call", "rawTitle", "slice", 0, 240] }]
+            [
+              "let",
+              "rawSlug",
+              [
+                "quote",
+                ""
+              ],
+              "string"
+            ],
+            [
+              "let",
+              "rawMag",
+              [
+                "quote",
+                "M"
+              ],
+              "string"
+            ],
+            [
+              "let",
+              "rawTitle",
+              [
+                "quote",
+                ""
+              ],
+              "string"
+            ],
+            [
+              "if",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "parts",
+                  "length"
+                ],
+                3
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "rawSlug",
+                  [
+                    "??",
+                    [
+                      "index",
+                      "parts",
+                      0
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "rawMag",
+                  [
+                    ".call",
+                    [
+                      "??",
+                      [
+                        "index",
+                        "parts",
+                        1
+                      ],
+                      [
+                        "quote",
+                        "M"
+                      ]
+                    ],
+                    "toUpperCase"
+                  ]
+                ],
+                [
+                  "set!",
+                  "rawTitle",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "parts",
+                        "slice",
+                        2
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        " | "
+                      ]
+                    ],
+                    "trim"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "parts",
+                    "length"
+                  ],
+                  2
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "rawSlug",
+                    [
+                      "??",
+                      [
+                        "index",
+                        "parts",
+                        0
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "rawTitle",
+                    [
+                      "??",
+                      [
+                        "index",
+                        "parts",
+                        1
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "rawTitle",
+                    [
+                      "??",
+                      [
+                        "index",
+                        "parts",
+                        0
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "rawSlug",
+                    [
+                      ".call",
+                      "rawTitle",
+                      "slice",
+                      0,
+                      48
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/lessThan",
+                [
+                  ".",
+                  "rawTitle",
+                  "length"
+                ],
+                4
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "mag",
+              [
+                "as",
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "rawMag",
+                      [
+                        "quote",
+                        "XS"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "rawMag",
+                      [
+                        "quote",
+                        "S"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "rawMag",
+                      [
+                        "quote",
+                        "M"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "rawMag",
+                      [
+                        "quote",
+                        "L"
+                      ]
+                    ]
+                  ],
+                  "rawMag",
+                  [
+                    "quote",
+                    "M"
+                  ]
+                ],
+                "\"XS\" | \"S\" | \"M\" | \"L\""
+              ]
+            ],
+            [
+              "define",
+              "cleanSlug",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "rawSlug",
+                      "toLowerCase"
+                    ],
+                    "replace",
+                    [
+                      "regex",
+                      "[^a-z0-9-]+",
+                      "g"
+                    ],
+                    [
+                      "quote",
+                      "-"
+                    ]
+                  ],
+                  "replace",
+                  [
+                    "regex",
+                    "^-+|-+$",
+                    "g"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                "slice",
+                0,
+                48
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "cleanSlug",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "id",
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    ".call",
+                    "cleanSlug",
+                    "startsWith",
+                    [
+                      "quote",
+                      "followup-"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "cleanSlug",
+                    "startsWith",
+                    [
+                      "quote",
+                      "reconcile-"
+                    ]
+                  ]
+                ],
+                "cleanSlug",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "followup-"
+                  ],
+                  "cleanSlug"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "seen",
+                "has",
+                "id"
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              ".call",
+              "seen",
+              "add",
+              "id"
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "id": "id",
+                "magnitude": "mag",
+                "title": [
+                  ".call",
+                  "rawTitle",
+                  "slice",
+                  0,
+                  240
+                ]
+              }
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
+      ]
+    },
+    {
+      "name": "inferFollowupChainDepth",
+      "export": true,
+      "doc": "Infers the recursion depth of a parent task so FOLLOWUP: chains stay bounded (0 = roadmap/root task, 1 = depth-1 followup, 2 = depth-2 [d2] followup).",
+      "params": [
+        [
+          "parentTaskId",
+          "string"
+        ],
+        [
+          "parentTitle",
+          "string",
+          [
+            "quote",
+            ""
+          ]
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              ".call",
+              "parentTitle",
+              "includes",
+              [
+                "quote",
+                "[d2]"
+              ]
+            ],
+            [
+              ".call",
+              "parentTaskId",
+              "startsWith",
+              [
+                "quote",
+                "followup-d2-"
+              ]
+            ]
+          ],
+          [
+            "return",
+            2
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "parentTaskId",
+            "startsWith",
+            [
+              "quote",
+              "followup-"
+            ]
+          ],
+          [
+            "return",
+            1
+          ]
+        ],
+        [
+          "return",
+          0
+        ]
+      ]
+    },
+    {
+      "name": "computeTaskTokenOverlapPct",
+      "export": true,
+      "doc": "Computes integer Jaccard token-overlap percentage (0..100) between two task descriptions after lowercasing and dropping trivial stopwords so near-duplicate FOLLOWUP tasks are deduplicated.",
+      "params": [
+        [
+          "textA",
+          "string"
+        ],
+        [
+          "textB",
+          "string"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "stop",
+          [
+            "new",
+            "Set",
+            [
+              "array/make",
+              [
+                "quote",
+                "the"
+              ],
+              [
+                "quote",
+                "and"
+              ],
+              [
+                "quote",
+                "for"
+              ],
+              [
+                "quote",
+                "with"
+              ],
+              [
+                "quote",
+                "from"
+              ],
+              [
+                "quote",
+                "into"
+              ],
+              [
+                "quote",
+                "that"
+              ],
+              [
+                "quote",
+                "this"
+              ],
+              [
+                "quote",
+                "followup"
+              ],
+              [
+                "quote",
+                "task"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "toks",
+          [
+            "lambda",
+            [
+              [
+                "s",
+                "string"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "set",
+                [
+                  "as",
+                  [
+                    "new",
+                    "Set"
+                  ],
+                  "Set<string>"
+                ]
+              ],
+              [
+                "for-of",
+                "raw",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    "s",
+                    "toLowerCase"
+                  ],
+                  "split",
+                  [
+                    "regex",
+                    "[^a-z0-9]+",
+                    ""
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        ".",
+                        "raw",
+                        "length"
+                      ],
+                      3
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "stop",
+                        "has",
+                        "raw"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "set",
+                    "add",
+                    "raw"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                "set"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "setA",
+          [
+            "toks",
+            "textA"
+          ]
+        ],
+        [
+          "define",
+          "setB",
+          [
+            "toks",
+            "textB"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              [
+                ".",
+                "setA",
+                "size"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                "setB",
+                "size"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "let",
+          "inter",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "t",
+          "setA",
+          [
+            "if",
+            [
+              ".call",
+              "setB",
+              "has",
+              "t"
+            ],
+            [
+              "set!",
+              "inter",
+              [
+                "number/add",
+                "inter",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "uni",
+          [
+            "number/subtract",
+            [
+              "number/add",
+              [
+                ".",
+                "setA",
+                "size"
+              ],
+              [
+                ".",
+                "setB",
+                "size"
+              ]
+            ],
+            "inter"
+          ]
+        ],
+        [
+          "return",
+          [
+            "if",
+            [
+              "number/lessThanOrEqualTo",
+              "uni",
+              0
+            ],
+            0,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "floor",
+              [
+                "number/divide",
+                [
+                  "number/multiply",
+                  "inter",
+                  100
+                ],
+                "uni"
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -212,25 +1473,232 @@
       "export": true,
       "async": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["finalText", "string"],
-        ["parentTaskId", "string"],
-        ["maxFollowups", "number", 3]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "finalText",
+          "string"
+        ],
+        [
+          "parentTaskId",
+          "string"
+        ],
+        [
+          "maxFollowups",
+          "number",
+          3
+        ],
+        [
+          "maxChainDepth",
+          "number",
+          1
+        ],
+        [
+          "maxOverlapPct",
+          "number",
+          65
+        ]
       ],
       "returns": "Promise<readonly string[]>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "parsed", ["extractFollowupTasks", "finalText", "parentTaskId", "maxFollowups"]],
-        ["if", ["=", [".", "parsed", "length"], 0], ["return", ["array/make"]]],
-        ["define", "enqueued", ["as", ["array/make"], "string[]"]],
-        ["define", "existingRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?title"], ["quote", "?_m"], ["quote", "?_st"], ["quote", "?_ts"]]]]]],
-        ["define", "existingTasks", ["as", ["array/make"], "{ readonly id: string; readonly title: string }[]"]],
+        [
+          "define",
+          "parsed",
+          [
+            "extractFollowupTasks",
+            "finalText",
+            "parentTaskId",
+            "maxFollowups"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "parsed",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "enqueued",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "existingRows",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "quote",
+                    "?id"
+                  ],
+                  [
+                    "quote",
+                    "?title"
+                  ],
+                  [
+                    "quote",
+                    "?_m"
+                  ],
+                  [
+                    "quote",
+                    "?_st"
+                  ],
+                  [
+                    "quote",
+                    "?_ts"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "existingTasks",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ readonly id: string; readonly title: string }[]"
+          ]
+        ],
+        [
+          "let",
+          "parentTitle",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
         [
           "for-of",
           "row",
           "existingRows",
-          [".call", "existingTasks", "push", { "id": ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]], "title": ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "title"]], ["quote", ""]]] }]
+          [
+            "begin",
+            [
+              "define",
+              "rid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rt",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    "index",
+                    "row",
+                    [
+                      "quote",
+                      "title"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "rid",
+                "parentTaskId"
+              ],
+              [
+                "set!",
+                "parentTitle",
+                "rt"
+              ]
+            ],
+            [
+              ".call",
+              "existingTasks",
+              "push",
+              {
+                "id": "rid",
+                "title": "rt"
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parentDepth",
+          [
+            "inferFollowupChainDepth",
+            "parentTaskId",
+            "parentTitle"
+          ]
         ],
         [
           "for-of",
@@ -238,28 +1706,177 @@
           "parsed",
           [
             "if",
-            ["not", ["isNearDuplicateFollowup", [".", "fu", "id"], [".", "fu", "title"], "existingTasks"]],
             [
-              "block",
+              "not",
               [
-                "ts/await",
+                "isNearDuplicateFollowup",
                 [
-                  "enqueueWorkTask",
-                  "session",
-                  {
-                    "createdAtMs": [".call", ["global", "Date"], "now"],
-                    "id": [".", "fu", "id"],
-                    "magnitude": [".", "fu", "magnitude"],
-                    "title": [".", "fu", "title"]
-                  }
+                  ".",
+                  "fu",
+                  "id"
+                ],
+                [
+                  ".",
+                  "fu",
+                  "title"
+                ],
+                "existingTasks"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "candText",
+                [
+                  "template",
+                  [
+                    ".",
+                    "fu",
+                    "id"
+                  ],
+                  [
+                    "quote",
+                    " "
+                  ],
+                  [
+                    ".",
+                    "fu",
+                    "title"
+                  ]
                 ]
               ],
-              [".call", "existingTasks", "push", { "id": [".", "fu", "id"], "title": [".", "fu", "title"] }],
-              [".call", "enqueued", "push", [".", "fu", "id"]]
+              [
+                "let",
+                "maxOv",
+                0,
+                "number"
+              ],
+              [
+                "for-of",
+                "ex",
+                "existingTasks",
+                [
+                  "begin",
+                  [
+                    "define",
+                    "ov",
+                    [
+                      "computeTaskTokenOverlapPct",
+                      "candText",
+                      [
+                        "template",
+                        [
+                          ".",
+                          "ex",
+                          "id"
+                        ],
+                        [
+                          "quote",
+                          " "
+                        ],
+                        [
+                          ".",
+                          "ex",
+                          "title"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      "ov",
+                      "maxOv"
+                    ],
+                    [
+                      "set!",
+                      "maxOv",
+                      "ov"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "shouldAcceptFollowupEnqueue",
+                  "parentDepth",
+                  "maxChainDepth",
+                  "maxOv",
+                  "maxOverlapPct"
+                ],
+                [
+                  "begin",
+                  [
+                    "ts/await",
+                    [
+                      "enqueueWorkTask",
+                      "session",
+                      {
+                        "createdAtMs": [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ],
+                        "id": [
+                          ".",
+                          "fu",
+                          "id"
+                        ],
+                        "magnitude": [
+                          ".",
+                          "fu",
+                          "magnitude"
+                        ],
+                        "title": [
+                          ".",
+                          "fu",
+                          "title"
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "existingTasks",
+                    "push",
+                    {
+                      "id": [
+                        ".",
+                        "fu",
+                        "id"
+                      ],
+                      "title": [
+                        ".",
+                        "fu",
+                        "title"
+                      ]
+                    }
+                  ],
+                  [
+                    ".call",
+                    "enqueued",
+                    "push",
+                    [
+                      ".",
+                      "fu",
+                      "id"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "enqueued"]
+        [
+          "return",
+          "enqueued"
+        ]
       ]
     },
     {
@@ -267,30 +1884,193 @@
       "doc": "Accumulates sequential single-flight speculative merge-queue cycle reports into one combined GitMergeCycleReport.",
       "export": true,
       "params": [
-        ["prev", "GitMergeCycleReport | undefined"],
-        ["next", "GitMergeCycleReport"]
+        [
+          "prev",
+          "GitMergeCycleReport | undefined"
+        ],
+        [
+          "next",
+          "GitMergeCycleReport"
+        ]
       ],
       "returns": "GitMergeCycleReport",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["=", "prev", ["undefined"]], ["return", "next"]],
+        [
+          "if",
+          [
+            "=",
+            "prev",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            "next"
+          ]
+        ],
         [
           "return",
           {
             "cycle": {
-              "batchSize": ["number/add", [".", [".", "prev", "cycle"], "batchSize"], [".", [".", "next", "cycle"], "batchSize"]],
-              "bisectionSteps": ["number/add", [".", [".", "prev", "cycle"], "bisectionSteps"], [".", [".", "next", "cycle"], "bisectionSteps"]],
-              "deferred": [".", [".", "next", "cycle"], "deferred"],
-              "merged": ["array/make", ["spread", [".", [".", "prev", "cycle"], "merged"]], ["spread", [".", [".", "next", "cycle"], "merged"]]],
-              "nextWindow": [".", [".", "next", "cycle"], "nextWindow"],
-              "rejected": ["array/make", ["spread", [".", [".", "prev", "cycle"], "rejected"]], ["spread", [".", [".", "next", "cycle"], "rejected"]]],
-              "validationsRun": ["number/add", [".", [".", "prev", "cycle"], "validationsRun"], [".", [".", "next", "cycle"], "validationsRun"]]
+              "batchSize": [
+                "number/add",
+                [
+                  ".",
+                  [
+                    ".",
+                    "prev",
+                    "cycle"
+                  ],
+                  "batchSize"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "next",
+                    "cycle"
+                  ],
+                  "batchSize"
+                ]
+              ],
+              "bisectionSteps": [
+                "number/add",
+                [
+                  ".",
+                  [
+                    ".",
+                    "prev",
+                    "cycle"
+                  ],
+                  "bisectionSteps"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "next",
+                    "cycle"
+                  ],
+                  "bisectionSteps"
+                ]
+              ],
+              "deferred": [
+                ".",
+                [
+                  ".",
+                  "next",
+                  "cycle"
+                ],
+                "deferred"
+              ],
+              "merged": [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "prev",
+                      "cycle"
+                    ],
+                    "merged"
+                  ]
+                ],
+                [
+                  "spread",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "next",
+                      "cycle"
+                    ],
+                    "merged"
+                  ]
+                ]
+              ],
+              "nextWindow": [
+                ".",
+                [
+                  ".",
+                  "next",
+                  "cycle"
+                ],
+                "nextWindow"
+              ],
+              "rejected": [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "prev",
+                      "cycle"
+                    ],
+                    "rejected"
+                  ]
+                ],
+                [
+                  "spread",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "next",
+                      "cycle"
+                    ],
+                    "rejected"
+                  ]
+                ]
+              ],
+              "validationsRun": [
+                "number/add",
+                [
+                  ".",
+                  [
+                    ".",
+                    "prev",
+                    "cycle"
+                  ],
+                  "validationsRun"
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "next",
+                    "cycle"
+                  ],
+                  "validationsRun"
+                ]
+              ]
             },
-            "dryRun": [".", "next", "dryRun"],
-            "finalTargetSha": [".", "next", "finalTargetSha"],
-            "initialTargetSha": [".", "prev", "initialTargetSha"],
-            "targetBranch": [".", "next", "targetBranch"]
+            "dryRun": [
+              ".",
+              "next",
+              "dryRun"
+            ],
+            "finalTargetSha": [
+              ".",
+              "next",
+              "finalTargetSha"
+            ],
+            "initialTargetSha": [
+              ".",
+              "prev",
+              "initialTargetSha"
+            ],
+            "targetBranch": [
+              ".",
+              "next",
+              "targetBranch"
+            ]
           }
         ]
       ]
