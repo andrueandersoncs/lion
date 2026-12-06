@@ -5,26 +5,15 @@
   "description": "Pure HTML and Markdown renderer for UiNode trees in @lionlang/site-runtime.",
   "imports": [
     {
-      "from": "@lionlang/ui/lower-ui",
+      "from": "@lionlang/ui/ssr",
       "names": [
-        "lowerUiToVNode"
-      ]
-    },
-    {
-      "from": "@lionlang/ui/types",
-      "names": [
-        "isUiNode"
+        "isUiNode",
+        "renderUiToHtml"
       ],
       "typeNames": [
         "UiChild",
         "UiNode",
         "UiProps"
-      ]
-    },
-    {
-      "from": "@lionlang/ui/html",
-      "names": [
-        "vnodeToHtml"
       ]
     },
     {
@@ -212,11 +201,8 @@
       "returns": "string",
       "runtimeOnly": true,
       "body": [
-        "vnodeToHtml",
-        [
-          "lowerUiToVNode",
-          "node"
-        ]
+        "renderUiToHtml",
+        "node"
       ]
     },
     {

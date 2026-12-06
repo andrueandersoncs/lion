@@ -10,8 +10,8 @@ import {
   buildHostedFragmentViewerHtml,
   buildPublicArtifactHtml,
 } from "@lionlang/ui/artifact";
-import { escapeHtml, escapeScriptJson, vnodeToHtml } from "@lionlang/ui/html";
-import { lowerUiToVNode } from "@lionlang/ui/lower-ui";
+import { escapeHtml, escapeScriptJson } from "@lionlang/ui/html";
+import { renderUiToHtml } from "@lionlang/ui/ssr";
 import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import {
@@ -362,51 +362,49 @@ const buildPlaygroundHtml = (
       <a class="pg-logo" href="./index.html"><span class="pg-logo-mark">[ ]</span><span>Lion</span></a>
       <span class="pg-brand-sep" aria-hidden="true"></span>
       <span class="pg-brand-sub">Artifact Gallery &amp; Live Studio</span>
-      ${vnodeToHtml(
-        lowerUiToVNode(
-          {
-            $ui: "nav",
-            children: [
-              {
-                $ui: "link",
-                children: ["Docs"],
-                props: { href: "./docs.html" },
-              },
-              {
-                $ui: "link",
-                children: ["Capabilities"],
-                props: { href: "./artifacts/capability-atlas.html" },
-              },
-              {
-                $ui: "link",
-                children: ["Research"],
-                props: { href: "./research.html" },
-              },
-              {
-                $ui: "link",
-                children: ["Improvement"],
-                props: { href: "./improvement.html" },
-              },
-              {
-                $ui: "link",
-                children: ["llms.txt"],
-                props: { href: "./llms.txt" },
-              },
-              {
-                $ui: "link",
-                children: ["Changelog"],
-                props: { href: "./changelog.html" },
-              },
-              {
-                $ui: "link",
-                children: ["GitHub"],
-                props: { external: true, href: GITHUB_REPO_URL },
-              },
-            ],
-            props: { label: "Site navigation" },
-          },
-          { unstyled: true }
-        )
+      ${renderUiToHtml(
+        {
+          $ui: "nav",
+          children: [
+            {
+              $ui: "link",
+              children: ["Docs"],
+              props: { href: "./docs.html" },
+            },
+            {
+              $ui: "link",
+              children: ["Capabilities"],
+              props: { href: "./artifacts/capability-atlas.html" },
+            },
+            {
+              $ui: "link",
+              children: ["Research"],
+              props: { href: "./research.html" },
+            },
+            {
+              $ui: "link",
+              children: ["Improvement"],
+              props: { href: "./improvement.html" },
+            },
+            {
+              $ui: "link",
+              children: ["llms.txt"],
+              props: { href: "./llms.txt" },
+            },
+            {
+              $ui: "link",
+              children: ["Changelog"],
+              props: { href: "./changelog.html" },
+            },
+            {
+              $ui: "link",
+              children: ["GitHub"],
+              props: { external: true, href: GITHUB_REPO_URL },
+            },
+          ],
+          props: { label: "Site navigation" },
+        },
+        { unstyled: true }
       )}
     </div>
     <div class="pg-toolbar">

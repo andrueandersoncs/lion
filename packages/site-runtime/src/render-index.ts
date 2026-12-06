@@ -6,10 +6,7 @@
  */
 
 import type { PackageVersions } from "./llms-txt.ts";
-import { escapeHtml, vnodeToHtml } from "@lionlang/ui/html";
-import { lowerUiToVNode } from "@lionlang/ui/lower-ui";
-import { buildStaticPageHtml } from "@lionlang/ui/ssr";
-import type { UiNode } from "@lionlang/ui/types";
+import { buildStaticPageHtml, escapeHtml, renderUiToHtml, type UiNode } from "@lionlang/ui/ssr";
 import { type ArtifactSpec, GITHUB_REPO_URL, renderSiteFooter, renderSiteNav } from "./site-catalog.ts";
 
 export interface RenderIndexInput {
@@ -19,7 +16,7 @@ export interface RenderIndexInput {
 }
 
 const renderUi = (node: UiNode): string =>
-  vnodeToHtml(lowerUiToVNode(node, { "unstyled": true }));
+  renderUiToHtml(node, { "unstyled": true });
 
 const shortMinor = (version: string): string => {
   const parts = version.split(".");

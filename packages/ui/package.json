@@ -27,6 +27,7 @@
     "./lower-ui": "./dist/lower-ui.mjs",
     "./oracle": "./dist/oracle.mjs",
     "./proof-inspect": "./dist/proof-inspect.mjs",
+    "./session": "./dist/session.mjs",
     "./share-codec": "./dist/share-codec.mjs",
     "./skills": "./dist/skills.mjs",
     "./ssr": "./dist/ssr.mjs",

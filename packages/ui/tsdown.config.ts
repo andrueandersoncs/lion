@@ -22,6 +22,7 @@ export default defineConfig({
     "src/viewport-controller.ts",
     "src/share-codec.ts",
     "src/proof-inspect.ts",
+    "src/session.ts",
     "src/worker-rpc.ts",
   ],
   exports: {
