@@ -63,7 +63,7 @@ export const HYPHENATED_SPEC_HEADS: readonly string[] = ["define-destr", "for-of
 
 const HYPHENATED_SPEC_HEAD_SET: ReadonlySet<string> = new Set(HYPHENATED_SPEC_HEADS);
 
-export const CONSTANT_BUILTIN_HEADS: ReadonlySet<string> = new Set([...(SUPPORTED_SPEC_OPERATORS), ".", "?. ", "?.", ".call", "?.call", "index", "as", "typeof", "instanceof", "void", "delete", "spread", "...", "??", "?", "and", "or", "not", "+", "-", "*", "/", "%", "=", "<", "<=", ">", ">=", "in-op", "kv", "prop", "obj", "record", "template", "global", "new", "cond", "else", "begin", "quote", "regex", "undefined", "null", "lambda", "ts/fn", "ts/gen", "ts/async-lambda", "yield", "yield*", "await", "return"]);
+export const CONSTANT_BUILTIN_HEADS: ReadonlySet<string> = new Set([...(SUPPORTED_SPEC_OPERATORS), ".", "?.", ".call", "?.call", "index", "as", "typeof", "instanceof", "void", "delete", "spread", "...", "??", "?", "and", "or", "not", "+", "-", "*", "/", "%", "=", "<", "<=", ">", ">=", "in-op", "kv", "prop", "obj", "record", "template", "global", "new", "cond", "else", "begin", "quote", "regex", "undefined", "null", "lambda", "ts/fn", "ts/gen", "ts/async-lambda", "yield", "yield*", "await", "return"]);
 
 const CONTROL_FLOW_HEADS: ReadonlySet<string> = new Set(["break", "continue", "return"]);
 

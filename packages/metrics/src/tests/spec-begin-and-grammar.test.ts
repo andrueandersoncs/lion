@@ -31,10 +31,12 @@ import { SKIP_SPEC_HEADS } from "../spec-grammar-helpers.ts";
 import {
   BARE_GLOBAL_HINTS,
   CONSTANT_BUILTIN_HEADS,
+  EXTRA_SLASH_OPERATORS,
   HYPHENATED_SPEC_HEADS,
   INVALID_OPERATOR_HINTS,
   JS_RESERVED_KEYWORD_HINTS,
   SPECIAL_WALKER_HEADS,
+  VALID_SYMBOLIC_SPEC_HEADS,
 } from "../spec-grammar-rules.ts";
 import { safeIdentArb } from "./policy-test-helpers.ts";
 
@@ -53,6 +55,7 @@ const rawFieldArb = Arbitrary.filter(
     )
 );
 const capIdentArb = Schema.String.check(Schema.isPattern(/^[A-Z][a-z]{2,8}$/));
+const WHITESPACE_RE = /\s/;
 
 const makeFnSpec = (fnName: string, body: unknown): LionModuleSpec => ({
   description: "spec begin and grammar property test",
@@ -335,5 +338,83 @@ describe("statement-position begin unification & whole-class spec grammar guards
       }
     },
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "spec grammar head tables contain no whitespace typos and reject whitespace-padded constant heads",
+    {
+      pad: Schema.Literals([" ", "  ", "\t"]),
+      side: Schema.Literals(["leading", "trailing", "both"]),
+      symbolicHead: Schema.Literals([
+        ".",
+        "?.",
+        ".call",
+        "?.call",
+        "??",
+        "and",
+        "or",
+        "not",
+        "quote",
+        "new",
+      ]),
+      tableName: Schema.Literals([
+        "CONSTANT_BUILTIN_HEADS",
+        "VALID_SYMBOLIC_SPEC_HEADS",
+        "HYPHENATED_SPEC_HEADS",
+        "EXTRA_SLASH_OPERATORS",
+        "SPECIAL_WALKER_HEADS",
+        "SUPPORTED_SPEC_OPERATORS",
+        "STATEMENT_ONLY_FORMS",
+        "SKIP_SPEC_HEADS",
+      ]),
+    },
+    ({ pad, side, symbolicHead, tableName }) => {
+      const headTables = {
+        CONSTANT_BUILTIN_HEADS,
+        EXTRA_SLASH_OPERATORS,
+        HYPHENATED_SPEC_HEADS,
+        SKIP_SPEC_HEADS,
+        SPECIAL_WALKER_HEADS,
+        STATEMENT_ONLY_FORMS,
+        SUPPORTED_SPEC_OPERATORS,
+        VALID_SYMBOLIC_SPEC_HEADS,
+      } as const;
+      for (const entry of headTables[tableName]) {
+        expect(entry.length).toBeGreaterThan(0);
+        expect(entry).toBe(entry.trim());
+        expect(entry).not.toMatch(WHITESPACE_RE);
+      }
+
+      let padded: string;
+      if (side === "leading") {
+        padded = `${pad}${symbolicHead}`;
+      } else if (side === "trailing") {
+        padded = `${symbolicHead}${pad}`;
+      } else {
+        padded = `${pad}${symbolicHead}${pad}`;
+      }
+      expect(CONSTANT_BUILTIN_HEADS.has(padded)).toBe(false);
+
+      const paddedConstSpec: LionModuleSpec = {
+        constants: [
+          {
+            export: true,
+            name: "BAD_HEAD_CONST",
+            runtimeOnly: true,
+            value: { items: [padded, "x"] },
+          },
+        ],
+        description: "whitespace-padded constant head rejection test",
+        functions: [],
+        module: "const-padded-head-test",
+        target: "packages/cli/src/const-padded-head-test.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+      const errs = validateSpecExpressions(paddedConstSpec);
+      expect(errs.length).toBeGreaterThan(0);
+      expect(errs[0]).toContain("inside a constant");
+    },
+    { arbitrary: { runs: 40 } }
   );
 });
