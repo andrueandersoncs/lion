@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "self-updating-autonomy-and-hardening",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/self-updating-autonomy-and-hardening.json",
+      "probe:ops-cpu-spin-fix-and-bounded-caches"
+    ],
+    [
+      "friction_lesson",
+      "daemon-manual-restart-and-stranded-merge-testing",
+      "human",
+      "metrics",
+      "promoted",
+      "history/notes/self-updating-autonomy-and-hardening.json",
+      "probe:self-updating-supervised-hot-reload"
+    ]
+  ]
+]

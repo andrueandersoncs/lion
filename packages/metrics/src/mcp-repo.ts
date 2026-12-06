@@ -68,7 +68,7 @@ export const SESSION_MEMORY_PROGRAM: readonly unknown[] = ["begin", ["relation",
 
 const LEGACY_SUMMARY_SCHEMA: readonly unknown[] = [["relation", "history_decision", ["id", "title", "area", "chose"], { "certified": true, "description": "Legacy summary projection of history/notes/*.json (see lossless hist/decision)", "key": ["id"], "synonyms": ["adr", "design_record", "project_decision"] }], ["relation", "history_release", ["id", "pkg", "version"], { "certified": true, "description": "Published package version from history/releases/*.json", "synonyms": ["release", "shipped_version"] }], ["relation", "research_source", ["id", "title", "publisher", "kind"], { "certified": true, "description": "Legacy projection of res/source from research/steps/*.json", "key": ["id"], "synonyms": ["paper", "citation", "reference_doc"] }], ["relation", "research_assumption", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/assumption", "key": ["id"], "synonyms": ["hypothesis", "research_invariant"] }], ["relation", "research_lead", ["id", "statement"], { "certified": true, "description": "Legacy projection of res/lead", "key": ["id"], "synonyms": ["investigation", "research_thread"] }]];
 
-const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item", "work/board_post", "work/milestone"];
+const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item", "work/merge_rejection", "work/board_post", "work/milestone"];
 
 const CONDUCTOR_WRITABLE_RELATIONS: readonly string[] = [...(WORKER_WRITABLE_RELATIONS), "work/clock", "work/verification_gate", "work/brief", "code/snapshot", "code/file_hash"];
 
@@ -367,18 +367,21 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
   return { "refreshed": true, treeKey };
 });
 
-const hasInitializedProjectSchema = (session: LionRuntimeSession): boolean =>
-  session.database.relations.has("hist/decision") && session.database.relations.has("work/task") && session.database.relations.has("work/worker_heartbeat");
-
 const openReadOnlyRepoBrain = (repoRoot: string, options: RepoBrainOptions): Effect.Effect<LionRuntimeSession, unknown> =>
   Effect.gen(function* () {
   const envOpToken = process.env.LION_MCP_OPERATOR_TOKEN;
   const baseMcpOpts = options.mcpOptions ?? {  };
   const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}), "replica": true });
-  if (!(hasInitializedProjectSchema(session))) {
+  const schemaForms = buildSchemaForms(repoRoot, options);
+  if (hasMissingSchemaRelations(session.database.relations, schemaForms)) {
     {
-      const schemaProgram = ["begin", ...(buildSchemaForms(repoRoot, options))];
-      yield* run(schemaProgram, session.environment, { "database": session.database });
+      const missingForms = filterNewSchemaForms(session.database.relations, schemaForms);
+      if (missingForms.length > 0) {
+        {
+          const schemaProgram = ["begin", ...(missingForms)];
+          yield* run(schemaProgram, session.environment, { "database": session.database });
+        }
+      }
     }
   }
   return session;
@@ -398,9 +401,35 @@ export const openRepoBrain = (options: RepoBrainOptions = {  }): Effect.Effect<L
       const envOpToken = process.env.LION_MCP_OPERATOR_TOKEN;
       const baseMcpOpts = options.mcpOptions ?? {  };
       const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}) });
-      if ((options.skipRefreshIfInitialized === true) && hasInitializedProjectSchema(session)) {
+      if (options.skipRefreshIfInitialized === true) {
         {
-          return session;
+          const schemaForms = buildSchemaForms(repoRoot, options);
+          if (!(hasMissingSchemaRelations(session.database.relations, schemaForms))) {
+            {
+              return session;
+            }
+          }
+          const missingForms = filterNewSchemaForms(session.database.relations, schemaForms);
+          if (missingForms.length === 0) {
+            {
+              return session;
+            }
+          }
+          const migrateOutcome = yield* Effect.result(session.commit(["begin", ...(missingForms)]));
+          if (Result.isSuccess(migrateOutcome)) {
+            {
+              return session;
+            }
+          }
+          const migJournal = options.mcpOptions?.objectStoreJournal;
+          if (((attempt + 1) < maxAttempts) && (migJournal !== undefined) && isTransientWalFenceError(migrateOutcome.failure)) {
+            {
+              yield* Effect.promise((() => new Promise(((r) => setTimeout(r, (25 * (attempt + 1)))))));
+              yield* migJournal.claimWriter();
+              continue;
+            }
+          }
+          return yield* Effect.fail(migrateOutcome.failure);
         }
       }
       const outcome = yield* Effect.result(refreshRepoBrain(session, repoRoot, options));

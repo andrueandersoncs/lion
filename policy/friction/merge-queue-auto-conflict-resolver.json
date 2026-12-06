@@ -19,6 +19,15 @@
       "promoted",
       "history/notes/merge-queue-auto-conflict-resolver.json",
       "probe:schema-evolution-relation-preservation"
+    ],
+    [
+      "friction_lesson",
+      "shared-wal-pre-hydrate-claim-and-temp-worktree-hooks",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/merge-queue-auto-conflict-resolver.json",
+      "probe:merge-queue-bounded-conflict-resolver"
     ]
   ]
 ]

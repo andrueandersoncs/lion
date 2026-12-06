@@ -2206,72 +2206,6 @@
     },
     {
       "body": [
-        "and",
-        [
-          ".call",
-          [
-            ".",
-            [
-              ".",
-              "session",
-              "database"
-            ],
-            "relations"
-          ],
-          "has",
-          [
-            "quote",
-            "hist/decision"
-          ]
-        ],
-        [
-          ".call",
-          [
-            ".",
-            [
-              ".",
-              "session",
-              "database"
-            ],
-            "relations"
-          ],
-          "has",
-          [
-            "quote",
-            "work/task"
-          ]
-        ],
-        [
-          ".call",
-          [
-            ".",
-            [
-              ".",
-              "session",
-              "database"
-            ],
-            "relations"
-          ],
-          "has",
-          [
-            "quote",
-            "work/worker_heartbeat"
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "hasInitializedProjectSchema",
-      "params": [
-        [
-          "session",
-          "LionRuntimeSession"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
         "effect/gen",
         [
           "define",
@@ -2306,52 +2240,47 @@
           ]
         ],
         [
+          "define",
+          "schemaForms",
+          ["buildSchemaForms", "repoRoot", "options"]
+        ],
+        [
           "if",
           [
-            "not",
-            [
-              "hasInitializedProjectSchema",
-              "session"
-            ]
+            "hasMissingSchemaRelations",
+            [".", [".", "session", "database"], "relations"],
+            "schemaForms"
           ],
           [
             "block",
             [
               "define",
-              "schemaProgram",
+              "missingForms",
               [
-                "array/make",
-                [
-                  "quote",
-                  "begin"
-                ],
-                [
-                  "spread",
-                  [
-                    "buildSchemaForms",
-                    "repoRoot",
-                    "options"
-                  ]
-                ]
+                "filterNewSchemaForms",
+                [".", [".", "session", "database"], "relations"],
+                "schemaForms"
               ]
             ],
             [
-              "yield*",
+              "if",
+              ["number/greaterThan", [".", "missingForms", "length"], 0],
               [
-                "run",
-                "schemaProgram",
+                "block",
                 [
-                  ".",
-                  "session",
-                  "environment"
+                  "define",
+                  "schemaProgram",
+                  ["array/make", ["quote", "begin"], ["spread", "missingForms"]]
                 ],
-                {
-                  "database": [
-                    ".",
-                    "session",
-                    "database"
+                [
+                  "yield*",
+                  [
+                    "run",
+                    "schemaProgram",
+                    [".", "session", "environment"],
+                    { "database": [".", "session", "database"] }
                   ]
-                }
+                ]
               ]
             ]
           ]
@@ -2477,27 +2406,120 @@
                 [
                   "if",
                   [
-                    "and",
+                    "=",
                     [
-                      "=",
-                      [
-                        ".",
-                        "options",
-                        "skipRefreshIfInitialized"
-                      ],
-                      true
+                      ".",
+                      "options",
+                      "skipRefreshIfInitialized"
                     ],
-                    [
-                      "hasInitializedProjectSchema",
-                      "session"
-                    ]
+                    true
                   ],
                   [
                     "block",
                     [
-                      "return",
-                      "session"
-                    ]
+                      "define",
+                      "schemaForms",
+                      ["buildSchemaForms", "repoRoot", "options"]
+                    ],
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          "hasMissingSchemaRelations",
+                          [".", [".", "session", "database"], "relations"],
+                          "schemaForms"
+                        ]
+                      ],
+                      [
+                        "block",
+                        ["return", "session"]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "missingForms",
+                      [
+                        "filterNewSchemaForms",
+                        [".", [".", "session", "database"], "relations"],
+                        "schemaForms"
+                      ]
+                    ],
+                    [
+                      "if",
+                      ["=", [".", "missingForms", "length"], 0],
+                      [
+                        "block",
+                        ["return", "session"]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "migrateOutcome",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "result",
+                          [
+                            ".call",
+                            "session",
+                            "commit",
+                            ["array/make", ["quote", "begin"], ["spread", "missingForms"]]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [".call", "Result", "isSuccess", "migrateOutcome"],
+                      [
+                        "block",
+                        ["return", "session"]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "migJournal",
+                      ["?.", [".", "options", "mcpOptions"], "objectStoreJournal"]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        ["number/lessThan", ["number/add", "attempt", 1], "maxAttempts"],
+                        ["!=", "migJournal", ["undefined"]],
+                        ["isTransientWalFenceError", [".", "migrateOutcome", "failure"]]
+                      ],
+                      [
+                        "block",
+                        [
+                          "yield*",
+                          [
+                            ".call",
+                            "Effect",
+                            "promise",
+                            [
+                              "lambda",
+                              [],
+                              [
+                                "new",
+                                "Promise",
+                                [
+                                  "lambda",
+                                  ["r"],
+                                  ["ts/call", ["global", "setTimeout"], "r", ["number/multiply", 25, ["number/add", "attempt", 1]]]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        ["yield*", [".call", "migJournal", "claimWriter"]],
+                        ["continue"]
+                      ]
+                    ],
+                    ["return", ["yield*", [".call", "Effect", "fail", [".", "migrateOutcome", "failure"]]]]
                   ]
                 ],
                 [
@@ -5609,6 +5631,10 @@
         [
           "quote",
           "work/merge_item"
+        ],
+        [
+          "quote",
+          "work/merge_rejection"
         ],
         [
           "quote",

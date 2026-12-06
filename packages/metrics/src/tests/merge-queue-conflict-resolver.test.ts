@@ -446,6 +446,42 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
           expect(git(tmpDir, ["show", "main:src-app.ts"])).toContain(
             `merged-${slug}`
           );
+
+          // Semantic post-merge conflict (textually clean merge, regenCmd fails) triggers bounded resolver and lands cleanly
+          const branchSemantic = `worker/semantic-${slug}-e1`;
+          git(tmpDir, ["checkout", "-b", branchSemantic, "main"]);
+          writeFileSync(join(tmpDir, "sem-check.txt"), "broken\n", "utf8");
+          git(tmpDir, ["add", "-A"]);
+          git(tmpDir, ["commit", "-m", "feat: needs semantic fix"]);
+          git(tmpDir, ["checkout", "main"]);
+          let callsSemantic = 0;
+          const repSem = await runGitSpeculativeMergeCycle({
+            autoResolveConflicts: true,
+            branches: [branchSemantic],
+            maxConflictResolves: 2,
+            refreshProbes: false,
+            regenCmd: "grep -q fixed sem-check.txt",
+            repoRoot: tmpDir,
+            resolveConflictBranch: (ctx) => {
+              callsSemantic += 1;
+              expect(ctx.conflictedFiles).toEqual(["<semantic-merge-failure>"]);
+              writeFileSync(
+                join(ctx.worktreeDir, "sem-check.txt"),
+                "fixed\n",
+                "utf8"
+              );
+              return Promise.resolve({ ok: true });
+            },
+            validateCmd: "true",
+          });
+          expect(callsSemantic).toBe(1);
+          expect(repSem.cycle.merged.map((m) => m.branch)).toEqual([
+            branchSemantic,
+          ]);
+          expect(repSem.conflictResolutions).toBe(1);
+          expect(git(tmpDir, ["show", "main:sem-check.txt"])).toContain(
+            "fixed"
+          );
         } finally {
           rmSync(tmpDir, { force: true, recursive: true });
         }

@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
-import { gitExec } from "./merge-queue-cli.ts";
+import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
@@ -17,9 +17,11 @@ import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promo
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
-import { extractTaskIdFromMergeItem, queryBoardPosts, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
+import { dedupeMergeItemsByBranch, extractTaskIdFromMergeItem, queryBoardPosts, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
+
+export { isLocalPidAlive } from "./hot-reload.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
@@ -47,10 +49,12 @@ export interface OpsMergeItem {
   readonly branch: string;
   readonly branchExists?: boolean | undefined;
   readonly commitsAhead?: number | undefined;
+  readonly conflictedFiles?: readonly string[] | undefined;
   readonly epoch: number;
   readonly headSha: string;
   readonly id: string;
   readonly reason?: string | undefined;
+  readonly rejectionReason?: string | undefined;
   readonly status: string;
   readonly supersededByMerged?: boolean | undefined;
 }
@@ -279,7 +283,7 @@ const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = 
       if (!(existsSync(dir))) {
         continue;
       }
-      const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+      const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json") && (f !== "fleet-state.json")))).sort();
       for (const f of (files.slice(-25)).reverse()) {
         try {
           {
@@ -327,13 +331,17 @@ const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport
       {
         const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
         const audit = (raw["audit"] ?? {  }) as Record<string, unknown>;
-        const sc = (audit["scorecard"] ?? {  }) as Record<string, unknown>;
+        const metrics = (raw["metrics"] ?? {  }) as Record<string, unknown>;
+        const sc = (audit["scorecard"] ?? (raw["scorecard"] ?? {  })) as Record<string, unknown>;
+        const scGates = Array.isArray(sc["gates"]) ? (sc["gates"] as readonly Record<string, unknown>[]) : [];
+        const gatePassedCount = (scGates.filter(((g: Record<string, unknown>) => g["passed"] === true))).length;
+        const gateFailingList = (scGates.filter(((g: Record<string, unknown>) => g["passed"] !== true))).map(((g: Record<string, unknown>) => String((g["id"] ?? ""))));
         const repMd = String((raw["reportMarkdown"] ?? ""));
         const rawVerdict = String((raw["verdictSummary"] ?? ""));
         const cleanVerdict = repMd.length > 0 ? extractVerdictExcerpt(repMd) : rawVerdict;
         const runIdVal = String((raw["id"] ?? f));
         const expOnDisk = existsSync(join(dir, `${runIdVal}.explorer.html`));
-        out.push({ "autoPromotedCount": Number((raw["autoPromotedCount"] ?? 0)), "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? 0)), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? 0)), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? "")), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "criticApplied": (raw["criticApplied"] === true), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "explorerAvailable": ((raw["explorerAvailable"] === true) || expOnDisk), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? 0)), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : []), "id": runIdVal, "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? 0)), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? 0)), "phase": ((typeof raw["phase"]) === "string" ? (raw["phase"] as string) : (raw["ok"] === true ? "staged" : "failed")), "promotedTaskIds": (Array.isArray(raw["promotedTaskIds"]) ? ((raw["promotedTaskIds"] as unknown[])).map(((x: unknown) => String(x))) : []), "relatedUrls": (Array.isArray(raw["relatedUrls"]) ? ((raw["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "repairAttempted": (raw["repairAttempted"] === true), "reportMarkdown": repMd, "slug": String((raw["slug"] ?? "")), "title": String((raw["title"] ?? "")), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? 12)), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
+        out.push({ "autoPromotedCount": Number((raw["autoPromotedCount"] ?? 0)), "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? (metrics["candidateCount"] ?? 0))), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? (metrics["closedObligations"] ?? 0))), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? (raw["finishedAt"] ?? ""))), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "criticApplied": (raw["criticApplied"] === true), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "explorerAvailable": ((raw["explorerAvailable"] === true) || expOnDisk), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? (metrics["distinctPublishers"] ?? 0))), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : gateFailingList), "id": runIdVal, "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? (metrics["liveProbeCount"] ?? 0))), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? (scGates.length > 0 ? gatePassedCount : 0))), "phase": ((typeof raw["phase"]) === "string" ? (((raw["phase"] as string)).startsWith("staged") ? "staged" : (raw["phase"] as string)) : (raw["ok"] === true ? "staged" : "failed")), "promotedTaskIds": (Array.isArray(raw["promotedTaskIds"]) ? ((raw["promotedTaskIds"] as unknown[])).map(((x: unknown) => String(x))) : []), "relatedUrls": (Array.isArray(raw["relatedUrls"]) ? ((raw["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "repairAttempted": ((raw["repairAttempted"] === true) || (Number((raw["repairAttempts"] ?? 0)) > 0)), "reportMarkdown": repMd, "slug": String((raw["slug"] ?? "")), "title": String((raw["title"] ?? "")), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? (scGates.length > 0 ? scGates.length : 12))), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
       }
     } catch (parseErr) {
       undefined;
@@ -451,7 +459,7 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
       for (const item of rawItems) {
         {
           idx += 1;
-          out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? item["note"])), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "relatedUrls": (Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
+          out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String(((item["notes"] ?? item["note"]) ?? "")), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "relatedUrls": (Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String(((item["title"] ?? item["url"]) ?? "Untitled lead")), "url": String((item["url"] ?? "")) });
         }
       }
       return out;
@@ -522,11 +530,14 @@ const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
   return { dailyCapCents, dateCompact, spentTodayCents, spentWeekCents, weeklyCapCents };
 };
 
-/** Reads the last maxLines lines from .cache/worker-runs/<sanitized-task>-e<epoch>.log so Mission Control can stream live logs for external and surviving workers. */
-export const readWorkerLogTail = (repoRoot: string, taskId: string, epoch: number, maxLines: number = 80): readonly string[] => {
+/** Reads the last maxLines lines from shared <git-common-dir>/lion-worker-runs/<sanitized-task>-e<epoch>.log (falling back to legacy .cache/worker-runs/) so Mission Control streams live logs across every linked git worktree. */
+export const readWorkerLogTail = (repoRoot: string, taskId: string, epoch: number, maxLines: number = 80, storePath: string | undefined = undefined): readonly string[] => {
   const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
   const slug = safeId.length > 0 ? safeId : "task";
-  const logPath = join(repoRoot, ".cache/worker-runs", `${slug}-e${epoch}.log`);
+  const logFile = `${slug}-e${epoch}.log`;
+  const sharedLogPath = join(resolveSharedWorkerRunsDir(repoRoot, storePath), logFile);
+  const legacyLogPath = join(repoRoot, ".cache/worker-runs", logFile);
+  const logPath = existsSync(sharedLogPath) ? sharedLogPath : legacyLogPath;
   if (!(existsSync(logPath))) {
     return [];
   }
@@ -538,21 +549,6 @@ export const readWorkerLogTail = (repoRoot: string, taskId: string, epoch: numbe
     }
   } catch (tailErr) {
     return [];
-  }
-};
-
-/** Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited). */
-export const isLocalPidAlive = (pid: number): boolean => {
-  if (!(Number.isInteger(pid)) || (pid <= 0)) {
-    return false;
-  }
-  try {
-    {
-      process.kill(pid, 0);
-      return true;
-    }
-  } catch (killErr) {
-    return (killErr !== null) && ((typeof killErr) === "object") && (((killErr as { readonly code?: string })).code === "EPERM");
   }
 };
 
@@ -704,8 +700,29 @@ export const collectOpsSnapshot = async (options: {
       for (const sl of qSnap.scopeLocks) {
         scopeLocks.push({ "agentId": String((sl["agent_id"] ?? "")), "mode": String((sl["mode"] ?? "write")), "pathPrefix": String((sl["path_prefix"] ?? "")), "taskId": String((sl["task_id"] ?? "")) });
       }
-      for (const mi of qSnap.mergeItems) {
-        mergeItems.push({ "baseSha": String((mi["base_sha"] ?? "")), "branch": String((mi["branch"] ?? "")), "epoch": Number((mi["epoch"] ?? 0)), "headSha": String((mi["head_sha"] ?? "")), "id": String((mi["id"] ?? "")), "status": String((mi["status"] ?? "queued")) });
+      const rejByBranch = new Map<string, { readonly conflictedFiles: readonly string[]; readonly reason: string }>();
+      if (handle.session.database.relations.has("work/merge_rejection")) {
+        {
+          const rejRows = await queryRows(handle.session, ["query", ["work/merge_rejection", "?branch", "?_iid", "?_ep", "?reason", "?cf", "?_ts"]]);
+          for (const rr of rejRows) {
+            {
+              const rbr = String((rr["branch"] ?? ""));
+              const rsn = String((rr["reason"] ?? ""));
+              const cfRaw = String((rr["cf"] ?? ""));
+              const cfs = (cfRaw.trim()).length > 0 ? ((cfRaw.split(",")).map(((p: string) => p.trim()))).filter(((p: string) => p.length > 0)) : [];
+              if (rbr.length > 0) {
+                rejByBranch.set(rbr, { "conflictedFiles": cfs, "reason": rsn });
+              }
+            }
+          }
+        }
+      }
+      const dedupMerge = dedupeMergeItemsByBranch(qSnap.mergeItems.map(((mi: Record<string, unknown>) => ({ "baseSha": String((mi["base_sha"] ?? "")), "branch": String((mi["branch"] ?? "")), "epoch": Number((mi["epoch"] ?? 0)), "headSha": String((mi["head_sha"] ?? "")), "id": String((mi["id"] ?? "")), "status": String((mi["status"] ?? "queued")) }))));
+      for (const mi of dedupMerge) {
+        {
+          const diag = rejByBranch.get(mi.branch);
+          mergeItems.push({ "baseSha": mi.baseSha, "branch": mi.branch, "conflictedFiles": ((diag !== undefined) && (diag.conflictedFiles.length > 0) ? diag.conflictedFiles : undefined), "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, "rejectionReason": ((diag !== undefined) && (diag.reason.length > 0) ? diag.reason : undefined), "status": mi.status });
+        }
       }
       for (const tr of telRows) {
         telemetry.push({ "afi": Number((tr["afi"] ?? 0)), "agentId": String((tr["agent"] ?? "")), "costUsd": Number((tr["cost"] ?? 0)), "hfi": Number((tr["hfi"] ?? 0)), "magnitude": String((tr["mag"] ?? "S")), "passed": (tr["passed"] === true), "runId": String((tr["run_id"] ?? "")), "tokens": Number((tr["tokens"] ?? 0)), "turns": Number((tr["turns"] ?? 0)) });
@@ -839,7 +856,7 @@ export const collectOpsSnapshot = async (options: {
           }
         }
       }
-      enrichedMergeItems.push({ "baseSha": mi.baseSha, "branch": mbr, "branchExists": bExists, "commitsAhead": cAhead, "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, reason, "status": mi.status, "supersededByMerged": superseded });
+      enrichedMergeItems.push({ "baseSha": mi.baseSha, "branch": mbr, "branchExists": bExists, "commitsAhead": cAhead, "conflictedFiles": mi.conflictedFiles, "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, reason, "rejectionReason": mi.rejectionReason, "status": mi.status, "supersededByMerged": superseded });
     }
   }
   const liveWorkers = [] as OpsLiveWorkerItem[];
@@ -863,7 +880,7 @@ export const collectOpsSnapshot = async (options: {
       }
       const hbEpoch = Number((hbr["epoch"] ?? 1));
       seenWorkerTasks.add(tid);
-      liveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": hbEpoch, "logTail": readWorkerLogTail(repoRoot, tid, hbEpoch, 80), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
+      liveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": hbEpoch, "logTail": readWorkerLogTail(repoRoot, tid, hbEpoch, 80, resolvedStore), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
     }
   }
   for (const ti of tasks) {
@@ -872,10 +889,10 @@ export const collectOpsSnapshot = async (options: {
         const ep = ti.leaseEpoch ?? 1;
         const matchedBranch = branches.workerBranches.find(((b: string) => b.includes(ti.id)));
         seenWorkerTasks.add(ti.id);
-        liveWorkers.push({ "agentId": ti.leaseAgent, "alive": true, "branch": (matchedBranch ?? `worker/${ti.id}-e${ep}`), "epoch": ep, "logTail": readWorkerLogTail(repoRoot, ti.id, ep, 80), "phase": "running", "pid": undefined, "source": "lease", "taskId": ti.id, "updatedAtMs": ti.createdAt });
+        liveWorkers.push({ "agentId": ti.leaseAgent, "alive": true, "branch": (matchedBranch ?? `worker/${ti.id}-e${ep}`), "epoch": ep, "logTail": readWorkerLogTail(repoRoot, ti.id, ep, 80, resolvedStore), "phase": "running", "pid": undefined, "source": "lease", "taskId": ti.id, "updatedAtMs": ti.createdAt });
       }
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
+  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
 };

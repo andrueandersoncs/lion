@@ -369,8 +369,8 @@ describe("Mission Control merge-rejection UX & merge-queue hygiene", () => {
           const zeroItem = beforeSnap.mergeItems.find(
             (m) => m.id === `mq-zero-${slug}-e1`
           );
-          const supItem = beforeSnap.mergeItems.find(
-            (m) => m.id === `mq-sup-${slug}-e1`
+          const supWinning = beforeSnap.mergeItems.find(
+            (m) => m.branch === supBr
           );
 
           expect(liveItem?.branchExists).toBe(true);
@@ -381,7 +381,8 @@ describe("Mission Control merge-rejection UX & merge-queue hygiene", () => {
           expect(zeroItem?.branchExists).toBe(true);
           expect(zeroItem?.commitsAhead).toBe(0);
           expect(zeroItem?.reason).toContain("Already landed");
-          expect(supItem?.supersededByMerged).toBe(true);
+          // Snapshot deduplicates superseded rejected row in favor of the winning merged row
+          expect(supWinning?.status).toBe("merged");
 
           const msg = await runOpsBranchAction(
             tmpDir,
@@ -389,7 +390,7 @@ describe("Mission Control merge-rejection UX & merge-queue hygiene", () => {
             "prune-closed-merge-items",
             {}
           );
-          expect(msg).toContain("Pruned 3");
+          expect(msg).toContain("Pruned 2");
 
           const afterSnap = await collectOpsSnapshot({
             repoRoot: tmpDir,
@@ -480,14 +481,6 @@ describe("Mission Control merge-rejection UX & merge-queue hygiene", () => {
               id: `mq-task-a-${slug}-e1`,
               status: "rejected",
             });
-            await enqueueMergeItem(h.session, {
-              baseSha,
-              branch: brA,
-              epoch: 1,
-              headSha: shaA,
-              id: `mq-manual-task-a-${slug}-e1`,
-              status: "rejected",
-            });
 
             // Task B is already done before rejection
             await enqueueWorkTask(h.session, {
@@ -571,10 +564,9 @@ describe("Mission Control merge-rejection UX & merge-queue hygiene", () => {
             const mergeById = new Map(
               q.mergeItems.map((m) => [String(m.id), String(m.status)])
             );
-            // No duplicate branch:<brA> created, both brA rows are merged
+            // No duplicate branch:<brA> created, brA reused mq-task-a row is merged
             expect(mergeById.has(`branch:${brA}`)).toBe(false);
             expect(mergeById.get(`mq-task-a-${slug}-e1`)).toBe("merged");
-            expect(mergeById.get(`mq-manual-task-a-${slug}-e1`)).toBe("merged");
             expect(mergeById.get(`mq-task-c-${slug}-e1`)).toBe("rejected");
 
             const taskRows = await queryRows(verifyH.session, [

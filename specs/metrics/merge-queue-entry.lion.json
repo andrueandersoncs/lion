@@ -27,6 +27,7 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
+        ["quote", "auto-push"],
         ["quote", "auto-resolve-conflicts"],
         ["quote", "drain-all"],
         ["quote", "dry-run"],
@@ -212,6 +213,7 @@
         [
           "return",
           {
+            "autoPush": [".call", "args", "flag", ["quote", "auto-push"]],
             "autoResolveConflicts": [".call", "args", "flag", ["quote", "auto-resolve-conflicts"]],
             "branches": "branches",
             "conflictEffort": [".call", "args", "option", ["quote", "effort"]],

@@ -9,6 +9,16 @@
       "rejected": "Bypassing CALM fenced scope locks, paying 4x overhead on XS/S tasks, or dropping HITL merge governance weakens formal safety guarantees."
     }
   ],
+  "commits": [
+    {
+      "commit": "b75f6364",
+      "quote": "implement all Stage-1 Antigravity Teamwork adoptions (0 core LOC)"
+    },
+    {
+      "commit": "8e87530f",
+      "quote": "auto-evolve SQLite WAL schemas, fix replay-window writer livelock, and normalize research run metrics"
+    }
+  ],
   "claims": [
     {
       "quote": "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.",

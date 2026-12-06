@@ -410,18 +410,18 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 58+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 62+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(58);
-    expect(
-      checks.some((c) => c.name === "fleet_snapshot_slot_conservation")
-    ).toBe(true);
-    expect(checks.some((c) => c.name === "fleet_ops_telemetry_safety")).toBe(
-      true
-    );
+    expect(checks.length).toBeGreaterThanOrEqual(62);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     expect(createDefaultOpsUiState().autonomy.autoLandBranches).toBe(true);
     for (const reqName of [
+      "fleet_snapshot_slot_conservation",
+      "fleet_ops_telemetry_safety",
+      "worker_merge_typecheck_gate",
+      "merge_item_branch_dedup_uniqueness",
+      "merge_rejection_dedup_safety",
+      "merge_duplicate_branch_bug_caught",
       "card_sibling_vertical_separation_smt",
       "worker_timeout_unlimited_default",
       "external_worker_visibility_soundness",

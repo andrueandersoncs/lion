@@ -1,0 +1,77 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep arXiv-only URL hydration, synchronous startup proof verification, 14 KB Report Inspector truncation, stale SSE process snapshots, missing ui/code data-ui-key, and ungated digest-only merge actions",
+      "rejected": "Degrades GitHub repo research (noisy github-* slugs, missing repo-tree prefetch, unlogged self-repair diagnostics, 11/12 Pass 1), blocks Mission Control HTTP startup for ~99s, stalls live SSE log streaming, omits bounded log CSS on ui/code, leaves Adoption Roadmap stuck syncing on fresh worktrees, and truncates 34.9 KB research reports mid-table."
+    }
+  ],
+  "claims": [
+    {
+      "commits": [
+        "17eeaa23",
+        "5a919398"
+      ],
+      "quote": "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run.",
+      "says": {
+        "area": "metrics",
+        "because": "Two rounds of live browser QA and dogfooding on https://github.com/ibelick/skills exposed structural gaps across GitHub repo metadata/tree prefetching, synchronous TLA+ HTTP startup blocking, stale SSE process snapshots during background ticks, missing ui/code data-ui-key lowering, fresh-worktree roadmap loading, Report Inspector 14 KB truncation, post-load SSE boot, log auto-tailing, and ungated digest-only merge buttons.",
+        "chose": "github-repo-aware-research-and-nonblocking-ops-qa-hardening",
+        "decision": "ibelick-skills-autonomous-research-dogfood-design",
+        "over": [
+          "arxiv-only-hydration-and-blocking-ops-ui"
+        ]
+      }
+    },
+    {
+      "quote": "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "github-repo-hydration-and-tree-prefetch",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-nonblocking-proofs-roadmap-and-report-inspector",
+            "is": "supported"
+          },
+          {
+            "behavior": "ibelick-skills-research-landed",
+            "is": "supported"
+          }
+        ],
+        "rule": "autonomous-research-github-and-ops-hardening-invariant",
+        "statement": "Autonomous research hydrates and prefetches GitHub repositories cleanly with full repo-tree grounding and transparent gate diagnostics, Mission Control runs formal verification and roadmap bootstrapping without blocking HTTP/SSE while streaming live process logs into keyed bounded ui/code boxes, rendering full reports, and gating merge controls, and the 12/12 ibelick-skills research run is landed in Lion's ontology."
+      }
+    },
+    {
+      "quote": "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run.",
+      "says": {
+        "area": "metrics",
+        "behavior": "github-repo-hydration-and-tree-prefetch",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-nonblocking-proofs-roadmap-and-report-inspector",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ibelick-skills-research-landed",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates entire classes of non-arXiv research blind spots, HTTP event-loop freezes during TLA+ model checking, stalled SSE process logs, missing ui/code data-ui-key DOM attributes, stuck fresh-worktree roadmap states, mid-table report truncation, and ungated merge controls while persisting a Pass-1 12/12 autonomous deep research run on ibelick/skills (59/59 universe comprehensiveness proof).",
+  "context": "Live browser QA and dogfooding of Lion's autonomous research system and Mission Control web app (bun run ops) on https://github.com/ibelick/skills surfaced concrete structural issues in both the research executor (arXiv-centric hydration/slugging/prefetching, missing failing-gate stderr diagnostics, opaque/prefix-truncated tool progress lines, undefined notes coercion) and the web UI (synchronous ~99s TLA+ startup block, early SSE blocking window.load, stale latestSnap.processes in scheduleLogBroadcast, pollInFlight held by awaited proof verification, lowerCode omitting data-ui-key, stuck fresh-worktree Adoption Roadmap, 14 KB / 90-line mid-table Report Inspector truncation, ungated Enqueue Merge on digest-only branches, and toast overlap).",
+  "decision": "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run. Edit Lion specs and pure-Lion Mission Control models, re-dogfood https://github.com/ibelick/skills end-to-end, verify all live browser fixes, and land the Pass-1 12/12 ibelick-skills research run.",
+  "title": "Harden autonomous research for GitHub repos and non-blocking Mission Control UX via ibelick/skills dogfooding"
+}

@@ -1,0 +1,365 @@
+// Generated from specs/metrics/merge-queue-recovery.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Crash-safe PID-fenced merge-queue lock, stale testing-row recovery, phantom branch pruning, merged-branch deduplication with reconcile auto-close, and optional origin auto-push for bun run merge-queue.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
+import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { completeMergedWorkTask, enqueueMergeItem, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
+
+export interface MergeQueueBranchState {
+  readonly ahead: number;
+  readonly exists: boolean;
+  readonly mergedIntoTarget: boolean;
+}
+
+export interface MergeQueueLockHandle {
+  readonly acquired: boolean;
+  readonly lockPath: string;
+}
+
+export interface MergeQueueRecoveryReport {
+  readonly closedReconciles: readonly string[];
+  readonly prunedPhantoms: readonly string[];
+  readonly recoveredTesting: readonly string[];
+  readonly supersededMerged: readonly string[];
+}
+
+export interface AutoPushResult {
+  readonly error?: string | undefined;
+  readonly pushed: boolean;
+}
+
+/** Normalizes a worker, research/auto, or reconcile branch name into a canonical slug so repeated attempts and post-merge dedup share one identity. */
+export const normalizeBranchSlug = (branch: string): string => {
+  const step0 = branch.startsWith("worker/") ? branch.slice(7) : (branch.startsWith("research/auto/") ? branch.slice(14) : branch);
+  const step1 = step0.replace(/-e\d+$/, "");
+  const step2 = (step1.replace(/^reconcile-/, "")).replace(/-r\d+$/, "");
+  const clean = (((step2.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "")).slice(0, 56);
+  return clean.length > 0 ? clean : "branch";
+};
+
+/** Acquires a PID-fenced lockfile beside the shared queue store, automatically reclaiming locks left behind by dead processes. */
+export const acquireMergeQueueLock = (lockDir: string): MergeQueueLockHandle => {
+  const lockPath = join(lockDir, "lion-merge-queue.lock");
+  try {
+    mkdirSync(lockDir, { "recursive": true });
+  } catch (mkErr) {
+    undefined;
+  }
+  if (existsSync(lockPath)) {
+    try {
+      {
+        const rawPid = (readFileSync(lockPath, "utf8")).trim();
+        const existingPid = Number.parseInt(rawPid, 10);
+        if ((existingPid !== process.pid) && isLocalPidAlive(existingPid)) {
+          return { "acquired": false, lockPath };
+        }
+        unlinkSync(lockPath);
+      }
+    } catch (readLockErr) {
+      try {
+        unlinkSync(lockPath);
+      } catch (rmErr) {
+        undefined;
+      }
+    }
+  }
+  try {
+    {
+      writeFileSync(lockPath, String(process.pid), { "encoding": "utf8", "flag": "wx" });
+      return { "acquired": true, lockPath };
+    }
+  } catch (wxErr) {
+    return { "acquired": false, lockPath };
+  }
+};
+
+/** Releases the PID-fenced merge-queue lockfile only when it is still owned by the current process. */
+export const releaseMergeQueueLock = (lockPath: string): void => {
+  try {
+    if (existsSync(lockPath)) {
+      {
+        const rawPid = (readFileSync(lockPath, "utf8")).trim();
+        if (rawPid === String(process.pid)) {
+          unlinkSync(lockPath);
+        }
+      }
+    }
+  } catch (relErr) {
+    undefined;
+  }
+};
+
+/** Checks whether a local git branch exists, how many commits it is ahead of targetBranch, and whether it is already merged into targetBranch. */
+export const inspectBranchState = (repoRoot: string, targetBranch: string, branch: string): MergeQueueBranchState => {
+  const ver = gitExec(repoRoot, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]);
+  if (!(ver.ok)) {
+    return { "ahead": 0, "exists": false, "mergedIntoTarget": false };
+  }
+  const cnt = gitExec(repoRoot, ["rev-list", "--count", `${targetBranch}..${branch}`]);
+  const parsedAhead = Number.parseInt(cnt.stdout, 10);
+  const ahead = cnt.ok && Number.isFinite(parsedAhead) ? parsedAhead : 0;
+  const anc = gitExec(repoRoot, ["merge-base", "--is-ancestor", branch, targetBranch]);
+  return { ahead, "exists": true, "mergedIntoTarget": (anc.ok || (ahead === 0)) };
+};
+
+/** Crash-safe pre-cycle recovery: requeues testing rows abandoned by dead mergers (when lockHeld), prunes phantom non-existent branches, supersedes rows already merged into targetBranch, and closes stale reconcile tasks. */
+export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch: string, storePath: string | undefined, lockHeld: boolean): Promise<MergeQueueRecoveryReport> => {
+  const recoveredTesting = [] as string[];
+  const prunedPhantoms = [] as string[];
+  const supersededMerged = [] as string[];
+  const closedReconciles = [] as string[];
+  const readH = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+  let itemRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
+  let taskRows: readonly Record<string, unknown>[] = [] as readonly Record<string, unknown>[];
+  try {
+    {
+      itemRows = await queryRows(readH.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+      taskRows = await queryRows(readH.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
+      readH.close();
+    }
+  } catch (scanErr) {
+    {
+      readH.close();
+      throw scanErr;
+    }
+  }
+  const stateCache = new Map<string, MergeQueueBranchState>();
+  const getState = (br: string) => {
+  const cached = stateCache.get(br);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const st = inspectBranchState(repoRoot, targetBranch, br);
+  stateCache.set(br, st);
+  return st;
+};
+  const mergedBranches = new Set<string>();
+  const mergedSlugs = new Set<string>();
+  for (const row of itemRows) {
+    {
+      const br = String((row["branch"] ?? ""));
+      const st = String((row["status"] ?? ""));
+      const bState = getState(br);
+      if ((st === "merged") || (bState.exists && bState.mergedIntoTarget)) {
+        {
+          mergedBranches.add(br);
+          mergedSlugs.add(normalizeBranchSlug(br));
+        }
+      }
+    }
+  }
+  const itemUpdates = [] as { readonly baseSha: string; readonly branch: string; readonly epoch: number; readonly headSha: string; readonly id: string; readonly status: "merged" | "queued" | "rejected" }[];
+  const tasksToComplete = new Set<string>();
+  const phantomTasksToReopen = [] as { readonly epoch: number; readonly taskId: string }[];
+  const taskStatusById = new Map<string, string>();
+  for (const tRow of taskRows) {
+    taskStatusById.set(String((tRow["id"] ?? "")), String((tRow["status"] ?? "")));
+  }
+  for (const row of itemRows) {
+    {
+      const id = String((row["id"] ?? ""));
+      const br = String((row["branch"] ?? ""));
+      const baseSha = String((row["base_sha"] ?? ""));
+      const headSha = String((row["head_sha"] ?? ""));
+      const epoch = Number((row["epoch"] ?? 1));
+      const st = String((row["status"] ?? ""));
+      if (st === "merged") {
+        continue;
+      }
+      const bState = getState(br);
+      const slug = normalizeBranchSlug(br);
+      const alreadyMerged = mergedBranches.has(br) || (bState.exists && bState.mergedIntoTarget) || ((st === "rejected") && mergedSlugs.has(slug));
+      if (alreadyMerged) {
+        {
+          itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "merged" });
+          supersededMerged.push(id);
+          if (st === "testing") {
+            recoveredTesting.push(`${id}:merged`);
+          }
+          const tid = extractTaskIdFromMergeItem(id, br);
+          if ((tid !== undefined) && (taskStatusById.get(tid) !== "done") && (taskStatusById.get(tid) !== undefined)) {
+            tasksToComplete.add(tid);
+          }
+          continue;
+        }
+      }
+      if (!(bState.exists) && ((st === "queued") || (st === "testing"))) {
+        {
+          itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "rejected" });
+          prunedPhantoms.push(id);
+          if (st === "testing") {
+            recoveredTesting.push(`${id}:rejected`);
+          }
+          const tid = extractTaskIdFromMergeItem(id, br);
+          if ((tid !== undefined) && (taskStatusById.get(tid) === "merging")) {
+            phantomTasksToReopen.push({ epoch, "taskId": tid });
+          }
+          continue;
+        }
+      }
+      if (lockHeld && (st === "testing") && bState.exists && !(bState.mergedIntoTarget)) {
+        {
+          itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "queued" });
+          recoveredTesting.push(`${id}:requeued`);
+        }
+      }
+    }
+  }
+  for (const tRow of taskRows) {
+    {
+      const tid = String((tRow["id"] ?? ""));
+      const tst = String((tRow["status"] ?? ""));
+      if (tst === "done") {
+        continue;
+      }
+      if (tid.startsWith("reconcile-")) {
+        {
+          const rSlug = normalizeBranchSlug(tid);
+          if (mergedSlugs.has(rSlug)) {
+            {
+              tasksToComplete.add(tid);
+              closedReconciles.push(tid);
+            }
+          }
+        }
+      }
+    }
+  }
+  if ((itemUpdates.length > 0) || (tasksToComplete.size > 0) || (phantomTasksToReopen.length > 0)) {
+    await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  for (const upd of itemUpdates) {
+    await enqueueMergeItem(h.session, upd);
+  }
+  for (const tid of tasksToComplete) {
+    await completeMergedWorkTask(h.session, tid);
+  }
+  for (const pt of phantomTasksToReopen) {
+    await reopenOrQuarantineWorkTask(h.session, { "agentId": "merge-queue-recovery", "epoch": pt.epoch, "reason": "phantom-branch-pruned", "taskId": pt.taskId });
+  }
+}));
+  }
+  return { closedReconciles, prunedPhantoms, recoveredTesting, supersededMerged };
+};
+
+/** Post-merge deduplication: supersedes older rejected merge items for newly merged branches (or reconciled slugs) and auto-closes open reconcile-<slug>-r* tasks. */
+export const reconcileMergedBranchesInDb = async (repoRoot: string, storePath: string | undefined, mergedBranches: readonly string[]): Promise<{ readonly closedReconciles: readonly string[]; readonly supersededItems: readonly string[] }> => {
+  const closedReconciles = [] as string[];
+  const supersededItems = [] as string[];
+  if (mergedBranches.length === 0) {
+    return { closedReconciles, supersededItems };
+  }
+  const exactSet = new Set<string>(mergedBranches);
+  const slugSet = new Set<string>();
+  const reconciledSlugs = new Set<string>();
+  for (const br of mergedBranches) {
+    {
+      const sl = normalizeBranchSlug(br);
+      slugSet.add(sl);
+      if (br.includes("reconcile-")) {
+        reconciledSlugs.add(sl);
+      }
+    }
+  }
+  await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  const mRows = await queryRows(h.session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+  for (const row of mRows) {
+    {
+      const st = String((row["status"] ?? ""));
+      if (st === "merged") {
+        continue;
+      }
+      const id = String((row["id"] ?? ""));
+      const br = String((row["branch"] ?? ""));
+      const sl = normalizeBranchSlug(br);
+      if (exactSet.has(br) || ((st === "rejected") && slugSet.has(sl))) {
+        {
+          await enqueueMergeItem(h.session, { "baseSha": String((row["base_sha"] ?? "")), "branch": br, "epoch": Number((row["epoch"] ?? 1)), "headSha": String((row["head_sha"] ?? "")), id, "status": "merged" });
+          supersededItems.push(id);
+        }
+      }
+    }
+  }
+  const tRows = await queryRows(h.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
+  for (const tRow of tRows) {
+    {
+      const tid = String((tRow["id"] ?? ""));
+      const tst = String((tRow["status"] ?? ""));
+      if (tst === "done") {
+        continue;
+      }
+      if (tid.startsWith("reconcile-") && slugSet.has(normalizeBranchSlug(tid))) {
+        {
+          await completeMergedWorkTask(h.session, tid);
+          closedReconciles.push(tid);
+        }
+      }
+      if (reconciledSlugs.has(normalizeBranchSlug(tid))) {
+        {
+          await completeMergedWorkTask(h.session, tid);
+        }
+      }
+    }
+  }
+}));
+  return { closedReconciles, supersededItems };
+};
+
+/** Best-effort non-fatal git push origin <targetBranch> when --auto-push is enabled and an origin remote exists. */
+export const tryAutoPushTargetBranch = (repoRoot: string, targetBranch: string): AutoPushResult => {
+  const rem = gitExec(repoRoot, ["remote", "get-url", "origin"]);
+  if (!(rem.ok)) {
+    return { "error": "no-origin-remote", "pushed": false };
+  }
+  const pushRes = gitExec(repoRoot, ["push", "origin", targetBranch]);
+  if (pushRes.ok) {
+    return { "pushed": true };
+  }
+  return { "error": (pushRes.stderr.length > 0 ? pushRes.stderr : "git-push-failed"), "pushed": false };
+};
+
+/** Resolves the directory holding lion-merge-queue.lock beside the shared SQLite queue store. */
+export const resolveMergeLockDir = (repoRoot: string, storePath: string | undefined): string => {
+  if (storePath !== undefined) {
+    return dirname(storePath);
+  }
+  return join(repoRoot, ".cache/project-db");
+};
+
+/** Loads existing non-merged work/merge_item rows indexed by branch so explicit --branches merge runs reuse existing item IDs instead of minting duplicate branch:<name> rows. */
+export const loadExistingMergeItemsByBranch = async (repoRoot: string, storePath: string | undefined): Promise<Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>> => {
+  const existingMergeByBranch = new Map<string, { readonly epoch: number; readonly id: string; readonly status: string }>();
+  const exHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+  try {
+    {
+      const allMergeRows = await queryRows(exHandle.session, ["query", ["work/merge_item", "?id", "?branch", "?_b", "?_h", "?epoch", "?status"]]);
+      exHandle.close();
+      for (const mRow of allMergeRows) {
+        {
+          const mBr = String((mRow["branch"] ?? ""));
+          const mId = String((mRow["id"] ?? ""));
+          const mSt = String((mRow["status"] ?? ""));
+          const mEp = Number((mRow["epoch"] ?? 1));
+          if ((mBr.length === 0) || (mId.length === 0) || (mSt === "merged")) {
+            continue;
+          }
+          const prev = existingMergeByBranch.get(mBr);
+          if ((prev === undefined) || (mSt === "queued") || ((mSt === "testing") && (prev.status !== "queued")) || ((mSt === "rejected") && mId.startsWith("mq-") && !(prev.id.startsWith("mq-")))) {
+            existingMergeByBranch.set(mBr, { "epoch": mEp, "id": mId, "status": mSt });
+          }
+        }
+      }
+    }
+  } catch (exErr) {
+    {
+      exHandle.close();
+      throw exErr;
+    }
+  }
+  return existingMergeByBranch;
+};
