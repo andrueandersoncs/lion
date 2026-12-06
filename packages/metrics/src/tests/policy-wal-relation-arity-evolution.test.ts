@@ -30,6 +30,7 @@ import { CORE, REPOSITORY } from "../sources.ts";
 import {
   hasIncompatibleRelationCall,
   stripDeclaredAndIncompatibleForms,
+  WAL_LOCKED_ONTOLOGY_FILES,
 } from "../wal-schema-evolution.ts";
 import {
   classifyPolicyArityCheck,
@@ -60,7 +61,15 @@ const nonNegArb = Arbitrary.schema(
 );
 
 const entryIdxArb = Arbitrary.schema(
-  Schema.Int.check(Schema.isBetween({ maximum: 190, minimum: 0 }))
+  Schema.Int.check(Schema.isBetween({ maximum: 320, minimum: 0 }))
+);
+
+const ontologyFileArb = Arbitrary.schema(
+  Schema.Literals([
+    "policy/work-queue.json",
+    "policy/project-db.json",
+    "packages/agent/src/board-ontology.json",
+  ])
 );
 
 const guardTokenArb = Arbitrary.schema(
@@ -427,7 +436,12 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
         // 1. Live repository passes with zero WAL arity-evolution violations
         const liveAudit = auditWalRelationArityEvolution(REPOSITORY);
         expect(liveAudit.issues).toEqual([]);
-        expect(liveAudit.entries.length).toBeGreaterThan(100);
+        expect(liveAudit.entries.length).toBeGreaterThan(250);
+        for (const extraOntology of WAL_LOCKED_ONTOLOGY_FILES) {
+          expect(
+            liveAudit.entries.some((entry) => entry.file === extraOntology)
+          ).toBe(true);
+        }
         const liveAtoms = collectWalRelationArityEvolutionAtoms(REPOSITORY);
         const liveReport = yield* evaluateRepoPolicy(
           lion,
@@ -590,6 +604,106 @@ describe("WAL relation-arity evolution guard & modular policy invariant", () => 
               subject: guardHits[0]?.subject ?? "",
             })
           ).toContain(guardHits[0]?.subject ?? "");
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 6 } }
+  );
+
+  it.effect.prop(
+    "locks every relation arity in policy/work-queue.json, policy/project-db.json, and packages/agent/src/board-ontology.json and catches mutations, cross-ontology conflicts, and internal mismatches",
+    {
+      delta: deltaArb,
+      entryIdx: entryIdxArb,
+      ontologyFile: ontologyFileArb,
+      seed: slugArb,
+    },
+    ({ delta, entryIdx, ontologyFile, seed }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const liveAudit = auditWalRelationArityEvolution(REPOSITORY);
+
+        // Every relation declared in the targeted WAL ontology is locked in wal-relation-arity-evolution.json
+        const ontologyEntries = liveAudit.entries.filter(
+          (entry) => entry.file === ontologyFile
+        );
+        expect(ontologyEntries.length).toBeGreaterThan(0);
+        const picked = ontologyEntries[entryIdx % ontologyEntries.length];
+        expect(picked).toBeDefined();
+        const relName = picked?.name ?? "work/task";
+        const baseArity = picked?.arity ?? 5;
+        const mutatedArity = baseArity + delta;
+
+        // 1. Mutating any relation in work-queue.json, project-db.json, or board-ontology.json fails closed
+        const tmp = mkdtempSync(join(tmpdir(), `lion-wal-ont-${seed}-`));
+        try {
+          const targetDir = join(tmp, ontologyFile, "..");
+          mkdirSync(targetDir, { recursive: true });
+          writeFileSync(
+            join(tmp, ontologyFile),
+            JSON.stringify([
+              "begin",
+              ["relation", relName, makeCols(mutatedArity)],
+              [
+                "rule",
+                [`derived_${seed}`, "?v0"],
+                [relName, ...makeVars(mutatedArity + 1)],
+              ],
+            ])
+          );
+
+          const atoms = collectWalRelationArityEvolutionAtoms(tmp);
+          const report = yield* evaluateRepoPolicy(
+            lion,
+            policyProgram,
+            emptyFacts({ extraAtoms: atoms })
+          );
+
+          const mutHits = violationsOfKind(
+            report,
+            "wal-relation-arity-mutation"
+          );
+          expect(mutHits.length).toBe(1);
+          expect(mutHits[0]?.subject).toBe(relName);
+          expect(mutHits[0]?.detail).toContain(ontologyFile);
+          expect(mutHits[0]?.proofValid).toBe(true);
+
+          const guardHits = violationsOfKind(
+            report,
+            "wal-relation-arity-guard"
+          );
+          expect(guardHits.length).toBe(1);
+          expect(guardHits[0]?.subject).toBe(ontologyFile);
+          expect(guardHits[0]?.proofValid).toBe(true);
+
+          // 2. Cross-ontology arity conflict between project-db.json and work-queue.json fails closed
+          mkdirSync(join(tmp, "policy"), { recursive: true });
+          const sharedRel = `shared_wal_rel_${seed}`;
+          writeFileSync(
+            join(tmp, "policy/project-db.json"),
+            JSON.stringify(["begin", ["relation", sharedRel, makeCols(2)]])
+          );
+          writeFileSync(
+            join(tmp, "policy/work-queue.json"),
+            JSON.stringify([
+              "begin",
+              ["relation", sharedRel, makeCols(2 + delta)],
+            ])
+          );
+          const conflictAtoms = collectWalRelationArityEvolutionAtoms(tmp);
+          const conflictReport = yield* evaluateRepoPolicy(
+            lion,
+            policyProgram,
+            emptyFacts({ extraAtoms: conflictAtoms })
+          );
+          const conflictHits = violationsOfKind(
+            conflictReport,
+            "wal-relation-arity-conflict"
+          );
+          expect(conflictHits.length).toBe(1);
+          expect(conflictHits[0]?.subject).toBe(sharedRel);
+          expect(conflictHits[0]?.proofValid).toBe(true);
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }
