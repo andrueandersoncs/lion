@@ -1,0 +1,254 @@
+{
+  "module": "metrics-spec-unused-symbols-kernel",
+  "target": "packages/metrics/src/spec-unused-symbols-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure decision kernel governing Lion spec import alias resolution, export local binding extraction, compiler-implicit helper recognition, and unused import / non-exported constant classification.",
+  "functions": [
+    {
+      "name": "stripLeadingTypePrefix",
+      "doc": "Trims an import or export specifier and strips a leading `type ` modifier if present.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "raw"]],
+        [
+          "cond",
+          [
+            ["string/startsWith", "trimmed", ["quote", "type "]],
+            ["string/trim", ["string/slice", "trimmed", 5]]
+          ],
+          ["else", "trimmed"]
+        ]
+      ]
+    },
+    {
+      "name": "importLocalBindingName",
+      "doc": "Extracts the local bound identifier introduced by a spec import specifier (handling plain names, `foo as bar` aliases, and inline `type Foo as Bar` modifiers).",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "cleaned", ["stripLeadingTypePrefix", "raw"]],
+        ["define", "asIdx", ["string/indexOf", "cleaned", ["quote", " as "]]],
+        [
+          "cond",
+          [
+            ["number/greaterThanOrEqualTo", "asIdx", 0],
+            ["string/trim", ["string/slice", "cleaned", ["number/add", "asIdx", 4]]]
+          ],
+          ["else", "cleaned"]
+        ]
+      ]
+    },
+    {
+      "name": "exportLocalBindingName",
+      "doc": "Extracts the local referenced identifier from a spec exportNames entry (returning the left-hand symbol before ` as ` when aliased).",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "cleaned", ["stripLeadingTypePrefix", "raw"]],
+        ["define", "asIdx", ["string/indexOf", "cleaned", ["quote", " as "]]],
+        [
+          "cond",
+          [
+            ["number/greaterThanOrEqualTo", "asIdx", 0],
+            ["string/trim", ["string/slice", "cleaned", 0, "asIdx"]]
+          ],
+          ["else", "cleaned"]
+        ]
+      ]
+    },
+    {
+      "name": "isSideEffectBindingName",
+      "doc": "Returns true iff a non-exported constant name uses the conventional leading `_` prefix to denote an intentionally ignored module-init side-effect binding.",
+      "params": [["name", "string"]],
+      "returns": "boolean",
+      "body": ["string/startsWith", "name", ["quote", "_"]]
+    },
+    {
+      "name": "shouldFlagUnusedImport",
+      "doc": "Returns true iff an import introduces a non-empty local binding name that is not referenced by any live root in the spec.",
+      "params": [
+        ["localName", "string"],
+        ["isReferenced", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "localName"], 0],
+        ["not", "isReferenced"]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedConstant",
+      "doc": "Returns true iff a spec constant is non-exported, non-underscore-prefixed, and not reachable from any live root in the spec.",
+      "params": [
+        ["name", "string"],
+        ["isExported", "boolean"],
+        ["isReferenced", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "name"], 0],
+        ["not", "isExported"],
+        ["not", ["isSideEffectBindingName", "name"]],
+        ["not", "isReferenced"]
+      ]
+    },
+    {
+      "name": "isImplicitEffectOp",
+      "doc": "Returns true iff a Lion spec call head implicitly compiles to an `Effect.*` reference.",
+      "params": [["head", "string"]],
+      "returns": "boolean",
+      "body": ["string/startsWith", "head", ["quote", "effect/"]]
+    },
+    {
+      "name": "isImplicitOwnGetOp",
+      "doc": "Returns true iff a Lion spec call implicitly compiles to `ownGet(...)` under `dynamicTypes: true` (3-argument `object/get`, i.e. 4-element form).",
+      "params": [
+        ["head", "string"],
+        ["dynamicTypes", "boolean"],
+        ["formLength", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "dynamicTypes",
+        ["string/equals?", "head", ["quote", "object/get"]],
+        ["number/greaterThanOrEqualTo", "formLength", 4]
+      ]
+    },
+    {
+      "name": "nextFixpointLiveCount",
+      "doc": "Advances the monotonic liveness fixpoint counter by 1 when below total symbols, clamping at total.",
+      "params": [
+        ["live", "number"],
+        ["total", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "live", "total"], ["number/add", "live", 1]],
+        ["else", "live"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "importLocalBindingName resolves plain, aliased, and inline type-prefixed specifiers",
+      "goal": [
+        "and",
+        ["=", ["importLocalBindingName", ["quote", "Effect"]], ["quote", "Effect"]],
+        ["=", ["importLocalBindingName", ["quote", "solve as solveLinear"]], ["quote", "solveLinear"]],
+        ["=", ["importLocalBindingName", ["quote", "type UiNode"]], ["quote", "UiNode"]],
+        ["=", ["importLocalBindingName", ["quote", "type Foo as Bar"]], ["quote", "Bar"]]
+      ]
+    },
+    {
+      "name": "exportLocalBindingName resolves local left-hand bindings for plain, aliased, and type-prefixed exports",
+      "goal": [
+        "and",
+        ["=", ["exportLocalBindingName", ["quote", "run"]], ["quote", "run"]],
+        ["=", ["exportLocalBindingName", ["quote", "localImpl as publicApi"]], ["quote", "localImpl"]],
+        ["=", ["exportLocalBindingName", ["quote", "type InternalType as PublicType"]], ["quote", "InternalType"]]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedConstant never flags exported or referenced constants",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?exp", "?ref"],
+          [
+            "and",
+            ["in", "?exp", ["quote", [true, false]]],
+            ["in", "?ref", ["quote", [true, false]]],
+            ["or", ["=", "?exp", true], ["=", "?ref", true]],
+            ["=", ["shouldFlagUnusedConstant", ["quote", "DEAD_RE"], "?exp", "?ref"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedConstant flags unreferenced non-exported constants and exempts _-prefixed side-effect bindings",
+      "goal": [
+        "and",
+        ["=", ["shouldFlagUnusedConstant", ["quote", "SLUG_SEP_RE"], false, false], true],
+        ["=", ["shouldFlagUnusedConstant", ["quote", "_compilerRegistered"], false, false], false],
+        ["=", ["shouldFlagUnusedConstant", ["quote", ""], false, false], false]
+      ]
+    },
+    {
+      "name": "shouldFlagUnusedImport flags non-empty unreferenced imports and never flags referenced or empty bindings",
+      "goal": [
+        "and",
+        ["=", ["shouldFlagUnusedImport", ["quote", "UiNode"], false], true],
+        ["=", ["shouldFlagUnusedImport", ["quote", "UiNode"], true], false],
+        ["=", ["shouldFlagUnusedImport", ["quote", ""], false], false]
+      ]
+    },
+    {
+      "name": "compiler-implicit Effect and ownGet recognizers match exact compiler emission conditions",
+      "goal": [
+        "and",
+        ["=", ["isImplicitEffectOp", ["quote", "effect/gen"]], true],
+        ["=", ["isImplicitEffectOp", ["quote", "array/map"]], false],
+        ["=", ["isImplicitOwnGetOp", ["quote", "object/get"], true, 4], true],
+        ["=", ["isImplicitOwnGetOp", ["quote", "object/get"], false, 4], false],
+        ["=", ["isImplicitOwnGetOp", ["quote", "object/get"], true, 3], false]
+      ]
+    },
+    {
+      "name": "liveness reachability fixpoint preserves monotonic bounds and exact flagged complement",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "live": "value/integer?",
+          "flagged": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", ["quote", "live"]], 1],
+            ["=", ["object/get", "s", ["quote", "flagged"]], 4]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "live"]], 5],
+              ["=", ["object/get", "s2", ["quote", "live"]], ["nextFixpointLiveCount", ["object/get", "s", ["quote", "live"]], 5]],
+              ["=", ["object/get", "s2", ["quote", "flagged"]], ["number/subtract", 5, ["nextFixpointLiveCount", ["object/get", "s", ["quote", "live"]], 5]]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", ["quote", "live"]], ["object/get", "s", ["quote", "live"]]],
+              ["=", ["object/get", "s2", ["quote", "flagged"]], ["object/get", "s", ["quote", "flagged"]]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "live"]], 1],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "live"]], 5],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "flagged"]], 0],
+            ["=", ["number/add", ["object/get", "s", ["quote", "live"]], ["object/get", "s", ["quote", "flagged"]]], 5]
+          ]
+        ]
+      }
+    }
+  ]
+}

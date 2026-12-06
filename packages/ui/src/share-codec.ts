@@ -6,7 +6,7 @@
  * - [prove] formatShareUrl joins viewerUrl, fragment, and route with # and ~ (proved: true, proof/valid?: true)
  */
 
-import { exceedsShareUrlBudget, isShareableFormatVersion, isValidShareWord, SHARE_LINK_FORMAT, SHARE_LINK_MAX_BYTES } from "./share-contract-kernel.ts";
+import { isShareableFormatVersion, isValidShareWord, SHARE_LINK_FORMAT } from "./share-contract-kernel.ts";
 import { isRecord } from "./types.ts";
 
 export { exceedsShareUrlBudget, isShareableFormatVersion, isValidShareWord, SHARE_LINK_FORMAT, SHARE_LINK_MAX_BYTES } from "./share-contract-kernel.ts";

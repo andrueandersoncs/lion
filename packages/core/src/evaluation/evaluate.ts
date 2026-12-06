@@ -9,7 +9,7 @@ import { Effect, pipe } from "effect";
 import { compileArray } from "@/evaluation/base-forms/array";
 import { compilePrimitive } from "@/evaluation/base-forms/primitive";
 import { compileRecord } from "@/evaluation/base-forms/record";
-import { compile, compileAll, type Compiled, registerCompiler, toEffect } from "@/evaluation/compiled";
+import { compile, type Compiled, registerCompiler, toEffect } from "@/evaluation/compiled";
 import { asWritten, makeEnvironment, predeclare, type Scope } from "@/evaluation/environment";
 import { declaredIn, definedIn } from "@/evaluation/hoisting";
 import { type DatabasePermissions, type ExecutionLimits, ExecutionMeter, type ExecutionMetrics } from "@/evaluation/sandbox";
@@ -22,7 +22,6 @@ import type { JsonPrimitiveType } from "@/schemas/json-primitive";
 import { decodeExpression, type LionExpressionType, type LionRecordExpressionType } from "@/schemas/lion-expression";
 import { LionDatabaseService } from "@/services/database";
 import { LionEnvironmentService } from "@/services/evaluation";
-import type { EvaluateResult } from "@/types/evaluation";
 
 export { compile, compileAll, evaluate } from "@/evaluation/compiled";
 

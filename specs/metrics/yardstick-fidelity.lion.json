@@ -18,7 +18,9 @@
         "MIN_RELATIVE_NOISE_FLOOR",
         "studentTCritical95"
       ],
-      "typeNames": ["YardstickFidelityState", "YardstickTransitionDecision"]
+      "typeNames": [
+        "YardstickFidelityState"
+      ]
     }
   ],
   "interfaces": {
@@ -57,13 +59,55 @@
     {
       "name": "createSeededPrng",
       "export": false,
-      "params": [["seed", "number"]],
+      "params": [
+        [
+          "seed",
+          "number"
+        ]
+      ],
       "returns": "() => number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "state", ["number/remainder", [".call", ["global", "Math"], "abs", [".call", ["global", "Math"], "trunc", "seed"]], "PRNG_MOD"], "number"],
-        ["if", ["=", "state", 0], ["set!", "state", 1]],
+        [
+          "let",
+          "state",
+          [
+            "number/remainder",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "abs",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "trunc",
+                "seed"
+              ]
+            ],
+            "PRNG_MOD"
+          ],
+          "number"
+        ],
+        [
+          "if",
+          [
+            "=",
+            "state",
+            0
+          ],
+          [
+            "set!",
+            "state",
+            1
+          ]
+        ],
         [
           "return",
           [
@@ -71,8 +115,27 @@
             [],
             [
               "begin",
-              ["set!", "state", ["number/remainder", ["number/multiply", "state", "PRNG_MULT"], "PRNG_MOD"]],
-              ["return", ["number/divide", "state", "PRNG_MOD"]]
+              [
+                "set!",
+                "state",
+                [
+                  "number/remainder",
+                  [
+                    "number/multiply",
+                    "state",
+                    "PRNG_MULT"
+                  ],
+                  "PRNG_MOD"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "number/divide",
+                  "state",
+                  "PRNG_MOD"
+                ]
+              ]
             ]
           ]
         ]
@@ -81,79 +144,506 @@
     {
       "name": "medianOf",
       "export": false,
-      "params": [["values", "readonly number[]"]],
+      "params": [
+        [
+          "values",
+          "readonly number[]"
+        ]
+      ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["=", [".", "values", "length"], 0], ["return", 0]],
-        ["define", "sorted", [".call", ["array/make", ["spread", "values"]], "sort", ["lambda", [["a", "number"], ["b", "number"]], ["number/subtract", "a", "b"]]]],
-        ["define", "mid", [".call", ["global", "Math"], "floor", ["number/divide", [".", "sorted", "length"], 2]]],
-        ["if", ["=", ["number/remainder", [".", "sorted", "length"], 2], 1], ["return", ["??", ["index", "sorted", "mid"], 0]]],
-        ["return", ["number/divide", ["number/add", ["??", ["index", "sorted", ["number/subtract", "mid", 1]], 0], ["??", ["index", "sorted", "mid"], 0]], 2]]
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "values",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "define",
+          "sorted",
+          [
+            ".call",
+            [
+              "array/make",
+              [
+                "spread",
+                "values"
+              ]
+            ],
+            "sort",
+            [
+              "lambda",
+              [
+                [
+                  "a",
+                  "number"
+                ],
+                [
+                  "b",
+                  "number"
+                ]
+              ],
+              [
+                "number/subtract",
+                "a",
+                "b"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "mid",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "floor",
+            [
+              "number/divide",
+              [
+                ".",
+                "sorted",
+                "length"
+              ],
+              2
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "number/remainder",
+              [
+                ".",
+                "sorted",
+                "length"
+              ],
+              2
+            ],
+            1
+          ],
+          [
+            "return",
+            [
+              "??",
+              [
+                "index",
+                "sorted",
+                "mid"
+              ],
+              0
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "number/divide",
+            [
+              "number/add",
+              [
+                "??",
+                [
+                  "index",
+                  "sorted",
+                  [
+                    "number/subtract",
+                    "mid",
+                    1
+                  ]
+                ],
+                0
+              ],
+              [
+                "??",
+                [
+                  "index",
+                  "sorted",
+                  "mid"
+                ],
+                0
+              ]
+            ],
+            2
+          ]
+        ]
       ]
     },
     {
       "name": "estimatePooledLogResidualNoise",
       "export": true,
       "doc": "Pools log-residuals across repeated evaluations of identical content-hashed source snapshots and computes the 95% upper confidence bound on relative noise sigmaHat (with a hard 1% floor).",
-      "params": [["repeatedSnapshotGroups", "readonly (readonly number[])[]"]],
+      "params": [
+        [
+          "repeatedSnapshotGroups",
+          "readonly (readonly number[])[]"
+        ]
+      ],
       "returns": "PooledNoiseEstimate",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "ssLog", 0, "number"],
-        ["let", "df", 0, "number"],
-        ["let", "groupCount", 0, "number"],
+        [
+          "let",
+          "ssLog",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "df",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "groupCount",
+          0,
+          "number"
+        ],
         [
           "for-of",
           "group",
           "repeatedSnapshotGroups",
           [
             "block",
-            ["define", "pos", [".call", "group", "filter", ["lambda", [["v", "number"]], ["and", [".call", ["global", "Number"], "isFinite", "v"], ["number/greaterThan", "v", 0]]]]],
-            ["if", ["number/lessThan", [".", "pos", "length"], 2], ["continue"]],
-            ["set!", "groupCount", ["number/add", "groupCount", 1]],
-            ["define", "logs", [".call", "pos", "map", ["lambda", [["v", "number"]], [".call", ["global", "Math"], "log", "v"]]]],
-            ["define", "meanLog", ["number/divide", [".call", "logs", "reduce", ["lambda", [["a", "number"], ["b", "number"]], ["number/add", "a", "b"]], 0], [".", "logs", "length"]]],
+            [
+              "define",
+              "pos",
+              [
+                ".call",
+                "group",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    [
+                      "v",
+                      "number"
+                    ]
+                  ],
+                  [
+                    "and",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      "isFinite",
+                      "v"
+                    ],
+                    [
+                      "number/greaterThan",
+                      "v",
+                      0
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/lessThan",
+                [
+                  ".",
+                  "pos",
+                  "length"
+                ],
+                2
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "set!",
+              "groupCount",
+              [
+                "number/add",
+                "groupCount",
+                1
+              ]
+            ],
+            [
+              "define",
+              "logs",
+              [
+                ".call",
+                "pos",
+                "map",
+                [
+                  "lambda",
+                  [
+                    [
+                      "v",
+                      "number"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "log",
+                    "v"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "meanLog",
+              [
+                "number/divide",
+                [
+                  ".call",
+                  "logs",
+                  "reduce",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "a",
+                        "number"
+                      ],
+                      [
+                        "b",
+                        "number"
+                      ]
+                    ],
+                    [
+                      "number/add",
+                      "a",
+                      "b"
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "logs",
+                  "length"
+                ]
+              ]
+            ],
             [
               "for-of",
               "lv",
               "logs",
               [
                 "block",
-                ["define", "r", ["number/subtract", "lv", "meanLog"]],
-                ["set!", "ssLog", ["number/add", "ssLog", ["number/multiply", "r", "r"]]]
+                [
+                  "define",
+                  "r",
+                  [
+                    "number/subtract",
+                    "lv",
+                    "meanLog"
+                  ]
+                ],
+                [
+                  "set!",
+                  "ssLog",
+                  [
+                    "number/add",
+                    "ssLog",
+                    [
+                      "number/multiply",
+                      "r",
+                      "r"
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["set!", "df", ["number/add", "df", ["number/subtract", [".", "logs", "length"], 1]]]
+            [
+              "set!",
+              "df",
+              [
+                "number/add",
+                "df",
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "logs",
+                    "length"
+                  ],
+                  1
+                ]
+              ]
+            ]
           ]
         ],
-        ["if", ["number/lessThanOrEqualTo", "df", 0], ["return", { "df": 0, "groupCount": 0, "measured": false, "sampleStdLog": 0, "sigmaHat": "MIN_RELATIVE_NOISE_FLOOR" }]],
-        ["define", "sampleStdLog", [".call", ["global", "Math"], "sqrt", ["number/divide", "ssLog", "df"]]],
-        ["define", "chiLow", ["chiSquaredLower05", "df"]],
-        ["define", "ucbLog", [".call", ["global", "Math"], "sqrt", ["number/divide", "ssLog", "chiLow"]]],
-        ["define", "sigmaHat", ["effectiveNoiseFloor", "ucbLog"]],
-        ["return", { "df": "df", "groupCount": "groupCount", "measured": true, "sampleStdLog": "sampleStdLog", "sigmaHat": "sigmaHat" }]
+        [
+          "if",
+          [
+            "number/lessThanOrEqualTo",
+            "df",
+            0
+          ],
+          [
+            "return",
+            {
+              "df": 0,
+              "groupCount": 0,
+              "measured": false,
+              "sampleStdLog": 0,
+              "sigmaHat": "MIN_RELATIVE_NOISE_FLOOR"
+            }
+          ]
+        ],
+        [
+          "define",
+          "sampleStdLog",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "sqrt",
+            [
+              "number/divide",
+              "ssLog",
+              "df"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "chiLow",
+          [
+            "chiSquaredLower05",
+            "df"
+          ]
+        ],
+        [
+          "define",
+          "ucbLog",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "sqrt",
+            [
+              "number/divide",
+              "ssLog",
+              "chiLow"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sigmaHat",
+          [
+            "effectiveNoiseFloor",
+            "ucbLog"
+          ]
+        ],
+        [
+          "return",
+          {
+            "df": "df",
+            "groupCount": "groupCount",
+            "measured": true,
+            "sampleStdLog": "sampleStdLog",
+            "sigmaHat": "sigmaHat"
+          }
+        ]
       ]
     },
     {
       "name": "countKendallResolvedPairs",
       "export": false,
       "params": [
-        ["trueScores", "readonly number[]"],
-        ["yardstickScores", "readonly number[]"],
-        ["sigmaHat", "number"]
+        [
+          "trueScores",
+          "readonly number[]"
+        ],
+        [
+          "yardstickScores",
+          "readonly number[]"
+        ],
+        [
+          "sigmaHat",
+          "number"
+        ]
       ],
       "returns": "{ readonly concordant: number; readonly discordant: number; readonly resolvedIndices: ReadonlySet<number>; readonly tiesExcluded: number }",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "concordant", 0, "number"],
-        ["let", "discordant", 0, "number"],
-        ["let", "tiesExcluded", 0, "number"],
-        ["define", "resolvedIndices", ["new", "Set<number>"]],
-        ["define", "n", [".call", ["global", "Math"], "min", [".", "trueScores", "length"], [".", "yardstickScores", "length"]]],
+        [
+          "let",
+          "concordant",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "discordant",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "tiesExcluded",
+          0,
+          "number"
+        ],
+        [
+          "define",
+          "resolvedIndices",
+          [
+            "new",
+            "Set<number>"
+          ]
+        ],
+        [
+          "define",
+          "n",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "min",
+            [
+              ".",
+              "trueScores",
+              "length"
+            ],
+            [
+              ".",
+              "yardstickScores",
+              "length"
+            ]
+          ]
+        ],
         [
           "for-range",
           "i",
@@ -162,24 +652,171 @@
           [
             "for-range",
             "j",
-            ["number/add", "i", 1],
+            [
+              "number/add",
+              "i",
+              1
+            ],
             "n",
             [
               "block",
-              ["define", "fi", ["??", ["index", "trueScores", "i"], 0]],
-              ["define", "fj", ["??", ["index", "trueScores", "j"], 0]],
-              ["if", ["not", ["isNoiseResolvedPair", "fi", "fj", "sigmaHat"]], ["continue"]],
-              ["define", "gi", ["??", ["index", "yardstickScores", "i"], 0]],
-              ["define", "gj", ["??", ["index", "yardstickScores", "j"], 0]],
-              ["if", ["=", "gi", "gj"], ["block", ["set!", "tiesExcluded", ["number/add", "tiesExcluded", 1]], ["continue"]]],
-              [".call", "resolvedIndices", "add", "i"],
-              [".call", "resolvedIndices", "add", "j"],
-              ["define", "prod", ["number/multiply", ["number/subtract", "fi", "fj"], ["number/subtract", "gi", "gj"]]],
-              ["if", ["number/greaterThan", "prod", 0], ["set!", "concordant", ["number/add", "concordant", 1]], ["set!", "discordant", ["number/add", "discordant", 1]]]
+              [
+                "define",
+                "fi",
+                [
+                  "??",
+                  [
+                    "index",
+                    "trueScores",
+                    "i"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "define",
+                "fj",
+                [
+                  "??",
+                  [
+                    "index",
+                    "trueScores",
+                    "j"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "isNoiseResolvedPair",
+                    "fi",
+                    "fj",
+                    "sigmaHat"
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ],
+              [
+                "define",
+                "gi",
+                [
+                  "??",
+                  [
+                    "index",
+                    "yardstickScores",
+                    "i"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "define",
+                "gj",
+                [
+                  "??",
+                  [
+                    "index",
+                    "yardstickScores",
+                    "j"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "gi",
+                  "gj"
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "tiesExcluded",
+                    [
+                      "number/add",
+                      "tiesExcluded",
+                      1
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "resolvedIndices",
+                "add",
+                "i"
+              ],
+              [
+                ".call",
+                "resolvedIndices",
+                "add",
+                "j"
+              ],
+              [
+                "define",
+                "prod",
+                [
+                  "number/multiply",
+                  [
+                    "number/subtract",
+                    "fi",
+                    "fj"
+                  ],
+                  [
+                    "number/subtract",
+                    "gi",
+                    "gj"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  "prod",
+                  0
+                ],
+                [
+                  "set!",
+                  "concordant",
+                  [
+                    "number/add",
+                    "concordant",
+                    1
+                  ]
+                ],
+                [
+                  "set!",
+                  "discordant",
+                  [
+                    "number/add",
+                    "discordant",
+                    1
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["return", { "concordant": "concordant", "discordant": "discordant", "resolvedIndices": "resolvedIndices", "tiesExcluded": "tiesExcluded" }]
+        [
+          "return",
+          {
+            "concordant": "concordant",
+            "discordant": "discordant",
+            "resolvedIndices": "resolvedIndices",
+            "tiesExcluded": "tiesExcluded"
+          }
+        ]
       ]
     },
     {
@@ -187,34 +824,271 @@
       "export": true,
       "doc": "Computes DuoDiscover's noise-resolved Kendall rank correlation tau = (n_c - n_d) / (n_c + n_d) over pairs exceeding 2*sigmaHat*mean (excluding yardstick ties), with a deterministic seeded one-sided permutation test.",
       "params": [
-        ["observations", "readonly YardstickObservation[]"],
-        ["sigmaHat", "number"],
-        ["options", "NoiseResolvedKendallOptions = {}"]
+        [
+          "observations",
+          "readonly YardstickObservation[]"
+        ],
+        [
+          "sigmaHat",
+          "number"
+        ],
+        [
+          "options",
+          "NoiseResolvedKendallOptions = {}"
+        ]
       ],
       "returns": "NoiseResolvedKendallResult",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "effSigma", ["effectiveNoiseFloor", "sigmaHat"]],
-        ["define", "tauMin", ["??", [".", "options", "tauMin"], "DEFAULT_TAU_MIN"]],
-        ["define", "alpha", ["??", [".", "options", "alpha"], "DEFAULT_FIDELITY_ALPHA"]],
-        ["define", "minStates", ["??", [".", "options", "minStates"], "DEFAULT_MIN_RESOLVED_STATES"]],
-        ["define", "reps", [".call", ["global", "Math"], "max", 20, [".call", ["global", "Math"], "floor", ["??", [".", "options", "permutations"], "DEFAULT_KENDALL_PERMUTATIONS"]]]],
-        ["define", "seed", ["??", [".", "options", "seed"], "DEFAULT_KENDALL_SEED"]],
-        ["define", "fScores", [".call", "observations", "map", ["lambda", [["o", "YardstickObservation"]], [".", "o", "trueScore"]]]],
-        ["define", "gScores", [".call", "observations", "map", ["lambda", [["o", "YardstickObservation"]], [".", "o", "yardstickScore"]]]],
-        ["define", "base", ["countKendallResolvedPairs", "fScores", "gScores", "effSigma"]],
-        ["define", "resolvedPairs", ["number/add", [".", "base", "concordant"], [".", "base", "discordant"]]],
-        ["define", "resolvedStates", [".", [".", "base", "resolvedIndices"], "size"]],
+        [
+          "define",
+          "effSigma",
+          [
+            "effectiveNoiseFloor",
+            "sigmaHat"
+          ]
+        ],
+        [
+          "define",
+          "tauMin",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "tauMin"
+            ],
+            "DEFAULT_TAU_MIN"
+          ]
+        ],
+        [
+          "define",
+          "alpha",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "alpha"
+            ],
+            "DEFAULT_FIDELITY_ALPHA"
+          ]
+        ],
+        [
+          "define",
+          "minStates",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "minStates"
+            ],
+            "DEFAULT_MIN_RESOLVED_STATES"
+          ]
+        ],
+        [
+          "define",
+          "reps",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            20,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "floor",
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "permutations"
+                ],
+                "DEFAULT_KENDALL_PERMUTATIONS"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "seed",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "seed"
+            ],
+            "DEFAULT_KENDALL_SEED"
+          ]
+        ],
+        [
+          "define",
+          "fScores",
+          [
+            ".call",
+            "observations",
+            "map",
+            [
+              "lambda",
+              [
+                [
+                  "o",
+                  "YardstickObservation"
+                ]
+              ],
+              [
+                ".",
+                "o",
+                "trueScore"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "gScores",
+          [
+            ".call",
+            "observations",
+            "map",
+            [
+              "lambda",
+              [
+                [
+                  "o",
+                  "YardstickObservation"
+                ]
+              ],
+              [
+                ".",
+                "o",
+                "yardstickScore"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "base",
+          [
+            "countKendallResolvedPairs",
+            "fScores",
+            "gScores",
+            "effSigma"
+          ]
+        ],
+        [
+          "define",
+          "resolvedPairs",
+          [
+            "number/add",
+            [
+              ".",
+              "base",
+              "concordant"
+            ],
+            [
+              ".",
+              "base",
+              "discordant"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "resolvedStates",
+          [
+            ".",
+            [
+              ".",
+              "base",
+              "resolvedIndices"
+            ],
+            "size"
+          ]
+        ],
         [
           "if",
-          ["=", "resolvedPairs", 0],
-          ["return", { "concordant": 0, "discordant": 0, "pValue": 1, "resolvedPairs": 0, "resolvedStates": "resolvedStates", "sigmaHat": "effSigma", "tau": 0, "tiesExcluded": [".", "base", "tiesExcluded"], "validated": false }]
+          [
+            "=",
+            "resolvedPairs",
+            0
+          ],
+          [
+            "return",
+            {
+              "concordant": 0,
+              "discordant": 0,
+              "pValue": 1,
+              "resolvedPairs": 0,
+              "resolvedStates": "resolvedStates",
+              "sigmaHat": "effSigma",
+              "tau": 0,
+              "tiesExcluded": [
+                ".",
+                "base",
+                "tiesExcluded"
+              ],
+              "validated": false
+            }
+          ]
         ],
-        ["define", "tau", ["number/divide", ["number/subtract", [".", "base", "concordant"], [".", "base", "discordant"]], "resolvedPairs"]],
-        ["define", "rand", ["createSeededPrng", "seed"]],
-        ["define", "permG", ["array/make", ["spread", "gScores"]]],
-        ["let", "extremeCount", 0, "number"],
+        [
+          "define",
+          "tau",
+          [
+            "number/divide",
+            [
+              "number/subtract",
+              [
+                ".",
+                "base",
+                "concordant"
+              ],
+              [
+                ".",
+                "base",
+                "discordant"
+              ]
+            ],
+            "resolvedPairs"
+          ]
+        ],
+        [
+          "define",
+          "rand",
+          [
+            "createSeededPrng",
+            "seed"
+          ]
+        ],
+        [
+          "define",
+          "permG",
+          [
+            "array/make",
+            [
+              "spread",
+              "gScores"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "extremeCount",
+          0,
+          "number"
+        ],
         [
           "for-range",
           "r",
@@ -222,28 +1096,265 @@
           "reps",
           [
             "block",
-            ["let", "k", ["number/subtract", [".", "permG", "length"], 1], "number"],
+            [
+              "let",
+              "k",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "permG",
+                  "length"
+                ],
+                1
+              ],
+              "number"
+            ],
             [
               "while",
-              ["number/greaterThan", "k", 0],
+              [
+                "number/greaterThan",
+                "k",
+                0
+              ],
               [
                 "block",
-                ["define", "swapIdx", [".call", ["global", "Math"], "floor", ["number/multiply", ["ts/call", "rand"], ["number/add", "k", 1]]]],
-                ["define", "tmp", ["??", ["index", "permG", "k"], 0]],
-                ["set!", ["index", "permG", "k"], ["??", ["index", "permG", "swapIdx"], 0]],
-                ["set!", ["index", "permG", "swapIdx"], "tmp"],
-                ["set!", "k", ["number/subtract", "k", 1]]
+                [
+                  "define",
+                  "swapIdx",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "floor",
+                    [
+                      "number/multiply",
+                      [
+                        "ts/call",
+                        "rand"
+                      ],
+                      [
+                        "number/add",
+                        "k",
+                        1
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "tmp",
+                  [
+                    "??",
+                    [
+                      "index",
+                      "permG",
+                      "k"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "set!",
+                  [
+                    "index",
+                    "permG",
+                    "k"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "permG",
+                      "swapIdx"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "set!",
+                  [
+                    "index",
+                    "permG",
+                    "swapIdx"
+                  ],
+                  "tmp"
+                ],
+                [
+                  "set!",
+                  "k",
+                  [
+                    "number/subtract",
+                    "k",
+                    1
+                  ]
+                ]
               ]
             ],
-            ["define", "pr", ["countKendallResolvedPairs", "fScores", "permG", "effSigma"]],
-            ["define", "pTot", ["number/add", [".", "pr", "concordant"], [".", "pr", "discordant"]]],
-            ["define", "pTau", ["if", ["=", "pTot", 0], 0, ["number/divide", ["number/subtract", [".", "pr", "concordant"], [".", "pr", "discordant"]], "pTot"]]],
-            ["if", ["if", ["number/greaterThanOrEqualTo", "tau", 0], ["number/greaterThanOrEqualTo", ["number/add", "pTau", 1e-12], "tau"], ["number/lessThanOrEqualTo", ["number/subtract", "pTau", 1e-12], "tau"]], ["set!", "extremeCount", ["number/add", "extremeCount", 1]]]
+            [
+              "define",
+              "pr",
+              [
+                "countKendallResolvedPairs",
+                "fScores",
+                "permG",
+                "effSigma"
+              ]
+            ],
+            [
+              "define",
+              "pTot",
+              [
+                "number/add",
+                [
+                  ".",
+                  "pr",
+                  "concordant"
+                ],
+                [
+                  ".",
+                  "pr",
+                  "discordant"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "pTau",
+              [
+                "if",
+                [
+                  "=",
+                  "pTot",
+                  0
+                ],
+                0,
+                [
+                  "number/divide",
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "pr",
+                      "concordant"
+                    ],
+                    [
+                      ".",
+                      "pr",
+                      "discordant"
+                    ]
+                  ],
+                  "pTot"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "if",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "tau",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "number/add",
+                    "pTau",
+                    1e-12
+                  ],
+                  "tau"
+                ],
+                [
+                  "number/lessThanOrEqualTo",
+                  [
+                    "number/subtract",
+                    "pTau",
+                    1e-12
+                  ],
+                  "tau"
+                ]
+              ],
+              [
+                "set!",
+                "extremeCount",
+                [
+                  "number/add",
+                  "extremeCount",
+                  1
+                ]
+              ]
+            ]
           ]
         ],
-        ["define", "pValue", ["number/divide", ["number/add", 1, "extremeCount"], ["number/add", "reps", 1]]],
-        ["define", "validated", ["and", ["number/greaterThanOrEqualTo", "resolvedStates", "minStates"], ["number/greaterThanOrEqualTo", "tau", "tauMin"], ["number/lessThanOrEqualTo", "pValue", "alpha"]]],
-        ["return", { "concordant": [".", "base", "concordant"], "discordant": [".", "base", "discordant"], "pValue": "pValue", "resolvedPairs": "resolvedPairs", "resolvedStates": "resolvedStates", "sigmaHat": "effSigma", "tau": "tau", "tiesExcluded": [".", "base", "tiesExcluded"], "validated": "validated" }]
+        [
+          "define",
+          "pValue",
+          [
+            "number/divide",
+            [
+              "number/add",
+              1,
+              "extremeCount"
+            ],
+            [
+              "number/add",
+              "reps",
+              1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "validated",
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              "resolvedStates",
+              "minStates"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "tau",
+              "tauMin"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "pValue",
+              "alpha"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "concordant": [
+              ".",
+              "base",
+              "concordant"
+            ],
+            "discordant": [
+              ".",
+              "base",
+              "discordant"
+            ],
+            "pValue": "pValue",
+            "resolvedPairs": "resolvedPairs",
+            "resolvedStates": "resolvedStates",
+            "sigmaHat": "effSigma",
+            "tau": "tau",
+            "tiesExcluded": [
+              ".",
+              "base",
+              "tiesExcluded"
+            ],
+            "validated": "validated"
+          }
+        ]
       ]
     },
     {
@@ -251,31 +1362,188 @@
       "export": true,
       "doc": "Re-runs the noise-resolved Kendall-tau fidelity test after every true evaluation at zero extra true-eval cost, transitioning validated yardsticks to invalidated immediately on rank drift (and setting forceKindSwitch on significantly negative tau).",
       "params": [
-        ["record", "YardstickFidelityRecord"],
-        ["newObservation", "YardstickObservation"],
-        ["noiseEstimate", "PooledNoiseEstimate"],
-        ["options", "NoiseResolvedKendallOptions = {}"]
+        [
+          "record",
+          "YardstickFidelityRecord"
+        ],
+        [
+          "newObservation",
+          "YardstickObservation"
+        ],
+        [
+          "noiseEstimate",
+          "PooledNoiseEstimate"
+        ],
+        [
+          "options",
+          "NoiseResolvedKendallOptions = {}"
+        ]
       ],
       "returns": "YardstickFidelityRecord",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "filtered", [".call", [".", "record", "history"], "filter", ["lambda", [["o", "YardstickObservation"]], ["!=", [".", "o", "candidateId"], [".", "newObservation", "candidateId"]]]]],
-        ["define", "nextHistory", [".call", "filtered", "concat", ["array/make", "newObservation"]]],
-        ["define", "kendall", ["computeNoiseResolvedKendallTau", "nextHistory", [".", "noiseEstimate", "sigmaHat"], "options"]],
-        ["define", "tauMin", ["??", [".", "options", "tauMin"], "DEFAULT_TAU_MIN"]],
-        ["define", "alpha", ["??", [".", "options", "alpha"], "DEFAULT_FIDELITY_ALPHA"]],
-        ["define", "minStates", ["??", [".", "options", "minStates"], "DEFAULT_MIN_RESOLVED_STATES"]],
-        ["define", "decision", ["evaluateYardstickTransition", [".", "record", "status"], [".", "noiseEstimate", "measured"], [".", "kendall", "resolvedStates"], "minStates", [".", "kendall", "tau"], [".", "kendall", "pValue"], "tauMin", "alpha"]],
+        [
+          "define",
+          "filtered",
+          [
+            ".call",
+            [
+              ".",
+              "record",
+              "history"
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "o",
+                  "YardstickObservation"
+                ]
+              ],
+              [
+                "!=",
+                [
+                  ".",
+                  "o",
+                  "candidateId"
+                ],
+                [
+                  ".",
+                  "newObservation",
+                  "candidateId"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "nextHistory",
+          [
+            ".call",
+            "filtered",
+            "concat",
+            [
+              "array/make",
+              "newObservation"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "kendall",
+          [
+            "computeNoiseResolvedKendallTau",
+            "nextHistory",
+            [
+              ".",
+              "noiseEstimate",
+              "sigmaHat"
+            ],
+            "options"
+          ]
+        ],
+        [
+          "define",
+          "tauMin",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "tauMin"
+            ],
+            "DEFAULT_TAU_MIN"
+          ]
+        ],
+        [
+          "define",
+          "alpha",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "alpha"
+            ],
+            "DEFAULT_FIDELITY_ALPHA"
+          ]
+        ],
+        [
+          "define",
+          "minStates",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "minStates"
+            ],
+            "DEFAULT_MIN_RESOLVED_STATES"
+          ]
+        ],
+        [
+          "define",
+          "decision",
+          [
+            "evaluateYardstickTransition",
+            [
+              ".",
+              "record",
+              "status"
+            ],
+            [
+              ".",
+              "noiseEstimate",
+              "measured"
+            ],
+            [
+              ".",
+              "kendall",
+              "resolvedStates"
+            ],
+            "minStates",
+            [
+              ".",
+              "kendall",
+              "tau"
+            ],
+            [
+              ".",
+              "kendall",
+              "pValue"
+            ],
+            "tauMin",
+            "alpha"
+          ]
+        ],
         [
           "return",
           {
-            "forceKindSwitch": [".", "decision", "forceKindSwitch"],
+            "forceKindSwitch": [
+              ".",
+              "decision",
+              "forceKindSwitch"
+            ],
             "history": "nextHistory",
             "lastKendall": "kendall",
-            "lastReason": [".", "decision", "reason"],
-            "status": [".", "decision", "nextStatus"],
-            "yardstickId": [".", "record", "yardstickId"]
+            "lastReason": [
+              ".",
+              "decision",
+              "reason"
+            ],
+            "status": [
+              ".",
+              "decision",
+              "nextStatus"
+            ],
+            "yardstickId": [
+              ".",
+              "record",
+              "yardstickId"
+            ]
           }
         ]
       ]
@@ -285,37 +1553,255 @@
       "export": true,
       "doc": "Computes median, mean, sample standard deviation, and conservative one-sided 95% Student-t lower/upper confidence bounds so candidate selection penalizes noisy variance rather than rewarding lucky Math.min outliers.",
       "params": [
-        ["samples", "readonly number[]"],
-        ["higherIsBetter", "boolean = true"]
+        [
+          "samples",
+          "readonly number[]"
+        ],
+        [
+          "higherIsBetter",
+          "boolean = true"
+        ]
       ],
       "returns": "StudentTLcbSummary",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "finite", [".call", "samples", "filter", ["lambda", [["v", "number"]], [".call", ["global", "Number"], "isFinite", "v"]]]],
-        ["define", "n", [".", "finite", "length"]],
-        ["if", ["=", "n", 0], ["return", { "df": 0, "higherIsBetter": "higherIsBetter", "lowerConfidenceBound": 0, "mean": 0, "median": 0, "n": 0, "sampleStd": 0, "standardError": 0, "tCritical": 0, "upperConfidenceBound": 0 }]],
-        ["define", "mean", ["number/divide", [".call", "finite", "reduce", ["lambda", [["a", "number"], ["b", "number"]], ["number/add", "a", "b"]], 0], "n"]],
-        ["define", "median", ["medianOf", "finite"]],
-        ["if", ["=", "n", 1], ["return", { "df": 0, "higherIsBetter": "higherIsBetter", "lowerConfidenceBound": "mean", "mean": "mean", "median": "median", "n": 1, "sampleStd": 0, "standardError": 0, "tCritical": 0, "upperConfidenceBound": "mean" }]],
-        ["define", "df", ["number/subtract", "n", 1]],
-        ["let", "ss", 0, "number"],
+        [
+          "define",
+          "finite",
+          [
+            ".call",
+            "samples",
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "v",
+                  "number"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "v"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "n",
+          [
+            ".",
+            "finite",
+            "length"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "n",
+            0
+          ],
+          [
+            "return",
+            {
+              "df": 0,
+              "higherIsBetter": "higherIsBetter",
+              "lowerConfidenceBound": 0,
+              "mean": 0,
+              "median": 0,
+              "n": 0,
+              "sampleStd": 0,
+              "standardError": 0,
+              "tCritical": 0,
+              "upperConfidenceBound": 0
+            }
+          ]
+        ],
+        [
+          "define",
+          "mean",
+          [
+            "number/divide",
+            [
+              ".call",
+              "finite",
+              "reduce",
+              [
+                "lambda",
+                [
+                  [
+                    "a",
+                    "number"
+                  ],
+                  [
+                    "b",
+                    "number"
+                  ]
+                ],
+                [
+                  "number/add",
+                  "a",
+                  "b"
+                ]
+              ],
+              0
+            ],
+            "n"
+          ]
+        ],
+        [
+          "define",
+          "median",
+          [
+            "medianOf",
+            "finite"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "n",
+            1
+          ],
+          [
+            "return",
+            {
+              "df": 0,
+              "higherIsBetter": "higherIsBetter",
+              "lowerConfidenceBound": "mean",
+              "mean": "mean",
+              "median": "median",
+              "n": 1,
+              "sampleStd": 0,
+              "standardError": 0,
+              "tCritical": 0,
+              "upperConfidenceBound": "mean"
+            }
+          ]
+        ],
+        [
+          "define",
+          "df",
+          [
+            "number/subtract",
+            "n",
+            1
+          ]
+        ],
+        [
+          "let",
+          "ss",
+          0,
+          "number"
+        ],
         [
           "for-of",
           "v",
           "finite",
           [
             "block",
-            ["define", "d", ["number/subtract", "v", "mean"]],
-            ["set!", "ss", ["number/add", "ss", ["number/multiply", "d", "d"]]]
+            [
+              "define",
+              "d",
+              [
+                "number/subtract",
+                "v",
+                "mean"
+              ]
+            ],
+            [
+              "set!",
+              "ss",
+              [
+                "number/add",
+                "ss",
+                [
+                  "number/multiply",
+                  "d",
+                  "d"
+                ]
+              ]
+            ]
           ]
         ],
-        ["define", "sampleStd", [".call", ["global", "Math"], "sqrt", ["number/divide", "ss", "df"]]],
-        ["define", "se", ["number/divide", "sampleStd", [".call", ["global", "Math"], "sqrt", "n"]]],
-        ["define", "tCrit", ["studentTCritical95", "df"]],
-        ["define", "margin", ["number/multiply", "tCrit", "se"]],
-        ["define", "lcb", ["number/subtract", "mean", "margin"]],
-        ["define", "ucb", ["number/add", "mean", "margin"]],
+        [
+          "define",
+          "sampleStd",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "sqrt",
+            [
+              "number/divide",
+              "ss",
+              "df"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "se",
+          [
+            "number/divide",
+            "sampleStd",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "sqrt",
+              "n"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tCrit",
+          [
+            "studentTCritical95",
+            "df"
+          ]
+        ],
+        [
+          "define",
+          "margin",
+          [
+            "number/multiply",
+            "tCrit",
+            "se"
+          ]
+        ],
+        [
+          "define",
+          "lcb",
+          [
+            "number/subtract",
+            "mean",
+            "margin"
+          ]
+        ],
+        [
+          "define",
+          "ucb",
+          [
+            "number/add",
+            "mean",
+            "margin"
+          ]
+        ],
         [
           "return",
           {
@@ -338,35 +1824,290 @@
       "export": true,
       "doc": "Selects the winning candidate by conservative 95% Student-t bound (highest lowerConfidenceBound when higherIsBetter=true; lowest upperConfidenceBound when minimizing latency) and reports the winner's median score.",
       "params": [
-        ["candidates", "readonly StudentTCandidateInput[]"],
-        ["higherIsBetter", "boolean = true"]
+        [
+          "candidates",
+          "readonly StudentTCandidateInput[]"
+        ],
+        [
+          "higherIsBetter",
+          "boolean = true"
+        ]
       ],
       "returns": "StudentTSelectionResult",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "evaluated", [".call", "candidates", "map", ["lambda", [["c", "StudentTCandidateInput"]], { "id": [".", "c", "id"], "stats": ["computeStudentTLcb", [".", "c", "samples"], "higherIsBetter"] }]]],
-        ["define", "nonEmpty", [".call", "evaluated", "filter", ["lambda", [["e", "{ readonly id: string; readonly stats: StudentTLcbSummary }"]], ["number/greaterThan", [".", [".", "e", "stats"], "n"], 0]]]],
-        ["if", ["=", [".", "nonEmpty", "length"], 0], ["return", { "candidates": "evaluated", "winnerId": ["undefined"], "winnerMedian": ["undefined"], "winnerScoreBound": ["undefined"] }]],
-        ["let", "best", ["index", "nonEmpty", 0], "{ readonly id: string; readonly stats: StudentTLcbSummary } | undefined"],
         [
-          "for-of",
-          "cand",
-          [".call", "nonEmpty", "slice", 1],
+          "define",
+          "evaluated",
           [
-            "if",
-            ["!=", "best", ["undefined"]],
+            ".call",
+            "candidates",
+            "map",
             [
-              "block",
-              ["define", "cBound", ["if", "higherIsBetter", [".", [".", "cand", "stats"], "lowerConfidenceBound"], [".", [".", "cand", "stats"], "upperConfidenceBound"]]],
-              ["define", "bBound", ["if", "higherIsBetter", [".", [".", "best", "stats"], "lowerConfidenceBound"], [".", [".", "best", "stats"], "upperConfidenceBound"]]],
-              ["if", ["if", "higherIsBetter", ["number/greaterThan", "cBound", "bBound"], ["number/lessThan", "cBound", "bBound"]], ["set!", "best", "cand"]]
+              "lambda",
+              [
+                [
+                  "c",
+                  "StudentTCandidateInput"
+                ]
+              ],
+              {
+                "id": [
+                  ".",
+                  "c",
+                  "id"
+                ],
+                "stats": [
+                  "computeStudentTLcb",
+                  [
+                    ".",
+                    "c",
+                    "samples"
+                  ],
+                  "higherIsBetter"
+                ]
+              }
             ]
           ]
         ],
-        ["if", ["=", "best", ["undefined"]], ["return", { "candidates": "evaluated", "winnerId": ["undefined"], "winnerMedian": ["undefined"], "winnerScoreBound": ["undefined"] }]],
-        ["define", "wBound", ["if", "higherIsBetter", [".", [".", "best", "stats"], "lowerConfidenceBound"], [".", [".", "best", "stats"], "upperConfidenceBound"]]],
-        ["return", { "candidates": "evaluated", "winnerId": [".", "best", "id"], "winnerMedian": [".", [".", "best", "stats"], "median"], "winnerScoreBound": "wBound" }]
+        [
+          "define",
+          "nonEmpty",
+          [
+            ".call",
+            "evaluated",
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "e",
+                  "{ readonly id: string; readonly stats: StudentTLcbSummary }"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "e",
+                    "stats"
+                  ],
+                  "n"
+                ],
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "nonEmpty",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            {
+              "candidates": "evaluated",
+              "winnerId": [
+                "undefined"
+              ],
+              "winnerMedian": [
+                "undefined"
+              ],
+              "winnerScoreBound": [
+                "undefined"
+              ]
+            }
+          ]
+        ],
+        [
+          "let",
+          "best",
+          [
+            "index",
+            "nonEmpty",
+            0
+          ],
+          "{ readonly id: string; readonly stats: StudentTLcbSummary } | undefined"
+        ],
+        [
+          "for-of",
+          "cand",
+          [
+            ".call",
+            "nonEmpty",
+            "slice",
+            1
+          ],
+          [
+            "if",
+            [
+              "!=",
+              "best",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "cBound",
+                [
+                  "if",
+                  "higherIsBetter",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "cand",
+                      "stats"
+                    ],
+                    "lowerConfidenceBound"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "cand",
+                      "stats"
+                    ],
+                    "upperConfidenceBound"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "bBound",
+                [
+                  "if",
+                  "higherIsBetter",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "best",
+                      "stats"
+                    ],
+                    "lowerConfidenceBound"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "best",
+                      "stats"
+                    ],
+                    "upperConfidenceBound"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "if",
+                  "higherIsBetter",
+                  [
+                    "number/greaterThan",
+                    "cBound",
+                    "bBound"
+                  ],
+                  [
+                    "number/lessThan",
+                    "cBound",
+                    "bBound"
+                  ]
+                ],
+                [
+                  "set!",
+                  "best",
+                  "cand"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "best",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            {
+              "candidates": "evaluated",
+              "winnerId": [
+                "undefined"
+              ],
+              "winnerMedian": [
+                "undefined"
+              ],
+              "winnerScoreBound": [
+                "undefined"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "wBound",
+          [
+            "if",
+            "higherIsBetter",
+            [
+              ".",
+              [
+                ".",
+                "best",
+                "stats"
+              ],
+              "lowerConfidenceBound"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "best",
+                "stats"
+              ],
+              "upperConfidenceBound"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "candidates": "evaluated",
+            "winnerId": [
+              ".",
+              "best",
+              "id"
+            ],
+            "winnerMedian": [
+              ".",
+              [
+                ".",
+                "best",
+                "stats"
+              ],
+              "median"
+            ],
+            "winnerScoreBound": "wBound"
+          }
+        ]
       ]
     }
   ],

@@ -10,7 +10,7 @@ import { type CompiledRule, type Literal, makesValues } from "@/logic/compile";
 import { derive, forget, forgetBehind, isHomeQuestion, type LogicEffect, type Model, rowsOf, sameTupleSet, TupleSet } from "@/logic/model";
 import { dependencyEdges, isOpaque, reachableFrom, reads, type Stratum } from "@/logic/strata";
 import { LogicValue, memoWeak, type RelationInfo } from "@/logic/terms";
-import { followRows as followWeights, readingOf, termsOf, unknownsHeld, type Use } from "@/logic/weights";
+import { followRows as followWeights, readingOf, termsOf, unknownsHeld } from "@/logic/weights";
 
 export { readingOf, type Use } from "@/logic/weights";
 

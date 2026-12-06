@@ -1,0 +1,718 @@
+/**
+ * Property-based and formal TLA+/proof tests for the shared Lion-verified
+ * unused-spec-symbol analyzer (`spec-unused-symbols-kernel.ts`,
+ * `spec-unused-symbols.ts`), its extractor check in `validateSpecExpressions`,
+ * and the modular `spec-unused-symbols` policy extension.
+ */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Effect, Schema } from "effect";
+import { validateSpecExpressions } from "../extract-ts.ts";
+import type { LionModuleSpec } from "../extract-ts-core.ts";
+import { evaluate, load, newDatabase } from "../lion.ts";
+import {
+  collectSpecUnusedSymbols,
+  specUnusedSymbolsExtension,
+} from "../policy/spec-unused-symbols.ts";
+import {
+  evaluateRepoPolicy,
+  formatPolicyHint,
+  loadPolicyProgram,
+  type RepoFacts,
+} from "../policy.ts";
+import { CORE, REPOSITORY } from "../sources.ts";
+import {
+  findUnusedSpecSymbols,
+  formatUnusedSpecSymbolDiagnostic,
+} from "../spec-unused-symbols.ts";
+import {
+  exportLocalBindingName,
+  importLocalBindingName,
+  shouldFlagUnusedConstant,
+  shouldFlagUnusedImport,
+} from "../spec-unused-symbols-kernel.ts";
+import { emptyFacts, identArb } from "./policy-test-helpers.ts";
+
+const policyProgram = loadPolicyProgram(REPOSITORY);
+
+describe("modular policy extension & extractor check: spec-unused-symbols", () => {
+  it.effect.prop(
+    "flags unused value/type/default/aliased imports iff unreferenced across function bodies, top-level statements, and exportNames (ignoring reExports)",
+    {
+      aliasBase: identArb,
+      importMode: Arbitrary.schema(
+        Schema.Literals([
+          "plain",
+          "aliased",
+          "type",
+          "type-aliased",
+          "default",
+          "inline-type-in-names",
+        ])
+      ),
+      symBase: identArb,
+      usageSite: Arbitrary.schema(
+        Schema.Literals([
+          "unused",
+          "function-body",
+          "top-level-statement",
+          "export-names",
+          "reexport-only",
+          "wrong-source-name-when-aliased",
+        ])
+      ),
+    },
+    ({ aliasBase, importMode, symBase, usageSite }) =>
+      Effect.gen(function* () {
+        const srcName = `src_${symBase}`;
+        const aliasName = `loc_${aliasBase}`;
+        const isAliased =
+          importMode === "aliased" || importMode === "type-aliased";
+        const localName = isAliased ? aliasName : srcName;
+        const isTypeMode =
+          importMode === "type" ||
+          importMode === "type-aliased" ||
+          importMode === "inline-type-in-names";
+
+        const importEntry: Record<string, unknown> = { from: "./dep.ts" };
+        if (importMode === "plain") {
+          importEntry.names = [srcName];
+        } else if (importMode === "aliased") {
+          importEntry.names = [`${srcName} as ${aliasName}`];
+        } else if (importMode === "type") {
+          importEntry.typeNames = [srcName];
+        } else if (importMode === "type-aliased") {
+          importEntry.typeNames = [`${srcName} as ${aliasName}`];
+        } else if (importMode === "default") {
+          importEntry.defaultName = srcName;
+        } else {
+          importEntry.names = [`type ${srcName}`];
+        }
+
+        const effectiveSite =
+          usageSite === "wrong-source-name-when-aliased" && !isAliased
+            ? "unused"
+            : usageSite;
+
+        const functions: Record<string, unknown>[] = [];
+        const statements: unknown[] = [];
+        const exportNames: string[] = [];
+        const reExports: Record<string, unknown>[] = [];
+        const interfaces: Record<string, string> = {};
+
+        if (effectiveSite === "function-body") {
+          if (isTypeMode) {
+            interfaces.DemoIface = `{ readonly item: ${localName}; }`;
+          } else {
+            functions.push({
+              body: ["return", [localName]],
+              export: true,
+              name: "useSym",
+              params: [],
+              returns: "unknown",
+              runtimeOnly: true,
+            });
+          }
+        } else if (effectiveSite === "top-level-statement") {
+          if (isTypeMode) {
+            statements.push(["define", "v", ["as", 0, localName]]);
+          } else {
+            statements.push([localName]);
+          }
+        } else if (effectiveSite === "export-names") {
+          exportNames.push(`${localName} as exportedPublic`);
+        } else if (effectiveSite === "reexport-only") {
+          reExports.push(
+            isTypeMode
+              ? { from: "./dep.ts", typeNames: [srcName] }
+              : { from: "./dep.ts", names: [srcName] }
+          );
+        } else if (effectiveSite === "wrong-source-name-when-aliased") {
+          // Referencing the original source name instead of the local alias must still flag the alias as unused.
+          if (isTypeMode) {
+            interfaces.WrongIface = `{ readonly item: ${srcName}; }`;
+          } else {
+            statements.push([srcName]);
+          }
+        }
+
+        const spec: LionModuleSpec = {
+          description: "property test spec for unused imports",
+          ...(exportNames.length > 0 ? { exportNames } : {}),
+          functions: functions as unknown as LionModuleSpec["functions"],
+          imports: [
+            importEntry as unknown as NonNullable<
+              LionModuleSpec["imports"]
+            >[number],
+          ],
+          ...(Object.keys(interfaces).length > 0 ? { interfaces } : {}),
+          module: "test-unused-imports",
+          ...(reExports.length > 0
+            ? {
+                reExports: reExports as unknown as NonNullable<
+                  LionModuleSpec["reExports"]
+                >,
+              }
+            : {}),
+          ...(statements.length > 0 ? { statements } : {}),
+          target: "packages/metrics/src/tmp-unused-imports.ts",
+          theorems: [],
+          tier: "compiled-module",
+        };
+
+        const expectedUnused =
+          effectiveSite === "unused" ||
+          effectiveSite === "reexport-only" ||
+          effectiveSite === "wrong-source-name-when-aliased";
+
+        const findings = findUnusedSpecSymbols(spec);
+        expect(findings.length > 0).toBe(expectedUnused);
+        if (expectedUnused) {
+          const first = findings[0];
+          expect(first).toBeDefined();
+          if (first !== undefined) {
+            expect(first.symbol).toBe(localName);
+            expect(first.kind).toBe(
+              isTypeMode ? "unused-type-import" : "unused-import"
+            );
+            expect(formatUnusedSpecSymbolDiagnostic(first)).toContain(
+              localName
+            );
+          }
+        }
+
+        // Extractor pre-emit check rejects iff unused.
+        const extractErrors = validateSpecExpressions(spec);
+        expect(extractErrors.some((e) => e.includes(`"${localName}"`))).toBe(
+          expectedUnused
+        );
+
+        // Modular policy invariant + Lion Datalog proof check.
+        const root = mkdtempSync(join(tmpdir(), "lion-spec-unused-symbols-"));
+        try {
+          mkdirSync(join(root, "specs/demo"), { recursive: true });
+          writeFileSync(
+            join(root, `specs/demo/${symBase}.lion.json`),
+            JSON.stringify(spec)
+          );
+          const records = collectSpecUnusedSymbols(root);
+          expect(records.length > 0).toBe(expectedUnused);
+
+          const lion = yield* load(join(REPOSITORY, CORE));
+          const facts: RepoFacts = {
+            ...emptyFacts(),
+            extraAtoms: specUnusedSymbolsExtension.collectAtoms(root, []),
+          };
+          const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+          const hit = report.violations.find(
+            (v) => v.kind === "spec-unused-symbol"
+          );
+          expect(hit !== undefined).toBe(expectedUnused);
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain("prune or use");
+          }
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 16 } }
+  );
+
+  it.prop(
+    "flags non-exported constants via liveness fixpoint, honors _-prefixed side-effect bindings, and recognizes compiler-implicit Effect and ownGet",
+    {
+      constBase: identArb,
+      helperBase: identArb,
+      isExported: Schema.Boolean,
+      underscorePrefix: Schema.Boolean,
+      usedMode: Arbitrary.schema(
+        Schema.Literals([
+          "unused",
+          "function-body",
+          "top-level-statement",
+          "chained-live",
+          "chained-dead",
+          "self-only",
+        ])
+      ),
+    },
+    ({ constBase, helperBase, isExported, underscorePrefix, usedMode }) => {
+      const targetName = underscorePrefix
+        ? `_side_${constBase}`
+        : `CONST_${constBase}`;
+      const bridgeName = `BRIDGE_${helperBase}`;
+      const isRootConst = isExported || underscorePrefix;
+
+      const constants: Record<string, unknown>[] = [
+        {
+          export: isExported,
+          name: targetName,
+          runtimeOnly: true,
+          value: usedMode === "self-only" ? targetName : 42,
+        },
+      ];
+      const functions: Record<string, unknown>[] = [];
+      const statements: unknown[] = [];
+
+      if (usedMode === "function-body") {
+        functions.push({
+          body: ["return", targetName],
+          export: true,
+          name: "readConst",
+          params: [],
+          returns: "unknown",
+          runtimeOnly: true,
+        });
+      } else if (usedMode === "top-level-statement") {
+        statements.push(["console.log", targetName]);
+      } else if (usedMode === "chained-live") {
+        constants.push({
+          export: false,
+          name: bridgeName,
+          runtimeOnly: true,
+          value: targetName,
+        });
+        functions.push({
+          body: ["return", bridgeName],
+          export: true,
+          name: "readBridge",
+          params: [],
+          returns: "unknown",
+          runtimeOnly: true,
+        });
+      } else if (usedMode === "chained-dead") {
+        constants.push({
+          export: false,
+          name: bridgeName,
+          runtimeOnly: true,
+          value: targetName,
+        });
+      }
+
+      const spec: LionModuleSpec = {
+        constants: constants as unknown as NonNullable<
+          LionModuleSpec["constants"]
+        >,
+        description: "property test spec for unused non-exported constants",
+        functions: functions as unknown as LionModuleSpec["functions"],
+        module: "test-unused-consts",
+        ...(statements.length > 0 ? { statements } : {}),
+        target: "packages/metrics/src/tmp-unused-consts.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+
+      const findings = findUnusedSpecSymbols(spec);
+      const flaggedNames = new Set(findings.map((f) => f.symbol));
+
+      const targetExpectedDead =
+        !isRootConst &&
+        (usedMode === "unused" ||
+          usedMode === "chained-dead" ||
+          usedMode === "self-only");
+      expect(flaggedNames.has(targetName)).toBe(targetExpectedDead);
+      if (usedMode === "chained-dead") {
+        expect(flaggedNames.has(bridgeName)).toBe(true);
+      } else if (usedMode === "chained-live") {
+        expect(flaggedNames.has(bridgeName)).toBe(false);
+      }
+
+      // Compiler-implicit Effect (from effect/*) and ownGet (from dynamicTypes + 3-arg object/get).
+      const implicitSpec: LionModuleSpec = {
+        description: "implicit compiler helpers test",
+        dynamicTypes: true,
+        functions: [
+          {
+            body: [
+              "effect/gen",
+              ["return", ["object/get", "obj", ["quote", "k"], 0]],
+            ],
+            export: true,
+            name: "readField",
+            params: [["obj", "unknown"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        imports: [
+          { from: "effect", names: ["Effect"] },
+          { from: "@/logic/terms", names: ["ownGet"] },
+        ],
+        module: "test-implicit-helpers",
+        target: "packages/metrics/src/tmp-implicit-helpers.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+      expect(findUnusedSpecSymbols(implicitSpec)).toEqual([]);
+
+      // Without dynamicTypes, ownGet is NOT implicitly emitted and must be flagged.
+      const nonDynSpec: LionModuleSpec = {
+        ...implicitSpec,
+        dynamicTypes: false,
+      };
+      expect(findUnusedSpecSymbols(nonDynSpec).map((f) => f.symbol)).toEqual([
+        "ownGet",
+      ]);
+
+      // Generic type arguments on map/new, set/new, weakmap/new, map/from, set/from count as type references.
+      const genericCollectionSpec: LionModuleSpec = {
+        description: "generic collection type arg references",
+        functions: [
+          {
+            body: ["return", ["map/new", `string, ${bridgeName}`]],
+            export: true,
+            name: "makeMap",
+            params: [],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        imports: [{ from: "./types.ts", typeNames: [bridgeName] }],
+        module: "test-generic-collection-types",
+        target: "packages/metrics/src/tmp-generic-collection-types.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+      expect(findUnusedSpecSymbols(genericCollectionSpec)).toEqual([]);
+
+      // Verified kernel helpers match exact algebraic specifications.
+      expect(importLocalBindingName(`type ${constBase} as ${helperBase}`)).toBe(
+        helperBase
+      );
+      expect(exportLocalBindingName(`${constBase} as ${helperBase}`)).toBe(
+        constBase
+      );
+      expect(shouldFlagUnusedImport(constBase, false)).toBe(true);
+      expect(shouldFlagUnusedImport(constBase, true)).toBe(false);
+      expect(shouldFlagUnusedConstant(`_${constBase}`, false, false)).toBe(
+        false
+      );
+    },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "TLA+ behavioral model of liveness fixpoint passes proof/invariant, proof/bmc (with injected-bug counterexample), and proof/liveness with weak fairness",
+    {
+      total: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: 4 }))
+      ),
+    },
+    ({ total }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const program = [
+          "begin",
+          // 1. Safety invariant: live monotonically grows within [1, total] and live + flagged = total.
+          [
+            "define",
+            "invCert",
+            [
+              "proof/invariant",
+              {
+                init: [
+                  "lambda",
+                  ["s"],
+                  [
+                    "and",
+                    ["=", ["object/get", "s", ["quote", "live"]], 1],
+                    ["=", ["object/get", "s", ["quote", "flagged"]], total - 1],
+                  ],
+                ],
+                invariant: [
+                  "lambda",
+                  ["s"],
+                  [
+                    "and",
+                    [
+                      "number/greaterThanOrEqualTo",
+                      ["object/get", "s", ["quote", "live"]],
+                      1,
+                    ],
+                    [
+                      "number/lessThanOrEqualTo",
+                      ["object/get", "s", ["quote", "live"]],
+                      total,
+                    ],
+                    [
+                      "=",
+                      [
+                        "number/add",
+                        ["object/get", "s", ["quote", "live"]],
+                        ["object/get", "s", ["quote", "flagged"]],
+                      ],
+                      total,
+                    ],
+                  ],
+                ],
+                next: [
+                  "lambda",
+                  ["s", "s2"],
+                  [
+                    "or",
+                    [
+                      "and",
+                      [
+                        "number/lessThan",
+                        ["object/get", "s", ["quote", "live"]],
+                        total,
+                      ],
+                      [
+                        "=",
+                        ["object/get", "s2", ["quote", "live"]],
+                        [
+                          "number/add",
+                          ["object/get", "s", ["quote", "live"]],
+                          1,
+                        ],
+                      ],
+                      [
+                        "=",
+                        ["object/get", "s2", ["quote", "flagged"]],
+                        [
+                          "number/subtract",
+                          ["object/get", "s", ["quote", "flagged"]],
+                          1,
+                        ],
+                      ],
+                    ],
+                    [
+                      "and",
+                      [
+                        "=",
+                        ["object/get", "s2", ["quote", "live"]],
+                        ["object/get", "s", ["quote", "live"]],
+                      ],
+                      [
+                        "=",
+                        ["object/get", "s2", ["quote", "flagged"]],
+                        ["object/get", "s", ["quote", "flagged"]],
+                      ],
+                    ],
+                  ],
+                ],
+                vars: { flagged: "value/integer?", live: "value/integer?" },
+              },
+            ],
+          ],
+          // 2. Bounded model check: sound model passes, injected-bug model (drops a root -> live=0) produces counterexample.
+          [
+            "define",
+            "bmcSafe",
+            [
+              "proof/bmc",
+              {
+                bound: total + 1,
+                init: [
+                  "lambda",
+                  ["s"],
+                  ["=", ["object/get", "s", ["quote", "live"]], 1],
+                ],
+                next: [
+                  "lambda",
+                  ["s", "s2"],
+                  [
+                    "and",
+                    [
+                      "number/lessThan",
+                      ["object/get", "s", ["quote", "live"]],
+                      total,
+                    ],
+                    [
+                      "=",
+                      ["object/get", "s2", ["quote", "live"]],
+                      ["number/add", ["object/get", "s", ["quote", "live"]], 1],
+                    ],
+                  ],
+                ],
+                property: [
+                  "lambda",
+                  ["s"],
+                  [
+                    "and",
+                    [
+                      "number/greaterThanOrEqualTo",
+                      ["object/get", "s", ["quote", "live"]],
+                      1,
+                    ],
+                    [
+                      "number/lessThanOrEqualTo",
+                      ["object/get", "s", ["quote", "live"]],
+                      total,
+                    ],
+                  ],
+                ],
+                vars: { live: "value/integer?" },
+              },
+            ],
+          ],
+          [
+            "define",
+            "bmcBug",
+            [
+              "proof/bmc",
+              {
+                bound: 3,
+                init: [
+                  "lambda",
+                  ["s"],
+                  ["=", ["object/get", "s", ["quote", "live"]], 1],
+                ],
+                next: [
+                  "lambda",
+                  ["s", "s2"],
+                  [
+                    "=",
+                    ["object/get", "s2", ["quote", "live"]],
+                    [
+                      "number/subtract",
+                      ["object/get", "s", ["quote", "live"]],
+                      1,
+                    ],
+                  ],
+                ],
+                property: [
+                  "lambda",
+                  ["s"],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    ["object/get", "s", ["quote", "live"]],
+                    1,
+                  ],
+                ],
+                vars: { live: "value/integer?" },
+              },
+            ],
+          ],
+          // 3. Liveness under weak fairness: expand step eventually reaches fixpoint live === total.
+          [
+            "define",
+            "stepFn",
+            [
+              "lambda",
+              ["s", "act"],
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "act", ["quote", "expand"]],
+                    ["number/lessThan", ["array/at", "s", 0], total],
+                  ],
+                  [
+                    "array/make",
+                    ["number/add", ["array/at", "s", 0], 1],
+                    ["number/subtract", ["array/at", "s", 1], 1],
+                  ],
+                ],
+                [["=", "act", ["quote", "stutter"]], "s"],
+                ["else", null],
+              ],
+            ],
+          ],
+          [
+            "define",
+            "liveWithWf",
+            [
+              "proof/liveness",
+              {
+                actions: [
+                  "array/make",
+                  ["quote", "stutter"],
+                  ["quote", "expand"],
+                ],
+                init: ["array/make", ["array/make", 1, total - 1]],
+                p: ["lambda", ["s"], ["=", ["array/at", "s", 0], 1]],
+                q: ["lambda", ["s"], ["=", ["array/at", "s", 0], total]],
+                step: "stepFn",
+                wf: ["array/make", ["quote", "expand"]],
+              },
+            ],
+          ],
+          // 4. Refinement: concrete [live, flagged] fixpoint state refines abstract live counter.
+          [
+            "define",
+            "absStep",
+            [
+              "lambda",
+              ["a", "act"],
+              [
+                "cond",
+                [["=", "act", ["quote", "stutter"]], "a"],
+                [
+                  [
+                    "and",
+                    ["=", "act", ["quote", "tick"]],
+                    ["number/lessThan", "a", total],
+                  ],
+                  ["number/add", "a", 1],
+                ],
+                ["else", null],
+              ],
+            ],
+          ],
+          [
+            "define",
+            "refCert",
+            [
+              "proof/refines",
+              {
+                abstract: {
+                  actions: [
+                    "array/make",
+                    ["quote", "stutter"],
+                    ["quote", "tick"],
+                  ],
+                  init: ["array/make", 1],
+                  step: "absStep",
+                },
+                concrete: {
+                  actions: [
+                    "array/make",
+                    ["quote", "stutter"],
+                    ["quote", "expand"],
+                  ],
+                  init: ["array/make", ["array/make", 1, total - 1]],
+                  step: "stepFn",
+                },
+                map: ["lambda", ["s"], ["array/at", "s", 0]],
+              },
+            ],
+          ],
+          {
+            bmcBugProved: ["object/get", "bmcBug", ["quote", "proved"]],
+            bmcSafeProved: ["object/get", "bmcSafe", ["quote", "proved"]],
+            invProved: ["object/get", "invCert", ["quote", "proved"]],
+            invValid: [
+              "proof/valid?",
+              ["object/get", "invCert", ["quote", "proof"]],
+            ],
+            liveProved: ["object/get", "liveWithWf", ["quote", "proved"]],
+            liveValid: ["proof/valid?", "liveWithWf"],
+            refProved: ["object/get", "refCert", ["quote", "proved"]],
+            refValid: ["proof/valid?", "refCert"],
+          },
+        ];
+        const outcome = yield* evaluate(lion, program, {
+          database: newDatabase(lion),
+        });
+        expect(outcome).toMatchObject({ ok: true });
+        const out = (outcome.ok ? outcome.value : {}) as Record<
+          string,
+          unknown
+        >;
+        expect(out.invProved).toBe(true);
+        expect(out.invValid).toBe(true);
+        expect(out.bmcSafeProved).toBe(true);
+        expect(out.bmcBugProved).toBe(false);
+        expect(out.liveProved).toBe(true);
+        expect(out.liveValid).toBe(true);
+        expect(out.refProved).toBe(true);
+        expect(out.refValid).toBe(true);
+      }),
+    { arbitrary: { runs: 3 } }
+  );
+});

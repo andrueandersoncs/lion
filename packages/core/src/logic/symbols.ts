@@ -14,7 +14,7 @@ import { allOfNoKindMsg, dependentConcreteFieldMsg, isPredicate, leavesNoNumberO
 import { constant, type Constraint, fromNumber, type Linear, meets, meetsSign, minus, solverCannotReasonMsg, solverLimitMsg, solverTwoUnknownsReason, type Sort, times, toNumber, valueAt, type Values, variable } from "@/logic/solver";
 import { allowedBy, buildOf, isPlainObject, type LambdaInfo, nameOf, optionalInner, sameValue, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, stripRenameSuffix, throughNames, Unknown, valueKey } from "@/logic/terms";
 import { add, compare, divide, isNumber, multiply, negate, ONE, ratio, type Rational, ZERO } from "@/numbers/exact";
-import { isRecursiveInductive, mentionsInductiveName } from "@/logic/fit";
+import { isRecursiveInductive } from "@/logic/fit";
 
 export { optionalInner, throughNames } from "@/logic/terms";
 

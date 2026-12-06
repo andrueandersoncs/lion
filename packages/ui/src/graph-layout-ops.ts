@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { type ArchZoomLevel, archZoomRank, computeSwimlaneOriginX, isZoomDetailIncluded, normalizeArchZoomLevel, SWIMLANE_GAP, SWIMLANE_PADDING } from "./arch-zoom-kernel.ts";
+import { type ArchZoomLevel, computeSwimlaneOriginX, isZoomDetailIncluded, normalizeArchZoomLevel, SWIMLANE_GAP, SWIMLANE_PADDING } from "./arch-zoom-kernel.ts";
 import { computeNestedGroupHeaderPad, EXTERNAL_BUNDLE_THRESHOLD, shouldBundleExternalCount } from "./graph-layout-kernel.ts";
 
 export interface DiffGraphNode {

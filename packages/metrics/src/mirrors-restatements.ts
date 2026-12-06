@@ -7,7 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { createSourceFile, type Expression, forEachChild, isArrayLiteralExpression, isArrowFunction, isBinaryExpression, isCallExpression, isFunctionDeclaration, isFunctionExpression, isIdentifier, isNewExpression, isNoSubstitutionTemplateLiteral, isPropertyAccessExpression, isRegularExpressionLiteral, isStringLiteral, isTypeNode, isVariableDeclaration, type Node, ScriptTarget, type SourceFile, SyntaxKind } from "typescript";
+import { createSourceFile, type Expression, forEachChild, isArrayLiteralExpression, isArrowFunction, isBinaryExpression, isCallExpression, isFunctionDeclaration, isFunctionExpression, isIdentifier, isNoSubstitutionTemplateLiteral, isPropertyAccessExpression, isRegularExpressionLiteral, isStringLiteral, isTypeNode, isVariableDeclaration, type Node, ScriptTarget, SyntaxKind } from "typescript";
 import { isHandListCandidate, laplaceDenominator, laplaceEffectiveCount, MIRRORS_DIGITS_BITS, MIRRORS_MARK_BITS, MIRRORS_MIN_HAND_LIST_ITEMS, MIRRORS_RARITY_MIN_BITS, MIRRORS_SMOOTHING, type VerifiedAdviceClass } from "./mirrors-kernel.ts";
 
 export interface SurprisalCorpusStats {

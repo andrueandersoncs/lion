@@ -4537,6 +4537,14 @@
           ],
           [
             "quote",
+            "packages/metrics/src/spec-unused-symbols-kernel.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/spec-unused-symbols.ts"
+          ],
+          [
+            "quote",
             "policy/spec-targets.json"
           ]
         ]

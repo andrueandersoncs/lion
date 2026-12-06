@@ -30,7 +30,6 @@
         "createBudgetPool"
       ],
       "typeNames": [
-        "AtifTrajectoryExport",
         "BudgetPoolSnapshot"
       ]
     },
@@ -69,9 +68,6 @@
       "names": [
         "evaluateAgentCandidates",
         "replayEvaluateAtif"
-      ],
-      "typeNames": [
-        "AgentEvalSuiteResult"
       ]
     },
     {

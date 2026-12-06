@@ -15,8 +15,7 @@
       "names": [
         "existsSync",
         "readdirSync",
-        "readFileSync",
-        "statSync"
+        "readFileSync"
       ]
     },
     {
@@ -48,8 +47,7 @@
         "ScriptTarget"
       ],
       "typeNames": [
-        "Node",
-        "SourceFile"
+        "Node"
       ]
     },
     {
@@ -2753,173 +2751,189 @@
                             "fname"
                           ]
                         ],
-                      [
-                        "stmt",
                         [
-                          ".call",
-                          "constUsers",
-                          "set",
-                          "r",
-                          "us"
+                          "stmt",
+                          [
+                            ".call",
+                            "constUsers",
+                            "set",
+                            "r",
+                            "us"
+                          ]
                         ]
                       ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      ".call",
-                      "classNames",
-                      "has",
-                      "r"
                     ],
                     [
-                      "block",
+                      "if",
                       [
-                        "define",
-                        "cus",
+                        ".call",
+                        "classNames",
+                        "has",
+                        "r"
+                      ],
+                      [
+                        "block",
                         [
-                          "??",
+                          "define",
+                          "cus",
+                          [
+                            "??",
+                            [
+                              ".call",
+                              "classUsers",
+                              "get",
+                              "r"
+                            ],
+                            [
+                              "array/make"
+                            ]
+                          ]
+                        ],
+                        [
+                          "stmt",
+                          [
+                            ".call",
+                            "cus",
+                            "push",
+                            "fname"
+                          ]
+                        ],
+                        [
+                          "stmt",
                           [
                             ".call",
                             "classUsers",
-                            "get",
-                            "r"
-                          ],
-                          [
-                            "array/make"
+                            "set",
+                            "r",
+                            "cus"
                           ]
-                        ]
-                      ],
-                      [
-                        "stmt",
-                        [
-                          ".call",
-                          "cus",
-                          "push",
-                          "fname"
-                        ]
-                      ],
-                      [
-                        "stmt",
-                        [
-                          ".call",
-                          "classUsers",
-                          "set",
-                          "r",
-                          "cus"
                         ]
                       ]
                     ]
                   ]
                 ]
               ]
-            ]
-          ],
-          [
-            "for-of",
-            "us",
-            [
-              ".call",
-              "constUsers",
-              "values"
             ],
             [
-              "for-range",
-              "i",
-              0,
+              "for-of",
+              "us",
               [
-                ".",
-                "us",
-                "length"
+                ".call",
+                "constUsers",
+                "values"
               ],
               [
                 "for-range",
-                "j",
-                [
-                  "number/add",
-                  "i",
-                  1
-                ],
+                "i",
+                0,
                 [
                   ".",
                   "us",
                   "length"
                 ],
                 [
-                  "block",
+                  "for-range",
+                  "j",
                   [
-                    "define",
-                    "u1",
-                    [
-                      "as",
-                      [
-                        "index",
-                        "us",
-                        "i"
-                      ],
-                      "string"
-                    ]
+                    "number/add",
+                    "i",
+                    1
                   ],
                   [
-                    "define",
-                    "u2",
-                    [
-                      "as",
-                      [
-                        "index",
-                        "us",
-                        "j"
-                      ],
-                      "string"
-                    ]
+                    ".",
+                    "us",
+                    "length"
                   ],
                   [
-                    "stmt",
+                    "block",
                     [
-                      ".call",
-                      "naiveEdges",
-                      "push",
+                      "define",
+                      "u1",
                       [
-                        "array/make",
-                        "u1",
-                        "u2"
+                        "as",
+                        [
+                          "index",
+                          "us",
+                          "i"
+                        ],
+                        "string"
                       ]
-                    ]
-                  ],
-                  [
-                    "stmt",
+                    ],
                     [
-                      ".call",
-                      "funcEdges",
-                      "push",
+                      "define",
+                      "u2",
                       [
-                        "array/make",
-                        "u1",
-                        "u2"
+                        "as",
+                        [
+                          "index",
+                          "us",
+                          "j"
+                        ],
+                        "string"
+                      ]
+                    ],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "naiveEdges",
+                        "push",
+                        [
+                          "array/make",
+                          "u1",
+                          "u2"
+                        ]
+                      ]
+                    ],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "funcEdges",
+                        "push",
+                        [
+                          "array/make",
+                          "u1",
+                          "u2"
+                        ]
                       ]
                     ]
                   ]
                 ]
               ]
-            ]
-          ],
-          [
-            "for-of",
-            "c",
-            "consts",
+            ],
             [
-              "block",
+              "for-of",
+              "c",
+              "consts",
               [
-                "define",
-                "cname",
+                "block",
                 [
-                  "cond",
+                  "define",
+                  "cname",
                   [
+                    "cond",
                     [
-                      "=",
                       [
-                        "typeof",
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            "index",
+                            "c",
+                            [
+                              "quote",
+                              "name"
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "as",
                         [
                           "index",
                           "c",
@@ -2927,183 +2941,183 @@
                             "quote",
                             "name"
                           ]
-                        ]
-                      ],
-                      [
-                        "quote",
+                        ],
                         "string"
                       ]
                     ],
                     [
-                      "as",
+                      "else",
                       [
-                        "index",
-                        "c",
-                        [
-                          "quote",
-                          "name"
-                        ]
-                      ],
-                      "string"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      ""
+                        "quote",
+                        ""
+                      ]
                     ]
                   ]
-                ]
-              ],
-              [
-                "define",
-                "crefs",
+                ],
                 [
-                  "new",
-                  "Set<string>"
-                ]
-              ],
-              [
-                "stmt",
-                [
-                  "collectIdentifiers",
+                  "define",
+                  "crefs",
                   [
-                    "index",
-                    "c",
+                    "new",
+                    "Set<string>"
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    "collectIdentifiers",
                     [
-                      "quote",
-                      "value"
-                    ]
-                  ],
-                  "crefs"
-                ]
-              ],
-              [
-                "define",
-                "touching",
+                      "index",
+                      "c",
+                      [
+                        "quote",
+                        "value"
+                      ]
+                    ],
+                    "crefs"
+                  ]
+                ],
                 [
-                  "new",
-                  "Set<string>",
+                  "define",
+                  "touching",
                   [
-                    "??",
+                    "new",
+                    "Set<string>",
+                    [
+                      "??",
+                      [
+                        ".call",
+                        "constUsers",
+                        "get",
+                        "cname"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "r",
+                  "crefs",
+                  [
+                    "if",
                     [
                       ".call",
-                      "constUsers",
-                      "get",
-                      "cname"
+                      "fnSet",
+                      "has",
+                      "r"
                     ],
                     [
-                      "array/make"
+                      "stmt",
+                      [
+                        ".call",
+                        "touching",
+                        "add",
+                        "r"
+                      ]
                     ]
                   ]
-                ]
-              ],
-              [
-                "for-of",
-                "r",
-                "crefs",
+                ],
                 [
-                  "if",
-                  [
-                    ".call",
-                    "fnSet",
-                    "has",
-                    "r"
-                  ],
-                  [
-                    "stmt",
-                    [
-                      ".call",
-                      "touching",
-                      "add",
-                      "r"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "matched",
-                [
-                  "array/make",
-                  [
-                    "spread",
-                    "touching"
-                  ]
-                ]
-              ],
-              [
-                "for-range",
-                "i",
-                0,
-                [
-                  ".",
+                  "define",
                   "matched",
-                  "length"
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      "touching"
+                    ]
+                  ]
                 ],
                 [
                   "for-range",
-                  "j",
-                  [
-                    "number/add",
-                    "i",
-                    1
-                  ],
+                  "i",
+                  0,
                   [
                     ".",
                     "matched",
                     "length"
                   ],
                   [
-                    "stmt",
+                    "for-range",
+                    "j",
                     [
-                      ".call",
-                      "funcEdges",
-                      "push",
+                      "number/add",
+                      "i",
+                      1
+                    ],
+                    [
+                      ".",
+                      "matched",
+                      "length"
+                    ],
+                    [
+                      "stmt",
                       [
-                        "array/make",
+                        ".call",
+                        "funcEdges",
+                        "push",
                         [
-                          "as",
+                          "array/make",
                           [
-                            "index",
-                            "matched",
-                            "i"
+                            "as",
+                            [
+                              "index",
+                              "matched",
+                              "i"
+                            ],
+                            "string"
                           ],
-                          "string"
-                        ],
-                        [
-                          "as",
                           [
-                            "index",
-                            "matched",
-                            "j"
-                          ],
-                          "string"
+                            "as",
+                            [
+                              "index",
+                              "matched",
+                              "j"
+                            ],
+                            "string"
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ]
               ]
-            ]
-          ],
-          [
-            "for-of",
-            "cl",
-            "classes",
+            ],
             [
-              "block",
+              "for-of",
+              "cl",
+              "classes",
               [
-                "define",
-                "clname",
+                "block",
                 [
-                  "cond",
+                  "define",
+                  "clname",
                   [
+                    "cond",
                     [
-                      "=",
                       [
-                        "typeof",
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            "index",
+                            "cl",
+                            [
+                              "quote",
+                              "name"
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "as",
                         [
                           "index",
                           "cl",
@@ -3111,182 +3125,166 @@
                             "quote",
                             "name"
                           ]
-                        ]
-                      ],
-                      [
-                        "quote",
+                        ],
                         "string"
                       ]
                     ],
                     [
-                      "as",
+                      "else",
                       [
-                        "index",
-                        "cl",
-                        [
-                          "quote",
-                          "name"
-                        ]
-                      ],
-                      "string"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      ""
+                        "quote",
+                        ""
+                      ]
                     ]
                   ]
-                ]
-              ],
-              [
-                "define",
-                "clrefs",
+                ],
                 [
-                  "new",
-                  "Set<string>"
-                ]
-              ],
-              [
-                "stmt",
-                [
-                  "collectIdentifiers",
+                  "define",
+                  "clrefs",
                   [
-                    "index",
-                    "cl",
+                    "new",
+                    "Set<string>"
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    "collectIdentifiers",
                     [
-                      "quote",
-                      "fields"
-                    ]
-                  ],
-                  "clrefs"
-                ]
-              ],
-              [
-                "stmt",
+                      "index",
+                      "cl",
+                      [
+                        "quote",
+                        "fields"
+                      ]
+                    ],
+                    "clrefs"
+                  ]
+                ],
                 [
-                  "collectIdentifiers",
+                  "stmt",
                   [
-                    "index",
-                    "cl",
+                    "collectIdentifiers",
                     [
-                      "quote",
-                      "methods"
-                    ]
-                  ],
-                  "clrefs"
-                ]
-              ],
-              [
-                "define",
-                "touching",
+                      "index",
+                      "cl",
+                      [
+                        "quote",
+                        "methods"
+                      ]
+                    ],
+                    "clrefs"
+                  ]
+                ],
                 [
-                  "new",
-                  "Set<string>",
+                  "define",
+                  "touching",
                   [
-                    "??",
+                    "new",
+                    "Set<string>",
+                    [
+                      "??",
+                      [
+                        ".call",
+                        "classUsers",
+                        "get",
+                        "clname"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "r",
+                  "clrefs",
+                  [
+                    "if",
                     [
                       ".call",
-                      "classUsers",
-                      "get",
-                      "clname"
+                      "fnSet",
+                      "has",
+                      "r"
                     ],
                     [
-                      "array/make"
+                      "stmt",
+                      [
+                        ".call",
+                        "touching",
+                        "add",
+                        "r"
+                      ]
                     ]
                   ]
-                ]
-              ],
-              [
-                "for-of",
-                "r",
-                "clrefs",
+                ],
                 [
-                  "if",
-                  [
-                    ".call",
-                    "fnSet",
-                    "has",
-                    "r"
-                  ],
-                  [
-                    "stmt",
-                    [
-                      ".call",
-                      "touching",
-                      "add",
-                      "r"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "matched",
-                [
-                  "array/make",
-                  [
-                    "spread",
-                    "touching"
-                  ]
-                ]
-              ],
-              [
-                "for-range",
-                "i",
-                0,
-                [
-                  ".",
+                  "define",
                   "matched",
-                  "length"
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      "touching"
+                    ]
+                  ]
                 ],
                 [
                   "for-range",
-                  "j",
-                  [
-                    "number/add",
-                    "i",
-                    1
-                  ],
+                  "i",
+                  0,
                   [
                     ".",
                     "matched",
                     "length"
                   ],
                   [
-                    "stmt",
+                    "for-range",
+                    "j",
                     [
-                      ".call",
-                      "funcEdges",
-                      "push",
+                      "number/add",
+                      "i",
+                      1
+                    ],
+                    [
+                      ".",
+                      "matched",
+                      "length"
+                    ],
+                    [
+                      "stmt",
                       [
-                        "array/make",
+                        ".call",
+                        "funcEdges",
+                        "push",
                         [
-                          "as",
+                          "array/make",
                           [
-                            "index",
-                            "matched",
-                            "i"
+                            "as",
+                            [
+                              "index",
+                              "matched",
+                              "i"
+                            ],
+                            "string"
                           ],
-                          "string"
-                        ],
-                        [
-                          "as",
                           [
-                            "index",
-                            "matched",
-                            "j"
-                          ],
-                          "string"
+                            "as",
+                            [
+                              "index",
+                              "matched",
+                              "j"
+                            ],
+                            "string"
+                          ]
                         ]
                       ]
                     ]
                   ]
                 ]
               ]
-            ]
-          ],
+            ],
             [
               "for-of",
               "th",
@@ -6243,33 +6241,80 @@
         [
           "let",
           "exposedByComp",
-          ["new", "Map<string, ReadonlySet<string>>"],
+          [
+            "new",
+            "Map<string, ReadonlySet<string>>"
+          ],
           "ReadonlyMap<string, ReadonlySet<string>>"
         ],
         [
           "define",
           "modelPath",
-          ["join", "repoRoot", ["quote", ".lion/model.json"]]
+          [
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              ".lion/model.json"
+            ]
+          ]
         ],
         [
           "if",
-          ["existsSync", "modelPath"],
+          [
+            "existsSync",
+            "modelPath"
+          ],
           [
             "try",
-            ["set!", "exposedByComp", ["extractExposedFilesFromModel", [".call", ["global", "JSON"], "parse", ["readFileSync", "modelPath", ["quote", "utf8"]]]]],
+            [
+              "set!",
+              "exposedByComp",
+              [
+                "extractExposedFilesFromModel",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  [
+                    "readFileSync",
+                    "modelPath",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ]
+                ]
+              ]
+            ],
             "_err",
-            ["block"]
+            [
+              "block"
+            ]
           ]
         ],
         [
           "define",
           "gravityWells",
-          ["detectGravityWells", "nonTestRelPaths", "importEdges", "exposedByComp", true]
+          [
+            "detectGravityWells",
+            "nonTestRelPaths",
+            "importEdges",
+            "exposedByComp",
+            true
+          ]
         ],
         [
           "define",
           "splitClusters",
-          ["detectSplitClusters", "nonTestRelPaths", "importEdges"]
+          [
+            "detectSplitClusters",
+            "nonTestRelPaths",
+            "importEdges"
+          ]
         ],
         [
           "return",

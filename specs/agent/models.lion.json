@@ -6213,12 +6213,6 @@
       ]
     },
     {
-      "from": "./governance.ts",
-      "typeNames": [
-        "AtifTrajectoryExport"
-      ]
-    },
-    {
       "from": "./model-helpers.ts",
       "names": [
         "computeBackoffMs",
@@ -6252,7 +6246,6 @@
         "AgentModelPricing",
         "AgentModelRequest",
         "AgentModelResponse",
-        "AgentResourceMeter",
         "AgentToolCall",
         "ModelAdapter"
       ]

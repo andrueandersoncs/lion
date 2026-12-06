@@ -248,10 +248,6 @@ export type AgentAutoCompactMode = "overflow_only" | "threshold";
 
 export type OsSandboxMode = "auto" | "bwrap" | "none" | "sandbox-exec" | "unshare";
 
-const SENSITIVE_ENV_KEY_RE = /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
-
-const CORE_SHELL_ENV_KEYS = new Set(["HOME", "LANG", "LC_ALL", "PATH", "PWD", "SHELL", "TERM", "TMPDIR", "TZ", "USER"]);
-
 export const DEFAULT_QUERY_LIMITS: ExecutionLimits = {"maxDurationMs":2000,"maxSteps":50000};
 
 export const IGNORED_SEARCH_DIRS = new Set([".git", ".next", ".turbo", "dist", "node_modules"]);

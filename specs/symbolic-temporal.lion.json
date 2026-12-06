@@ -11,13 +11,6 @@
       ]
     },
     {
-      "from": "@/errors/evaluation",
-      "names": [
-        "expectsField",
-        "logicError"
-      ]
-    },
-    {
       "from": "@/evaluation/asking",
       "names": [
         "writing"
@@ -78,8 +71,7 @@
       "names": [
         "isPlainObject",
         "LogicForm",
-        "optionalField",
-        "show"
+        "optionalField"
       ]
     },
     {

@@ -47,9 +47,7 @@
         "renderArchitectureDiffMarkdown"
       ],
       "typeNames": [
-        "ArchCatalogMessage",
         "ArchCatalogSnapshot",
-        "ArchDiffChangeRecord",
         "ArchitectureDiffBlastRadiusReport",
         "SchemaCompatCheckResult"
       ]

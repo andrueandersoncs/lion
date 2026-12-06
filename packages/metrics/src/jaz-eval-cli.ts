@@ -8,11 +8,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Effect } from "effect";
-import { type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool } from "@lionlang/agent/governance";
+import { type BudgetPoolSnapshot, createBudgetPool } from "@lionlang/agent/governance";
 import { AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter } from "@lionlang/agent/models";
 import { type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, createAgentHost, createMemoryWorkspace, type MetaOptimizeCandidate, type MetaOptimizeTask, type ModelAdapter } from "@lionlang/agent/runtime";
 import type { CompiledWorkflowGraph } from "@lionlang/agent/workflow-compiler";
-import { type AgentEvalSuiteResult, evaluateAgentCandidates, replayEvaluateAtif } from "./jaz-eval.ts";
+import { evaluateAgentCandidates, replayEvaluateAtif } from "./jaz-eval.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface JazEvalCliOptions {

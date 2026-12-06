@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 623 questions have been decided, 379 records explain them, and of what the records assert, 1963 hold when Lion is run, 0 are broken, 798 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 624 questions have been decided, 380 records explain them, and of what the records assert, 1966 hold when Lion is run, 0 are broken, 799 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -629,6 +629,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`columnar-block-compression-in-prolly-spines-design`](#columnar-block-compression-in-prolly-spines-design) | `version-tagged-columnar-deflate-block-codec-at-object-store-boundary` | [Columnar block compression in Prolly spines and ObjectStoreBlockStore](#columnar-block-compression-in-prolly-spines) |
 | 2026-12-06 | [`docs-model-ui-prose-migration-design`](#docs-model-ui-prose-migration-design) | `declarative-ui-prose-docs-model` | [Migrate all docs-model/pages raw HTML blocks to declarative ui/prose and ui/* blocks](#docs-model-ui-prose-migration) |
 | 2026-12-06 | [`mutation-stale-ceiling-locked-at-zero`](#mutation-stale-ceiling-locked-at-zero) | `zero-mutation-stale-ceiling-probe-and-balanced-property-test` | [Lock mutation_stale_ceiling at zero across all 842 catalog mutations](#mutation-stale-ceiling-zero) |
+| 2026-12-06 | [`spec-unused-symbols-invariant-design`](#spec-unused-symbols-invariant-design) | `shared-lion-verified-unused-spec-symbol-guard` | [Enforce no unused imports or non-exported constants across Lion specs](#spec-unused-symbols-invariant) |
 
 <a id="program-representation"></a>
 
@@ -15892,3 +15893,35 @@ Recorded 2026-12-06 in `history/notes/mutation-stale-ceiling-zero.json`.
 
 - Stated, not checked by running Lion: decided `mutation-stale-ceiling-locked-at-zero`: `zero-mutation-stale-ceiling-probe-and-balanced-property-test`. "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run."
 - Holds when Lion is run: rule `policy-enforces-zero-mutation-stale-ceiling` holds. "Lock mutation_stale_ceiling at 0 in policy/repo-invariants.json with a standing Lion probe verifying mutation_stale_ceiling === 0, and update the stale-mutation-ratchet property test in packages/metrics/src/tests/policy.test.ts to branch explicitly on hasStale so both the zero-stale passing case and positive-stale violation cases are exercised on every run."
+
+<a id="spec-unused-symbols-invariant-design"></a>
+
+## spec-unused-symbols-invariant-design
+
+Now: `shared-lion-verified-unused-spec-symbol-guard`.
+
+- 2026-12-06 `spec-unused-symbols-invariant-design`: `shared-lion-verified-unused-spec-symbol-guard` over `manual-spec-cleanup-only`, `duplicated-policy-and-extractor-scanners`: "Implement a verified Lion kernel (specs/metrics/spec-unused-symbols-kernel.lion.json) and zero-I/O analyzer (specs/metrics/spec-unused-symbols.lion.json), wire it into validateSpecAst (specs/metrics/spec-grammar-rules.lion.json) and a modular policy invariant (policy/invariants/spec-unused-symbols.json + specs/metrics/policy-spec-unused-symbols.lion.json)" (`spec-unused-symbols-invariant.json`)
+
+<a id="spec-unused-symbols-invariant"></a>
+
+### Enforce no unused imports or non-exported constants across Lion specs
+
+Recorded 2026-12-06 in `history/notes/spec-unused-symbols-invariant.json`.
+
+**Context.** Because compiler-generated TypeScript targets under specs/**/*.lion.json are excluded from Biome in biome.jsonc, dead imports and unused non-exported constants accumulated silently across 46 Lion specs. Point-fixing individual specs (such as render-blog.lion.json) leaves the entire problem class open to regression.
+
+**Decision.** Implement a verified Lion kernel (specs/metrics/spec-unused-symbols-kernel.lion.json) and zero-I/O analyzer (specs/metrics/spec-unused-symbols.lion.json), wire it into validateSpecAst (specs/metrics/spec-grammar-rules.lion.json) and a modular policy invariant (policy/invariants/spec-unused-symbols.json + specs/metrics/policy-spec-unused-symbols.lion.json), prune existing dead symbols across all specs, and verify with property-based tests and TLA+/proof checks.
+
+**Consequences.** Every bun run extract and bun run policy invocation fails closed on unused imports (plain, aliased, default, type) and unused non-exported constants across specs/**/*.lion.json while honoring top-level statements, compiler-implicit Effect/ownGet references, and _-prefixed side-effect registration bindings.
+
+**Alternatives considered.**
+
+- Remove unused symbols case-by-case without an invariant or extractor guard. Generated TypeScript targets are excluded from Biome in biome.jsonc, so unused imports and dead non-exported constants silently re-accumulate across specs/**/*.lion.json.
+- Implement separate ad-hoc scanners in policy and in extract-ts. Duplicating spec AST traversal between extractor and policy risks semantic drift on aliased imports, top-level statements, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect bindings.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-unused-symbols-invariant-design`: `shared-lion-verified-unused-spec-symbol-guard`. "Implement a verified Lion kernel (specs/metrics/spec-unused-symbols-kernel.lion.json) and zero-I/O analyzer (specs/metrics/spec-unused-symbols.lion.json), wire it into validateSpecAst (specs/metrics/spec-grammar-rules.lion.json) and a modular policy invariant (policy/invariants/spec-unused-symbols.json + specs/metrics/policy-spec-unused-symbols.lion.json)"
+- Holds when Lion is run: rule `spec-unused-symbols-invariant-rule` holds. "Every bun run extract and bun run policy invocation fails closed on unused imports (plain, aliased, default, type) and unused non-exported constants across specs/**/*.lion.json"
+- Holds when Lion is run: `spec-unused-symbols-kernel-verified` is `supported`. "Implement a verified Lion kernel (specs/metrics/spec-unused-symbols-kernel.lion.json)"
+- Holds when Lion is run: `spec-unused-symbols-extractor-and-policy` is `supported`. "wire it into validateSpecAst (specs/metrics/spec-grammar-rules.lion.json) and a modular policy invariant (policy/invariants/spec-unused-symbols.json + specs/metrics/policy-spec-unused-symbols.lion.json)"

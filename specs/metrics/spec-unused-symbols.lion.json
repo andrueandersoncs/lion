@@ -1,0 +1,789 @@
+{
+  "module": "metrics-spec-unused-symbols",
+  "target": "packages/metrics/src/spec-unused-symbols.ts",
+  "tier": "compiled-module",
+  "description": "Shared zero-I/O Lion spec analyzer detecting unused imports (plain, aliased, default, type) and unused non-exported constants across all LionModuleSpec sections including top-level statements, classes, theorems, and compiler-implicit Effect/ownGet references. Used by both extract-ts (`validateSpecAst`) and the modular `spec-unused-symbols` policy invariant.",
+  "imports": [
+    {
+      "from": "./spec-unused-symbols-kernel.ts",
+      "fromSpec": "specs/metrics/spec-unused-symbols-kernel.lion.json",
+      "names": [
+        "exportLocalBindingName",
+        "importLocalBindingName",
+        "isImplicitEffectOp",
+        "isImplicitOwnGetOp",
+        "isSideEffectBindingName",
+        "shouldFlagUnusedConstant",
+        "shouldFlagUnusedImport"
+      ]
+    }
+  ],
+  "interfaces": {
+    "SpecUnusedSymbolFinding": "{\n  readonly from?: string;\n  readonly kind: \"unused-const\" | \"unused-import\" | \"unused-type-import\";\n  readonly raw?: string;\n  readonly symbol: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "IDENT_TOKEN_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "[A-Za-z_$][A-Za-z0-9_$]*", "g"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectTypeStringIdents",
+      "export": false,
+      "params": [
+        ["raw", "unknown"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/string?", "raw"]], ["return"]],
+        ["define", "matches", [".call", ["as", "raw", "string"], "match", "IDENT_TOKEN_RE"]],
+        ["if", ["value/null?", "matches"], ["return"]],
+        [
+          "for-of",
+          "tok",
+          "matches",
+          ["set/add!", "out", "tok"]
+        ]
+      ]
+    },
+    {
+      "name": "collectParamListRefs",
+      "export": false,
+      "params": [
+        ["params", "unknown"],
+        ["out", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/array?", "params"]], ["return"]],
+        [
+          "for-of",
+          "entry",
+          "params",
+          [
+            "if",
+            ["value/array?", "entry"],
+            [
+              "block",
+              ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 2], ["collectTypeStringIdents", ["index", "entry", 1], "out"]],
+              ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 3], ["collectExprRefs", ["index", "entry", 2], "out", "dynamicTypes"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectStringIdentRef",
+      "export": false,
+      "params": [
+        ["raw", "string"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set/add!", "out", "raw"],
+        ["define", "dotIdx", ["string/indexOf", "raw", ["quote", "."]]],
+        ["if", ["number/greaterThan", "dotIdx", 0], ["set/add!", "out", ["string/slice", "raw", 0, "dotIdx"]]]
+      ]
+    },
+    {
+      "name": "collectObjectSpreadEntries",
+      "export": false,
+      "params": [
+        ["entries", "readonly unknown[]"],
+        ["out", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "if",
+            ["and", ["value/array?", "entry"], ["number/greaterThanOrEqualTo", [".", "entry", "length"], 2], ["value/string?", ["index", "entry", 0]]],
+            [
+              "block",
+              ["define", "tag", ["as", ["index", "entry", 0], "string"]],
+              [
+                "if",
+                ["or", ["value/equals?", "tag", ["quote", "kv"]], ["value/equals?", "tag", ["quote", "prop"]], ["value/equals?", "tag", ["quote", "getter"]]],
+                ["begin", ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 3], ["collectExprRefs", ["index", "entry", 2], "out", "dynamicTypes"]], ["continue"]]
+              ],
+              [
+                "if",
+                ["or", ["value/equals?", "tag", ["quote", "when"]], ["value/equals?", "tag", ["quote", "unless"]]],
+                ["begin", ["collectExprRefs", ["index", "entry", 1], "out", "dynamicTypes"], ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 4], ["collectExprRefs", ["index", "entry", 3], "out", "dynamicTypes"]], ["continue"]]
+              ],
+              [
+                "if",
+                ["value/equals?", "tag", ["quote", "computed"]],
+                ["begin", ["collectExprRefs", ["index", "entry", 1], "out", "dynamicTypes"], ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 3], ["collectExprRefs", ["index", "entry", 2], "out", "dynamicTypes"]], ["continue"]]
+              ],
+              [
+                "if",
+                ["value/equals?", "tag", ["quote", "..."]],
+                ["begin", ["collectExprRefs", ["index", "entry", 1], "out", "dynamicTypes"], ["continue"]]
+              ],
+              ["collectExprRefs", "entry", "out", "dynamicTypes"]
+            ],
+            ["collectExprRefs", "entry", "out", "dynamicTypes"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectExprRefs",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["out", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["value/string?", "node"], ["begin", ["collectStringIdentRef", ["as", "node", "string"], "out"], ["return"]]],
+        [
+          "if",
+          ["value/array?", "node"],
+          [
+            "block",
+            ["if", ["value/equals?", [".", "node", "length"], 0], ["return"]],
+            ["define", "head", ["index", "node", 0]],
+            ["if", ["or", ["value/equals?", "head", ["quote", "quote"]], ["value/equals?", "head", ["quote", "regex"]]], ["return"]],
+            [
+              "if",
+              ["value/string?", "head"],
+              [
+                "block",
+                ["define", "headStr", ["as", "head", "string"]],
+                ["if", ["isImplicitEffectOp", "headStr"], ["set/add!", "out", ["quote", "Effect"]]],
+                ["if", ["isImplicitOwnGetOp", "headStr", "dynamicTypes", [".", "node", "length"]], ["set/add!", "out", ["quote", "ownGet"]]],
+                [
+                  "if",
+                  ["number/greaterThan", ["string/indexOf", "headStr", ["quote", "<"]], 0],
+                  ["collectTypeStringIdents", "headStr", "out"],
+                  ["collectStringIdentRef", "headStr", "out"]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "as"]], ["value/equals?", "headStr", ["quote", "ts/satisfies"]]],
+                  ["begin", ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"], ["collectTypeStringIdents", ["index", "node", 2], "out"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "ts/call-t"]], ["value/equals?", "headStr", ["quote", "ts/inst"]]],
+                  [
+                    "begin",
+                    ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"],
+                    ["collectTypeStringIdents", ["index", "node", 2], "out"],
+                    ["for-range", "i", 3, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "new"]], ["value/equals?", "headStr", ["quote", "global"]], ["value/equals?", "headStr", ["quote", "map/new"]], ["value/equals?", "headStr", ["quote", "set/new"]], ["value/equals?", "headStr", ["quote", "weakmap/new"]]],
+                  [
+                    "begin",
+                    ["collectTypeStringIdents", ["index", "node", 1], "out"],
+                    ["for-range", "i", 2, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "map/from"]], ["value/equals?", "headStr", ["quote", "set/from"]]],
+                  [
+                    "begin",
+                    ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 3], ["collectTypeStringIdents", ["index", "node", 2], "out"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "instanceof"]],
+                  ["begin", ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"], ["collectTypeStringIdents", ["index", "node", 2], "out"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "."]], ["value/equals?", "headStr", ["quote", "?."]]],
+                  ["begin", ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", ".call"]], ["value/equals?", "headStr", ["quote", "ts/opt-mcall"]]],
+                  [
+                    "begin",
+                    ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"],
+                    ["for-range", "i", 3, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "set-prop!"]],
+                  ["begin", ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"], ["collectExprRefs", ["index", "node", 3], "out", "dynamicTypes"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "object/spread"]],
+                  ["begin", ["collectObjectSpreadEntries", [".call", "node", "slice", 1], "out", "dynamicTypes"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "let-decl"]],
+                  ["begin", ["collectTypeStringIdents", ["index", "node", 2], "out"], ["return"]]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "define"]], ["value/equals?", "headStr", ["quote", "let"]]],
+                  [
+                    "begin",
+                    ["collectExprRefs", ["index", "node", 2], "out", "dynamicTypes"],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 4], ["collectTypeStringIdents", ["index", "node", 3], "out"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "define-destr"]], ["value/equals?", "headStr", ["quote", "let-destr"]]],
+                  [
+                    "begin",
+                    ["collectExprRefs", ["index", "node", 3], "out", "dynamicTypes"],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 5], ["collectTypeStringIdents", ["index", "node", 4], "out"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "lambda"]], ["value/equals?", "headStr", ["quote", "ts/async-lambda"]], ["value/equals?", "headStr", ["quote", "ts/fn"]], ["value/equals?", "headStr", ["quote", "ts/gen"]]],
+                  [
+                    "begin",
+                    ["collectParamListRefs", ["index", "node", 1], "out", "dynamicTypes"],
+                    ["collectExprRefs", ["index", "node", 2], "out", "dynamicTypes"],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 4], ["collectTypeStringIdents", ["index", "node", 3], "out"]],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "node", "length"], 6], ["collectTypeStringIdents", ["index", "node", 5], "out"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "for-of"]], ["value/equals?", "headStr", ["quote", "for-await"]], ["value/equals?", "headStr", ["quote", "for-range"]]],
+                  [
+                    "begin",
+                    ["for-range", "i", 2, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", "headStr", ["quote", "try"]],
+                  [
+                    "begin",
+                    ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"],
+                    ["for-range", "i", 3, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                ["for-range", "i", 1, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
+                ["return"]
+              ]
+            ],
+            ["for-range", "i", 0, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["value/object?", "node"],
+          [
+            "for-of",
+            "val",
+            ["object/values", ["as", "node", "Record<string, unknown>"]],
+            ["collectExprRefs", "val", "out", "dynamicTypes"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectTypeMapRefs",
+      "export": false,
+      "params": [
+        ["raw", "unknown"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/object?", "raw"]], ["return"]],
+        [
+          "for-of",
+          "entry",
+          ["object/entries", ["as", "raw", "Record<string, unknown>"]],
+          [
+            "begin",
+            ["collectTypeStringIdents", ["index", "entry", 0], "out"],
+            ["collectTypeStringIdents", ["index", "entry", 1], "out"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectRootRefs",
+      "export": false,
+      "params": [
+        ["rec", "Record<string, unknown>"],
+        ["liveRefs", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["collectTypeMapRefs", [".", "rec", "interfaces"], "liveRefs"],
+        ["collectTypeMapRefs", [".", "rec", "types"], "liveRefs"],
+        ["define", "barrel", [".", "rec", "barrel"]],
+        [
+          "if",
+          ["value/object?", "barrel"],
+          [
+            "block",
+            ["define", "regs", [".", ["as", "barrel", "Record<string, unknown>"], "registries"]],
+            [
+              "if",
+              ["value/array?", "regs"],
+              [
+                "for-of",
+                "reg",
+                "regs",
+                ["if", ["value/object?", "reg"], ["collectTypeStringIdents", [".", ["as", "reg", "Record<string, unknown>"], "type"], "liveRefs"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "exportNames", [".", "rec", "exportNames"]],
+        [
+          "if",
+          ["value/array?", "exportNames"],
+          [
+            "for-of",
+            "entry",
+            "exportNames",
+            ["if", ["value/string?", "entry"], ["set/add!", "liveRefs", ["exportLocalBindingName", ["as", "entry", "string"]]]]
+          ]
+        ],
+        ["define", "fns", [".", "rec", "functions"]],
+        [
+          "if",
+          ["value/array?", "fns"],
+          [
+            "for-of",
+            "fn",
+            "fns",
+            [
+              "if",
+              ["value/object?", "fn"],
+              [
+                "block",
+                ["define", "fnRec", ["as", "fn", "Record<string, unknown>"]],
+                ["collectTypeStringIdents", [".", "fnRec", "typeParams"], "liveRefs"],
+                ["collectTypeStringIdents", [".", "fnRec", "returns"], "liveRefs"],
+                ["collectParamListRefs", [".", "fnRec", "params"], "liveRefs", "dynamicTypes"],
+                ["collectExprRefs", [".", "fnRec", "body"], "liveRefs", "dynamicTypes"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "classes", [".", "rec", "classes"]],
+        [
+          "if",
+          ["value/array?", "classes"],
+          [
+            "for-of",
+            "cls",
+            "classes",
+            [
+              "if",
+              ["value/object?", "cls"],
+              [
+                "block",
+                ["define", "clsRec", ["as", "cls", "Record<string, unknown>"]],
+                ["collectTypeStringIdents", [".", "clsRec", "typeParams"], "liveRefs"],
+                ["collectTypeStringIdents", [".", "clsRec", "extends"], "liveRefs"],
+                ["collectTypeStringIdents", [".", "clsRec", "implements"], "liveRefs"],
+                ["define", "fields", [".", "clsRec", "fields"]],
+                [
+                  "if",
+                  ["value/array?", "fields"],
+                  [
+                    "for-of",
+                    "fld",
+                    "fields",
+                    [
+                      "if",
+                      ["value/object?", "fld"],
+                      [
+                        "block",
+                        ["define", "fldRec", ["as", "fld", "Record<string, unknown>"]],
+                        ["collectTypeStringIdents", [".", "fldRec", "type"], "liveRefs"],
+                        ["if", ["object/has?", "fldRec", ["quote", "init"]], ["collectExprRefs", [".", "fldRec", "init"], "liveRefs", "dynamicTypes"]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["define", "methods", [".", "clsRec", "methods"]],
+                [
+                  "if",
+                  ["value/array?", "methods"],
+                  [
+                    "for-of",
+                    "m",
+                    "methods",
+                    [
+                      "if",
+                      ["value/object?", "m"],
+                      [
+                        "block",
+                        ["define", "mRec", ["as", "m", "Record<string, unknown>"]],
+                        ["collectTypeStringIdents", [".", "mRec", "typeParams"], "liveRefs"],
+                        ["collectTypeStringIdents", [".", "mRec", "returns"], "liveRefs"],
+                        ["collectParamListRefs", [".", "mRec", "params"], "liveRefs", "dynamicTypes"],
+                        ["collectExprRefs", [".", "mRec", "body"], "liveRefs", "dynamicTypes"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "stmts", [".", "rec", "statements"]],
+        [
+          "if",
+          ["value/array?", "stmts"],
+          ["for-of", "st", "stmts", ["collectExprRefs", "st", "liveRefs", "dynamicTypes"]]
+        ],
+        ["define", "theorems", [".", "rec", "theorems"]],
+        [
+          "if",
+          ["value/array?", "theorems"],
+          [
+            "for-of",
+            "thm",
+            "theorems",
+            [
+              "if",
+              ["value/object?", "thm"],
+              [
+                "block",
+                ["define", "thmRec", ["as", "thm", "Record<string, unknown>"]],
+                ["collectExprRefs", [".", "thmRec", "goal"], "liveRefs", "dynamicTypes"],
+                ["collectExprRefs", [".", "thmRec", "spec"], "liveRefs", "dynamicTypes"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "propagateConstantLiveness",
+      "export": false,
+      "params": [
+        ["constants", "unknown"],
+        ["liveRefs", "Set<string>"],
+        ["dynamicTypes", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/array?", "constants"]], ["return"]],
+        ["define", "privateDeps", ["new", "Map<string, Set<string>>"]],
+        [
+          "for-of",
+          "c",
+          "constants",
+          [
+            "if",
+            ["value/object?", "c"],
+            [
+              "block",
+              ["define", "cRec", ["as", "c", "Record<string, unknown>"]],
+              ["define", "name", ["cond", [["value/string?", [".", "cRec", "name"]], ["as", [".", "cRec", "name"], "string"]], ["else", ["quote", ""]]]],
+              ["define", "isRoot", ["or", ["!=", [".", "cRec", "export"], false], ["isSideEffectBindingName", "name"]]],
+              ["define", "deps", ["new", "Set<string>"]],
+              ["collectTypeStringIdents", [".", "cRec", "type"], "deps"],
+              ["if", ["object/has?", "cRec", ["quote", "value"]], ["collectExprRefs", [".", "cRec", "value"], "deps", "dynamicTypes"]],
+              ["set/delete!", "deps", "name"],
+              [
+                "if",
+                "isRoot",
+                ["for-of", "d", "deps", ["set/add!", "liveRefs", "d"]],
+                [
+                  "block",
+                  ["define", "existing", ["map/get", "privateDeps", "name"]],
+                  [
+                    "if",
+                    ["value/equals?", "existing", ["undefined"]],
+                    ["map/set!", "privateDeps", "name", "deps"],
+                    ["for-of", "d", "deps", ["set/add!", "existing", "d"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "expanded", ["new", "Set<string>"]],
+        ["let", "changed", true],
+        [
+          "while",
+          "changed",
+          [
+            "block",
+            ["set!", "changed", false],
+            [
+              "for-of",
+              "entry",
+              ["map/entries", "privateDeps"],
+              [
+                "block",
+                ["define", "cName", ["index", "entry", 0]],
+                ["define", "deps", ["index", "entry", 1]],
+                [
+                  "if",
+                  ["and", ["set/has?", "liveRefs", "cName"], ["not", ["set/has?", "expanded", "cName"]]],
+                  [
+                    "block",
+                    ["set/add!", "expanded", "cName"],
+                    ["for-of", "d", "deps", ["set/add!", "liveRefs", "d"]],
+                    ["set!", "changed", true]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "compareUnusedFindings",
+      "export": false,
+      "params": [
+        ["a", "SpecUnusedSymbolFinding"],
+        ["b", "SpecUnusedSymbolFinding"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "kindCmp", [".call", [".", "a", "kind"], "localeCompare", [".", "b", "kind"]]],
+        ["if", ["!=", "kindCmp", 0], ["return", "kindCmp"]],
+        ["define", "symCmp", [".call", [".", "a", "symbol"], "localeCompare", [".", "b", "symbol"]]],
+        ["if", ["!=", "symCmp", 0], ["return", "symCmp"]],
+        ["return", [".call", ["??", [".", "a", "from"], ["quote", ""]], "localeCompare", ["??", [".", "b", "from"], ["quote", ""]]]]
+      ]
+    },
+    {
+      "name": "findUnusedSpecSymbols",
+      "doc": "Scans a parsed LionModuleSpec JSON object for unused imports (default, named, aliased, type) and unused non-exported constants, accounting for top-level statements, classes, theorems, exportNames, compiler-implicit Effect/ownGet helpers, and _-prefixed side-effect bindings.",
+      "export": true,
+      "params": [["spec", "unknown"]],
+      "returns": "readonly SpecUnusedSymbolFinding[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "findings", ["as", ["array/make"], "SpecUnusedSymbolFinding[]"]],
+        ["if", ["not", ["value/object?", "spec"]], ["return", "findings"]],
+        ["define", "rec", ["as", "spec", "Record<string, unknown>"]],
+        ["define", "dynamicTypes", ["value/equals?", [".", "rec", "dynamicTypes"], true]],
+        ["define", "liveRefs", ["new", "Set<string>"]],
+        ["collectRootRefs", "rec", "liveRefs", "dynamicTypes"],
+        ["propagateConstantLiveness", [".", "rec", "constants"], "liveRefs", "dynamicTypes"],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "define",
+          "pushFinding",
+          [
+            "lambda",
+            [["finding", "SpecUnusedSymbolFinding"]],
+            [
+              "block",
+              ["define", "key", ["template", [".", "finding", "kind"], ["quote", "\u0000"], [".", "finding", "symbol"], ["quote", "\u0000"], ["??", [".", "finding", "from"], ["quote", ""]]]],
+              ["if", ["not", ["set/has?", "seen", "key"]], ["begin", ["set/add!", "seen", "key"], ["array/push!", "findings", "finding"]]]
+            ]
+          ]
+        ],
+        ["define", "imports", [".", "rec", "imports"]],
+        [
+          "if",
+          ["value/array?", "imports"],
+          [
+            "for-of",
+            "imp",
+            "imports",
+            [
+              "if",
+              ["value/object?", "imp"],
+              [
+                "block",
+                ["define", "impRec", ["as", "imp", "Record<string, unknown>"]],
+                ["define", "from", ["cond", [["value/string?", [".", "impRec", "from"]], ["as", [".", "impRec", "from"], "string"]], ["else", ["quote", ""]]]],
+                ["define", "defaultName", [".", "impRec", "defaultName"]],
+                [
+                  "if",
+                  ["and", ["value/string?", "defaultName"], ["shouldFlagUnusedImport", ["as", "defaultName", "string"], ["set/has?", "liveRefs", ["as", "defaultName", "string"]]]],
+                  ["pushFinding", { "from": "from", "kind": ["quote", "unused-import"], "raw": ["as", "defaultName", "string"], "symbol": ["as", "defaultName", "string"] }]
+                ],
+                ["define", "names", [".", "impRec", "names"]],
+                [
+                  "if",
+                  ["value/array?", "names"],
+                  [
+                    "for-of",
+                    "rawEntry",
+                    "names",
+                    [
+                      "if",
+                      ["value/string?", "rawEntry"],
+                      [
+                        "block",
+                        ["define", "rawStr", ["as", "rawEntry", "string"]],
+                        ["define", "local", ["importLocalBindingName", "rawStr"]],
+                        [
+                          "if",
+                          ["shouldFlagUnusedImport", "local", ["set/has?", "liveRefs", "local"]],
+                          [
+                            "pushFinding",
+                            {
+                              "from": "from",
+                              "kind": ["cond", [["string/startsWith", ["string/trim", "rawStr"], ["quote", "type "]], ["quote", "unused-type-import"]], ["else", ["quote", "unused-import"]]],
+                              "raw": "rawStr",
+                              "symbol": "local"
+                            }
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["define", "typeNames", [".", "impRec", "typeNames"]],
+                [
+                  "if",
+                  ["value/array?", "typeNames"],
+                  [
+                    "for-of",
+                    "rawType",
+                    "typeNames",
+                    [
+                      "if",
+                      ["value/string?", "rawType"],
+                      [
+                        "block",
+                        ["define", "rawStr", ["as", "rawType", "string"]],
+                        ["define", "local", ["importLocalBindingName", "rawStr"]],
+                        [
+                          "if",
+                          ["shouldFlagUnusedImport", "local", ["set/has?", "liveRefs", "local"]],
+                          ["pushFinding", { "from": "from", "kind": ["quote", "unused-type-import"], "raw": "rawStr", "symbol": "local" }]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "constants", [".", "rec", "constants"]],
+        [
+          "if",
+          ["value/array?", "constants"],
+          [
+            "for-of",
+            "c",
+            "constants",
+            [
+              "if",
+              ["value/object?", "c"],
+              [
+                "block",
+                ["define", "cRec", ["as", "c", "Record<string, unknown>"]],
+                ["define", "cName", ["cond", [["value/string?", [".", "cRec", "name"]], ["as", [".", "cRec", "name"], "string"]], ["else", ["quote", ""]]]],
+                ["define", "isExported", ["!=", [".", "cRec", "export"], false]],
+                [
+                  "if",
+                  ["shouldFlagUnusedConstant", "cName", "isExported", ["set/has?", "liveRefs", "cName"]],
+                  ["pushFinding", { "kind": ["quote", "unused-const"], "symbol": "cName" }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", [".call", "findings", "sort", "compareUnusedFindings"]]
+      ]
+    },
+    {
+      "name": "formatUnusedSpecSymbolDiagnostic",
+      "doc": "Formats a single SpecUnusedSymbolFinding into an actionable diagnostic message shared by extract-ts and the modular policy invariant.",
+      "export": true,
+      "params": [["finding", "SpecUnusedSymbolFinding"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "finding", "kind"], ["quote", "unused-const"]],
+          [
+            "template",
+            ["quote", "unused non-exported constant \""],
+            [".", "finding", "symbol"],
+            ["quote", "\" (remove it, export it, or prefix with \"_\" if intentionally evaluated only for side effects)"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "finding", "kind"], ["quote", "unused-type-import"]],
+          [
+            "template",
+            ["quote", "unused type import \""],
+            [".", "finding", "symbol"],
+            ["quote", "\" from \""],
+            ["??", [".", "finding", "from"], ["quote", ""]],
+            ["quote", "\" (remove it from imports.typeNames)"]
+          ]
+        ],
+        [
+          "else",
+          [
+            "template",
+            ["quote", "unused import \""],
+            [".", "finding", "symbol"],
+            ["quote", "\" from \""],
+            ["??", [".", "finding", "from"], ["quote", ""]],
+            ["quote", "\" (remove it from imports)"]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

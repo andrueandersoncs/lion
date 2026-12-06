@@ -14,7 +14,6 @@ import { Effect } from "effect";
 import { escapeHtml, escapeHtmlAttr, slugifyHeading, vnodeToHtml } from "@lionlang/ui/html";
 import { lowerUiToVNode } from "@lionlang/ui/lower-ui";
 import { buildStaticPageHtml } from "@lionlang/ui/ssr";
-import type { UiNode } from "@lionlang/ui/types";
 import { GITHUB_REPO_URL, renderSiteFooter, renderSiteNav } from "./site-catalog.ts";
 
 export interface BlogMetricItem {
@@ -61,10 +60,6 @@ const INLINE_CODE_RE = /`([^`]+)`/g;
 const INLINE_BOLD_RE = /\*\*([^*]+)\*\*/g;
 
 const INLINE_ITALIC_RE = /(^|[\s(])\*([^*\n<>]+)\*(?=[\s).,;:!?]|$)/g;
-
-const SLUG_SEP_RE = /[^a-z0-9]+/g;
-
-const SLUG_TRIM_RE = /^-+|-+$/g;
 
 const WORD_SPLIT_RE = /\s+/;
 
