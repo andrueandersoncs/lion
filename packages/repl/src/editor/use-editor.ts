@@ -14,6 +14,11 @@ import {
   usesTypeSafeBindings,
 } from "./environment";
 import { analyzeSource } from "./parse";
+import { shouldAllowPreviewRun } from "./typed-hole-kernel";
+import {
+  evaluateWithTypedHolePreview,
+  type TypedHolePreviewReport,
+} from "./typed-hole-preview";
 import type {
   DocumentProjection,
   DocumentSnapshot,
@@ -118,6 +123,7 @@ export type EvaluationStatus =
 
 export interface EvaluationState {
   readonly error: string | null;
+  readonly holeReport?: TypedHolePreviewReport | null;
   readonly rendered: string;
   readonly result: unknown;
   readonly revision: number | null;
@@ -147,6 +153,7 @@ export interface EditorStateSnapshot {
   readonly fileIdentity: FileIdentity;
   readonly graphProjection: DocumentProjection | null;
   readonly graphStale: boolean;
+  readonly holePreview?: boolean;
   readonly jev: JevState;
   readonly live: boolean;
   readonly projection: DocumentProjection;
@@ -185,6 +192,7 @@ export interface EditorController extends EditorStateSnapshot {
   readonly save: (overwrite?: boolean) => Promise<"download" | "saved">;
   readonly saveAs: () => Promise<"download" | "saved">;
   readonly setExtraBindings: (bindings: readonly string[]) => void;
+  readonly setHolePreview: (next: boolean) => void;
   readonly setJevApiKey: (apiKey: string | null) => void;
   readonly setLive: (next: boolean) => void;
   readonly setSelectedId: (id: string | null, recordHistory?: boolean) => void;
@@ -194,6 +202,7 @@ export interface EditorController extends EditorStateSnapshot {
 
 const INITIAL_EVALUATION: EvaluationState = {
   error: null,
+  holeReport: null,
   rendered: "",
   result: null,
   revision: null,
@@ -205,10 +214,18 @@ const INITIAL_EVALUATION: EvaluationState = {
 
 const assertRunnableProjection = (
   projection: DocumentProjection,
-  revision: number
+  revision: number,
+  holePreview: boolean
 ) => {
-  if (projection.status !== "valid" || projection.revision !== revision) {
-    throw new InvalidEditError("Run requires a valid current Lion document.");
+  if (
+    !shouldAllowPreviewRun(projection.status, holePreview) ||
+    projection.revision !== revision
+  ) {
+    throw new InvalidEditError(
+      holePreview
+        ? "Hole Preview requires parseable JSON at the current revision."
+        : "Run requires a valid current Lion document."
+    );
   }
 };
 
@@ -268,6 +285,7 @@ export function createEditorController(
   let selectionHistory: readonly string[] = ["$"];
   let selectionIndex = 0;
   let evaluation: EvaluationState = INITIAL_EVALUATION;
+  let holePreview = false;
   let live = initialLivePreference();
   let fileIdentity: FileIdentity = {
     direct: false,
@@ -302,7 +320,7 @@ export function createEditorController(
     if (
       !live ||
       usesJev ||
-      projection.status !== "valid" ||
+      !shouldAllowPreviewRun(projection.status, holePreview) ||
       (typeof document !== "undefined" && document.hidden)
     ) {
       return;
@@ -433,7 +451,7 @@ export function createEditorController(
     source: "explicit" | "live",
     target?: IndexedSemanticNode
   ): Promise<void> => {
-    assertRunnableProjection(projection, snapshot.revision);
+    assertRunnableProjection(projection, snapshot.revision, holePreview);
     const revision = snapshot.revision;
     const value = target
       ? valueAtPath(snapshot.sourceText, target.path)
@@ -458,6 +476,7 @@ export function createEditorController(
       : null;
     evaluation = {
       error: null,
+      holeReport: null,
       rendered: "",
       result: null,
       revision,
@@ -473,12 +492,41 @@ export function createEditorController(
         jevApiKey,
         transcript
       );
+      if (holePreview) {
+        const invalidPointers = Object.fromEntries(
+          projection.nodes
+            .filter((n) => n.kind === "invalid-call")
+            .map((n) => [n.pointer, n.diagnostic ?? "Invalid Lion call."])
+        );
+        const report = await evaluateWithTypedHolePreview(
+          value,
+          environment,
+          invalidPointers
+        );
+        if (evaluationId !== evaluationIdSeq) {
+          return;
+        }
+        evaluation = {
+          error: null,
+          holeReport: report,
+          rendered: renderResult(report.partialResult),
+          result: report.partialResult,
+          revision,
+          stale: editorDocument.snapshot.revision !== revision,
+          status: "succeeded",
+          target: evaluationTarget,
+          transcript: [...transcript],
+        };
+        notify();
+        return;
+      }
       const result = await Effect.runPromise(run(value, environment));
       if (evaluationId !== evaluationIdSeq) {
         return;
       }
       evaluation = {
         error: null,
+        holeReport: null,
         rendered: renderResult(result),
         result,
         revision,
@@ -494,6 +542,7 @@ export function createEditorController(
       }
       evaluation = {
         error: errorMessage(error),
+        holeReport: null,
         rendered: "",
         result: null,
         revision,
@@ -511,6 +560,13 @@ export function createEditorController(
 
   const runExpression = (node: IndexedSemanticNode) =>
     performEvaluation("explicit", node);
+
+  const setHolePreview = (next: boolean) => {
+    holePreview = next;
+    lastEvaluationRevision = null;
+    notify();
+    scheduleLiveIfEnabled();
+  };
 
   const setLive = (next: boolean) => {
     live = next;
@@ -741,6 +797,7 @@ export function createEditorController(
       graphStale:
         projection.status !== "valid" ||
         projection.revision !== snapshot.revision,
+      holePreview,
       jev: {
         active: sourceUsesTypeSafeBindings(snapshot.sourceText),
         configured: jevApiKey !== null,
@@ -797,6 +854,9 @@ export function createEditorController(
         projection.revision !== snapshot.revision
       );
     },
+    get holePreview() {
+      return holePreview;
+    },
     get jev() {
       return {
         active: sourceUsesTypeSafeBindings(snapshot.sourceText),
@@ -838,6 +898,7 @@ export function createEditorController(
       return selectionIndex;
     },
     setExtraBindings,
+    setHolePreview,
     setJevApiKey,
     setLive,
     setSelectedId,

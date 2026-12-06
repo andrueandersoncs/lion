@@ -1,0 +1,1928 @@
+{
+  "module": "repl-typed-hole-preview",
+  "target": "packages/repl/src/editor/typed-hole-preview.ts",
+  "tier": "compiled-module",
+  "description": "Hazel-inspired opt-in typed-hole AST-lowering, bounded runtime-error membrane isolation, live scope capture, and verified @lionlang/ui inspector for @lionlang/repl with zero @lionlang/core changes.",
+  "imports": [
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": ["run"]
+    },
+    {
+      "from": "@lionlang/ui/types",
+      "names": ["isRecord"],
+      "typeNames": ["UiNode"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./typed-hole-kernel",
+      "names": [
+        "canLowerSubexpression",
+        "classifyHoleTone",
+        "computeCompletionPct",
+        "defaultLiteralForType",
+        "inferExpectedTypeForOperator",
+        "isHoleMarkerText",
+        "normalizeExpectedType"
+      ],
+      "typeNames": ["HoleExpectedType", "HoleKind"]
+    },
+    {
+      "from": "./ui-helpers",
+      "names": ["ui"]
+    }
+  ],
+  "interfaces": {
+    "TypedHoleClosure": "{\n  readonly __lion_hole__: true;\n  readonly dependsOn: readonly string[];\n  readonly expectedType: HoleExpectedType;\n  readonly id: string;\n  readonly kind: HoleKind;\n  readonly label: string;\n  readonly pointer: string;\n  readonly reason: string;\n  readonly scopeBindings: Readonly<Record<string, string>>;\n  readonly sourcePreview: string;\n}",
+    "HoleLoweringResult": "{\n  readonly completeCount: number;\n  readonly holes: readonly TypedHoleClosure[];\n  readonly loweredAst: unknown;\n  readonly truncated: boolean;\n}",
+    "TypedHolePreviewReport": "{\n  readonly completeCount: number;\n  readonly completionPct: number;\n  readonly holes: readonly TypedHoleClosure[];\n  readonly liveBindings: Readonly<Record<string, string>>;\n  readonly mode: \"opt-in-preview\";\n  readonly partialResult: unknown;\n  readonly truncated: boolean;\n}",
+    "TypedHoleDemoPreset": "{\n  readonly description: string;\n  readonly id: string;\n  readonly label: string;\n  readonly source: string;\n}",
+    "private:LowerContext": "{\n  completeCount: number;\n  holeBindings: Record<string, string>;\n  holes: TypedHoleClosure[];\n  readonly invalidPointers: Readonly<Record<string, string>>;\n  readonly maxMembranes: number;\n  truncated: boolean;\n}",
+    "private:LowerStep": "{\n  readonly expr: unknown;\n  readonly holeId: string | null;\n}",
+    "private:ExplicitHoleMeta": "{\n  readonly expectedType: HoleExpectedType;\n  readonly label: string;\n  readonly reason: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_MAX_MEMBRANES",
+      "type": "number",
+      "export": true,
+      "value": 32
+    },
+    {
+      "name": "TYPED_HOLE_DEMO_PRESETS",
+      "type": "readonly TypedHoleDemoPreset[]",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "description": ["quote", "Evaluates complete unit_price, qty, subtotal, and summary live around an explicit typed hole and its propagated total membrane"],
+          "id": ["quote", "holes-partial-eval"],
+          "label": ["quote", "Holes: Live Partial Eval"],
+          "source": [
+            "template",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [
+                "quote",
+                [
+                  "begin",
+                  ["define", "unit_price", 48],
+                  ["define", "qty", 4],
+                  ["define", "subtotal", ["number/multiply", "unit_price", "qty"]],
+                  ["define", "discount", ["hole", "discount", "number"]],
+                  ["define", "total", ["number/subtract", "subtotal", "discount"]],
+                  {
+                    "discount": "discount",
+                    "subtotal": "subtotal",
+                    "summary": [
+                      "string/concat",
+                      "Live subtotal before discount: ",
+                      ["number/toString", "subtotal"]
+                    ],
+                    "total": "total"
+                  }
+                ]
+              ],
+              null,
+              2
+            ],
+            "\n"
+          ]
+        },
+        {
+          "description": ["quote", "Isolates an incomplete Datalog fact containing a typed hole so complete facts still answer live find queries and Moldable Metric Bars"],
+          "id": ["quote", "holes-incomplete-datalog"],
+          "label": ["quote", "Holes: Incomplete Datalog"],
+          "source": [
+            "template",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [
+                "quote",
+                [
+                  "begin",
+                  ["relation", "service_latency", ["label", "ms", "status"]],
+                  ["fact", ["service_latency", "auth-api", 18, "ok"]],
+                  ["fact", ["service_latency", "search-index", 42, "ok"]],
+                  [
+                    "fact",
+                    [
+                      "service_latency",
+                      "billing-worker",
+                      ["hole", "latency_ms", "number"],
+                      "pending"
+                    ]
+                  ],
+                  [
+                    "find",
+                    { "label": "?s", "ms": "?m", "status": "?st" },
+                    ["service_latency", "?s", "?m", "?st"]
+                  ]
+                ]
+              ],
+              null,
+              2
+            ],
+            "\n"
+          ]
+        },
+        {
+          "description": ["quote", "Isolates an in-progress malformed [\"define\"] and a runtime division-by-zero inside membranes while revenue, margin, and healthy stay live"],
+          "id": ["quote", "holes-runtime-membrane"],
+          "label": ["quote", "Holes: Runtime Error Membrane"],
+          "source": [
+            "template",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [
+                "quote",
+                [
+                  "begin",
+                  ["define", "revenue", 1250],
+                  ["define", "cost", 750],
+                  ["define", "margin", ["number/subtract", "revenue", "cost"]],
+                  ["define", "broken_ratio", ["number/divide", "revenue", 0]],
+                  ["define"],
+                  {
+                    "broken_ratio": "broken_ratio",
+                    "healthy": ["number/greaterThan", "margin", 0],
+                    "margin": "margin",
+                    "revenue": "revenue"
+                  }
+                ]
+              ],
+              null,
+              2
+            ],
+            "\n"
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isTypedHoleValue",
+      "doc": "Returns true iff a runtime evaluation value is a typed-hole closure emitted by opt-in REPL hole lowering.",
+      "params": [["value", "unknown"]],
+      "returns": "value is TypedHoleClosure",
+      "runtimeOnly": true,
+      "body": [
+        "and",
+        ["isRecord", "value"],
+        ["=", [".", "value", "__lion_hole__"], true],
+        ["=", ["typeof", [".", "value", "id"]], ["quote", "string"]]
+      ]
+    },
+    {
+      "name": "escapePointerSegment",
+      "export": false,
+      "params": [["seg", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [".call", "seg", "replaceAll", ["quote", "~"], ["quote", "~0"]],
+        "replaceAll",
+        ["quote", "/"],
+        ["quote", "~1"]
+      ]
+    },
+    {
+      "name": "truncateText",
+      "export": false,
+      "params": [
+        ["text", "string"],
+        ["maxLen", "number"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["number/greaterThan", [".", "text", "length"], "maxLen"],
+          [
+            "template",
+            [".call", "text", "slice", 0, ["number/subtract", "maxLen", 1]],
+            "…"
+          ]
+        ],
+        ["else", "text"]
+      ]
+    },
+    {
+      "name": "safeSourcePreview",
+      "export": false,
+      "params": [["value", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "raw", [".call", ["global", "JSON"], "stringify", "value"]],
+          [
+            "return",
+            [
+              "truncateText",
+              ["if", ["=", ["typeof", "raw"], ["quote", "string"]], "raw", ["quote", "null"]],
+              72
+            ]
+          ]
+        ],
+        "_err",
+        ["block", ["return", ["quote", "<expr>"]]]
+      ]
+    },
+    {
+      "name": "formatPreviewValue",
+      "export": false,
+      "params": [["value", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        [
+          "if",
+          ["isTypedHoleValue", "value"],
+          [
+            "return",
+            [
+              "template",
+              "?",
+              [".", "value", "label"],
+              " : ",
+              [".", "value", "expectedType"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "value"], ["quote", "string"]],
+          ["return", ["truncateText", [".call", ["global", "JSON"], "stringify", "value"], 56]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["=", ["typeof", "value"], ["quote", "number"]],
+            ["=", ["typeof", "value"], ["quote", "boolean"]],
+            ["=", "value", null]
+          ],
+          ["return", ["ts/call", ["global", "String"], "value"]]
+        ],
+        ["return", ["safeSourcePreview", "value"]]
+      ]
+    },
+    {
+      "name": "formatRuntimeError",
+      "export": false,
+      "params": [["err", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        [
+          "if",
+          ["instanceof", "err", "Error"],
+          [
+            "return",
+            [
+              "truncateText",
+              ["or", [".", "err", "message"], [".", "err", "name"], ["quote", "Runtime error"]],
+              120
+            ]
+          ]
+        ],
+        ["return", ["truncateText", ["ts/call", ["global", "String"], "err"], 120]]
+      ]
+    },
+    {
+      "name": "isExplicitHoleExpr",
+      "export": false,
+      "params": [["expr", "unknown"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        [
+          "if",
+          ["=", ["typeof", "expr"], ["quote", "string"]],
+          ["return", ["isHoleMarkerText", "expr"]]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "expr"],
+            ["number/greaterThan", [".", "expr", "length"], 0]
+          ],
+          [
+            "block",
+            ["define", "head", ["index", "expr", 0]],
+            [
+              "return",
+              [
+                "or",
+                ["=", "head", ["quote", "hole"]],
+                ["=", "head", ["quote", "?"]],
+                ["=", "head", ["quote", "??"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["isRecord", "expr"],
+            ["=", ["typeof", [".", "expr", "$hole"]], ["quote", "string"]]
+          ],
+          ["return", true]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "extractExplicitHoleMeta",
+      "export": false,
+      "params": [
+        ["expr", "unknown"],
+        ["fallbackType", "HoleExpectedType"]
+      ],
+      "returns": "ExplicitHoleMeta",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        [
+          "if",
+          ["=", ["typeof", "expr"], ["quote", "string"]],
+          [
+            "return",
+            {
+              "expectedType": "fallbackType",
+              "label": ["quote", "hole"],
+              "reason": ["quote", "Empty hole marker awaiting an expression"]
+            }
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "expr"],
+          [
+            "block",
+            ["define", "rawName", ["index", "expr", 1]],
+            ["define", "rawType", ["index", "expr", 2]],
+            [
+              "define",
+              "label",
+              [
+                "if",
+                [
+                  "and",
+                  ["=", ["typeof", "rawName"], ["quote", "string"]],
+                  ["number/greaterThan", [".", [".call", "rawName", "trim"], "length"], 0]
+                ],
+                [".call", "rawName", "trim"],
+                ["quote", "hole"]
+              ]
+            ],
+            [
+              "define",
+              "expectedType",
+              [
+                "if",
+                ["=", ["typeof", "rawType"], ["quote", "string"]],
+                ["normalizeExpectedType", "rawType"],
+                "fallbackType"
+              ]
+            ],
+            [
+              "return",
+              {
+                "expectedType": "expectedType",
+                "label": "label",
+                "reason": ["template", "Typed hole awaiting a ", "expectedType", " expression"]
+              }
+            ]
+          ]
+        ],
+        ["define", "rec", ["as", "expr", "Readonly<Record<string, unknown>>"]],
+        ["define", "rawLabel", [".call", ["ts/call", ["global", "String"], ["or", [".", "rec", "$hole"], ["quote", "hole"]]], "trim"]],
+        ["define", "label", ["if", ["number/greaterThan", [".", "rawLabel", "length"], 0], "rawLabel", ["quote", "hole"]]],
+        [
+          "define",
+          "expectedType",
+          [
+            "if",
+            ["=", ["typeof", [".", "rec", "$type"]], ["quote", "string"]],
+            ["normalizeExpectedType", ["as", [".", "rec", "$type"], "string"]],
+            "fallbackType"
+          ]
+        ],
+        [
+          "return",
+          {
+            "expectedType": "expectedType",
+            "label": "label",
+            "reason": ["template", "Typed hole awaiting a ", "expectedType", " expression"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "registerHole",
+      "export": false,
+      "params": [
+        ["ctx", "LowerContext"],
+        ["kind", "HoleKind"],
+        ["label", "string"],
+        ["pointer", "string"],
+        ["expectedType", "HoleExpectedType"],
+        ["reason", "string"],
+        ["source", "unknown"],
+        ["dependsOn", "readonly string[]"]
+      ],
+      "returns": "TypedHoleClosure | null",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        [
+          "if",
+          ["not", ["canLowerSubexpression", [".", [".", "ctx", "holes"], "length"], [".", "ctx", "maxMembranes"]]],
+          [
+            "block",
+            ["set!", [".", "ctx", "truncated"], true],
+            ["return", null]
+          ]
+        ],
+        ["define", "id", ["template", "hole-", ["number/add", [".", [".", "ctx", "holes"], "length"], 1]]],
+        [
+          "define",
+          "closure",
+          [
+            "as",
+            {
+              "__lion_hole__": true,
+              "dependsOn": "dependsOn",
+              "expectedType": "expectedType",
+              "id": "id",
+              "kind": "kind",
+              "label": "label",
+              "pointer": "pointer",
+              "reason": "reason",
+              "scopeBindings": {},
+              "sourcePreview": ["safeSourcePreview", "source"]
+            },
+            "TypedHoleClosure"
+          ]
+        ],
+        [".call", [".", "ctx", "holes"], "push", "closure"],
+        ["return", "closure"]
+      ]
+    },
+    {
+      "name": "wrapHoleStep",
+      "export": false,
+      "params": [
+        ["closure", "TypedHoleClosure | null"],
+        ["fallbackExpr", "unknown"]
+      ],
+      "returns": "LowerStep",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["=", "closure", null], { "expr": "fallbackExpr", "holeId": null }],
+        [
+          "else",
+          { "expr": ["array/make", ["quote", "quote"], "closure"], "holeId": [".", "closure", "id"] }
+        ]
+      ]
+    },
+    {
+      "name": "collectNestedHoles",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["pointer", "string"],
+        ["ctx", "LowerContext"],
+        ["foundIds", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        [
+          "if",
+          ["isExplicitHoleExpr", "node"],
+          [
+            "block",
+            ["define", "meta", ["extractExplicitHoleMeta", "node", ["quote", "unknown"]]],
+            [
+              "define",
+              "h",
+              [
+                "registerHole",
+                "ctx",
+                ["quote", "empty"],
+                [".", "meta", "label"],
+                "pointer",
+                [".", "meta", "expectedType"],
+                [".", "meta", "reason"],
+                "node",
+                ["array/make"]
+              ]
+            ],
+            ["if", ["!=", "h", null], [".call", "foundIds", "push", [".", "h", "id"]]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["!=", ["index", [".", "ctx", "invalidPointers"], "pointer"], ["undefined"]],
+          [
+            "block",
+            [
+              "define",
+              "h",
+              [
+                "registerHole",
+                "ctx",
+                ["quote", "non_empty_error"],
+                ["quote", "invalid"],
+                "pointer",
+                ["quote", "unknown"],
+                ["or", ["index", [".", "ctx", "invalidPointers"], "pointer"], ["quote", "Invalid Lion expression"]],
+                "node",
+                ["array/make"]
+              ]
+            ],
+            ["if", ["!=", "h", null], [".call", "foundIds", "push", [".", "h", "id"]]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "node"],
+          [
+            "block",
+            [
+              "for-range",
+              "i",
+              0,
+              [".", "node", "length"],
+              [
+                "collectNestedHoles",
+                ["index", "node", "i"],
+                ["template", "pointer", "/", "i"],
+                "ctx",
+                "foundIds"
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["isRecord", "node"],
+          [
+            "for-of",
+            "entry",
+            [".call", ["global", "Object"], "entries", "node"],
+            [
+              "collectNestedHoles",
+              ["index", "entry", 1],
+              ["template", "pointer", "/", ["escapePointerSegment", ["index", "entry", 0]]],
+              "ctx",
+              "foundIds"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "lowerRecordExpr",
+      "export": false,
+      "params": [
+        ["record", "Readonly<Record<string, unknown>>"],
+        ["pointer", "string"],
+        ["ctx", "LowerContext"]
+      ],
+      "returns": "LowerStep",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "out", ["as", {}, "Record<string, unknown>"]],
+        ["let", "cleanFields", 0],
+        [
+          "for-of",
+          "entry",
+          [".call", ["global", "Object"], "entries", "record"],
+          [
+            "block",
+            ["define", "key", ["index", "entry", 0]],
+            ["define", "val", ["index", "entry", 1]],
+            [
+              "define",
+              "step",
+              [
+                "lowerNode",
+                "val",
+                ["template", "pointer", "/", ["escapePointerSegment", "key"]],
+                ["quote", "unknown"],
+                "ctx"
+              ]
+            ],
+            ["set!", ["index", "out", "key"], [".", "step", "expr"]],
+            ["if", ["=", [".", "step", "holeId"], null], ["set!", "cleanFields", ["number/add", "cleanFields", 1]]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["number/greaterThan", "cleanFields", 0],
+            ["=", [".", [".call", ["global", "Object"], "keys", "record"], "length"], 0]
+          ],
+          ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]]
+        ],
+        ["return", { "expr": "out", "holeId": null }]
+      ]
+    },
+    {
+      "name": "lowerBeginExpr",
+      "export": false,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["pointer", "string"],
+        ["expectedType", "HoleExpectedType"],
+        ["ctx", "LowerContext"]
+      ],
+      "returns": "LowerStep",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "out", ["as", ["array/make", ["quote", "begin"]], "unknown[]"]],
+        ["let", "lastHoleId", ["as", null, "string | null"]],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "items", "length"],
+          [
+            "block",
+            ["define", "isLast", ["=", "i", ["number/subtract", [".", "items", "length"], 1]]],
+            [
+              "define",
+              "step",
+              [
+                "lowerNode",
+                ["index", "items", "i"],
+                ["template", "pointer", "/", "i"],
+                ["if", "isLast", "expectedType", ["quote", "unknown"]],
+                "ctx"
+              ]
+            ],
+            [".call", "out", "push", [".", "step", "expr"]],
+            ["if", "isLast", ["set!", "lastHoleId", [".", "step", "holeId"]]]
+          ]
+        ],
+        ["return", { "expr": "out", "holeId": "lastHoleId" }]
+      ]
+    },
+    {
+      "name": "lowerDefineExpr",
+      "export": false,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["pointer", "string"],
+        ["ctx", "LowerContext"]
+      ],
+      "returns": "LowerStep",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        [
+          "if",
+          ["or", ["!=", [".", "items", "length"], 3], ["!=", ["typeof", ["index", "items", 1]], ["quote", "string"]]],
+          [
+            "block",
+            [
+              "define",
+              "h",
+              [
+                "registerHole",
+                "ctx",
+                ["quote", "non_empty_error"],
+                ["quote", "define"],
+                "pointer",
+                ["quote", "unknown"],
+                ["quote", "Malformed define form isolated in hole membrane"],
+                "items",
+                ["array/make"]
+              ]
+            ],
+            ["return", ["wrapHoleStep", "h", "items"]]
+          ]
+        ],
+        ["define", "varName", ["as", ["index", "items", 1], "string"]],
+        ["define", "rhs", ["lowerNode", ["index", "items", 2], ["template", "pointer", "/2"], ["quote", "unknown"], "ctx"]],
+        [
+          "if",
+          ["!=", [".", "rhs", "holeId"], null],
+          ["set!", ["index", [".", "ctx", "holeBindings"], "varName"], [".", "rhs", "holeId"]],
+          ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]]
+        ],
+        ["return", { "expr": ["array/make", ["quote", "define"], "varName", [".", "rhs", "expr"]], "holeId": null }]
+      ]
+    },
+    {
+      "name": "lowerCondExpr",
+      "export": false,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["pointer", "string"],
+        ["expectedType", "HoleExpectedType"],
+        ["ctx", "LowerContext"]
+      ],
+      "returns": "LowerStep",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "out", ["as", ["array/make", ["quote", "cond"]], "unknown[]"]],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "items", "length"],
+          [
+            "block",
+            ["define", "clause", ["index", "items", "i"]],
+            [
+              "if",
+              ["and", [".call", ["global", "Array"], "isArray", "clause"], ["=", [".", "clause", "length"], 2]],
+              [
+                "block",
+                ["define", "testExpr", ["index", "clause", 0]],
+                ["define", "bodyStep", ["lowerNode", ["index", "clause", 1], ["template", "pointer", "/", "i", "/1"], "expectedType", "ctx"]],
+                [
+                  "if",
+                  ["=", "testExpr", ["quote", "else"]],
+                  [".call", "out", "push", ["array/make", ["quote", "else"], [".", "bodyStep", "expr"]]],
+                  [
+                    "block",
+                    ["define", "testStep", ["lowerNode", "testExpr", ["template", "pointer", "/", "i", "/0"], ["quote", "boolean"], "ctx"]],
+                    [
+                      ".call",
+                      "out",
+                      "push",
+                      [
+                        "array/make",
+                        ["if", ["!=", [".", "testStep", "holeId"], null], false, [".", "testStep", "expr"]],
+                        [".", "bodyStep", "expr"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]],
+        ["return", { "expr": "out", "holeId": null }]
+      ]
+    },
+    {
+      "name": "lowerLogicForm",
+      "export": false,
+      "params": [
+        ["head", "string"],
+        ["items", "readonly unknown[]"],
+        ["pointer", "string"],
+        ["ctx", "LowerContext"]
+      ],
+      "returns": "LowerStep",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "nested", ["as", ["array/make"], "string[]"]],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "items", "length"],
+          ["collectNestedHoles", ["index", "items", "i"], ["template", "pointer", "/", "i"], "ctx", "nested"]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "nested", "length"], 0],
+          [
+            "block",
+            [
+              "define",
+              "h",
+              [
+                "registerHole",
+                "ctx",
+                ["quote", "propagated"],
+                "head",
+                "pointer",
+                ["quote", "unknown"],
+                ["template", "Isolated incomplete ", "head", " form depending on ", [".call", "nested", "join", ["quote", ", "]]],
+                "items",
+                "nested"
+              ]
+            ],
+            ["return", ["wrapHoleStep", "h", "items"]]
+          ]
+        ],
+        ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]],
+        ["return", { "expr": "items", "holeId": null }]
+      ]
+    },
+    {
+      "name": "lowerCallExpr",
+      "export": false,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["pointer", "string"],
+        ["expectedType", "HoleExpectedType"],
+        ["ctx", "LowerContext"]
+      ],
+      "returns": "LowerStep",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "head", ["index", "items", 0]],
+        ["define", "headStr", ["if", ["=", ["typeof", "head"], ["quote", "string"]], "head", ["quote", ""]]],
+        [
+          "if",
+          ["=", "headStr", ["quote", "quote"]],
+          [
+            "block",
+            ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]],
+            ["return", { "expr": "items", "holeId": null }]
+          ]
+        ],
+        ["if", ["=", "headStr", ["quote", "begin"]], ["return", ["lowerBeginExpr", "items", "pointer", "expectedType", "ctx"]]],
+        ["if", ["=", "headStr", ["quote", "define"]], ["return", ["lowerDefineExpr", "items", "pointer", "ctx"]]],
+        ["if", ["=", "headStr", ["quote", "cond"]], ["return", ["lowerCondExpr", "items", "pointer", "expectedType", "ctx"]]],
+        [
+          "if",
+          [
+            "or",
+            ["=", "headStr", ["quote", "fact"]],
+            ["=", "headStr", ["quote", "rule"]],
+            ["=", "headStr", ["quote", "relation"]],
+            ["=", "headStr", ["quote", "find"]],
+            ["=", "headStr", ["quote", "query"]]
+          ],
+          ["return", ["lowerLogicForm", "headStr", "items", "pointer", "ctx"]]
+        ],
+        [
+          "if",
+          ["=", "headStr", ["quote", "array/make"]],
+          [
+            "block",
+            ["define", "elems", ["as", ["array/make", ["quote", "array/make"]], "unknown[]"]],
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "items", "length"],
+              [
+                "block",
+                ["define", "el", ["lowerNode", ["index", "items", "i"], ["template", "pointer", "/", "i"], ["quote", "unknown"], "ctx"]],
+                [".call", "elems", "push", [".", "el", "expr"]]
+              ]
+            ],
+            ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]],
+            ["return", { "expr": "elems", "holeId": null }]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", "headStr", ["quote", "lambda"]], ["=", [".", "items", "length"], 3]],
+          [
+            "block",
+            ["define", "bodyStep", ["lowerNode", ["index", "items", 2], ["template", "pointer", "/2"], ["quote", "unknown"], "ctx"]],
+            ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]],
+            ["return", { "expr": ["array/make", ["quote", "lambda"], ["index", "items", 1], [".", "bodyStep", "expr"]], "holeId": null }]
+          ]
+        ],
+        ["define", "argExpected", ["if", ["number/greaterThan", [".", "headStr", "length"], 0], ["inferExpectedTypeForOperator", "headStr"], ["quote", "unknown"]]],
+        ["define", "loweredArgs", ["as", ["array/make"], "unknown[]"]],
+        ["define", "depIds", ["as", ["array/make"], "string[]"]],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "items", "length"],
+          [
+            "block",
+            ["define", "argStep", ["lowerNode", ["index", "items", "i"], ["template", "pointer", "/", "i"], "argExpected", "ctx"]],
+            [".call", "loweredArgs", "push", [".", "argStep", "expr"]],
+            ["if", ["!=", [".", "argStep", "holeId"], null], [".call", "depIds", "push", [".", "argStep", "holeId"]]]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "depIds", "length"], 0],
+          [
+            "block",
+            ["define", "resType", ["if", ["!=", "argExpected", ["quote", "unknown"]], "argExpected", "expectedType"]],
+            [
+              "define",
+              "propHole",
+              [
+                "registerHole",
+                "ctx",
+                ["quote", "propagated"],
+                ["if", ["number/greaterThan", [".", "headStr", "length"], 0], "headStr", ["quote", "call"]],
+                "pointer",
+                "resType",
+                ["template", "Blocked by hole ", [".call", "depIds", "join", ["quote", ", "]]],
+                "items",
+                "depIds"
+              ]
+            ],
+            ["return", ["wrapHoleStep", "propHole", "items"]]
+          ]
+        ],
+        ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]],
+        ["return", { "expr": ["array/make", "head", ["spread", "loweredArgs"]], "holeId": null }]
+      ]
+    },
+    {
+      "name": "lowerNode",
+      "export": false,
+      "params": [
+        ["node", "unknown"],
+        ["pointer", "string"],
+        ["expectedType", "HoleExpectedType"],
+        ["ctx", "LowerContext"]
+      ],
+      "returns": "LowerStep",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        [
+          "if",
+          ["isExplicitHoleExpr", "node"],
+          [
+            "block",
+            ["define", "meta", ["extractExplicitHoleMeta", "node", "expectedType"]],
+            [
+              "define",
+              "h",
+              [
+                "registerHole",
+                "ctx",
+                ["quote", "empty"],
+                [".", "meta", "label"],
+                "pointer",
+                [".", "meta", "expectedType"],
+                [".", "meta", "reason"],
+                "node",
+                ["array/make"]
+              ]
+            ],
+            ["return", ["wrapHoleStep", "h", "node"]]
+          ]
+        ],
+        [
+          "if",
+          ["!=", ["index", [".", "ctx", "invalidPointers"], "pointer"], ["undefined"]],
+          [
+            "block",
+            [
+              "define",
+              "h",
+              [
+                "registerHole",
+                "ctx",
+                ["quote", "non_empty_error"],
+                ["quote", "invalid"],
+                "pointer",
+                "expectedType",
+                ["or", ["index", [".", "ctx", "invalidPointers"], "pointer"], ["quote", "Invalid Lion expression"]],
+                "node",
+                ["array/make"]
+              ]
+            ],
+            ["return", ["wrapHoleStep", "h", "node"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "node"], ["quote", "string"]],
+          [
+            "block",
+            ["define", "boundHole", ["index", [".", "ctx", "holeBindings"], "node"]],
+            [
+              "if",
+              ["!=", "boundHole", ["undefined"]],
+              ["return", { "expr": "node", "holeId": "boundHole" }]
+            ],
+            ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]],
+            ["return", { "expr": "node", "holeId": null }]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", "node", null], ["!=", ["typeof", "node"], ["quote", "object"]]],
+          [
+            "block",
+            ["set!", [".", "ctx", "completeCount"], ["number/add", [".", "ctx", "completeCount"], 1]],
+            ["return", { "expr": "node", "holeId": null }]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "node"],
+          [
+            "block",
+            [
+              "if",
+              ["=", [".", "node", "length"], 0],
+              [
+                "block",
+                [
+                  "define",
+                  "h",
+                  [
+                    "registerHole",
+                    "ctx",
+                    ["quote", "non_empty_error"],
+                    ["quote", "empty-call"],
+                    "pointer",
+                    "expectedType",
+                    ["quote", "Empty call expression isolated in hole membrane"],
+                    "node",
+                    ["array/make"]
+                  ]
+                ],
+                ["return", ["wrapHoleStep", "h", "node"]]
+              ]
+            ],
+            ["return", ["lowerCallExpr", "node", "pointer", "expectedType", "ctx"]]
+          ]
+        ],
+        ["return", ["lowerRecordExpr", ["as", "node", "Readonly<Record<string, unknown>>"], "pointer", "ctx"]]
+      ]
+    },
+    {
+      "name": "lowerAstWithTypedHoles",
+      "doc": "Pure AST-lowering pass replacing explicit holes, structurally invalid Lion nodes, and hole-consuming expressions with quoted typed-hole closures while leaving canonical source untouched.",
+      "params": [
+        ["ast", "unknown"],
+        ["invalidPointers", "Readonly<Record<string, string>>", {}],
+        ["maxMembranes", "number", 32]
+      ],
+      "returns": "HoleLoweringResult",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        [
+          "define",
+          "ctx",
+          [
+            "as",
+            {
+              "completeCount": 0,
+              "holeBindings": {},
+              "holes": ["array/make"],
+              "invalidPointers": "invalidPointers",
+              "maxMembranes": "maxMembranes",
+              "truncated": false
+            },
+            "LowerContext"
+          ]
+        ],
+        ["define", "step", ["lowerNode", "ast", ["quote", ""], ["quote", "unknown"], "ctx"]],
+        [
+          "return",
+          {
+            "completeCount": [".", "ctx", "completeCount"],
+            "holes": [".", "ctx", "holes"],
+            "loweredAst": [".", "step", "expr"],
+            "truncated": [".", "ctx", "truncated"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "captureBeginScopeBindings",
+      "export": false,
+      "params": [
+        ["stmts", "readonly unknown[]"],
+        ["env", "Record<string, unknown>"]
+      ],
+      "returns": "Promise<Readonly<Record<string, string>>>",
+      "async": true,
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "definedNames", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "stmt",
+          "stmts",
+          [
+            "if",
+            [
+              "and",
+              [".call", ["global", "Array"], "isArray", "stmt"],
+              ["=", [".", "stmt", "length"], 3],
+              ["=", ["index", "stmt", 0], ["quote", "define"]],
+              ["=", ["typeof", ["index", "stmt", 1]], ["quote", "string"]]
+            ],
+            [".call", "definedNames", "push", ["as", ["index", "stmt", 1], "string"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "definedNames", "length"], 0],
+          ["return", {}]
+        ],
+        ["define", "probeRecord", ["as", {}, "Record<string, unknown>"]],
+        [
+          "for-of",
+          "name",
+          "definedNames",
+          ["set!", ["index", "probeRecord", "name"], "name"]
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "define",
+              "rawScope",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  ["run", ["array/make", ["quote", "begin"], ["spread", "stmts"], "probeRecord"], "env"]
+                ]
+              ]
+            ],
+            ["define", "out", ["as", {}, "Record<string, string>"]],
+            [
+              "if",
+              ["isRecord", "rawScope"],
+              [
+                "for-of",
+                "entry",
+                [".call", ["global", "Object"], "entries", "rawScope"],
+                ["set!", ["index", "out", ["index", "entry", 0]], ["formatPreviewValue", ["index", "entry", 1]]]
+              ]
+            ],
+            ["return", "out"]
+          ],
+          "_err",
+          ["block", ["return", {}]]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateRecordWithIsolation",
+      "export": false,
+      "params": [
+        ["record", "Readonly<Record<string, unknown>>"],
+        ["prefixStmts", "readonly unknown[]"],
+        ["basePointer", "string"],
+        ["env", "Record<string, unknown>"],
+        ["holes", "TypedHoleClosure[]"],
+        ["liveBindings", "Readonly<Record<string, string>>"],
+        ["maxMembranes", "number"]
+      ],
+      "returns": "Promise<{ readonly completeAdded: number; readonly truncated: boolean; readonly value: Readonly<Record<string, unknown>> }>",
+      "async": true,
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "out", ["as", {}, "Record<string, unknown>"]],
+        ["let", "completeAdded", 0],
+        ["let", "truncated", false],
+        [
+          "for-of",
+          "entry",
+          [".call", ["global", "Object"], "entries", "record"],
+          [
+            "block",
+            ["define", "key", ["index", "entry", 0]],
+            ["define", "expr", ["index", "entry", 1]],
+            [
+              "define",
+              "prog",
+              [
+                "if",
+                ["number/greaterThan", [".", "prefixStmts", "length"], 0],
+                ["array/make", ["quote", "begin"], ["spread", "prefixStmts"], "expr"],
+                "expr"
+              ]
+            ],
+            [
+              "try",
+              [
+                "block",
+                ["define", "val", ["ts/await", [".call", "Effect", "runPromise", ["run", "prog", "env"]]]],
+                ["set!", ["index", "out", "key"], "val"],
+                ["if", ["not", ["isTypedHoleValue", "val"]], ["set!", "completeAdded", ["number/add", "completeAdded", 1]]]
+              ],
+              "err",
+              [
+                "block",
+                [
+                  "if",
+                  ["canLowerSubexpression", [".", "holes", "length"], "maxMembranes"],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "rtHole",
+                      [
+                        "as",
+                        {
+                          "__lion_hole__": true,
+                          "dependsOn": ["array/make"],
+                          "expectedType": ["quote", "unknown"],
+                          "id": ["template", "hole-", ["number/add", [".", "holes", "length"], 1]],
+                          "kind": ["quote", "runtime_error"],
+                          "label": "key",
+                          "pointer": ["template", "basePointer", "/", ["escapePointerSegment", "key"]],
+                          "reason": ["formatRuntimeError", "err"],
+                          "scopeBindings": ["object/spread", ["...", "liveBindings"]],
+                          "sourcePreview": ["safeSourcePreview", "expr"]
+                        },
+                        "TypedHoleClosure"
+                      ]
+                    ],
+                    [".call", "holes", "push", "rtHole"],
+                    ["set!", ["index", "out", "key"], "rtHole"]
+                  ],
+                  ["set!", "truncated", true]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "completeAdded": "completeAdded", "truncated": "truncated", "value": "out" }]
+      ]
+    },
+    {
+      "name": "evaluateBeginWithIsolation",
+      "export": false,
+      "params": [
+        ["stmts", "readonly unknown[]"],
+        ["env", "Record<string, unknown>"],
+        ["holes", "TypedHoleClosure[]"],
+        ["maxMembranes", "number"]
+      ],
+      "returns": "Promise<{ readonly completeAdded: number; readonly liveBindings: Readonly<Record<string, string>>; readonly result: unknown; readonly truncated: boolean }>",
+      "async": true,
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "goodStmts", ["as", ["array/make"], "unknown[]"]],
+        ["define", "liveBindings", ["as", {}, "Record<string, string>"]],
+        ["let", "lastResult", ["as", null, "unknown"]],
+        ["let", "completeAdded", 0],
+        ["let", "truncated", false],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "stmts", "length"],
+          [
+            "block",
+            ["define", "stmt", ["index", "stmts", "i"]],
+            ["define", "stmtPtr", ["template", "/", ["number/add", "i", 1]]],
+            [
+              "try",
+              [
+                "block",
+                [
+                  "define",
+                  "val",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      "Effect",
+                      "runPromise",
+                      ["run", ["array/make", ["quote", "begin"], ["spread", "goodStmts"], "stmt"], "env"]
+                    ]
+                  ]
+                ],
+                [".call", "goodStmts", "push", "stmt"],
+                ["set!", "lastResult", "val"],
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", ["global", "Array"], "isArray", "stmt"],
+                    ["=", [".", "stmt", "length"], 3],
+                    ["=", ["index", "stmt", 0], ["quote", "define"]],
+                    ["=", ["typeof", ["index", "stmt", 1]], ["quote", "string"]]
+                  ],
+                  [
+                    "block",
+                    ["define", "varName", ["as", ["index", "stmt", 1], "string"]],
+                    ["set!", ["index", "liveBindings", "varName"], ["formatPreviewValue", "val"]]
+                  ]
+                ],
+                ["if", ["not", ["isTypedHoleValue", "val"]], ["set!", "completeAdded", ["number/add", "completeAdded", 1]]]
+              ],
+              "err",
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "and",
+                    ["=", "i", ["number/subtract", [".", "stmts", "length"], 1]],
+                    ["isRecord", "stmt"],
+                    ["not", [".call", ["global", "Array"], "isArray", "stmt"]]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "recRes",
+                      [
+                        "ts/await",
+                        [
+                          "evaluateRecordWithIsolation",
+                          "stmt",
+                          "goodStmts",
+                          "stmtPtr",
+                          "env",
+                          "holes",
+                          "liveBindings",
+                          "maxMembranes"
+                        ]
+                      ]
+                    ],
+                    ["set!", "lastResult", [".", "recRes", "value"]],
+                    ["set!", "completeAdded", ["number/add", "completeAdded", [".", "recRes", "completeAdded"]]],
+                    ["if", [".", "recRes", "truncated"], ["set!", "truncated", true]]
+                  ],
+                  [
+                    "if",
+                    ["canLowerSubexpression", [".", "holes", "length"], "maxMembranes"],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "isDef",
+                        [
+                          "and",
+                          [".call", ["global", "Array"], "isArray", "stmt"],
+                          ["=", [".", "stmt", "length"], 3],
+                          ["=", ["index", "stmt", 0], ["quote", "define"]],
+                          ["=", ["typeof", ["index", "stmt", 1]], ["quote", "string"]]
+                        ]
+                      ],
+                      ["define", "lbl", ["if", "isDef", ["as", ["index", "stmt", 1], "string"], ["template", "stmt-", ["number/add", "i", 1]]]],
+                      ["define", "targetPtr", ["if", "isDef", ["template", "stmtPtr", "/2"], "stmtPtr"]],
+                      ["define", "targetSrc", ["if", "isDef", ["index", "stmt", 2], "stmt"]],
+                      [
+                        "define",
+                        "inferredRtType",
+                        [
+                          "if",
+                          [
+                            "and",
+                            [".call", ["global", "Array"], "isArray", "targetSrc"],
+                            ["=", ["typeof", ["index", "targetSrc", 0]], ["quote", "string"]]
+                          ],
+                          ["inferExpectedTypeForOperator", ["as", ["index", "targetSrc", 0], "string"]],
+                          ["quote", "unknown"]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "rtHole",
+                        [
+                          "as",
+                          {
+                            "__lion_hole__": true,
+                            "dependsOn": ["array/make"],
+                            "expectedType": "inferredRtType",
+                            "id": ["template", "hole-", ["number/add", [".", "holes", "length"], 1]],
+                            "kind": ["quote", "runtime_error"],
+                            "label": "lbl",
+                            "pointer": "targetPtr",
+                            "reason": ["formatRuntimeError", "err"],
+                            "scopeBindings": ["object/spread", ["...", "liveBindings"]],
+                            "sourcePreview": ["safeSourcePreview", "targetSrc"]
+                          },
+                          "TypedHoleClosure"
+                        ]
+                      ],
+                      [".call", "holes", "push", "rtHole"],
+                      [
+                        "if",
+                        "isDef",
+                        [
+                          "block",
+                          [".call", "goodStmts", "push", ["array/make", ["quote", "define"], "lbl", ["array/make", ["quote", "quote"], "rtHole"]]],
+                          ["set!", ["index", "liveBindings", "lbl"], ["formatPreviewValue", "rtHole"]]
+                        ],
+                        [
+                          "block",
+                          [".call", "goodStmts", "push", ["array/make", ["quote", "quote"], "rtHole"]],
+                          ["set!", "lastResult", "rtHole"]
+                        ]
+                      ]
+                    ],
+                    ["set!", "truncated", true]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "completeAdded": "completeAdded",
+            "liveBindings": "liveBindings",
+            "result": "lastResult",
+            "truncated": "truncated"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "evaluateWithTypedHolePreview",
+      "doc": "Opt-in REPL preview evaluator: runs pure typed-hole AST lowering plus bounded runtime-error membrane isolation against @lionlang/core without changing core semantics.",
+      "params": [
+        ["ast", "unknown"],
+        ["env", "Record<string, unknown>"],
+        ["invalidPointers", "Readonly<Record<string, string>>", {}],
+        ["maxMembranes", "number", 32]
+      ],
+      "returns": "Promise<TypedHolePreviewReport>",
+      "async": true,
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "lowered", ["lowerAstWithTypedHoles", "ast", "invalidPointers", "maxMembranes"]],
+        ["define", "holes", ["as", ["array/make", ["spread", [".", "lowered", "holes"]]], "TypedHoleClosure[]"]],
+        ["let", "completeCount", [".", "lowered", "completeCount"]],
+        ["let", "truncated", [".", "lowered", "truncated"]],
+        ["let", "liveBindings", ["as", {}, "Readonly<Record<string, string>>"]],
+        ["let", "partialResult", ["as", null, "unknown"]],
+        ["define", "expr", [".", "lowered", "loweredAst"]],
+        ["define", "isBegin", ["and", [".call", ["global", "Array"], "isArray", "expr"], ["=", ["index", "expr", 0], ["quote", "begin"]]]],
+        [
+          "try",
+          [
+            "block",
+            ["set!", "partialResult", ["ts/await", [".call", "Effect", "runPromise", ["run", "expr", "env"]]]],
+            [
+              "if",
+              "isBegin",
+              ["set!", "liveBindings", ["ts/await", ["captureBeginScopeBindings", [".call", ["as", "expr", "readonly unknown[]"], "slice", 1], "env"]]]
+            ]
+          ],
+          "err",
+          [
+            "block",
+            [
+              "if",
+              "isBegin",
+              [
+                "block",
+                [
+                  "define",
+                  "iso",
+                  [
+                    "ts/await",
+                    [
+                      "evaluateBeginWithIsolation",
+                      [".call", ["as", "expr", "readonly unknown[]"], "slice", 1],
+                      "env",
+                      "holes",
+                      "maxMembranes"
+                    ]
+                  ]
+                ],
+                ["set!", "partialResult", [".", "iso", "result"]],
+                ["set!", "liveBindings", [".", "iso", "liveBindings"]],
+                ["set!", "completeCount", ["number/add", "completeCount", [".", "iso", "completeAdded"]]],
+                ["if", [".", "iso", "truncated"], ["set!", "truncated", true]]
+              ],
+              [
+                "if",
+                ["and", ["isRecord", "expr"], ["not", [".call", ["global", "Array"], "isArray", "expr"]]],
+                [
+                  "block",
+                  [
+                    "define",
+                    "recIso",
+                    [
+                      "ts/await",
+                      [
+                        "evaluateRecordWithIsolation",
+                        "expr",
+                        ["array/make"],
+                        ["quote", ""],
+                        "env",
+                        "holes",
+                        {},
+                        "maxMembranes"
+                      ]
+                    ]
+                  ],
+                  ["set!", "partialResult", [".", "recIso", "value"]],
+                  ["set!", "completeCount", ["number/add", "completeCount", [".", "recIso", "completeAdded"]]],
+                  ["if", [".", "recIso", "truncated"], ["set!", "truncated", true]]
+                ],
+                [
+                  "if",
+                  ["canLowerSubexpression", [".", "holes", "length"], "maxMembranes"],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "rootHole",
+                      [
+                        "as",
+                        {
+                          "__lion_hole__": true,
+                          "dependsOn": ["array/make"],
+                          "expectedType": ["quote", "unknown"],
+                          "id": ["template", "hole-", ["number/add", [".", "holes", "length"], 1]],
+                          "kind": ["quote", "runtime_error"],
+                          "label": ["quote", "root"],
+                          "pointer": ["quote", ""],
+                          "reason": ["formatRuntimeError", "err"],
+                          "scopeBindings": {},
+                          "sourcePreview": ["safeSourcePreview", "expr"]
+                        },
+                        "TypedHoleClosure"
+                      ]
+                    ],
+                    [".call", "holes", "push", "rootHole"],
+                    ["set!", "partialResult", "rootHole"]
+                  ],
+                  ["set!", "truncated", true]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "enrichedHoles",
+          [
+            ".call",
+            "holes",
+            "map",
+            [
+              "lambda",
+              [["h", "TypedHoleClosure"]],
+              [
+                "cond",
+                [
+                  ["=", [".", [".call", ["global", "Object"], "keys", [".", "h", "scopeBindings"]], "length"], 0],
+                  ["object/spread", ["...", "h"], { "scopeBindings": "liveBindings" }]
+                ],
+                ["else", "h"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "completeCount": "completeCount",
+            "completionPct": ["computeCompletionPct", "completeCount", [".", "enrichedHoles", "length"]],
+            "holes": "enrichedHoles",
+            "liveBindings": "liveBindings",
+            "mode": ["quote", "opt-in-preview"],
+            "partialResult": "partialResult",
+            "truncated": "truncated"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "fillHoleAtPointer",
+      "doc": "Pure helper that replaces the JSON value at an RFC 6901 JSON Pointer inside canonical Lion source with replacementJson (returning formatted JSON or null if invalid).",
+      "params": [
+        ["sourceText", "string"],
+        ["pointer", "string"],
+        ["replacementJson", "string"]
+      ],
+      "returns": "string | null",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "root", [".call", ["global", "JSON"], "parse", "sourceText"]],
+          ["define", "replacement", [".call", ["global", "JSON"], "parse", "replacementJson"]],
+          [
+            "if",
+            ["or", ["=", "pointer", ["quote", ""]], ["=", "pointer", ["quote", "/"]]],
+            ["return", ["template", [".call", ["global", "JSON"], "stringify", "replacement", null, 2], "\n"]]
+          ],
+          [
+            "define",
+            "segments",
+            [
+              ".call",
+              [".call", [".call", "pointer", "slice", 1], "split", ["quote", "/"]],
+              "map",
+              [
+                "lambda",
+                [["seg", "string"]],
+                [".call", [".call", "seg", "replaceAll", ["quote", "~1"], ["quote", "/"]], "replaceAll", ["quote", "~0"], ["quote", "~"]]
+              ]
+            ]
+          ],
+          ["let", "cursor", ["as", "root", "unknown"]],
+          [
+            "for-range",
+            "i",
+            0,
+            ["number/subtract", [".", "segments", "length"], 1],
+            [
+              "block",
+              ["define", "seg", ["index", "segments", "i"]],
+              [
+                "if",
+                [".call", ["global", "Array"], "isArray", "cursor"],
+                ["set!", "cursor", ["index", "cursor", ["ts/call", ["global", "Number"], "seg"]]],
+                [
+                  "if",
+                  ["isRecord", "cursor"],
+                  ["set!", "cursor", ["index", "cursor", "seg"]],
+                  ["return", null]
+                ]
+              ]
+            ]
+          ],
+          ["define", "lastSeg", ["index", "segments", ["number/subtract", [".", "segments", "length"], 1]]],
+          [
+            "if",
+            [".call", ["global", "Array"], "isArray", "cursor"],
+            [
+              "block",
+              ["define", "idx", ["ts/call", ["global", "Number"], "lastSeg"]],
+              [
+                "if",
+                ["or", ["not", [".call", ["global", "Number"], "isInteger", "idx"]], ["number/lessThan", "idx", 0], ["number/greaterThanOrEqualTo", "idx", [".", "cursor", "length"]]],
+                ["return", null]
+              ],
+              ["set!", ["index", "cursor", "idx"], "replacement"]
+            ],
+            [
+              "if",
+              ["isRecord", "cursor"],
+              ["set!", ["index", ["as", "cursor", "Record<string, unknown>"], "lastSeg"], "replacement"],
+              ["return", null]
+            ]
+          ],
+          ["return", ["template", [".call", ["global", "JSON"], "stringify", "root", null, 2], "\n"]]
+        ],
+        "_err",
+        ["block", ["return", null]]
+      ]
+    },
+    {
+      "name": "buildHoleCardUi",
+      "export": false,
+      "params": [
+        ["hole", "TypedHoleClosure"],
+        ["index", "number"]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "tone", ["classifyHoleTone", [".", "hole", "kind"]]],
+        ["define", "ptrLabel", ["if", ["number/greaterThan", [".", [".", "hole", "pointer"], "length"], 0], [".", "hole", "pointer"], ["quote", "/"]]],
+        ["define", "fillLit", ["defaultLiteralForType", [".", "hole", "expectedType"]]],
+        ["define", "scopeEntries", [".call", ["global", "Object"], "entries", [".", "hole", "scopeBindings"]]],
+        [
+          "define",
+          "scopeKv",
+          [
+            "if",
+            ["number/greaterThan", [".", "scopeEntries", "length"], 0],
+            [
+              "ui",
+              ["quote", "kv"],
+              {
+                "columns": 2,
+                "id": ["template", "hole-scope-", "index"],
+                "items": [
+                  ".call",
+                  [".call", "scopeEntries", "slice", 0, 6],
+                  "map",
+                  [
+                    "lambda",
+                    [["entry", "readonly [string, string]"]],
+                    { "label": ["index", "entry", 0], "mono": true, "value": ["index", "entry", 1] }
+                  ]
+                ],
+                "title": ["quote", "Live scope at hole"]
+              }
+            ],
+            null
+          ]
+        ],
+        [
+          "return",
+          [
+            "ui",
+            ["quote", "card"],
+            {
+              "id": ["template", "hole-card-", "index"],
+              "title": ["template", "?", [".", "hole", "label"], " : ", [".", "hole", "expectedType"]],
+              "tone": "tone"
+            },
+            [
+              "ui",
+              ["quote", "row"],
+              { "gap": ["quote", "sm"], "id": ["template", "hole-badges-", "index"] },
+              ["ui", ["quote", "badge"], { "id": ["template", "hole-kind-", "index"], "tone": "tone" }, [".", "hole", "kind"]],
+              ["ui", ["quote", "badge"], { "id": ["template", "hole-ptr-", "index"], "tone": ["quote", "muted"] }, "ptrLabel"],
+              [
+                "if",
+                ["number/greaterThan", [".", [".", "hole", "dependsOn"], "length"], 0],
+                [
+                  "ui",
+                  ["quote", "badge"],
+                  { "id": ["template", "hole-deps-", "index"], "tone": ["quote", "warn"] },
+                  ["template", "via ", [".call", [".", "hole", "dependsOn"], "join", ["quote", ", "]]]
+                ],
+                null
+              ]
+            ],
+            ["ui", ["quote", "text"], { "id": ["template", "hole-reason-", "index"], "tone": ["quote", "muted"] }, [".", "hole", "reason"]],
+            "scopeKv",
+            [
+              "ui",
+              ["quote", "row"],
+              { "gap": ["quote", "sm"], "id": ["template", "hole-actions-", "index"] },
+              [
+                "ui",
+                ["quote", "button"],
+                {
+                  "action": { "pointer": [".", "hole", "pointer"], "type": ["quote", "hole-jump"] },
+                  "id": ["template", "hole-jump-", "index"],
+                  "label": ["quote", "Select node"],
+                  "variant": ["quote", "ghost"]
+                }
+              ],
+              [
+                "ui",
+                ["quote", "button"],
+                {
+                  "action": { "pointer": [".", "hole", "pointer"], "source": "fillLit", "type": ["quote", "hole-fill"] },
+                  "id": ["template", "hole-fill-", "index"],
+                  "label": ["template", "Fill with ", "fillLit"],
+                  "variant": ["quote", "secondary"]
+                }
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildTypedHolePreviewUi",
+      "doc": "Renders a formally verified @lionlang/ui Typed Hole Membrane inspector showing opt-in preview status, completion metrics, live scope bindings, and per-hole closure cards.",
+      "params": [["report", "TypedHolePreviewReport"]],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "block",
+        ["define", "holeCount", [".", [".", "report", "holes"], "length"]],
+        ["define", "cards", [".call", [".", "report", "holes"], "map", ["lambda", [["h", "TypedHoleClosure"], ["i", "number"]], ["buildHoleCardUi", "h", "i"]]]],
+        ["define", "bindingEntries", [".call", ["global", "Object"], "entries", [".", "report", "liveBindings"]]],
+        [
+          "define",
+          "bindingsNode",
+          [
+            "if",
+            ["number/greaterThan", [".", "bindingEntries", "length"], 0],
+            [
+              "ui",
+              ["quote", "kv"],
+              {
+                "columns": 2,
+                "id": ["quote", "typed-hole-live-bindings"],
+                "items": [
+                  ".call",
+                  "bindingEntries",
+                  "map",
+                  [
+                    "lambda",
+                    [["entry", "readonly [string, string]"]],
+                    { "label": ["index", "entry", 0], "mono": true, "value": ["index", "entry", 1] }
+                  ]
+                ],
+                "title": ["quote", "Live Evaluated Bindings"]
+              }
+            ],
+            null
+          ]
+        ],
+        [
+          "return",
+          [
+            "ui",
+            ["quote", "stack"],
+            { "gap": ["quote", "sm"], "id": ["quote", "typed-hole-preview-root"] },
+            [
+              "ui",
+              ["quote", "row"],
+              { "gap": ["quote", "sm"], "id": ["quote", "typed-hole-header"] },
+              [
+                "ui",
+                ["quote", "badge"],
+                { "id": ["quote", "typed-hole-mode-badge"], "tone": ["if", ["number/greaterThan", "holeCount", 0], ["quote", "warn"], ["quote", "ok"]] },
+                ["quote", "Hole Preview · Opt-in"]
+              ],
+              [
+                "ui",
+                ["quote", "badge"],
+                { "id": ["quote", "typed-hole-core-badge"], "tone": ["quote", "muted"] },
+                ["quote", "0 core LOC"]
+              ]
+            ],
+            [
+              "ui",
+              ["quote", "grid"],
+              { "columns": 3, "gap": ["quote", "sm"], "id": ["quote", "typed-hole-kpis"] },
+              [
+                "ui",
+                ["quote", "metric"],
+                { "id": ["quote", "typed-hole-kpi-complete"], "label": ["quote", "Complete Parts"], "tone": ["quote", "ok"], "value": ["ts/call", ["global", "String"], [".", "report", "completeCount"]] }
+              ],
+              [
+                "ui",
+                ["quote", "metric"],
+                { "id": ["quote", "typed-hole-kpi-holes"], "label": ["quote", "Active Holes"], "tone": ["if", ["number/greaterThan", "holeCount", 0], ["quote", "warn"], ["quote", "ok"]], "value": ["ts/call", ["global", "String"], "holeCount"] }
+              ],
+              [
+                "ui",
+                ["quote", "metric"],
+                { "id": ["quote", "typed-hole-kpi-pct"], "label": ["quote", "Completion"], "tone": ["quote", "accent"], "value": ["template", [".", "report", "completionPct"], "%"] }
+              ]
+            ],
+            [
+              "if",
+              [".", "report", "truncated"],
+              [
+                "ui",
+                ["quote", "alert"],
+                { "id": ["quote", "typed-hole-truncated"], "title": ["quote", "Membrane cap reached"], "tone": ["quote", "warn"] },
+                ["quote", "Reached the finite hole-membrane budget; fix earlier holes to inspect additional incomplete sub-expressions."]
+              ],
+              null
+            ],
+            "bindingsNode",
+            [
+              "if",
+              ["number/greaterThan", "holeCount", 0],
+              [
+                "ui",
+                ["quote", "section"],
+                { "id": ["quote", "typed-hole-closures-section"], "title": ["template", "Isolated Hole Membranes (", "holeCount", ")"] },
+                ["spread", "cards"]
+              ],
+              [
+                "ui",
+                ["quote", "alert"],
+                { "id": ["quote", "typed-hole-clean"], "title": ["quote", "Program is complete"], "tone": ["quote", "ok"] },
+                ["quote", "No typed holes or isolated errors found — preview matches exact @lionlang/core evaluation."]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

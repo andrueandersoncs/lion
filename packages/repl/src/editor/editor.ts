@@ -17,6 +17,8 @@ import type { LiveServerPanelUiState } from "./live-server-panel";
 import { MOLDABLE_DEMO_PRESETS } from "./moldable-inspector";
 import { searchProjection } from "./parse";
 import { PROOF_DEMO_PRESETS } from "./proof-inspector";
+import { shouldAllowPreviewRun } from "./typed-hole-kernel";
+import { fillHoleAtPointer, TYPED_HOLE_DEMO_PRESETS } from "./typed-hole-preview";
 import { buildDiagnosticsUi, buildEvaluationBodyUi, buildGraphIslandUi, buildReplOverlaysUi, type MutationDialogState, type PaletteCommandItem, type ReplToastState } from "./repl-ui";
 import { buildRexCanvasIslandUi, parseRexCanvasBridgeParams } from "./rex-canvas-ui";
 import { type LionSemanticGraphElement, registerSemanticGraphElement } from "./semantic-graph-element";
@@ -28,6 +30,7 @@ interface ActionPayload {
   readonly action?: string;
   readonly field?: string;
   readonly mode?: string;
+  readonly pointer?: string;
   readonly presetId?: string;
   readonly searchId?: string;
   readonly source?: string;
@@ -382,7 +385,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const ed = editor.getState();
   const canRun = ((ed.evaluation.status !== "running") && !(ed.graphStale)) && (ed.projection.status === "valid");
   const hasSelected = (ed.selectedNode !== null) && !(ed.graphStale);
-  return [{ ...((canRun ? {  } : { "disabledReason": "Document invalid or running" })), "group": "Run", "id": "run-current", "label": "Run current revision", "shortcut": "⌘⏎" }, { "group": "Document", "id": "new-doc", "label": "New document", "shortcut": "⌘N" }, { "group": "Document", "id": "open-doc", "label": "Open file", "shortcut": "⌘O" }, { "group": "Document", "id": "save-doc", "label": "Save document", "shortcut": "⌘S" }, { "group": "Document", "id": "save-as", "label": "Save as…", "shortcut": "⇧⌘S" }, { "group": "Document", "id": "load-jev", "label": "Load Jev example" }, { "group": "Document", "id": "live-server", "label": "Open Live Lion Server panel" }, { "group": "Document", "id": "dynamic-doc", "label": "Open dynamic document notes (gradual enrichment)" }, { ...((ed.snapshot.canUndo ? {  } : { "disabledReason": "Nothing to undo" })), "group": "Edit", "id": "undo", "label": "Undo", "shortcut": "⌘Z" }, { ...((ed.snapshot.canRedo ? {  } : { "disabledReason": "Nothing to redo" })), "group": "Edit", "id": "redo", "label": "Redo", "shortcut": "⇧⌘Z" }, { ...((hasSelected ? {  } : { "disabledReason": "Select a valid node" })), "group": "Edit", "id": "replace-selected", "label": "Replace selected expression", "shortcut": "Enter" }, { ...((hasSelected ? {  } : { "disabledReason": "Select a valid node" })), "group": "Edit", "id": "add-child", "label": "Add child expression", "shortcut": "A" }, { "group": "Navigate", "id": "focus-search", "label": "Search graph", "shortcut": "/" }, { "group": "Navigate", "id": "toggle-rex-canvas", "label": (rexCanvasOpen ? "Switch to Semantic Graph" : "Open Rex Infinite Canvas") }];
+  return [{ ...((canRun ? {  } : { "disabledReason": "Document invalid or running" })), "group": "Run", "id": "run-current", "label": "Run current revision", "shortcut": "⌘⏎" }, { "group": "Document", "id": "new-doc", "label": "New document", "shortcut": "⌘N" }, { "group": "Document", "id": "open-doc", "label": "Open file", "shortcut": "⌘O" }, { "group": "Document", "id": "save-doc", "label": "Save document", "shortcut": "⌘S" }, { "group": "Document", "id": "save-as", "label": "Save as…", "shortcut": "⇧⌘S" }, { "group": "Document", "id": "load-jev", "label": "Load Jev example" }, { "group": "Document", "id": "live-server", "label": "Open Live Lion Server panel" }, { "group": "Document", "id": "dynamic-doc", "label": "Open dynamic document notes (gradual enrichment)" }, { "group": "Run", "id": "toggle-hole-preview", "label": "Toggle opt-in Typed Hole Preview mode" }, { ...((ed.snapshot.canUndo ? {  } : { "disabledReason": "Nothing to undo" })), "group": "Edit", "id": "undo", "label": "Undo", "shortcut": "⌘Z" }, { ...((ed.snapshot.canRedo ? {  } : { "disabledReason": "Nothing to redo" })), "group": "Edit", "id": "redo", "label": "Redo", "shortcut": "⇧⌘Z" }, { ...((hasSelected ? {  } : { "disabledReason": "Select a valid node" })), "group": "Edit", "id": "replace-selected", "label": "Replace selected expression", "shortcut": "Enter" }, { ...((hasSelected ? {  } : { "disabledReason": "Select a valid node" })), "group": "Edit", "id": "add-child", "label": "Add child expression", "shortcut": "A" }, { "group": "Navigate", "id": "focus-search", "label": "Search graph", "shortcut": "/" }, { "group": "Navigate", "id": "toggle-rex-canvas", "label": (rexCanvasOpen ? "Switch to Semantic Graph" : "Open Rex Infinite Canvas") }];
 };
   const executePaletteCommand = (commandId: string) => {
   paletteOpen = false;
@@ -414,6 +417,10 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     case "dynamic-doc":
       dynamicDocOpen = true;
       render();
+      break;
+    case "toggle-hole-preview":
+      editor.setHolePreview(!(editor.holePreview));
+      showToast((editor.holePreview ? "Opt-in Typed Hole Preview enabled" : "Opt-in Typed Hole Preview disabled (exact core mode)"), "ok");
       break;
     case "undo":
       editor.undo();
@@ -719,6 +726,25 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
 }), "moldable-view-select": ((action) => {
   moldableViewId = action.viewId;
   return render();
+}), "hole-jump": ((action) => {
+  const ptr = action.pointer ?? "";
+  const target = editor.projection.nodes.find(((n) => n.pointer === ptr));
+  if (target) {
+    {
+      editor.setSelectedId(target.id);
+      showToast(`Selected hole at ${ptr || "/"}`, "ok");
+    }
+  }
+}), "hole-fill": ((action) => {
+  const ptr = action.pointer ?? "";
+  const lit = action.source ?? "null";
+  const updated = fillHoleAtPointer(editor.snapshot.sourceText, ptr, lit);
+  if (updated) {
+    {
+      editor.replaceSource(updated);
+      showToast(`Filled hole at ${ptr || "/"} with ${lit}`, "ok");
+    }
+  }
 }), "proof-trace-step": ((action) => {
   proofTraceStep = action.step ?? 0;
   return render();
@@ -794,7 +820,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const proofsTrigger = createEl("button", "repl-btn repl-btn-outline", { "aria-haspopup": "menu", "popovertarget": "repl-proofs-menu", "type": "button" });
   proofsTrigger.textContent = "Inspectors";
   const proofsMenu = createEl("div", "lion-ui-menu repl-proofs-menu", { "aria-label": "Proof and Moldable Inspector Demos", "id": "repl-proofs-menu", "popover": "auto", "role": "menu" });
-  for (const preset of [...(PROOF_DEMO_PRESETS), ...(MOLDABLE_DEMO_PRESETS)]) {
+  for (const preset of [...(PROOF_DEMO_PRESETS), ...(MOLDABLE_DEMO_PRESETS), ...(TYPED_HOLE_DEMO_PRESETS)]) {
     {
       const item = createEl("button", "lion-ui-menu-item repl-proof-menu-item", { "role": "menuitem", "type": "button" });
       const lbl = createEl("span", "repl-proof-menu-title");
@@ -804,6 +830,9 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       item.append(lbl, desc);
       item.addEventListener("click", (() => {
   editor.replaceSource(preset.source);
+  if (preset.id.startsWith("holes-")) {
+    editor.setHolePreview(true);
+  }
   ((proofsMenu as HTMLElement & { hidePopover?: () => void })).hidePopover();
   return showToast(`Loaded ${preset.label}`, "ok");
 }));
@@ -825,6 +854,12 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   const liveInput = createEl("input", "repl-switch-input", { "id": "live-evaluation", "type": "checkbox" });
   liveInput.addEventListener("change", (() => editor.setLive(liveInput.checked)));
   liveLabel.append(liveSpan, liveInput);
+  const holesLabel = createEl("label", "repl-live-toggle", { "for": "typed-hole-preview", "title": "Opt-in typed hole membranes isolating incomplete or failing expressions (0 core LOC)" });
+  const holesSpan = createEl("span");
+  holesSpan.textContent = "Holes";
+  const holesInput = createEl("input", "repl-switch-input", { "aria-label": "Opt-in typed hole preview", "id": "typed-hole-preview", "type": "checkbox" });
+  holesInput.addEventListener("change", (() => editor.setHolePreview(holesInput.checked)));
+  holesLabel.append(holesSpan, holesInput);
   const runBtn = createEl("button", "repl-btn repl-btn-primary", { "type": "button" });
   runBtn.textContent = "Run";
   runBtn.addEventListener("click", (() => (runCurrentRevision()).catch(handleError)));
@@ -852,7 +887,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   paletteOpen = true;
   return render();
 }));
-  rightGroup.append(proofsWrap, notesBtn, jevBtn, liveLabel, jevBadge, jevKeyBtn, runBtn, serverBtn, rexBtn, paletteBtn);
+  rightGroup.append(proofsWrap, notesBtn, jevBtn, liveLabel, holesLabel, jevBadge, jevKeyBtn, runBtn, serverBtn, rexBtn, paletteBtn);
   headerEl.append(brandGroup, docGroup, rightGroup);
   const fileInput = createEl("input", "sr-only", { "accept": "application/json,.json", "aria-label": "Import Lion JSON file", "type": "file" });
   fileInput.addEventListener("change", (() => {
@@ -1034,6 +1069,11 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       addBadge("Invalid Lion", "repl-badge-destructive");
     }
   }
+  if (ed.holePreview) {
+    {
+      addBadge("Hole Preview · Opt-in", "repl-badge-secondary");
+    }
+  }
   if (ed.graphStale) {
     {
       addBadge(`Graph at r${ed.graphProjection?.revision ?? "—"}`, "repl-badge-outline");
@@ -1202,13 +1242,15 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   proofsWrap.hidden = isJev;
   jevBtn.hidden = isJev;
   liveLabel.hidden = isJev;
+  holesLabel.hidden = isJev;
   jevBadge.hidden = !(isJev);
   jevKeyBtn.hidden = !(isJev);
   jevKeyBtn.setAttribute("aria-label", (ed.jev.configured ? "Replace TypeSafe API key" : "Add TypeSafe API key"));
   liveInput.checked = ed.live;
+  holesInput.checked = ed.holePreview === true;
   const isRunning = ed.evaluation.status === "running";
   runBtn.setAttribute("aria-busy", String(isRunning));
-  runBtn.disabled = (isRunning || ed.graphStale) || (ed.projection.status !== "valid");
+  runBtn.disabled = (isRunning || (ed.projection.revision !== ed.snapshot.revision)) || !(shouldAllowPreviewRun(ed.projection.status, (ed.holePreview === true)));
   runBtn.textContent = isRunning ? "Running…" : "Run";
   serverBtn.textContent = ls.status === "connected" ? `${ls.branch} · r${ls.snapshot?.revision ?? 0}` : "Server";
   rexBtn.textContent = rexCanvasOpen ? "Graph" : "Rex Canvas";

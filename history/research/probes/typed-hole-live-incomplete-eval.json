@@ -1,0 +1,170 @@
+[
+  {
+    "area": "editor",
+    "case": "typed-hole-kernel-safety",
+    "program": [
+      "begin",
+      [
+        "define",
+        "exports",
+        ["repo/exports", "packages/repl/src/editor/typed-hole-kernel.ts"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "exports", "isHoleMarkerText"],
+            ["array/includes?", "exports", "normalizeExpectedType"],
+            ["array/includes?", "exports", "inferExpectedTypeForOperator"],
+            ["array/includes?", "exports", "defaultLiteralForType"],
+            ["array/includes?", "exports", "classifyHoleTone"],
+            ["array/includes?", "exports", "shouldAllowPreviewRun"],
+            ["array/includes?", "exports", "canLowerSubexpression"],
+            ["array/includes?", "exports", "computeCompletionPct"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "typed-hole-preview-engine",
+    "program": [
+      "begin",
+      [
+        "define",
+        "exports",
+        ["repo/exports", "packages/repl/src/editor/typed-hole-preview.ts"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "exports", "TYPED_HOLE_DEMO_PRESETS"],
+            ["array/includes?", "exports", "isTypedHoleValue"],
+            ["array/includes?", "exports", "lowerAstWithTypedHoles"],
+            ["array/includes?", "exports", "evaluateWithTypedHolePreview"],
+            ["array/includes?", "exports", "buildTypedHolePreviewUi"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "typed-hole-repl-wiring",
+    "program": [
+      "begin",
+      [
+        "define",
+        "useEditorText",
+        ["repo/read", "packages/repl/src/editor/use-editor.ts"]
+      ],
+      [
+        "define",
+        "replUiText",
+        ["repo/read", "packages/repl/src/editor/repl-ui.ts"]
+      ],
+      [
+        "define",
+        "editorText",
+        ["repo/read", "packages/repl/src/editor/editor.ts"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "useEditorText",
+              [
+                "quote",
+                [
+                  "holePreview",
+                  "setHolePreview",
+                  "evaluateWithTypedHolePreview",
+                  "shouldAllowPreviewRun"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "replUiText",
+              ["quote", ["buildTypedHolePreviewUi", "holeReport"]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "editorText",
+              [
+                "quote",
+                [
+                  "TYPED_HOLE_DEMO_PRESETS",
+                  "setHolePreview",
+                  "hole-jump",
+                  "hole-fill"
+                ]
+              ]
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "typed-hole-formal-and-tla-models",
+    "program": [
+      "begin",
+      [
+        "define",
+        "formalText",
+        ["repo/read", "packages/repl/typed-hole/formal-spec.lion.json"]
+      ],
+      [
+        "define",
+        "tlaText",
+        ["repo/read", "packages/repl/typed-hole/tla-model.lion.json"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "formalText",
+              [
+                "quote",
+                ["proof/prove", "proof/smt", "proof/bounds", "proof/valid?"]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "tlaText",
+              [
+                "quote",
+                [
+                  "proof/invariant",
+                  "proof/bmc",
+                  "proof/liveness",
+                  "proof/refines"
+                ]
+              ]
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
