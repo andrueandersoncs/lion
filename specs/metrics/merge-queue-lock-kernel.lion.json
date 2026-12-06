@@ -1,0 +1,355 @@
+{
+  "module": "metrics-merge-queue-lock-kernel",
+  "target": "packages/metrics/src/merge-queue-lock-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified advisory-lock mutual exclusion, stranded-[testing] recovery classification, bare-worktree auto-heal safety, cross-repo LION_PROJECT_DB isolation, and bounded WAL retry backoff kernel for Lion's shared merge-queue and Project DB.",
+  "types": {
+    "MergeLockDecision": "\"acquire\" | \"reclaim_stale\" | \"skip_busy\"",
+    "StrandedTestingDecision": "\"requeue\" | \"mark_merged\" | \"mark_rejected\""
+  },
+  "constants": [
+    {
+      "name": "MERGE_QUEUE_LOCK_STALE_MS",
+      "export": true,
+      "type": "number",
+      "value": 1800000
+    },
+    {
+      "name": "SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS",
+      "export": true,
+      "type": "number",
+      "value": 12
+    },
+    {
+      "name": "SHARED_QUEUE_RETRY_BASE_MS",
+      "export": true,
+      "type": "number",
+      "value": 35
+    },
+    {
+      "name": "SHARED_QUEUE_RETRY_MAX_BASE_MS",
+      "export": true,
+      "type": "number",
+      "value": 600
+    },
+    {
+      "name": "SHARED_QUEUE_RETRY_MAX_JITTER_MS",
+      "export": true,
+      "type": "number",
+      "value": 50
+    }
+  ],
+  "functions": [
+    {
+      "name": "decideMergeLockAction",
+      "doc": "Decides whether a merge-queue conductor should acquire a fresh advisory lock, reclaim a stale/dead-PID lock, or skip cleanly because a live conductor owns the lock.",
+      "params": [
+        ["lockExists", "boolean"],
+        ["ownerPidAlive", "boolean"],
+        ["lockAgeMs", "number"],
+        ["staleThresholdMs", "number"]
+      ],
+      "returns": "MergeLockDecision",
+      "body": [
+        "cond",
+        [["not", "lockExists"], ["quote", "acquire"]],
+        [["not", "ownerPidAlive"], ["quote", "reclaim_stale"]],
+        [
+          ["and", ["number/greaterThan", "staleThresholdMs", 0], ["number/greaterThanOrEqualTo", "lockAgeMs", "staleThresholdMs"]],
+          ["quote", "reclaim_stale"]
+        ],
+        ["else", ["quote", "skip_busy"]]
+      ]
+    },
+    {
+      "name": "classifyStrandedTestingItem",
+      "doc": "Classifies a stranded [testing] merge-queue row once the advisory lock is held: missing branch -> mark_rejected, 0 commits ahead -> mark_merged, >0 commits ahead -> requeue.",
+      "params": [
+        ["branchExists", "boolean"],
+        ["commitsAhead", "number"]
+      ],
+      "returns": "StrandedTestingDecision",
+      "body": [
+        "cond",
+        [["not", "branchExists"], ["quote", "mark_rejected"]],
+        [["number/lessThanOrEqualTo", "commitsAhead", 0], ["quote", "mark_merged"]],
+        ["else", ["quote", "requeue"]]
+      ]
+    },
+    {
+      "name": "shouldUseEnvProjectDb",
+      "doc": "Returns true iff process.env.LION_PROJECT_DB applies to repoRoot: honors repo-local overrides (e.g. proc-eval) and linked worktrees sharing hostCommonDir, while isolating unrelated temp git repos from leaking writes into the live Project DB.",
+      "params": [
+        ["repoCommonDir", "string"],
+        ["hostCommonDir", "string"],
+        ["envDbPath", "string"],
+        ["repoRoot", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "normEnv", ["string/trim", "envDbPath"]],
+        ["define", "normRoot", ["string/trim", "repoRoot"]],
+        ["define", "normRepoGit", ["string/trim", "repoCommonDir"]],
+        ["define", "normHostGit", ["string/trim", "hostCommonDir"]],
+        [
+          "cond",
+          [["=", ["string/length", "normEnv"], 0], false],
+          [
+            [
+              "and",
+              ["number/greaterThan", ["string/length", "normRoot"], 0],
+              [
+                "or",
+                ["=", "normEnv", "normRoot"],
+                ["string/startsWith", "normEnv", ["string/concat", "normRoot", ["quote", "/"]]]
+              ]
+            ],
+            true
+          ],
+          [
+            [
+              "and",
+              ["number/greaterThan", ["string/length", "normRepoGit"], 0],
+              ["number/greaterThan", ["string/length", "normHostGit"], 0]
+            ],
+            ["=", "normRepoGit", "normHostGit"]
+          ],
+          [
+            [
+              "and",
+              ["=", ["string/length", "normRepoGit"], 0],
+              ["=", ["string/length", "normHostGit"], 0]
+            ],
+            true
+          ],
+          ["else", false]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoHealBareWorktree",
+      "doc": "Returns true iff git config core.bare=true was set accidentally on a non-bare working checkout; always returns false for genuine bare repositories.",
+      "params": [
+        ["coreBare", "boolean"],
+        ["hasWorkingCheckout", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "coreBare", "hasWorkingCheckout"]
+    },
+    {
+      "name": "computeSharedQueueBackoffMs",
+      "doc": "Computes bounded jittered retry backoff in [35, 650] ms for transient SQLite WAL writer-epoch fencing contention.",
+      "params": [
+        ["attempt", "number"],
+        ["jitterMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "safeAttempt", ["cond", [["number/greaterThan", "attempt", 0], "attempt"], ["else", 0]]],
+        ["define", "rawBase", ["number/multiply", 35, ["number/add", "safeAttempt", 1]]],
+        ["define", "clampedBase", ["cond", [["number/greaterThan", "rawBase", 600], 600], ["else", "rawBase"]]],
+        [
+          "define",
+          "clampedJitter",
+          [
+            "cond",
+            [["number/lessThan", "jitterMs", 0], 0],
+            [["number/greaterThan", "jitterMs", 50], 50],
+            ["else", "jitterMs"]
+          ]
+        ],
+        ["number/add", "clampedBase", "clampedJitter"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "Absent advisory lock always decides acquire regardless of liveness or age",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?alive", "?age", "?thr"],
+          [
+            "and",
+            ["schema/fits?", "?alive", "value/boolean?"],
+            ["schema/fits?", "?age", "value/integer?"],
+            ["schema/fits?", "?thr", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?age", 0],
+            ["number/lessThanOrEqualTo", "?age", 4],
+            ["number/greaterThanOrEqualTo", "?thr", 0],
+            ["number/lessThanOrEqualTo", "?thr", 4],
+            ["!=", ["decideMergeLockAction", false, "?alive", "?age", "?thr"], ["quote", "acquire"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Live fresh advisory lock always enforces mutual exclusion by returning skip_busy",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?age", "?thr"],
+          [
+            "and",
+            ["schema/fits?", "?age", "value/integer?"],
+            ["schema/fits?", "?thr", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?age", 0],
+            ["number/lessThanOrEqualTo", "?age", 5],
+            ["number/greaterThanOrEqualTo", "?thr", 1],
+            ["number/lessThanOrEqualTo", "?thr", 6],
+            ["number/lessThan", "?age", "?thr"],
+            ["!=", ["decideMergeLockAction", true, true, "?age", "?thr"], ["quote", "skip_busy"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Dead owner PID or expired lock age always enables crash recovery via reclaim_stale",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?age", "?thr"],
+            [
+              "and",
+              ["schema/fits?", "?age", "value/integer?"],
+              ["schema/fits?", "?thr", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?age", 0],
+              ["number/lessThanOrEqualTo", "?age", 4],
+              ["number/greaterThanOrEqualTo", "?thr", 0],
+              ["number/lessThanOrEqualTo", "?thr", 4],
+              ["!=", ["decideMergeLockAction", true, false, "?age", "?thr"], ["quote", "reclaim_stale"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?age", "?thr"],
+            [
+              "and",
+              ["schema/fits?", "?age", "value/integer?"],
+              ["schema/fits?", "?thr", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?thr", 1],
+              ["number/lessThanOrEqualTo", "?thr", 4],
+              ["number/greaterThanOrEqualTo", "?age", "?thr"],
+              ["number/lessThanOrEqualTo", "?age", 6],
+              ["!=", ["decideMergeLockAction", true, true, "?age", "?thr"], ["quote", "reclaim_stale"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyStrandedTestingItem partitions missing, already-merged, and unmerged branches cleanly",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?ahead"],
+            [
+              "and",
+              ["schema/fits?", "?ahead", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?ahead", -2],
+              ["number/lessThanOrEqualTo", "?ahead", 5],
+              ["!=", ["classifyStrandedTestingItem", false, "?ahead"], ["quote", "mark_rejected"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?ahead"],
+            [
+              "and",
+              ["schema/fits?", "?ahead", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?ahead", -2],
+              ["number/lessThanOrEqualTo", "?ahead", 0],
+              ["!=", ["classifyStrandedTestingItem", true, "?ahead"], ["quote", "mark_merged"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?ahead"],
+            [
+              "and",
+              ["schema/fits?", "?ahead", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?ahead", 1],
+              ["number/lessThanOrEqualTo", "?ahead", 5],
+              ["!=", ["classifyStrandedTestingItem", true, "?ahead"], ["quote", "requeue"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Genuine bare repositories are never auto-healed while corrupted working checkouts are healed",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?bare"],
+            [
+              "and",
+              ["schema/fits?", "?bare", "value/boolean?"],
+              ["!=", ["shouldAutoHealBareWorktree", "?bare", false], false]
+            ]
+          ]
+        ],
+        ["=", ["shouldAutoHealBareWorktree", true, true], true],
+        ["=", ["shouldAutoHealBareWorktree", false, true], false]
+      ]
+    },
+    {
+      "name": "shouldUseEnvProjectDb isolates unrelated temp git repos while honoring linked worktrees and repo-local overrides",
+      "goal": [
+        "and",
+        ["=", ["shouldUseEnvProjectDb", ["quote", "/tmp/test-repo/.git"], ["quote", "/repo/lion/.git"], ["quote", "/repo/lion/.git/lion-project.sqlite"], ["quote", "/tmp/test-repo"]], false],
+        ["=", ["shouldUseEnvProjectDb", ["quote", "/repo/lion/.git"], ["quote", "/repo/lion/.git"], ["quote", "/repo/lion/.git/lion-project.sqlite"], ["quote", "/repo/worktrees/w1"]], true],
+        ["=", ["shouldUseEnvProjectDb", ["quote", "/tmp/eval-wt/.git"], ["quote", "/repo/lion/.git"], ["quote", "/tmp/eval-wt/.lion-eval-db.sqlite"], ["quote", "/tmp/eval-wt"]], true],
+        ["=", ["shouldUseEnvProjectDb", ["quote", ""], ["quote", "/repo/lion/.git"], ["quote", "/repo/lion/.git/lion-project.sqlite"], ["quote", "/tmp/plain-dir"]], false],
+        ["=", ["shouldUseEnvProjectDb", ["quote", ""], ["quote", ""], ["quote", "/var/db/lion.sqlite"], ["quote", "/app"]], true],
+        ["=", ["shouldUseEnvProjectDb", ["quote", "/repo/lion/.git"], ["quote", "/repo/lion/.git"], ["quote", ""], ["quote", "/repo/lion"]], false]
+      ]
+    },
+    {
+      "name": "computeSharedQueueBackoffMs stays strictly within [35, 650] ms across negative, nominal, and saturating inputs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?att", "?jit"],
+          [
+            "and",
+            ["schema/fits?", "?att", "value/integer?"],
+            ["schema/fits?", "?jit", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?att", -1],
+            ["number/lessThanOrEqualTo", "?att", 20],
+            ["number/greaterThanOrEqualTo", "?jit", -1],
+            ["number/lessThanOrEqualTo", "?jit", 52],
+            [
+              "or",
+              ["number/lessThan", ["computeSharedQueueBackoffMs", "?att", "?jit"], 35],
+              ["number/greaterThan", ["computeSharedQueueBackoffMs", "?att", "?jit"], 650]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

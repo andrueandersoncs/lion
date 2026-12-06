@@ -14,6 +14,7 @@ import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
 import { isTransientWalFenceError, openRepoBrain } from "./mcp-repo.ts";
+import { computeSharedQueueBackoffMs, SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS } from "./merge-queue-lock-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, matchesWorkTaskFilter, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput, type WorkTaskFilter } from "./work-queue.ts";
@@ -170,7 +171,7 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
 };
 
 /** Executes a writable shared-SQLite queue action with bounded retry on transient multi-process writer-epoch fencing or CAS contention. */
-export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePath: string | undefined, fn: (handle: SharedQueueSessionHandle) => Promise<T>, maxAttempts = 6): Promise<T> => {
+export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePath: string | undefined, fn: (handle: SharedQueueSessionHandle) => Promise<T>, maxAttempts: number = SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS): Promise<T> => {
   const storeKey = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
   const prev = SHARED_STORE_CHAINS.get(storeKey) ?? Promise.resolve();
   let release: () => void = () => undefined;
@@ -197,7 +198,7 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
         if (!(isTransientWalFenceError(err)) || ((attempt + 1) >= maxAttempts)) {
           throw err;
         }
-        await sleepWatchMs((25 * (attempt + 1)));
+        await sleepWatchMs(computeSharedQueueBackoffMs(attempt, Math.floor((Math.random() * 40))));
       }
     }
     throw lastErr;

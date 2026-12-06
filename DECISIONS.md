@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 593 questions have been decided, 349 records explain them, and of what the records assert, 1820 hold when Lion is run, 0 are broken, 767 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 595 questions have been decided, 351 records explain them, and of what the records assert, 1831 hold when Lion is run, 0 are broken, 769 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -594,10 +594,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
+| 2026-12-05 | [`agent-trace-memory-stage5-agy-neon-and-cleanup`](#agent-trace-memory-stage5-agy-neon-and-cleanup) | `agy-gemini-4-neon-agent-dogfooding-and-cleanup` | [Agent execution trace-to-memory Stage 5 (Antigravity/agy + Gemini 4 Neon @lionlang/agent dogfooding, grep/glob, ATIF bounce telemetry, and structural cleanup)](#agent-trace-memory-stage5) |
 | 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
 | 2026-12-05 | [`merge-queue-live-dogfood-hardening-design`](#merge-queue-live-dogfood-hardening-design) | `hook-free-temp-worktrees-and-post-hydrate-writer-claim` | [Live Dogfood Hardening for Temp Merge Worktrees, Semantic Conflicts, CAS Retries, and Post-Hydration WAL Writer Claims](#merge-queue-live-dogfood-hardening) |
 | 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
+| 2026-12-05 | [`merge-queue-fencing-and-test-isolation-design`](#merge-queue-fencing-and-test-isolation-design) | `verified-merge-queue-lock-and-test-isolation` | [Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation](#merge-queue-fencing-and-test-isolation) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -14690,6 +14692,43 @@ Recorded 2026-12-05 in `history/notes/loopback-http-guard-hardening.json`.
 - Holds when Lion is run: `loopback-http-all-four-servers-hardened` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 - Holds when Lion is run: `loopback-http-live-shell-bearer-auth` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 
+<a id="agent-trace-memory-stage5-agy-neon-and-cleanup"></a>
+
+## agent-trace-memory-stage5-agy-neon-and-cleanup
+
+Now: `agy-gemini-4-neon-agent-dogfooding-and-cleanup`.
+
+- 2026-12-05 `agent-trace-memory-stage5-agy-neon-and-cleanup`: `agy-gemini-4-neon-agent-dogfooding-and-cleanup` over `claude-cli-default-dogfooding`, `shell-only-search-and-zero-bounce-telemetry`, `deferring-ceiling-redaction-and-overflow-cleanup`: "Implement Stage 5 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly on Antigravity (agy) and Gemini 4 Neon with zero @lionlang/core changes: add createAgyModelAdapter (provider agy, default gemini-4-neon-medium / gemini-4-neon-high) as the primary dogfooding and jaz-eval backend, add confined grep-files and glob-files tools to @lionlang/agent, compute real ATIF bounce telemetry in agent-runner for --runner lion, restrict Mission Control runner/model pickers to agy/lion and Gemini 4 Neon, split worker-cli and ops-server helpers to restore tooling-file headroom, fix numeric sessionNonce diagnostic redaction, and resolve the docs/research.html mobile-375 overflow." (`agent-trace-memory-stage5.json`)
+
+<a id="agent-trace-memory-stage5"></a>
+
+### Agent execution trace-to-memory Stage 5 (Antigravity/agy + Gemini 4 Neon @lionlang/agent dogfooding, grep/glob, ATIF bounce telemetry, and structural cleanup)
+
+Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage5.json`.
+
+**Context.** Stage 4 activated the closed trace-to-memory loop and live dogfooding of @lionlang/agent. Stage 5 aligns all dogfooding, Mission Control pickers, and evaluations strictly with Antigravity (agy) and Gemini 4 Neon, upgrades @lionlang/agent with confined grep-files/glob-files and real ATIF bounce telemetry, and eliminates three concrete structural debt items observed in Stage 4 (tight 997-998/1000 ceilings on ops-server.ts and worker-cli.ts, numeric sessionNonce redaction flake, and docs/research.html mobile-375 overflow).
+
+**Decision.** Implement Stage 5 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly on Antigravity (agy) and Gemini 4 Neon with zero @lionlang/core changes: add createAgyModelAdapter (provider agy, default gemini-4-neon-medium / gemini-4-neon-high) as the primary dogfooding and jaz-eval backend, add confined grep-files and glob-files tools to @lionlang/agent, compute real ATIF bounce telemetry in agent-runner for --runner lion, restrict Mission Control runner/model pickers to agy/lion and Gemini 4 Neon, split worker-cli and ops-server helpers to restore tooling-file headroom, fix numeric sessionNonce diagnostic redaction, and resolve the docs/research.html mobile-375 overflow. Specifically: specs/agent/models.lion.json and specs/agent/dogfood-runner.lion.json provide createAgyModelAdapter (provider agy, default gemini-4-neon-medium) as the primary local zero-key dogfooding adapter with parseAgyCliJsonOutput and isolated temp cwd. specs/agent/runtime.lion.json, specs/agent/tool-and-status-helpers.lion.json, specs/agent/models.lion.json, and specs/agent/context-helpers.lion.json add confined grep-files and glob-files tools across node and memory workspaces. specs/metrics/agent-runner.lion.json derives real extractBounces, policyBounces, lintBounces, and queriedBeforeFirstEdit telemetry from --runner lion ATIF steps, specs/metrics/jaz-eval-cli.lion.json adds provider agy with Gemini 4 Neon, and packages/metrics/ops/app.lion.json restricts worker/research pickers to agy/lion and Gemini 4 Neon models. specs/metrics/worker-cli.lion.json and specs/metrics/ops-server.lion.json extract focused helper modules so both packages/metrics/src/worker-cli.ts and packages/metrics/src/ops-server.ts drop below 950 lines with durable headroom. specs/agent/diagnostics.lion.json redacts arbitrary sessionNonce strings reliably regardless of character class, and docs/research.html eliminates mobile-375 container overflow. specs/metrics/mutations.lion.json adds Stage-5 mutation anchors covering parseAgyCliJsonOutput, grep-files/glob-files dispatch, and extractAtifBounceTelemetry.
+
+**Consequences.** Zero changes to @lionlang/core; @lionlang/agent dogfooding, Mission Control, and jaz-eval run strictly on Antigravity (agy) and Gemini 4 Neon, native grep-files/glob-files and real ATIF bounce telemetry harden closed-loop guardrail distillation, worker-cli.ts and ops-server.ts regain durable line-ceiling headroom, numeric sessionNonce redaction is deterministic, and browser-overflow.test.ts passes cleanly across all pages.
+
+**Alternatives considered.**
+
+- Keep Claude CLI and Claude models as the default backend for @lionlang/agent dogfooding, Mission Control, and jaz-eval. Violates the standing user preference to run strictly on Antigravity (agy) and Gemini 4 Neon without Claude Code or Claude models; agy natively supports Gemini 4 Neon, structured JSON output, and slash-command suppression.
+- Leave --runner lion ATIF bounce telemetry hardcoded to zero and force grep/glob searches through shell-exec. Prevents closed-loop failure_guardrail distillation on real @lionlang/agent bounces and bloats shell tool usage instead of confined, spill-safe native grep-files and glob-files tools.
+- Let worker-cli.ts (998/1000) and ops-server.ts (997/1000) stay at 99.8% line-ceiling saturation and leave docs/research.html mobile overflow unfixed. Leaves zero headroom for future edits and keeps browser-overflow.test.ts red on research-mobile-375:tab-2; splitting focused helper specs and fixing mobile overflow + numeric nonce redaction closes all three structural debt classes permanently.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-trace-memory-stage5-agy-neon-and-cleanup`: `agy-gemini-4-neon-agent-dogfooding-and-cleanup`. "Implement Stage 5 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly on Antigravity (agy) and Gemini 4 Neon with zero @lionlang/core changes: add createAgyModelAdapter (provider agy, default gemini-4-neon-medium / gemini-4-neon-high) as the primary dogfooding and jaz-eval backend, add confined grep-files and glob-files tools to @lionlang/agent, compute real ATIF bounce telemetry in agent-runner for --runner lion, restrict Mission Control runner/model pickers to agy/lion and Gemini 4 Neon, split worker-cli and ops-server helpers to restore tooling-file headroom, fix numeric sessionNonce diagnostic redaction, and resolve the docs/research.html mobile-375 overflow."
+- Holds when Lion is run: rule `agent-dogfood-defaults-to-agy-gemini-4-neon` holds. "specs/agent/models.lion.json and specs/agent/dogfood-runner.lion.json provide createAgyModelAdapter (provider agy, default gemini-4-neon-medium) as the primary local zero-key dogfooding adapter with parseAgyCliJsonOutput and isolated temp cwd."
+- Holds when Lion is run: `agent-agy-gemini-4-neon-adapter` is `supported`. "specs/agent/models.lion.json and specs/agent/dogfood-runner.lion.json provide createAgyModelAdapter (provider agy, default gemini-4-neon-medium) as the primary local zero-key dogfooding adapter with parseAgyCliJsonOutput and isolated temp cwd."
+- Holds when Lion is run: `agent-confined-grep-and-glob-tools` is `supported`. "specs/agent/runtime.lion.json, specs/agent/tool-and-status-helpers.lion.json, specs/agent/models.lion.json, and specs/agent/context-helpers.lion.json add confined grep-files and glob-files tools across node and memory workspaces."
+- Holds when Lion is run: `metrics-lion-atif-telemetry-agy-eval-and-neon-ops-ui` is `supported`. "specs/metrics/agent-runner.lion.json derives real extractBounces, policyBounces, lintBounces, and queriedBeforeFirstEdit telemetry from --runner lion ATIF steps, specs/metrics/jaz-eval-cli.lion.json adds provider agy with Gemini 4 Neon, and packages/metrics/ops/app.lion.json restricts worker/research pickers to agy/lion and Gemini 4 Neon models."
+- Holds when Lion is run: `metrics-worker-and-ops-ceiling-headroom-split` is `supported`. "specs/metrics/worker-cli.lion.json and specs/metrics/ops-server.lion.json extract focused helper modules so both packages/metrics/src/worker-cli.ts and packages/metrics/src/ops-server.ts drop below 950 lines with durable headroom."
+- Holds when Lion is run: `agent-nonce-redaction-and-research-mobile-overflow-fix` is `supported`. "specs/agent/diagnostics.lion.json redacts arbitrary sessionNonce strings reliably regardless of character class, and docs/research.html eliminates mobile-375 container overflow."
+- Holds when Lion is run: `metrics-stage5-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-5 mutation anchors covering parseAgyCliJsonOutput, grep-files/glob-files dispatch, and extractAtifBounceTelemetry."
+
 <a id="antigravity-teamwork-stage1-adoptions-design"></a>
 
 ## antigravity-teamwork-stage1-adoptions-design
@@ -14818,6 +14857,39 @@ Recorded 2026-12-05 in `history/notes/mission-control-auto-drain-and-docs.json`.
 - Holds when Lion is run: `ops-auto-drain-kernel-and-proofs` is `supported`. "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models"
 - Holds when Lion is run: `ops-auto-drain-server-and-ui` is `supported`. "wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control"
 - Holds when Lion is run: `ops-mission-control-docs-and-blog` is `supported`. "author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json."
+
+<a id="merge-queue-fencing-and-test-isolation-design"></a>
+
+## merge-queue-fencing-and-test-isolation-design
+
+Now: `verified-merge-queue-lock-and-test-isolation`.
+
+- 2026-12-05 `merge-queue-fencing-and-test-isolation-design`: `verified-merge-queue-lock-and-test-isolation` over `manual-recovery-only`, `point-fix-single-test-file-only`: "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model" (`merge-queue-fencing-and-test-isolation.json`)
+
+<a id="merge-queue-fencing-and-test-isolation"></a>
+
+### Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation
+
+Recorded 2026-12-05 in `history/notes/merge-queue-fencing-and-test-isolation.json`.
+
+**Context.** Running parallel PostHog/coherence autonomous workers alongside Mission Control surfaced three coupled infrastructure failure classes: (1) .husky/pre-commit GIT_DIR leaked through affected-modes.ts spawnAsync into vitest child processes and flipped shared .git/config core.bare=true; (2) concurrent ops auto-land and worker --drain-merge-queue conductors raced on the shared SQLite WAL, crashing with writer-epoch fencing and stranding merge items permanently in [testing]; and (3) worker-exported LION_PROJECT_DB caused temp-repo merge-queue tests without explicit storePath to write phantom test branches into the live shared Project DB.
+
+**Decision.** We will eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model (specs/metrics/merge-queue-lock-kernel.lion.json and packages/metrics/merge-queue-lock-tla.lion.json), wiring atomic PID-stamped merge-queue locking, stranded-[testing] recovery, 12-attempt jittered WAL retry backoff, cleanGitEnv in affected-modes.ts, kernel-gated bare-worktree auto-heal in git-env.ts, and git-common-dir-scoped LION_PROJECT_DB isolation in resolveSharedProjectDbPath and merge-queue-conflict-resolver.test.ts, adding 0 LOC to @lionlang/core.
+
+**Consequences.** Eliminates cross-process merge-queue SQLite WAL fencing crashes, permanently recovers crashed [testing] rows, prevents .husky/pre-commit GIT_DIR from corrupting shared core.bare=true during test runs, and isolates temp git repos from inherited LION_PROJECT_DB with 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Manually reset core.bare=false and hand-requeue stranded [testing] rows without locking merge-queue or isolating LION_PROJECT_DB. Leaves all 3 structural failure classes active: .husky/pre-commit keeps leaking GIT_DIR into vitest child processes, concurrent ops/worker conductors keep fencing SQLite WAL epochs and stranding [testing] rows, and worker-run vitest suites keep writing phantom test branches into the live shared Project DB.
+- Only pass storePath in merge-queue-conflict-resolver.test.ts without gating resolveSharedProjectDbPath. Point-fixes one test file while leaving every other temp-repo test vulnerable whenever LION_PROJECT_DB is exported in the outer worker environment.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-fencing-and-test-isolation-design`: `verified-merge-queue-lock-and-test-isolation`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: rule `merge-queue-fencing-and-test-isolation-invariant` holds. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: `merge-queue-lock-verified-kernel` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: `merge-queue-lock-recovery-and-backoff` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
+- Holds when Lion is run: `git-env-and-project-db-test-isolation` is `supported`. "eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model"
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 

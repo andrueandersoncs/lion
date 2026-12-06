@@ -1,0 +1,457 @@
+{
+  "module": "metrics-worker-cli-helpers",
+  "target": "packages/metrics/src/worker-cli-helpers.ts",
+  "tier": "compiled-module",
+  "description": "Leaf helpers extracted from worker-cli for log tailing, git porcelain parsing, prior-WIP resume discovery, autonomous worker prompt construction, and async subprocess execution.",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["spawn", "spawnSync"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["appendFileSync", "existsSync", "mkdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join"]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": ["cleanGitEnv"]
+    },
+    {
+      "from": "./merge-queue-cli.ts",
+      "names": ["gitExec as gitInDir"]
+    },
+    {
+      "from": "./project-db-collectors.ts",
+      "names": ["resolveSharedProjectDbPath"]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": ["formatPromptGuardrailsSection"],
+      "typeNames": ["PromptMemoryGuardrailItem"]
+    },
+    {
+      "from": "./worker-procedure-kernel.ts",
+      "names": ["inferTaskKind", "isFeatureMagnitude"]
+    }
+  ],
+  "interfaces": {
+    "WorkerResumeContext": "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly mergedCleanly: boolean;\n  readonly missingDeliverables: readonly string[];\n}"
+  },
+  "constants": [],
+  "functions": [
+    {
+      "name": "appendWorkerLogLine",
+      "doc": "Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers.",
+      "export": true,
+      "params": [
+        ["logPath", "string"],
+        ["line", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "clean", [".call", "line", "trim"]],
+          ["if", ["=", [".", "clean", "length"], 0], ["return"]],
+          ["mkdirSync", ["dirname", "logPath"], { "recursive": true }],
+          ["define", "ts", [".call", [".call", ["new", "Date"], "toISOString"], "slice", 11, 19]],
+          ["appendFileSync", "logPath", ["template", ["quote", "["], "ts", ["quote", "] "], [".call", "clean", "slice", 0, 280], ["quote", "\n"]], ["quote", "utf8"]]
+        ],
+        "logErr",
+        ["undefined"]
+      ]
+    },
+    {
+      "name": "sanitizeBranchSegment",
+      "doc": "Normalizes a task ID into a safe git branch name segment.",
+      "export": true,
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "out", ["quote", ""], "string"],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "raw", "length"],
+          [
+            "block",
+            ["define", "ch", [".call", "raw", "charAt", "i"]],
+            ["define", "code", [".call", "raw", "charCodeAt", "i"]],
+            [
+              "define",
+              "safe",
+              [
+                "or",
+                ["and", ["number/greaterThanOrEqualTo", "code", 97], ["number/lessThanOrEqualTo", "code", 122]],
+                ["and", ["number/greaterThanOrEqualTo", "code", 65], ["number/lessThanOrEqualTo", "code", 90]],
+                ["and", ["number/greaterThanOrEqualTo", "code", 48], ["number/lessThanOrEqualTo", "code", 57]],
+                ["=", "ch", ["quote", "-"]],
+                ["=", "ch", ["quote", "_"]]
+              ]
+            ],
+            ["set!", "out", ["template", "out", ["if", "safe", "ch", ["quote", "-"]]]]
+          ]
+        ],
+        ["return", ["if", ["number/greaterThan", [".", "out", "length"], 0], "out", ["quote", "task"]]]
+      ]
+    },
+    {
+      "name": "parsePorcelainZPaths",
+      "doc": "Parses NUL-delimited `git status --porcelain -z -uall` output without trimming leading status spaces, preserving leading dots on dotfiles and skipping rename source tokens.",
+      "export": true,
+      "params": [["rawStdout", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        ["define", "tokens", [".call", "rawStdout", "split", ["quote", "\u0000"]]],
+        ["let", "i", 0, "number"],
+        [
+          "while",
+          ["number/lessThan", "i", [".", "tokens", "length"]],
+          [
+            "block",
+            ["define", "tok", ["??", ["index", "tokens", "i"], ["quote", ""]]],
+            [
+              "if",
+              ["number/greaterThan", [".", "tok", "length"], 3],
+              [
+                "block",
+                ["define", "xy", [".call", "tok", "slice", 0, 2]],
+                ["define", "filePath", [".call", "tok", "slice", 3]],
+                ["if", ["number/greaterThan", [".", "filePath", "length"], 0], [".call", "out", "push", "filePath"]],
+                [
+                  "define",
+                  "isRename",
+                  [
+                    "or",
+                    ["=", [".call", "xy", "charAt", 0], ["quote", "R"]],
+                    ["=", [".call", "xy", "charAt", 0], ["quote", "C"]],
+                    ["=", [".call", "xy", "charAt", 1], ["quote", "R"]],
+                    ["=", [".call", "xy", "charAt", 1], ["quote", "C"]]
+                  ]
+                ],
+                ["set!", "i", ["number/add", "i", ["if", "isRename", 2, 1]]]
+              ],
+              ["set!", "i", ["number/add", "i", 1]]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "collectChangedRepoPaths",
+      "export": true,
+      "doc": "Collects sorted repo-relative paths modified since baseSha or untracked in a worker worktree.",
+      "params": [
+        ["wtDir", "string"],
+        ["baseSha", "string"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "paths", ["new", "Set<string>"]],
+        ["define", "diffRes", ["gitInDir", "wtDir", ["array/make", ["quote", "diff"], ["quote", "--name-only"], "baseSha"]]],
+        [
+          "if",
+          [".", "diffRes", "ok"],
+          [
+            "for-of",
+            "rawLine",
+            [".call", [".", "diffRes", "stdout"], "split", ["quote", "\n"]],
+            [
+              "block",
+              ["define", "trimmed", [".call", "rawLine", "trim"]],
+              ["if", ["number/greaterThan", [".", "trimmed", "length"], 0], [".call", "paths", "add", "trimmed"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "stRes",
+          [
+            "spawnSync",
+            ["quote", "git"],
+            ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-z"], ["quote", "-uall"]],
+            { "cwd": "wtDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "stRes", "status"], 0],
+          [
+            "for-of",
+            "entry",
+            ["parsePorcelainZPaths", ["??", [".", "stRes", "stdout"], ["quote", ""]]],
+            [".call", "paths", "add", "entry"]
+          ]
+        ],
+        ["return", [".call", [".call", ["global", "Array"], "from", "paths"], "sort"]]
+      ]
+    },
+    {
+      "name": "resolveSharedWorkerRunsDir",
+      "doc": "Resolves the cross-worktree shared worker run report directory alongside the shared SQLite Project DB so Mission Control and resuming workers share reports across every git worktree.",
+      "export": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["storePath", "string | undefined = undefined"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": ["join", ["dirname", ["resolveSharedProjectDbPath", "repoRoot", "storePath"]], ["quote", "lion-worker-runs"]]
+    },
+    {
+      "name": "findPriorWipContext",
+      "export": true,
+      "doc": "Finds the most recent prior epoch branch with ahead commits for WIP resumption across worker retries.",
+      "params": [
+        ["repoRoot", "string"],
+        ["storePath", "string"],
+        ["taskId", "string"],
+        ["currentEpoch", "number"],
+        ["baseSha", "string"]
+      ],
+      "returns": "{ readonly branch: string; readonly changedFiles: readonly string[]; readonly missingDeliverables: readonly string[] } | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "seg", ["sanitizeBranchSegment", "taskId"]],
+        ["define", "sharedDir", ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"]],
+        ["let", "prev", ["number/subtract", "currentEpoch", 1], "number"],
+        [
+          "while",
+          ["number/greaterThanOrEqualTo", "prev", 1],
+          [
+            "block",
+            ["define", "cand", ["template", ["quote", "worker/"], "seg", ["quote", "-e"], "prev"]],
+            ["define", "refRes", ["gitInDir", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["quote", "--quiet"], ["template", ["quote", "refs/heads/"], "cand"]]]],
+            [
+              "if",
+              [".", "refRes", "ok"],
+              [
+                "block",
+                ["define", "cntRes", ["gitInDir", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", "baseSha", ["quote", ".."], "cand"]]]],
+                ["define", "ahead", ["if", [".", "cntRes", "ok"], [".call", ["global", "Number"], "parseInt", [".call", [".", "cntRes", "stdout"], "trim"], 10], 0]],
+                [
+                  "if",
+                  ["and", [".call", ["global", "Number"], "isFinite", "ahead"], ["number/greaterThan", "ahead", 0]],
+                  [
+                    "block",
+                    ["let", "priorFiles", ["as", ["array/make"], "readonly string[]"], "readonly string[]"],
+                    ["let", "priorMissing", ["as", ["array/make"], "readonly string[]"], "readonly string[]"],
+                    ["define", "reportFile", ["template", "seg", ["quote", "-e"], "prev", ["quote", ".json"]]],
+                    ["define", "sharedReport", ["join", "sharedDir", "reportFile"]],
+                    ["define", "legacyReport", ["join", "repoRoot", ["quote", ".cache/worker-runs"], "reportFile"]],
+                    ["define", "priorReport", ["if", ["existsSync", "sharedReport"], "sharedReport", "legacyReport"]],
+                    [
+                      "if",
+                      ["existsSync", "priorReport"],
+                      [
+                        "try",
+                        [
+                          "block",
+                          ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "priorReport", ["quote", "utf8"]]], "Record<string, unknown>"]],
+                          ["if", [".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "changedFiles"]]], ["set!", "priorFiles", [".call", ["as", ["index", "raw", ["quote", "changedFiles"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]]]],
+                          ["if", [".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "missingDeliverables"]]], ["set!", "priorMissing", [".call", ["as", ["index", "raw", ["quote", "missingDeliverables"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]]]]
+                        ],
+                        "readErr",
+                        ["undefined"]
+                      ]
+                    ],
+                    [
+                      "if",
+                      ["=", [".", "priorFiles", "length"], 0],
+                      [
+                        "block",
+                        ["define", "dRes", ["gitInDir", "repoRoot", ["array/make", ["quote", "diff"], ["quote", "--name-only"], ["template", "baseSha", ["quote", "..."], "cand"]]]],
+                        ["if", [".", "dRes", "ok"], ["set!", "priorFiles", [".call", [".call", [".call", [".", "dRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]], "filter", ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]]]]
+                      ]
+                    ],
+                    ["return", { "branch": "cand", "changedFiles": "priorFiles", "missingDeliverables": "priorMissing" }]
+                  ]
+                ]
+              ]
+            ],
+            ["set!", "prev", ["number/subtract", "prev", 1]]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "buildWorkerPrompt",
+      "doc": "Builds the full Lion Procedure instruction prompt for an autonomous worker including DB-first preflight, reified plan, property tests, live docs-model/blog publishing, friction recording, optional prior-WIP resume context, and research probe verification.",
+      "export": true,
+      "params": [
+        ["taskId", "string"],
+        ["taskTitle", "string | undefined"],
+        ["agentId", "string"],
+        ["epoch", "number"],
+        ["branch", "string"],
+        ["magnitude", "string = \"M\""],
+        ["resumeContext", "WorkerResumeContext | undefined = undefined"],
+        ["guardrails", "readonly PromptMemoryGuardrailItem[] | undefined = undefined"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "isResearch", [".call", "taskId", "startsWith", ["quote", "res-"]]],
+        ["define", "taskKind", ["inferTaskKind", "taskId", ["??", "taskTitle", "taskId"]]],
+        ["define", "needsFullProcedure", ["or", ["isFeatureMagnitude", "magnitude"], "isResearch"]],
+        ["define", "guardrailSection", ["if", ["!=", "guardrails", ["undefined"]], ["formatPromptGuardrailsSection", "guardrails"], ["quote", ""]]],
+        [
+          "define",
+          "resumeSection",
+          [
+            "if",
+            ["=", "resumeContext", ["undefined"]],
+            ["quote", ""],
+            [
+              "if",
+              [".", "resumeContext", "mergedCleanly"],
+              [
+                "template",
+                ["quote", "\nResume context: Prior partial WIP from branch `"],
+                [".", "resumeContext", "branch"],
+                ["quote", "` has already been merged into this worktree ("],
+                ["if", ["number/greaterThan", [".", [".", "resumeContext", "changedFiles"], "length"], 0], [".call", [".", "resumeContext", "changedFiles"], "join", ["quote", ", "]], ["quote", "existing checkpoint commit"]],
+                ["quote", "). Inspect and build upon the existing files instead of rewriting from scratch"],
+                ["if", ["number/greaterThan", [".", [".", "resumeContext", "missingDeliverables"], "length"], 0], ["template", ["quote", ", and complete remaining missing deliverables: "], [".call", [".", "resumeContext", "missingDeliverables"], "join", ["quote", ", "]]], ["quote", ""]],
+                ["quote", ".\n"]
+              ],
+              [
+                "template",
+                ["quote", "\nResume context: Prior partial WIP branch `"],
+                [".", "resumeContext", "branch"],
+                ["quote", "` conflicted with latest base; this worktree starts clean. You may inspect `git show "],
+                [".", "resumeContext", "branch"],
+                ["quote", "` to reuse prior work.\n"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "featureChecklist",
+          [
+            "if",
+            "needsFullProcedure",
+            [
+              "template",
+              ["quote", "\nFull Lion Procedure (required for magnitude "],
+              "magnitude",
+              ["quote", " / "],
+              "taskKind",
+              ["quote", " tasks per AGENTS.md):\n1. Implement apps and features IN LION directly (generate TypeScript from declarative `specs/` ONLY at an unavoidable host boundary, never hand-edit generated TS). Include (a) formal specifications using Lion's proof features (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/valid?`) and (b) a TLA+ behavioral model (`proof/invariant`, `proof/bmc` with injected-bug counterexample, `proof/liveness` with fairness `wf`/`sf`, `proof/refines`) when introducing stateful protocols or new capabilities.\n2. Reify your plan in Lion via `bun run history new-note <topic>`, confirm `bun run history plan <topic>` starts `[TODO]`, reach `plan_complete` (verified independently by the orchestrator!), and run `bun run history write && bun run history check`.\n3. Write property-based tests (`it.prop`/`it.effect.prop` — example-only tests fail the procedure gate) verifying your changes and run `bunx vitest run <your-test-files>`; if touching `@lionlang/core`, run `bun run measure --against main`, `bun run bench --against main`, and `bun run scale --against main`.\n"],
+              [
+                "if",
+                ["=", "taskKind", ["quote", "refactor"]],
+                ["quote", "4. Update `docs-model/` if user-facing behavior changed and run `bun run docs` (a marketing blog post is optional for internal refactors).\n"],
+                ["quote", "4. Update `docs-model/` and publish a live website blog post at `docs-model/blog/<slug>.json` (with runnable examples, measured facts, and Twitter/X summary), run `bun run docs`, and confirm `bun run compare main --docs`.\n"]
+              ],
+              ["quote", "5. When you hit structural friction, record root-cause class lessons in `policy/friction/<topic>.json`.\n"],
+              [
+                "if",
+                "isResearch",
+                ["quote", "6. Because this is a research-promoted task (`res-*`), read the referenced `research/runs/<run>/report.md` and `research/probes/capabilities/<run>.json` first, honor every recorded caveat/mitigation, run `(cd research && node ../skills/lion-research/scripts/replay.mjs)`, and confirm the candidate's live capability probe(s) flip in `bun run research-runner roadmap`.\n"],
+                ["quote", ""]
+              ]
+            ],
+            ["quote", ""]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            ["quote", "Autonomous Lion worker "],
+            "agentId",
+            ["quote", " on branch "],
+            "branch",
+            ["quote", " (epoch "],
+            "epoch",
+            ["quote", ", magnitude "],
+            "magnitude",
+            ["quote", ") executing queued work/task `"],
+            "taskId",
+            ["quote", "`.\nTask instruction: "],
+            ["??", "taskTitle", "taskId"],
+            "resumeSection",
+            "guardrailSection",
+            ["quote", "\nDB-first v3 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files."],
+            "featureChecklist",
+            ["quote", "If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as `FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>` so the worker orchestrator automatically enqueues them into `work/task`.\n"],
+            ["quote", "Independent quality bar (enforced before merge): run `bun run extract --changed && bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run && bun run build` and verify every new test and history plan passes. Leave your verified changes in the working tree without running `git commit` (the orchestrator independently re-verifies your worktree, runs self-repair if anything fails, persists shared run telemetry, and lands cleanly via the generated-file-aware speculative merge queue).\n"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "execCmdAsync",
+      "export": true,
+      "doc": "Runs a subprocess asynchronously with sanitized git environment and collects stdout/stderr.",
+      "params": [
+        ["cmd", "string"],
+        ["args", "readonly string[]"],
+        ["cwd", "string"]
+      ],
+      "returns": "Promise<{ readonly ok: boolean; readonly stderr: string; readonly stdout: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "new",
+          "Promise<{ readonly ok: boolean; readonly stderr: string; readonly stdout: string }>",
+          [
+            "lambda",
+            ["resolvePromise"],
+            [
+              "begin",
+              ["define", "child", ["spawn", "cmd", ["array/make", ["spread", "args"]], { "cwd": "cwd", "env": ["cleanGitEnv"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }]],
+              ["define", "outChunks", ["array/make"], "string[]"],
+              ["define", "errChunks", ["array/make"], "string[]"],
+              [".call", [".", "child", "stdout"], "setEncoding", ["quote", "utf8"]],
+              [".call", [".", "child", "stderr"], "setEncoding", ["quote", "utf8"]],
+              [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "outChunks", "push", ["ts/call", ["global", "String"], "c"]]]],
+              [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "errChunks", "push", ["ts/call", ["global", "String"], "c"]]]],
+              ["let", "done", false, "boolean"],
+              [
+                "define",
+                "finish",
+                [
+                  "lambda",
+                  ["ok", "extraErr"],
+                  [
+                    "begin",
+                    ["if", "done", ["return"]],
+                    ["set!", "done", true],
+                    ["define", "stderr", [".call", [".call", "errChunks", "join", ["quote", ""]], "trim"]],
+                    ["ts/call", "resolvePromise", { "ok": "ok", "stderr": ["cond", [["=", "extraErr", ["undefined"]], "stderr"], ["else", ["template", "stderr", ["quote", " "], "extraErr"]]], "stdout": [".call", [".call", "outChunks", "join", ["quote", ""]], "trim"] }]
+                  ]
+                ],
+                "(ok: boolean, extraErr: string | undefined) => void"
+              ],
+              [".call", "child", "on", ["quote", "error"], ["lambda", ["e"], ["ts/call", "finish", false, ["ts/call", ["global", "String"], "e"]]]],
+              [".call", "child", "on", ["quote", "close"], ["lambda", ["code"], ["ts/call", "finish", ["=", "code", 0], ["undefined"]]]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}
