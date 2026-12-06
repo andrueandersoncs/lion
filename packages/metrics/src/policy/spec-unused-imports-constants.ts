@@ -288,6 +288,13 @@ const collectFromExpr = (node: unknown, out: Set<string>, dynamicTypes: boolean)
           return;
         }
       }
+      if (head === "set-prop!") {
+        {
+          collectFromExpr(node[1], out, dynamicTypes);
+          collectFromExpr(node[3], out, dynamicTypes);
+          return;
+        }
+      }
       for (let i = 0; i < node.length; i += 1) {
         if ((i === 0) && ((typeof head) === "string") && ((head as string)).includes("<")) {
           collectIdentsFromText(head, out);
