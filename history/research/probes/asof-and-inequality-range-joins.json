@@ -1,0 +1,65 @@
+[
+  {
+    "area": "logic",
+    "case": "asof-join-spec-and-hook",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/logic/*asof*.ts"]],
+      ["define", "weights", ["repo/read", "packages/core/src/logic/weights.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "files"], 0],
+            ["string/includes", "weights", "tryAsofRule"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "logic",
+    "case": "iejoin-spec-and-hook",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/logic/*iejoin*.ts"]],
+      ["define", "model", ["repo/read", "packages/core/src/logic/model.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "files"], 0],
+            ["string/includes", "model", "ieJoinBlock"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "logic",
+    "case": "window-segment-tree-spec-and-hook",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/logic/*window*tree*.ts"]],
+      ["define", "weights", ["repo/read", "packages/core/src/logic/weights.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "files"], 0],
+            ["string/includes", "weights", "tryWindowTreeRule"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
