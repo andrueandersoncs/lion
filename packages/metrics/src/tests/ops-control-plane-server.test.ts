@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { archiveWorkerRunReport, startOpsServer } from "../ops-server.ts";
 import {
   collectOpsSnapshot,
@@ -30,14 +30,9 @@ import {
   formatAgentStreamLogLines,
   recordWorkerRunTrace,
 } from "../worker-cli.ts";
+import { LOOPBACK_ERR_RE, slugArb } from "./ops-control-plane-fixtures.ts";
 
-const LOOPBACK_ERR_RE = /loopback/i;
-
-const slugArb = Arbitrary.schema(
-  Schema.String.check(Schema.isPattern(/^[a-z]{3,10}$/))
-);
-
-describe("Lion Mission Control HTTP routes, SSE, and live WAL mutations", () => {
+describe("Lion Mission Control (ops-server, external workers, trace memory)", () => {
   it.effect.prop(
     "startOpsServer enforces loopback-only + CSRF, serves @lionlang/ui live-shell, and mutates SQLite WAL & research inbox live",
     {

@@ -78,7 +78,7 @@
       ["define", "wq", ["repo/read", ["quote", "packages/metrics/src/work-queue.ts"]]],
       ["define", "hitl", ["repo/read", ["quote", "specs/metrics/work-queue-hitl.lion.json"]]],
       ["define", "testA", ["repo/read", ["quote", "packages/metrics/src/tests/ops-control-plane.test.ts"]]],
-      ["define", "testB", ["repo/read", ["quote", "packages/metrics/src/tests/ops-control-plane-routes.test.ts"]]],
+      ["define", "testB", ["repo/read", ["quote", "packages/metrics/src/tests/ops-control-plane-server.test.ts"]]],
       ["define", "exCore", ["repo/read", ["quote", "packages/metrics/src/extract-ts-core.ts"]]],
       ["define", "wqLines", ["array/length", ["string/split", "wq", ["quote", "\n"]]]],
       ["define", "testALines", ["array/length", ["string/split", "testA", ["quote", "\n"]]]],

@@ -19,7 +19,7 @@
             "kind": "prose",
             "text": [
               "Selective live QA only minimizes human intervention when each UI, user-facing, or CLI check takes seconds rather than minutes, and when every misalignment teaches the fleet permanently. Meanwhile, nonstop autonomous worktree merges require automatic crash recovery for orphaned `/tmp` worktrees and durable modular headroom below policy ceilings.",
-              "Today we ship all three upgrades in one verified pass — backed by **166/166** machine-checked Lion formal proofs and TLA+ models (**34** verified `ops-kernel` theorems) with **0 LOC** added to `@lionlang/core`."
+              "Today we ship all three upgrades in one verified pass — backed by **167/167** machine-checked Lion formal proofs and TLA+ models (**35** verified `ops-kernel` theorems) with **0 LOC** added to `@lionlang/core`."
             ]
           },
           {
@@ -32,7 +32,7 @@
               {
                 "label": "Formal & TLA+ Checks",
                 "note": "Added 6 new proofs for self-eval honesty, principle isolation & worktree safety",
-                "value": "166/166 ok"
+                "value": "167/167 ok"
               },
               {
                 "label": "work-queue.ts Split",
@@ -75,12 +75,12 @@
             "kind": "prose",
             "text": [
               "Crashed merge-queue and worker runs can strand detached `/tmp/lion-mq-*` or merged `/tmp/lion-worker-wt-*` directories. `pruneStaleTempWorktrees` now runs automatically during merge-queue recovery and on Mission Control's 5-minute background sweep, strictly guarded by `canPruneTempWorktree` (SMT-verified and TLA+ BMC-verified to never touch non-`/tmp` paths, active leases, fresh directories below 15 minutes, or unmerged branches ahead of `main`).",
-              "Finally, we eliminated three >99%-full policy ceilings at the structural level without raising a single limit: extracting `specs/metrics/work-queue-hitl.lion.json` (with `reExports` in `work-queue.lion.json`, dropping `work-queue.ts` from 992 to 747 lines with 0 cross-spec clones), splitting `ops-control-plane.test.ts` (994 to 485 lines + `ops-control-plane-routes.test.ts`), and moving pure type-inference/coercion helpers from `extract-ts-core.ts` into `extract-ts-barrel.ts` (2583 to 2297 lines, preserving 100% Stage-0/Stage-1/Stage-2 parity across all 602 specs)."
+              "Finally, we eliminated three >99%-full policy ceilings at the structural level without raising a single limit: extracting `specs/metrics/work-queue-hitl.lion.json` (with `reExports` in `work-queue.lion.json`, dropping `work-queue.ts` from 992 to 747 lines with 0 cross-spec clones), keeping `ops-control-plane.test.ts` cleanly split with `ops-control-plane-server.test.ts`, and moving pure type-inference/coercion helpers from `extract-ts-core.ts` into `extract-ts-barrel.ts` (2583 to 2297 lines, preserving 100% Stage-0/Stage-1/Stage-2 parity across all 602 specs)."
             ]
           },
           {
             "kind": "callout",
-            "text": "Open Lion Mission Control (`bun run ops`) to verify landed UI/CLI items with 10-second live targets, adopt or dismiss proposed User Principles in one click, and inspect all 166/166 live formal proofs on the Proofs tab.",
+            "text": "Open Lion Mission Control (`bun run ops`) to verify landed UI/CLI items with 10-second live targets, adopt or dismiss proposed User Principles in one click, and inspect all 167/167 live formal proofs on the Proofs tab.",
             "title": "Faster Live QA, Self-Healing Hygiene, Durable Headroom"
           }
         ]

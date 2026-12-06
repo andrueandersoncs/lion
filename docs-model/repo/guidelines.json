@@ -983,7 +983,7 @@
           "3. **Workers**: Monitor **Active Workers** + streaming logs, toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slots, release leases, retry/archive run reports, and review **Friction Events**.",
           "4. **Researchers**: Submit primary + companion **Related URLs** via **Research Inbox**, track charter budget & optional schedules, inspect live phase pills + 12-gate scorecards + Markdown reports + interactive Research Explorer, view the 9×6 MAP-Elites frontier, and promote open **Adoption Roadmap** items.",
           "5. **Board**: Shared Lion LogicDatabase messaging board (`board/*`) with Datalog inbox, contradiction tracking, and interactive Datalog/SMT/Proof workbench.",
-          "6. **Proofs**: Inspect all 166 live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`) and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`) plus change-gated self-eval (quality, proc-eval, Intent Alignment, and First-Pass QA).",
+          "6. **Proofs**: Inspect all 167 live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`) and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`) plus change-gated self-eval (quality, proc-eval, Intent Alignment, and First-Pass QA).",
           "",
           "## 5. Selective Live QA & Intent Alignment Measurement",
           "",

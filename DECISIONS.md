@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 643 questions have been decided, 396 records explain them, and of what the records assert, 2046 hold when Lion is run, 0 are broken, 818 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 644 questions have been decided, 397 records explain them, and of what the records assert, 2048 hold when Lion is run, 0 are broken, 819 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -645,6 +645,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
 | 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
+| 2026-12-06 | [`ops-control-plane-ceiling-split-design`](#ops-control-plane-ceiling-split-design) | `split-ops-control-plane-tests-below-850` | [Split ops-control-plane.test.ts into cohesive fixture, kernel/UI, and live-server test modules below 850 lines](#ops-control-plane-ceiling-split) |
 | 2026-12-06 | [`ops-ceiling-headroom-design`](#ops-ceiling-headroom-design) | `ops-ceiling-headroom-splits` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
 | 2026-12-06 | [`ops-qa-verify-and-alignment-loop-design`](#ops-qa-verify-and-alignment-loop-design) | `ops-qa-verify-cards-and-principle-loop` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
 | 2026-12-06 | [`ops-self-eval-alignment-design`](#ops-self-eval-alignment-design) | `ops-self-eval-alignment-integration` | [Actionable 10s live QA cards, closed-loop principle proposals, self-eval alignment health, temp-worktree hygiene, and ceiling headroom](#ops-qa-verify-hygiene-and-ceiling-headroom) |
@@ -16453,6 +16454,37 @@ Recorded 2026-12-06 in `history/notes/unify-spec-expr-ref-walker.json`.
 - Stated, not checked by running Lion: decided `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker`. "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json."
 - Holds when Lion is run: rule `unify-spec-expr-ref-walker-invariant` holds. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
 - Holds when Lion is run: `unify-spec-expr-ref-walker-ready` is `supported`. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
+
+<a id="ops-control-plane-ceiling-split-design"></a>
+
+## ops-control-plane-ceiling-split-design
+
+Now: `split-ops-control-plane-tests-below-850`.
+
+- 2026-12-06 `ops-control-plane-ceiling-split-design`: `split-ops-control-plane-tests-below-850` over `leave-ops-control-plane-test-near-ceiling`, `grandfather-legacy-ceiling-for-ops-control-plane-test`: "Split packages/metrics/src/tests/ops-control-plane.test.ts (994/1000) into cohesive fixture, kernel/UI, and live-server test modules below 850 lines each while confirming packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000) stay below 850 lines." (`ops-control-plane-ceiling-split.json`)
+
+<a id="ops-control-plane-ceiling-split"></a>
+
+### Split ops-control-plane.test.ts into cohesive fixture, kernel/UI, and live-server test modules below 850 lines
+
+Recorded 2026-12-06 in `history/notes/ops-control-plane-ceiling-split.json`.
+
+**Context.** packages/metrics/src/tests/ops-control-plane.test.ts reached 994/1000 lines (99.4% of DEFAULT_TOOLING_FILE_LINE_CEILING), leaving only 6 lines of headroom. Sister targets packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000, extracted from specs/metrics/spec-lift.lion.json) were already split below 850 lines in commit 5e83de44.
+
+**Decision.** Split packages/metrics/src/tests/ops-control-plane.test.ts (994/1000) into cohesive fixture, kernel/UI, and live-server test modules below 850 lines each while confirming packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000) stay below 850 lines. Extract shared arbitraries and makeSyntheticSnapshot into packages/metrics/src/tests/ops-control-plane-fixtures.ts and extract live HTTP/SQLite server and external-worker integration tests into packages/metrics/src/tests/ops-control-plane-server.test.ts.
+
+**Consequences.** All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling. This restores >450 lines of headroom across the Mission Control test suite with zero behavior or host-LOC changes.
+
+**Alternatives considered.**
+
+- Leave packages/metrics/src/tests/ops-control-plane.test.ts at 994/1000 lines with only 6 lines of headroom. Any new Mission Control test case would immediately violate tooling-file-size-ceiling (1000 LOC) and block bun run policy.
+- Add packages/metrics/src/tests/ops-control-plane.test.ts to LEGACY_TOOLING_FILE_CEILINGS. Grandfathering a new ceiling above 1000 LOC weakens the modular file-size invariant instead of splitting shared fixtures and server integration tests cleanly.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-control-plane-ceiling-split-design`: `split-ops-control-plane-tests-below-850`. "Split packages/metrics/src/tests/ops-control-plane.test.ts (994/1000) into cohesive fixture, kernel/UI, and live-server test modules below 850 lines each while confirming packages/metrics/src/merge-queue-cli.ts (640/1000) and packages/metrics/src/spec-lift.ts (726/1000) stay below 850 lines."
+- Holds when Lion is run: rule `ops-control-plane-ceiling-split-invariant` holds. "All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling."
+- Holds when Lion is run: `ops-control-plane-and-ceiling-targets-under-850` is `supported`. "All five modules — ops-control-plane.test.ts, ops-control-plane-fixtures.ts, ops-control-plane-server.test.ts, merge-queue-cli.ts, and spec-lift.ts — remain strictly below 850 lines under tooling-file-size-ceiling."
 
 <a id="ops-ceiling-headroom-design"></a>
 
