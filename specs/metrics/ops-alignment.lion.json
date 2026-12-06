@@ -1,0 +1,1055 @@
+{
+  "module": "metrics-ops-alignment",
+  "target": "packages/metrics/src/ops-alignment.ts",
+  "tier": "compiled-module",
+  "description": "Selective live QA surface classification, awaiting_qa settlement and human approve/fail transitions, living user understanding/intention principles, and grounded Intent Alignment & Autonomy metrics for Lion Mission Control.",
+  "imports": [
+    {
+      "from": "../../cli/src/mcp.ts",
+      "typeNames": [
+        "LionRuntimeSession"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "./hot-reload.ts",
+      "names": [
+        "gitExec"
+      ]
+    },
+    {
+      "from": "./ops-kernel.ts",
+      "names": [
+        "alignmentMisalignmentWeight",
+        "classifyQaSurfaceFromPath",
+        "computeAlignmentScorePct",
+        "computeAutonomyRatePct",
+        "taskRequiresManualQa"
+      ],
+      "typeNames": [
+        "OpsQaSurface"
+      ]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": [
+        "extractTaskIdFromMergeItem",
+        "queryRows",
+        "settleMergeItemAndTaskAtomic"
+      ],
+      "typeNames": [
+        "WorkBriefRow",
+        "WorkChildApprovalDecisionRow",
+        "WorkMergeSettleRequest"
+      ]
+    }
+  ],
+  "interfaces": {
+    "OpsQaSurfaceClassification": "{\n  readonly requiresManualQa: boolean;\n  readonly surface: OpsQaSurface;\n  readonly touchedSummary: string;\n  readonly userFacingFiles: readonly string[];\n}",
+    "OpsPendingQaItem": "{\n  readonly commitSha: string;\n  readonly epoch: number;\n  readonly landedMs: number;\n  readonly surface: string;\n  readonly taskId: string;\n  readonly title: string;\n  readonly touchedSummary: string;\n}",
+    "OpsQaReviewItem": "{\n  readonly epoch: number;\n  readonly mismatchKind: string;\n  readonly note: string;\n  readonly reviewedMs: number;\n  readonly taskId: string;\n  readonly verdict: string;\n}",
+    "OpsUserPrincipleItem": "{\n  readonly active: boolean;\n  readonly principleId: string;\n  readonly statement: string;\n  readonly title: string;\n  readonly updatedMs: number;\n}",
+    "OpsIntentSignalItem": "{\n  readonly aligned: boolean;\n  readonly kind: string;\n  readonly note: string;\n  readonly recordedMs: number;\n  readonly signalId: string;\n  readonly taskId: string;\n}",
+    "OpsMismatchBreakdown": "{\n  readonly defectRegression: number;\n  readonly mentalModelGap: number;\n  readonly overengineeredScope: number;\n  readonly wrongIntent: number;\n}",
+    "OpsAlignmentSummary": "{\n  readonly alignedCount: number;\n  readonly autoDoneCount: number;\n  readonly autonomyRatePct: number | null;\n  readonly confidence: \"high\" | \"low\" | \"medium\" | \"unmeasured\";\n  readonly firstPassQaPct: number | null;\n  readonly intentAlignmentPct: number | null;\n  readonly interventionsPerLandedTask: number;\n  readonly manualQaDoneCount: number;\n  readonly mentalModelClarityPct: number | null;\n  readonly misalignedCount: number;\n  readonly mismatchBreakdown: OpsMismatchBreakdown;\n  readonly pendingQaCount: number;\n  readonly pendingQaItems: readonly OpsPendingQaItem[];\n  readonly preventableInterventionPct: number | null;\n  readonly principles: readonly OpsUserPrincipleItem[];\n  readonly ratedDecisions: number;\n  readonly recentReviews: readonly OpsQaReviewItem[];\n  readonly recentSignals: readonly OpsIntentSignalItem[];\n  readonly totalLandedCount: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_USER_PRINCIPLES",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "readonly OpsUserPrincipleItem[]",
+      "value": [
+        "array/make",
+        {
+          "active": true,
+          "principleId": ["quote", "p-single-queue-dod"],
+          "statement": ["quote", "Merged into main (plus live manual QA for UI, user-facing, and CLI changes) is done; keep branch landing internal instead of exposing a separate merge queue."],
+          "title": ["quote", "Single Queue Definition of Done"],
+          "updatedMs": 0
+        },
+        {
+          "active": true,
+          "principleId": ["quote", "p-minimal-human-intervention"],
+          "statement": ["quote", "Maximize autonomy: only UI, user-facing, and CLI tasks pause in awaiting_qa for live QA; internal core, policy, compiler, test, and research tasks auto-complete on merge."],
+          "title": ["quote", "Minimal Human Intervention"],
+          "updatedMs": 0
+        },
+        {
+          "active": true,
+          "principleId": ["quote", "p-workers-auto-drain"],
+          "statement": ["quote", "Autonomous workers automatically claim, implement, verify, and land queued tasks without requiring manual start clicks."],
+          "title": ["quote", "Automatic Queue Drain"],
+          "updatedMs": 0
+        },
+        {
+          "active": true,
+          "principleId": ["quote", "p-honest-mental-model"],
+          "statement": ["quote", "Never show controls that contradict live state or fake alignment metrics; always explain plainly what changed, why, and how to verify it live."],
+          "title": ["quote", "Mental-Model Honest Controls"],
+          "updatedMs": 0
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "qStr",
+      "export": false,
+      "params": [["s", "string"]],
+      "returns": "readonly [\"quote\", string]",
+      "runtimeOnly": true,
+      "body": ["array/make", ["quote", "quote"], "s"]
+    },
+    {
+      "name": "surfacePriority",
+      "export": false,
+      "params": [["s", "OpsQaSurface"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["=", "s", ["quote", "ui"]], 3],
+        [["=", "s", ["quote", "cli"]], 2],
+        [["=", "s", ["quote", "user-facing"]], 1],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "normalizeMismatchKind",
+      "export": true,
+      "doc": "Normalizes a human QA failure mismatch category into one of the four certified misalignment kinds (defaulting unknown input to wrong_intent).",
+      "params": [["raw", "string"]],
+      "returns": "\"defect_regression\" | \"mental_model_gap\" | \"overengineered_scope\" | \"wrong_intent\"",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "norm", [".call", [".call", "raw", "trim"], "toLowerCase"]],
+        [
+          "cond",
+          [["=", "norm", ["quote", "mental_model_gap"]], ["quote", "mental_model_gap"]],
+          [["=", "norm", ["quote", "defect_regression"]], ["quote", "defect_regression"]],
+          [["=", "norm", ["quote", "overengineered_scope"]], ["quote", "overengineered_scope"]],
+          ["else", ["quote", "wrong_intent"]]
+        ]
+      ]
+    },
+    {
+      "name": "classifyPathsQaSurface",
+      "export": true,
+      "doc": "Classifies a set of changed repository paths plus task title into its highest-priority QA surface and whether live manual QA is required.",
+      "params": [
+        ["paths", "readonly string[]"],
+        ["title", "string"]
+      ],
+      "returns": "OpsQaSurfaceClassification",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "bestSurface", ["quote", "internal"], "OpsQaSurface"],
+        ["define", "ufSet", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "rawPath",
+          "paths",
+          [
+            "block",
+            ["define", "p", [".call", "rawPath", "trim"]],
+            [
+              "if",
+              ["number/greaterThan", [".", "p", "length"], 0],
+              [
+                "block",
+                ["define", "surf", ["classifyQaSurfaceFromPath", "p"]],
+                [
+                  "if",
+                  ["!=", "surf", ["quote", "internal"]],
+                  [
+                    "block",
+                    [".call", "ufSet", "add", "p"],
+                    [
+                      "if",
+                      ["number/greaterThan", ["surfacePriority", "surf"], ["surfacePriority", "bestSurface"]],
+                      ["set!", "bestSurface", "surf"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "ufFiles", [".call", [".call", ["global", "Array"], "from", "ufSet"], "sort"]],
+        ["define", "requiresManualQa", ["taskRequiresManualQa", "bestSurface", "title"]],
+        [
+          "define",
+          "touchedSummary",
+          [
+            "cond",
+            [
+              ["number/greaterThan", [".", "ufFiles", "length"], 4],
+              ["template", [".call", [".call", "ufFiles", "slice", 0, 4], "join", ["quote", ", "]], ["quote", " (+"], ["number/subtract", [".", "ufFiles", "length"], 4], ["quote", " more)"]]
+            ],
+            [
+              ["number/greaterThan", [".", "ufFiles", "length"], 0],
+              [".call", "ufFiles", "join", ["quote", ", "]]
+            ],
+            ["else", ["if", "requiresManualQa", ["quote", "Tagged [qa:manual]"], ["quote", "Internal changes only"]]]
+          ]
+        ],
+        ["return", { "requiresManualQa": "requiresManualQa", "surface": "bestSurface", "touchedSummary": "touchedSummary", "userFacingFiles": [".call", "ufFiles", "slice", 0, 12] }]
+      ]
+    },
+    {
+      "name": "classifyTaskQaSurfacePreview",
+      "export": true,
+      "doc": "Previews a queued task's expected QA tier from its scope prefixes and title before git diff is available.",
+      "params": [
+        ["title", "string"],
+        ["scopePrefixes", "readonly string[]"]
+      ],
+      "returns": "{ readonly requiresManualQa: boolean; readonly surface: OpsQaSurface }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "fromScope", ["classifyPathsQaSurface", "scopePrefixes", "title"]],
+        [
+          "if",
+          ["!=", [".", "fromScope", "surface"], ["quote", "internal"]],
+          ["return", { "requiresManualQa": [".", "fromScope", "requiresManualQa"], "surface": [".", "fromScope", "surface"] }]
+        ],
+        ["define", "lower", [".call", "title", "toLowerCase"]],
+        [
+          "define",
+          "inferred",
+          [
+            "cond",
+            [
+              [
+                "or",
+                [".call", "lower", "includes", ["quote", "packages/ui"]],
+                [".call", "lower", "includes", ["quote", "specs/ui"]],
+                [".call", "lower", "includes", ["quote", "packages/repl"]],
+                [".call", "lower", "includes", ["quote", "ops/app"]],
+                [".call", "lower", "includes", ["quote", "mission control"]],
+                [".call", "lower", "includes", ["quote", "dashboard"]]
+              ],
+              ["quote", "ui"]
+            ],
+            [
+              [
+                "or",
+                [".call", "lower", "includes", ["quote", "packages/cli"]],
+                [".call", "lower", "includes", ["quote", "specs/cli"]],
+                [".call", "lower", "includes", ["quote", "packages/rex"]],
+                [".call", "lower", "includes", ["quote", "cli subcommand"]],
+                [".call", "lower", "includes", ["quote", "cli flag"]]
+              ],
+              ["quote", "cli"]
+            ],
+            [
+              [
+                "or",
+                [".call", "lower", "includes", ["quote", "site-runtime"]],
+                [".call", "lower", "includes", ["quote", "playground"]],
+                [".call", "lower", "includes", ["quote", "viewer"]]
+              ],
+              ["quote", "user-facing"]
+            ],
+            ["else", ["quote", "internal"]]
+          ],
+          "OpsQaSurface"
+        ],
+        ["return", { "requiresManualQa": ["taskRequiresManualQa", "inferred", "title"], "surface": "inferred" }]
+      ]
+    },
+    {
+      "name": "classifyBranchQaSurface",
+      "export": true,
+      "doc": "Inspects committed files on a landing branch (git diff --name-only baseSha..headSha) and classifies whether the merged branch requires live manual QA.",
+      "params": [
+        ["repoRoot", "string"],
+        ["baseSha", "string"],
+        ["headSha", "string"],
+        ["taskTitle", "string"]
+      ],
+      "returns": "OpsQaSurfaceClassification",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "paths", ["array/make"], "string[]"],
+        [
+          "if",
+          ["and", ["number/greaterThan", [".", "baseSha", "length"], 0], ["number/greaterThan", [".", "headSha", "length"], 0]],
+          [
+            "block",
+            ["define", "dRes", ["gitExec", "repoRoot", ["array/make", ["quote", "diff"], ["quote", "--name-only"], ["template", "baseSha", ["quote", ".."], "headSha"]]]],
+            [
+              "if",
+              [".", "dRes", "ok"],
+              ["set!", "paths", [".call", [".call", [".call", [".", "dRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]], "filter", ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", [".", "paths", "length"], 0], ["number/greaterThan", [".", "headSha", "length"], 0]],
+          [
+            "block",
+            ["define", "sRes", ["gitExec", "repoRoot", ["array/make", ["quote", "show"], ["quote", "--pretty=format:"], ["quote", "--name-only"], "headSha"]]],
+            [
+              "if",
+              [".", "sRes", "ok"],
+              ["set!", "paths", [".call", [".call", [".call", [".", "sRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]], "filter", ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]]]
+            ]
+          ]
+        ],
+        ["return", ["classifyPathsQaSurface", "paths", "taskTitle"]]
+      ]
+    },
+    {
+      "name": "settleMergedItemWithSelectiveQa",
+      "export": true,
+      "async": true,
+      "doc": "Atomically settles a merged branch via settleMergeItemAndTaskAtomic while classifying committed branch paths so UI/user-facing/CLI tasks pause in awaiting_qa and internal tasks auto-complete to done.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["repoRoot", "string"],
+        ["req", "Omit<WorkMergeSettleRequest, \"outcome\">"]
+      ],
+      "returns": "Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "taskId", ["extractTaskIdFromMergeItem", [".", "req", "id"], [".", "req", "branch"]]],
+        ["let", "title", ["quote", ""], "string"],
+        [
+          "if",
+          ["!=", "taskId", ["undefined"]],
+          [
+            "block",
+            ["define", "tRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["quote", "?title"], ["quote", "?_mag"], ["quote", "?_st"], ["quote", "?_cr"]]]]]],
+            ["define", "firstRow", ["index", "tRows", 0]],
+            [
+              "if",
+              ["!=", "firstRow", ["undefined"]],
+              ["set!", "title", ["ts/call", ["global", "String"], ["??", [".", "firstRow", "title"], ["quote", ""]]]]
+            ]
+          ]
+        ],
+        ["define", "cls", ["classifyBranchQaSurface", "repoRoot", [".", "req", "baseSha"], [".", "req", "headSha"], "title"]],
+        [
+          "return",
+          [
+            "ts/await",
+            [
+              "settleMergeItemAndTaskAtomic",
+              "session",
+              {
+                "agentId": [".", "req", "agentId"],
+                "baseSha": [".", "req", "baseSha"],
+                "branch": [".", "req", "branch"],
+                "epoch": [".", "req", "epoch"],
+                "headSha": [".", "req", "headSha"],
+                "id": [".", "req", "id"],
+                "maxAttempts": [".", "req", "maxAttempts"],
+                "outcome": ["quote", "merged"],
+                "qaSurface": [".", "cls", "surface"],
+                "qaTouchedSummary": [".", "cls", "touchedSummary"],
+                "reason": [".", "req", "reason"],
+                "requiresManualQa": [".", "cls", "requiresManualQa"]
+              }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "approveTaskQa",
+      "export": true,
+      "async": true,
+      "doc": "Human-only live QA approval: records aligned work/qa_review and atomically transitions an awaiting_qa work/task to done.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId", "string"],
+        ["note", "string", ["quote", ""]]
+      ],
+      "returns": "Promise<{ readonly revision: number; readonly taskId: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseRev", [".", "session", "revision"]],
+        ["define", "taskRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["quote", "?title"], ["quote", "?mag"], ["quote", "?status"], ["quote", "?created"]]]]]],
+        ["define", "taskRow", ["index", "taskRows", 0]],
+        [
+          "if",
+          ["=", "taskRow", ["undefined"]],
+          ["throw", ["new", "Error", ["template", ["quote", "Unknown work/task: "], "taskId"]]]
+        ],
+        ["define", "status", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]]],
+        [
+          "if",
+          ["!=", "status", ["quote", "awaiting_qa"]],
+          ["throw", ["new", "Error", ["template", ["quote", "Task "], "taskId", ["quote", " is not awaiting_qa (status="], "status", ["quote", ")"]]]]
+        ],
+        ["let", "epoch", 1, "number"],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/qa_gate"]],
+          [
+            "block",
+            ["define", "gates", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/qa_gate"], ["qStr", "taskId"], ["quote", "?ep"], ["quote", "?_sha"], ["quote", "?_s"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?_ts"]]]]]],
+            [
+              "for-of",
+              "g",
+              "gates",
+              [
+                "block",
+                ["define", "gep", ["ts/call", ["global", "Number"], ["??", [".", "g", "ep"], 1]]],
+                ["if", ["number/greaterThan", "gep", "epoch"], ["set!", "epoch", "gep"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/qa_review"]]],
+          [".call", "forms", "push", ["array/make", ["quote", "relation"], ["quote", "work/qa_review"], ["array/make", ["quote", "task_id"], ["quote", "epoch"], ["quote", "verdict"], ["quote", "mismatch_kind"], ["quote", "note"], ["quote", "reviewed_ms"]], { "certified": true, "key": ["array/make", ["quote", "task_id"], ["quote", "epoch"]] }]]
+        ],
+        ["define", "cleanNote", [".call", [".call", "note", "trim"], "slice", 0, 400]],
+        [
+          ".call",
+          "forms",
+          "push",
+          [
+            "array/make",
+            ["quote", "fact"],
+            ["array/make", ["quote", "work/qa_review"], ["qStr", "taskId"], "epoch", ["qStr", ["quote", "aligned"]], ["qStr", ["quote", "none"]], ["qStr", "cleanNote"], [".call", ["global", "Date"], "now"]],
+            ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]], ["qStr", ["quote", "done"]], ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]]]
+          ]
+        ],
+        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]], { "expectedRevision": "baseRev" }]]]],
+        ["return", { "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]], "taskId": "taskId" }]
+      ]
+    },
+    {
+      "name": "failTaskQa",
+      "export": true,
+      "async": true,
+      "doc": "Human-only live QA rejection: records misaligned work/qa_review with structured mismatchKind, reopens work/task to open (preserving monotonic lease epoch), logs human friction for HFI, and posts verbatim feedback to work/board_post.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId", "string"],
+        ["mismatchKind", "string"],
+        ["note", "string", ["quote", ""]]
+      ],
+      "returns": "Promise<{ readonly mismatchKind: string; readonly revision: number; readonly taskId: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseRev", [".", "session", "revision"]],
+        ["define", "taskRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["quote", "?title"], ["quote", "?mag"], ["quote", "?status"], ["quote", "?created"]]]]]],
+        ["define", "taskRow", ["index", "taskRows", 0]],
+        [
+          "if",
+          ["=", "taskRow", ["undefined"]],
+          ["throw", ["new", "Error", ["template", ["quote", "Unknown work/task: "], "taskId"]]]
+        ],
+        ["define", "status", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]]],
+        [
+          "if",
+          ["!=", "status", ["quote", "awaiting_qa"]],
+          ["throw", ["new", "Error", ["template", ["quote", "Task "], "taskId", ["quote", " is not awaiting_qa (status="], "status", ["quote", ")"]]]]
+        ],
+        ["define", "kind", ["normalizeMismatchKind", "mismatchKind"]],
+        ["let", "epoch", 1, "number"],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/qa_gate"]],
+          [
+            "block",
+            ["define", "gates", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/qa_gate"], ["qStr", "taskId"], ["quote", "?ep"], ["quote", "?_sha"], ["quote", "?_s"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?_ts"]]]]]],
+            [
+              "for-of",
+              "g",
+              "gates",
+              [
+                "block",
+                ["define", "gep", ["ts/call", ["global", "Number"], ["??", [".", "g", "ep"], 1]]],
+                ["if", ["number/greaterThan", "gep", "epoch"], ["set!", "epoch", "gep"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "existingLeases", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/lease"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?ep"], ["quote", "?_exp"]]]]]],
+        ["let", "leaseAgent", ["quote", "human-qa"], "string"],
+        ["let", "leaseEpoch", "epoch", "number"],
+        [
+          "for-of",
+          "lr",
+          "existingLeases",
+          [
+            "block",
+            ["define", "lep", ["ts/call", ["global", "Number"], ["??", [".", "lr", "ep"], 0]]],
+            ["if", ["number/greaterThanOrEqualTo", "lep", "leaseEpoch"], ["block", ["set!", "leaseEpoch", "lep"], ["set!", "leaseAgent", ["ts/call", ["global", "String"], ["??", [".", "lr", "agent"], "leaseAgent"]]]]]
+          ]
+        ],
+        ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+        ["define", "trimmedNote", [".call", "note", "trim"]],
+        ["define", "cleanNote", [".call", ["if", ["number/greaterThan", [".", "trimmedNote", "length"], 0], "trimmedNote", ["template", ["quote", "Live QA flagged "], "kind"]], "slice", 0, 400]],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/qa_review"]]],
+          [".call", "forms", "push", ["array/make", ["quote", "relation"], ["quote", "work/qa_review"], ["array/make", ["quote", "task_id"], ["quote", "epoch"], ["quote", "verdict"], ["quote", "mismatch_kind"], ["quote", "note"], ["quote", "reviewed_ms"]], { "certified": true, "key": ["array/make", ["quote", "task_id"], ["quote", "epoch"]] }]]
+        ],
+        [
+          "define",
+          "facts",
+          [
+            "array/make",
+            ["array/make", ["quote", "work/qa_review"], ["qStr", "taskId"], "epoch", ["qStr", ["quote", "misaligned"]], ["qStr", "kind"], ["qStr", "cleanNote"], "nowMs"],
+            ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]], ["qStr", ["quote", "open"]], ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]]],
+            ["array/make", ["quote", "work/lease"], ["qStr", "taskId"], ["qStr", "leaseAgent"], "leaseEpoch", 0],
+            ["array/make", ["quote", "work/friction_event"], ["qStr", ["template", ["quote", "fr-qa-fail-"], "taskId", ["quote", "-e"], "epoch", ["quote", "-"], "nowMs"]], ["qStr", ["quote", "human-operator"]], ["qStr", ["quote", "human"]], ["qStr", "kind"], ["qStr", "cleanNote"], "epoch"]
+          ],
+          "unknown[]"
+        ],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/board_post"]],
+          [".call", "facts", "push", ["array/make", ["quote", "work/board_post"], ["qStr", ["template", ["quote", "qa-fail-"], "taskId", ["quote", "-e"], "epoch", ["quote", "-"], "nowMs"]], ["qStr", "taskId"], ["qStr", ["quote", "human-operator"]], ["qStr", ["quote", "human"]], ["qStr", ["template", ["quote", "[Live QA Failed: "], "kind", ["quote", "] "], "cleanNote"]], "nowMs"]]
+        ],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["spread", "facts"]]],
+        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]], { "expectedRevision": "baseRev" }]]]],
+        ["return", { "mismatchKind": "kind", "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]], "taskId": "taskId" }]
+      ]
+    },
+    {
+      "name": "recordIntentSignal",
+      "export": true,
+      "async": true,
+      "doc": "Records a direct human understanding/intention alignment observation in work/intent_signal (and logs human friction when misaligned).",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId", "string"],
+        ["kind", "string"],
+        ["aligned", "boolean"],
+        ["note", "string"]
+      ],
+      "returns": "Promise<{ readonly revision: number; readonly signalId: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+        ["define", "sigId", ["template", ["quote", "sig-"], "nowMs"]],
+        ["define", "cleanKind", ["if", "aligned", ["quote", "aligned_confirm"], ["normalizeMismatchKind", "kind"]]],
+        ["define", "cleanNote", [".call", [".call", "note", "trim"], "slice", 0, 400]],
+        ["define", "cleanTask", [".call", "taskId", "trim"]],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/intent_signal"]]],
+          [".call", "forms", "push", ["array/make", ["quote", "relation"], ["quote", "work/intent_signal"], ["array/make", ["quote", "signal_id"], ["quote", "task_id"], ["quote", "kind"], ["quote", "aligned"], ["quote", "note"], ["quote", "recorded_ms"]], { "certified": true, "key": ["array/make", ["quote", "signal_id"]] }]]
+        ],
+        [
+          "define",
+          "facts",
+          [
+            "array/make",
+            ["array/make", ["quote", "work/intent_signal"], ["qStr", "sigId"], ["qStr", "cleanTask"], ["qStr", "cleanKind"], ["if", "aligned", 1, 0], ["qStr", "cleanNote"], "nowMs"]
+          ],
+          "unknown[]"
+        ],
+        [
+          "if",
+          ["not", "aligned"],
+          [".call", "facts", "push", ["array/make", ["quote", "work/friction_event"], ["qStr", ["template", ["quote", "fr-intent-"], "nowMs"]], ["qStr", ["quote", "human-operator"]], ["qStr", ["quote", "human"]], ["qStr", "cleanKind"], ["qStr", ["if", ["number/greaterThan", [".", "cleanNote", "length"], 0], "cleanNote", "cleanKind"]], 0]]
+        ],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["spread", "facts"]]],
+        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]]]]]],
+        ["return", { "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]], "signalId": "sigId" }]
+      ]
+    },
+    {
+      "name": "addUserPrinciple",
+      "export": true,
+      "async": true,
+      "doc": "Persists a living user understanding/intention principle in work/user_principle so autonomous workers align with it automatically.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["title", "string"],
+        ["statement", "string"],
+        ["principleId", "string | undefined", ["undefined"]]
+      ],
+      "returns": "Promise<{ readonly principleId: string; readonly revision: number }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cleanTitle", [".call", [".call", "title", "trim"], "slice", 0, 120]],
+        ["define", "cleanStatement", [".call", [".call", "statement", "trim"], "slice", 0, 400]],
+        [
+          "if",
+          ["or", ["=", [".", "cleanTitle", "length"], 0], ["=", [".", "cleanStatement", "length"], 0]],
+          ["throw", ["new", "Error", ["quote", "Principle title and statement are required"]]]
+        ],
+        ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+        ["define", "pid", ["if", ["and", ["!=", "principleId", ["undefined"]], ["number/greaterThan", [".", [".call", "principleId", "trim"], "length"], 0]], [".call", "principleId", "trim"], ["template", ["quote", "p-user-"], "nowMs"]]],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/user_principle"]]],
+          [".call", "forms", "push", ["array/make", ["quote", "relation"], ["quote", "work/user_principle"], ["array/make", ["quote", "principle_id"], ["quote", "title"], ["quote", "statement"], ["quote", "active"], ["quote", "updated_ms"]], { "certified": true, "key": ["array/make", ["quote", "principle_id"]] }]]
+        ],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "work/user_principle"], ["qStr", "pid"], ["qStr", "cleanTitle"], ["qStr", "cleanStatement"], 1, "nowMs"]]],
+        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]]]]]],
+        ["return", { "principleId": "pid", "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]] }]
+      ]
+    },
+    {
+      "name": "toggleUserPrinciple",
+      "export": true,
+      "async": true,
+      "doc": "Activates or pauses a user understanding/intention principle in work/user_principle (materializing built-in defaults on first toggle).",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["principleId", "string"],
+        ["active", "boolean"]
+      ],
+      "returns": "Promise<{ readonly active: boolean; readonly principleId: string; readonly revision: number }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "title", ["quote", ""], "string"],
+        ["let", "statement", ["quote", ""], "string"],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/user_principle"]],
+          [
+            "block",
+            ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/user_principle"], ["qStr", "principleId"], ["quote", "?title"], ["quote", "?stmt"], ["quote", "?_act"], ["quote", "?_ts"]]]]]],
+            ["define", "first", ["index", "rows", 0]],
+            [
+              "if",
+              ["!=", "first", ["undefined"]],
+              [
+                "block",
+                ["set!", "title", ["ts/call", ["global", "String"], ["??", [".", "first", "title"], ["quote", ""]]]],
+                ["set!", "statement", ["ts/call", ["global", "String"], ["??", [".", "first", "stmt"], ["quote", ""]]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "title", "length"], 0],
+          [
+            "for-of",
+            "d",
+            "DEFAULT_USER_PRINCIPLES",
+            [
+              "if",
+              ["=", [".", "d", "principleId"], "principleId"],
+              [
+                "block",
+                ["set!", "title", [".", "d", "title"]],
+                ["set!", "statement", [".", "d", "statement"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "title", "length"], 0],
+          ["throw", ["new", "Error", ["template", ["quote", "Unknown work/user_principle: "], "principleId"]]]
+        ],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/user_principle"]]],
+          [".call", "forms", "push", ["array/make", ["quote", "relation"], ["quote", "work/user_principle"], ["array/make", ["quote", "principle_id"], ["quote", "title"], ["quote", "statement"], ["quote", "active"], ["quote", "updated_ms"]], { "certified": true, "key": ["array/make", ["quote", "principle_id"]] }]]
+        ],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "work/user_principle"], ["qStr", "principleId"], ["qStr", "title"], ["qStr", "statement"], ["if", "active", 1, 0], [".call", ["global", "Date"], "now"]]]],
+        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]]]]]],
+        ["return", { "active": "active", "principleId": "principleId", "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]] }]
+      ]
+    },
+    {
+      "name": "queryUserPrinciples",
+      "export": true,
+      "async": true,
+      "doc": "Loads all living user understanding/intention principles, merging built-in defaults with any persisted overrides or additions from work/user_principle.",
+      "params": [["session", "LionRuntimeSession"]],
+      "returns": "Promise<readonly OpsUserPrincipleItem[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "byId", ["new", "Map<string, OpsUserPrincipleItem>"]],
+        [
+          "for-of",
+          "d",
+          "DEFAULT_USER_PRINCIPLES",
+          [".call", "byId", "set", [".", "d", "principleId"], "d"]
+        ],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/user_principle"]],
+          [
+            "block",
+            ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/user_principle"], ["quote", "?pid"], ["quote", "?title"], ["quote", "?stmt"], ["quote", "?act"], ["quote", "?ts"]]]]]],
+            [
+              "for-of",
+              "r",
+              "rows",
+              [
+                "block",
+                ["define", "pid", ["ts/call", ["global", "String"], ["??", [".", "r", "pid"], ["quote", ""]]]],
+                [
+                  "if",
+                  ["number/greaterThan", [".", "pid", "length"], 0],
+                  [".call", "byId", "set", "pid", { "active": ["number/greaterThan", ["ts/call", ["global", "Number"], ["??", [".", "r", "act"], 0]], 0], "principleId": "pid", "statement": ["ts/call", ["global", "String"], ["??", [".", "r", "stmt"], ["quote", ""]]], "title": ["ts/call", ["global", "String"], ["??", [".", "r", "title"], ["quote", ""]]], "updatedMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "ts"], 0]] }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "all", [".call", ["global", "Array"], "from", [".call", "byId", "values"]]],
+        [".call", "all", "sort", ["lambda", [["a", "OpsUserPrincipleItem"], ["b", "OpsUserPrincipleItem"]], ["cond", [["!=", [".", "a", "active"], [".", "b", "active"]], ["cond", [[".", "a", "active"], -1], ["else", 1]]], ["else", [".call", [".", "a", "principleId"], "localeCompare", [".", "b", "principleId"]]]]]],
+        ["return", "all"]
+      ]
+    },
+    {
+      "name": "formatActivePrinciplesPromptBlock",
+      "export": true,
+      "doc": "Formats active user understanding/intention principles into a compact worker prompt block so autonomous agents align with operator expectations.",
+      "params": [["principles", "readonly OpsUserPrincipleItem[]"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "active", [".call", [".call", "principles", "filter", ["lambda", [["p", "OpsUserPrincipleItem"]], [".", "p", "active"]]], "slice", 0, 8]],
+        [
+          "if",
+          ["=", [".", "active", "length"], 0],
+          ["return", ["quote", ""]]
+        ],
+        ["define", "lines", [".call", "active", "map", ["lambda", [["p", "OpsUserPrincipleItem"]], ["template", ["quote", "- "], [".", "p", "title"], ["quote", ": "], [".", "p", "statement"]]]]],
+        ["return", ["template", ["quote", "\nUser Understanding & Intention Principles (optimize for alignment and minimal human intervention):\n"], [".call", "lines", "join", ["quote", "\n"]], ["quote", "\n"]]]
+      ]
+    },
+    {
+      "name": "collectOpsAlignmentSnapshot",
+      "export": true,
+      "async": true,
+      "doc": "Computes grounded Intent Alignment, Mental-Model Clarity, First-Pass Live QA, Autonomy Rate, and human-intervention telemetry strictly from Project DB facts.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["tasks", "readonly { readonly id: string; readonly status: string; readonly title: string }[]"],
+        ["briefs", "readonly WorkBriefRow[]"],
+        ["childDecisions", "readonly WorkChildApprovalDecisionRow[]"]
+      ],
+      "returns": "Promise<OpsAlignmentSummary>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "principles", ["ts/await", ["queryUserPrinciples", "session"]]],
+        ["define", "gateByTask", ["new", "Map<string, { readonly commitSha: string; readonly epoch: number; readonly landedMs: number; readonly mode: string; readonly surface: string; readonly touchedSummary: string }>"]],
+        ["let", "autoDoneCount", 0, "number"],
+        ["let", "manualGateCount", 0, "number"],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/qa_gate"]],
+          [
+            "block",
+            ["define", "gRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/qa_gate"], ["quote", "?tid"], ["quote", "?ep"], ["quote", "?sha"], ["quote", "?surf"], ["quote", "?touched"], ["quote", "?mode"], ["quote", "?ts"]]]]]],
+            [
+              "for-of",
+              "g",
+              "gRows",
+              [
+                "block",
+                ["define", "tid", ["ts/call", ["global", "String"], ["??", [".", "g", "tid"], ["quote", ""]]]],
+                ["define", "ep", ["ts/call", ["global", "Number"], ["??", [".", "g", "ep"], 1]]],
+                ["define", "prev", [".call", "gateByTask", "get", "tid"]],
+                [
+                  "if",
+                  ["or", ["=", "prev", ["undefined"]], ["number/greaterThanOrEqualTo", "ep", [".", "prev", "epoch"]]],
+                  [".call", "gateByTask", "set", "tid", { "commitSha": ["ts/call", ["global", "String"], ["??", [".", "g", "sha"], ["quote", ""]]], "epoch": "ep", "landedMs": ["ts/call", ["global", "Number"], ["??", [".", "g", "ts"], 0]], "mode": ["ts/call", ["global", "String"], ["??", [".", "g", "mode"], ["quote", "auto_done"]]], "surface": ["ts/call", ["global", "String"], ["??", [".", "g", "surf"], ["quote", "internal"]]], "touchedSummary": ["ts/call", ["global", "String"], ["??", [".", "g", "touched"], ["quote", ""]]] }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "reviews", ["array/make"], "OpsQaReviewItem[]"],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/qa_review"]],
+          [
+            "block",
+            ["define", "rRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/qa_review"], ["quote", "?tid"], ["quote", "?ep"], ["quote", "?v"], ["quote", "?mk"], ["quote", "?note"], ["quote", "?ts"]]]]]],
+            [
+              "for-of",
+              "r",
+              "rRows",
+              [".call", "reviews", "push", { "epoch": ["ts/call", ["global", "Number"], ["??", [".", "r", "ep"], 1]], "mismatchKind": ["ts/call", ["global", "String"], ["??", [".", "r", "mk"], ["quote", "none"]]], "note": ["ts/call", ["global", "String"], ["??", [".", "r", "note"], ["quote", ""]]], "reviewedMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "ts"], 0]], "taskId": ["ts/call", ["global", "String"], ["??", [".", "r", "tid"], ["quote", ""]]], "verdict": ["ts/call", ["global", "String"], ["??", [".", "r", "v"], ["quote", "aligned"]]] }]
+            ]
+          ]
+        ],
+        [".call", "reviews", "sort", ["lambda", [["a", "OpsQaReviewItem"], ["b", "OpsQaReviewItem"]], ["number/subtract", [".", "b", "reviewedMs"], [".", "a", "reviewedMs"]]]],
+        ["define", "signals", ["array/make"], "OpsIntentSignalItem[]"],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/intent_signal"]],
+          [
+            "block",
+            ["define", "sRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/intent_signal"], ["quote", "?sid"], ["quote", "?tid"], ["quote", "?kind"], ["quote", "?al"], ["quote", "?note"], ["quote", "?ts"]]]]]],
+            [
+              "for-of",
+              "s",
+              "sRows",
+              [".call", "signals", "push", { "aligned": ["number/greaterThan", ["ts/call", ["global", "Number"], ["??", [".", "s", "al"], 0]], 0], "kind": ["ts/call", ["global", "String"], ["??", [".", "s", "kind"], ["quote", ""]]], "note": ["ts/call", ["global", "String"], ["??", [".", "s", "note"], ["quote", ""]]], "recordedMs": ["ts/call", ["global", "Number"], ["??", [".", "s", "ts"], 0]], "signalId": ["ts/call", ["global", "String"], ["??", [".", "s", "sid"], ["quote", ""]]], "taskId": ["ts/call", ["global", "String"], ["??", [".", "s", "tid"], ["quote", ""]]] }]
+            ]
+          ]
+        ],
+        [".call", "signals", "sort", ["lambda", [["a", "OpsIntentSignalItem"], ["b", "OpsIntentSignalItem"]], ["number/subtract", [".", "b", "recordedMs"], [".", "a", "recordedMs"]]]],
+        ["define", "pendingQaItems", ["array/make"], "OpsPendingQaItem[]"],
+        ["let", "manualQaDoneCount", 0, "number"],
+        [
+          "for-of",
+          "t",
+          "tasks",
+          [
+            "block",
+            ["define", "gate", [".call", "gateByTask", "get", [".", "t", "id"]]],
+            [
+              "if",
+              ["=", [".", "t", "status"], ["quote", "awaiting_qa"]],
+              [
+                "block",
+                ["set!", "manualGateCount", ["number/add", "manualGateCount", 1]],
+                [".call", "pendingQaItems", "push", { "commitSha": ["if", ["!=", "gate", ["undefined"]], [".", "gate", "commitSha"], ["quote", ""]], "epoch": ["if", ["!=", "gate", ["undefined"]], [".", "gate", "epoch"], 1], "landedMs": ["if", ["!=", "gate", ["undefined"]], [".", "gate", "landedMs"], 0], "surface": ["if", ["!=", "gate", ["undefined"]], [".", "gate", "surface"], ["quote", "ui"]], "taskId": [".", "t", "id"], "title": [".", "t", "title"], "touchedSummary": ["if", ["!=", "gate", ["undefined"]], [".", "gate", "touchedSummary"], ["quote", "UI/CLI surface change on main"]] }]
+              ],
+              [
+                "if",
+                ["=", [".", "t", "status"], ["quote", "done"]],
+                [
+                  "if",
+                  ["and", ["!=", "gate", ["undefined"]], ["=", [".", "gate", "mode"], ["quote", "manual_qa"]]],
+                  [
+                    "block",
+                    ["set!", "manualGateCount", ["number/add", "manualGateCount", 1]],
+                    ["set!", "manualQaDoneCount", ["number/add", "manualQaDoneCount", 1]]
+                  ],
+                  ["set!", "autoDoneCount", ["number/add", "autoDoneCount", 1]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [".call", "pendingQaItems", "sort", ["lambda", [["a", "OpsPendingQaItem"], ["b", "OpsPendingQaItem"]], ["number/subtract", [".", "b", "landedMs"], [".", "a", "landedMs"]]]],
+        ["let", "alignedCount", 0, "number"],
+        ["let", "misalignedCount", 0, "number"],
+        ["let", "alignedWeight", 0, "number"],
+        ["let", "misalignedWeight", 0, "number"],
+        ["let", "wrongIntent", 0, "number"],
+        ["let", "mentalModelGap", 0, "number"],
+        ["let", "defectRegression", 0, "number"],
+        ["let", "overengineeredScope", 0, "number"],
+        ["let", "firstPassAlignedQa", 0, "number"],
+        ["let", "qaTotalCount", 0, "number"],
+        [
+          "for-of",
+          "rev",
+          "reviews",
+          [
+            "block",
+            ["set!", "qaTotalCount", ["number/add", "qaTotalCount", 1]],
+            [
+              "if",
+              ["=", [".", "rev", "verdict"], ["quote", "aligned"]],
+              [
+                "block",
+                ["set!", "alignedCount", ["number/add", "alignedCount", 1]],
+                ["set!", "alignedWeight", ["number/add", "alignedWeight", 2]],
+                ["if", ["=", [".", "rev", "epoch"], 1], ["set!", "firstPassAlignedQa", ["number/add", "firstPassAlignedQa", 1]]]
+              ],
+              [
+                "block",
+                ["set!", "misalignedCount", ["number/add", "misalignedCount", 1]],
+                ["define", "w", ["alignmentMisalignmentWeight", [".", "rev", "mismatchKind"]]],
+                ["set!", "misalignedWeight", ["number/add", "misalignedWeight", ["if", ["number/greaterThan", "w", 0], "w", 1]]],
+                [
+                  "if",
+                  ["=", [".", "rev", "mismatchKind"], ["quote", "wrong_intent"]],
+                  ["set!", "wrongIntent", ["number/add", "wrongIntent", 1]],
+                  [
+                    "if",
+                    ["=", [".", "rev", "mismatchKind"], ["quote", "mental_model_gap"]],
+                    ["set!", "mentalModelGap", ["number/add", "mentalModelGap", 1]],
+                    [
+                      "if",
+                      ["=", [".", "rev", "mismatchKind"], ["quote", "defect_regression"]],
+                      ["set!", "defectRegression", ["number/add", "defectRegression", 1]],
+                      [
+                        "if",
+                        ["=", [".", "rev", "mismatchKind"], ["quote", "overengineered_scope"]],
+                        ["set!", "overengineeredScope", ["number/add", "overengineeredScope", 1]],
+                        ["set!", "wrongIntent", ["number/add", "wrongIntent", 1]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "sig",
+          "signals",
+          [
+            "if",
+            [".", "sig", "aligned"],
+            [
+              "block",
+              ["set!", "alignedCount", ["number/add", "alignedCount", 1]],
+              ["set!", "alignedWeight", ["number/add", "alignedWeight", 1]]
+            ],
+            [
+              "block",
+              ["set!", "misalignedCount", ["number/add", "misalignedCount", 1]],
+              ["define", "sw", ["alignmentMisalignmentWeight", [".", "sig", "kind"]]],
+              ["set!", "misalignedWeight", ["number/add", "misalignedWeight", ["if", ["number/greaterThan", "sw", 0], "sw", 1]]],
+              [
+                "if",
+                ["=", [".", "sig", "kind"], ["quote", "wrong_intent"]],
+                ["set!", "wrongIntent", ["number/add", "wrongIntent", 1]],
+                [
+                  "if",
+                  ["=", [".", "sig", "kind"], ["quote", "mental_model_gap"]],
+                  ["set!", "mentalModelGap", ["number/add", "mentalModelGap", 1]],
+                  [
+                    "if",
+                    ["=", [".", "sig", "kind"], ["quote", "defect_regression"]],
+                    ["set!", "defectRegression", ["number/add", "defectRegression", 1]],
+                    [
+                      "if",
+                      ["=", [".", "sig", "kind"], ["quote", "overengineered_scope"]],
+                      ["set!", "overengineeredScope", ["number/add", "overengineeredScope", 1]],
+                      ["set!", "wrongIntent", ["number/add", "wrongIntent", 1]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "br",
+          "briefs",
+          [
+            "if",
+            ["=", [".", "br", "status"], ["quote", "approved"]],
+            [
+              "block",
+              ["set!", "alignedCount", ["number/add", "alignedCount", 1]],
+              ["set!", "alignedWeight", ["number/add", "alignedWeight", 1]]
+            ],
+            [
+              "if",
+              ["=", [".", "br", "status"], ["quote", "rejected"]],
+              [
+                "block",
+                ["set!", "misalignedCount", ["number/add", "misalignedCount", 1]],
+                ["set!", "misalignedWeight", ["number/add", "misalignedWeight", 2]],
+                ["set!", "wrongIntent", ["number/add", "wrongIntent", 1]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "cd",
+          "childDecisions",
+          [
+            "if",
+            ["=", [".", "cd", "decision"], ["quote", "approve"]],
+            [
+              "block",
+              ["set!", "alignedCount", ["number/add", "alignedCount", 1]],
+              ["set!", "alignedWeight", ["number/add", "alignedWeight", 1]]
+            ],
+            [
+              "if",
+              ["=", [".", "cd", "decision"], ["quote", "deny"]],
+              [
+                "block",
+                ["set!", "misalignedCount", ["number/add", "misalignedCount", 1]],
+                ["set!", "misalignedWeight", ["number/add", "misalignedWeight", 2]],
+                ["set!", "wrongIntent", ["number/add", "wrongIntent", 1]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "ratedDecisions", ["number/add", "alignedCount", "misalignedCount"]],
+        ["define", "rawAlign", ["computeAlignmentScorePct", "alignedWeight", "misalignedWeight"]],
+        ["define", "intentAlignmentPct", ["if", ["number/lessThan", "rawAlign", 0], null, "rawAlign"]],
+        ["define", "totalLandedCount", ["number/add", "autoDoneCount", "manualGateCount"]],
+        ["define", "rawAutonomy", ["computeAutonomyRatePct", "autoDoneCount", "totalLandedCount"]],
+        ["define", "autonomyRatePct", ["if", ["number/lessThan", "rawAutonomy", 0], null, "rawAutonomy"]],
+        ["define", "interventionsPerLandedTask", ["if", ["number/greaterThan", "totalLandedCount", 0], ["number/divide", [".call", ["global", "Math"], "round", ["number/multiply", ["number/divide", "ratedDecisions", "totalLandedCount"], 100]], 100], 0]],
+        ["define", "preventableInterventionPct", ["if", ["number/greaterThan", "ratedDecisions", 0], [".call", ["global", "Math"], "floor", ["number/divide", ["number/multiply", "misalignedCount", 100], "ratedDecisions"]], null]],
+        ["define", "firstPassQaPct", ["if", ["number/greaterThan", "qaTotalCount", 0], [".call", ["global", "Math"], "floor", ["number/divide", ["number/multiply", "firstPassAlignedQa", 100], "qaTotalCount"]], null]],
+        ["define", "clarityDenom", ["number/add", "qaTotalCount", [".", "signals", "length"]]],
+        ["define", "mentalModelClarityPct", ["if", ["number/greaterThan", "clarityDenom", 0], [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", ["number/divide", ["number/multiply", ["number/subtract", "clarityDenom", "mentalModelGap"], 100], "clarityDenom"]]], null]],
+        [
+          "define",
+          "confidence",
+          [
+            "cond",
+            [["=", "ratedDecisions", 0], ["quote", "unmeasured"]],
+            [["number/lessThan", "ratedDecisions", 5], ["quote", "low"]],
+            [["number/lessThan", "ratedDecisions", 15], ["quote", "medium"]],
+            ["else", ["quote", "high"]]
+          ],
+          "\"high\" | \"low\" | \"medium\" | \"unmeasured\""
+        ],
+        [
+          "return",
+          {
+            "alignedCount": "alignedCount",
+            "autoDoneCount": "autoDoneCount",
+            "autonomyRatePct": "autonomyRatePct",
+            "confidence": "confidence",
+            "firstPassQaPct": "firstPassQaPct",
+            "intentAlignmentPct": "intentAlignmentPct",
+            "interventionsPerLandedTask": "interventionsPerLandedTask",
+            "manualQaDoneCount": "manualQaDoneCount",
+            "mentalModelClarityPct": "mentalModelClarityPct",
+            "misalignedCount": "misalignedCount",
+            "mismatchBreakdown": {
+              "defectRegression": "defectRegression",
+              "mentalModelGap": "mentalModelGap",
+              "overengineeredScope": "overengineeredScope",
+              "wrongIntent": "wrongIntent"
+            },
+            "pendingQaCount": [".", "pendingQaItems", "length"],
+            "pendingQaItems": "pendingQaItems",
+            "preventableInterventionPct": "preventableInterventionPct",
+            "principles": "principles",
+            "ratedDecisions": "ratedDecisions",
+            "recentReviews": [".call", "reviews", "slice", 0, 12],
+            "recentSignals": [".call", "signals", "slice", 0, 12],
+            "totalLandedCount": "totalLandedCount"
+          }
+        ]
+      ]
+    }
+  ]
+}

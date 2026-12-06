@@ -4506,6 +4506,150 @@
     ]
   ],
   [
+    "define",
+    "selective_qa_gate_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?surface", "?override"],
+          [
+            "and",
+            ["schema/fits?", "?surface", "value/integer?"],
+            ["schema/fits?", "?override", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?surface", 0],
+            ["number/lessThanOrEqualTo", "?surface", 3],
+            ["number/greaterThanOrEqualTo", "?override", 0],
+            ["number/lessThanOrEqualTo", "?override", 2],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?surface", 0],
+                ["=", "?override", 0],
+                [
+                  "=",
+                  [
+                    "cond",
+                    [["=", "?override", 2], 0],
+                    [["=", "?override", 1], 1],
+                    [["number/greaterThan", "?surface", 0], 1],
+                    ["else", 0]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?surface", 0],
+                ["=", "?override", 0],
+                [
+                  "=",
+                  [
+                    "cond",
+                    [["=", "?override", 2], 0],
+                    [["=", "?override", 1], 1],
+                    [["number/greaterThan", "?surface", 0], 1],
+                    ["else", 0]
+                  ],
+                  0
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "alignment_score_honesty_and_monotonicity_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?m", "?dm"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["schema/fits?", "?dm", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/greaterThanOrEqualTo", "?m", 0],
+            ["number/greaterThanOrEqualTo", "?dm", 1],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["number/add", "?a", "?m"], 0],
+                [
+                  "!=",
+                  [
+                    "cond",
+                    [["number/lessThanOrEqualTo", ["number/add", "?a", "?m"], 0], -1],
+                    [["=", "?m", 0], 100],
+                    [["=", "?a", 0], 0],
+                    ["else", 50]
+                  ],
+                  -1
+                ]
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                ["number/add", "?m", "?dm"],
+                "?m"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                ["number/subtract", "?a", ["number/add", "?m", "?dm"]],
+                ["number/subtract", "?a", "?m"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "qa_review_non_forgery_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "human_acl", 0],
+            ["number/lessThanOrEqualTo", "human_acl", 1],
+            ["number/greaterThanOrEqualTo", "verdict_aligned", 0],
+            ["number/lessThanOrEqualTo", "verdict_aligned", 1],
+            ["=", "is_user_facing", 1],
+            ["=", "merged", 1],
+            ["=", "task_done", 1],
+            ["number/lessThanOrEqualTo", ["number/add", "task_done", "is_user_facing"], ["number/add", 1, "human_acl"]],
+            ["number/lessThanOrEqualTo", ["number/add", "task_done", "is_user_facing"], ["number/add", 1, "verdict_aligned"]],
+            ["number/lessThanOrEqualTo", ["number/add", "human_acl", "verdict_aligned"], 1]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "human_acl": "int",
+            "is_user_facing": "int",
+            "merged": "int",
+            "task_done": "int",
+            "verdict_aligned": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -5724,6 +5868,91 @@
       "valid": [
         "proof/valid?",
         "eval_regression_tolerance_sound_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Selective QA gate routes internal merges directly to done (0 human touches) and UI/CLI/user-facing merges into awaiting_qa unless explicitly overridden"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "selective_qa_gate_soundness_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "selective_qa_gate_soundness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "selective_qa_gate_soundness_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Intent alignment scoring reports unmeasured (-1) when n=0 (never fakes 100%) and strictly degrades alignment margin whenever misalignment increases"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "alignment_score_honesty_and_monotonicity_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "alignment_score_honesty_and_monotonicity"
+      ],
+      "valid": [
+        "proof/valid?",
+        "alignment_score_honesty_and_monotonicity_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "User-facing awaiting_qa tasks cannot transition to done without conductor human ACL and aligned verdict (UNSAT)"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "qa_review_non_forgery_smt",
+          "satisfiable"
+        ],
+        false
+      ],
+      "kind": [
+        "quote",
+        "proof/smt"
+      ],
+      "name": [
+        "quote",
+        "qa_review_non_forgery_smt"
+      ],
+      "valid": [
+        "proof/valid?",
+        [
+          "object/get",
+          "qa_review_non_forgery_smt",
+          "proof"
+        ]
       ]
     }
   ]

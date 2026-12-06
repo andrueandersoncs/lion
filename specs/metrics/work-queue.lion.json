@@ -33,7 +33,7 @@
     "WorkMergeRequeueInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly headSha: string;\n  readonly id?: string | undefined;\n}",
     "WorkWorkerHeartbeatInput": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs?: number;\n}",
     "WorkTaskFilter": "{\n  readonly matchPattern?: string | undefined;\n  readonly runFilter?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n}",
-    "WorkMergeSettleRequest": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly maxAttempts?: number | undefined;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly reason?: string | undefined;\n}",
+    "WorkMergeSettleRequest": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly maxAttempts?: number | undefined;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly qaSurface?: string | undefined;\n  readonly qaTouchedSummary?: string | undefined;\n  readonly reason?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n}",
     "WorkBoardPostInput": "{\n  readonly author: string;\n  readonly body: string;\n  readonly createdMs?: number;\n  readonly kind: \"blocker\" | \"handoff\" | \"human\" | \"status\" | \"verifier\" | \"watchdog\";\n  readonly postId: string;\n  readonly taskId: string;\n}",
     "WorkBoardPostRow": "{\n  readonly author: string;\n  readonly body: string;\n  readonly createdMs: number;\n  readonly kind: string;\n  readonly postId: string;\n  readonly taskId: string;\n}",
     "WorkStalledTaskRow": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly reason: string;\n  readonly taskId: string;\n}",
@@ -2901,7 +2901,12 @@
         ["define", "taskRow", ["index", "taskRows", 0]],
         [
           "if",
-          ["=", "taskRow", ["undefined"]],
+          [
+            "or",
+            ["=", "taskRow", ["undefined"]],
+            ["=", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]], ["quote", "done"]],
+            ["=", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]], ["quote", "awaiting_qa"]]
+          ],
           ["return", "baseRev"]
         ],
         [
@@ -2984,7 +2989,12 @@
         ["define", "taskRow", ["index", "taskRows", 0]],
         [
           "if",
-          ["or", ["=", "taskRow", ["undefined"]], ["=", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]], ["quote", "done"]]],
+          [
+            "or",
+            ["=", "taskRow", ["undefined"]],
+            ["=", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]], ["quote", "done"]],
+            ["=", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]], ["quote", "awaiting_qa"]]
+          ],
           ["return", { "quarantined": false, "revision": "baseRev" }]
         ],
         [
@@ -3135,7 +3145,8 @@
                   ["=", [".", "req", "outcome"], ["quote", "merged"]],
                   [
                     "block",
-                    ["set!", "nextTaskStatus", ["quote", "done"]],
+                    ["define", "needsQa", ["=", [".", "req", "requiresManualQa"], true]],
+                    ["set!", "nextTaskStatus", ["if", "needsQa", ["quote", "awaiting_qa"], ["quote", "done"]]],
                     ["define", "locks", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?prefix"], ["quote", "?mode"]]]]]],
                     [
                       "for-of",
@@ -3143,11 +3154,17 @@
                       "locks",
                       [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "agent"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "prefix"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "mode"], ["quote", ""]]]]]]]
                     ],
-                    [".call", "facts", "push", ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]], ["qStr", ["quote", "done"]], ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]]]]
+                    [".call", "facts", "push", ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]], ["qStr", "nextTaskStatus"], ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]]]],
+                    [
+                      "if",
+                      ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/qa_gate"]]],
+                      [".call", "forms", "push", ["array/make", ["quote", "relation"], ["quote", "work/qa_gate"], ["array/make", ["quote", "task_id"], ["quote", "epoch"], ["quote", "commit_sha"], ["quote", "surface"], ["quote", "touched_summary"], ["quote", "mode"], ["quote", "landed_ms"]], { "certified": true, "key": ["array/make", ["quote", "task_id"], ["quote", "epoch"]] }]]
+                    ],
+                    [".call", "facts", "push", ["array/make", ["quote", "work/qa_gate"], ["qStr", "taskId"], [".", "req", "epoch"], ["qStr", [".", "req", "headSha"]], ["qStr", ["??", [".", "req", "qaSurface"], ["quote", "internal"]]], ["qStr", [".call", ["??", [".", "req", "qaTouchedSummary"], ["quote", ""]], "slice", 0, 400]], ["qStr", ["if", "needsQa", ["quote", "manual_qa"], ["quote", "auto_done"]]], [".call", ["global", "Date"], "now"]]]
                   ],
                   [
                     "if",
-                    ["!=", "curStatus", ["quote", "done"]],
+                    ["and", ["!=", "curStatus", ["quote", "done"]], ["!=", "curStatus", ["quote", "awaiting_qa"]]],
                     [
                       "block",
                       ["define", "maxAtt", ["if", ["number/greaterThan", ["??", [".", "req", "maxAttempts"], 3], 0], ["??", [".", "req", "maxAttempts"], 3], 3]],

@@ -215,8 +215,8 @@
                   },
                   {
                     "boot": "Yes (default ON)",
-                    "guard": "shouldAutoLandMergeQueue (30s cooldown) · Merge tab Auto-land toggle",
-                    "stage": "Speculative merge landing"
+                    "guard": "shouldAutoLandMergeQueue (30s cooldown) · Queue tab Background Landing Automation toggle (UI/CLI -> awaiting_qa, internal -> done)",
+                    "stage": "Background branch landing & selective QA"
                   },
                   {
                     "boot": "Yes (on 12/12 pass)",
@@ -279,12 +279,12 @@
                 "quote",
                 {
                   "items": [
-                    "**Overview:** Live KPI strip (claimable queue, active workers, frontier coverage, daily spend), live activity across local and external workers, recent worker runs, and 1-click **Trace Memory & Proposals** approval/rejection.",
-                    "**Queue:** Enqueue new tasks with comma-separated `blockedBy` dependencies, inspect the dependency DAG SVG, trigger a targeted single-task **Run**, and view active `work/scope_lock`s.",
+                    "**Overview:** **Intent Alignment & Autonomy** dashboard (Intent Alignment %, Autonomy Rate %, First-Pass Live QA %, Mental-Model Clarity %, and 1-click alignment feedback), editable **User Principles** automatically injected into every autonomous worker prompt, live KPI strip, live activity across local and external workers, and 1-click **Trace Memory & Proposals** curation.",
+                    "**Queue:** The single unified lifecycle (`open` → `claimed` → `landing` → `awaiting_qa` → `done`). Surface-gated **Awaiting Live Manual QA** card at the top pauses **only** UI, user-facing, and CLI changes after landing on `main` for 1-click **Approve QA** or structured **Fail QA** (`wrong_intent`, `mental_model_gap`, `defect_regression`, `overengineered_scope`), while internal core/policy/compiler/test/research tasks auto-complete to `done` with zero human intervention. Includes the dependency DAG SVG, unified task table with `QA Gate` badges, **Enqueue Task**, bubbled child approvals, and compact **Background Landing Automation** controls.",
                     "**Workers:** Inspect **Active Workers** (including external CLI `bun run worker` processes via SQLite heartbeats with live log tails), toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slot allocations, release leases, retry or archive worker run reports, and review **Friction Events**.",
                     "**Researchers:** Drop primary + companion **Related URLs** into the **Research Inbox** (with **Auto-Fill from URL** and **Research Now**), monitor charter budget & optional scheduled loops, inspect live phase pills (`1. Fetch` · `2. Agent` · `3. Gate/Repair` · `4. Staged` + `Auto-Promoted N tasks`) and formatted reports, browse the 9×6 MAP-Elites frontier heatmap, and selectively promote open **Adoption Roadmap** items.",
-                    "**Merge:** Toggle **Auto-land queued branches**, trigger manual or dry-run merge cycles, inspect exact rejection details, run 1-click **Auto-Resolve & Merge** on live conflicted branches, or click **Prune Closed** to clear historical deleted/already-landed rows.",
-                    "**Proofs:** Live readout of all 118 machine-checked Lion formal proofs (`proof/prove`, `proof/smt`) and TLA+ models (`proof/invariant`, negative `proof/bmc`, `proof/liveness` with `wf`, `proof/refines`) governing Mission Control itself, plus the change-gated **Self-Improvement Eval Loop** card with 1-click **Run Self-Eval Now**."
+                    "**Board:** Live shared Lion LogicDatabase agent messaging board (`board/*`) with Datalog inbox, contradiction tracking, and interactive Datalog/SMT/Proof workbench.",
+                    "**Proofs:** Live readout of all 124 machine-checked Lion formal proofs (`proof/prove`, `proof/smt`) and TLA+ models (`proof/invariant`, negative `proof/bmc`, `proof/liveness` with `wf`, `proof/refines`) governing Mission Control — including selective QA soundness, alignment score honesty/monotonicity, and human-only QA non-forgery — plus the change-gated **Self-Improvement Eval Loop** card with 1-click **Run Self-Eval Now**."
                   ]
                 }
               ]
@@ -295,7 +295,7 @@
                 "quote",
                 {
                   "level": 2,
-                  "text": "Understanding Speculative Merge Queue statuses"
+                  "text": "Selective Live QA, Intent Alignment, and Background Landing"
                 }
               ]
             ],
@@ -305,7 +305,8 @@
                 "quote",
                 {
                   "text": [
-                    "In the **Merge** tab, a rejected merge attempt means a specific speculative merge cycle failed to fast-forward onto `main` (usually a handwritten git conflict because `main` moved concurrently, or a validation failure) — it does *not* mean the underlying task is permanently abandoned. Mission Control classifies every rejected row with the verified kernel function `classifyRejectedMergeItem`:"
+                    "Serialized branch landing is an internal concurrency engine rather than a separate user-facing queue: legacy `#merge` links redirect directly to **Queue**. When a branch lands on `main`, `classifyQaSurfaceFromPath` inspects its committed files: internal core, policy, compiler, test, doc, and research tasks auto-complete directly to `done` (zero human intervention), while UI (`packages/ui/`, `packages/repl/`, `packages/metrics/ops/`), CLI (`packages/cli/`, `packages/rex/`), and user-facing (`packages/site-runtime/`) tasks enter `awaiting_qa` until you verify them live (honoring `[qa:auto]` / `[qa:manual]` overrides).",
+                    "**Intent Alignment** is measured honestly from conductor-only Project DB verdicts (`work/qa_review`, `work/intent_signal`, `work/brief`, `work/child_approval_decision`): `computeAlignmentScorePct` reports `Unmeasured` when `n = 0` (never faking 100%), weights `wrong_intent` and `mental_model_gap` at 2× routine defects, and tracks **Autonomy Rate** alongside **First-Pass Live QA** and **Mental-Model Clarity**. For any rare live landing conflict surfaced in **Background Landing Automation**, `classifyRejectedMergeItem` still classifies rows strictly:"
                   ]
                 }
               ]

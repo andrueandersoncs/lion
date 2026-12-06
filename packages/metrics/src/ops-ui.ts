@@ -66,10 +66,16 @@ export interface OpsDraftState {
   readonly inboxTitle: string;
   readonly inboxUrl: string;
   readonly mergeSweepScheduleMin: string;
+  readonly principleStatement?: string | undefined;
+  readonly principleTitle?: string | undefined;
+  readonly qaMismatchKind?: string | undefined;
+  readonly qaNote?: string | undefined;
+  readonly queueFilter?: string | undefined;
   readonly researchModel: string;
   readonly researchRunner: "agy" | "lion";
   readonly researchScheduleMin: string;
   readonly roadmapRunFilter: string;
+  readonly signalNote?: string | undefined;
   readonly taskBlockedBy: string;
   readonly taskId: string;
   readonly taskMagnitude: "XS" | "S" | "M" | "L" | "P-N";
@@ -142,7 +148,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -498,7 +504,10 @@ export const normalizeOpsTabValue = (raw: unknown): OpsUiState["activeTab"] | un
     return undefined;
   }
   const s = (raw.trim()).toLowerCase();
-  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs") || (s === "board")) {
+  if (s === "merge") {
+    return "queue";
+  }
+  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "proofs") || (s === "board")) {
     return s as OpsUiState["activeTab"];
   }
   return undefined;

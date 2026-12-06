@@ -22,6 +22,7 @@ import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
+import { classifyTaskQaSurfacePreview, collectOpsAlignmentSnapshot, type OpsAlignmentSummary } from "./ops-alignment.ts";
 import { loadOpsEvalStatus, type OpsConductorStatus, type OpsSelfEvalStatus, readOpsConductorStatus } from "./ops-conductor.ts";
 
 export { isLocalPidAlive } from "./hot-reload.ts";
@@ -36,6 +37,8 @@ export interface OpsTaskItem {
   readonly leaseAgent: string | undefined;
   readonly leaseEpoch: number | undefined;
   readonly magnitude: string;
+  readonly qaSurface?: string | undefined;
+  readonly requiresManualQa?: boolean | undefined;
   readonly status: string;
   readonly title: string;
 }
@@ -247,6 +250,7 @@ export interface OpsTraceMemorySummary {
 }
 
 export interface OpsSnapshot {
+  readonly alignment?: OpsAlignmentSummary | undefined;
   readonly board?: BoardSnapshot | undefined;
   readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;
   readonly branches: OpsBranchSummary;
@@ -637,6 +641,7 @@ export const collectOpsSnapshot = async (options: {
   const childApprovalDecisions = [] as WorkChildApprovalDecisionRow[];
   const hbRows = [] as Record<string, unknown>[];
   let boardSnapshot: BoardSnapshot | undefined = undefined as BoardSnapshot | undefined;
+  let alignmentSnapshot: OpsAlignmentSummary | undefined = undefined as OpsAlignmentSummary | undefined;
   let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
@@ -773,10 +778,15 @@ export const collectOpsSnapshot = async (options: {
           const st = String((t["status"] ?? "open"));
           const liveLease = leaseByTask.get(tid);
           const lease = liveLease ?? (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
-          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "title": String((t["title"] ?? tid)) });
+          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "qaSurface": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).surface, "requiresManualQa": (classifyTaskQaSurfacePreview(String((t["title"] ?? tid)), [])).requiresManualQa, "title": String((t["title"] ?? tid)) });
         }
       }
       tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => a.id.localeCompare(b.id)));
+      try {
+        alignmentSnapshot = await collectOpsAlignmentSnapshot(handle.session, tasks, workBriefs, childApprovalDecisions);
+      } catch (alErr) {
+        undefined;
+      }
       for (const sl of qSnap.scopeLocks) {
         scopeLocks.push({ "agentId": String((sl["agent_id"] ?? "")), "mode": String((sl["mode"] ?? "write")), "pathPrefix": String((sl["path_prefix"] ?? "")), "taskId": String((sl["task_id"] ?? "")) });
       }
@@ -974,5 +984,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore) };
+  return { "alignment": alignmentSnapshot, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore), "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore) };
 };

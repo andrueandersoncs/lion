@@ -18547,6 +18547,174 @@
     ]
   ],
   [
+    "define",
+    "single_queue_selective_qa_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "isUserFacing"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "isUserFacing"], 1],
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "humanApproved"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "isUserFacing"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "isUserFacing"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "phase"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "phase"], 3],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "humanApproved"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "humanApproved"], 1],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "humanApproved"], ["object/get", "s", "isUserFacing"]],
+            ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "phase"], ["object/get", "s", "isUserFacing"]], ["number/add", 3, ["object/get", "s", "humanApproved"]]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "isUserFacing"], ["object/get", "s", "isUserFacing"]],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["object/get", "s", "phase"], 0],
+                ["=", ["object/get", "s2", "phase"], 1],
+                ["=", ["object/get", "s2", "humanApproved"], 0]
+              ],
+              [
+                "and",
+                ["=", ["object/get", "s", "phase"], 1],
+                ["=", ["object/get", "s", "isUserFacing"], 0],
+                ["=", ["object/get", "s2", "phase"], 3],
+                ["=", ["object/get", "s2", "humanApproved"], 0]
+              ],
+              [
+                "and",
+                ["=", ["object/get", "s", "phase"], 1],
+                ["=", ["object/get", "s", "isUserFacing"], 1],
+                ["=", ["object/get", "s2", "phase"], 2],
+                ["=", ["object/get", "s2", "humanApproved"], 0]
+              ],
+              [
+                "and",
+                ["=", ["object/get", "s", "phase"], 2],
+                ["=", ["object/get", "s", "isUserFacing"], 1],
+                ["=", ["object/get", "s2", "phase"], 3],
+                ["=", ["object/get", "s2", "humanApproved"], 1]
+              ],
+              [
+                "and",
+                ["=", ["object/get", "s", "phase"], 2],
+                ["=", ["object/get", "s2", "phase"], 0],
+                ["=", ["object/get", "s2", "humanApproved"], 0]
+              ]
+            ]
+          ]
+        ],
+        "vars": [
+          "array/make",
+          "isUserFacing",
+          "phase",
+          "humanApproved"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "ui_task_skip_qa_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "isUserFacing"], 1],
+            ["=", ["object/get", "s", "phase"], 0],
+            ["=", ["object/get", "s", "humanApproved"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "isUserFacing"], ["object/get", "s", "isUserFacing"]],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["object/get", "s", "phase"], 0],
+                ["=", ["object/get", "s2", "phase"], 1],
+                ["=", ["object/get", "s2", "humanApproved"], 0]
+              ],
+              [
+                "and",
+                ["=", ["object/get", "s", "phase"], 1],
+                ["=", ["object/get", "s2", "phase"], 3],
+                ["=", ["object/get", "s2", "humanApproved"], 0]
+              ]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "phase"], ["object/get", "s", "isUserFacing"]], ["number/add", 3, ["object/get", "s", "humanApproved"]]]
+        ],
+        "vars": [
+          "array/make",
+          "isUserFacing",
+          "phase",
+          "humanApproved"
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "selective_qa_liveness_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["and", ["=", "s", 0], ["=", "act", "land_ui_branch"]], 1],
+        [["and", ["=", "s", 1], ["=", "act", "human_approve_qa"]], 2],
+        ["else", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "selective_qa_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "land_ui_branch", "human_approve_qa"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 2,
+        "step": "selective_qa_liveness_step",
+        "wf": ["array/make", "land_ui_branch", "human_approve_qa"]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -21050,6 +21218,110 @@
       "valid": [
         "proof/valid?",
         "self_eval_regression_loop_liveness"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Single-queue lifecycle guarantees UI/CLI tasks never reach done without merged==1 and humanApproved==1, while internal tasks auto-complete with 0 human approvals"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "single_queue_selective_qa_safety",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/invariant"
+      ],
+      "name": [
+        "quote",
+        "single_queue_selective_qa_safety"
+      ],
+      "valid": [
+        "proof/valid?",
+        "single_queue_selective_qa_safety"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches injected bug marking a merged UI/CLI task done without live manual QA approval at depth 3"
+      ],
+      "holds": [
+        "and",
+        [
+          "=",
+          [
+            "object/get",
+            "ui_task_skip_qa_bug_bmc",
+            "proved"
+          ],
+          false
+        ],
+        [
+          "number/greaterThan",
+          [
+            "array/length",
+            [
+              "object/get",
+              "ui_task_skip_qa_bug_bmc",
+              "trace"
+            ]
+          ],
+          0
+        ]
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/bmc (neg)"
+      ],
+      "name": [
+        "quote",
+        "ui_task_skip_qa_bug_caught"
+      ],
+      "valid": [
+        "=",
+        [
+          "object/get",
+          "ui_task_skip_qa_bug_bmc",
+          "phase"
+        ],
+        [
+          "quote",
+          "property"
+        ]
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(land_ui_branch, human_approve_qa), every claimed UI/CLI task eventually lands on main and settles to done"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "selective_qa_liveness",
+          "holds"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "TLA+ proof/liveness"
+      ],
+      "name": [
+        "quote",
+        "selective_qa_liveness"
+      ],
+      "valid": [
+        "proof/valid?",
+        "selective_qa_liveness"
       ]
     }
   ]

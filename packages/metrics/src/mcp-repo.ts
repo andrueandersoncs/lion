@@ -74,7 +74,7 @@ const LEGACY_SUMMARY_SCHEMA: readonly unknown[] = [["relation", "history_decisio
 
 const WORKER_WRITABLE_RELATIONS: readonly string[] = ["session_task", "session_verification", "session_constraint", "session_decision", "supersedes", "contradicts", "work/task", "work/blocks", "work/lease", "work/scope_lock", "work/observation", "work/friction_event", "work/merge_item", "work/merge_rejection", "work/board_post", "work/milestone", "work/child_approval_request", "board/channel", "board/presence", "board/message", "board/mention", "board/ack", "board/resolved", "board/claim", "board/supersedes", "board/contradicts"];
 
-const CONDUCTOR_WRITABLE_RELATIONS: readonly string[] = [...(WORKER_WRITABLE_RELATIONS), "work/clock", "work/verification_gate", "work/brief", "work/child_approval_decision", "code/snapshot", "code/file_hash"];
+const CONDUCTOR_WRITABLE_RELATIONS: readonly string[] = [...(WORKER_WRITABLE_RELATIONS), "work/clock", "work/verification_gate", "work/brief", "work/child_approval_decision", "work/qa_gate", "work/qa_review", "work/user_principle", "work/intent_signal", "code/snapshot", "code/file_hash"];
 
 const EVALUATOR_WRITABLE_RELATIONS: readonly string[] = ["eval/run", "work/telemetry", "work/friction_event", "work/verification_gate"];
 

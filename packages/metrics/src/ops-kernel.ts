@@ -23,13 +23,20 @@
  * - [prove] shouldAutoFastForwardCheckout never fast-forwards dirty trees, non-main branches, unchanged heads, or while children are active (proved: true, proof/valid?: true)
  * - [prove] shouldRunScheduledSelfEval never triggers when disabled, overlapping, unchanged since last eval, or before interval elapses (proved: true, proof/valid?: true)
  * - [prove] detectEvalRegression never flags flat or improved scores and never fires without a positive baseline (proved: true, proof/valid?: true)
+ * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
+ * - [prove] taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
+ * - [prove] alignmentMisalignmentWeight, computeAlignmentScorePct, and computeAutonomyRatePct are honest when unmeasured, bounded in [0,100], and monotonic (proved: true, proof/valid?: true)
  */
+
+export type OpsQaMismatchKind = "none" | "wrong_intent" | "mental_model_gap" | "defect_regression" | "overengineered_scope";
+
+export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -65,10 +72,13 @@ export const taskStatusTone = (status: string, isBlocked: boolean, hasExpiredLea
   if ((status === "claimed") && hasExpiredLease) {
     return "error";
   }
+  if (status === "awaiting_qa") {
+    return "warn";
+  }
   if (isBlocked) {
     return "warn";
   }
-  if ((status === "claimed") || (status === "open")) {
+  if ((status === "claimed") || (status === "open") || (status === "merging")) {
     return "accent";
   }
   return "muted";
@@ -179,3 +189,76 @@ export const shouldRunScheduledSelfEval = (intervalMin: number, runningEvalCount
 /** Deterministic integer basis-point (0..10000) regression detector: returns true iff a positive baseline exists, toleranceBps >= 0, and currScoreBps + toleranceBps < prevScoreBps. */
 export const detectEvalRegression = (prevScoreBps: number, currScoreBps: number, toleranceBps: number): boolean =>
   (prevScoreBps > 0) && (toleranceBps >= 0) && ((currScoreBps + toleranceBps) < prevScoreBps);
+
+/** Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property test files are always internal so test-only edits never interrupt human operators. */
+export const classifyQaSurfaceFromPath = (filePath: string): OpsQaSurface => {
+  const raw = (filePath).trim();
+  const p = (raw).startsWith("./") ? (raw).slice(2) : raw;
+  if ((p).endsWith(".test.ts") || (p).endsWith(".spec.ts") || (p).includes("/tests/") || (p === "")) {
+    return "internal";
+  }
+  if ((p).startsWith("packages/ui/") || (p).startsWith("specs/ui/") || (p).startsWith("packages/repl/") || (p).startsWith("specs/repl/") || (p).startsWith("packages/metrics/ops/") || (p).startsWith("specs/metrics/ops-ui") || (p).startsWith("specs/metrics/ops-server") || (p).startsWith("specs/metrics/ops-snapshot") || (p).startsWith("specs/metrics/ops-kernel") || (p).startsWith("specs/metrics/ops-alignment") || (p).startsWith("packages/metrics/src/ops-")) {
+    return "ui";
+  }
+  if ((p).startsWith("packages/cli/") || (p).startsWith("specs/cli/") || (p).startsWith("packages/rex/") || (p).startsWith("specs/rex/")) {
+    return "cli";
+  }
+  if ((p).startsWith("packages/site-runtime/") || (p).startsWith("specs/site-runtime/")) {
+    return "user-facing";
+  }
+  return "internal";
+};
+
+/** Fail-closed selective live QA gate: returns true iff the task touches a UI, CLI, or user-facing surface (or carries [qa:manual]), and does not carry an explicit [qa:auto] override. */
+export const taskRequiresManualQa = (surface: OpsQaSurface, title: string): boolean => {
+  const lower = (title).toLowerCase();
+  if ((lower).includes("[qa:auto]")) {
+    return false;
+  }
+  if ((lower).includes("[qa:manual]")) {
+    return true;
+  }
+  return surface !== "internal";
+};
+
+/** Maps whether a landed branch requires live manual QA into its authoritative post-merge work/task status: awaiting_qa for UI/CLI/user-facing tasks, done for internal tasks. */
+export const postMergeTaskStatus = (requiresManualQa: boolean): "awaiting_qa" | "done" =>
+  requiresManualQa ? "awaiting_qa" : "done";
+
+/** Deterministic severity weight for structured QA/intent misalignment categories: wrong_intent and mental_model_gap carry 2x weight over routine defects or scope creep; none carries 0. */
+export const alignmentMisalignmentWeight = (mismatchKind: string): number => {
+  if ((mismatchKind === "wrong_intent") || (mismatchKind === "mental_model_gap")) {
+    return 2;
+  }
+  if ((mismatchKind === "defect_regression") || (mismatchKind === "overengineered_scope")) {
+    return 1;
+  }
+  return 0;
+};
+
+/** Honest bounded integer intent-alignment percentage in [0, 100]: returns -1 (unmeasured) when alignedWeight + misalignedWeight <= 0, never faking 100% on zero human observations. */
+export const computeAlignmentScorePct = (alignedWeight: number, misalignedWeight: number): number => {
+  const a = alignedWeight < 0 ? 0 : alignedWeight;
+  const m = misalignedWeight < 0 ? 0 : misalignedWeight;
+  const total = a + m;
+  if (total <= 0) {
+    return -1;
+  }
+  const raw = Math.floor(((a * 100) / total));
+  if (raw < 0) {
+    return 0;
+  }
+  if (raw > 100) {
+    return 100;
+  }
+  return raw;
+};
+
+/** Honest bounded integer autonomy rate in [0, 100] representing the share of landed tasks that completed with zero human intervention; returns -1 when totalLandedCount <= 0. */
+export const computeAutonomyRatePct = (autoDoneCount: number, totalLandedCount: number): number => {
+  if (totalLandedCount <= 0) {
+    return -1;
+  }
+  const clamped = autoDoneCount < 0 ? 0 : (autoDoneCount > totalLandedCount ? totalLandedCount : autoDoneCount);
+  return Math.floor(((clamped * 100) / totalLandedCount));
+};

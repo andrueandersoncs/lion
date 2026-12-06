@@ -140,7 +140,10 @@ export interface WorkMergeSettleRequest {
   readonly id: string;
   readonly maxAttempts?: number | undefined;
   readonly outcome: "merged" | "rejected";
+  readonly qaSurface?: string | undefined;
+  readonly qaTouchedSummary?: string | undefined;
   readonly reason?: string | undefined;
+  readonly requiresManualQa?: boolean | undefined;
 }
 
 export interface WorkBoardPostInput {
@@ -485,7 +488,7 @@ export const completeMergedWorkTask = async (session: LionRuntimeSession, taskId
   const baseRev = session.revision;
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
-  if (taskRow === undefined) {
+  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
     return baseRev;
   }
   const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
@@ -507,7 +510,7 @@ export const reopenOrQuarantineWorkTask = async (session: LionRuntimeSession, re
   const nextStatus = quarantined ? "quarantined" : "open";
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
-  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done")) {
+  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done") || (String((taskRow.status ?? "")) === "awaiting_qa")) {
     return { "quarantined": false, "revision": baseRev };
   }
   const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
@@ -552,14 +555,19 @@ export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, 
           const curStatus = String((taskRow.status ?? ""));
           if (req.outcome === "merged") {
             {
-              nextTaskStatus = "done";
+              const needsQa = req.requiresManualQa === true;
+              nextTaskStatus = needsQa ? "awaiting_qa" : "done";
               const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
               for (const lock of locks) {
                 forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
               }
-              facts.push(["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("done"), Number((taskRow.created ?? 0))]);
+              facts.push(["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr(nextTaskStatus), Number((taskRow.created ?? 0))]);
+              if (!(session.database.relations.has("work/qa_gate"))) {
+                forms.push(["relation", "work/qa_gate", ["task_id", "epoch", "commit_sha", "surface", "touched_summary", "mode", "landed_ms"], { "certified": true, "key": ["task_id", "epoch"] }]);
+              }
+              facts.push(["work/qa_gate", qStr(taskId), req.epoch, qStr(req.headSha), qStr((req.qaSurface ?? "internal")), qStr(((req.qaTouchedSummary ?? "")).slice(0, 400)), qStr((needsQa ? "manual_qa" : "auto_done")), Date.now()]);
             }
-          } else if (curStatus !== "done") {
+          } else if ((curStatus !== "done") && (curStatus !== "awaiting_qa")) {
             {
               const maxAtt = (req.maxAttempts ?? 3) > 0 ? (req.maxAttempts ?? 3) : 3;
               const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);

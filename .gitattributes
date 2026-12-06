@@ -402,6 +402,7 @@ packages/metrics/src/mirrors-migrations.ts merge=lion-generated
 packages/metrics/src/mirrors-restatements.ts merge=lion-generated
 packages/metrics/src/mutation.ts merge=lion-generated
 packages/metrics/src/mutations.ts merge=lion-generated
+packages/metrics/src/ops-alignment.ts merge=lion-generated
 packages/metrics/src/ops-board.ts merge=lion-generated
 packages/metrics/src/ops-conductor.ts merge=lion-generated
 packages/metrics/src/ops-kernel.ts merge=lion-generated

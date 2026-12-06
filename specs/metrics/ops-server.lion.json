@@ -148,6 +148,7 @@
     {
       "from": "./ops-server-helpers.ts",
       "names": [
+        "handleOpsAlignmentAction",
         "handleOpsHttpApiRoute",
         "runOpsBranchAction",
         "runOpsQueueAndInboxActions",
@@ -4346,6 +4347,124 @@
                   [
                     "return",
                     "msg"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
+                      "approve-qa"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
+                      "fail-qa"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
+                      "record-intent-signal"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
+                      "add-user-principle"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
+                      "toggle-user-principle"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "alRes",
+                    [
+                      "ts/await",
+                      [
+                        "handleOpsAlignmentAction",
+                        "repoRoot",
+                        "storePath",
+                        "type",
+                        "action",
+                        [
+                          ".",
+                          "uiState",
+                          "drafts"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "alRes",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "if",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "alRes",
+                            "drafts"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "uiState",
+                          [
+                            "object/spread",
+                            "uiState",
+                            {
+                              "drafts": [
+                                ".",
+                                "alRes",
+                                "drafts"
+                              ]
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          ".",
+                          "alRes",
+                          "message"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ],

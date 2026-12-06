@@ -18,7 +18,7 @@ import { formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry,
 import { clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldRunConductorAutonomy, shouldTriggerScheduledResearch } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
-import { handleOpsHttpApiRoute, type ManagedProcRecord, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess } from "./ops-server-helpers.ts";
+import { handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess } from "./ops-server-helpers.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -418,6 +418,19 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await curateOpsProposalOnSession(h.session, opsOperatorToken, dec, action)));
       latestSnap = await buildCurrentSnapshot();
       return msg;
+    }
+  }
+  if ((type === "approve-qa") || (type === "fail-qa") || (type === "record-intent-signal") || (type === "add-user-principle") || (type === "toggle-user-principle")) {
+    {
+      const alRes = await handleOpsAlignmentAction(repoRoot, storePath, type, action, uiState.drafts);
+      if (alRes !== undefined) {
+        {
+          if (alRes.drafts !== undefined) {
+            uiState = { ...(uiState), "drafts": alRes.drafts };
+          }
+          return alRes.message;
+        }
+      }
     }
   }
   if ((type === "approve-brief") || (type === "approve-child") || (type === "deny-child") || (type === "post-board")) {

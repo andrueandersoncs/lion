@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { addUserPrinciple, approveTaskQa, failTaskQa, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
 import { classifyRejectedMergeItem, validateInboxUrl } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
@@ -400,6 +401,63 @@ export const runOpsBranchAction = async (repoRoot: string, storePath: string | u
   return retracts.length;
 }));
       return prunedCount === 0 ? "No closed or already-landed rejected merge items to prune." : `Pruned ${prunedCount} closed/already-landed rejected merge item(s)`;
+    }
+  }
+  return undefined;
+};
+
+/** Handles human-only Mission Control live QA signoff (approve-qa, fail-qa), intent alignment signals (record-intent-signal), and user principles (add-user-principle, toggle-user-principle). */
+export const handleOpsAlignmentAction = async (repoRoot: string, storePath: string | undefined, type: string, action: Record<string, unknown>, drafts: OpsUiState["drafts"]): Promise<{ readonly drafts?: OpsUiState["drafts"] | undefined; readonly message: string } | undefined> => {
+  if (type === "approve-qa") {
+    {
+      const taskId = (String((action["taskId"] ?? ""))).trim();
+      if (taskId.length === 0) {
+        throw new Error("Missing taskId for approve-qa.");
+      }
+      const note = String((action["note"] ?? (drafts.qaNote ?? "")));
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await approveTaskQa(h.session, taskId, note)));
+      return { "drafts": { ...(drafts), "qaNote": "" }, "message": `Live QA approved — marked ${taskId} done (aligned).` };
+    }
+  }
+  if (type === "fail-qa") {
+    {
+      const taskId = (String((action["taskId"] ?? ""))).trim();
+      if (taskId.length === 0) {
+        throw new Error("Missing taskId for fail-qa.");
+      }
+      const kind = String((action["mismatchKind"] ?? (drafts.qaMismatchKind ?? "wrong_intent")));
+      const note = String((action["note"] ?? (drafts.qaNote ?? "")));
+      const res = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await failTaskQa(h.session, taskId, kind, note)));
+      return { "drafts": { ...(drafts), "qaNote": "" }, "message": `Live QA failed (${res.mismatchKind}) — reopened ${taskId} for worker repair.` };
+    }
+  }
+  if (type === "record-intent-signal") {
+    {
+      const aligned = (action["aligned"] === true) || (action["aligned"] === "true");
+      const taskId = (String((action["taskId"] ?? ""))).trim();
+      const kind = String((action["kind"] ?? (drafts.qaMismatchKind ?? "wrong_intent")));
+      const note = String((action["note"] ?? (drafts.signalNote ?? "")));
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await recordIntentSignal(h.session, taskId, kind, aligned, note)));
+      return { "drafts": { ...(drafts), "signalNote": "" }, "message": (aligned ? "Recorded positive intent alignment signal." : `Recorded misalignment signal (${kind}) into Project DB.`) };
+    }
+  }
+  if (type === "add-user-principle") {
+    {
+      const title = String((action["title"] ?? (drafts.principleTitle ?? "")));
+      const statement = String((action["statement"] ?? (drafts.principleStatement ?? "")));
+      const res = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await addUserPrinciple(h.session, title, statement)));
+      return { "drafts": { ...(drafts), "principleStatement": "", "principleTitle": "" }, "message": `Saved user principle ${res.principleId} (injected into future workers).` };
+    }
+  }
+  if (type === "toggle-user-principle") {
+    {
+      const pid = (String((action["principleId"] ?? ""))).trim();
+      if (pid.length === 0) {
+        throw new Error("Missing principleId for toggle-user-principle.");
+      }
+      const active = (action["active"] === true) || (action["active"] === "true");
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await toggleUserPrinciple(h.session, pid, active)));
+      return { "message": `${active ? "Activated principle " : "Paused principle "}${pid}` };
     }
   }
   return undefined;

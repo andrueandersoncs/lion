@@ -25,6 +25,11 @@
       "names": ["DEFAULT_MERGE_VALIDATE_CMD", "gitExec as gitInDir"]
     },
     {
+      "from": "./ops-alignment.ts",
+      "names": ["DEFAULT_USER_PRINCIPLES", "formatActivePrinciplesPromptBlock"],
+      "typeNames": ["OpsUserPrincipleItem"]
+    },
+    {
       "from": "./project-db-collectors.ts",
       "names": ["resolveSharedProjectDbPath"]
     },
@@ -303,7 +308,8 @@
         ["branch", "string"],
         ["magnitude", "string = \"M\""],
         ["resumeContext", "WorkerResumeContext | undefined = undefined"],
-        ["guardrails", "readonly PromptMemoryGuardrailItem[] | undefined = undefined"]
+        ["guardrails", "readonly PromptMemoryGuardrailItem[] | undefined = undefined"],
+        ["userPrinciples", "readonly OpsUserPrincipleItem[] | undefined = undefined"]
       ],
       "returns": "string",
       "runtimeOnly": true,
@@ -313,6 +319,7 @@
         ["define", "taskKind", ["inferTaskKind", "taskId", ["??", "taskTitle", "taskId"]]],
         ["define", "needsFullProcedure", ["or", ["isFeatureMagnitude", "magnitude"], "isResearch"]],
         ["define", "guardrailSection", ["if", ["!=", "guardrails", ["undefined"]], ["formatPromptGuardrailsSection", "guardrails"], ["quote", ""]]],
+        ["define", "principlesSection", ["formatActivePrinciplesPromptBlock", ["??", "userPrinciples", "DEFAULT_USER_PRINCIPLES"]]],
         [
           "define",
           "resumeSection",
@@ -391,6 +398,7 @@
             ["quote", "`.\nTask instruction: "],
             ["??", "taskTitle", "taskId"],
             "resumeSection",
+            "principlesSection",
             "guardrailSection",
             ["quote", "\nDB-first v3 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files."],
             "featureChecklist",

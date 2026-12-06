@@ -140,6 +140,15 @@
       ]
     },
     {
+      "from": "./ops-alignment.ts",
+      "names": [
+        "queryUserPrinciples"
+      ],
+      "typeNames": [
+        "OpsUserPrincipleItem"
+      ]
+    },
+    {
       "from": "./work-queue.ts",
       "names": [
         "advanceWorkClock",
@@ -1523,6 +1532,14 @@
         ],
         [
           "let",
+          "preloadedPrinciples",
+          [
+            "undefined"
+          ],
+          "readonly OpsUserPrincipleItem[] | undefined"
+        ],
+        [
+          "let",
           "changedFiles",
           [
             "as",
@@ -2837,6 +2854,39 @@
                   ]
                 ],
                 [
+                  "try",
+                  [
+                    "set!",
+                    "preloadedPrinciples",
+                    [
+                      "ts/await",
+                      [
+                        "withSharedQueueRetry",
+                        "repoRoot",
+                        "storePath",
+                        [
+                          "ts/async-lambda",
+                          [
+                            "s"
+                          ],
+                          [
+                            "ts/await",
+                            [
+                              "queryUserPrinciples",
+                              "s"
+                            ]
+                          ]
+                        ],
+                        2
+                      ]
+                    ]
+                  ],
+                  "princLoadErr",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
                   "define",
                   "seedMemoryForms",
                   [
@@ -3357,7 +3407,8 @@
                                 "branch",
                                 "magnitude",
                                 "resumeContext",
-                                "preloadedGuardrails"
+                                "preloadedGuardrails",
+                                "preloadedPrinciples"
                               ],
                               [
                                 "loadLiveFleetBriefingSection",
