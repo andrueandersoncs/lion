@@ -9,6 +9,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md). A
 ## 1. Starting & Authenticating
 
 ```bash
+bun run ops --autonomy --auto-workers 2 --worker-run <slug> # single-command 24/7 autonomy (research + auto-drain + reconciler + auto-land)
 bun run ops --port 3040 --with-roadmap   # full autonomous loop (auto-drain + auto-land)
 bun run ops --port 3040 --no-auto-drain  # start with auto-drain workers paused (toggleable in UI)
 bun run ops --once-snapshot --json       # print one live snapshot and exit
@@ -24,7 +25,8 @@ bun run ops --once-snapshot --json       # print one live snapshot and exit
 | --- | --- | --- |
 | **Expired leases & 0-commit orphan branches** | **Yes (always)** | `advanceWorkClock` + orphan branch pruning on every 2.5s tick |
 | **Queue-draining worker waves** | **Yes (default ON)** | `shouldAutoDrainWorkers` + `computeAutoDrainSlots` (30s cooldown, non-overlapping, respects external alive workers & `Concurrency` cap); toggle **Auto-drain open queue** on **Workers** tab or pass `--no-auto-drain` |
-| **Speculative merge-queue landing** | **Yes (default ON)** | `shouldAutoLandMergeQueue` (30s cooldown) -> `bun run merge-queue --drain-all --auto-resolve-conflicts`; toggle **Auto-land queued branches** on **Merge** tab |
+| **Stuck merge & orphan recovery** | **Yes (always)** | `reconcileMergeQueueInRepo` (compute-slot-guarded) settles post-CAS crashes, re-queues live testing crashes, and reopens orphaned merging tasks on every idle tick |
+| **Speculative merge-queue landing** | **Yes (default ON)** | `shouldAutoLandMergeQueue` (30s cooldown) -> `bun run merge-queue --drain-all --auto-resolve-conflicts` with atomic `settleMergeItemAndTaskAtomic`; toggle **Auto-land queued branches** on **Merge** tab |
 | **Research → Work Queue & Merge Queue** | **Yes (on 12/12 pass)** | `research/charter.json` (`autoPromoteToQueue: true`, `allowAutoMergeToMain: true`) gated by `shouldAutoPromoteResearchRun` and `canAutoLandResearchBranch` |
 | **Scheduled autonomous research** | **Opt-in (Off by default)** | `shouldTriggerScheduledResearch` (charter budget-capped); enable `30m` / `60m` / `6h` on **Researchers** tab |
 

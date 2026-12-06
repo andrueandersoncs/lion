@@ -49,7 +49,7 @@
     },
     {
       "from": "./merge-queue-cli.ts",
-      "names": ["gitExec"]
+      "names": ["gitExec", "reconcileMergeQueueInRepo"]
     },
     {
       "from": "./ops-kernel.ts",
@@ -97,7 +97,7 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n}",
+    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly autoWorkers?: number | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n  readonly workerRunFilter?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
@@ -1067,6 +1067,8 @@
               "begin",
               ["define", "autoCfg", [".", "uiState", "autonomy"]],
               ["if", ["not", [".", "autoCfg", "autoDrainWorkers"]], ["return", false]],
+              ["define", "rf", [".call", [".", "autoCfg", "workerRunFilter"], "trim"]],
+              ["define", "claimableCount", ["if", ["=", [".", "rf", "length"], 0], [".", "latestSnap", "claimableCount"], [".", [".call", [".", "latestSnap", "tasks"], "filter", ["lambda", [["t", "OpsSnapshot[\"tasks\"][number]"]], ["and", [".", "t", "isClaimable"], ["or", [".call", [".", "t", "title"], "startsWith", ["template", ["quote", "["], "rf", ["quote", "]"]]], [".call", [".", "t", "title"], "includes", ["template", ["quote", "research/runs/"], "rf", ["quote", "/"]]]]]]], "length"]]],
               ["define", "runningWorkers", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "worker"]]]]], "length"]],
               ["define", "aliveWorkers", [".", [".call", ["??", [".", "latestSnap", "liveWorkers"], ["array/make"]], "filter", ["lambda", [["w", "OpsSnapshot[\"liveWorkers\"][number]"]], [".", "w", "alive"]]], "length"]],
               ["define", "rawConc", ["ts/call", ["global", "Number"], [".", [".", "uiState", "drafts"], "workerConcurrency"]]],
@@ -1074,10 +1076,10 @@
               ["define", "nowMs", [".call", ["global", "Date"], "now"]],
               ["define", "cooldownMs", 30000],
               ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoDrainAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoDrainAtMs"]]]],
-              ["if", ["not", ["shouldAutoDrainWorkers", [".", "autoCfg", "autoDrainWorkers"], [".", "latestSnap", "claimableCount"], "runningWorkers", "aliveWorkers", "targetConc", "elapsedMs", "cooldownMs"]], ["return", false]],
-              ["define", "slots", ["computeAutoDrainSlots", [".", "latestSnap", "claimableCount"], "aliveWorkers", "targetConc"]],
+              ["if", ["not", ["shouldAutoDrainWorkers", [".", "autoCfg", "autoDrainWorkers"], "claimableCount", "runningWorkers", "aliveWorkers", "targetConc", "elapsedMs", "cooldownMs"]], ["return", false]],
+              ["define", "slots", ["computeAutoDrainSlots", "claimableCount", "aliveWorkers", "targetConc"]],
               ["if", ["number/lessThanOrEqualTo", "slots", 0], ["return", false]],
-              ["ts/call", "spawnManaged", ["quote", "worker"], ["buildOpsAutoDrainCmdArgs", [".", "uiState", "drafts"], "slots", "storePath"]],
+              ["ts/call", "spawnManaged", ["quote", "worker"], ["buildOpsAutoDrainCmdArgs", [".", "uiState", "drafts"], "slots", "storePath", "rf"]],
               ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoDrainAtMs": "nowMs" }] }]],
               ["return", true]
             ]
@@ -1171,6 +1173,11 @@
                 ["lambda", [], ["undefined"]]
               ],
               ["if", ["ts/await", ["ts/call", "syncRoadmapIfChanged"]], ["set!", "uiDirty", true]],
+              [
+                "if",
+                ["not", [".call", "procs", "some", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]]],
+                ["try", ["ts/await", ["reconcileMergeQueueInRepo", "repoRoot", "storePath", ["quote", "main"]]], "recErr", ["undefined"]]
+              ],
               ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeAutoDrainWorkers"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeAutoLandMergeQueue"], ["set!", "uiDirty", true]],

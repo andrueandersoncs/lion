@@ -126,9 +126,33 @@
         [
           "checkRequiredTokens",
           "repoRoot",
+          ["quote", "packages/metrics/src/work-queue.ts"],
+          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"]],
+          ["quote", "work-queue must provide atomic merge-item and task settlement in one transaction"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/merge-queue.ts"],
+          ["array/make", ["quote", "classifyStuckMergeItem"], ["quote", "classifyOrphanMergingTask"], ["quote", "reconcileStuckMergeStates"]],
+          ["quote", "merge-queue must export verified stuck-state classifiers and reconcileStuckMergeStates"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
           ["quote", "packages/metrics/src/merge-queue-cli.ts"],
-          ["array/make", ["quote", "completeMergedWorkTask"], ["quote", "findCheckedOutBranchWorktree"], ["quote", "reopenOrQuarantineWorkTask"]],
-          ["quote", "merge-queue-cli must advance checked-out worktrees safely and settle work/task status on merge or rejection"],
+          ["array/make", ["quote", "settleMergeItemAndTaskAtomic"], ["quote", "findCheckedOutBranchWorktree"], ["quote", "reconcileMergeQueueInRepo"]],
+          ["quote", "merge-queue-cli must advance checked-out worktrees safely, reconcile stuck states, and settle work/merge_item + work/task atomically"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/ops-server.ts"],
+          ["array/make", ["quote", "reconcileMergeQueueInRepo"], ["quote", "shouldAutoDrainWorkers"], ["quote", "computeAutoDrainSlots"]],
+          ["quote", "ops-server must reconcile stuck merge states and guard auto-drain worker waves with shouldAutoDrainWorkers + computeAutoDrainSlots"],
           "findings"
         ],
         [

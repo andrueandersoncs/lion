@@ -552,9 +552,11 @@ describe("Mission Control merge-rejection UX & merge-queue hygiene", () => {
             storePath,
           });
           expect(repDb.enqueuedReconciles).toEqual([]);
-          expect(repDb.recoveredTesting).toContain(
-            `mq-task-c-${slug}-e1:rejected`
-          );
+          const allRecovered = [
+            ...(repA.recoveredTesting ?? []),
+            ...(repDb.recoveredTesting ?? []),
+          ];
+          expect(allRecovered).toContain(`mq-task-c-${slug}-e1:rejected`);
 
           const verifyH = await openSharedQueueSession(tmpDir, storePath, {
             readOnly: true,

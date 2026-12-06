@@ -12,6 +12,7 @@
  * - [prove] shouldTriggerScheduledResearch never triggers when disabled, overlapping, or at/over budget caps (proved: true, proof/valid?: true)
  * - [prove] shouldAutoLandMergeQueue never triggers when disabled, empty, overlapping, or inside cooldown (proved: true, proof/valid?: true)
  * - [prove] shouldRunScheduledMergeSweep never triggers when disabled, overlapping, idle, or before interval elapses (proved: true, proof/valid?: true)
+ * - [prove] clampAutoWorkerCount always stays within [0, 16] (proved: true, proof/valid?: true)
  * - [prove] shouldTriggerHotReload never interrupts active children or exceeds crash budget (proved: true, proof/valid?: true)
  * - [prove] shouldAdvanceWorkClock never spins repeatedly once an unchanged expired signature is clocked (proved: true, proof/valid?: true)
  * - [prove] shouldAutoDrainWorkers never triggers when disabled, empty, overlapping, saturated by external workers, or inside cooldown (proved: true, proof/valid?: true)
@@ -97,6 +98,17 @@ export const shouldAutoLandMergeQueue = (enabled: boolean, queuedCount: number, 
 export const shouldRunScheduledMergeSweep = (intervalMin: number, runningMerges: number, pendingCount: number, elapsedMs: number): boolean =>
   (intervalMin > 0) && (runningMerges <= 0) && (pendingCount > 0) && (elapsedMs >= (intervalMin * 60_000));
 
+/** Clamps auto-worker concurrency into [0, 16] (0 disables background worker waves). */
+export const clampAutoWorkerCount = (count: number): number => {
+  if (count <= 0) {
+    return 0;
+  }
+  if (count > 16) {
+    return 16;
+  }
+  return count;
+};
+
 /** Fail-closed guard for zero-downtime supervised self-upgrade: returns true iff hot-reload is enabled, host code changed on disk, zero active child jobs are in flight, and crashCount < maxCrashes. */
 export const shouldTriggerHotReload = (enabled: boolean, codeChanged: boolean, activeChildren: number, crashCount: number, maxCrashes: number): boolean =>
   enabled && codeChanged && (activeChildren <= 0) && (crashCount >= 0) && (maxCrashes > 0) && (crashCount < maxCrashes);
@@ -111,7 +123,7 @@ export const shouldAutoDrainWorkers = (enabled: boolean, claimableCount: number,
 
 /** Computes the bounded worker wave slot count in [0, 16], never exceeding claimableCount or remaining concurrency headroom above aliveLiveWorkers. */
 export const computeAutoDrainSlots = (claimableCount: number, aliveLiveWorkers: number, targetConcurrency: number): number => {
-  const cappedTarget = targetConcurrency <= 0 ? 0 : (targetConcurrency > 16 ? 16 : targetConcurrency);
+  const cappedTarget = clampAutoWorkerCount(targetConcurrency);
   const alive = aliveLiveWorkers < 0 ? 0 : aliveLiveWorkers;
   const headroom = cappedTarget - alive;
   if ((claimableCount <= 0) || (headroom <= 0)) {
