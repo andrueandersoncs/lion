@@ -2676,6 +2676,21 @@
           "totalCount"
         ]
       ]
+    },
+    {
+      "name": "isLeaseWallClockExpired",
+      "doc": "Fail-closed wall-clock lease expiration predicate: returns true iff expiresAtMs is a real Unix epoch millisecond deadline (>= 1_000_000_000_000) at or before wallNowMs, breaking the work/clock Catch-22 deadlock while preserving synthetic small-timestamp unit test clocks.",
+      "export": true,
+      "params": [
+        ["expiresAtMs", "number"],
+        ["wallNowMs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "expiresAtMs", 1000000000000],
+        ["number/greaterThanOrEqualTo", "wallNowMs", "expiresAtMs"]
+      ]
     }
   ],
   "theorems": [
@@ -5791,6 +5806,39 @@
                   "?idx",
                   "?total"
                 ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isLeaseWallClockExpired expires iff expiresAtMs >= 1e12 and wallNowMs >= expiresAtMs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?exp", "?now"],
+          [
+            "and",
+            ["schema/fits?", "?exp", "value/integer?"],
+            ["schema/fits?", "?now", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["isLeaseWallClockExpired", "?exp", "?now"],
+                [
+                  "or",
+                  ["number/lessThan", "?exp", 1000000000000],
+                  ["number/lessThan", "?now", "?exp"]
+                ]
+              ],
+              [
+                "and",
+                ["not", ["isLeaseWallClockExpired", "?exp", "?now"]],
+                ["number/greaterThanOrEqualTo", "?exp", 1000000000000],
+                ["number/greaterThanOrEqualTo", "?now", "?exp"]
               ]
             ]
           ]

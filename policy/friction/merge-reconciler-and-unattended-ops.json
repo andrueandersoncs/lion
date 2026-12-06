@@ -37,6 +37,15 @@
       "promoted",
       "specs/metrics/ops-server-helpers.lion.json",
       "policy:worker-autonomy-guard-violation"
+    ],
+    [
+      "friction_lesson",
+      "work-clock-catch22-and-dead-pid-lease-resurrection",
+      "agent",
+      "ops",
+      "promoted",
+      "specs/metrics/ops-snapshot.lion.json",
+      "policy:worker-autonomy-guard-violation"
     ]
   ]
 ]

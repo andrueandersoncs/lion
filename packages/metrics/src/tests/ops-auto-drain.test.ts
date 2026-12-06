@@ -7,6 +7,7 @@ import { parseOpsArgs } from "../../ops.ts";
 import {
   computeAutoDrainSlots,
   isAllowedOpsAction,
+  isLeaseWallClockExpired,
   shouldAutoDrainWorkers,
   shouldEvictManagedProc,
 } from "../ops-kernel.ts";
@@ -16,11 +17,22 @@ import {
   selectManagedProcEvictionIndex,
   trimManagedProcs,
 } from "../ops-server-helpers.ts";
+import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import {
   buildOpsAutoDrainCmdArgs,
   createDefaultOpsUiState,
   runOpsFormalVerification,
 } from "../ops-ui.ts";
+import {
+  openSharedQueueSession,
+  queryWallClockExpiredLeaseTaskIds,
+} from "../queue-cli.ts";
+import {
+  claimWorkTask,
+  enqueueWorkTask,
+  recordWorkerHeartbeat,
+  renewWorkLease,
+} from "../work-queue.ts";
 
 describe("Mission Control auto-drain workers & offline docs serving", () => {
   it.prop(
@@ -140,6 +152,9 @@ describe("Mission Control auto-drain workers & offline docs serving", () => {
       "proc_ring_buffer_safety",
       "naive_pop_evicts_running_bug_caught",
       "proc_ring_buffer_liveness",
+      "clock_catch22_reclaim_safety",
+      "stale_clock_catch22_deadlock_caught",
+      "clock_catch22_reclaim_liveness",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
@@ -222,6 +237,114 @@ describe("Mission Control auto-drain workers & offline docs serving", () => {
       expect(procs.length).toBeLessThanOrEqual(maxEntries);
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
+    "collectOpsSnapshot breaks work/clock=0 Catch-22 via wall-clock lease expiry without falsely expiring renewed or synthetic leases or resurrecting dead-PID heartbeats",
+    {
+      staleAgeSec: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 5, maximum: 600 }))
+      ),
+      synthExp: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1000, maximum: 999_999 }))
+      ),
+    },
+    ({ staleAgeSec, synthExp }) =>
+      Effect.promise(async () => {
+        const nowMs = Date.now();
+        expect(isLeaseWallClockExpired(synthExp, nowMs)).toBe(false);
+        expect(isLeaseWallClockExpired(nowMs + 60_000, nowMs)).toBe(false);
+        expect(isLeaseWallClockExpired(nowMs - staleAgeSec * 1000, nowMs)).toBe(
+          true
+        );
+
+        const tmpDir = mkdtempSync(join(tmpdir(), "lion-ops-clock22-"));
+        const storePath = join(tmpDir, "project.sqlite");
+        try {
+          const h = await openSharedQueueSession(tmpDir, storePath);
+          try {
+            // 1. Wall-clock expired task while work/clock stays at 0
+            await enqueueWorkTask(h.session, {
+              createdAtMs: nowMs - staleAgeSec * 1000 - 10_000,
+              id: "t-stale-clock22",
+              magnitude: "S",
+              title: "Stale clock22 task",
+            });
+            await claimWorkTask(h.session, {
+              agentId: "w-stale",
+              nowMs: nowMs - staleAgeSec * 1000 - 5000,
+              taskId: "t-stale-clock22",
+              ttlMs: 1000,
+            });
+            // 2. Renewed live epoch-2 task (must NOT be falsely expired even with old epoch-1 row)
+            await enqueueWorkTask(h.session, {
+              createdAtMs: nowMs - 60_000,
+              id: "t-live-renewed",
+              magnitude: "S",
+              title: "Renewed live task",
+            });
+            const liveClaim = await claimWorkTask(h.session, {
+              agentId: "w-live",
+              nowMs: nowMs - 50_000,
+              taskId: "t-live-renewed",
+              ttlMs: 1000,
+            });
+            await renewWorkLease(h.session, {
+              agentId: liveClaim.agentId,
+              epoch: liveClaim.epoch,
+              nowMs,
+              taskId: "t-live-renewed",
+              ttlMs: 300_000,
+            });
+            // 3. Unexpired lease whose worker PID is dead in work/worker_heartbeat
+            await enqueueWorkTask(h.session, {
+              createdAtMs: nowMs - 5000,
+              id: "t-dead-pid",
+              magnitude: "S",
+              title: "Dead PID heartbeat task",
+            });
+            const deadClaim = await claimWorkTask(h.session, {
+              agentId: "w-dead",
+              nowMs,
+              taskId: "t-dead-pid",
+              ttlMs: 300_000,
+            });
+            await recordWorkerHeartbeat(h.session, {
+              agentId: "w-dead",
+              branch: "worker/t-dead-pid-e1",
+              epoch: deadClaim.epoch,
+              phase: "running",
+              pid: 999_999_999,
+              taskId: "t-dead-pid",
+              updatedAtMs: nowMs,
+            });
+            const wallExpired = await queryWallClockExpiredLeaseTaskIds(
+              h.session,
+              nowMs
+            );
+            expect(wallExpired.has("t-stale-clock22")).toBe(true);
+            expect(wallExpired.has("t-live-renewed")).toBe(false);
+            expect(wallExpired.has("t-dead-pid")).toBe(false);
+          } finally {
+            h.close();
+          }
+
+          const snap = await collectOpsSnapshot({
+            repoRoot: tmpDir,
+            storePath,
+          });
+          const byId = new Map(snap.tasks.map((t) => [t.id, t]));
+          expect(byId.get("t-stale-clock22")?.hasExpiredLease).toBe(true);
+          expect(byId.get("t-live-renewed")?.hasExpiredLease).toBe(false);
+          const liveIds = new Set(snap.liveWorkers.map((w) => w.taskId));
+          expect(liveIds.has("t-stale-clock22")).toBe(false);
+          expect(liveIds.has("t-dead-pid")).toBe(false);
+          expect(liveIds.has("t-live-renewed")).toBe(true);
+        } finally {
+          rmSync(tmpDir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 
   it.effect(

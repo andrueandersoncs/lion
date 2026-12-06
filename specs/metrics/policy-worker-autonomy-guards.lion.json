@@ -145,8 +145,8 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/queue-cli.ts"],
-          ["array/make", ["quote", "isTransientWalFenceError"], ["quote", "compactEvery"], ["quote", "compactSharedQueue"], ["quote", "new ObjectStoreJournalStore"]],
-          ["quote", "queue-cli must propagate WAL fencing errors immediately, defer writer claim until after WAL replay, and enable periodic WAL compaction"],
+          ["array/make", ["quote", "isTransientWalFenceError"], ["quote", "compactEvery"], ["quote", "compactSharedQueue"], ["quote", "new ObjectStoreJournalStore"], ["quote", "isLeaseWallClockExpired"], ["quote", "queryWallClockExpiredLeaseTaskIds"]],
+          ["quote", "queue-cli must propagate WAL fencing errors immediately, defer writer claim until after WAL replay, enable periodic WAL compaction, and detect wall-clock expired leases independent of stale work/clock"],
           "findings"
         ],
         [
@@ -201,8 +201,8 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/ops-snapshot.ts"],
-          ["array/make", ["quote", "compareClaimableTasksFifo"]],
-          ["quote", "ops-snapshot must sort queue tasks strictly oldest-first FIFO via compareClaimableTasksFifo"],
+          ["array/make", ["quote", "compareClaimableTasksFifo"], ["quote", "queryWallClockExpiredLeaseTaskIds"], ["quote", "deadHbEpochByTask"]],
+          ["quote", "ops-snapshot must sort queue tasks strictly oldest-first FIFO via compareClaimableTasksFifo, detect wall-clock expired leases via queryWallClockExpiredLeaseTaskIds, and never resurrect dead-PID heartbeats"],
           "findings"
         ],
         [

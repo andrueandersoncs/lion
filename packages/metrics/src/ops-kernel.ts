@@ -37,6 +37,7 @@
  * - [prove] detectProcEvalRegression suppresses stagnant and isolated single-failure false alarms across all integers (proved: true, proof/valid?: true)
  * - [prove] detectProcEvalRegression always detects multi-failure bursts and sustained rolling-window drops beyond tolerance (proved: true, proof/valid?: true)
  * - [prove] shouldEvictManagedProc never evicts within capacity or without a valid finished process index, and always evicts otherwise (proved: true, proof/valid?: true)
+ * - [prove] isLeaseWallClockExpired expires iff expiresAtMs >= 1e12 and wallNowMs >= expiresAtMs (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -357,3 +358,7 @@ export const detectProcEvalRegression = (rollingBaselineBps: number, currPassBps
 /** Fail-closed eviction guard for Mission Control's managed subprocess ring buffer: returns true iff maxEntries > 0, totalCount > maxEntries, and oldestFinishedIdx points to a valid non-running entry inside [0, totalCount - 1] so still-running workers are never dropped. */
 export const shouldEvictManagedProc = (totalCount: number, maxEntries: number, oldestFinishedIdx: number): boolean =>
   (maxEntries > 0) && (totalCount > maxEntries) && (oldestFinishedIdx >= 0) && (oldestFinishedIdx < totalCount);
+
+/** Fail-closed wall-clock lease expiration predicate: returns true iff expiresAtMs is a real Unix epoch millisecond deadline (>= 1_000_000_000_000) at or before wallNowMs, breaking the work/clock Catch-22 deadlock while preserving synthetic small-timestamp unit test clocks. */
+export const isLeaseWallClockExpired = (expiresAtMs: number, wallNowMs: number): boolean =>
+  (expiresAtMs >= 1_000_000_000_000) && (wallNowMs >= expiresAtMs);
