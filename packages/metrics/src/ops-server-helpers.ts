@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { pruneMergedResearchBranches } from "./merge-queue-recovery.ts";
 import { classifyRejectedMergeItem, validateInboxUrl } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
@@ -403,4 +404,67 @@ export const runOpsBranchAction = async (repoRoot: string, storePath: string | u
     }
   }
   return undefined;
+};
+
+/** Prunes merged 0-ahead local research/auto/* branches and, when autoLandBranches is enabled, auto-enqueues stranded unmerged 12/12 verified research/auto/* branches into work/merge_item so the speculative merge queue lands and cleans them automatically. */
+export const autoIntegratePendingResearchBranches = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, autoLandBranches: boolean): Promise<boolean> => {
+  let changed: boolean = false;
+  const prunedRes = pruneMergedResearchBranches(repoRoot, "main");
+  if (prunedRes.length > 0) {
+    {
+      clearOpsBranchCache();
+      changed = true;
+    }
+  }
+  if (!(autoLandBranches)) {
+    return changed;
+  }
+  const details = snap.branches.researchBranchDetails ?? [];
+  const toEnqueue = [] as { readonly baseSha: string; readonly branch: string; readonly headSha: string; readonly id: string }[];
+  for (const rb of details) {
+    {
+      if ((rb.status !== "pending") || (rb.ahead <= 0) || !(assertBranchIsolatedSafety(rb.branch, true))) {
+        continue;
+      }
+      const br = rb.branch;
+      const runRec = snap.researchRuns.find(((r: OpsSnapshot["researchRuns"][number]) => r.branchName === br));
+      const tipSubjRes = gitExec(repoRoot, ["log", "-1", "--format=%s", br]);
+      const tipSubj = tipSubjRes.ok ? tipSubjRes.stdout.trim() : "";
+      const verified12 = ((runRec !== undefined) && runRec.ok && (runRec.passedCount >= runRec.totalCount)) || ((runRec === undefined) && (tipSubj.includes("(12/12 gates)") || tipSubj.includes("(100/100)")));
+      if (!(verified12)) {
+        continue;
+      }
+      let headSha: string = "";
+      let baseSha: string = "";
+      try {
+        {
+          headSha = resolveGitSha(repoRoot, br);
+          baseSha = resolveGitSha(repoRoot, "main");
+        }
+      } catch (shaErr) {
+        continue;
+      }
+      const alreadyTracked = snap.mergeItems.some(((m: OpsSnapshot["mergeItems"][number]) => (m.branch === br) && ((m.status === "queued") || (m.status === "testing") || ((m.status === "rejected") && (m.headSha === headSha)))));
+      if (alreadyTracked) {
+        continue;
+      }
+      toEnqueue.push({ baseSha, "branch": br, headSha, "id": `mq-res-${br.slice(14)}` });
+    }
+  }
+  if (toEnqueue.length > 0) {
+    try {
+      {
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  for (const item of toEnqueue) {
+    await enqueueMergeItem(h.session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": 1, "headSha": item.headSha, "id": item.id, "status": "queued" });
+  }
+}));
+        clearOpsBranchCache();
+        changed = true;
+      }
+    } catch (enqErr) {
+      undefined;
+    }
+  }
+  return changed;
 };

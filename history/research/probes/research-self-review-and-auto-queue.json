@@ -60,7 +60,7 @@
             "and",
             ["boolean/not", ["string/includes", "app", ["quote", "auto-merge to main stays disabled"]]],
             ["boolean/not", ["string/includes", "app", ["quote", "Staged Research Branches"]]],
-            ["repo/includes-tokens?", "app", ["quote", ["In-Flight Research Branches", "3. Self-Review", "4. Landed", "selfReviewVerdict"]]]
+            ["repo/includes-tokens?", "app", ["quote", ["Pending Research Branches (", "3. Self-Review", "4. Landed", "selfReviewVerdict"]]]
           ],
           ["quote", "supported"]
         ],

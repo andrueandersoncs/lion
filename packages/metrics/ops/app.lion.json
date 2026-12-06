@@ -2930,7 +2930,7 @@
             [["or", ["=", "srr_phase", ["quote", "prefetch"]], ["=", "srr_phase", ["quote", "agent"]]], ["quote", "muted"]],
             [["or", ["=", "srr_phase", ["quote", "verify"]], ["=", "srr_phase", ["quote", "review"]]], ["quote", "accent"]],
             [["=", "srr_phase", ["quote", "repair"]], ["quote", "warn"]],
-            [["or", ["=", "srr_phase", ["quote", "landed"]], ["=", "srr_phase", ["quote", "queued_merge"]], ["=", "srr_phase", ["quote", "staged"]]], ["quote", "ok"]],
+            [["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]], ["=", "srr_phase", ["quote", "queued"]], ["=", "srr_phase", ["quote", "queued_merge"]], ["=", "srr_phase", ["quote", "staged"]]], ["quote", "ok"]],
             ["else", ["quote", "error"]]
           ]
         ],
@@ -2939,8 +2939,8 @@
           "ph_staged",
           [
             "cond",
-            [["or", ["=", "srr_phase", ["quote", "landed"]], ["=", "srr_phase", ["quote", "staged"]]], ["quote", "ok"]],
-            [["=", "srr_phase", ["quote", "queued_merge"]], ["quote", "accent"]],
+            [["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]], ["=", "srr_phase", ["quote", "staged"]]], ["quote", "ok"]],
+            [["or", ["=", "srr_phase", ["quote", "queued"]], ["=", "srr_phase", ["quote", "queued_merge"]]], ["quote", "accent"]],
             [["=", "srr_phase", ["quote", "failed"]], ["quote", "error"]],
             ["else", ["quote", "muted"]]
           ]
@@ -3086,8 +3086,9 @@
                   ],
                   "title": [
                     "cond",
-                    [["=", "srr_phase", ["quote", "queued_merge"]], ["quote", "Self-Review & 12 Gates Passed (Merging to main)"]],
-                    ["else", ["quote", "Self-Review & 12 Gates Passed (Auto-Landed)"]]
+                    [["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]]], ["quote", "Self-Review & 12 Gates Passed — Merged onto main"]],
+                    [["or", ["=", "srr_phase", ["quote", "queued"]], ["=", "srr_phase", ["quote", "queued_merge"]]], ["quote", "Self-Review & 12 Gates Passed — Auto-Merging onto main"]],
+                    ["else", ["quote", "Self-Review & 12 Gates Passed (Auto-Land Ready)"]]
                   ],
                   "tone": [
                     "quote",
@@ -3292,8 +3293,10 @@
               [
                 "cond",
                 [["=", "srr_phase", ["quote", "failed"]], ["quote", "4. Failed"]],
-                [["=", "srr_phase", ["quote", "queued_merge"]], ["quote", "4. Merging"]],
-                ["else", ["quote", "4. Landed"]]
+                [["=", "srr_phase", ["quote", "merged"]], ["quote", "4. Merged"]],
+                [["=", "srr_phase", ["quote", "landed"]], ["quote", "4. Landed"]],
+                [["or", ["=", "srr_phase", ["quote", "queued"]], ["=", "srr_phase", ["quote", "queued_merge"]]], ["quote", "4. Merging"]],
+                ["else", ["quote", "4. Ready"]]
               ]
             ],
             [
@@ -3435,7 +3438,18 @@
             [
               "cond",
               [
-                ["and", "srr_ok", ["boolean/not", ["=", "srr_phase", ["quote", "landed"]]]],
+                ["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]]],
+                [
+                  "ui/badge",
+                  {
+                    "id": ["quote", "ops-rr-merged-badge"],
+                    "tone": ["quote", "ok"]
+                  },
+                  ["quote", "Merged onto main"]
+                ]
+              ],
+              [
+                "srr_ok",
                 [
                   "ui/button",
                   {
@@ -3444,7 +3458,7 @@
                       "type": ["quote", "enqueue-research-merge"]
                     },
                     "id": ["quote", "ops-rr-enqueue-merge"],
-                    "label": ["quote", "Enqueue Branch for Merge"],
+                    "label": ["quote", "Merge Now"],
                     "tone": ["quote", "accent"],
                     "variant": ["quote", "ghost"]
                   }
@@ -3455,7 +3469,11 @@
             [
               "cond",
               [
-                ["boolean/not", ["=", "srr_phase", ["quote", "landed"]]],
+                ["or", ["=", "srr_phase", ["quote", "merged"]], ["=", "srr_phase", ["quote", "landed"]]],
+                null
+              ],
+              [
+                "else",
                 [
                   "ui/button",
                   {
@@ -3469,8 +3487,7 @@
                     "variant": ["quote", "ghost"]
                   }
                 ]
-              ],
-              ["else", null]
+              ]
             ],
             [
               "cond",
@@ -12845,6 +12862,7 @@
                               [
                                 [
                                   "or",
+                                  ["=", "it_st", ["quote", "merged"]],
                                   ["=", "it_st", ["quote", "landed"]],
                                   ["=", "it_st", ["quote", "staged"]]
                                 ],
@@ -16953,13 +16971,13 @@
               ],
               "subtitle": [
                 "quote",
-                "Self-reviewed 12-gate research/auto/* branches auto-land on main, delete their merged branch, and auto-enqueue deduplicated Stage-1 tasks into work/task (allowAutoMergeToMain = true)."
+                "Self-reviewed 12-gate research/auto/* branches automatically merge onto main, delete their temporary branch, and auto-enqueue deduplicated Stage-1 tasks into work/task (allowAutoMergeToMain = true). Only in-flight, queued, or unverified branches appear here."
               ],
               "title": [
                 "string/concat",
                 [
                   "quote",
-                  "In-Flight Research Branches ("
+                  "Pending Research Branches ("
                 ],
                 [
                   "number/toString",
@@ -16999,7 +17017,7 @@
                   },
                   [
                     "quote",
-                    "No unmerged research/auto/* branches in flight — self-reviewed runs auto-land on main."
+                    "All self-reviewed research runs are integrated onto main — no pending research/auto/* branches."
                   ]
                 ]
               ],

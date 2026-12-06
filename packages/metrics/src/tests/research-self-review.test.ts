@@ -719,7 +719,7 @@ describe("Autonomous Research Fail-Closed Self-Review, Semantic Dedup & Auto-Lan
           []
         );
         const mergeJson = JSON.stringify(mergeTree);
-        expect(mergeJson).toContain("In-Flight Research Branches (0)");
+        expect(mergeJson).toContain("Pending Research Branches (0)");
         expect(mergeJson).not.toContain("Staged Research Branches");
         const mergeVerified = yield* verifyUiTree(mergeTree);
         expect(mergeVerified.violations).toEqual([]);

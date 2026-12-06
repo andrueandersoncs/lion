@@ -75,7 +75,7 @@
             "text": [
               "- **Semantic task deduplication (`computeJaccardPermille` & `isSemanticallyDuplicateTask`):** Before enqueuing a promoted `work/task`, `promoteRoadmapCandidatesToQueue` compares normalized domain tokens (stripping `Implement [run] id:` and `(see research/runs/...)` boilerplate) against existing open/claimed/done tasks and skips near-duplicates (`>= 650` permille overlap and `>= 3` shared tokens) as `skipped_duplicate`.",
               "- **Immediate speculative merge + branch pruning (`finalizeLandedResearchBranch`):** Passing runs enqueue into the speculative merge queue, drain immediately onto `main`, verify `git merge-base --is-ancestor`, safely delete the merged `research/auto/*` branch, and update both the shared run report (`<git-common-dir>/lion-research-runs/<runId>.json`) and `research/inbox.json` to `landed`.",
-              "- **Accurate Mission Control UI (`packages/metrics/ops/app.lion.json`):** Removed stale `\"auto-merge to main stays disabled\"` and `\"Staged Research Branches\"` copy. Researchers now shows `3. Self-Review & 12-Gate`, `4. Landed` / `4. Merging`, `Self-Review: approved (<score>/100)`, and `Auto-Promoted N tasks`; Merge shows only unmerged `ahead > 0` branches under `In-Flight Research Branches`."
+              "- **Accurate Mission Control UI (`packages/metrics/ops/app.lion.json`):** Removed stale `\"auto-merge to main stays disabled\"` and `\"Staged Research Branches\"` copy. Researchers now shows `3. Self-Review & 12-Gate`, `4. Merged` / `4. Landed` / `4. Merging`, `Self-Review: approved (<score>/100)`, and `Auto-Promoted N tasks`; Merge shows only unmerged `ahead > 0` branches under `Pending Research Branches`."
             ]
           },
           {

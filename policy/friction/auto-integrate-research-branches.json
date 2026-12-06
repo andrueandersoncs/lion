@@ -1,0 +1,27 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "auto-integrate-research-branches",
+      "human",
+      "record",
+      "promoted",
+      "history/notes/auto-integrate-research-branches.json",
+      "probe:research-execute-auto-land-and-cleanup"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "research-followup-slug-silent-drop",
+      "agent",
+      "record",
+      "promoted",
+      "history/notes/auto-integrate-research-branches.json",
+      "probe:merge-queue-research-coverage-and-prune"
+    ]
+  ]
+]

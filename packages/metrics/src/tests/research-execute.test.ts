@@ -24,6 +24,11 @@ import {
   shouldAutoPromoteResearchRun,
 } from "../research-quality-kernel.ts";
 import { loadResearchCharter, parseRunnerArgs } from "../research-runner.ts";
+import {
+  isResearchBranchCoveredByTarget,
+  selectResearchLandingPhase,
+  shouldPruneMergedResearchBranch,
+} from "../research-runner-kernel.ts";
 import { resolveSharedResearchRunsDir } from "../research-self-review.ts";
 import { REPOSITORY } from "../sources.ts";
 
@@ -37,6 +42,65 @@ const wordArb = Arbitrary.schema(
 const UNKNOWN_FLAG_RE = /Unknown flag/i;
 
 describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair", () => {
+  it.prop(
+    "isResearchBranchCoveredByTarget, shouldPruneMergedResearchBranch, selectResearchLandingPhase, and --no-auto-land enforce fail-closed auto-integration",
+    {
+      activeWt: Schema.Boolean,
+      allAdded: Schema.Boolean,
+      covered: Schema.Boolean,
+      mergeQueued: Schema.Boolean,
+      merged: Schema.Boolean,
+      ok: Schema.Boolean,
+      repBase: Schema.Boolean,
+      repTarget: Schema.Boolean,
+      safe: Schema.Boolean,
+      w: wordArb,
+    },
+    ({
+      activeWt,
+      allAdded,
+      covered,
+      mergeQueued,
+      merged,
+      ok,
+      repBase,
+      repTarget,
+      safe,
+      w,
+    }) => {
+      expect(
+        isResearchBranchCoveredByTarget(safe, repTarget, repBase, allAdded)
+      ).toBe(safe && repTarget && !repBase && allAdded);
+      expect(
+        shouldPruneMergedResearchBranch(safe, activeWt, merged, covered)
+      ).toBe(safe && !activeWt && (merged || covered));
+      let expectedPhase: "failed" | "merged" | "queued" | "staged" = "staged";
+      if (!ok) {
+        expectedPhase = "failed";
+      } else if (merged) {
+        expectedPhase = "merged";
+      } else if (mergeQueued) {
+        expectedPhase = "queued";
+      }
+      expect(selectResearchLandingPhase(ok, merged, mergeQueued)).toBe(
+        expectedPhase
+      );
+      expect(
+        parseRunnerArgs(["execute", "--url", `https://example.org/${w}`])
+          .autoLand
+      ).toBe(true);
+      expect(
+        parseRunnerArgs([
+          "execute",
+          "--url",
+          `https://example.org/${w}`,
+          "--no-auto-land",
+        ]).autoLand
+      ).toBe(false);
+    },
+    { arbitrary: { runs: 100 } }
+  );
+
   it.prop(
     "shouldAutoPromoteResearchRun fails closed unless passedAll, charter autoPromoteToQueue, zeroUnexamined, and candidatesCount > 0",
     {
@@ -415,11 +479,37 @@ describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair
           });
 
           expect(rep.ok).toBe(true);
-          expect(rep.phase).toBe("queued_merge");
+          expect(rep.merged).toBe(true);
+          expect(rep.branchDeleted).toBe(true);
+          expect(rep.phase).toBe("merged");
+          expect(rep.mergedSha?.length).toBeGreaterThanOrEqual(7);
           expect(rep.repairAttempted).toBe(true);
           expect(observedPhases).toEqual(["pass1:agent", "repair:repair"]);
           expect(rep.autoPromotedCount).toBe(1);
           expect(rep.promotedTaskIds).toEqual(["res-rap-cand-1"]);
+
+          // Integrated report landed directly onto the target branch and temporary research/auto/* branch was deleted.
+          const landedReport = readFileSync(
+            join(tmpRepo, `research/runs/${slug}/report.md`),
+            "utf8"
+          );
+          expect(landedReport).toContain("Repair Auto Promo");
+          let branchStillExists = true;
+          try {
+            execFileSync(
+              "git",
+              [
+                "rev-parse",
+                "--verify",
+                "--quiet",
+                `refs/heads/${rep.branchName}`,
+              ],
+              { cwd: tmpRepo, env: gitEnv }
+            );
+          } catch {
+            branchStillExists = false;
+          }
+          expect(branchStillExists).toBe(false);
 
           const qh = await openSharedQueueSession(tmpRepo, tmpStore, {
             readOnly: true,
@@ -427,6 +517,11 @@ describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair
           try {
             const qst = await queryQueueStatus(qh.session, qh.storePath);
             expect(qst.tasks.some((t) => t.id === "res-rap-cand-1")).toBe(true);
+            expect(
+              qst.mergeItems.some(
+                (m) => m.branch === rep.branchName && m.status === "merged"
+              )
+            ).toBe(true);
           } finally {
             qh.close();
           }

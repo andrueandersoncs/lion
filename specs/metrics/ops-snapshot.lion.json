@@ -55,6 +55,15 @@
       ]
     },
     {
+      "from": "./research-land.ts",
+      "names": [
+        "inspectResearchBranchDetail"
+      ],
+      "typeNames": [
+        "ResearchBranchDetail"
+      ]
+    },
+    {
       "from": "./research-ledger.ts",
       "names": [
         "defaultResearchLedgerPath",
@@ -169,13 +178,13 @@
     "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
     "OpsManagedProcess": "{\n  readonly command: string;\n  readonly exitCode: number | null;\n  readonly id: string;\n  readonly kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  readonly logLines: readonly string[];\n  readonly pid: number | undefined;\n  readonly startedAt: string;\n  readonly status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly branchName?: string | undefined;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly qualityScore?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly runId?: string | undefined;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
-    "OpsResearchRunReport": "{\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchName: string;\n  readonly candidatesCount: number;\n  readonly changedFiles: readonly string[];\n  readonly closedObligationsCount: number;\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly domain: string;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly externalPublishersCount: number;\n  readonly failingGates: readonly string[];\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly liveCapProbesCount: number;\n  readonly ok: boolean;\n  readonly passedCount: number;\n  readonly phase?: string | undefined;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly totalCount: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}",
+    "OpsResearchRunReport": "{\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly candidatesCount: number;\n  readonly changedFiles: readonly string[];\n  readonly closedObligationsCount: number;\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly domain: string;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly externalPublishersCount: number;\n  readonly failingGates: readonly string[];\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly liveCapProbesCount: number;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly ok: boolean;\n  readonly passedCount: number;\n  readonly phase?: string | undefined;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly totalCount: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly total: number;\n}",
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}",
     "OpsResearchBudget": "{\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly weeklyCapCents: number;\n}",
     "OpsWorkerBranchDetail": "{\n  readonly ahead: number;\n  readonly branch: string;\n  readonly status: \"active-lease\" | \"orphan\" | \"queued-merge\";\n}",
-    "OpsBranchSummary": "{\n  readonly researchBranches: readonly string[];\n  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;\n  readonly workerBranches: readonly string[];\n}",
+    "OpsBranchSummary": "{\n  readonly researchBranchDetails?: readonly ResearchBranchDetail[] | undefined;\n  readonly researchBranches: readonly string[];\n  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;\n  readonly workerBranches: readonly string[];\n}",
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
@@ -1010,6 +1019,7 @@
                     "push",
                     {
                       "autoPromotedCount": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "autoPromotedCount"]], 0]],
+                      "branchDeleted": ["=", ["index", "raw", ["quote", "branchDeleted"]], true],
                       "branchName": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "branchName"]], ["quote", ""]]],
                       "candidatesCount": ["ts/call", ["global", "Number"], ["??", ["index", "audit", ["quote", "candidatesCount"]], ["??", ["index", "metrics", ["quote", "candidateCount"]], 0]]],
                       "changedFiles": ["if", [".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "changedFiles"]]], [".call", ["as", ["index", "raw", ["quote", "changedFiles"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]], ["array/make"]],
@@ -1029,6 +1039,8 @@
                       "leadId": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "leadId"]], ["quote", ""]]],
                       "level": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "level"]], ["quote", "system"]]],
                       "liveCapProbesCount": ["ts/call", ["global", "Number"], ["??", ["index", "audit", ["quote", "liveCapProbesCount"]], ["??", ["index", "metrics", ["quote", "liveProbeCount"]], 0]]],
+                      "merged": ["or", ["=", ["index", "raw", ["quote", "merged"]], true], ["=", ["index", "raw", ["quote", "landedOnMain"]], true], ["=", ["index", "raw", ["quote", "phase"]], ["quote", "merged"]], ["=", ["index", "raw", ["quote", "phase"]], ["quote", "landed"]]],
+                      "mergedSha": ["if", ["=", ["typeof", ["index", "raw", ["quote", "mergedSha"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "mergedSha"]], "string"], ["undefined"]],
                       "ok": ["=", ["index", "raw", ["quote", "ok"]], true],
                       "passedCount": ["ts/call", ["global", "Number"], ["??", ["index", "sc", ["quote", "passedCount"]], ["if", ["number/greaterThan", [".", "scGates", "length"], 0], "gatePassedCount", 0]]],
                       "phase": ["if", ["=", ["typeof", ["index", "raw", ["quote", "phase"]]], ["quote", "string"]], ["if", [".call", ["as", ["index", "raw", ["quote", "phase"]], "string"], "startsWith", ["quote", "staged"]], ["quote", "staged"], ["as", ["index", "raw", ["quote", "phase"]], "string"]], ["if", ["=", ["index", "raw", ["quote", "ok"]], true], ["quote", "landed"], ["quote", "failed"]]],
@@ -3022,6 +3034,17 @@
         ],
         [
           "define",
+          "researchBranchDetails",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "ResearchBranchDetail[]"
+          ]
+        ],
+        [
+          "define",
           "workerBranches",
           [
             "as",
@@ -3081,9 +3104,9 @@
                 [".call", "b", "startsWith", ["quote", "research/auto/"]],
                 [
                   "block",
-                  ["define", "rCnt", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", ["quote", "main.."], "b"]]]],
-                  ["define", "rAhead", ["if", [".", "rCnt", "ok"], [".call", ["global", "Number"], "parseInt", [".call", [".", "rCnt", "stdout"], "trim"], 10], 1]],
-                  ["if", ["or", ["not", [".", "rCnt", "ok"]], ["number/greaterThan", "rAhead", 0]], [".call", "researchBranches", "push", "b"]]
+                  ["define", "rd", ["inspectResearchBranchDetail", "repoRoot", "b", [".call", "queuedBranches", "has", "b"]]],
+                  [".call", "researchBranchDetails", "push", "rd"],
+                  ["if", ["number/greaterThan", [".", "rd", "ahead"], 0], [".call", "researchBranches", "push", "b"]]
                 ]
               ],
               [
@@ -3246,6 +3269,7 @@
           "define",
           "summary",
           {
+            "researchBranchDetails": "researchBranchDetails",
             "researchBranches": "researchBranches",
             "workerBranchDetails": "workerBranchDetails",
             "workerBranches": "workerBranches"
@@ -8585,7 +8609,23 @@
             "milestones": "milestones",
             "pendingChildApprovals": "pendingChildApprovals",
             "processes": ["??", [".", "options", "processes"], ["array/make"]],
-            "researchRuns": ["readResearchRunReports", "repoRoot", "resolvedStore"],
+            "researchRuns": [
+              ".call",
+              ["readResearchRunReports", "repoRoot", "resolvedStore"],
+              "map",
+              [
+                "lambda",
+                [["r", "OpsResearchRunReport"]],
+                [
+                  "cond",
+                  [
+                    ["and", [".", "r", "ok"], ["!=", [".", "r", "phase"], ["quote", "merged"]], ["!=", [".", "r", "phase"], ["quote", "landed"]], [".call", "mergedBranchSet", "has", [".", "r", "branchName"]], ["not", [".call", "resBranchSet", "has", [".", "r", "branchName"]]]],
+                    ["object/spread", "r", { "landedOnMain": true, "merged": true, "phase": ["quote", "merged"] }]
+                  ],
+                  ["else", "r"]
+                ]
+              ]
+            ],
             "roadmap": "roadmap",
             "roadmapLoaded": "roadmapLoaded",
             "scopeLocks": "scopeLocks",
