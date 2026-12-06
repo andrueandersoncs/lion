@@ -253,6 +253,23 @@ const collectFromExpr = (node: unknown, out: Set<string>, dynamicTypes: boolean)
           return;
         }
       }
+      if ((head === "for-of") || (head === "for-await") || (head === "for-range")) {
+        {
+          for (let i = 2; i < node.length; i += 1) {
+            collectFromExpr(node[i], out, dynamicTypes);
+          }
+          return;
+        }
+      }
+      if (head === "try") {
+        {
+          collectFromExpr(node[1], out, dynamicTypes);
+          for (let i = 3; i < node.length; i += 1) {
+            collectFromExpr(node[i], out, dynamicTypes);
+          }
+          return;
+        }
+      }
       if ((head === ".") || (head === "?.")) {
         {
           collectFromExpr(node[1], out, dynamicTypes);

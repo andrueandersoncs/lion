@@ -26,6 +26,7 @@ import {
 } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { listSpecFilesRecursive } from "../spec-manifest.ts";
+import { findUnusedSpecSymbols } from "../spec-unused-symbols.ts";
 import { emptyFacts, identArb } from "./policy-test-helpers.ts";
 
 const policyProgram = loadPolicyProgram(REPOSITORY);
@@ -768,5 +769,166 @@ describe("modular policy extension: spec-unused-imports-constants", () => {
       expect(flaggedConsts.has(liveConst)).toBe(false);
     },
     { arbitrary: { runs: 24 } }
+  );
+
+  it.prop(
+    "skips loop and catch binding slots (for-of, for-await, for-range, try) while preserving iterable, bounds, body, catch, and finally refs to match spec-unused-symbols",
+    {
+      a: identArb,
+      b: identArb,
+      bindingStyle: Arbitrary.schema(
+        Schema.Literals(["ident", "tuple", "destr"])
+      ),
+      dynamicTypes: Schema.Boolean,
+      formKind: Arbitrary.schema(
+        Schema.Literals([
+          "for-of",
+          "for-await",
+          "for-range",
+          "try-catch",
+          "try-catch-finally",
+        ])
+      ),
+    },
+    ({ a, b, bindingStyle, dynamicTypes, formKind }) => {
+      const deadImp = `deadImp_${a}`;
+      const deadConst = `DEAD_CONST_${b}`;
+      const liveImpA = `liveImpA_${a}`;
+      const liveImpB = `liveImpB_${b}`;
+      const liveConstA = `LIVE_CONST_A_${a}`;
+      const liveConstB = `LIVE_CONST_B_${b}`;
+
+      let bodyStmt: unknown;
+
+      if (formKind === "for-of" || formKind === "for-await") {
+        let binder: unknown;
+        if (bindingStyle === "ident") {
+          binder = deadImp;
+        } else if (bindingStyle === "tuple") {
+          binder = [deadImp, deadConst];
+        } else {
+          binder = [
+            "destr",
+            `{ ${deadImp}, ${deadConst} }`,
+            [deadImp, deadConst],
+          ];
+        }
+        bodyStmt = [
+          formKind,
+          binder,
+          [liveImpA, liveConstA],
+          [liveImpB, liveConstB],
+        ];
+      } else if (formKind === "for-range") {
+        const rangeVar = bindingStyle === "ident" ? deadImp : deadConst;
+        bodyStmt = [
+          "for-range",
+          rangeVar,
+          liveConstA,
+          liveConstB,
+          [liveImpA, liveImpB],
+        ];
+      } else if (formKind === "try-catch") {
+        const catchVar = bindingStyle === "ident" ? deadImp : deadConst;
+        bodyStmt = [
+          "try",
+          [liveImpA, liveConstA],
+          catchVar,
+          [liveImpB, liveConstB],
+        ];
+      } else {
+        const catchVar = bindingStyle === "ident" ? deadImp : deadConst;
+        bodyStmt = [
+          "try",
+          [liveImpA],
+          catchVar,
+          [liveConstA],
+          [liveImpB, liveConstB],
+        ];
+      }
+
+      const spec: Record<string, unknown> = {
+        constants: [
+          {
+            export: false,
+            name: deadConst,
+            runtimeOnly: true,
+            value: 0,
+          },
+          {
+            export: false,
+            name: liveConstA,
+            runtimeOnly: true,
+            value: 1,
+          },
+          {
+            export: false,
+            name: liveConstB,
+            runtimeOnly: true,
+            value: 2,
+          },
+        ],
+        description:
+          "property test spec for loop/catch binding slots in unused imports/constants analysis",
+        dynamicTypes,
+        functions: [
+          {
+            body: ["begin", bodyStmt, ["return", 0]],
+            export: true,
+            name: "entryFn",
+            params: [],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+        imports: [
+          {
+            from: "./dep.ts",
+            names: [deadImp, liveImpA, liveImpB],
+          },
+        ],
+        module: "test-loop-catch-binders-unused-imports-constants",
+        target:
+          "packages/metrics/src/tmp-loop-catch-binders-unused-imports-constants.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+
+      const findings = findUnusedSpecImportsAndConstants(spec);
+      const flaggedImports = new Set(
+        findings.filter((f) => f.kind === "import").map((f) => f.name)
+      );
+      const flaggedConsts = new Set(
+        findings.filter((f) => f.kind === "private-constant").map((f) => f.name)
+      );
+
+      // Binding-slot-only symbols must be flagged as unused.
+      expect(flaggedImports.has(deadImp)).toBe(true);
+      expect(flaggedConsts.has(deadConst)).toBe(true);
+
+      // Symbols referenced in iterable, bounds, loop body, try, catch, and finally slots remain live.
+      expect(flaggedImports.has(liveImpA)).toBe(false);
+      expect(flaggedImports.has(liveImpB)).toBe(false);
+      expect(flaggedConsts.has(liveConstA)).toBe(false);
+      expect(flaggedConsts.has(liveConstB)).toBe(false);
+
+      // Exact parity with shared spec-unused-symbols analyzer for imports and private constants.
+      const sharedFindings = findUnusedSpecSymbols(spec);
+      const sharedImports = new Set(
+        sharedFindings
+          .filter(
+            (f) => f.kind === "unused-import" || f.kind === "unused-type-import"
+          )
+          .map((f) => f.symbol)
+      );
+      const sharedConsts = new Set(
+        sharedFindings
+          .filter((f) => f.kind === "unused-const")
+          .map((f) => f.symbol)
+      );
+      expect(flaggedImports).toEqual(sharedImports);
+      expect(flaggedConsts).toEqual(sharedConsts);
+    },
+    { arbitrary: { runs: 30 } }
   );
 });

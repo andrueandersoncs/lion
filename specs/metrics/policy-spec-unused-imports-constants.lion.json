@@ -481,6 +481,42 @@
             ],
             [
               "if",
+              [
+                "or",
+                ["=", "head", ["quote", "for-of"]],
+                ["=", "head", ["quote", "for-await"]],
+                ["=", "head", ["quote", "for-range"]]
+              ],
+              [
+                "block",
+                [
+                  "for-range",
+                  "i",
+                  2,
+                  [".", "node", "length"],
+                  ["collectFromExpr", ["index", "node", "i"], "out", "dynamicTypes"]
+                ],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
+              ["=", "head", ["quote", "try"]],
+              [
+                "block",
+                ["collectFromExpr", ["index", "node", 1], "out", "dynamicTypes"],
+                [
+                  "for-range",
+                  "i",
+                  3,
+                  [".", "node", "length"],
+                  ["collectFromExpr", ["index", "node", "i"], "out", "dynamicTypes"]
+                ],
+                ["return"]
+              ]
+            ],
+            [
+              "if",
               ["or", ["=", "head", ["quote", "."]], ["=", "head", ["quote", "?."]]],
               [
                 "block",
