@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 610 questions have been decided, 366 records explain them, and of what the records assert, 1897 hold when Lion is run, 0 are broken, 784 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 611 questions have been decided, 367 records explain them, and of what the records assert, 1901 hold when Lion is run, 0 are broken, 785 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -615,6 +615,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`fast-write-time-mirrors-and-git-migration-advice-design`](#fast-write-time-mirrors-and-git-migration-advice-design) | `verified-fast-write-time-mirrors-and-git-migration-advice` | [Fast write-time mirrors, IDF-surprisal restatements, and scoped git migration advice](#fast-write-time-mirrors-and-git-migration-advice) |
 | 2026-12-05 | [`stale-comp-cycle-baseline-shrink-design`](#stale-comp-cycle-baseline-shrink-design) | `policy-enforced-stale-cycle-baseline-shrink` | [Automatically enforce tightening of stale comp_cycle_baseline entries in bun run policy](#stale-comp-cycle-baseline-shrink) |
 | 2026-12-05 | [`merge-queue-cas-conflict-resolve-design`](#merge-queue-cas-conflict-resolve-design) | `cas-conflict-resolve-and-orphan-branch-pruning` | [CAS-race bounded conflict resolution and safe orphan worker-branch pruning](#merge-queue-cas-conflict-resolve) |
+| 2026-12-05 | [`analytical-aggregates-and-lattice-sketches-design`](#analytical-aggregates-and-lattice-sketches-design) | `exact-analytical-aggregates-with-opt-in-hll-separation` | [Exact rational analytical aggregates and opt-in HyperLogLog lattice sketches](#analytical-aggregates-and-lattice-sketches) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -15401,6 +15402,39 @@ Recorded 2026-12-05 in `history/notes/merge-queue-cas-conflict-resolve.json`.
 - Holds when Lion is run: rule `merge-queue-cas-conflict-resolve-invariant` holds. "Eliminates CAS-race conflict exhaustion after initial merge resolution, prevents stale open reconcile tasks for already-done tasks, automatically prunes safe merged/superseded worker/* branches without touching active worktrees, and adds 6 formally verified Lion/TLA+ proofs."
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-kernel` is `supported`. "Extract kernel-proved shouldRunCasConflictResolve and shouldPruneOrphanWorkerBranch in worker-procedure-kernel.lion.json"
 - Holds when Lion is run: `cas-conflict-resolve-and-orphan-pruning-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
+
+<a id="analytical-aggregates-and-lattice-sketches-design"></a>
+
+## analytical-aggregates-and-lattice-sketches-design
+
+Now: `exact-analytical-aggregates-with-opt-in-hll-separation`.
+
+- 2026-12-05 `analytical-aggregates-and-lattice-sketches-design`: `exact-analytical-aggregates-with-opt-in-hll-separation` over `ieee754-floats-and-mixed-approx-proofs`: "Implement exact rational analytical aggregates in specs/aggregate-kernel.lion.json, specs/aggregates.lion.json, and specs/mod-aggregate.lion.json; implement Otmar Ertl HyperLogLog in specs/hyperloglog-kernel.lion.json, specs/hyperloglog.lion.json, and opt-in specs/mod-sketch.lion.json; enforce explicit rejection of approximate sketches in specs/symbolic.lion.json; and ship a comprehensive Lion formal proof and TLA+ model." (`analytical-aggregates-and-lattice-sketches.json`)
+
+<a id="analytical-aggregates-and-lattice-sketches"></a>
+
+### Exact rational analytical aggregates and opt-in HyperLogLog lattice sketches
+
+Recorded 2026-12-05 in `history/notes/analytical-aggregates-and-lattice-sketches.json`.
+
+**Context.** DuckDB deep research (research/runs/duckdb/report.md) identified an analytical aggregate gap in Lion (quantile, variance/covar, histogram, LTTB downsampling) and proved Otmar Ertl's HyperLogLog register max-merge is a CALM join-semilattice, with the explicit guardrail (dk-c-hll-approximate-solver-leakage) that approximate sketches must stay strictly isolated from exact symbolic proofs.
+
+**Decision.** Implement exact rational analytical aggregates in specs/aggregate-kernel.lion.json, specs/aggregates.lion.json, and specs/mod-aggregate.lion.json; implement Otmar Ertl HyperLogLog in specs/hyperloglog-kernel.lion.json, specs/hyperloglog.lion.json, and opt-in specs/mod-sketch.lion.json; enforce explicit rejection of approximate sketches in specs/symbolic.lion.json; and ship a comprehensive Lion formal proof and TLA+ model.
+
+**Consequences.** Adds exact rational quantile, variance/varianceSample, covar/covarSample, histogram/binnedHistogram, and exact rational LTTB chart downsampling to @lionlang/core aggregates, plus opt-in Otmar Ertl HyperLogLog join-semilattice sketches in packages/core/src/logic/hyperloglog.ts and packages/core/src/modules/sketch.ts strictly excluded from exact symbolic proofs.
+
+**Alternatives considered.**
+
+- Use IEEE-754 floating-point Kahan summation and mix approximate HLL sketches into exact stdlib and proof/prove. Breaks exact rational arithmetic soundness between Lion's evaluator and its symbolic proof kernel (dk-c-hll-approximate-solver-leakage).
+- Keep analytical aggregates outside @lionlang/core. Prevents Datalog rule heads, find, assuming, why provenance, and symbolic proofs from composing with quantile, variance, covar, histogram, and exact rational LTTB.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `analytical-aggregates-and-lattice-sketches-design`: `exact-analytical-aggregates-with-opt-in-hll-separation`. "Implement exact rational analytical aggregates in specs/aggregate-kernel.lion.json, specs/aggregates.lion.json, and specs/mod-aggregate.lion.json; implement Otmar Ertl HyperLogLog in specs/hyperloglog-kernel.lion.json, specs/hyperloglog.lion.json, and opt-in specs/mod-sketch.lion.json; enforce explicit rejection of approximate sketches in specs/symbolic.lion.json; and ship a comprehensive Lion formal proof and TLA+ model."
+- Holds when Lion is run: rule `analytical-aggregates-and-lattice-sketches-invariant` holds. "Adds exact rational quantile, variance/varianceSample, covar/covarSample, histogram/binnedHistogram, and exact rational LTTB chart downsampling to @lionlang/core aggregates, plus opt-in Otmar Ertl HyperLogLog join-semilattice sketches in packages/core/src/logic/hyperloglog.ts and packages/core/src/modules/sketch.ts strictly excluded from exact symbolic proofs."
+- Holds when Lion is run: `exact-analytical-aggregates` is `supported`. "Adds exact rational quantile, variance/varianceSample, covar/covarSample, histogram/binnedHistogram, and exact rational LTTB chart downsampling to @lionlang/core aggregates"
+- Holds when Lion is run: `hll-lattice-sketch-and-proof-separation` is `supported`. "opt-in Otmar Ertl HyperLogLog join-semilattice sketches in packages/core/src/logic/hyperloglog.ts and packages/core/src/modules/sketch.ts strictly excluded from exact symbolic proofs"
+- Holds when Lion is run: `analytical-aggregates-formal-tla-model` is `supported`. "ship a comprehensive Lion formal proof and TLA+ model"
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 

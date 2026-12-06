@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=fd4c4cde77">
+    <link rel="stylesheet" href="styles.css?v=50774213f2">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -55,8 +55,8 @@
 .blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
 .blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
 .blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
-.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
-.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
 .blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
 .blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -85,7 +85,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=fd4c4cde77"></script>
+    <script type="module" src="script.js?v=50774213f2"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -169,6 +169,13 @@
           <h2 class="blog-card-title">Dogfooding Lion Agent on Antigravity and Gemini 4 Neon: Confined Search, Real ATIF Bounce Telemetry, and Root-Cause Hardening</h2>
           <p class="blog-card-summary">Stage 5 aligns @lionlang/agent dogfooding, Mission Control, and jaz-eval strictly with Antigravity (agy) and Gemini 4 Neon (zero Claude models), adds confined glob-files/grep-files tools and real ATIF-v1.6 bounce telemetry for --runner lion, fixes two real live-dogfooding bugs (--effort suffix conflicts and silent failedActs in dogfood-runner), cuts worker-cli.ts (997 -&gt; 766 LOC) and ops-server.ts (996 -&gt; 818 LOC) via leaf helper specs, fixes numeric 16-digit sessionNonce redaction, and brings browser-overflow.test.ts to 5/5 (0 overflows across all 21 apps, docs/research.html, and every blog post) — still with 0 LOC changed in @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">dogfooding</span><span class="blog-tag">antigravity</span><span class="blog-tag">gemini-4-neon</span><span class="blog-tag">memory</span><span class="blog-tag">telemetry</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/analytical-aggregates-and-hll.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>2 min read</span></div>
+          <h2 class="blog-card-title">Exact Rational Analytical Aggregates and Opt-In HyperLogLog Lattice Sketches in Lion</h2>
+          <p class="blog-card-summary">Lion now ships 100% exact rational quantile, variance/covar, histogram/binnedHistogram, and LTTB chart downsampling in @lionlang/core, plus opt-in Otmar Ertl HyperLogLog join-semilattice sketches strictly isolated from exact symbolic proofs.</p>
+          <div class="blog-tags"><span class="blog-tag">analytics</span><span class="blog-tag">datalog</span><span class="blog-tag">exact-arithmetic</span><span class="blog-tag">hyperloglog</span><span class="blog-tag">formal-verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/antigravity-teamwork-stage1-adoptions.html">

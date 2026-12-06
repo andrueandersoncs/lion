@@ -1,0 +1,83 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "analytical-aggregates-and-hll",
+      "2026-12-05",
+      "Exact Rational Analytical Aggregates and Opt-In HyperLogLog Lattice Sketches in Lion",
+      "Lion now ships 100% exact rational quantile, variance/covar, histogram/binnedHistogram, and LTTB chart downsampling in @lionlang/core, plus opt-in Otmar Ertl HyperLogLog join-semilattice sketches strictly isolated from exact symbolic proofs.",
+      [
+        "quote",
+        ["analytics", "datalog", "exact-arithmetic", "hyperloglog", "formal-verification"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Following our structured audit of DuckDB (`research/runs/duckdb/report.md`), Lion now closes its analytical aggregate gap without introducing a single IEEE-754 floating-point shortcut into `@lionlang/core`. Every new analytical aggregate — `aggregate/quantile`, `aggregate/variance`, `aggregate/varianceSample`, `aggregate/covar`, `aggregate/covarSample`, `aggregate/histogram`, `aggregate/binnedHistogram`, and `aggregate/lttb` — evaluates over Lion's exact arbitrary-precision `BigInt` rationals and composes seamlessly across plain lists, `find`, and Datalog rule heads.",
+              "For streaming distinct-count estimation, Lion also ships an opt-in implementation of Otmar Ertl's improved HyperLogLog estimator (`arXiv:1702.01284`) with deterministic 64-bit SplitMix64 hashing (`@lionlang/core/modules/sketch` and `approxStdlib`). Its pointwise `max` register merge is kernel-proved to form a CALM join-semilattice, while its approximate operations are explicitly refused inside `proof/prove`, `proof/bounds`, and `proof/smt` so approximate sketches can never contaminate exact proofs."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Exact Analytical Aggregates",
+                "note": "quantile, variance/Sample, covar/Sample, histogram, binnedHistogram, LTTB",
+                "value": "8 new ops"
+              },
+              {
+                "label": "Kernel-Checked Theorems",
+                "note": "aggregate-kernel (5), hyperloglog-kernel (4), plus TLA+ invariant/BMC/WF+SF/refinement",
+                "value": "12 theorems"
+              },
+              {
+                "label": "Float Drift / Timestamp Overflow",
+                "note": "Exact BigInt rationals preserve 64-bit nanosecond timestamps in LTTB",
+                "value": "0 bits lost"
+              },
+              {
+                "label": "Proof Soundness Boundary",
+                "note": "sketch/* excluded from stdlib, safeStdlib, and refused by symbolic.ts",
+                "value": "100% isolated"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Exact Rational Analytics in Datalog and Plain Code"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Because Lion represents numbers as exact arbitrary-precision rationals, `aggregate/lttb` computes exact 2× triangle areas `|(ax - cx)(by - ay) - (ax - bx)(cy - ay)|` without overflowing 53-bit IEEE-754 mantissas on nanosecond epoch timestamps, and `aggregate/variance` / `aggregate/covar` avoid catastrophic cancellation completely. Parameterized aggregates (`quantile`, `binnedHistogram`, `lttb`) work uniformly as 1-argument tuple folds in Datalog rule heads and as 2-argument `(list, param)` calls in plain Lion code."
+            ]
+          },
+          {
+            "caption": "Exact rational Datalog analytics over nanosecond-timestamped telemetry",
+            "code": "[\"begin\",\n  [\"relation\", \"telemetry\", [\"service\", \"ts\", \"latency\", \"cpu\"]],\n  [\"fact\",\n    [\"telemetry\", \"api\", 1700000000000000001, 10, 20],\n    [\"telemetry\", \"api\", 1700000000000000002, 50, 80],\n    [\"telemetry\", \"api\", 1700000000000000003, 20, 35],\n    [\"telemetry\", \"api\", 1700000000000000004, 40, 65],\n    [\"telemetry\", \"api\", 1700000000000000005, 30, 50]],\n  [\"relation\", \"stats\", [\"service\", \"p90\", \"var\", \"cov\", \"downsampled\"]],\n  [\"rule\",\n    [\"stats\", \"?svc\",\n      [\"aggregate/quantile\", [\"array/make\", 0.9, \"?lat\"]],\n      [\"aggregate/variance\", \"?lat\"],\n      [\"aggregate/covar\", [\"array/make\", \"?lat\", \"?cpu\"]],\n      [\"aggregate/lttb\", [\"array/make\", 3, \"?ts\", \"?lat\"]]],\n    [\"telemetry\", \"?svc\", \"?ts\", \"?lat\", \"?cpu\"]],\n  [\"query\", [\"stats\", \"api\", \"?p90\", \"?var\", \"?cov\", \"?downsampled\"]]]",
+            "kind": "code",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Opt-In Otmar Ertl HyperLogLog and Strict Proof Separation"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Otmar Ertl's improved HyperLogLog estimator (`arXiv:1702.01284`) uses smooth `sigma(x)` and `tau(x)` series with zero empirical bias lookup tables. Its register merge `max(a, b)` is proved associative, commutative, idempotent, and monotone in `specs/hyperloglog-kernel.lion.json`, and verified with a TLA+ behavioral model (`packages/examples/analytical-aggregates-and-hll.json`) covering `proof/invariant`, `proof/bmc` counterexample detection for non-monotonic overwrites, `proof/liveness` under `wf`/`sf` fairness, and `proof/refines` stuttering refinement.",
+              "While implementing this feature, property-based tests also uncovered a structural bug class in `weights.ts`: a hardcoded whitelist of multiplicity-sensitive aggregates silently deduplicated new aggregates in rule heads. We eliminated the class permanently by deriving `isMultiplicitySensitive` directly from `AGGREGATORS` as the single source of truth."
+            ]
+          }
+        ]
+      ]
+    ]
+  ]
+]

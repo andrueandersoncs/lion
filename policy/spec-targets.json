@@ -489,6 +489,14 @@
       "target": "packages/core/src/logic/fts.ts"
     },
     {
+      "spec": "specs/hyperloglog-kernel.lion.json",
+      "target": "packages/core/src/logic/hyperloglog-kernel.ts"
+    },
+    {
+      "spec": "specs/hyperloglog.lion.json",
+      "target": "packages/core/src/logic/hyperloglog.ts"
+    },
+    {
       "spec": "specs/inclusion.lion.json",
       "target": "packages/core/src/logic/inclusion.ts"
     },
@@ -851,6 +859,10 @@
     {
       "spec": "specs/mod-schema.lion.json",
       "target": "packages/core/src/modules/schema.ts"
+    },
+    {
+      "spec": "specs/mod-sketch.lion.json",
+      "target": "packages/core/src/modules/sketch.ts"
     },
     {
       "spec": "specs/mod-string.lion.json",
@@ -2384,6 +2396,8 @@
     "packages/core/src/logic/fit.ts",
     "packages/core/src/logic/fts-kernel.ts",
     "packages/core/src/logic/fts.ts",
+    "packages/core/src/logic/hyperloglog-kernel.ts",
+    "packages/core/src/logic/hyperloglog.ts",
     "packages/core/src/logic/inclusion.ts",
     "packages/core/src/logic/induction.ts",
     "packages/core/src/logic/invariant-cert-kernel.ts",
@@ -2475,6 +2489,7 @@
     "packages/core/src/modules/quantity-kernel.ts",
     "packages/core/src/modules/quantity.ts",
     "packages/core/src/modules/schema.ts",
+    "packages/core/src/modules/sketch.ts",
     "packages/core/src/modules/string.ts",
     "packages/core/src/modules/time.ts",
     "packages/core/src/modules/value.ts",
