@@ -102,7 +102,7 @@
                   "and",
                   ["repo/includes-tokens?", "claude", ["quote", ["SessionStart", "PreToolUse", "PostToolUse", "Stop", "SubagentStop", "bun fix --skip=correctness/noUnusedImports"]]],
                   ["repo/includes-tokens?", "codex", ["quote", ["SessionStart", "PreToolUse", "PostToolUse", "Stop", "SubagentStop"]]],
-                  ["repo/includes-tokens?", "agy", ["quote", ["SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop", "SubagentStop"]]]
+                  ["repo/includes-tokens?", "agy", ["quote", ["lion", "SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop"]]]
                 ],
                 ["quote", "supported"]
               ],

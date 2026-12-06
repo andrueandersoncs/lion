@@ -1406,6 +1406,57 @@
             "head",
             [
               "quote",
+              "try-finally"
+            ]
+          ],
+          [
+            "block",
+            [
+              "walkConstReassignments",
+              [
+                "index",
+                "expr",
+                1
+              ],
+              "constSet",
+              "where",
+              "errors"
+            ],
+            [
+              "if",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "expr",
+                  "length"
+                ],
+                3
+              ],
+              [
+                "walkConstReassignments",
+                [
+                  "index",
+                  "expr",
+                  2
+                ],
+                "constSet",
+                "where",
+                "errors"
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
               "switch"
             ]
           ],

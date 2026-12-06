@@ -399,13 +399,15 @@
       ]
     },
     {
-      "name": "isOwnLionHookCommand matches Lion hook invocations across hosts and never matches user formatters or third-party hooks",
+      "name": "isOwnLionHookCommand matches Lion hook invocations across hosts (including worktree-safe sh launchers) and never matches user formatters or third-party hooks",
       "goal": [
         "and",
         ["=", ["isOwnLionHookCommand", ["quote", "bun packages/cli/dist/bin.mjs hook --host claude PreToolUse"]], true],
+        ["=", ["isOwnLionHookCommand", ["quote", "sh -c 'R=$(git rev-parse --show-toplevel); B=\"$R/packages/cli/dist/bin.mjs\"; exec bun \"$B\" \"$@\"' -- hook --host antigravity SessionStart"]], true],
         ["=", ["isOwnLionHookCommand", ["quote", "lion hook --host codex SubagentStop"]], true],
         ["=", ["isOwnLionHookCommand", ["quote", "lion hook-antigravity PreInvocation"]], true],
         ["=", ["isOwnLionHookCommand", ["quote", "bun fix --skip=correctness/noUnusedImports"]], false],
+        ["=", ["isOwnLionHookCommand", ["quote", "sh -c 'echo hello' -- hook PreToolUse"]], false],
         ["=", ["isOwnLionHookCommand", ["quote", "coherence hook PreToolUse"]], false],
         ["=", ["isOwnLionHookCommand", ["quote", "lion check program.json"]], false]
       ]

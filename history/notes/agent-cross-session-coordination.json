@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Rely on AGENTS.md instructions alone for cross-agent awareness and locking",
+      "rejected": "Voluntary instructions are routinely skipped on exploratory prompts and fresh worktrees, leaving board/presence and work/scope_lock empty while parallel agents silently duplicate work."
+    },
+    {
+      "option": "Open and replay the full JournaledDatabase WAL on every PreToolUse and PreInvocation hook",
+      "rejected": "Replaying 12,000+ journal revisions takes ~1.5s, blowing past the verified <=10ms PreToolUse budget and bloating WAL revisions on every turn heartbeat."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`",
+      "says": {
+        "area": "record",
+        "because": "advisory AGENTS.md rules alone fail in practice, .agents/hooks.json previously used Claude Code's schema instead of Antigravity's named-hook contract, and interactive agents were blind to sibling sessions and autonomous workers",
+        "chose": "hook-enforced-cross-agent-coordination",
+        "decision": "agent-cross-session-coordination-design",
+        "over": [
+          "advisory-agents-md-only",
+          "full-journal-replay-per-hook"
+        ]
+      }
+    },
+    {
+      "quote": "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json.",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agent-cross-session-coordination-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-cross-session-coordination-invariant",
+        "statement": "Every interactive Antigravity, Claude Code, and Codex session plus every autonomous bun run worker shares a fast (<10ms PreToolUse) ACID coordination index inside <git-common-dir>/lion-project.sqlite enforced by verified kernel rules (specs/cli/agent-coord-kernel.lion.json), 11 TLA+ checks (packages/cli/hook-protocol-tla.lion.json), Antigravity's native .agents/hooks.json named-hook schema, worktree-safe CLI resolution, unified Mission Control / board presence, and the agent-hook-schema policy gate (0 @lionlang/core LOC)."
+      }
+    },
+    {
+      "quote": "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json.",
+      "says": {
+        "area": "record",
+        "behavior": "agent-cross-session-coordination-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json.",
+  "context": "Parallel interactive agents and autonomous workers in linked git worktrees had zero mutual visibility: AGENTS.md instructions were advisory, .agents/hooks.json used Claude Code's schema (top-level `hooks`, `Write|Edit` matchers, bare relative `packages/cli/dist/bin.mjs`), hook-runner.ts did not parse Antigravity's camelCase stdin or emit `injectSteps`/`decision`, and hooks never touched shared presence, locks, or board messages.",
+  "decision": "Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`, fix Antigravity's `.agents/hooks.json` schema and worktree-safe launcher in `specs/cli/hook-install.lion.json`, wire automatic presence/briefing/edit-lock/stop-release contributors in `specs/cli/hook-runner.lion.json`, unify `board-cli`, `ops-board`, `ops-snapshot`, and `worker-cli`, extend `packages/cli/hook-protocol-tla.lion.json` to 11 formal & TLA+ checks, and enforce hook schema parity via `policy/invariants/agent-hook-schema.json`.",
+  "title": "Automatic hook-enforced cross-agent coordination, presence, and edit locks"
+}
