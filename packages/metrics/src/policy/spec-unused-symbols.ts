@@ -5,8 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import { findUnusedSpecSymbols, formatUnusedSpecSymbolDiagnostic } from "../spec-unused-symbols.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
@@ -15,42 +16,22 @@ export interface SpecUnusedSymbolRecord {
   readonly specRef: string;
 }
 
-const walkSpecFiles = (dir: string, relPrefix: string, out: string[]): void => {
-  if (!(existsSync(dir))) {
-    return;
-  }
-  const entries = readdirSync(dir, { "withFileTypes": true });
-  for (const entry of entries) {
-    {
-      const rel = relPrefix === "" ? entry.name : `${relPrefix}/${entry.name}`;
-      if (entry.isDirectory()) {
-        walkSpecFiles(join(dir, entry.name), rel, out);
-      }
-      if (entry.isFile() && entry.name.endsWith(".lion.json")) {
-        (out).push(rel);
-      }
-    }
-  }
-};
-
-/** Walks all specs/**\/*.lion.json under repoRoot and returns records for every unused import, unused non-exported constant, unused non-exported helper function, unused non-exported class, or unused private: interface/type found. */
+/** Walks all specs/**\/*.lion.json under repoRoot via listSpecFilesRecursive and returns records for every unused import, unused non-exported constant, unused non-exported helper function, unused non-exported class, or unused private: interface/type found. */
 export const collectSpecUnusedSymbols = (repoRoot: string): readonly SpecUnusedSymbolRecord[] => {
-  const specsDir = join(repoRoot, "specs");
-  const files = [] as string[];
-  walkSpecFiles(specsDir, "", files);
-  files.sort();
+  const files = listSpecFilesRecursive(repoRoot);
   const records = [] as SpecUnusedSymbolRecord[];
-  for (const rel of files) {
+  for (const absPath of files) {
     {
       let parsed: unknown;
       try {
-        parsed = JSON.parse(readFileSync(join(specsDir, rel), "utf8"));
+        parsed = JSON.parse(readFileSync(absPath, "utf8"));
       } catch (_err) {
         continue;
       }
+      const specRef = (relative(repoRoot, absPath)).replaceAll("\\", "/");
       const hits = findUnusedSpecSymbols(parsed);
       for (const hit of hits) {
-        (records).push({ "detail": formatUnusedSpecSymbolDiagnostic(hit), "specRef": `specs/${rel}` });
+        (records).push({ "detail": formatUnusedSpecSymbolDiagnostic(hit), specRef });
       }
     }
   }

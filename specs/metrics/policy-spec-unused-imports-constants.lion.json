@@ -6,11 +6,15 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readdirSync", "readFileSync"]
+      "names": ["readFileSync"]
     },
     {
       "from": "node:path",
-      "names": ["join"]
+      "names": ["relative"]
+    },
+    {
+      "from": "../spec-manifest.ts",
+      "names": ["listSpecFilesRecursive"]
     },
     {
       "from": "./types.ts",
@@ -989,75 +993,41 @@
     {
       "name": "collectUnusedSpecImportsAndConstants",
       "export": true,
-      "doc": "Walks `specs/**/*.lion.json` under `repoRoot` in deterministic sorted order and returns every unused import and unused private constant record.",
+      "doc": "Walks `specs/**/*.lion.json` under `repoRoot` via `listSpecFilesRecursive` in deterministic sorted order and returns every unused import and unused private constant record.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly SpecUnusedSymbolRecord[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "specsRoot", ["join", "repoRoot", ["quote", "specs"]]],
-        ["if", ["not", ["existsSync", "specsRoot"]], ["return", ["array/make"]]],
+        ["define", "files", ["listSpecFilesRecursive", "repoRoot"]],
         ["define", "records", ["as", ["array/make"], "SpecUnusedSymbolRecord[]"]],
-        ["define", "dirs", ["as", ["array/make", ["quote", ""]], "string[]"]],
         [
-          "while",
-          ["number/greaterThan", [".", "dirs", "length"], 0],
+          "for-of",
+          "absPath",
+          "files",
           [
             "block",
-            ["define", "relDir", [".call", "dirs", "pop"]],
-            ["if", ["=", "relDir", ["undefined"]], ["continue"]],
-            ["define", "absDir", ["cond", [["=", [".", "relDir", "length"], 0], "specsRoot"], ["else", ["join", "specsRoot", "relDir"]]]],
+            ["let-decl", "parsed", "unknown"],
             [
-              "define",
-              "entries",
-              [
-                ".call",
-                ["readdirSync", "absDir", { "withFileTypes": true }],
-                "sort",
-                ["lambda", [["a", ""], ["b", ""]], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
-              ]
+              "try",
+              ["set!", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", "absPath", ["quote", "utf8"]]]],
+              "_err",
+              ["continue"]
             ],
+            ["define", "specRel", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
             [
               "for-of",
-              "entry",
-              "entries",
+              "hit",
+              ["findUnusedSpecImportsAndConstants", "parsed"],
               [
-                "block",
-                ["define", "nextRel", ["cond", [["=", [".", "relDir", "length"], 0], [".", "entry", "name"]], ["else", ["template", "relDir", ["quote", "/"], [".", "entry", "name"]]]]],
-                [
-                  "if",
-                  [".call", "entry", "isDirectory"],
-                  [".call", "dirs", "push", "nextRel"],
-                  [
-                    "if",
-                    ["and", [".call", "entry", "isFile"], [".call", [".", "entry", "name"], "endsWith", ["quote", ".lion.json"]]],
-                    [
-                      "try",
-                      [
-                        "block",
-                        ["define", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "specsRoot", "nextRel"], ["quote", "utf8"]]]],
-                        ["define", "specRel", ["template", ["quote", "specs/"], "nextRel"]],
-                        [
-                          "for-of",
-                          "hit",
-                          ["findUnusedSpecImportsAndConstants", "parsed"],
-                          [
-                            ".call",
-                            "records",
-                            "push",
-                            {
-                              "detail": [".", "hit", "detail"],
-                              "kind": [".", "hit", "kind"],
-                              "specRef": "specRel"
-                            }
-                          ]
-                        ]
-                      ],
-                      "parseErr",
-                      ["undefined"]
-                    ]
-                  ]
-                ]
+                ".call",
+                "records",
+                "push",
+                {
+                  "detail": [".", "hit", "detail"],
+                  "kind": [".", "hit", "kind"],
+                  "specRef": "specRel"
+                }
               ]
             ]
           ]

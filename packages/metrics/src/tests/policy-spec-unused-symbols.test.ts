@@ -6,7 +6,7 @@
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { validateSpecExpressions } from "../extract-ts.ts";
@@ -23,6 +23,7 @@ import {
   type RepoFacts,
 } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { listSpecFilesRecursive } from "../spec-manifest.ts";
 import {
   findUnusedSpecSymbols,
   formatUnusedSpecSymbolDiagnostic,
@@ -714,5 +715,87 @@ describe("modular policy extension & extractor check: spec-unused-symbols", () =
         expect(out.refValid).toBe(true);
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.prop(
+    "delegates spec discovery to listSpecFilesRecursive (sorted POSIX order, skips dotfiles/dotdirs, tolerates invalid JSON and missing specs/)",
+    {
+      dirA: identArb,
+      dirB: identArb,
+      sym: identArb,
+    },
+    ({ dirA, dirB, sym }) => {
+      const emptyRoot = mkdtempSync(join(tmpdir(), "lion-spec-empty-"));
+      try {
+        expect(collectSpecUnusedSymbols(emptyRoot)).toEqual([]);
+      } finally {
+        rmSync(emptyRoot, { force: true, recursive: true });
+      }
+
+      const root = mkdtempSync(join(tmpdir(), "lion-spec-walk-symbols-"));
+      try {
+        const makeDirtySpec = (name: string) =>
+          JSON.stringify({
+            description: "Synthetic unused import spec",
+            functions: [
+              {
+                body: 0,
+                export: true,
+                name: "entry",
+                params: [],
+                returns: "number",
+              },
+            ],
+            imports: [{ from: "./dep.ts", names: [`dead_${name}`] }],
+            module: `mod_${name}`,
+            target: `packages/metrics/src/${name}.ts`,
+            theorems: [],
+          });
+
+        const firstDir = `a_${dirA}`;
+        const secondDir = `z_${dirB}`;
+        mkdirSync(join(root, "specs", secondDir), { recursive: true });
+        mkdirSync(join(root, "specs", firstDir), { recursive: true });
+        mkdirSync(join(root, "specs", ".hidden"), { recursive: true });
+
+        writeFileSync(
+          join(root, "specs", secondDir, `z_${sym}.lion.json`),
+          makeDirtySpec(`z_${sym}`)
+        );
+        writeFileSync(
+          join(root, "specs", firstDir, `a_${sym}.lion.json`),
+          makeDirtySpec(`a_${sym}`)
+        );
+        writeFileSync(
+          join(root, "specs", ".hidden", `${sym}.lion.json`),
+          makeDirtySpec(`hidden_${sym}`)
+        );
+        writeFileSync(
+          join(root, "specs", `.dot_${sym}.lion.json`),
+          makeDirtySpec(`dot_${sym}`)
+        );
+        writeFileSync(
+          join(root, "specs", firstDir, "broken.lion.json"),
+          "{not valid json"
+        );
+        writeFileSync(
+          join(root, "specs", firstDir, "notes.json"),
+          makeDirtySpec("ignored_non_spec")
+        );
+
+        const discovered = listSpecFilesRecursive(root).map((abs) =>
+          relative(root, abs).replaceAll("\\", "/")
+        );
+        const expectedRefs = discovered.filter(
+          (rel) => !rel.endsWith("broken.lion.json")
+        );
+        const records = collectSpecUnusedSymbols(root);
+        expect(records.map((r) => r.specRef)).toEqual(expectedRefs);
+        expect(records.some((r) => r.specRef.includes("/."))).toBe(false);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 12 } }
   );
 });
