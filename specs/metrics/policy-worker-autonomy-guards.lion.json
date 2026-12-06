@@ -216,6 +216,22 @@
         [
           "checkRequiredTokens",
           "repoRoot",
+          ["quote", "packages/metrics/src/ops-server-helpers.ts"],
+          ["array/make", ["quote", "selectManagedProcEvictionIndex"], ["quote", "trimManagedProcs"]],
+          ["quote", "ops-server-helpers must trim managed subprocess buffers via selectManagedProcEvictionIndex + trimManagedProcs so running workers are never evicted"],
+          "findings"
+        ],
+        [
+          "checkForbiddenTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/ops-server-helpers.ts"],
+          ["array/make", ["quote", "ctx.procs.pop()"]],
+          ["quote", "ops-server-helpers must not blindly pop ctx.procs because tail eviction drops long-running workers"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
           ["quote", "policy/generated-artifacts.json"],
           ["array/make", ["quote", "packages/examples/capability-atlas.json"], ["quote", "packages/*/package.json"]],
           ["quote", "policy/generated-artifacts.json must cover capability-atlas.json and package.json semantic merge"],

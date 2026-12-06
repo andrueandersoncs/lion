@@ -33,6 +33,7 @@
  * - [prove] classifyQaSurfaceFromPath routes UI, CLI, and user-facing paths to manual surfaces while keeping core, policy, docs, research, and tests internal (proved: true, proof/valid?: true)
  * - [prove] taskRequiresManualQa and postMergeTaskStatus gate awaiting_qa strictly on UI/CLI/user-facing tasks unless overridden (proved: true, proof/valid?: true)
  * - [prove] alignmentMisalignmentWeight, computeAlignmentScorePct, and computeAutonomyRatePct are honest when unmeasured, bounded in [0,100], and monotonic (proved: true, proof/valid?: true)
+ * - [prove] shouldEvictManagedProc never evicts within capacity or without a valid finished process index, and always evicts otherwise (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -320,3 +321,7 @@ export const computeAutonomyRatePct = (autoDoneCount: number, totalLandedCount: 
   const clamped = autoDoneCount < 0 ? 0 : (autoDoneCount > totalLandedCount ? totalLandedCount : autoDoneCount);
   return Math.floor(((clamped * 100) / totalLandedCount));
 };
+
+/** Fail-closed eviction guard for Mission Control's managed subprocess ring buffer: returns true iff maxEntries > 0, totalCount > maxEntries, and oldestFinishedIdx points to a valid non-running entry inside [0, totalCount - 1] so still-running workers are never dropped. */
+export const shouldEvictManagedProc = (totalCount: number, maxEntries: number, oldestFinishedIdx: number): boolean =>
+  (maxEntries > 0) && (totalCount > maxEntries) && (oldestFinishedIdx >= 0) && (oldestFinishedIdx < totalCount);

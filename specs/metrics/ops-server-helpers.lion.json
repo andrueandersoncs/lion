@@ -57,6 +57,7 @@
       "from": "./ops-kernel.ts",
       "names": [
         "classifyRejectedMergeItem",
+        "shouldEvictManagedProc",
         "validateInboxUrl"
       ]
     },
@@ -142,6 +143,60 @@
   },
   "constants": [],
   "functions": [
+    {
+      "name": "selectManagedProcEvictionIndex",
+      "doc": "Selects the oldest non-running process index (scanning newest-first array from tail) to evict from Mission Control's managed subprocess ring buffer, returning -1 when within maxEntries or when every entry is still running.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["statuses", "readonly string[]"],
+        ["maxEntries", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "total", [".", "statuses", "length"]],
+        ["if", ["or", ["number/lessThanOrEqualTo", "maxEntries", 0], ["number/lessThanOrEqualTo", "total", "maxEntries"]], ["return", -1]],
+        ["let", "i", ["number/subtract", "total", 1], "number"],
+        [
+          "while",
+          ["number/greaterThanOrEqualTo", "i", 0],
+          [
+            "begin",
+            ["if", ["!=", ["index", "statuses", "i"], ["quote", "running"]], ["return", ["if", ["shouldEvictManagedProc", "total", "maxEntries", "i"], "i", -1]]],
+            ["set!", "i", ["number/subtract", "i", 1]]
+          ]
+        ],
+        ["return", -1]
+      ]
+    },
+    {
+      "name": "trimManagedProcs",
+      "export": true,
+      "doc": "Trims finished (exited/stopped) entries oldest-first from Mission Control's newest-first managed subprocess buffer without ever evicting a still-running worker or merge process.",
+      "params": [
+        ["procs", "ManagedProcRecord[]"],
+        ["maxEntries", "number", 20]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "removed", 0, "number"],
+        [
+          "while",
+          ["number/greaterThan", [".", "procs", "length"], "maxEntries"],
+          [
+            "begin",
+            ["define", "idx", ["selectManagedProcEvictionIndex", [".call", "procs", "map", ["lambda", [["p", "ManagedProcRecord"]], [".", "p", "status"]]], "maxEntries"]],
+            ["if", ["number/lessThan", "idx", 0], ["break"]],
+            [".call", "procs", "splice", "idx", 1],
+            ["set!", "removed", ["number/add", "removed", 1]]
+          ]
+        ],
+        ["return", "removed"]
+      ]
+    },
     {
       "name": "spawnOpsManagedProcess",
       "export": true,
@@ -293,29 +348,13 @@
           "rec"
         ],
         [
-          "if",
+          "trimManagedProcs",
           [
-            "number/greaterThan",
-            [
-              ".",
-              [
-                ".",
-                "ctx",
-                "procs"
-              ],
-              "length"
-            ],
-            20
+            ".",
+            "ctx",
+            "procs"
           ],
-          [
-            ".call",
-            [
-              ".",
-              "ctx",
-              "procs"
-            ],
-            "pop"
-          ]
+          20
         ],
         [
           ".call",
@@ -664,6 +703,15 @@
                     "exited"
                   ]
                 ]
+              ],
+              [
+                "trimManagedProcs",
+                [
+                  ".",
+                  "ctx",
+                  "procs"
+                ],
+                20
               ],
               [
                 ".call",

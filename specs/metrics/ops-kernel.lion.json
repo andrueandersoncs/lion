@@ -2417,6 +2417,24 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "shouldEvictManagedProc",
+      "doc": "Fail-closed eviction guard for Mission Control's managed subprocess ring buffer: returns true iff maxEntries > 0, totalCount > maxEntries, and oldestFinishedIdx points to a valid non-running entry inside [0, totalCount - 1] so still-running workers are never dropped.",
+      "export": true,
+      "params": [
+        ["totalCount", "number"],
+        ["maxEntries", "number"],
+        ["oldestFinishedIdx", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "maxEntries", 0],
+        ["number/greaterThan", "totalCount", "maxEntries"],
+        ["number/greaterThanOrEqualTo", "oldestFinishedIdx", 0],
+        ["number/lessThan", "oldestFinishedIdx", "totalCount"]
+      ]
     }
   ],
   "theorems": [
@@ -5029,6 +5047,44 @@
             10
           ],
           90
+        ]
+      ]
+    },
+    {
+      "name": "shouldEvictManagedProc never evicts within capacity or without a valid finished process index, and always evicts otherwise",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?total", "?max", "?idx"],
+          [
+            "and",
+            ["schema/fits?", "?total", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            ["schema/fits?", "?idx", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["shouldEvictManagedProc", "?total", "?max", "?idx"],
+                [
+                  "or",
+                  ["number/lessThanOrEqualTo", "?max", 0],
+                  ["number/lessThanOrEqualTo", "?total", "?max"],
+                  ["number/lessThan", "?idx", 0],
+                  ["number/greaterThanOrEqualTo", "?idx", "?total"]
+                ]
+              ],
+              [
+                "and",
+                ["not", ["shouldEvictManagedProc", "?total", "?max", "?idx"]],
+                ["number/greaterThan", "?max", 0],
+                ["number/greaterThan", "?total", "?max"],
+                ["number/greaterThanOrEqualTo", "?idx", 0],
+                ["number/lessThan", "?idx", "?total"]
+              ]
+            ]
+          ]
         ]
       ]
     }

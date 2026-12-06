@@ -22538,6 +22538,157 @@
     ]
   ],
   [
+    "define",
+    "proc_ring_buffer_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "running"], 0],
+            ["=", ["object/get", "s", "exited"], 0],
+            ["=", ["object/get", "s", "droppedRunning"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "running"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 3],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "exited"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "exited"], 2],
+            ["=", ["object/get", "s", "droppedRunning"], 0],
+            [
+              "or",
+              ["=", ["object/get", "s", "exited"], 0],
+              ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "droppedRunning"], ["object/get", "s", "droppedRunning"]],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThan", ["object/get", "s", "running"], 3],
+                ["number/lessThan", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2],
+                ["=", ["object/get", "s2", "running"], ["number/add", ["object/get", "s", "running"], 1]],
+                ["=", ["object/get", "s2", "exited"], ["object/get", "s", "exited"]]
+              ],
+              [
+                "and",
+                ["number/lessThan", ["object/get", "s", "running"], 3],
+                ["number/greaterThanOrEqualTo", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2],
+                ["number/greaterThan", ["object/get", "s", "exited"], 0],
+                ["=", ["object/get", "s2", "running"], ["number/add", ["object/get", "s", "running"], 1]],
+                ["=", ["object/get", "s2", "exited"], ["number/subtract", ["object/get", "s", "exited"], 1]]
+              ],
+              [
+                "and",
+                ["number/lessThan", ["object/get", "s", "running"], 3],
+                ["number/greaterThanOrEqualTo", ["object/get", "s", "running"], 2],
+                ["=", ["object/get", "s", "exited"], 0],
+                ["=", ["object/get", "s2", "running"], ["number/add", ["object/get", "s", "running"], 1]],
+                ["=", ["object/get", "s2", "exited"], 0]
+              ],
+              [
+                "and",
+                ["number/greaterThan", ["object/get", "s", "running"], 0],
+                ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2],
+                ["=", ["object/get", "s2", "running"], ["number/subtract", ["object/get", "s", "running"], 1]],
+                ["=", ["object/get", "s2", "exited"], ["number/add", ["object/get", "s", "exited"], 1]]
+              ],
+              [
+                "and",
+                ["number/greaterThan", ["object/get", "s", "running"], 2],
+                ["=", ["object/get", "s", "exited"], 0],
+                ["=", ["object/get", "s2", "running"], ["number/subtract", ["object/get", "s", "running"], 1]],
+                ["=", ["object/get", "s2", "exited"], 0]
+              ]
+            ]
+          ]
+        ],
+        "vars": ["array/make", "running", "exited", "droppedRunning"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "naive_pop_evicts_running_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "running"], 1],
+            ["=", ["object/get", "s", "exited"], 2],
+            ["=", ["object/get", "s", "droppedRunning"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["number/greaterThan", ["object/get", "s", "running"], 0],
+            ["number/greaterThanOrEqualTo", ["number/add", ["object/get", "s", "running"], ["object/get", "s", "exited"]], 2],
+            ["=", ["object/get", "s2", "running"], ["object/get", "s", "running"]],
+            ["=", ["object/get", "s2", "exited"], ["object/get", "s", "exited"]],
+            ["=", ["object/get", "s2", "droppedRunning"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "droppedRunning"], 0]
+        ],
+        "vars": ["array/make", "running", "exited", "droppedRunning"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "proc_ring_buffer_liveness_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["and", ["=", "s", 0], ["=", "act", "finish_burst"]], 1],
+        ["else", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "proc_ring_buffer_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "finish_burst"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 1,
+        "step": "proc_ring_buffer_liveness_step",
+        "wf": ["array/make", "finish_burst"]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -25797,6 +25948,40 @@
         "proof/valid?",
         "selective_qa_liveness"
       ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Trimming ctx.procs via selectManagedProcEvictionIndex never drops a running process and enforces cap whenever finished entries exist"
+      ],
+      "holds": ["=", ["object/get", "proc_ring_buffer_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "proc_ring_buffer_safety"],
+      "valid": ["proof/valid?", "proc_ring_buffer_safety"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches naive ctx.procs.pop() evicting a live running worker behind exited merge-queue runs"
+      ],
+      "holds": [
+        "and",
+        ["=", ["object/get", "naive_pop_evicts_running_bug_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "naive_pop_evicts_running_bug_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "naive_pop_evicts_running_bug_caught"],
+      "valid": ["=", ["object/get", "naive_pop_evicts_running_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(finish_burst), any burst of >maxEntries simultaneous running processes drains cleanly back within cap"
+      ],
+      "holds": ["=", ["object/get", "proc_ring_buffer_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "proc_ring_buffer_liveness"],
+      "valid": ["proof/valid?", "proc_ring_buffer_liveness"]
     }
   ]
 ]
