@@ -133,15 +133,25 @@ describe("hash-ID sharding, natural step sorting, ACI lattice ratchets, and pari
       theirsIdx: intBetween(50, 90),
     },
     ({ oursIdx, theirsIdx }) => {
+      const baseBlock = [
+        "fact",
+        [
+          "doc_block",
+          "cli",
+          1,
+          "ui",
+          ["quote", { program: ["ui/prose", ["quote", { text: ["base"] }]] }],
+        ],
+      ];
       const base = JSON.stringify([
         "begin",
         ["fact", ["doc_page", "cli", "reference", 8, "CLI", "Summary"]],
-        ["fact", ["doc_block", "cli", 1, "html", ["quote", { html: "base" }]]],
+        baseBlock,
       ]);
       const ours = JSON.stringify([
         "begin",
         ["fact", ["doc_page", "cli", "reference", 8, "CLI", "Summary"]],
-        ["fact", ["doc_block", "cli", 1, "html", ["quote", { html: "base" }]]],
+        baseBlock,
         [
           "fact",
           ["doc_block", "cli", oursIdx, "code", ["quote", { code: "ours" }]],
@@ -150,7 +160,7 @@ describe("hash-ID sharding, natural step sorting, ACI lattice ratchets, and pari
       const theirs = JSON.stringify([
         "begin",
         ["fact", ["doc_page", "cli", "reference", 8, "CLI", "Summary"]],
-        ["fact", ["doc_block", "cli", 1, "html", ["quote", { html: "base" }]]],
+        baseBlock,
         [
           "fact",
           [

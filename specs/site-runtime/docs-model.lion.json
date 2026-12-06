@@ -1263,7 +1263,7 @@
     },
     {
       "name": "extractCoveredReleases",
-      "export": false,
+      "export": true,
       "params": [
         [
           "releasesPage",
@@ -1292,8 +1292,7 @@
           "seen",
           [
             "new",
-            "Set",
-            "string"
+            "Set<string>"
           ]
         ],
         [
@@ -1342,23 +1341,45 @@
             [
               "if",
               [
-                "and",
+                "=",
                 [
-                  "=",
+                  ".",
+                  "block",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "ui"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "cores",
                   [
-                    ".",
-                    "block",
-                    "kind"
-                  ],
-                  [
-                    "quote",
-                    "html"
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
                   ]
                 ],
                 [
-                  "=",
+                  "define",
+                  "clis",
                   [
-                    "typeof",
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
+                  ]
+                ],
+                [
+                  "stmt",
+                  [
+                    "collectUiReleaseTags",
                     [
                       ".",
                       [
@@ -1366,110 +1387,10 @@
                         "block",
                         "payload"
                       ],
-                      "html"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "string"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "html",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "block",
-                      "payload"
+                      "program"
                     ],
-                    "html"
-                  ]
-                ],
-                [
-                  "define",
-                  "cores",
-                  [
-                    ".call",
-                    [
-                      "array/make",
-                      [
-                        "spread",
-                        [
-                          ".call",
-                          "html",
-                          "matchAll",
-                          "DATA_RELEASE_RE"
-                        ]
-                      ]
-                    ],
-                    "map",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "m",
-                          ""
-                        ]
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "m",
-                          1
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "clis",
-                  [
-                    ".call",
-                    [
-                      "array/make",
-                      [
-                        "spread",
-                        [
-                          ".call",
-                          "html",
-                          "matchAll",
-                          "DATA_CLI_RELEASE_RE"
-                        ]
-                      ]
-                    ],
-                    "map",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "m",
-                          ""
-                        ]
-                      ],
-                      [
-                        "??",
-                        [
-                          "index",
-                          "m",
-                          1
-                        ],
-                        [
-                          "quote",
-                          ""
-                        ]
-                      ]
-                    ]
+                    "cores",
+                    "clis"
                   ]
                 ],
                 [
@@ -1521,138 +1442,44 @@
                   ],
                   [
                     "quote",
-                    "ui"
+                    "example"
                   ]
                 ],
                 [
                   "block",
                   [
-                    "define",
-                    "cores",
+                    "for-of",
+                    "raw",
+                    "pendingCore",
                     [
-                      "as",
+                      "stmt",
                       [
-                        "array/make"
-                      ],
-                      "string[]"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "clis",
-                    [
-                      "as",
-                      [
-                        "array/make"
-                      ],
-                      "string[]"
-                    ]
-                  ],
-                  [
-                    "stmt",
-                    [
-                      "collectUiReleaseTags",
-                      [
-                        ".",
+                        "addCsvVersions",
+                        "raw",
                         [
-                          ".",
-                          "block",
-                          "payload"
+                          "quote",
+                          "@lionlang/core"
                         ],
-                        "program"
-                      ],
-                      "cores",
-                      "clis"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "or",
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "cores",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "clis",
-                          "length"
-                        ],
-                        0
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "pendingCore",
-                        "cores"
-                      ],
-                      [
-                        "set!",
-                        "pendingCli",
-                        "clis"
+                        "seen",
+                        "out"
                       ]
                     ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "block",
-                      "kind"
-                    ],
-                    [
-                      "quote",
-                      "example"
-                    ]
                   ],
                   [
-                    "block",
+                    "for-of",
+                    "raw",
+                    "pendingCli",
                     [
-                      "for-of",
-                      "raw",
-                      "pendingCore",
+                      "stmt",
                       [
-                        "stmt",
+                        "addCsvVersions",
+                        "raw",
                         [
-                          "addCsvVersions",
-                          "raw",
-                          [
-                            "quote",
-                            "@lionlang/core"
-                          ],
-                          "seen",
-                          "out"
-                        ]
-                      ]
-                    ],
-                    [
-                      "for-of",
-                      "raw",
-                      "pendingCli",
-                      [
-                        "stmt",
-                        [
-                          "addCsvVersions",
-                          "raw",
-                          [
-                            "quote",
-                            "@lionlang/cli"
-                          ],
-                          "seen",
-                          "out"
-                        ]
+                          "quote",
+                          "@lionlang/cli"
+                        ],
+                        "seen",
+                        "out"
                       ]
                     ]
                   ]
@@ -1677,50 +1504,6 @@
             ".",
             "block",
             "payload"
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "=",
-              [
-                ".",
-                "block",
-                "kind"
-              ],
-              [
-                "quote",
-                "html"
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                [
-                  ".",
-                  "p",
-                  "html"
-                ]
-              ],
-              [
-                "quote",
-                "string"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                ".",
-                "p",
-                "html"
-              ]
-            ]
           ]
         ],
         [
@@ -1927,68 +1710,20 @@
           [
             "or",
             [
-              "or",
-              [
-                "or",
-                [
-                  ".call",
-                  "text",
-                  "includes",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "JSON"
-                    ],
-                    "stringify",
-                    [
-                      ".",
-                      "symbol",
-                      "name"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "text",
-                  "includes",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      ">"
-                    ],
-                    [
-                      ".",
-                      "symbol",
-                      "name"
-                    ],
-                    [
-                      "quote",
-                      "<"
-                    ]
-                  ]
-                ]
-              ],
+              ".call",
+              "text",
+              "includes",
               [
                 ".call",
-                "text",
-                "includes",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "data-entry=\""
-                  ],
-                  [
-                    ".",
-                    "symbol",
-                    "name"
-                  ],
-                  [
-                    "quote",
-                    "\""
-                  ]
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                [
+                  ".",
+                  "symbol",
+                  "name"
                 ]
               ]
             ],
@@ -4309,26 +4044,6 @@
       "value": [
         "regex",
         "(?:case\\s+|pathname\\s*===\\s*)\"(\\/v1\\/[a-z0-9/-]+)\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "DATA_RELEASE_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "data-release=\"([^\"]+)\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "DATA_CLI_RELEASE_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "data-cli-release=\"([^\"]+)\"",
         "g"
       ]
     }

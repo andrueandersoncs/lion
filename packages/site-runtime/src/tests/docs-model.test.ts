@@ -14,6 +14,7 @@ import { Arbitrary, Effect, Schema } from "effect";
 import ts from "typescript";
 import {
   checkDocsModelViolations,
+  extractCoveredReleases,
   type RepoDocsOutput,
 } from "../docs-model.ts";
 import { loadBlogPosts } from "../render-blog.ts";
@@ -270,8 +271,13 @@ describe("docs-model Datalog invariants", () => {
               "doc_block",
               ["quote", id],
               1,
-              "html",
-              ["quote", { html: "<p>Hello</p>" }],
+              "ui",
+              [
+                "quote",
+                {
+                  program: ["ui/prose", ["quote", { text: ["Hello"] }]],
+                },
+              ],
             ],
           ],
           stdlib,
@@ -335,8 +341,13 @@ describe("docs-model Datalog invariants", () => {
               "doc_block",
               "ref-page",
               1,
-              "html",
-              ["quote", { html: "<p>Ref</p>" }],
+              "ui",
+              [
+                "quote",
+                {
+                  program: ["ui/prose", ["quote", { text: ["Ref"] }]],
+                },
+              ],
             ],
             ["code_symbol", "stdlib-fn", ["quote", sym]],
             ["doc_release", "@lionlang/core", ["quote", version]],
@@ -382,6 +393,71 @@ describe("docs-model Datalog invariants", () => {
         );
         expect(cleared).toHaveLength(0);
       }),
+    OPTIONS
+  );
+
+  it.prop(
+    "extractCoveredReleases reads declarative ui/* release metadata and ignores retired legacy raw html blocks",
+    {
+      cliVer: versionArb,
+      coreVer: versionArb,
+      useUi: Schema.Boolean,
+    },
+    ({ cliVer, coreVer, useUi }) => {
+      const releaseBlock = useUi
+        ? {
+            kind: "ui",
+            page_id: "releases",
+            payload: {
+              program: [
+                "ui/heading",
+                [
+                  "quote",
+                  {
+                    cliRelease: cliVer,
+                    level: 2,
+                    release: coreVer,
+                    text: `Release ${coreVer}`,
+                  },
+                ],
+              ],
+            },
+            seq: 1,
+          }
+        : {
+            kind: "html",
+            page_id: "releases",
+            payload: {
+              html: `<h2 data-release="${coreVer}" data-cli-release="${cliVer}">Release ${coreVer}</h2>`,
+            },
+            seq: 1,
+          };
+      const page = {
+        blocks: [
+          releaseBlock,
+          {
+            kind: "example",
+            page_id: "releases",
+            payload: { name: "demo", source: '["number/add", 1, 2]' },
+            seq: 2,
+          },
+        ],
+        id: "releases",
+        quadrant: "reference",
+        sort_order: 1,
+        summary: "Releases",
+        title: "Releases",
+      };
+      const covered = extractCoveredReleases(page);
+      if (useUi) {
+        expect(covered).toEqual([
+          ["@lionlang/core", coreVer],
+          ["@lionlang/cli", cliVer],
+        ]);
+      } else {
+        expect(covered).toEqual([]);
+      }
+    },
     OPTIONS
   );
 });

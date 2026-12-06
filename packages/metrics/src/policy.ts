@@ -321,23 +321,11 @@ const MCP_TOOL_RE = /"?name"?:\s*"(lion_[a-z_]+)"/g;
 
 const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
 
-const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
-
-const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
-
-const STDLIB_DATA_ENTRY_RE = /data-entry="([^"]+)"/g;
-
-const STDLIB_DT_CODE_RE = /<dt><code>([^<]+)<\/code><\/dt>/g;
-
 const DEFAULT_CONST_RE = /export\s+const\s+(DEFAULT_[A-Z0-9_]+)\s*=\s*([0-9_]+(?:\s*\*\s*[0-9_]+)*)\s*;/g;
 
 const ERROR_CODES_BLOCK_RE = /export\s+const\s+ERROR_CODES\s*=\s*\{([\s\S]*?)\}\s*as\s+const/;
 
 const ERROR_CODE_ENTRY_RE = /code:\s*"([a-z0-9_]+)"[\s\S]*?retryable:\s*(true|false)[\s\S]*?status:\s*(\d+)/g;
-
-const DOC_LIMIT_RE = /data-guarantee-limit=\\?"([A-Z0-9_]+)\\?"\s+data-guarantee-value=\\?"(\d+)\\?"/g;
-
-const DOC_ERROR_RE = /data-guarantee-error=\\?"([a-z0-9_]+)\\?"\s+data-guarantee-status=\\?"(\d+)\\?"\s+data-guarantee-retryable=\\?"(true|false)\\?"/g;
 
 const WHITESPACE_RE = /\s/;
 
@@ -760,7 +748,7 @@ const collectUiReleaseTagsPolicy = (node: unknown, cores: string[], clis: string
   }
 };
 
-const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
+export const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
   const parsed = relDoc ? (JSON.parse(relDoc) as unknown) : null;
   if (!(Array.isArray(parsed))) {
     return [];
@@ -774,18 +762,7 @@ const extractReleaseGuidesFromModel = (relDoc: string): [string, string][] => {
       if (!(block)) {
         continue;
       }
-      if ((block.kind === "html") && ((typeof block.payload.html) === "string")) {
-        {
-          const cores = ([...(block.payload.html.matchAll(DATA_RELEASE_RE))]).map(((m) => m[1] ?? ""));
-          const clis = ([...(block.payload.html.matchAll(DATA_CLI_RELEASE_RE))]).map(((m) => m[1] ?? ""));
-          if ((cores.length > 0) || (clis.length > 0)) {
-            {
-              pendingCore = cores;
-              pendingCli = clis;
-            }
-          }
-        }
-      } else if (block.kind === "ui") {
+      if (block.kind === "ui") {
         {
           const cores = [] as string[];
           const clis = [] as string[];
@@ -841,33 +818,19 @@ const collectUiStdlibEntriesPolicy = (node: unknown, entries: Set<string>): void
   }
 };
 
-const extractStdlibEntriesFromModel = (stdlibDoc: string): string[] => {
+export const extractStdlibEntriesFromModel = (stdlibDoc: string): string[] => {
   const parsed = stdlibDoc ? (JSON.parse(stdlibDoc) as unknown) : null;
   if (!(Array.isArray(parsed))) {
     return [];
   }
-  const entries = new Set("string");
+  const entries = new Set<string>();
   for (const stmt of parsed.slice(1)) {
     {
       const block = unwrapDocBlock(stmt);
       if (!(block)) {
         continue;
       }
-      if ((block.kind === "html") && ((typeof block.payload.html) === "string")) {
-        {
-          const html = block.payload.html;
-          for (const match of html.matchAll(STDLIB_DATA_ENTRY_RE)) {
-            if (match[1] !== undefined) {
-              entries.add((match[1] ?? ""));
-            }
-          }
-          for (const match of html.matchAll(STDLIB_DT_CODE_RE)) {
-            if (match[1] !== undefined) {
-              entries.add((match[1] ?? ""));
-            }
-          }
-        }
-      } else if (block.kind === "ui") {
+      if (block.kind === "ui") {
         collectUiStdlibEntriesPolicy(block.payload.program, entries);
       }
     }
@@ -1051,29 +1014,11 @@ const collectUiGuaranteesPolicy = (node: unknown, limitsOut: GuaranteeLimitFact[
   }
 };
 
-const parseDocGuarantees = (docPath: string, limitsOut: GuaranteeLimitFact[], errorsOut: GuaranteeErrorFact[]): void => {
+export const parseDocGuarantees = (docPath: string, limitsOut: GuaranteeLimitFact[], errorsOut: GuaranteeErrorFact[]): void => {
   if (!(existsSync(docPath))) {
     return;
   }
   const docText = readFileSync(docPath, "utf8");
-  for (const match of docText.matchAll(DOC_LIMIT_RE)) {
-    {
-      const name = match[1] ?? "";
-      const value = Number((match[2] ?? ""));
-      if ((name !== "") && Number.isFinite(value)) {
-        limitsOut.push({ name, value });
-      }
-    }
-  }
-  for (const match of docText.matchAll(DOC_ERROR_RE)) {
-    {
-      const code = match[1] ?? "";
-      const status = Number((match[2] ?? ""));
-      if ((code !== "") && Number.isFinite(status)) {
-        errorsOut.push({ code, "retryable": (match[3] === "true"), status });
-      }
-    }
-  }
   try {
     {
       const parsed = JSON.parse(docText);
