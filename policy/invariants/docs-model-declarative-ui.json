@@ -11,11 +11,31 @@
     }
   ],
   [
+    "relation",
+    "docs_blog_invalid_block",
+    ["file_path", "slug", "block_index", "reason", "block_kind"],
+    {
+      "certified": true,
+      "description": "Retired raw html or unknown BlogBlock kind found inside docs-model/blog/*.json",
+      "key": ["file_path", "slug", "block_index"]
+    }
+  ],
+  [
     "fact",
     [
       "policy_hint",
       "docs-page-raw-html-block",
       "replace raw html doc_block in {subject} ({detail}) with declarative @lionlang/ui ui/prose, ui/heading, ui/table, or ui/kv blocks and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "docs-blog-raw-html-block",
+      "replace retired raw html blog block in {subject} ({detail}) with a structured BlogBlock kind (heading, prose, metrics, table, code, callout, or list) and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "docs-blog-unknown-block-kind",
+      "replace unknown blog block kind in {subject} ({detail}) with a declared BlogBlockKind (heading, prose, metrics, table, code, callout, or list) or add it to docs-model/schema.json and render-blog.lion.json, then run `bun run docs`"
     ]
   ],
   [
@@ -35,6 +55,54 @@
         "doc_block seq ",
         "?seq",
         " uses raw kind \"html\" instead of declarative @lionlang/ui"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "docs-blog-raw-html-block",
+      "?file",
+      "?detail"
+    ],
+    ["docs_blog_invalid_block", "?file", "?slug", "?idx", "retired-html", "?kind"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "blog_post ",
+        "?slug",
+        " block[",
+        "?idx",
+        "] uses retired raw kind \"",
+        "?kind",
+        "\" instead of a structured BlogBlock kind"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "docs-blog-unknown-block-kind",
+      "?file",
+      "?detail"
+    ],
+    ["docs_blog_invalid_block", "?file", "?slug", "?idx", "unknown", "?kind"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "blog_post ",
+        "?slug",
+        " block[",
+        "?idx",
+        "] uses unknown kind \"",
+        "?kind",
+        "\" not declared in BlogBlockKind"
       ]
     ]
   ]
