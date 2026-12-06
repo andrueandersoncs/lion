@@ -78,7 +78,7 @@
           "params",
           [
             "if",
-            ["value/array?", "entry"],
+            ["and", ["value/array?", "entry"], ["!=", ["index", "entry", 0], ["quote", "destr"]]],
             [
               "block",
               ["if", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 2], ["collectTypeStringIdents", ["index", "entry", 1], "out"]],

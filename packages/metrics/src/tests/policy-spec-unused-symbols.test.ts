@@ -798,4 +798,169 @@ describe("modular policy extension & extractor check: spec-unused-symbols", () =
     },
     { arbitrary: { runs: 12 } }
   );
+
+  it.prop(
+    "skips destr parameter tuples in collectParamListRefs across functions, class methods, and lambdas while preserving regular param type and default refs",
+    {
+      a: identArb,
+      b: identArb,
+      destrStyle: Arbitrary.schema(
+        Schema.Literals(["array", "object", "two-elem"])
+      ),
+      site: Arbitrary.schema(
+        Schema.Literals([
+          "function",
+          "method",
+          "lambda",
+          "ts/async-lambda",
+          "ts/fn",
+          "ts/gen",
+        ])
+      ),
+    },
+    ({ a, b, destrStyle, site }) => {
+      const deadType = `DeadType_${a}`;
+      const deadImport = `deadImp_${b}`;
+      const deadConst = `DEAD_CONST_${a}`;
+      const deadFn = `deadFn_${b}`;
+      const liveType = `LiveType_${a}`;
+      const liveDefault = `liveDefault_${b}`;
+
+      let destrParam: readonly unknown[];
+      if (destrStyle === "two-elem") {
+        destrParam = ["destr", `{ ${deadType}, ${deadImport} }`];
+      } else if (destrStyle === "array") {
+        destrParam = [
+          "destr",
+          `[${deadType}, ${deadImport}]`,
+          [deadConst, deadFn],
+        ];
+      } else {
+        destrParam = [
+          "destr",
+          `{ ${deadType}, ${deadImport} }`,
+          [deadConst, deadFn],
+        ];
+      }
+
+      const regularParam = ["regularArg", liveType, [liveDefault]];
+      const paramList = [destrParam, regularParam];
+
+      const functions: Record<string, unknown>[] = [
+        {
+          body: ["return", 1],
+          export: false,
+          name: deadFn,
+          params: [],
+          returns: "number",
+          runtimeOnly: true,
+        },
+        {
+          body: ["return", 2],
+          export: false,
+          name: liveDefault,
+          params: [],
+          returns: "number",
+          runtimeOnly: true,
+        },
+      ];
+      const classes: Record<string, unknown>[] = [];
+
+      if (site === "function") {
+        functions.push({
+          body: ["return", "regularArg"],
+          export: true,
+          name: "entryFn",
+          params: paramList,
+          returns: "unknown",
+          runtimeOnly: true,
+        });
+      } else if (site === "method") {
+        classes.push({
+          export: true,
+          methods: [
+            {
+              body: ["return", "regularArg"],
+              name: "run",
+              params: paramList,
+              returns: "unknown",
+            },
+          ],
+          name: "EntryClass",
+        });
+      } else {
+        functions.push({
+          body: ["return", [site, paramList, ["return", "regularArg"]]],
+          export: true,
+          name: "makeCallable",
+          params: [],
+          returns: "unknown",
+          runtimeOnly: true,
+        });
+      }
+
+      const spec: LionModuleSpec = {
+        ...(classes.length > 0
+          ? {
+              classes: classes as unknown as NonNullable<
+                LionModuleSpec["classes"]
+              >,
+            }
+          : {}),
+        constants: [
+          {
+            export: false,
+            name: deadConst,
+            runtimeOnly: true,
+            value: 0,
+          },
+        ],
+        description:
+          "property test spec for destr param tuples in unused symbol analysis",
+        functions: functions as unknown as LionModuleSpec["functions"],
+        imports: [
+          {
+            from: "./dep.ts",
+            names: [deadImport],
+            typeNames: [deadType, liveType],
+          },
+        ],
+        module: "test-destr-param-unused-symbols",
+        target: "packages/metrics/src/tmp-destr-param-unused-symbols.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+
+      const findings = findUnusedSpecSymbols(spec);
+      const flagged = new Set(findings.map((f) => f.symbol));
+
+      // Symbols appearing only in destr pattern (entry[1]) or binding list (entry[2]) must still be flagged as unused.
+      expect(flagged.has(deadType)).toBe(true);
+      expect(flagged.has(deadImport)).toBe(true);
+      expect(flagged.has(deadConst)).toBe(true);
+      expect(flagged.has(deadFn)).toBe(true);
+
+      // Regular non-destr parameter type annotation (entry[1]) and default expression (entry[2]) remain live.
+      expect(flagged.has(liveType)).toBe(false);
+      expect(flagged.has(liveDefault)).toBe(false);
+
+      // Extractor validation reports the same unused-symbol findings for destr-only names.
+      const extractErrors = validateSpecExpressions(spec);
+      expect(extractErrors.some((e) => e.includes(`"${deadType}"`))).toBe(true);
+      expect(extractErrors.some((e) => e.includes(`"${deadImport}"`))).toBe(
+        true
+      );
+      expect(extractErrors.some((e) => e.includes(`"${deadConst}"`))).toBe(
+        true
+      );
+      expect(extractErrors.some((e) => e.includes(`"${deadFn}"`))).toBe(true);
+      expect(extractErrors.some((e) => e.includes(`"${liveType}"`))).toBe(
+        false
+      );
+      expect(extractErrors.some((e) => e.includes(`"${liveDefault}"`))).toBe(
+        false
+      );
+    },
+    { arbitrary: { runs: 24 } }
+  );
 });
