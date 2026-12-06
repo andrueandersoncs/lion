@@ -17,11 +17,165 @@
       "doc_block",
       "logic-guarantees",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The logic database checks rules, goals, and changes as they arrive, so that every program has one well-defined answer, evaluation always finishes, and the data never ends up half changed.</p>\n\n<h2 id=\"guarantee-safety\">Safety</h2>\n<ul>\n  <li>Every variable in a rule's head must be bound by a goal in its body, unless the head lists it in <a href=\"#form-exists\"><code>exists</code></a>. A variable that <code>exists</code> lists cannot also be bound by the body.</li>\n  <li>Every variable in a filter or in a computed value must first be bound by a relation goal, <code>=</code>, <code>in</code>, or <code>schema/fits?</code>, or typed by a schema that says what kind its values are, such as <code>value/integer?</code>, so that it is <a href=\"#logic-solving\">solved for</a>. Every variable in an input of a graph algorithm must be bound, and an input must be data. An array is always a call, so a list pattern written as <code>[\"?a\", \"?b\"]</code> calls <code>?a</code> and binds nothing: write it <code>[\"array/make\", \"?a\", \"?b\"]</code>, as the message of a goal that cannot run says.</li>\n  <li><code>schema/fits?</code> binds the value it checks only when nothing else can. A schema that <a href=\"#logic-patterns\">lists the values it allows</a> binds it to each, at most 100,000 of them. One that says what kind they are, such as <code>value/integer?</code>, makes the variable symbolic: the filters about it are <a href=\"#logic-solving\">solved for</a>, and the ones the solver cannot decide wait for the values it lists. A variable no goal binds and no such schema types stays unbound, and the message says why.</li>\n  <li>A <a href=\"#logic-asking\">question</a>, a goal under <code>not</code>, a goal used as a value, or a <code>find</code>, waits for the variables that the rule or query around it binds. Every other variable in it is its own, and the question must bind it itself. A <code>find</code> must bind every variable of its template.</li>\n  <li>The list in <code>in</code> must be bound before it runs.</li>\n  <li>Lion orders the goals of a body so each runs once its inputs are bound. Filters that are ready together run in the order written, so a guard written first protects the filter after it. Otherwise the order you write goals in only matters for <a href=\"#goal-directed-evaluation\">goal-directed queries</a>.</li>\n</ul>\n<p>A rule, query, or invariant that breaks a safety rule fails when it is added or run, with a message that names the unbound variable.</p>\n\n<h2 id=\"guarantee-values\">Values</h2>\n<ul>\n  <li>A value computed from a logic variable is what the same expression gives with the variable's value in its place. This holds for every function, for <code>cond</code>, <code>match</code>, <code>eval</code>, and records, for lambdas, and for the questions an expression asks: a goal used as a value and a <code>find</code> give in a rule what they give in plain code.</li>\n  <li>A filter must be <code>true</code> or <code>false</code>. The rows a rule derives and the answers a query gives must be data: JSON values and <a href=\"#form-some\">unknowns</a>. Anything else fails with an error that shows the call or the value.</li>\n  <li>A function that fails while a rule or query runs it fails the rule or query. A function given a value it does not take names itself, the argument, and the value, as in plain code; any other failure names the call and the values it ran on.</li>\n  <li>Whether a value <a href=\"#schema-fitting\">fits</a> a schema is the same wherever it is asked: in plain code, under the schema's name, in a rule or query, in <code>match</code>, as an argument of a relation call, and as the schema of a relation's rows.</li>\n  <li>A goal that binds variables through a <a href=\"#logic-patterns\">pattern</a> gives what the same goal gives when another goal has bound those variables first, so the answers of a body do not depend on the order of its goals.</li>\n</ul>\n\n<h2 id=\"guarantee-stratification\">Questions and aggregation</h2>\n<ul>\n  <li>Pure negative goals (<code>not</code> over positive relational goals) can go through recursion in plain Datalog strata: Lion computes their unique three-valued well-founded model (Van Gelder's alternating fixpoint), where positive atoms match definitely true rows, <code>not</code> matches definitely false rows, and cyclic facts remain undecided. Other <a href=\"#logic-asking\">questions</a>—a goal used as a value, a <code>find</code>, <code>why</code>, <code>assuming</code>, a relation handed to a function, or negation inside a cycle with aggregation, existential invention, or equality rules—cannot go through recursion. A question that a rule only builds when it runs, as with <code>eval</code>, fails then instead.</li>\n  <li>An aggregate runs once its inputs are complete. Aggregation may go through recursion only with the lattice aggregates <code>aggregate/min</code>, <code>aggregate/max</code>, <code>aggregate/shortest</code>, and <code>aggregate/union</code>, and only when every relation in the recursive cycle aggregates.</li>\n  <li>Every rule for an aggregated relation must aggregate the same columns in the same way. Its facts, and the rows of its rules with plain heads, are candidates its aggregates combine, as a <a href=\"#form-relation\">merge</a> combines them.</li>\n  <li>A rule that <a href=\"#form-exists\">invents</a> cannot aggregate. Rules that invent wait until every rule that invents nothing has finished, then every one whose head does not hold invents, all at once, and the other rules run on what was invented, until nothing more is.</li>\n</ul>\n<p>Together these make every program stratified: it has a single answer, whatever order rules and facts were added in, unknowns included.</p>\n\n<h2 id=\"guarantee-termination\">Termination</h2>\n<ul>\n  <li>Values flow from the columns a rule's body reads to the columns of its head. A rule may make a new value for a column, by computing it, in the head itself or through <code>=</code> or <code>in</code>, or by <a href=\"#form-exists\">inventing</a> it, as long as that value never flows back, through the rules, into making another new value. Values that come from facts are not new. So every new value comes from a finite chain of others, and evaluation stops.</li>\n  <li>A rule that breaks this fails when it is added. A computed value that flows back fails with <code>... computes a new value in its head while recursing, which may never finish.</code>, which suggests computing it in a non-recursive rule or with a lattice aggregate, and an invented one with <code>... invents a value for \"?m\" in its head while recursing, which may never finish.</code></li>\n  <li>Recursion through a lattice aggregate stops when no value improves. If values still improve after 10,000 rounds, as with a negative-weight cycle under <code>aggregate/min</code>, the query fails instead of running forever.</li>\n  <li>A graph algorithm cannot be part of a recursive cycle.</li>\n</ul>\n<p>Here a recursive rule computes a label for each path. No rule reads the label to make another value, so the rule is accepted:</p>"
+          "name": "logic-guarantees-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The logic database checks rules, goals, and changes as they arrive, so that every program has one well-defined answer, evaluation always finishes, and the data never ends up half changed."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantee-safety",
+                  "text": "Safety"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "Every variable in a rule's head must be bound by a goal in its body, unless the head lists it in [`exists`](#form-exists). A variable that `exists` lists cannot also be bound by the body.",
+                    "Every variable in a filter or in a computed value must first be bound by a relation goal, `=`, `in`, or `schema/fits?`, or typed by a schema that says what kind its values are, such as `value/integer?`, so that it is [solved for](#logic-solving). Every variable in an input of a graph algorithm must be bound, and an input must be data. An array is always a call, so a list pattern written as `[\"?a\", \"?b\"]` calls `?a` and binds nothing: write it `[\"array/make\", \"?a\", \"?b\"]`, as the message of a goal that cannot run says.",
+                    "`schema/fits?` binds the value it checks only when nothing else can. A schema that [lists the values it allows](#logic-patterns) binds it to each, at most 100,000 of them. One that says what kind they are, such as `value/integer?`, makes the variable symbolic: the filters about it are [solved for](#logic-solving), and the ones the solver cannot decide wait for the values it lists. A variable no goal binds and no such schema types stays unbound, and the message says why.",
+                    "A [question](#logic-asking), a goal under `not`, a goal used as a value, or a `find`, waits for the variables that the rule or query around it binds. Every other variable in it is its own, and the question must bind it itself. A `find` must bind every variable of its template.",
+                    "The list in `in` must be bound before it runs.",
+                    "Lion orders the goals of a body so each runs once its inputs are bound. Filters that are ready together run in the order written, so a guard written first protects the filter after it. Otherwise the order you write goals in only matters for [goal-directed queries](#goal-directed-evaluation)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A rule, query, or invariant that breaks a safety rule fails when it is added or run, with a message that names the unbound variable."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantee-values",
+                  "text": "Values"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "A value computed from a logic variable is what the same expression gives with the variable's value in its place. This holds for every function, for `cond`, `match`, `eval`, and records, for lambdas, and for the questions an expression asks: a goal used as a value and a `find` give in a rule what they give in plain code.",
+                    "A filter must be `true` or `false`. The rows a rule derives and the answers a query gives must be data: JSON values and [unknowns](#form-some). Anything else fails with an error that shows the call or the value.",
+                    "A function that fails while a rule or query runs it fails the rule or query. A function given a value it does not take names itself, the argument, and the value, as in plain code; any other failure names the call and the values it ran on.",
+                    "Whether a value [fits](#schema-fitting) a schema is the same wherever it is asked: in plain code, under the schema's name, in a rule or query, in `match`, as an argument of a relation call, and as the schema of a relation's rows.",
+                    "A goal that binds variables through a [pattern](#logic-patterns) gives what the same goal gives when another goal has bound those variables first, so the answers of a body do not depend on the order of its goals."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantee-stratification",
+                  "text": "Questions and aggregation"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "Pure negative goals (`not` over positive relational goals) can go through recursion in plain Datalog strata: Lion computes their unique three-valued well-founded model (Van Gelder's alternating fixpoint), where positive atoms match definitely true rows, `not` matches definitely false rows, and cyclic facts remain undecided. Other [questions](#logic-asking)—a goal used as a value, a `find`, `why`, `assuming`, a relation handed to a function, or negation inside a cycle with aggregation, existential invention, or equality rules—cannot go through recursion. A question that a rule only builds when it runs, as with `eval`, fails then instead.",
+                    "An aggregate runs once its inputs are complete. Aggregation may go through recursion only with the lattice aggregates `aggregate/min`, `aggregate/max`, `aggregate/shortest`, and `aggregate/union`, and only when every relation in the recursive cycle aggregates.",
+                    "Every rule for an aggregated relation must aggregate the same columns in the same way. Its facts, and the rows of its rules with plain heads, are candidates its aggregates combine, as a [merge](#form-relation) combines them.",
+                    "A rule that [invents](#form-exists) cannot aggregate. Rules that invent wait until every rule that invents nothing has finished, then every one whose head does not hold invents, all at once, and the other rules run on what was invented, until nothing more is."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Together these make every program stratified: it has a single answer, whatever order rules and facts were added in, unknowns included."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantee-termination",
+                  "text": "Termination"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "Values flow from the columns a rule's body reads to the columns of its head. A rule may make a new value for a column, by computing it, in the head itself or through `=` or `in`, or by [inventing](#form-exists) it, as long as that value never flows back, through the rules, into making another new value. Values that come from facts are not new. So every new value comes from a finite chain of others, and evaluation stops.",
+                    "A rule that breaks this fails when it is added. A computed value that flows back fails with `... computes a new value in its head while recursing, which may never finish.`, which suggests computing it in a non-recursive rule or with a lattice aggregate, and an invented one with `... invents a value for \"?m\" in its head while recursing, which may never finish.`",
+                    "Recursion through a lattice aggregate stops when no value improves. If values still improve after 10,000 rounds, as with a negative-weight cycle under `aggregate/min`, the query fails instead of running forever.",
+                    "A graph algorithm cannot be part of a recursive cycle."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Here a recursive rule computes a label for each path. No rule reads the label to make another value, so the rule is accepted:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -39,25 +193,93 @@
           "name": "A computed value that never flows back",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
-            ["relation", "path", ["from", "to", "label"]],
-            ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
             [
-              "rule",
-              ["path", "?x", "?y", ["string/concat", "?x", "→", "?y"]],
-              ["edge", "?x", "?y"]
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "relation",
+              "path",
+              [
+                "from",
+                "to",
+                "label"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "b",
+                "c"
+              ]
             ],
             [
               "rule",
-              ["path", "?x", "?z", ["string/concat", "?x", "→", "?z"]],
-              ["path", "?x", "?y", "?_"],
-              ["edge", "?y", "?z"]
+              [
+                "path",
+                "?x",
+                "?y",
+                [
+                  "string/concat",
+                  "?x",
+                  "→",
+                  "?y"
+                ]
+              ],
+              [
+                "edge",
+                "?x",
+                "?y"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "path",
+                "?x",
+                "?z",
+                [
+                  "string/concat",
+                  "?x",
+                  "→",
+                  "?z"
+                ]
+              ],
+              [
+                "path",
+                "?x",
+                "?y",
+                "?_"
+              ],
+              [
+                "edge",
+                "?y",
+                "?z"
+              ]
             ],
             [
               "query",
-              ["path", "?from", "?to", "?label"],
+              [
+                "path",
+                "?from",
+                "?to",
+                "?label"
+              ],
               {
-                "order": ["from", "to"]
+                "order": [
+                  "from",
+                  "to"
+                ]
               }
             ]
           ],
@@ -72,11 +294,22 @@
       "doc_block",
       "logic-guarantees",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Every person has a mother, and every mother is a person. Each mother a rule invents would be a person who needs a mother of her own, so the second rule is refused, and the message names the rule that would invent:</p>"
+          "name": "logic-guarantees-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Every person has a mother, and every mother is a person. Each mother a rule invents would be a person who needs a mother of her own, so the second rule is refused, and the message names the rule that would invent:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -95,14 +328,51 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?p", "?m"]],
-              ["person", "?p"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?p",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?p"
+              ]
             ],
-            ["rule", ["person", "?m"], ["mother", "?p", "?m"]]
+            [
+              "rule",
+              [
+                "person",
+                "?m"
+              ],
+              [
+                "mother",
+                "?p",
+                "?m"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"mother\", [\"child\", \"mother\"]],\n  [\"rule\", [\"exists\", [\"?m\"], [\"mother\", \"?p\", \"?m\"]], [\"person\", \"?p\"]],\n  [\"rule\", [\"person\", \"?m\"], [\"mother\", \"?p\", \"?m\"]]]"
         }
@@ -115,11 +385,53 @@
       "doc_block",
       "logic-guarantees",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"guarantee-keys\">Keys</h2>\n<ul>\n  <li>A keyed relation holds at most one row per key. A fact with a key that is present replaces the old row.</li>\n  <li>Rules can derive rows of a keyed relation, but two different derived rows with the same key make a query that reads them fail, naming both rows and a rule that gives one now. It names the same rows and the same rule whatever order the rules and facts came in, and whether the rows were derived from nothing or followed through changes. The rows are kept, so asking again fails at once, and the next change is followed through them. A relation that merges joins its merged columns instead, and the rest must agree.</li>\n  <li>The exception is an <a href=\"#form-some\">unknown</a> that a rule of the keyed relation, or of a relation in a recursive cycle with it, invented. When two rows with the same key differ only where one holds such an unknown, the unknown takes the other row's value, or, when both hold one, the one that nests fewer unknowns, and of those the one that sorts first, and every row that holds it is replaced. So the value kept never depends on the order rules or facts were added in. An unknown that a fact holds is given, so a key never changes it.</li>\n</ul>\n\n<p>Here twins share a mother, and an equality rule makes each child's invented mother the one registered for her. Making Ann and Bea twins would give Ann two mothers, Eve and Fay, which the key cannot make one, so the equality rule refuses the change. The message names Fay as derived, since she sorts later, by the rule that passes a twin's mother on:</p>"
+          "name": "logic-guarantees-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantee-keys",
+                  "text": "Keys"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "A keyed relation holds at most one row per key. A fact with a key that is present replaces the old row.",
+                    "Rules can derive rows of a keyed relation, but two different derived rows with the same key make a query that reads them fail, naming both rows and a rule that gives one now. It names the same rows and the same rule whatever order the rules and facts came in, and whether the rows were derived from nothing or followed through changes. The rows are kept, so asking again fails at once, and the next change is followed through them. A relation that merges joins its merged columns instead, and the rest must agree.",
+                    "The exception is an [unknown](#form-some) that a rule of the keyed relation, or of a relation in a recursive cycle with it, invented. When two rows with the same key differ only where one holds such an unknown, the unknown takes the other row's value, or, when both hold one, the one that nests fewer unknowns, and of those the one that sorts first, and every row that holds it is replaced. So the value kept never depends on the order rules or facts were added in. An unknown that a fact holds is given, so a key never changes it."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Here twins share a mother, and an equality rule makes each child's invented mother the one registered for her. Making Ann and Bea twins would give Ann two mothers, Eve and Fay, which the key cannot make one, so the equality rule refuses the change. The message names Fay as derived, since she sorts later, by the rule that passes a twin's mother on:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -138,42 +450,123 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "twin", ["a", "b"]],
-            ["relation", "registered", ["child", "mother"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "twin",
+              [
+                "a",
+                "b"
+              ]
+            ],
+            [
+              "relation",
+              "registered",
+              [
+                "child",
+                "mother"
+              ]
+            ],
             [
               "relation",
               "mother",
-              ["child", "mother"],
+              [
+                "child",
+                "mother"
+              ],
               {
                 "key": "child"
               }
             ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
             [
               "rule",
-              ["mother", "?a", "?m"],
-              ["twin", "?a", "?b"],
-              ["mother", "?b", "?m"]
+              [
+                "mother",
+                "?a",
+                "?m"
+              ],
+              [
+                "twin",
+                "?a",
+                "?b"
+              ],
+              [
+                "mother",
+                "?b",
+                "?m"
+              ]
             ],
             [
               "rule",
-              ["=", "?m", "?r"],
-              ["mother", "?c", "?m"],
-              ["registered", "?c", "?r"]
+              [
+                "=",
+                "?m",
+                "?r"
+              ],
+              [
+                "mother",
+                "?c",
+                "?m"
+              ],
+              [
+                "registered",
+                "?c",
+                "?r"
+              ]
             ],
             [
               "fact",
-              ["person", "ann"],
-              ["person", "bea"],
-              ["registered", "ann", "eve"],
-              ["registered", "bea", "fay"]
+              [
+                "person",
+                "ann"
+              ],
+              [
+                "person",
+                "bea"
+              ],
+              [
+                "registered",
+                "ann",
+                "eve"
+              ],
+              [
+                "registered",
+                "bea",
+                "fay"
+              ]
             ],
-            ["fact", ["twin", "ann", "bea"]]
+            [
+              "fact",
+              [
+                "twin",
+                "ann",
+                "bea"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"twin\", [\"a\", \"b\"]],\n  [\"relation\", \"registered\", [\"child\", \"mother\"]],\n  [\"relation\", \"mother\", [\"child\", \"mother\"], {\"key\": \"child\"}],\n  [\"rule\", [\"exists\", [\"?m\"], [\"mother\", \"?c\", \"?m\"]], [\"person\", \"?c\"]],\n  [\"rule\", [\"mother\", \"?a\", \"?m\"], [\"twin\", \"?a\", \"?b\"], [\"mother\", \"?b\", \"?m\"]],\n  [\"rule\", [\"=\", \"?m\", \"?r\"], [\"mother\", \"?c\", \"?m\"], [\"registered\", \"?c\", \"?r\"]],\n  [\"fact\", [\"person\", \"ann\"], [\"person\", \"bea\"], [\"registered\", \"ann\", \"eve\"], [\"registered\", \"bea\", \"fay\"]],\n  [\"fact\", [\"twin\", \"ann\", \"bea\"]]]"
         }
@@ -186,11 +579,111 @@
       "doc_block",
       "logic-guarantees",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"guarantee-changes\">Changes are all or nothing</h2>\n<p>A form that changes the database, <code>fact</code>, <code>retract</code>, or <code>rule</code>, either makes all of its changes or fails and makes none of them. Every fact is checked before any is added or removed, and every rule before it is added. When the database has <a href=\"#form-invariant\">invariants</a>, the form is checked against them after making its changes, and undone if any breaks or cannot be checked, leaving the database exactly as it was, facts in the same order. Separate forms are separate changes.</p>\n<p>A change to facts is checked against the invariants that read what it changed, and an invariant that expects no answers is asked about the new rows alone when its goal matches the rows of the relation that changed. That is only a faster way to the same verdict: a change is kept exactly when every invariant still holds.</p>\n\n<h2 id=\"guarantee-idempotence\">Adding what is already held</h2>\n<p>Adding something the database already holds changes nothing: a fact that is present, a relation or schema declared the same way, or a rule or invariant that a snapshot would write the same way. Rules and invariants hold values as they were evaluated, so a name and the value bound to it are the same, whether the value is data or a function, while a variable <code>\"?x\"</code> and the string <code>[\"quote\", \"?x\"]</code> differ. Running a program twice against one database therefore leaves it as running it once did.</p>\n\n<h2 id=\"guarantee-equivalence\">Equivalent ways to answer</h2>\n<ul>\n  <li>Goal-directed and full evaluation give the same answers, possibly in a different order. A goal-directed query derives only the rows it asks about, so it does not fail on a row it never derives. A relation that rules invent rows of is derived in full, since what such a rule adds depends on every row. Either way, a relation is derived only when a goal reads it with an answer to extend, so neither fails on a relation that no answer reaches.</li>\n  <li>What the database has derived for earlier queries never changes an answer: a query gives what it would give on a database that has derived nothing yet.</li>\n  <li>A snapshot, evaluated into an empty database, gives the same answers as the database it was taken from, and taking a snapshot of that gives the same program.</li>\n  <li>The relation option <code>\"schema\"</code> and the invariant it stands for keep the same changes, with the same messages, and are saved as the same snapshot.</li>\n  <li>What rules derive is kept, and brought up to date when facts or rules change; what is kept is what evaluation from nothing would give.</li>\n</ul>\n\n<h2 id=\"guarantee-order\">Answer order</h2>\n<p>Without the <code>\"order\"</code> option, a query's answers come in the order they are found. That order is deterministic for a given program and version of Lion, but it is not part of the language: it can differ with what the database had derived before, and with the changes it has seen. Sort with <a href=\"#query-options\"><code>\"order\"</code></a> when order matters. A <code>find</code> always returns its list sorted, so a value a rule derives from one never depends on how it was found.</p>"
+          "name": "logic-guarantees-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantee-changes",
+                  "text": "Changes are all or nothing"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A form that changes the database, `fact`, `retract`, or `rule`, either makes all of its changes or fails and makes none of them. Every fact is checked before any is added or removed, and every rule before it is added. When the database has [invariants](#form-invariant), the form is checked against them after making its changes, and undone if any breaks or cannot be checked, leaving the database exactly as it was, facts in the same order. Separate forms are separate changes.",
+                    "A change to facts is checked against the invariants that read what it changed, and an invariant that expects no answers is asked about the new rows alone when its goal matches the rows of the relation that changed. That is only a faster way to the same verdict: a change is kept exactly when every invariant still holds."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantee-idempotence",
+                  "text": "Adding what is already held"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Adding something the database already holds changes nothing: a fact that is present, a relation or schema declared the same way, or a rule or invariant that a snapshot would write the same way. Rules and invariants hold values as they were evaluated, so a name and the value bound to it are the same, whether the value is data or a function, while a variable `\"?x\"` and the string `[\"quote\", \"?x\"]` differ. Running a program twice against one database therefore leaves it as running it once did."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantee-equivalence",
+                  "text": "Equivalent ways to answer"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "Goal-directed and full evaluation give the same answers, possibly in a different order. A goal-directed query derives only the rows it asks about, so it does not fail on a row it never derives. A relation that rules invent rows of is derived in full, since what such a rule adds depends on every row. Either way, a relation is derived only when a goal reads it with an answer to extend, so neither fails on a relation that no answer reaches.",
+                    "What the database has derived for earlier queries never changes an answer: a query gives what it would give on a database that has derived nothing yet.",
+                    "A snapshot, evaluated into an empty database, gives the same answers as the database it was taken from, and taking a snapshot of that gives the same program.",
+                    "The relation option `\"schema\"` and the invariant it stands for keep the same changes, with the same messages, and are saved as the same snapshot.",
+                    "What rules derive is kept, and brought up to date when facts or rules change; what is kept is what evaluation from nothing would give."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "guarantee-order",
+                  "text": "Answer order"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Without the `\"order\"` option, a query's answers come in the order they are found. That order is deterministic for a given program and version of Lion, but it is not part of the language: it can differ with what the database had derived before, and with the changes it has seen. Sort with [`\"order\"`](#query-options) when order matters. A `find` always returns its list sorted, so a value a rule derives from one never depends on how it was found."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

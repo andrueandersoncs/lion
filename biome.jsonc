@@ -414,6 +414,7 @@
       "!packages/metrics/src/policy/cli-docs-parity.ts",
       "!packages/metrics/src/policy/component-boundaries.ts",
       "!packages/metrics/src/policy/composite-vitest-tsconfig.ts",
+      "!packages/metrics/src/policy/docs-model-declarative-ui.ts",
       "!packages/metrics/src/policy/docs-model-merge-safety.ts",
       "!packages/metrics/src/policy/dom-boundary-hygiene.ts",
       "!packages/metrics/src/policy/duplicate-tooling-exports.ts",

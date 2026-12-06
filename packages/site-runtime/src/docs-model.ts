@@ -204,13 +204,35 @@ const addCsvVersions = (raw: string, pkg: string, target: Set<string>, out: [str
   }
 };
 
-const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (readonly [pkg: string, version: string])[] => {
-  if (!(releasesPage)) {
+const collectUiReleaseTags = (node: unknown, cores: string[], clis: string[]): void => {
+  if (Array.isArray(node)) {
     {
-      return [];
+      for (const item of node) {
+        collectUiReleaseTags(item, cores, clis);
+      }
+      return;
     }
   }
-  const seen = new Set<string>();
+  if (((typeof node) !== "object") || (node === null)) {
+    return;
+  }
+  const rec = node as Record<string, unknown>;
+  if ((typeof rec.release) === "string") {
+    cores.push(rec.release);
+  }
+  if ((typeof rec.cliRelease) === "string") {
+    clis.push(rec.cliRelease);
+  }
+  for (const val of Object.values(rec)) {
+    collectUiReleaseTags(val, cores, clis);
+  }
+};
+
+const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (readonly [pkg: string, version: string])[] => {
+  if (!(releasesPage)) {
+    return [];
+  }
+  const seen = new Set("string");
   const out = [] as [string, string][];
   let pendingCore = [] as string[];
   let pendingCli = [] as string[];
@@ -228,17 +250,25 @@ const extractCoveredReleases = (releasesPage: DocPage | undefined): readonly (re
             }
           }
         }
+      } else if (block.kind === "ui") {
+        {
+          const cores = [] as string[];
+          const clis = [] as string[];
+          collectUiReleaseTags(block.payload.program, cores, clis);
+          if ((cores.length > 0) || (clis.length > 0)) {
+            {
+              pendingCore = cores;
+              pendingCli = clis;
+            }
+          }
+        }
       } else if (block.kind === "example") {
         {
           for (const raw of pendingCore) {
-            {
-              addCsvVersions(raw, "@lionlang/core", seen, out);
-            }
+            addCsvVersions(raw, "@lionlang/core", seen, out);
           }
           for (const raw of pendingCli) {
-            {
-              addCsvVersions(raw, "@lionlang/cli", seen, out);
-            }
+            addCsvVersions(raw, "@lionlang/cli", seen, out);
           }
         }
       }

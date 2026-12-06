@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=5302a2c2f2">
+    <link rel="stylesheet" href="../styles.css?v=927f124ec4">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=5302a2c2f2"></script>
+    <script type="module" src="../script.js?v=927f124ec4"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/agent-trace-memory-stage1.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<div data-ui-key="" data-ui-kind="prose"><p>Most agent memory pipelines fail in one of three predictable ways: they lose critical failure signals when exporting traces, they burn tokens distilling contaminated passes or ungrounded quotes while collapsing context under monolithic rewrites, or they let untrusted tool observations poison procedural memory and trick future runs into skipping safety checks (FARMA, MINJA, AgentPoison).</p><p>In Stage 1 of Lion's <strong>Agent Execution Trace-to-Memory</strong> architecture (<code>@lionlang/agent</code> and <code>@lionlang/cli</code>, with <strong>zero lines added to `@lionlang/core`</strong>), we grounded every layer in Lion's existing Datalog engine, <code>db/as-of</code> transaction time, TLA+ two-state <code>was</code> action invariants, CoW branch forks, and formally verified <code>proof/valid?</code> spec kernels.</p></div>
+<div data-ui-key="" data-ui-kind="prose"><p>Most agent memory pipelines fail in one of three predictable ways: they lose critical failure signals when exporting traces, they burn tokens distilling contaminated passes or ungrounded quotes while collapsing context under monolithic rewrites, or they let untrusted tool observations poison procedural memory and trick future runs into skipping safety checks (FARMA, MINJA, AgentPoison).</p><p>In Stage 1 of Lion's <strong>Agent Execution Trace-to-Memory</strong> architecture (<code>@lionlang/agent</code> and <code>@lionlang/cli</code>, with <strong>zero lines added to <code>@lionlang/core</code></strong>), we grounded every layer in Lion's existing Datalog engine, <code>db/as-of</code> transaction time, TLA+ two-state <code>was</code> action invariants, CoW branch forks, and formally verified <code>proof/valid?</code> spec kernels.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">@lionlang/core Delta</div><div class="blog-metric-note">Zero core edits; composed in specs, agent, CLI, and metrics</div></div>
 <div class="blog-metric"><div class="blog-metric-value">7 / 7</div><div class="blog-metric-label">Verified Kernel Proofs</div><div class="blog-metric-note">7 universal proof/prove theorems verified in trace kernel</div></div>
@@ -155,7 +155,7 @@
 <div data-ui-key="" data-ui-kind="prose"><p>First, we fixed <code>exportAtifTrajectory</code> in <code>specs/agent/governance.lion.json</code> to retain all five previously dropped journal relations (<code>reasoningTraces</code>, <code>toolOutputSpills</code>, <code>compactions</code>, <code>failedActs</code>, and <code>subagentRuns[].trajectoryJson</code>). Next, <code>lion trace ingest &lt;source&gt;</code> and <code>host.traceMemory.ingest(...)</code> normalize <strong>ATIF-v1.6</strong>, <strong>OpenTelemetry GenAI spans</strong>, <strong>Lion snapshots/journals</strong>, and <strong>external CLI JSONL transcripts</strong> with mandatory secret redaction, SHA-256 content hashes, optional <code>--no-keep-text</code> hash-verified spills, non-aborting completeness findings (<code>trace_finding</code>), and deterministic <code>contaminated_pass</code> / <code>earliest_failure_step</code> pre-screening before any LLM call.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Ingest, redact, spill, and pre-screen any execution trace into canonical Lion facts</div><div class="code-block"><pre><code>lion trace ingest ./session.jsonl --format auto --database memory.json --no-keep-text</code></pre></div></div>
 <h2 id="2-quarantined-code-attached-contrastive-distillation-bi-temporal-memory">2. Quarantined code-attached contrastive distillation &amp; bi-temporal memory</h2>
-<div data-ui-key="" data-ui-kind="prose"><p>Untrusted traces are wrapped in cryptographic spotlighting tags (<code>&lt;untrusted_trace_data nonce="..."&gt;</code>) instructing the distiller: <em>Cite `trace_step` indices. Do not copy tool output.</em> Code deterministically resolves every cited step index against immutable <code>trace_step</code> hashes, gates every candidate through conjunctive non-averaging <code>DecisionFloors</code> (<code>passesTraceDistillationGate</code>), separates <code>validated_strategy</code> (<code>procedural_memory</code>) from <code>failure_guardrail</code> attributed to the earliest unrecovered failure step, and stamps half-open <code>[valid_from, valid_to)</code> event-time windows that compose directly with Lion's <code>db/as-of</code> transaction-time queries.</p></div>
+<div data-ui-key="" data-ui-kind="prose"><p>Untrusted traces are wrapped in cryptographic spotlighting tags (<code>&lt;untrusted_trace_data nonce="..."&gt;</code>) instructing the distiller: <em>Cite <code>trace_step</code> indices. Do not copy tool output.</em> Code deterministically resolves every cited step index against immutable <code>trace_step</code> hashes, gates every candidate through conjunctive non-averaging <code>DecisionFloors</code> (<code>passesTraceDistillationGate</code>), separates <code>validated_strategy</code> (<code>procedural_memory</code>) from <code>failure_guardrail</code> attributed to the earliest unrecovered failure step, and stamps half-open <code>[valid_from, valid_to)</code> event-time windows that compose directly with Lion's <code>db/as-of</code> transaction-time queries.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Additive supersedes_memory and bi-temporal validity in executable Lion JSON</div><div class="code-block"><pre><code data-highlight="lion">[
   &quot;begin&quot;,
   [&quot;relation&quot;, &quot;semantic_memory&quot;, [&quot;id&quot;, &quot;entity&quot;, &quot;attribute&quot;, &quot;value&quot;, &quot;trust_tier&quot;, &quot;valid_from&quot;, &quot;valid_to&quot;, &quot;source_run_id&quot;, &quot;source_steps&quot;], { &quot;key&quot;: [&quot;id&quot;] }],

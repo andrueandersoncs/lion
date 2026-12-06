@@ -17,11 +17,50 @@
       "doc_block",
       "check-data",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>This guide shows how to check data against a schema. A schema says what a value must be, and Lion has one rule for what fits one: a function is a predicate, a record or list fits part by part, and any other value fits a value equal to it.</p>\n\n<h2>Describe a record</h2>\n<p>Write the record you expect, with a schema in place of each value. <code>schema/fits?</code> asks whether a value fits, and <code>schema/problems</code> lists every place where it does not:</p>"
+          "name": "check-data-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "This guide shows how to check data against a schema. A schema says what a value must be, and Lion has one rule for what fits one: a function is a predicate, a record or list fits part by part, and any other value fits a value equal to it."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Describe a record"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Write the record you expect, with a schema in place of each value. `schema/fits?` asks whether a value fits, and `schema/problems` lists every place where it does not:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -44,8 +83,15 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"],
-                "note": ["schema/optional", "value/string?"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ],
+                "note": [
+                  "schema/optional",
+                  "value/string?"
+                ]
               }
             ],
             [
@@ -60,8 +106,16 @@
               ]
             ],
             {
-              "fits": ["schema/fits?", "incoming", "Order"],
-              "problems": ["schema/problems", "incoming", "Order"]
+              "fits": [
+                "schema/fits?",
+                "incoming",
+                "Order"
+              ],
+              "problems": [
+                "schema/problems",
+                "incoming",
+                "Order"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"Order\",\n    {\"id\": \"value/integer?\",\n     \"status\": [\"schema/anyOf\", \"open\", \"shipped\"],\n     \"note\": [\"schema/optional\", \"value/string?\"]}],\n  [\"define\", \"incoming\", [\"quote\", {\"id\": \"7\", \"status\": \"opne\"}]],\n  {\"fits\": [\"schema/fits?\", \"incoming\", \"Order\"],\n   \"problems\": [\"schema/problems\", \"incoming\", \"Order\"]}]"
@@ -75,11 +129,50 @@
       "doc_block",
       "check-data",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Each problem has the <code>path</code> to the part that does not fit, the schema that was <code>expected</code> there, and the value that was <code>found</code>. A record schema fits a record with the same keys, so a key it does not name is a problem too, with only what was <code>found</code>. Wrap the record in <code>schema/open</code> to allow other keys.</p>\n\n<h2>Allow keys you do not name</h2>\n<p>A record schema says every key the record has. To check some keys and let the rest be, wrap the record in <code>schema/open</code>. To let one key be left out, give it <code>schema/optional</code>:</p>"
+          "name": "check-data-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Each problem has the `path` to the part that does not fit, the schema that was `expected` there, and the value that was `found`. A record schema fits a record with the same keys, so a key it does not name is a problem too, with only what was `found`. Wrap the record in `schema/open` to allow other keys."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Allow keys you do not name"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A record schema says every key the record has. To check some keys and let the rest be, wrap the record in `schema/open`. To let one key be left out, give it `schema/optional`:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -135,8 +228,14 @@
                 {
                   "id": "value/integer?",
                   "status": "value/string?",
-                  "rush": ["schema/optional", "value/boolean?"],
-                  "note": ["schema/optional", "value/string?"]
+                  "rush": [
+                    "schema/optional",
+                    "value/boolean?"
+                  ],
+                  "note": [
+                    "schema/optional",
+                    "value/string?"
+                  ]
                 }
               ]
             }
@@ -152,11 +251,39 @@
       "doc_block",
       "check-data",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Build one schema from two</h2>\n<p>A record schema is exact, so <code>schema/allOf</code> of two record schemas with different keys fits nothing: each refuses the other's keys. Give <code>schema/open</code> the second as the schema of the rest instead. The keys the first names are checked against it, and the record of the other keys against the second, so the two make one exact schema. Any schema can check the rest, such as <code>schema/recordOf</code> for keys you cannot name in advance:</p>"
+          "name": "check-data-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Build one schema from two"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A record schema is exact, so `schema/allOf` of two record schemas with different keys fits nothing: each refuses the other's keys. Give `schema/open` the second as the schema of the rest instead. The keys the first names are checked against it, and the record of the other keys against the second, so the two make one exact schema. Any schema can check the rest, such as `schema/recordOf` for keys you cannot name in advance:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -190,7 +317,15 @@
                 "qty": "value/integer?"
               }
             ],
-            ["schema", "Stock", ["schema/open", "Entity", "Line"]],
+            [
+              "schema",
+              "Stock",
+              [
+                "schema/open",
+                "Entity",
+                "Line"
+              ]
+            ],
             [
               "define",
               "incoming",
@@ -209,13 +344,28 @@
               "allOf": [
                 "schema/fits?",
                 "incoming",
-                ["schema/allOf", "Entity", "Line"]
+                [
+                  "schema/allOf",
+                  "Entity",
+                  "Line"
+                ]
               ],
-              "composed": ["schema/problems", "incoming", "Stock"],
+              "composed": [
+                "schema/problems",
+                "incoming",
+                "Stock"
+              ],
               "string extras": [
                 "schema/fits?",
                 "incoming",
-                ["schema/open", "Entity", ["schema/recordOf", "value/string?"]]
+                [
+                  "schema/open",
+                  "Entity",
+                  [
+                    "schema/recordOf",
+                    "value/string?"
+                  ]
+                ]
               ]
             }
           ],
@@ -230,11 +380,39 @@
       "doc_block",
       "check-data",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Check lists and plain values</h2>\n<p>A list of schemas fits a list of the same length, item by item, which suits a pair or a triple. <code>schema/arrayOf</code> fits a list of any length whose items all fit, and <code>schema/recordOf</code> a record whose values all fit. Any value that is not a function, a record, or a list fits a value equal to it, so data is a schema for itself:</p>"
+          "name": "check-data-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Check lists and plain values"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A list of schemas fits a list of the same length, item by item, which suits a pair or a triple. `schema/arrayOf` fits a list of any length whose items all fit, and `schema/recordOf` a record whose values all fit. Any value that is not a function, a record, or a list fits a value equal to it, so data is a schema for itself:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -253,18 +431,47 @@
           "program": {
             "a pair": [
               "schema/fits?",
-              ["array/make", 2, "kg"],
-              ["array/make", "value/number?", ["schema/anyOf", "kg", "lb"]]
+              [
+                "array/make",
+                2,
+                "kg"
+              ],
+              [
+                "array/make",
+                "value/number?",
+                [
+                  "schema/anyOf",
+                  "kg",
+                  "lb"
+                ]
+              ]
             ],
             "a longer list": [
               "schema/fits?",
-              ["array/make", 2, "kg", "net"],
-              ["array/make", "value/number?", "value/string?"]
+              [
+                "array/make",
+                2,
+                "kg",
+                "net"
+              ],
+              [
+                "array/make",
+                "value/number?",
+                "value/string?"
+              ]
             ],
             "every item": [
               "schema/fits?",
-              ["array/make", 1, 2, 3],
-              ["schema/arrayOf", "value/integer?"]
+              [
+                "array/make",
+                1,
+                2,
+                3
+              ],
+              [
+                "schema/arrayOf",
+                "value/integer?"
+              ]
             ],
             "every value": [
               "schema/problems",
@@ -272,20 +479,29 @@
                 "tea": 2,
                 "cup": "one"
               },
-              ["schema/recordOf", "value/integer?"]
+              [
+                "schema/recordOf",
+                "value/integer?"
+              ]
             ],
             "the same data": [
               "schema/fits?",
               [
                 "quote",
                 {
-                  "a": [1, 2]
+                  "a": [
+                    1,
+                    2
+                  ]
                 }
               ],
               [
                 "quote",
                 {
-                  "a": [1, 2]
+                  "a": [
+                    1,
+                    2
+                  ]
                 }
               ]
             ]
@@ -301,11 +517,39 @@
       "doc_block",
       "check-data",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Give a schema a name</h2>\n<p><code>schema</code> declares a schema under a name, the way <code>relation</code> declares a relation. The name is then a predicate, and other schemas can use it. A shape can name its own schema, which describes nested data, and one form can declare several schemas that name each other:</p>"
+          "name": "check-data-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Give a schema a name"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`schema` declares a schema under a name, the way `relation` declares a relation. The name is then a predicate, and other schemas can use it. A shape can name its own schema, which describes nested data, and one form can declare several schemas that name each other:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -331,7 +575,17 @@
                 "qty": [
                   "schema/allOf",
                   "value/integer?",
-                  ["lambda", ["n"], ["number/greaterThan", "n", 0]]
+                  [
+                    "lambda",
+                    [
+                      "n"
+                    ],
+                    [
+                      "number/greaterThan",
+                      "n",
+                      0
+                    ]
+                  ]
                 ]
               }
             ],
@@ -340,7 +594,10 @@
               "Order",
               {
                 "id": "value/integer?",
-                "lines": ["schema/arrayOf", "Line"]
+                "lines": [
+                  "schema/arrayOf",
+                  "Line"
+                ]
               }
             ],
             [
@@ -348,16 +605,26 @@
               "Folder",
               {
                 "name": "value/string?",
-                "folders": ["schema/arrayOf", "Folder"]
+                "folders": [
+                  "schema/arrayOf",
+                  "Folder"
+                ]
               }
             ],
             [
               "schema",
               "Expr",
-              ["schema/anyOf", "value/number?", "Sum"],
+              [
+                "schema/anyOf",
+                "value/number?",
+                "Sum"
+              ],
               "Sum",
               {
-                "add": ["schema/arrayOf", "Expr"]
+                "add": [
+                  "schema/arrayOf",
+                  "Expr"
+                ]
               }
             ],
             {
@@ -384,7 +651,10 @@
                     "add": [
                       1,
                       {
-                        "add": [2, 3]
+                        "add": [
+                          2,
+                          3
+                        ]
                       }
                     ]
                   }
@@ -434,11 +704,50 @@
       "doc_block",
       "check-data",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A lambda is a schema for whatever it returns <code>true</code> for. One that fails, as <code>number/greaterThan</code> does on a string, simply does not fit. A misspelled name is different: <code>\"value/intger?\"</code> in a shape is an error that suggests <code>value/integer?</code>, and not a schema that nothing fits.</p>\n\n<h2>Stop on data that does not fit</h2>\n<p><code>schema/assert</code> returns the value when it fits, so it can wrap the place where data comes in. When the value does not fit, it fails and says where:</p>"
+          "name": "check-data-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A lambda is a schema for whatever it returns `true` for. One that fails, as `number/greaterThan` does on a string, simply does not fit. A misspelled name is different: `\"value/intger?\"` in a shape is an error that suggests `value/integer?`, and not a schema that nothing fits."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Stop on data that does not fit"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "`schema/assert` returns the value when it fits, so it can wrap the place where data comes in. When the value does not fit, it fails and says where:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -462,7 +771,11 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ]
               }
             ],
             [
@@ -492,11 +805,39 @@
       "doc_block",
       "check-data",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Sort incoming data with rules</h2>\n<p>A schema check is a call like any other, so it works as a goal in a rule, under <code>not</code>, and in a <code>find</code>. Here raw documents go in as facts. One rule keeps the ones that fit, and takes them apart with a <a href=\"#take-data-apart\">pattern</a>, and another turns each problem of the others into a row:</p>"
+          "name": "check-data-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Sort incoming data with rules"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A schema check is a call like any other, so it works as a goal in a rule, under `not`, and in a `find`. Here raw documents go in as facts. One rule keeps the ones that fit, and takes them apart with a [pattern](#take-data-apart), and another turns each problem of the others into a row:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -514,22 +855,42 @@
           "name": "In rules",
           "program": [
             "begin",
-            ["relation", "inbox", ["doc"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
             [
               "relation",
               "order",
-              ["id", "status"],
+              [
+                "id",
+                "status"
+              ],
               {
                 "key": "id"
               }
             ],
-            ["relation", "rejected", ["doc", "where"]],
+            [
+              "relation",
+              "rejected",
+              [
+                "doc",
+                "where"
+              ]
+            ],
             [
               "schema",
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ]
               }
             ],
             [
@@ -558,7 +919,11 @@
             ],
             [
               "rule",
-              ["order", "?id", "?status"],
+              [
+                "order",
+                "?id",
+                "?status"
+              ],
               [
                 "inbox",
                 [
@@ -573,15 +938,45 @@
             ],
             [
               "rule",
-              ["rejected", "?doc", ["object/get", "?problem", "path"]],
-              ["inbox", "?doc"],
-              ["in", "?problem", ["schema/problems", "?doc", "Order"]]
+              [
+                "rejected",
+                "?doc",
+                [
+                  "object/get",
+                  "?problem",
+                  "path"
+                ]
+              ],
+              [
+                "inbox",
+                "?doc"
+              ],
+              [
+                "in",
+                "?problem",
+                [
+                  "schema/problems",
+                  "?doc",
+                  "Order"
+                ]
+              ]
             ],
             {
-              "orders": ["query", ["order", "?id", "?status"]],
+              "orders": [
+                "query",
+                [
+                  "order",
+                  "?id",
+                  "?status"
+                ]
+              ],
               "rejected": [
                 "query",
-                ["rejected", "?doc", "?where"],
+                [
+                  "rejected",
+                  "?doc",
+                  "?where"
+                ],
                 {
                   "order": "where"
                 }
@@ -591,7 +986,20 @@
                 [
                   "find",
                   "?doc",
-                  ["and", ["inbox", "?doc"], ["not", ["Order", "?doc"]]]
+                  [
+                    "and",
+                    [
+                      "inbox",
+                      "?doc"
+                    ],
+                    [
+                      "not",
+                      [
+                        "Order",
+                        "?doc"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             }
@@ -607,11 +1015,39 @@
       "doc_block",
       "check-data",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2>Have a relation refuse rows that do not fit</h2>\n<p>The relation option <code>\"schema\"</code> names a declared schema that every row must fit. A row is checked as a record of its columns, so the schema names every column, or is a <code>schema/open</code> record that names some. A <code>fact</code> form that would add a row that does not fit fails, and changes nothing:</p>"
+          "name": "check-data-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Have a relation refuse rows that do not fit"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The relation option `\"schema\"` names a declared schema that every row must fit. A row is checked as a record of its columns, so the schema names every column, or is a `schema/open` record that names some. A `fact` form that would add a row that does not fit fails, and changes nothing:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -635,20 +1071,41 @@
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ]
               }
             ],
             [
               "relation",
               "order",
-              ["id", "status"],
+              [
+                "id",
+                "status"
+              ],
               {
                 "key": "id",
                 "schema": "Order"
               }
             ],
-            ["fact", ["order", 1, "open"]],
-            ["fact", ["order", 2, "opne"]]
+            [
+              "fact",
+              [
+                "order",
+                1,
+                "open"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                2,
+                "opne"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"schema\", \"Order\", {\"id\": \"value/integer?\", \"status\": [\"schema/anyOf\", \"open\", \"shipped\"]}],\n  [\"relation\", \"order\", [\"id\", \"status\"], {\"key\": \"id\", \"schema\": \"Order\"}],\n  [\"fact\", [\"order\", 1, \"open\"]],\n  [\"fact\", [\"order\", 2, \"opne\"]]]"
         }
@@ -661,11 +1118,50 @@
       "doc_block",
       "check-data",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The option stands for the <a href=\"#form-invariant\">invariant</a> that the message shows, so it is kept like every invariant, and the message ends with where the row does not fit.</p>\n\n<h2>Require that a value exists elsewhere</h2>\n<p>A relation with one column is a predicate, so it is a schema: a value fits <code>person</code> when it is one of its rows. As the schema of a column, that is a foreign key. Retracting a person who is still someone's parent is refused:</p>"
+          "name": "check-data-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The option stands for the [invariant](#form-invariant) that the message shows, so it is kept like every invariant, and the message ends with where the row does not fit."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Require that a value exists elsewhere"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A relation with one column is a predicate, so it is a schema: a value fits `person` when it is one of its rows. As the schema of a column, that is a foreign key. Retracting a person who is still someone's parent is refused:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -684,7 +1180,13 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
             [
               "schema",
               "Kin",
@@ -696,18 +1198,37 @@
             [
               "relation",
               "parent",
-              ["parent", "child"],
+              [
+                "parent",
+                "child"
+              ],
               {
                 "schema": "Kin"
               }
             ],
             [
               "fact",
-              ["person", "ada"],
-              ["person", "ben"],
-              ["parent", "ada", "ben"]
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "parent",
+                "ada",
+                "ben"
+              ]
             ],
-            ["retract", ["person", "ben"]]
+            [
+              "retract",
+              [
+                "person",
+                "ben"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"schema\", \"Kin\", {\"parent\": \"person\", \"child\": \"person\"}],\n  [\"relation\", \"parent\", [\"parent\", \"child\"], {\"schema\": \"Kin\"}],\n  [\"fact\", [\"person\", \"ada\"], [\"person\", \"ben\"], [\"parent\", \"ada\", \"ben\"]],\n  [\"retract\", [\"person\", \"ben\"]]]"
         }
@@ -720,11 +1241,50 @@
       "doc_block",
       "check-data",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>One <code>fact</code> form can add a person and their parent together, since a form is checked once it has made all of its changes.</p>\n\n<h2>Check data from TypeScript</h2>\n<p>Bind the data to a name in the environment, and check it against a schema the database holds:</p>"
+          "name": "check-data-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "One `fact` form can add a person and their parent together, since a form is checked once it has made all of its changes."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Check data from TypeScript"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Bind the data to a name in the environment, and check it against a schema the database holds:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -751,11 +1311,53 @@
       "doc_block",
       "check-data",
       21,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>An empty list means <code>incoming</code> fits. Schemas are data like the rest of a Lion program, so a program can add them while it runs, and a snapshot saves the ones a database holds.</p>\n\n<h2>Related</h2>\n<ul>\n  <li><a href=\"#form-schema\"><code>schema</code></a> and <a href=\"#module-schema\">the <code>schema</code> module</a> in the reference.</li>\n  <li><a href=\"#take-data-apart\">Take data apart</a> binds logic variables to the parts of a value that fits.</li>\n  <li><a href=\"#branch-on-shape\">Branch on a value's shape</a> uses schemas to choose what to do with a value.</li>\n  <li><a href=\"#enforce-rules\">Enforce rules on your data</a> covers the conditions that span more than one row.</li>\n</ul>"
+          "name": "check-data-section-21",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "An empty list means `incoming` fits. Schemas are data like the rest of a Lion program, so a program can add them while it runs, and a snapshot saves the ones a database holds."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "text": "Related"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[`schema`](#form-schema) and [the `schema` module](#module-schema) in the reference.",
+                    "[Take data apart](#take-data-apart) binds logic variables to the parts of a value that fits.",
+                    "[Branch on a value's shape](#branch-on-shape) uses schemas to choose what to do with a value.",
+                    "[Enforce rules on your data](#enforce-rules) covers the conditions that span more than one row."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]

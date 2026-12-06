@@ -17,11 +17,22 @@
       "doc_block",
       "query-options",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A record after a query's goal sorts, pages, and asserts on its answers. Options are read as written, not evaluated. An unknown option, or an option with a value of the wrong kind, fails with a message that names it.</p>"
+          "name": "query-options-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A record after a query's goal sorts, pages, and asserts on its answers. Options are read as written, not evaluated. An unknown option, or an option with a value of the wrong kind, fails with a message that names it."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -48,11 +59,96 @@
       "doc_block",
       "query-options",
       3,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<table>\n  <thead><tr><th>Option</th><th>Value</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"order\"><td><code>\"order\"</code></td><td>A variable name, or a list of them</td><td>Sorts answers by each variable in turn. A leading <code>-</code> sorts that variable from largest to smallest. The <code>?</code> is optional. Each must be a variable of the query.</td></tr>\n    <tr data-entry=\"offset\"><td><code>\"offset\"</code></td><td>A whole number of at least 0</td><td>Skips that many answers, after sorting.</td></tr>\n    <tr data-entry=\"limit\"><td><code>\"limit\"</code></td><td>A whole number of at least 0</td><td>Returns at most that many answers, after the offset.</td></tr>\n    <tr data-entry=\"assert\"><td><code>\"assert\"</code></td><td><code>\"some\"</code> or <code>\"none\"</code></td><td>Fails the query when it has no answers (<code>\"some\"</code>) or any (<code>\"none\"</code>). It sees every answer, before offset and limit.</td></tr>\n    <tr data-entry=\"stats\"><td><code>\"stats\"</code></td><td><code>true</code> or <code>false</code></td><td>When <code>true</code>, returns <code>{\"rows\", \"stats\"}</code> where <code>stats</code> reports per-clause <code>rowsIn</code>, <code>rowsOut</code>, <code>bindsIn</code>, <code>bindsOut</code>, <code>expansion</code>, elapsed <code>ms</code>, <code>topExpansions</code>, and unbound-variable Cartesian warnings.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"value-order\">Value order</h2>\n<p>Sorting compares values of different types in a fixed order: <code>null</code>, then booleans (<code>false</code> before <code>true</code>), numbers, strings, lists, records, and <a href=\"#form-some\">unknowns</a>. Lists compare item by item, records by their entries sorted by key, and unknowns by how they are written. Strings compare by UTF-16 code units, so uppercase letters sort before lowercase ones.</p>"
+          "name": "query-options-section-3",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/table",
+              [
+                "quote",
+                {
+                  "columns": [
+                    "Option",
+                    "Value",
+                    "Meaning"
+                  ],
+                  "rows": [
+                    {
+                      "cells": [
+                        "`\"order\"`",
+                        "A variable name, or a list of them",
+                        "Sorts answers by each variable in turn. A leading `-` sorts that variable from largest to smallest. The `?` is optional. Each must be a variable of the query."
+                      ],
+                      "entry": "order"
+                    },
+                    {
+                      "cells": [
+                        "`\"offset\"`",
+                        "A whole number of at least 0",
+                        "Skips that many answers, after sorting."
+                      ],
+                      "entry": "offset"
+                    },
+                    {
+                      "cells": [
+                        "`\"limit\"`",
+                        "A whole number of at least 0",
+                        "Returns at most that many answers, after the offset."
+                      ],
+                      "entry": "limit"
+                    },
+                    {
+                      "cells": [
+                        "`\"assert\"`",
+                        "`\"some\"` or `\"none\"`",
+                        "Fails the query when it has no answers (`\"some\"`) or any (`\"none\"`). It sees every answer, before offset and limit."
+                      ],
+                      "entry": "assert"
+                    },
+                    {
+                      "cells": [
+                        "`\"stats\"`",
+                        "`true` or `false`",
+                        "When `true`, returns `{\"rows\", \"stats\"}` where `stats` reports per-clause `rowsIn`, `rowsOut`, `bindsIn`, `bindsOut`, `expansion`, elapsed `ms`, `topExpansions`, and unbound-variable Cartesian warnings."
+                      ],
+                      "entry": "stats"
+                    }
+                  ],
+                  "inline": true
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "value-order",
+                  "text": "Value order"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Sorting compares values of different types in a fixed order: `null`, then booleans (`false` before `true`), numbers, strings, lists, records, and [unknowns](#form-some). Lists compare item by item, records by their entries sorted by key, and unknowns by how they are written. Strings compare by UTF-16 code units, so uppercase letters sort before lowercase ones."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -70,26 +166,66 @@
           "name": "Value order",
           "program": [
             "begin",
-            ["relation", "item", ["value"]],
+            [
+              "relation",
+              "item",
+              [
+                "value"
+              ]
+            ],
             [
               "fact",
-              ["item", "b"],
-              ["item", 2],
-              ["item", null],
-              ["item", true],
-              ["item", "B"],
-              ["item", ["array/make", 1]],
+              [
+                "item",
+                "b"
+              ],
+              [
+                "item",
+                2
+              ],
+              [
+                "item",
+                null
+              ],
+              [
+                "item",
+                true
+              ],
+              [
+                "item",
+                "B"
+              ],
+              [
+                "item",
+                [
+                  "array/make",
+                  1
+                ]
+              ],
               [
                 "item",
                 {
                   "k": 1
                 }
               ],
-              ["item", ["some", "?v", ["item", "?v"]]]
+              [
+                "item",
+                [
+                  "some",
+                  "?v",
+                  [
+                    "item",
+                    "?v"
+                  ]
+                ]
+              ]
             ],
             [
               "query",
-              ["item", "?value"],
+              [
+                "item",
+                "?value"
+              ],
               {
                 "order": "value"
               }
@@ -106,11 +242,40 @@
       "doc_block",
       "query-options",
       5,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"assertion-messages\">Assertion messages</h2>\n<p>A failed assertion reports the goal and, for <code>\"none\"</code>, how many answers it found and the first one:</p>"
+          "name": "query-options-section-5",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "assertion-messages",
+                  "text": "Assertion messages"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A failed assertion reports the goal and, for `\"none\"`, how many answers it found and the first one:"
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -129,11 +294,29 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
-            ["fact", ["edge", "a", "b"]],
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "edge",
+                "a",
+                "b"
+              ]
+            ],
             [
               "query",
-              ["edge", "?from", "?to"],
+              [
+                "edge",
+                "?from",
+                "?to"
+              ],
               {
                 "assert": "none"
               }
@@ -150,11 +333,22 @@
       "doc_block",
       "query-options",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>An <a href=\"#form-invariant\">invariant</a> uses the same assertions and the same wording.</p>"
+          "name": "query-options-section-7",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "An [invariant](#form-invariant) uses the same assertions and the same wording."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -172,12 +366,34 @@
           "name": "Query stats",
           "program": [
             "begin",
-            ["relation", "score", ["id", "val"], { "key": "id" }],
+            [
+              "relation",
+              "score",
+              [
+                "id",
+                "val"
+              ],
+              {
+                "key": "id"
+              }
+            ],
             [
               "fact",
-              ["score", "a", 10],
-              ["score", "b", 50],
-              ["score", "c", 90]
+              [
+                "score",
+                "a",
+                10
+              ],
+              [
+                "score",
+                "b",
+                50
+              ],
+              [
+                "score",
+                "c",
+                90
+              ]
             ],
             [
               "define",
@@ -186,21 +402,48 @@
                 "query",
                 [
                   "and",
-                  ["score", "?id", "?v"],
-                  ["number/greaterThan", "?v", 20]
+                  [
+                    "score",
+                    "?id",
+                    "?v"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "?v",
+                    20
+                  ]
                 ],
-                { "order": "id", "stats": true }
+                {
+                  "order": "id",
+                  "stats": true
+                }
               ]
             ],
             {
-              "rows": ["object/get", "res", "rows"],
+              "rows": [
+                "object/get",
+                "res",
+                "rows"
+              ],
               "clauseCount": [
                 "array/length",
-                ["object/get", ["object/get", "res", "stats"], "clauses"]
+                [
+                  "object/get",
+                  [
+                    "object/get",
+                    "res",
+                    "stats"
+                  ],
+                  "clauses"
+                ]
               ],
               "warnings": [
                 "object/get",
-                ["object/get", "res", "stats"],
+                [
+                  "object/get",
+                  "res",
+                  "stats"
+                ],
                 "warnings"
               ]
             }

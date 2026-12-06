@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=5302a2c2f2">
+    <link rel="stylesheet" href="../styles.css?v=927f124ec4">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=5302a2c2f2"></script>
+    <script type="module" src="../script.js?v=927f124ec4"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/merge-queue-cas-conflict-resolver.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<div data-ui-key="" data-ui-kind="prose"><p>Running autonomous Lion worker fleets in parallel revealed two remaining high-concurrency landing stalls: when a branch spent its single default <code>--max-conflict-resolves 1</code> attempt on its initial merge and another worker advanced <code>main</code> during the 2-3 minute validation window, CAS-race re-validation immediately rejected the branch with <code>CAS-race re-validation failed for main: git-merge-conflict</code>. Meanwhile, <code>advanceTargetRefCas</code> ran outside the bounded CAS retry loop, and already-merged or superseded <code>worker/*</code> branches (plus <code>reconcile-*</code> tasks for already-<code>done</code> work) accumulated across local git refs and Mission Control's Merge tab.</p><p>This change eliminates both problem classes permanently in Lion specs with kernel-checked theorems, full TLA+ safety/liveness/refinement proofs, and live temp-git property tests — adding <strong>0 lines to `@lionlang/core`</strong>.</p></div>
+<div data-ui-key="" data-ui-kind="prose"><p>Running autonomous Lion worker fleets in parallel revealed two remaining high-concurrency landing stalls: when a branch spent its single default <code>--max-conflict-resolves 1</code> attempt on its initial merge and another worker advanced <code>main</code> during the 2-3 minute validation window, CAS-race re-validation immediately rejected the branch with <code>CAS-race re-validation failed for main: git-merge-conflict</code>. Meanwhile, <code>advanceTargetRefCas</code> ran outside the bounded CAS retry loop, and already-merged or superseded <code>worker/*</code> branches (plus <code>reconcile-*</code> tasks for already-<code>done</code> work) accumulated across local git refs and Mission Control's Merge tab.</p><p>This change eliminates both problem classes permanently in Lion specs with kernel-checked theorems, full TLA+ safety/liveness/refinement proofs, and live temp-git property tests — adding <strong>0 lines to <code>@lionlang/core</code></strong>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">All changes live in @lionlang/metrics specs &amp; ops models</div></div>
 <div class="blog-metric"><div class="blog-metric-value">15 proved</div><div class="blog-metric-label">Kernel Theorems</div><div class="blog-metric-note">worker-procedure-kernel verified via bun run extract</div></div>

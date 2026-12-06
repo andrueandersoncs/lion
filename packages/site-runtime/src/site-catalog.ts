@@ -94,7 +94,11 @@ export const renderArtifactCatalogHtml = (artifacts: readonly ArtifactSpec[]): s
 export const expandSiteCatalogTokens = (html: string, artifacts: readonly ArtifactSpec[], uiPrimitiveCount: number): string => {
   let out = html;
   if (out.includes("{{ARTIFACT_CATALOG_HTML}}")) {
-    out = out.replaceAll("{{ARTIFACT_CATALOG_HTML}}", renderArtifactCatalogHtml(artifacts));
+    {
+      const catalogHtml = renderArtifactCatalogHtml(artifacts);
+      out = out.replaceAll("<p>{{ARTIFACT_CATALOG_HTML}}</p>", catalogHtml);
+      out = out.replaceAll("{{ARTIFACT_CATALOG_HTML}}", catalogHtml);
+    }
   }
   if (out.includes("{{UI_PRIMITIVE_COUNT}}")) {
     out = out.replaceAll("{{UI_PRIMITIVE_COUNT}}", String(uiPrimitiveCount));

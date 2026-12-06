@@ -17,11 +17,116 @@
       "doc_block",
       "logic-forms",
       1,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>The logic layer stores facts in relations, derives more with rules, and answers queries. Relations, goals, and logic variables are ordinary Lion values, and answers are plain Lion data. For the rules every program must follow, see <a href=\"#logic-guarantees\">Logic database guarantees</a>.</p>\n\n<h2 id=\"logic-variables\">Logic variables</h2>\n<ul>\n  <li>An unbound string of the form <code>\"?name\"</code> evaluates to a logic variable. See <a href=\"#rule-strings\">Strings</a> for the exact form.</li>\n  <li>The same name refers to the same variable throughout one goal or rule.</li>\n  <li><code>\"?_\"</code>, and any name starting with <code>?_</code>, is anonymous: each occurrence is a separate variable, and it never appears in answers.</li>\n  <li>A call or record that mentions a logic variable <a href=\"#logic-waiting\">waits</a> for it.</li>\n  <li>A variable that only a <a href=\"#logic-asking\">question</a> mentions belongs to the question. A variable that <a href=\"#form-exists\"><code>exists</code></a> lists, or that <a href=\"#form-some\"><code>some</code></a> stands for, belongs to that form.</li>\n</ul>\n\n<h2 id=\"logic-goals\">Goals</h2>\n<p>A goal is a value that a query, rule, or invariant can solve. Goals are built by calling a relation, by <code>not</code>, <code>and</code>, <code>or</code>, <code>=</code>, <code>in</code>, and <code>exists</code>, by calling a <a href=\"#module-graph\">graph algorithm</a>, and by calling any other function on logic variables, which makes a filter. The booleans <code>true</code> and <code>false</code> are goals that always and never hold. Any expression can also <a href=\"#logic-asking\">ask</a> a goal.</p>\n\n<h2 id=\"logic-waiting\">Waiting for values</h2>\n<p>A rule or query is written before its variables have values. Anything that needs the value of a logic variable waits, and runs once for each answer that binds the variable.</p>\n<ul>\n  <li>A call waits when one of its arguments is a logic variable or a value that waits. Every function waits this way: standard functions, functions from the host, and functions made by <code>func/partial</code>.</li>\n  <li><code>cond</code> waits when a condition is not known yet, <code>match</code> when its value is not, <code>eval</code> when its code is not, <code>begin</code> when an expression before its last is not, and a record when one of its values is not.</li>\n  <li>What a rule, query, or find holds runs when it does. A call on values that are already known may be computed when the rule is written. So a rule, query, or find refuses a <a href=\"#form-set\">set!</a> of a binding made outside it, whose change would happen once, or as often as the engine chose, rather than once for each answer.</li>\n  <li>Relations, aggregates, and graph algorithms take logic variables as they are, and build goals and aggregates from them. A lambda's body runs right away, so a lambda can build goals; whatever in the body needs a value waits. Only an argument that <a href=\"#logic-asking\">asks a question</a> makes a lambda's call wait, so the question is answered first, as it is in plain code.</li>\n  <li>What waits computes what it would compute with the value in place of the variable.</li>\n  <li>As a goal, a call that waits is a filter, and so is a variable. A filter must be <code>true</code> or <code>false</code>; any other value fails the query.</li>\n  <li>Names are replaced by their values when the rule or query is written, also inside a <code>cond</code> or lambda that waits—including recursive and mutually recursive lambdas, which are closed into self-contained blocks—so redefining a name later does not change the rule.</li>\n</ul>"
+          "name": "logic-forms-section-1",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "The logic layer stores facts in relations, derives more with rules, and answers queries. Relations, goals, and logic variables are ordinary Lion values, and answers are plain Lion data. For the rules every program must follow, see [Logic database guarantees](#logic-guarantees)."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "logic-variables",
+                  "text": "Logic variables"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "An unbound string of the form `\"?name\"` evaluates to a logic variable. See [Strings](#rule-strings) for the exact form.",
+                    "The same name refers to the same variable throughout one goal or rule.",
+                    "`\"?_\"`, and any name starting with `?_`, is anonymous: each occurrence is a separate variable, and it never appears in answers.",
+                    "A call or record that mentions a logic variable [waits](#logic-waiting) for it.",
+                    "A variable that only a [question](#logic-asking) mentions belongs to the question. A variable that [`exists`](#form-exists) lists, or that [`some`](#form-some) stands for, belongs to that form."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "logic-goals",
+                  "text": "Goals"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A goal is a value that a query, rule, or invariant can solve. Goals are built by calling a relation, by `not`, `and`, `or`, `=`, `in`, and `exists`, by calling a [graph algorithm](#module-graph), and by calling any other function on logic variables, which makes a filter. The booleans `true` and `false` are goals that always and never hold. Any expression can also [ask](#logic-asking) a goal."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "logic-waiting",
+                  "text": "Waiting for values"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A rule or query is written before its variables have values. Anything that needs the value of a logic variable waits, and runs once for each answer that binds the variable."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "A call waits when one of its arguments is a logic variable or a value that waits. Every function waits this way: standard functions, functions from the host, and functions made by `func/partial`.",
+                    "`cond` waits when a condition is not known yet, `match` when its value is not, `eval` when its code is not, `begin` when an expression before its last is not, and a record when one of its values is not.",
+                    "What a rule, query, or find holds runs when it does. A call on values that are already known may be computed when the rule is written. So a rule, query, or find refuses a [set!](#form-set) of a binding made outside it, whose change would happen once, or as often as the engine chose, rather than once for each answer.",
+                    "Relations, aggregates, and graph algorithms take logic variables as they are, and build goals and aggregates from them. A lambda's body runs right away, so a lambda can build goals; whatever in the body needs a value waits. Only an argument that [asks a question](#logic-asking) makes a lambda's call wait, so the question is answered first, as it is in plain code.",
+                    "What waits computes what it would compute with the value in place of the variable.",
+                    "As a goal, a call that waits is a filter, and so is a variable. A filter must be `true` or `false`; any other value fails the query.",
+                    "Names are replaced by their values when the rule or query is written, also inside a `cond` or lambda that waits—including recursive and mutually recursive lambdas, which are closed into self-contained blocks—so redefining a name later does not change the rule."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -153,11 +258,68 @@
       "doc_block",
       "logic-forms",
       4,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"logic-asking\">Asking questions</h2>\n<p>A goal with a relation in it is a question, and so is <a href=\"#form-exists\"><code>exists</code></a>, which has variables of its own. Any expression can ask a question. As a goal of a rule or query it matches rows and binds variables. Anywhere else it is asked:</p>\n<ul>\n  <li>Under <code>not</code>, it holds when it has no match.</li>\n  <li>As a value, it is <code>true</code> when it has a match and <code>false</code> when it has none. A goal is a value in a <code>cond</code> condition, as an argument of a function, as an operand of <code>=</code> or <code>in</code>, as a value of a record or an argument of a <code>fact</code>, and as the value <code>match</code> looks at. A relation is a predicate for <code>match</code> and for functions that are given it, such as <code>array/map</code>.</li>\n  <li><a href=\"#form-find\"><code>find</code></a> gives what it matches, as a list.</li>\n  <li><a href=\"#form-assuming\"><code>assuming</code></a> gives what an expression gives in the database as it would be after some changes.</li>\n</ul>\n<ul>\n  <li>When a question is asked, the variables that the rule or query around it has bound have their values. Every other variable in it is the question's own: the question binds it, and it never appears in an answer. Two questions that use the same name for a variable of their own do not share it.</li>\n  <li>In plain code a question is asked as soon as something needs its value, and every variable in it is its own. In a rule, query, invariant, or find, a question is part of what is written: it is asked for each answer, when that runs.</li>\n  <li>A question asked from a rule sees every row of the relations it asks about, so those are derived first. A rule cannot ask about a relation that depends on the rule's own head.</li>\n  <li><code>define</code>, <code>and</code>, <code>or</code>, <code>not</code>, and a lambda keep a goal as it is, so goals can still be named, combined, and passed around. So does a program, or a <code>begin</code>, whose value is a goal: it gives the goal as written.</li>\n</ul>"
+          "name": "logic-forms-section-4",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "logic-asking",
+                  "text": "Asking questions"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A goal with a relation in it is a question, and so is [`exists`](#form-exists), which has variables of its own. Any expression can ask a question. As a goal of a rule or query it matches rows and binds variables. Anywhere else it is asked:"
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "Under `not`, it holds when it has no match.",
+                    "As a value, it is `true` when it has a match and `false` when it has none. A goal is a value in a `cond` condition, as an argument of a function, as an operand of `=` or `in`, as a value of a record or an argument of a `fact`, and as the value `match` looks at. A relation is a predicate for `match` and for functions that are given it, such as `array/map`.",
+                    "[`find`](#form-find) gives what it matches, as a list.",
+                    "[`assuming`](#form-assuming) gives what an expression gives in the database as it would be after some changes."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "When a question is asked, the variables that the rule or query around it has bound have their values. Every other variable in it is the question's own: the question binds it, and it never appears in an answer. Two questions that use the same name for a variable of their own do not share it.",
+                    "In plain code a question is asked as soon as something needs its value, and every variable in it is its own. In a rule, query, invariant, or find, a question is part of what is written: it is asked for each answer, when that runs.",
+                    "A question asked from a rule sees every row of the relations it asks about, so those are derived first. A rule cannot ask about a relation that depends on the rule's own head.",
+                    "`define`, `and`, `or`, `not`, and a lambda keep a goal as it is, so goals can still be named, combined, and passed around. So does a program, or a `begin`, whose value is a goal: it gives the goal as written."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -400,11 +562,23 @@
       "doc_block",
       "logic-forms",
       7,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-relation\"><code>relation</code></h2>"
+          "name": "logic-forms-section-7",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-relation",
+                "inline": true,
+                "text": "`relation`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -431,11 +605,28 @@
       "doc_block",
       "logic-forms",
       9,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Declares a relation in the current database and binds <code>name</code> to it in the global environment. Returns the relation, a function: calling it with one term per column builds a goal. Each term is a schema for its column: a value, a variable, a <a href=\"#logic-patterns\">pattern</a>, or a predicate.</li>\n  <li>Column names must be distinct. Options are read as written, not evaluated. They are <code>\"key\"</code>, <code>\"schema\"</code>, <code>\"merge\"</code>, <code>\"backfill\"</code> (for monotonic additive schema evolution), <code>\"history\"</code> (boolean; when <code>false</code>, omits the relation's facts from <code>db/tx-log</code> and <code>db/history</code>), and optional semantic ontology metadata: <code>\"description\"</code> (string), <code>\"synonyms\"</code> (list of non-empty strings), <code>\"fulltext\"</code> (list of column names opted into lazy view-aware <code>db/search</code> indexing), <code>\"certified\"</code> (boolean), and <code>\"references\"</code> (record mapping a column name to <code>[targetRelation, targetColumn]</code>).</li>\n  <li>With a key, the relation holds at most one row per key: adding a fact whose key is present replaces the old row. A key can name one column or several.</li>\n  <li>With a merge, which needs a key, the rows a key gets combine instead: each column the merge names, outside the key, combines the values of every candidate with its aggregate, such as <code>\"aggregate/min\"</code>, <code>\"aggregate/sum\"</code>, or <code>\"aggregate/count\"</code>. Every fact of the relation and every row its rules give is a candidate, counted once, a fact never replaces another, and a column the merge does not name must agree. A rule's head gives a merged column plainly, or with the same aggregate. The relation is aggregated: it is derived in full before the rules that read it, and with a lattice aggregate, <code>\"aggregate/min\"</code>, <code>\"aggregate/max\"</code>, <code>\"aggregate/shortest\"</code>, or <code>\"aggregate/union\"</code>, it can go through recursion.</li>\n  <li>A relation whose rules aggregate merges the same way, with the aggregates of its rules' heads and the other columns of the head as its key: its facts, and the rows of its rules with plain heads, are candidates too, whatever order they come in.</li>\n  <li>With a schema, the name of a declared <a href=\"#form-schema\">schema</a>, every row must fit it, taken as a record of every column, so the schema names every column or is <code>schema/open</code>. The option adds the invariant <code>[\"invariant\", [\"and\", [name, \"?column\", ...], [\"not\", [schema, {\"column\": \"?column\", ...}]]], {\"assert\": \"none\"}]</code>, and is nothing more: it must hold for the rows that are there, it is kept and reported like every <a href=\"#form-invariant\">invariant</a>, and a snapshot writes it as one.</li>\n  <li>Declaring a relation that already exists with the same columns and key does nothing; declaring it with different ones fails unless <code>\"backfill\"</code> is provided to monotonically evolve the relation by appending new columns after its existing prefix (migrating existing facts atomically with each new column's backfill value, or <code>null</code> when omitted; widening the key requires a non-null backfill value, and relations already referenced by user rules cannot change arity). A relation cannot take the name of a schema.</li>\n</ul>"
+          "name": "logic-forms-section-9",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Declares a relation in the current database and binds `name` to it in the global environment. Returns the relation, a function: calling it with one term per column builds a goal. Each term is a schema for its column: a value, a variable, a [pattern](#logic-patterns), or a predicate.",
+                  "Column names must be distinct. Options are read as written, not evaluated. They are `\"key\"`, `\"schema\"`, `\"merge\"`, `\"backfill\"` (for monotonic additive schema evolution), `\"history\"` (boolean; when `false`, omits the relation's facts from `db/tx-log` and `db/history`), and optional semantic ontology metadata: `\"description\"` (string), `\"synonyms\"` (list of non-empty strings), `\"fulltext\"` (list of column names opted into lazy view-aware `db/search` indexing), `\"certified\"` (boolean), and `\"references\"` (record mapping a column name to `[targetRelation, targetColumn]`).",
+                  "With a key, the relation holds at most one row per key: adding a fact whose key is present replaces the old row. A key can name one column or several.",
+                  "With a merge, which needs a key, the rows a key gets combine instead: each column the merge names, outside the key, combines the values of every candidate with its aggregate, such as `\"aggregate/min\"`, `\"aggregate/sum\"`, or `\"aggregate/count\"`. Every fact of the relation and every row its rules give is a candidate, counted once, a fact never replaces another, and a column the merge does not name must agree. A rule's head gives a merged column plainly, or with the same aggregate. The relation is aggregated: it is derived in full before the rules that read it, and with a lattice aggregate, `\"aggregate/min\"`, `\"aggregate/max\"`, `\"aggregate/shortest\"`, or `\"aggregate/union\"`, it can go through recursion.",
+                  "A relation whose rules aggregate merges the same way, with the aggregates of its rules' heads and the other columns of the head as its key: its facts, and the rows of its rules with plain heads, are candidates too, whatever order they come in.",
+                  "With a schema, the name of a declared [schema](#form-schema), every row must fit it, taken as a record of every column, so the schema names every column or is `schema/open`. The option adds the invariant `[\"invariant\", [\"and\", [name, \"?column\", ...], [\"not\", [schema, {\"column\": \"?column\", ...}]]], {\"assert\": \"none\"}]`, and is nothing more: it must hold for the rows that are there, it is kept and reported like every [invariant](#form-invariant), and a snapshot writes it as one.",
+                  "Declaring a relation that already exists with the same columns and key does nothing; declaring it with different ones fails unless `\"backfill\"` is provided to monotonically evolve the relation by appending new columns after its existing prefix (migrating existing facts atomically with each new column's backfill value, or `null` when omitted; widening the key requires a non-null backfill value, and relations already referenced by user rules cannot change arity). A relation cannot take the name of a schema."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -497,11 +688,22 @@
       "doc_block",
       "logic-forms",
       11,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>With a merge, the cheapest offer for each item is the row its key holds, whether a fact or a rule gives it:</p>"
+          "name": "logic-forms-section-11",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "With a merge, the cheapest offer for each item is the row its key holds, whether a fact or a rule gives it:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -603,11 +805,22 @@
       "doc_block",
       "logic-forms",
       13,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A relation whose rules aggregate combines the same way: a fact, and a rule with a plain head, give it candidates too. Here refunds come in through a plain rule, and a fact gives the lab a total no sale gives:</p>"
+          "name": "logic-forms-section-13",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A relation whose rules aggregate combines the same way: a fact, and a rule with a plain head, give it candidates too. Here refunds come in through a plain rule, and a fact gives the lab a total no sale gives:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -743,11 +956,22 @@
       "doc_block",
       "logic-forms",
       15,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>With a schema, a change that would leave a row that does not fit is refused. Here the schema is open, so it need not name the <code>note</code> column:</p>"
+          "name": "logic-forms-section-15",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "With a schema, a change that would leave a row that does not fit is refused. Here the schema is open, so it need not name the `note` column:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -824,11 +1048,22 @@
       "doc_block",
       "logic-forms",
       17,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Relations can also declare governed ontology metadata — <code>description</code>, <code>synonyms</code>, <code>certified</code>, and foreign-key <code>references</code> — which persists across snapshots and Prolly trees and powers semantic search, join-path routing, and Apache Ossie export:</p>"
+          "name": "logic-forms-section-17",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Relations can also declare governed ontology metadata — `description`, `synonyms`, `certified`, and foreign-key `references` — which persists across snapshots and Prolly trees and powers semantic search, join-path routing, and Apache Ossie export:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -923,11 +1158,22 @@
       "doc_block",
       "logic-forms",
       19,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>With <code>backfill</code>, an existing relation evolves monotonically by appending new columns and migrating existing rows atomically (widening the key requires a non-null backfill value):</p>"
+          "name": "logic-forms-section-19",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "With `backfill`, an existing relation evolves monotonically by appending new columns and migrating existing rows atomically (widening the key requires a non-null backfill value):"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1010,11 +1256,23 @@
       "doc_block",
       "logic-forms",
       21,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-schema\"><code>schema</code></h2>"
+          "name": "logic-forms-section-21",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-schema",
+                "inline": true,
+                "text": "`schema`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1041,11 +1299,29 @@
       "doc_block",
       "logic-forms",
       23,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Declares a schema in the current database and binds <code>name</code> to it in the global environment. Returns the schema, a function: calling it with a value says whether the value <a href=\"#schema-fitting\">fits</a> the shape.</li>\n  <li><code>shape</code> is evaluated once, with the values its names have then, as a rule holds the values of its names. It can name the schema being declared, so a schema can describe nested data.</li>\n  <li>One form can declare several schemas, and each shape can name any of them, so schemas can be defined in terms of each other. A value fits only when that follows from the shapes in finitely many steps. A shape can name the schemas of its form but cannot call them, since they have no shape yet.</li>\n  <li>What a name in a shape means is settled when the shape is declared. A name that nothing has yet is a plain string, and nothing can be declared under it afterwards: the later form fails, and says to declare that name first, to declare the two in one form, or to write the string inside <code>quote</code>.</li>\n  <li>A schema that comes back to itself without going into the value does not fit: only <code>1</code> fits <code>[\"schema\", \"Loop\", [\"schema/anyOf\", \"Loop\", 1]]</code>.</li>\n  <li>A lambda in a shape can ask about its own schema again. About a smaller value, one that holds fewer values, counting each character of a string, the schema is checked as any schema is. About the same value, it gets the least answer that agrees with itself: first that the value does not fit, then that it fits; when neither agrees, the check fails, since whether the value fits has no answer. About any other value the check is refused, since it need not end. Such a failure inside another schema's lambda makes that schema not fit, as any lambda that fails does.</li>\n  <li>A shape cannot ask the database while it is declared, since a snapshot writes the shape and it must mean the same when loaded. A relation in a shape, or a lambda that asks, asks when a value is checked.</li>\n  <li>Declaring a schema that already exists with the same shape does nothing; declaring it with a different one fails. A schema cannot take the name of a relation.</li>\n</ul>"
+          "name": "logic-forms-section-23",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Declares a schema in the current database and binds `name` to it in the global environment. Returns the schema, a function: calling it with a value says whether the value [fits](#schema-fitting) the shape.",
+                  "`shape` is evaluated once, with the values its names have then, as a rule holds the values of its names. It can name the schema being declared, so a schema can describe nested data.",
+                  "One form can declare several schemas, and each shape can name any of them, so schemas can be defined in terms of each other. A value fits only when that follows from the shapes in finitely many steps. A shape can name the schemas of its form but cannot call them, since they have no shape yet.",
+                  "What a name in a shape means is settled when the shape is declared. A name that nothing has yet is a plain string, and nothing can be declared under it afterwards: the later form fails, and says to declare that name first, to declare the two in one form, or to write the string inside `quote`.",
+                  "A schema that comes back to itself without going into the value does not fit: only `1` fits `[\"schema\", \"Loop\", [\"schema/anyOf\", \"Loop\", 1]]`.",
+                  "A lambda in a shape can ask about its own schema again. About a smaller value, one that holds fewer values, counting each character of a string, the schema is checked as any schema is. About the same value, it gets the least answer that agrees with itself: first that the value does not fit, then that it fits; when neither agrees, the check fails, since whether the value fits has no answer. About any other value the check is refused, since it need not end. Such a failure inside another schema's lambda makes that schema not fit, as any lambda that fails does.",
+                  "A shape cannot ask the database while it is declared, since a snapshot writes the shape and it must mean the same when loaded. A relation in a shape, or a lambda that asks, asks when a value is checked.",
+                  "Declaring a schema that already exists with the same shape does nothing; declaring it with a different one fails. A schema cannot take the name of a relation."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1119,11 +1395,22 @@
       "doc_block",
       "logic-forms",
       25,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Schemas that one form declares can name each other. Here an expression is a number or a sum, and a sum holds expressions. <code>Loop</code> comes back to itself without going into the value, so only <code>1</code> fits it:</p>"
+          "name": "logic-forms-section-25",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Schemas that one form declares can name each other. Here an expression is a number or a sum, and a sum holds expressions. `Loop` comes back to itself without going into the value, so only `1` fits it:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1220,11 +1507,22 @@
       "doc_block",
       "logic-forms",
       27,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A lambda in a shape can ask about its own schema. <code>EvenList</code> asks about the list's tail, a smaller value, so it is plain recursion. <code>Same</code> asks the same question again, and its least answer that agrees with itself is that the value does not fit:</p>"
+          "name": "logic-forms-section-27",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A lambda in a shape can ask about its own schema. `EvenList` asks about the list's tail, a smaller value, so it is plain recursion. `Same` asks the same question again, and its least answer that agrees with itself is that the value does not fit:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1335,11 +1633,22 @@
       "doc_block",
       "logic-forms",
       29,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p><code>Odd</code> would fit exactly the values that do not fit it, so no answer agrees with it, and the check fails:</p>"
+          "name": "logic-forms-section-29",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "`Odd` would fit exactly the values that do not fit it, so no answer agrees with it, and the check fails:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1392,11 +1701,22 @@
       "doc_block",
       "logic-forms",
       31,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Asking about a value that is no smaller, such as a list that holds it, is refused:</p>"
+          "name": "logic-forms-section-31",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Asking about a value that is no smaller, such as a list that holds it, is refused:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1449,11 +1769,22 @@
       "doc_block",
       "logic-forms",
       33,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Declared in two forms, the first shape would take <code>\"Line\"</code> for a plain string, so the second form is refused:</p>"
+          "name": "logic-forms-section-33",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Declared in two forms, the first shape would take `\"Line\"` for a plain string, so the second form is refused:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1501,11 +1832,65 @@
       "doc_block",
       "logic-forms",
       35,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"schema-fitting\">What fits a schema</h2>\n<p>Anything is a schema, and one rule says what fits it. <code>match</code>, the functions of the <a href=\"#module-schema\"><code>schema</code> module</a>, a schema's own parts, and the schema of a relation's rows all ask through it.</p>\n<ul>\n  <li>A function is a predicate: a value fits when the function returns <code>true</code>. A failure, or any other result, counts as not fitting, except a misspelled name, which is an <a href=\"#errors\">error</a>. A relation with one column, a named schema, and a schema that a <code>schema</code> function built are functions. A relation with more columns is not the schema of one value, and using it as one is an error.</li>\n  <li>A record fits a record with the same keys, with values that fit. A key whose schema is <code>schema/optional</code> can be left out, and <code>schema/open</code> allows keys the record does not name: what a record or list of schemas leaves over is its rest, which is nothing on its own, anything in <code>[\"schema/open\", record]</code>, and what fits <code>rest</code> in <code>[\"schema/open\", record, rest]</code>.</li>\n  <li>A list fits a list of the same length, item by item.</li>\n  <li>Any other value fits a value equal to it.</li>\n</ul>\n<p>So data is a schema for itself: it fits exactly the values equal to it.</p>"
+          "name": "logic-forms-section-35",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "schema-fitting",
+                  "text": "What fits a schema"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Anything is a schema, and one rule says what fits it. `match`, the functions of the [`schema` module](#module-schema), a schema's own parts, and the schema of a relation's rows all ask through it."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "A function is a predicate: a value fits when the function returns `true`. A failure, or any other result, counts as not fitting, except a misspelled name, which is an [error](#errors). A relation with one column, a named schema, and a schema that a `schema` function built are functions. A relation with more columns is not the schema of one value, and using it as one is an error.",
+                    "A record fits a record with the same keys, with values that fit. A key whose schema is `schema/optional` can be left out, and `schema/open` allows keys the record does not name: what a record or list of schemas leaves over is its rest, which is nothing on its own, anything in `[\"schema/open\", record]`, and what fits `rest` in `[\"schema/open\", record, rest]`.",
+                    "A list fits a list of the same length, item by item.",
+                    "Any other value fits a value equal to it."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "So data is a schema for itself: it fits exactly the values equal to it."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -1617,11 +2002,22 @@
       "doc_block",
       "logic-forms",
       37,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A relation with one column is a predicate, so it is a schema: a value fits when it is one of the relation's rows.</p>"
+          "name": "logic-forms-section-37",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A relation with one column is a predicate, so it is a schema: a value fits when it is one of the relation's rows."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1726,11 +2122,22 @@
       "doc_block",
       "logic-forms",
       40,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A schema check is a call, so it <a href=\"#logic-waiting\">waits</a> for logic variables like any other: as a goal it is a filter, and it gives in a rule what it gives in plain code. A logic variable inside a schema is its value once it is bound, and until then it takes the value it meets; see <a href=\"#logic-patterns\">Patterns</a>. A schema that holds a relation <a href=\"#logic-asking\">asks</a> the database when it checks a value, so a rule cannot use one that asks about the relation the rule derives.</p>"
+          "name": "logic-forms-section-40",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A schema check is a call, so it [waits](#logic-waiting) for logic variables like any other: as a goal it is a filter, and it gives in a rule what it gives in plain code. A logic variable inside a schema is its value once it is bound, and until then it takes the value it meets; see [Patterns](#logic-patterns). A schema that holds a relation [asks](#logic-asking) the database when it checks a value, so a rule cannot use one that asks about the relation the rule derives."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -1842,11 +2249,70 @@
       "doc_block",
       "logic-forms",
       42,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"logic-patterns\">Patterns</h2>\n<p>A schema with a logic variable in it is a pattern. Once the variable is bound it is its value, and until then any value fits it, and binds it. A pattern tests a value and takes it apart at once. These goals bind the variables of a pattern:</p>\n<ul>\n  <li><a href=\"#module-schema\"><code>[\"schema/fits?\", value, schema]</code></a> binds the variables in the schema. When nothing else binds the value, it binds the value too, to each value the schema allows, if the schema can list them: data lists itself, a record or list of schemas every way of choosing its parts, with and without a key whose schema is optional, <code>schema/anyOf</code> what its schemas list, <code>schema/allOf</code> what its first schema that can list lists, <code>value/boolean?</code> false and true, <code>value/null?</code> null, and <code>[\"schema/arrayOf\", schema, most]</code> every list of at most <code>most</code> items. Each value is then checked, so the value takes exactly the values that fit. A schema that cannot list its values but says what kind they are makes the value symbolic instead, and the goals about it are <a href=\"#logic-solving\">solved for</a>.</li>\n  <li>A relation call binds the variables in its arguments, each a schema for its column. An argument that is not data, such as a predicate or a variable that holds one, is a schema like any other.</li>\n  <li><a href=\"#form-unify\"><code>=</code></a> and <a href=\"#form-in\"><code>in</code></a> bind the variables of a record or list, on either side of <code>=</code> or as the element of <code>in</code>. They compare values, so a function in the record is a value there, and not a predicate.</li>\n</ul>\n<ul>\n  <li>A record in a pattern fits a record with the same keys, and <code>schema/open</code> takes the keys it names from a record that has more. A list fits a list of the same length, and <code>schema/open</code> around a list takes its first items. A variable as the rest, as in <code>[\"schema/open\", {\"id\": \"?id\"}, \"?rest\"]</code>, binds the record of the other keys or the list of the other items.</li>\n  <li><code>?_</code> fits any value and binds nothing. A variable that occurs twice must take the same value.</li>\n  <li>Every <code>schema</code> function works in a pattern. <code>schema/anyOf</code> gives the answers of every schema that fits, each once; in plain code, where nothing is left to bind, the first that fits decides.</li>\n  <li>A predicate made from a variable, as <code>[\"func/partial\", \"number/lessThan\", \"?max\"]</code> is, is the predicate made from the variable's value.</li>\n  <li><code>[\"schema/open\", \"?shape\"]</code> does not bind <code>?shape</code>: it waits for another goal to bind it to a record of schemas.</li>\n  <li>A goal gives the same answers whether it binds a variable through a pattern or finds it bound by another goal, so the order of a body's goals does not matter. A schema lists its values only where no relation goal, <code>=</code>, or <code>in</code> can bind the value first.</li>\n  <li>In plain code, a check with an unbound variable in it is a goal, like <code>=</code> with one. Give it to <code>query</code>.</li>\n</ul>"
+          "name": "logic-forms-section-42",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "logic-patterns",
+                  "text": "Patterns"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A schema with a logic variable in it is a pattern. Once the variable is bound it is its value, and until then any value fits it, and binds it. A pattern tests a value and takes it apart at once. These goals bind the variables of a pattern:"
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "[`[\"schema/fits?\", value, schema]`](#module-schema) binds the variables in the schema. When nothing else binds the value, it binds the value too, to each value the schema allows, if the schema can list them: data lists itself, a record or list of schemas every way of choosing its parts, with and without a key whose schema is optional, `schema/anyOf` what its schemas list, `schema/allOf` what its first schema that can list lists, `value/boolean?` false and true, `value/null?` null, and `[\"schema/arrayOf\", schema, most]` every list of at most `most` items. Each value is then checked, so the value takes exactly the values that fit. A schema that cannot list its values but says what kind they are makes the value symbolic instead, and the goals about it are [solved for](#logic-solving).",
+                    "A relation call binds the variables in its arguments, each a schema for its column. An argument that is not data, such as a predicate or a variable that holds one, is a schema like any other.",
+                    "[`=`](#form-unify) and [`in`](#form-in) bind the variables of a record or list, on either side of `=` or as the element of `in`. They compare values, so a function in the record is a value there, and not a predicate."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "A record in a pattern fits a record with the same keys, and `schema/open` takes the keys it names from a record that has more. A list fits a list of the same length, and `schema/open` around a list takes its first items. A variable as the rest, as in `[\"schema/open\", {\"id\": \"?id\"}, \"?rest\"]`, binds the record of the other keys or the list of the other items.",
+                    "`?_` fits any value and binds nothing. A variable that occurs twice must take the same value.",
+                    "Every `schema` function works in a pattern. `schema/anyOf` gives the answers of every schema that fits, each once; in plain code, where nothing is left to bind, the first that fits decides.",
+                    "A predicate made from a variable, as `[\"func/partial\", \"number/lessThan\", \"?max\"]` is, is the predicate made from the variable's value.",
+                    "`[\"schema/open\", \"?shape\"]` does not bind `?shape`: it waits for another goal to bind it to a record of schemas.",
+                    "A goal gives the same answers whether it binds a variable through a pattern or finds it bound by another goal, so the order of a body's goals does not matter. A schema lists its values only where no relation goal, `=`, or `in` can bind the value first.",
+                    "In plain code, a check with an unbound variable in it is a goal, like `=` with one. Give it to `query`."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2027,11 +2493,22 @@
       "doc_block",
       "logic-forms",
       44,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>A variable that occurs twice takes one value, a variable can hold a schema for a later goal, and in plain code a check with an unbound variable is a goal to give to <code>query</code>:</p>"
+          "name": "logic-forms-section-44",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "A variable that occurs twice takes one value, a variable can hold a schema for a later goal, and in plain code a check with an unbound variable is a goal to give to `query`:"
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2173,11 +2650,57 @@
       "doc_block",
       "logic-forms",
       46,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"logic-solving\">Solving for values</h2>\n<p>A schema stands for every value it allows. When nothing else binds the value <code>schema/fits?</code> checks, a schema that lists finitely many values binds it to each (see <a href=\"#logic-patterns\">Patterns</a>). A schema that cannot list them, but says what kind they are, makes the value symbolic instead: the goals about it are solved for.</p>\n<ul>\n  <li><code>value/integer?</code> stands for a whole number, and <code>value/number?</code> for any number. A record or list of schemas stands for a record or list of what its parts stand for, <code>schema/anyOf</code> for any of its schemas' values, <code>[\"schema/arrayOf\", schema, most]</code> for a list of each length up to <code>most</code>, and <code>schema/allOf</code> for what its first part stands for that fits the others. Data, <code>value/boolean?</code>, and <code>value/null?</code> stand for their values. A predicate alone, such as a lambda, says no kind, so a variable it types is still unbound.</li>\n  <li>A goal that waits only for such variables joins one step that runs after every other goal its variables need. <code>=</code> with such a variable on one side gives it the value of the other.</li>\n  <li>The step works the goals out on the values: <code>number/add</code>, <code>number/subtract</code>, <code>number/multiply</code>, <code>number/power</code> (with non-negative integer exponents, exact polynomial cancellation, and univariate quadratics), <code>number/divide</code> by a known number, <code>number/floor</code>, <code>number/ceiling</code>, <code>number/round</code>, and <code>number/remainder</code> by a known non-zero divisor; products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in equalities and comparisons; <code>number/lessThan</code>, <code>number/lessThanOrEqualTo</code>, <code>number/greaterThan</code>, <code>number/greaterThanOrEqualTo</code>, <code>number/equals?</code>, <code>value/integer?</code>, and <code>=</code> make constraints; <code>cond</code>, <code>match</code>, <code>number/min</code>, <code>number/max</code>, <code>number/absolute</code>, <code>boolean/and</code>, <code>boolean/or</code>, <code>boolean/not</code>, <code>boolean/xor</code>, <code>boolean/nand</code>, <code>boolean/nor</code>, <code>boolean/equals?</code>, all <code>value/*</code> predicates and <code>value/identity</code>, <code>and</code>, <code>or</code>, <code>not</code>, <code>schema/fits?</code>, and guarded <code>schema/assert</code> / contracted lambdas make cases; <code>object/get</code>, <code>object/has?</code>, <code>object/set</code>, <code>object/remove</code>, <code>object/merge</code>, <code>object/keys</code>, <code>object/values</code>, <code>object/entries</code>, <code>object/fromEntries</code>, and <code>object/get-path</code> work on records; <code>quantity/*</code> handles dimensional arithmetic and unit checks; <code>func/partial</code> and lambdas run by their body, including <code>begin</code> with local <code>define</code> and recursion over bounded inputs; on a list of known length, such as one <code>[\"schema/arrayOf\", schema, most]</code> stands for, <code>array/reduce</code>, <code>array/reductions</code>, <code>array/map</code>, <code>array/filter</code>, <code>array/flat-map</code>, <code>array/reverse</code>, <code>array/sort</code>, <code>array/slice</code>, <code>array/zip</code>, <code>array/some?</code>, <code>array/every?</code>, <code>array/length</code>, <code>array/head</code>, <code>array/tail</code>, <code>array/at</code> (including symbolic indices), <code>array/indexOf</code>, <code>array/find</code>, <code>array/range</code>, <code>array/concat</code>, <code>array/includes?</code>, and <code>aggregate/*</code> run item by item, and <code>in</code> takes each item. For universal claims (<code>[\"not\", [\"exists\", ...]]</code>) over recursive named schemas, unbounded <code>schema/arrayOf</code>, or lower-bounded integers, the solver also proves by structural or numeric induction when the recursive functions are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort. Anything else on such a value, such as a product of two distinct unknowns that does not cancel, a string function, or a question, waits: the step lists the values of the variables it needs and runs it on each, as plain code does. When those are infinitely many, the step fails and names what <em>the solver cannot reason about</em>.</li>\n  <li>The solver decides with exact numbers, so every question gets yes or no on every machine: Fourier and Motzkin's method for numbers that may be any number, and Pugh's Omega test for whole ones. Plain code computes with the same exact numbers, so what the solver proves about numbers holds of what plain code computes.</li>\n  <li>The step binds the variables whose values make the answers, to each combination of values they take, when they are finitely many: a whole number bounded on both sides, or any number the goals fix to one value. In a query or a <code>find</code>, which give one answer or value for every match, and in a rule that aggregates, which combines one value from each, those are every variable of the body, as for values a schema lists; in any other rule, those its head shows. A variable a <code>cond</code> defines takes the value of each case that can hold. A variable with infinitely many values fails the step, and says so. The others, such as a plain rule's own, those <code>exists</code> lists, and a question's own under <code>not</code>, only need some values to exist, so <code>exists</code> asks whether one does and <code>not</code> proves that none does, for every value.</li>\n  <li><code>why</code> explains a row the step gave with an <code>example</code>: values that meet its goals. Where the step stopped a rule, its <code>absent</code> has a <code>certificate</code> for each case the solver split the goals into, which <a href=\"#module-proof\"><code>proof/valid?</code></a> checks with plain arithmetic: whole-number sums compared with 0, steps that add earlier lines multiplied by whole numbers and, over whole numbers, tighten them down to a false line, or a binary integer split tree (<code>kind: \"split\"</code>) when integer refutation needs the Omega test's dark and grey shadows. When induction proved the goal, <code>absent</code> holds an <code>induction</code> proof record. It also has <code>contradicting</code>, the fewest of the step's goals that have no values together, and, where the step denies a goal and those goals leave out every goal it denies, <code>\"vacuous\": true</code>: the other goals allow no values at all. An <code>exists</code> under <code>not</code> that the solver decides as a whole is told the same way.</li>\n  <li>A step gives at most 100,000 answers, splits into at most 4,096 cases, and makes at most 20,000 constraints while it eliminates its variables. Past those it is refused, so every question ends soon.</li>\n</ul>"
+          "name": "logic-forms-section-46",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "logic-solving",
+                  "text": "Solving for values"
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "A schema stands for every value it allows. When nothing else binds the value `schema/fits?` checks, a schema that lists finitely many values binds it to each (see [Patterns](#logic-patterns)). A schema that cannot list them, but says what kind they are, makes the value symbolic instead: the goals about it are solved for."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "`value/integer?` stands for a whole number, and `value/number?` for any number. A record or list of schemas stands for a record or list of what its parts stand for, `schema/anyOf` for any of its schemas' values, `[\"schema/arrayOf\", schema, most]` for a list of each length up to `most`, and `schema/allOf` for what its first part stands for that fits the others. Data, `value/boolean?`, and `value/null?` stand for their values. A predicate alone, such as a lambda, says no kind, so a variable it types is still unbound.",
+                    "A goal that waits only for such variables joins one step that runs after every other goal its variables need. `=` with such a variable on one side gives it the value of the other.",
+                    "The step works the goals out on the values: `number/add`, `number/subtract`, `number/multiply`, `number/power` (with non-negative integer exponents, exact polynomial cancellation, and univariate quadratics), `number/divide` by a known number, `number/floor`, `number/ceiling`, `number/round`, and `number/remainder` by a known non-zero divisor; products of unknowns are tracked as exact polynomials so matching nonlinear terms cancel in equalities and comparisons; `number/lessThan`, `number/lessThanOrEqualTo`, `number/greaterThan`, `number/greaterThanOrEqualTo`, `number/equals?`, `value/integer?`, and `=` make constraints; `cond`, `match`, `number/min`, `number/max`, `number/absolute`, `boolean/and`, `boolean/or`, `boolean/not`, `boolean/xor`, `boolean/nand`, `boolean/nor`, `boolean/equals?`, all `value/*` predicates and `value/identity`, `and`, `or`, `not`, `schema/fits?`, and guarded `schema/assert` / contracted lambdas make cases; `object/get`, `object/has?`, `object/set`, `object/remove`, `object/merge`, `object/keys`, `object/values`, `object/entries`, `object/fromEntries`, and `object/get-path` work on records; `quantity/*` handles dimensional arithmetic and unit checks; `func/partial` and lambdas run by their body, including `begin` with local `define` and recursion over bounded inputs; on a list of known length, such as one `[\"schema/arrayOf\", schema, most]` stands for, `array/reduce`, `array/reductions`, `array/map`, `array/filter`, `array/flat-map`, `array/reverse`, `array/sort`, `array/slice`, `array/zip`, `array/some?`, `array/every?`, `array/length`, `array/head`, `array/tail`, `array/at` (including symbolic indices), `array/indexOf`, `array/find`, `array/range`, `array/concat`, `array/includes?`, and `aggregate/*` run item by item, and `in` takes each item. For universal claims (`[\"not\", [\"exists\", ...]]`) over recursive named schemas, unbounded `schema/arrayOf`, or lower-bounded integers, the solver also proves by structural or numeric induction when the recursive functions are pure, strictly decrease on a structural sub-part or lower-bounded integer measure, and return a uniform sort. Anything else on such a value, such as a product of two distinct unknowns that does not cancel, a string function, or a question, waits: the step lists the values of the variables it needs and runs it on each, as plain code does. When those are infinitely many, the step fails and names what *the solver cannot reason about*.",
+                    "The solver decides with exact numbers, so every question gets yes or no on every machine: Fourier and Motzkin's method for numbers that may be any number, and Pugh's Omega test for whole ones. Plain code computes with the same exact numbers, so what the solver proves about numbers holds of what plain code computes.",
+                    "The step binds the variables whose values make the answers, to each combination of values they take, when they are finitely many: a whole number bounded on both sides, or any number the goals fix to one value. In a query or a `find`, which give one answer or value for every match, and in a rule that aggregates, which combines one value from each, those are every variable of the body, as for values a schema lists; in any other rule, those its head shows. A variable a `cond` defines takes the value of each case that can hold. A variable with infinitely many values fails the step, and says so. The others, such as a plain rule's own, those `exists` lists, and a question's own under `not`, only need some values to exist, so `exists` asks whether one does and `not` proves that none does, for every value.",
+                    "`why` explains a row the step gave with an `example`: values that meet its goals. Where the step stopped a rule, its `absent` has a `certificate` for each case the solver split the goals into, which [`proof/valid?`](#module-proof) checks with plain arithmetic: whole-number sums compared with 0, steps that add earlier lines multiplied by whole numbers and, over whole numbers, tighten them down to a false line, or a binary integer split tree (`kind: \"split\"`) when integer refutation needs the Omega test's dark and grey shadows. When induction proved the goal, `absent` holds an `induction` proof record. It also has `contradicting`, the fewest of the step's goals that have no values together, and, where the step denies a goal and those goals leave out every goal it denies, `\"vacuous\": true`: the other goals allow no values at all. An `exists` under `not` that the solver decides as a whole is told the same way.",
+                    "A step gives at most 100,000 answers, splits into at most 4,096 cases, and makes at most 20,000 constraints while it eliminates its variables. Past those it is refused, so every question ends soon."
+                  ]
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2293,11 +2816,23 @@
       "doc_block",
       "logic-forms",
       48,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-fact\"><code>fact</code></h2>"
+          "name": "logic-forms-section-48",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-fact",
+                "inline": true,
+                "text": "`fact`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2324,11 +2859,46 @@
       "doc_block",
       "logic-forms",
       50,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Adds each fact, a relation call with data and no logic variables, and returns the facts given. Data is JSON values and <a href=\"#form-some\">unknowns</a>. A <a href=\"#logic-asking\">question</a> among a fact's arguments is asked, and the fact holds its answer.</li>\n  <li>A fact can be <a href=\"#form-exists\"><code>exists</code></a> over a relation call or an <code>and</code> of them. It adds the rows with an unknown for each listed variable, the rows a rule with that head would invent, whether or not the head holds already.</li>\n  <li>A relation's facts are a set; adding a fact that is present changes nothing.</li>\n  <li>For a keyed relation, a fact replaces the row with the same key; within one form, the last fact for a key wins, and the form writes no other fact for that key, so a form whose last facts hold already changes nothing. A relation that merges what a key gets keeps every fact as a candidate instead.</li>\n  <li>A relation that a graph algorithm computes cannot have facts.</li>\n  <li>The form is one change: it is checked in full, made in full, and checked against every <a href=\"#form-invariant\">invariant</a>, or it fails and changes nothing. A <code>rule</code> or <code>invariant</code> form among its facts fails before any part is evaluated, so it adds no rule.</li>\n</ul>\n\n<h2 id=\"form-retract\"><code>retract</code></h2>"
+          "name": "logic-forms-section-50",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "Adds each fact, a relation call with data and no logic variables, and returns the facts given. Data is JSON values and [unknowns](#form-some). A [question](#logic-asking) among a fact's arguments is asked, and the fact holds its answer.",
+                    "A fact can be [`exists`](#form-exists) over a relation call or an `and` of them. It adds the rows with an unknown for each listed variable, the rows a rule with that head would invent, whether or not the head holds already.",
+                    "A relation's facts are a set; adding a fact that is present changes nothing.",
+                    "For a keyed relation, a fact replaces the row with the same key; within one form, the last fact for a key wins, and the form writes no other fact for that key, so a form whose last facts hold already changes nothing. A relation that merges what a key gets keeps every fact as a candidate instead.",
+                    "A relation that a graph algorithm computes cannot have facts.",
+                    "The form is one change: it is checked in full, made in full, and checked against every [invariant](#form-invariant), or it fails and changes nothing. A `rule` or `invariant` form among its facts fails before any part is evaluated, so it adds no rule."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "form-retract",
+                  "inline": true,
+                  "text": "`retract`"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2355,11 +2925,30 @@
       "doc_block",
       "logic-forms",
       52,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Removes each fact, and returns the facts that were present and removed. A fact can be <code>exists</code>, as in <code>fact</code>.</li>\n  <li>A <code>rule</code> or <code>invariant</code> form among them, written as it was added, takes that rule or invariant back, and is returned too. The relations whose rules changed are derived again. A rule that says two values are the same takes its invariant back with it.</li>\n  <li>A row of a keyed relation is removed only when every column matches.</li>\n  <li>Facts derived by rules cannot be retracted. What rules derived from a removed fact changes with it.</li>\n  <li>Like <code>fact</code>, the form is one all-or-nothing change.</li>\n  <li data-entry=\"where\">With a pattern and options record <code>{\"where\": goal}</code>, retracts every matching base fact whose variables satisfy <code>goal</code>.</li>\n</ul>"
+          "name": "logic-forms-section-52",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Removes each fact, and returns the facts that were present and removed. A fact can be `exists`, as in `fact`.",
+                  "A `rule` or `invariant` form among them, written as it was added, takes that rule or invariant back, and is returned too. The relations whose rules changed are derived again. A rule that says two values are the same takes its invariant back with it.",
+                  "A row of a keyed relation is removed only when every column matches.",
+                  "Facts derived by rules cannot be retracted. What rules derived from a removed fact changes with it.",
+                  "Like `fact`, the form is one all-or-nothing change.",
+                  {
+                    "text": "With a pattern and options record `{\"where\": goal}`, retracts every matching base fact whose variables satisfy `goal`.",
+                    "entry": "where"
+                  }
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2518,11 +3107,23 @@
       "doc_block",
       "logic-forms",
       55,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-rule\"><code>rule</code></h2>"
+          "name": "logic-forms-section-55",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-rule",
+                "inline": true,
+                "text": "`rule`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2549,11 +3150,48 @@
       "doc_block",
       "logic-forms",
       57,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Adds a rule: <code>head</code> holds for every way of satisfying all the goals. Returns the rule as written, with values as evaluated.</li>\n  <li>The head is a relation call, an <code>=</code> between two values, an <code>and</code> of those, which adds a row for each call, or <a href=\"#form-exists\"><code>exists</code></a> over relation calls, which invents a value for each variable it lists.</li>\n  <li>A head <code>[\"=\", a, b]</code> makes an equality rule: whenever the body holds, <code>a</code> and <code>b</code> are one value. It holds as the invariant <code>[\"and\", goal, ..., [\"not\", [\"=\", a, b]]]</code>, so a rule that does not hold is not added and a change that would break it is refused, in an invariant's words. While the relations its body reads are derived, an unknown the rules there invented takes the value on the other side, as under a key. It runs with the relations of every rule that invents an unknown it can meet, which are derived together with every relation it reads, so nothing between them can ask a question about them. See <a href=\"#say-something-exists\">Say that something exists</a>.</li>\n  <li>Head arguments can be values, variables bound by the body, <a href=\"#logic-waiting\">computed values</a>, <a href=\"#logic-asking\">questions</a>, and <a href=\"#module-aggregate\">aggregates</a>.</li>\n  <li>The rule is checked when added: every head variable must be bound by the body, unless the head lists it in <code>exists</code>, every goal must be <a href=\"#logic-guarantees\">safe</a>, and the whole program must stay stratified and terminating. A rule that fails a check is not added.</li>\n  <li>An <code>or</code> in the body makes one rule with several alternatives.</li>\n  <li>Adding a rule the database already holds, one a snapshot would write the same way, changes nothing.</li>\n  <li>Adding a rule is one all-or-nothing change, checked against every invariant.</li>\n</ul>\n\n<h2 id=\"form-query\"><code>query</code></h2>"
+          "name": "logic-forms-section-57",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "items": [
+                    "Adds a rule: `head` holds for every way of satisfying all the goals. Returns the rule as written, with values as evaluated.",
+                    "The head is a relation call, an `=` between two values, an `and` of those, which adds a row for each call, or [`exists`](#form-exists) over relation calls, which invents a value for each variable it lists.",
+                    "A head `[\"=\", a, b]` makes an equality rule: whenever the body holds, `a` and `b` are one value. It holds as the invariant `[\"and\", goal, ..., [\"not\", [\"=\", a, b]]]`, so a rule that does not hold is not added and a change that would break it is refused, in an invariant's words. While the relations its body reads are derived, an unknown the rules there invented takes the value on the other side, as under a key. It runs with the relations of every rule that invents an unknown it can meet, which are derived together with every relation it reads, so nothing between them can ask a question about them. See [Say that something exists](#say-something-exists).",
+                    "Head arguments can be values, variables bound by the body, [computed values](#logic-waiting), [questions](#logic-asking), and [aggregates](#module-aggregate).",
+                    "The rule is checked when added: every head variable must be bound by the body, unless the head lists it in `exists`, every goal must be [safe](#logic-guarantees), and the whole program must stay stratified and terminating. A rule that fails a check is not added.",
+                    "An `or` in the body makes one rule with several alternatives.",
+                    "Adding a rule the database already holds, one a snapshot would write the same way, changes nothing.",
+                    "Adding a rule is one all-or-nothing change, checked against every invariant."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "form-query",
+                  "inline": true,
+                  "text": "`query`"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -2580,11 +3218,24 @@
       "doc_block",
       "logic-forms",
       59,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Returns one record per distinct answer, with one key per named variable, without its <code>?</code>. A goal with no variables returns <code>[{}]</code> when it holds and <code>[]</code> when it does not. A variable that only a <a href=\"#logic-asking\">question</a> in the goal mentions is not part of an answer.</li>\n  <li>Without the <code>\"order\"</code> option, answers come in the order they are found, which can change between versions of Lion.</li>\n  <li>Options sort, page, and assert on the answers; see <a href=\"#query-options\">Query options</a>.</li>\n</ul>"
+          "name": "logic-forms-section-59",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Returns one record per distinct answer, with one key per named variable, without its `?`. A goal with no variables returns `[{}]` when it holds and `[]` when it does not. A variable that only a [question](#logic-asking) in the goal mentions is not part of an answer.",
+                  "Without the `\"order\"` option, answers come in the order they are found, which can change between versions of Lion.",
+                  "Options sort, page, and assert on the answers; see [Query options](#query-options)."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2664,11 +3315,23 @@
       "doc_block",
       "logic-forms",
       61,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-find\"><code>find</code></h2>"
+          "name": "logic-forms-section-61",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-find",
+                "inline": true,
+                "text": "`find`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2695,11 +3358,27 @@
       "doc_block",
       "logic-forms",
       63,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Returns the value of <code>template</code> for every match of <code>goal</code>, as a list. The template is any expression over the goal's variables: a variable, a record, a call, or another <code>find</code>.</li>\n  <li>The list is sorted, in the order that <a href=\"#query-options\">values sort</a> in, so it never depends on how the matches were found. A template such as <code>[\"array/make\", \"?points\", \"?name\"]</code> sorts by points first.</li>\n  <li>Every match gives one value, so the list can repeat a value, as <a href=\"#module-aggregate\"><code>aggregate/collect</code></a> does. A match that several alternatives of an <code>or</code> find gives one. Use <code>aggregate/unique</code> for distinct values.</li>\n  <li>The goal must bind every variable of the template that the rule or query around the <code>find</code> does not.</li>\n  <li>A <code>find</code> is a <a href=\"#logic-asking\">question</a>: in plain code it is asked right away, and in a rule, query, or another <code>find</code> it is asked for each answer, with the variables that answer has bound.</li>\n  <li>An aggregate of a <code>find</code> combines what it found, also as a whole argument of a rule head. A <code>find</code> with no match is an empty list, so a count of it is <code>0</code>.</li>\n</ul>"
+          "name": "logic-forms-section-63",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Returns the value of `template` for every match of `goal`, as a list. The template is any expression over the goal's variables: a variable, a record, a call, or another `find`.",
+                  "The list is sorted, in the order that [values sort](#query-options) in, so it never depends on how the matches were found. A template such as `[\"array/make\", \"?points\", \"?name\"]` sorts by points first.",
+                  "Every match gives one value, so the list can repeat a value, as [`aggregate/collect`](#module-aggregate) does. A match that several alternatives of an `or` find gives one. Use `aggregate/unique` for distinct values.",
+                  "The goal must bind every variable of the template that the rule or query around the `find` does not.",
+                  "A `find` is a [question](#logic-asking): in plain code it is asked right away, and in a rule, query, or another `find` it is asked for each answer, with the variables that answer has bound.",
+                  "An aggregate of a `find` combines what it found, also as a whole argument of a rule head. A `find` with no match is an empty list, so a count of it is `0`."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2814,11 +3493,23 @@
       "doc_block",
       "logic-forms",
       65,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-assuming\"><code>assuming</code></h2>"
+          "name": "logic-forms-section-65",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-assuming",
+                "inline": true,
+                "text": "`assuming`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -2845,11 +3536,26 @@
       "doc_block",
       "logic-forms",
       67,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Returns what <code>expression</code> gives in the database as it would be after the changes, and leaves the database as it is. Each change is a <a href=\"#form-fact\"><code>fact</code></a>, <a href=\"#form-retract\"><code>retract</code></a>, or <a href=\"#form-rule\"><code>rule</code></a> form, made in order as that form would make it: a key replaces a row, a merge takes a candidate, a <code>rule</code> form adds its rule, a <code>fact</code> or <code>retract</code> states rows with <a href=\"#form-exists\"><code>exists</code></a> as it does on its own, and a <code>retract</code> takes back the rules and invariants it names as well as facts. Each change has its own form's shape, checked as that form checks it. No <a href=\"#form-invariant\">invariant</a> refuses the change, not even the one an assumed rule that says two values are the same holds as: an invariant keeps the database, and the change is only assumed. So an invariant can ask with <code>assuming</code> without asking itself again.</li>\n  <li>The expression is asked there: a goal is <code>true</code> or <code>false</code>, a <code>find</code> is what it finds, and any other expression is its value. As a goal of a rule or query, the expression must be a goal.</li>\n  <li>An <code>assuming</code> is a <a href=\"#logic-asking\">question</a>: in plain code it is asked right away, and in a rule, query, or <code>find</code> it is asked for each answer, with the values the answer bound in place. The facts a change states must be known then; every other variable of the expression is its own. A rule a change adds or takes back has variables of its own too: those the answer bound take their values, and the rest are the held rule's.</li>\n  <li>An inner <code>assuming</code> starts from the database the outer one assumed. A rule cannot ask, through one, about a relation that depends on the rule's own head.</li>\n  <li>Each <code>assuming</code> derives what its expression needs in a database of its own, which shares the facts it does not change. Asked for each answer of a rule, it derives once per answer.</li>\n</ul>"
+          "name": "logic-forms-section-67",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Returns what `expression` gives in the database as it would be after the changes, and leaves the database as it is. Each change is a [`fact`](#form-fact), [`retract`](#form-retract), or [`rule`](#form-rule) form, made in order as that form would make it: a key replaces a row, a merge takes a candidate, a `rule` form adds its rule, a `fact` or `retract` states rows with [`exists`](#form-exists) as it does on its own, and a `retract` takes back the rules and invariants it names as well as facts. Each change has its own form's shape, checked as that form checks it. No [invariant](#form-invariant) refuses the change, not even the one an assumed rule that says two values are the same holds as: an invariant keeps the database, and the change is only assumed. So an invariant can ask with `assuming` without asking itself again.",
+                  "The expression is asked there: a goal is `true` or `false`, a `find` is what it finds, and any other expression is its value. As a goal of a rule or query, the expression must be a goal.",
+                  "An `assuming` is a [question](#logic-asking): in plain code it is asked right away, and in a rule, query, or `find` it is asked for each answer, with the values the answer bound in place. The facts a change states must be known then; every other variable of the expression is its own. A rule a change adds or takes back has variables of its own too: those the answer bound take their values, and the rest are the held rule's.",
+                  "An inner `assuming` starts from the database the outer one assumed. A rule cannot ask, through one, about a relation that depends on the rule's own head.",
+                  "Each `assuming` derives what its expression needs in a database of its own, which shares the facts it does not change. Asked for each answer of a rule, it derives once per answer."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3101,11 +3807,23 @@
       "doc_block",
       "logic-forms",
       69,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-why\"><code>why</code></h2>"
+          "name": "logic-forms-section-69",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-why",
+                "inline": true,
+                "text": "`why`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3132,11 +3850,36 @@
       "doc_block",
       "logic-forms",
       71,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Returns a tree that explains how <code>fact</code>, a relation call with no variables or <code>exists</code> over one, holds, or why it does not.</li>\n  <li>When several answers give a fact, <code>why</code> tells the one deriving from nothing finds first: of the answers at the level the fact is held from, the least of the first rule that has one. The tree does not depend on the order the facts came in.</li>\n  <li>A node for a fact that holds has the <code>fact</code>, and either <code>\"given\": true</code>, <code>\"computed\": true</code> for a graph algorithm's row, or the <code>rule</code> that derived it with the premises it used under <code>because</code>.</li>\n  <li>A row that a rule which invents gives only because a key or an equality rule made its unknown equal to another value ends with <code>{\"same\": [unknown, value]}</code>: the unknown the rule named, and the value it was made. See <a href=\"#say-something-exists\">Say that something exists</a>.</li>\n  <li>Premises are facts, <code>{\"absent\": goal}</code> for a goal under <code>not</code>, and <code>{\"check\": goal}</code> for every other goal that held: a filter, a schema, an <code>in</code>, and an <code>=</code>, which shows a computed value with the arithmetic that made it, as <code>[\"=\", 26.4, [\"number/divide\", …]]</code>. Each is written with the answer's values in place of its variables, so a <code>check</code>, asked as it stands, is <code>true</code>, and an <code>absent</code> is <code>false</code>. A variable that a question binds for itself keeps its name. See <a href=\"#explain-results\">Explain a result</a>.</li>\n  <li>A goal that does not hold is <code>{\"absent\": goal, \"because\": [way, ...]}</code>, whether it is the fact asked about or a goal under <code>not</code>. A way is something that could have made the goal hold. For a relation call, each rule whose head can give a row it matches is a way, and for a goal made of others, each of its alternatives. A fact no rule could give has an empty <code>because</code>.</li>\n  <li>A way is told once for each answer of its first goals that its next goal stops: <code>{\"rule\": rule, \"because\": [premise, ...], \"but\": node}</code>, without <code>rule</code> for an alternative of a goal. <code>because</code> holds the goals that held, and <code>but</code> the other side of the goal that did not: an <code>absent</code> goal, or for a <code>not</code>, what it denies as it holds, a fact or a <code>check</code>. A rule's body runs from the values the goal gives its head, in the order that reaches them first.</li>\n  <li>When a rule's whole body holds, the rule gave another row than the one asked about: its head computes, combines, or invents a value. That way is <code>{\"rule\": rule, \"but\": node}</code>, where the node explains the row the rule gave.</li>\n  <li>An absent goal is explained once in a tree. Where the tree comes to it again, as recursion does, it is written without <code>because</code>. So is a filter, and a goal over a computed relation, which have no ways.</li>\n  <li><code>\"assumed\": true</code> marks what could change once an <a href=\"#form-some\">unknown</a> is known: an absent goal that could come to hold, a <code>check</code> that computes with an unknown, and a row that combines matches when one holds an unknown or its rule's body could gain one. An absent goal that is not marked stays absent whatever the unknowns are, and a fact holds whatever they are when nothing it rests on is marked. The mark is safe, not exact: a goal that is marked may still not change. See <a href=\"#explain-results\">Explain a result</a>.</li>\n  <li>A row that several answers give is explained the way a database that derives it from the facts as they now are finds it first: by the first rule, in the order rules were added, that gives it in the earliest round, and the least of that rule's answers, comparing the values its body binds in the order it binds them. The tree does not depend on the order facts were added in, or on what the database derived before they changed. See <a href=\"#explain-results-ways\">Explain a result</a>.</li>\n  <li>An aggregated fact lists every match it combines under <code>matches</code>, in the order of their answers; for <code>min</code>, <code>max</code>, and <code>shortest</code>, it explains the match that produced the value, the least where several did.</li>\n  <li>A relation goal's premise is the row it matched, also when the goal says which rows with a <a href=\"#logic-patterns\">pattern</a> or a predicate. When several rows fit, since a variable of the goal is its own, it is the row that sorts first. A schema check that held is a <code>check</code>.</li>\n  <li>Explanations use every relation computed in full.</li>\n  <li><code>why</code> is a question, like <code>find</code> and <code>assuming</code>: inside a <code>query</code>, <code>find</code>, <code>rule</code>, <code>cond</code>, or <code>assuming</code>, it waits for the variables in <code>fact</code> to be bound and explains the row against the current (or assumed) database.</li>\n</ul>"
+          "name": "logic-forms-section-71",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Returns a tree that explains how `fact`, a relation call with no variables or `exists` over one, holds, or why it does not.",
+                  "When several answers give a fact, `why` tells the one deriving from nothing finds first: of the answers at the level the fact is held from, the least of the first rule that has one. The tree does not depend on the order the facts came in.",
+                  "A node for a fact that holds has the `fact`, and either `\"given\": true`, `\"computed\": true` for a graph algorithm's row, or the `rule` that derived it with the premises it used under `because`.",
+                  "A row that a rule which invents gives only because a key or an equality rule made its unknown equal to another value ends with `{\"same\": [unknown, value]}`: the unknown the rule named, and the value it was made. See [Say that something exists](#say-something-exists).",
+                  "Premises are facts, `{\"absent\": goal}` for a goal under `not`, and `{\"check\": goal}` for every other goal that held: a filter, a schema, an `in`, and an `=`, which shows a computed value with the arithmetic that made it, as `[\"=\", 26.4, [\"number/divide\", …]]`. Each is written with the answer's values in place of its variables, so a `check`, asked as it stands, is `true`, and an `absent` is `false`. A variable that a question binds for itself keeps its name. See [Explain a result](#explain-results).",
+                  "A goal that does not hold is `{\"absent\": goal, \"because\": [way, ...]}`, whether it is the fact asked about or a goal under `not`. A way is something that could have made the goal hold. For a relation call, each rule whose head can give a row it matches is a way, and for a goal made of others, each of its alternatives. A fact no rule could give has an empty `because`.",
+                  "A way is told once for each answer of its first goals that its next goal stops: `{\"rule\": rule, \"because\": [premise, ...], \"but\": node}`, without `rule` for an alternative of a goal. `because` holds the goals that held, and `but` the other side of the goal that did not: an `absent` goal, or for a `not`, what it denies as it holds, a fact or a `check`. A rule's body runs from the values the goal gives its head, in the order that reaches them first.",
+                  "When a rule's whole body holds, the rule gave another row than the one asked about: its head computes, combines, or invents a value. That way is `{\"rule\": rule, \"but\": node}`, where the node explains the row the rule gave.",
+                  "An absent goal is explained once in a tree. Where the tree comes to it again, as recursion does, it is written without `because`. So is a filter, and a goal over a computed relation, which have no ways.",
+                  "`\"assumed\": true` marks what could change once an [unknown](#form-some) is known: an absent goal that could come to hold, a `check` that computes with an unknown, and a row that combines matches when one holds an unknown or its rule's body could gain one. An absent goal that is not marked stays absent whatever the unknowns are, and a fact holds whatever they are when nothing it rests on is marked. The mark is safe, not exact: a goal that is marked may still not change. See [Explain a result](#explain-results).",
+                  "A row that several answers give is explained the way a database that derives it from the facts as they now are finds it first: by the first rule, in the order rules were added, that gives it in the earliest round, and the least of that rule's answers, comparing the values its body binds in the order it binds them. The tree does not depend on the order facts were added in, or on what the database derived before they changed. See [Explain a result](#explain-results-ways).",
+                  "An aggregated fact lists every match it combines under `matches`, in the order of their answers; for `min`, `max`, and `shortest`, it explains the match that produced the value, the least where several did.",
+                  "A relation goal's premise is the row it matched, also when the goal says which rows with a [pattern](#logic-patterns) or a predicate. When several rows fit, since a variable of the goal is its own, it is the row that sorts first. A schema check that held is a `check`.",
+                  "Explanations use every relation computed in full.",
+                  "`why` is a question, like `find` and `assuming`: inside a `query`, `find`, `rule`, `cond`, or `assuming`, it waits for the variables in `fact` to be bound and explains the row against the current (or assumed) database."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3259,11 +4002,22 @@
       "doc_block",
       "logic-forms",
       73,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>No document has the id 3, and <code>why</code> says where the rule stopped: at the goal that looks for one.</p>"
+          "name": "logic-forms-section-73",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "No document has the id 3, and `why` says where the rule stopped: at the goal that looks for one."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3367,11 +4121,23 @@
       "doc_block",
       "logic-forms",
       75,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-not\"><code>not</code></h2>"
+          "name": "logic-forms-section-75",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-not",
+                "inline": true,
+                "text": "`not`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3398,11 +4164,22 @@
       "doc_block",
       "logic-forms",
       77,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Holds when the goal has no match. The goal can be any goal: a relation call, a filter, <code>=</code>, <code>in</code>, or a combination of goals with <code>and</code>, <code>or</code>, and <code>not</code>. It is a <a href=\"#logic-asking\">question</a>, so a variable that appears nowhere else in the rule or query is its own, and it can join relations on such a variable. A filter in it still needs its variables bound. With a boolean, returns its negation.</p>"
+          "name": "logic-forms-section-77",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Holds when the goal has no match. The goal can be any goal: a relation call, a filter, `=`, `in`, or a combination of goals with `and`, `or`, and `not`. It is a [question](#logic-asking), so a variable that appears nowhere else in the rule or query is its own, and it can join relations on such a variable. A filter in it still needs its variables bound. With a boolean, returns its negation."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3578,11 +4355,23 @@
       "doc_block",
       "logic-forms",
       80,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-and\"><code>and</code></h2>"
+          "name": "logic-forms-section-80",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-and",
+                "inline": true,
+                "text": "`and`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3609,11 +4398,41 @@
       "doc_block",
       "logic-forms",
       82,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Holds when every goal holds, sharing variables between them. On booleans it is the boolean operator: it reads its arguments in order and stops at the first that is <code>false</code>, so later arguments are not evaluated. With no goals it holds: <code>[\"and\"]</code> is <code>true</code>, as <code>(and)</code> is in Scheme.</p>\n\n<h2 id=\"form-or\"><code>or</code></h2>"
+          "name": "logic-forms-section-82",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {}
+            ],
+            [
+              "ui/prose",
+              [
+                "quote",
+                {
+                  "text": [
+                    "Holds when every goal holds, sharing variables between them. On booleans it is the boolean operator: it reads its arguments in order and stops at the first that is `false`, so later arguments are not evaluated. With no goals it holds: `[\"and\"]` is `true`, as `(and)` is in Scheme."
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/heading",
+              [
+                "quote",
+                {
+                  "level": 2,
+                  "id": "form-or",
+                  "inline": true,
+                  "text": "`or`"
+                }
+              ]
+            ]
+          ]
         }
       ]
     ]
@@ -3640,11 +4459,22 @@
       "doc_block",
       "logic-forms",
       84,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Holds when any goal holds. On booleans it is the boolean operator, and stops at the first argument that is <code>true</code>. With no goals it does not hold: <code>[\"or\"]</code> is <code>false</code>. An answer leaves out a variable that the alternative it came from does not bind. A choice between filters is one test; goals that combine <code>and</code> and <code>or</code> over relations may expand to at most 64 alternatives.</p>"
+          "name": "logic-forms-section-84",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Holds when any goal holds. On booleans it is the boolean operator, and stops at the first argument that is `true`. With no goals it does not hold: `[\"or\"]` is `false`. An answer leaves out a variable that the alternative it came from does not bind. A choice between filters is one test; goals that combine `and` and `or` over relations may expand to at most 64 alternatives."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3705,11 +4535,23 @@
       "doc_block",
       "logic-forms",
       86,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-unify\"><code>=</code></h2>"
+          "name": "logic-forms-section-86",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-unify",
+                "inline": true,
+                "text": "`=`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3736,11 +4578,22 @@
       "doc_block",
       "logic-forms",
       88,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Binds an unbound variable on either side to the other side's value, or tests that both sides are equal. A side can be a record or list with variables in it, a <a href=\"#logic-patterns\">pattern</a> that takes the other side apart. Without logic variables, it is structural equality of JSON values, and identity for other values. An <a href=\"#form-some\">unknown</a> equals only an unknown written the same way. The numbers <code>0</code> and <code>-0</code> are equal, as JSON writes both as <code>0</code>.</p>"
+          "name": "logic-forms-section-88",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Binds an unbound variable on either side to the other side's value, or tests that both sides are equal. A side can be a record or list with variables in it, a [pattern](#logic-patterns) that takes the other side apart. Without logic variables, it is structural equality of JSON values, and identity for other values. An [unknown](#form-some) equals only an unknown written the same way. The numbers `0` and `-0` are equal, as JSON writes both as `0`."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3786,11 +4639,26 @@
       "doc_block",
       "logic-forms",
       90,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-not-equal\" data-form=\"!=\"><code>!=</code></h2>"
+          "name": "logic-forms-section-90",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-not-equal",
+                "data": {
+                  "form": "!="
+                },
+                "inline": true,
+                "text": "`!=`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3817,11 +4685,22 @@
       "doc_block",
       "logic-forms",
       92,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>Tests that two values or terms are not equal — the negation of <a href=\"#form-unify\"><code>=</code></a>. In plain code, it returns <code>true</code> when the two sides differ by structural equality (identity for functions and non-JSON values). Inside a rule, query, <code>find</code>, <code>invariant</code>, <code>assuming</code>, or symbolic proof, it behaves identically to <code>[\"not\", [\"=\", a, b]]</code>: it never binds variables and waits until both sides are bound or solved symbolically.</p>"
+          "name": "logic-forms-section-92",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "Tests that two values or terms are not equal — the negation of [`=`](#form-unify). In plain code, it returns `true` when the two sides differ by structural equality (identity for functions and non-JSON values). Inside a rule, query, `find`, `invariant`, `assuming`, or symbolic proof, it behaves identically to `[\"not\", [\"=\", a, b]]`: it never binds variables and waits until both sides are bound or solved symbolically."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3906,11 +4785,23 @@
       "doc_block",
       "logic-forms",
       94,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-in\"><code>in</code></h2>"
+          "name": "logic-forms-section-94",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-in",
+                "inline": true,
+                "text": "`in`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3937,11 +4828,22 @@
       "doc_block",
       "logic-forms",
       96,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<p>With an unbound element, binds it to each distinct item of the list; with a bound one, tests membership. The element can be a record or list with variables in it, a <a href=\"#logic-patterns\">pattern</a> for the items. The list must be bound first. Without logic variables, it is plain membership and returns a boolean.</p>"
+          "name": "logic-forms-section-96",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "text": [
+                  "With an unbound element, binds it to each distinct item of the list; with a bound one, tests membership. The element can be a record or list with variables in it, a [pattern](#logic-patterns) for the items. The list must be bound first. Without logic variables, it is plain membership and returns a boolean."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -3977,11 +4879,23 @@
       "doc_block",
       "logic-forms",
       98,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-exists\"><code>exists</code></h2>"
+          "name": "logic-forms-section-98",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-exists",
+                "inline": true,
+                "text": "`exists`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -4008,11 +4922,30 @@
       "doc_block",
       "logic-forms",
       100,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Holds when <code>goal</code> holds for some value of each listed variable. The variables must be named logic variables, each listed once, and the goal must mention each (or bind it through a sorted binder).</li>\n  <li>A binder may be written <code>[variable, schema]</code> (sorted quantification, matching <code>lambda</code> parameter contracts), which desugars to conjoining <code>[\"schema/fits?\", variable, schema]</code> with <code>goal</code> everywhere—in plain code, queries, rules, <code>find</code>, <code>why</code>, <code>assuming</code>, and <code>proof/prove</code>.</li>\n  <li>The listed variables are its own wherever it stands, as a <a href=\"#logic-asking\">question's</a> own variables are: they never bind or meet a variable of the same name outside it, and they never appear in an answer.</li>\n  <li>It is a question, also when its goal has no relation in it. As a value it is <code>true</code> or <code>false</code>, and it works in a query, a rule body, under <code>not</code>, in a <code>find</code>, as a value, and in an invariant.</li>\n  <li>As a <a href=\"#form-rule\">rule</a> head, over a relation call or an <code>and</code> of them, it says the head holds for values nobody has given. For each answer of the body whose head does not hold already, the rule invents an <a href=\"#form-some\">unknown</a> for each listed variable. It cannot list a variable the body binds, and a rule that invents cannot aggregate. A listed variable can stand as an argument of the head, or inside a record or list there, but nothing can compute with it.</li>\n  <li>Rules that invent wait until every rule that invents nothing has finished. Then every rule that invents, and whose head does not hold, invents, all at once. The other rules then run on what was invented, and so on until nothing more is invented. The result does not depend on the order rules or facts were added in.</li>\n  <li>Rules that invent may recurse only as long as what they invent never flows back into inventing more; see <a href=\"#guarantee-termination\">Termination</a>. A relation that rules invent rows of is derived in full, as an aggregated relation is.</li>\n  <li>In a <code>fact</code> or <code>retract</code>, it states the rows that the same head would invent, whether or not the head holds already. <code>why</code> takes one too.</li>\n  <li>A key makes unknowns equal. When two rows of a keyed relation have the same key and differ only where one holds an unknown that a rule of the keyed relation, or of a relation in a recursive cycle with it, invented, the unknown takes the other row's value: a given value, or, when both are such unknowns, the one that nests fewer unknowns, and of those the one that sorts first. Every row that holds it is then replaced, and the value kept never depends on the order rules or facts were added in. Two different values that are not such unknowns are still an error, and an unknown that a fact holds is given, so a key never changes it.</li>\n</ul>"
+          "name": "logic-forms-section-100",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Holds when `goal` holds for some value of each listed variable. The variables must be named logic variables, each listed once, and the goal must mention each (or bind it through a sorted binder).",
+                  "A binder may be written `[variable, schema]` (sorted quantification, matching `lambda` parameter contracts), which desugars to conjoining `[\"schema/fits?\", variable, schema]` with `goal` everywhere—in plain code, queries, rules, `find`, `why`, `assuming`, and `proof/prove`.",
+                  "The listed variables are its own wherever it stands, as a [question's](#logic-asking) own variables are: they never bind or meet a variable of the same name outside it, and they never appear in an answer.",
+                  "It is a question, also when its goal has no relation in it. As a value it is `true` or `false`, and it works in a query, a rule body, under `not`, in a `find`, as a value, and in an invariant.",
+                  "As a [rule](#form-rule) head, over a relation call or an `and` of them, it says the head holds for values nobody has given. For each answer of the body whose head does not hold already, the rule invents an [unknown](#form-some) for each listed variable. It cannot list a variable the body binds, and a rule that invents cannot aggregate. A listed variable can stand as an argument of the head, or inside a record or list there, but nothing can compute with it.",
+                  "Rules that invent wait until every rule that invents nothing has finished. Then every rule that invents, and whose head does not hold, invents, all at once. The other rules then run on what was invented, and so on until nothing more is invented. The result does not depend on the order rules or facts were added in.",
+                  "Rules that invent may recurse only as long as what they invent never flows back into inventing more; see [Termination](#guarantee-termination). A relation that rules invent rows of is derived in full, as an aggregated relation is.",
+                  "In a `fact` or `retract`, it states the rows that the same head would invent, whether or not the head holds already. `why` takes one too.",
+                  "A key makes unknowns equal. When two rows of a keyed relation have the same key and differ only where one holds an unknown that a rule of the keyed relation, or of a relation in a recursive cycle with it, invented, the unknown takes the other row's value: a given value, or, when both are such unknowns, the one that nests fewer unknowns, and of those the one that sorts first. Every row that holds it is then replaced, and the value kept never depends on the order rules or facts were added in. Two different values that are not such unknowns are still an error, and an unknown that a fact holds is given, so a key never changes it."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -4183,11 +5116,23 @@
       "doc_block",
       "logic-forms",
       103,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-some\"><code>some</code></h2>"
+          "name": "logic-forms-section-103",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-some",
+                "inline": true,
+                "text": "`some`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -4214,11 +5159,28 @@
       "doc_block",
       "logic-forms",
       105,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>The unknown that <code>variable</code> stands for in a match of <code>goal</code>: a value that exists, though nobody has said what it is. A rule that invents gives its unknowns this form, as in <code>[\"some\", \"?m\", [\"mother\", \"ben\", \"?m\"]]</code>, the value <code>?m</code> stands for in a row <code>[\"mother\", \"ben\", ?m]</code>. Evaluating the form gives the same unknown, so a program can write one.</li>\n  <li>The goal is a relation call or an <code>and</code> of them, and mentions the variable. With an <code>and</code>, the unknown is in every row of it; with several variables in <code>exists</code>, each has its own unknown, and its goal mentions the others.</li>\n  <li>An argument of the goal can be a value, one of its variables, or a record or list of those. A question among the arguments is asked. Nothing may compute with one of its own variables; that is an error.</li>\n  <li>In plain code every variable of the goal is its own. Inside a rule, query, or <code>find</code>, <code>some</code> <a href=\"#logic-waiting\">waits</a> for the variables the rule binds, and every other variable of its goal is its own, so <code>[\"some\", \"?m\", [\"mother\", \"?c\", \"?m\"]]</code> is the unknown mother of each <code>?c</code>.</li>\n  <li>An unknown is data, as a string is: rows, facts, answers, finds, and aggregates hold it. It equals itself and nothing else, as a constant does, and two unknowns are the same when they are written the same way. It sorts after every record, and unknowns sort by how they are written.</li>\n  <li><a href=\"#module-value\"><code>value/unknown?</code></a> is true for an unknown, and <code>value/object?</code> is false for one. A function that needs a number or a string fails on one, as it does on any value of the wrong kind.</li>\n  <li>Lion stays closed-world: <code>not</code> holds for anything that is not known, so <code>[\"not\", [\"=\", \"?m\", \"eve\"]]</code> holds for an unknown <code>?m</code>.</li>\n</ul>"
+          "name": "logic-forms-section-105",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "The unknown that `variable` stands for in a match of `goal`: a value that exists, though nobody has said what it is. A rule that invents gives its unknowns this form, as in `[\"some\", \"?m\", [\"mother\", \"ben\", \"?m\"]]`, the value `?m` stands for in a row `[\"mother\", \"ben\", ?m]`. Evaluating the form gives the same unknown, so a program can write one.",
+                  "The goal is a relation call or an `and` of them, and mentions the variable. With an `and`, the unknown is in every row of it; with several variables in `exists`, each has its own unknown, and its goal mentions the others.",
+                  "An argument of the goal can be a value, one of its variables, or a record or list of those. A question among the arguments is asked. Nothing may compute with one of its own variables; that is an error.",
+                  "In plain code every variable of the goal is its own. Inside a rule, query, or `find`, `some` [waits](#logic-waiting) for the variables the rule binds, and every other variable of its goal is its own, so `[\"some\", \"?m\", [\"mother\", \"?c\", \"?m\"]]` is the unknown mother of each `?c`.",
+                  "An unknown is data, as a string is: rows, facts, answers, finds, and aggregates hold it. It equals itself and nothing else, as a constant does, and two unknowns are the same when they are written the same way. It sorts after every record, and unknowns sort by how they are written.",
+                  "[`value/unknown?`](#module-value) is true for an unknown, and `value/object?` is false for one. A function that needs a number or a string fails on one, as it does on any value of the wrong kind.",
+                  "Lion stays closed-world: `not` holds for anything that is not known, so `[\"not\", [\"=\", \"?m\", \"eve\"]]` holds for an unknown `?m`."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -4367,11 +5329,23 @@
       "doc_block",
       "logic-forms",
       107,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-snapshot\"><code>snapshot</code></h2>"
+          "name": "logic-forms-section-107",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-snapshot",
+                "inline": true,
+                "text": "`snapshot`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -4398,11 +5372,29 @@
       "doc_block",
       "logic-forms",
       109,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Returns a <code>begin</code> program that rebuilds the current database: a <code>relation</code> form per relation, a <code>schema</code> form for the schemas each <code>schema</code> form declared, every <code>rule</code>, one <code>fact</code> form with every fact, and every <code>invariant</code>, in that order. Loading it checks the facts and the invariants once, against the whole program, as the database was checked, so facts that hold only beside every rule load as they were saved.</li>\n  <li>A schema is written with the form of its shape, and schemas that one form declared are written in one form, so they can name each other when it is loaded. The schema of a relation's rows is written as the invariant it stands for.</li>\n  <li>Strings that would evaluate to something else are written inside <code>quote</code>: logic variable names, relation names, names bound in the environment, and namespaced names such as <code>\"number/add\"</code>. Lists and records are quoted too.</li>\n  <li>A function is written by the name the environment binds it to, so a rule that calls <code>number/add</code> under another name is written with <code>number/add</code>.</li>\n  <li>A <code>cond</code>, <code>match</code>, or record that waits is written as it was, and a lambda as its <code>lambda</code> form. A name in it that would not evaluate to the same value when loaded is bound by a lambda around it.</li>\n  <li>A function that another function built is written as the call that built it, such as <code>[\"func/partial\", \"number/lessThan\", 3]</code> or <code>[\"schema/arrayOf\", \"value/number?\"]</code>.</li>\n  <li>A rule whose head says <code>exists</code> is written as it was, and an <a href=\"#form-some\">unknown</a> in a fact as its <code>some</code> form.</li>\n  <li>Recursive and mutually recursive lambdas are closed into self-contained blocks, so they snapshot, deduplicate, and retract cleanly. Fails only if a rule or invariant holds a function that the environment does not name and that is neither a lambda nor built by a function it can write.</li>\n</ul>"
+          "name": "logic-forms-section-109",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Returns a `begin` program that rebuilds the current database: a `relation` form per relation, a `schema` form for the schemas each `schema` form declared, every `rule`, one `fact` form with every fact, and every `invariant`, in that order. Loading it checks the facts and the invariants once, against the whole program, as the database was checked, so facts that hold only beside every rule load as they were saved.",
+                  "A schema is written with the form of its shape, and schemas that one form declared are written in one form, so they can name each other when it is loaded. The schema of a relation's rows is written as the invariant it stands for.",
+                  "Strings that would evaluate to something else are written inside `quote`: logic variable names, relation names, names bound in the environment, and namespaced names such as `\"number/add\"`. Lists and records are quoted too.",
+                  "A function is written by the name the environment binds it to, so a rule that calls `number/add` under another name is written with `number/add`.",
+                  "A `cond`, `match`, or record that waits is written as it was, and a lambda as its `lambda` form. A name in it that would not evaluate to the same value when loaded is bound by a lambda around it.",
+                  "A function that another function built is written as the call that built it, such as `[\"func/partial\", \"number/lessThan\", 3]` or `[\"schema/arrayOf\", \"value/number?\"]`.",
+                  "A rule whose head says `exists` is written as it was, and an [unknown](#form-some) in a fact as its `some` form.",
+                  "Recursive and mutually recursive lambdas are closed into self-contained blocks, so they snapshot, deduplicate, and retract cleanly. Fails only if a rule or invariant holds a function that the environment does not name and that is neither a lambda nor built by a function it can write."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -4670,11 +5662,23 @@
       "doc_block",
       "logic-forms",
       113,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<h2 id=\"form-invariant\"><code>invariant</code></h2>"
+          "name": "logic-forms-section-113",
+          "program": [
+            "ui/heading",
+            [
+              "quote",
+              {
+                "level": 2,
+                "id": "form-invariant",
+                "inline": true,
+                "text": "`invariant`"
+              }
+            ]
+          ]
         }
       ]
     ]
@@ -4701,11 +5705,26 @@
       "doc_block",
       "logic-forms",
       115,
-      "html",
+      "ui",
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Adds a query assertion the database keeps: the goal must have no answers (<code>\"none\"</code>) or at least one (<code>\"some\"</code>). Returns the invariant as written.</li>\n  <li>The goal is compiled and checked like a query's. The options record is read as written and must hold exactly <code>\"assert\"</code>.</li>\n  <li>The invariant must hold when added; otherwise it is not added.</li>\n  <li>After that, every <code>fact</code>, <code>retract</code>, and <code>rule</code> form is checked against every invariant once it has made all of its changes. A form that breaks one, or whose check fails, is undone and fails, leaving the database exactly as it was.</li>\n  <li>Adding an invariant the database already holds changes nothing. <code>[\"retract\", [\"invariant\", goal, options]]</code> takes one back.</li>\n</ul>"
+          "name": "logic-forms-section-115",
+          "program": [
+            "ui/prose",
+            [
+              "quote",
+              {
+                "items": [
+                  "Adds a query assertion the database keeps: the goal must have no answers (`\"none\"`) or at least one (`\"some\"`). Returns the invariant as written.",
+                  "The goal is compiled and checked like a query's. The options record is read as written and must hold exactly `\"assert\"`.",
+                  "The invariant must hold when added; otherwise it is not added.",
+                  "After that, every `fact`, `retract`, and `rule` form is checked against every invariant once it has made all of its changes. A form that breaks one, or whose check fails, is undone and fails, leaving the database exactly as it was.",
+                  "Adding an invariant the database already holds changes nothing. `[\"retract\", [\"invariant\", goal, options]]` takes one back."
+                ]
+              }
+            ]
+          ]
         }
       ]
     ]

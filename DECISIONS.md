@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 621 questions have been decided, 377 records explain them, and of what the records assert, 1959 hold when Lion is run, 0 are broken, 796 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 622 questions have been decided, 378 records explain them, and of what the records assert, 1962 hold when Lion is run, 0 are broken, 797 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -626,7 +626,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`asof-and-inequality-range-joins-design`](#asof-and-inequality-range-joins-design) | `threshold-gated-asof-iejoin-window-tree-specs` | [Partitioned sort-merge ASOF join, two-inequality IEJoin, and fanout-16 Window Segment Tree](#asof-and-inequality-range-joins) |
 | 2026-12-05 | [`analytical-aggregates-and-lattice-sketches-design`](#analytical-aggregates-and-lattice-sketches-design) | `exact-analytical-aggregates-with-opt-in-hll-separation` | [Exact rational analytical aggregates and opt-in HyperLogLog lattice sketches](#analytical-aggregates-and-lattice-sketches) |
 | 2026-12-05 | [`columnar-block-compression-in-prolly-spines-design`](#columnar-block-compression-in-prolly-spines-design) | `version-tagged-columnar-deflate-block-codec-at-object-store-boundary` | [Columnar block compression in Prolly spines and ObjectStoreBlockStore](#columnar-block-compression-in-prolly-spines) |
-| 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-06 | [`docs-model-ui-prose-migration-design`](#docs-model-ui-prose-migration-design) | `declarative-ui-prose-docs-model` | [Migrate all docs-model/pages raw HTML blocks to declarative ui/prose and ui/* blocks](#docs-model-ui-prose-migration) |
+| 2026-12-06 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
 
@@ -15797,13 +15798,45 @@ Recorded 2026-12-05 in `history/notes/columnar-block-compression-in-prolly-spine
 - Holds when Lion is run: rule `columnar-block-codec-formal-and-prop-verification` holds. "verify with property-based tests and a Lion TLA+ behavioral model"
 - Holds when Lion is run: `columnar-block-codec-tla-and-prop-tests` is `supported`. "verify with property-based tests and a Lion TLA+ behavioral model"
 
+<a id="docs-model-ui-prose-migration-design"></a>
+
+## docs-model-ui-prose-migration-design
+
+Now: `declarative-ui-prose-docs-model`.
+
+- 2026-12-06 `docs-model-ui-prose-migration-design`: `declarative-ui-prose-docs-model` over `raw-html-doc-blocks`, `separate-markdown-renderer`: "Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata." (`docs-model-ui-prose-migration.json`)
+
+<a id="docs-model-ui-prose-migration"></a>
+
+### Migrate all docs-model/pages raw HTML blocks to declarative ui/prose and ui/* blocks
+
+Recorded 2026-12-06 in `history/notes/docs-model-ui-prose-migration.json`.
+
+**Context.** Following the DOM-free @lionlang/ui/ssr migration, 416 raw HTML doc_block entries remained across the 51 docs-model/pages/**/*.json files, including cross-block unclosed <dl>/<dd> tags in reference/typescript-api.json and regex-scraped HTML attributes in policy.ts and docs-model.ts.
+
+**Decision.** Extend @lionlang/ui lowering with XSS-safe inline links, nested bold/code, keyboard shortcuts, prose lists, heading/table data-* metadata, and ui/kv entries layout without adding new UI_KINDS. Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata.
+
+**Consequences.** All 51 Diátaxis documentation pages render through @lionlang/ui/ssr with zero raw HTML blocks in docs-model/pages/, preserving all 769 docs-index search entries, heading IDs, internal links, guarantee/release/stdlib policy checks, and llms-full.txt output, guarded permanently by policy/invariants/docs-model-declarative-ui.json.
+
+**Alternatives considered.**
+
+- Leave raw HTML strings in docs-model/pages/**/*.json and only migrate new pages. Leaves 416 raw HTML strings bypassing @lionlang/ui XSS-safe VNode lowering, duplicates HTML escaping and Markdown conversion rules, and allows unbalanced cross-block HTML tags such as in reference/typescript-api.json.
+- Introduce a separate Markdown-only block renderer outside @lionlang/ui. Splits rendering into two competing pipelines instead of unifying docs, blog, index, and standalone artifacts on one verified @lionlang/ui VNode kernel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `docs-model-ui-prose-migration-design`: `declarative-ui-prose-docs-model`. "Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata."
+- Holds when Lion is run: rule `docs-model-declarative-ui-invariant` holds. "Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata."
+- Holds when Lion is run: `docs-model-declarative-ui` is `supported`. "Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata."
+- Holds when Lion is run: `ui-prose-structured-docs-primitives` is `supported`. "Extend @lionlang/ui lowering with XSS-safe inline links, nested bold/code, keyboard shortcuts, prose lists, heading/table data-* metadata, and ui/kv entries layout without adding new UI_KINDS."
+
 <a id="eventcatalog-research-dogfooding-design"></a>
 
 ## eventcatalog-research-dogfooding-design
 
 Now: `eventcatalog-verified-research-and-dogfood-hardening`.
 
-- 2026-12-05 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
+- 2026-12-06 `eventcatalog-research-dogfooding-design`: `eventcatalog-verified-research-and-dogfood-hardening` over `ephemeral-chat-research-without-structural-hardening`: "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post." (`eventcatalog-research-dogfooding.json`)
 
 <a id="eventcatalog-research-dogfooding"></a>
 

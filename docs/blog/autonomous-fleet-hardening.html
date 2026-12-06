@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=5302a2c2f2">
+    <link rel="stylesheet" href="../styles.css?v=927f124ec4">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -86,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=5302a2c2f2"></script>
+    <script type="module" src="../script.js?v=927f124ec4"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/autonomous-fleet-hardening.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -144,7 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<div data-ui-key="" data-ui-kind="prose"><p>Running a parallel multi-worktree agent fleet continuously against <code>main</code> surfaces failure modes that single-worktree unit tests miss. Following our live DuoDiscover activation and Mission Control QA pass, we eliminated three structural fleet-friction classes at the root — with <strong>`0` `@lionlang/core` LOC</strong> and <strong>`62/62` verified formal proofs &amp; TLA+ checks</strong>:</p></div>
+<div data-ui-key="" data-ui-kind="prose"><p>Running a parallel multi-worktree agent fleet continuously against <code>main</code> surfaces failure modes that single-worktree unit tests miss. Following our live DuoDiscover activation and Mission Control QA pass, we eliminated three structural fleet-friction classes at the root — with <strong><code>0</code> <code>@lionlang/core</code> LOC</strong> and <strong><code>62/62</code> verified formal proofs &amp; TLA+ checks</strong>:</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">bun run typecheck</div><div class="blog-metric-label">Default Typecheck Gate</div><div class="blog-metric-note">Enforced in both DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD</div></div>
 <div class="blog-metric"><div class="blog-metric-value">Shared + Fallback</div><div class="blog-metric-label">Cross-Worktree Runs Dir</div><div class="blog-metric-note">Logs, reports, archives, and fleet-state.json unified under &lt;git-common-dir&gt;/lion-worker-runs/</div></div>
