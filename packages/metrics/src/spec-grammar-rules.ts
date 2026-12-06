@@ -433,6 +433,7 @@ const walkLambdaForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>,
   const rawParams = Array.isArray(expr[1]) ? (expr[1] as readonly unknown[]) : [];
   const paramNames = rawParams.flatMap(extractBoundNames);
   const fnCtx = ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx;
+  checkParamDefaults(rawParams, fnCtx);
   walkSpecExpr(expr[2], withBindings(shadowed, paramNames), fnCtx, true);
 };
 
@@ -656,6 +657,14 @@ const checkBareNullishLiteral = (val: unknown, ctx: WalkContext): void => {
   }
 };
 
+const checkParamDefaults = (params: readonly unknown[], ctx: WalkContext): void => {
+  for (const p of params) {
+    if (Array.isArray(p) && (p.length >= 3) && (p[1] !== "string")) {
+      checkBareNullishLiteral(p[2], ctx);
+    }
+  }
+};
+
 const walkDotForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   const head = expr[0] as string;
   if (((head === ".") || (head === "?.")) && (expr.length !== 3)) {
@@ -725,6 +734,20 @@ export const buildSpecJsonSchema = (): Readonly<Record<string, unknown>> => {
   return { "$defs": defs, "$id": "https://lionlang.dev/schemas/lion-module-spec.schema.json", "$ref": "#/$defs/module", "$schema": "https://json-schema.org/draft/2020-12/schema", "description": "Single-source JSON Schema generated directly from specs/metrics/spec-grammar-rules.lion.json and extract-ts-core.ts.", "required": ["module", "target", "description"], "title": "LionModuleSpec", "x-statement-only-forms": (Array.from(STATEMENT_ONLY_FORMS)).sort(), "x-supported-operators": SUPPORTED_SPEC_OPERATORS };
 };
 
+const validateCallable = (where: string, params: readonly unknown[], body: unknown, returns: string | undefined, arities: ReadonlyMap<string, ArityRange>, declaredNames: ReadonlySet<string>, errors: string[], immutableModuleConsts: ReadonlySet<string>): void => {
+  const paramNames = params.flatMap(extractBoundNames);
+  const ctx = { arities, declaredNames, errors, "inConst": false, returns, where };
+  checkParamDefaults(params, ctx);
+  walkSpecExpr(body, new Set<string>(paramNames), ctx, true);
+  const localConsts = new Set<string>(immutableModuleConsts);
+  for (const pn of paramNames) {
+    localConsts.delete(pn);
+  }
+  for (const ce of findConstReassignments(body, where, localConsts)) {
+    errors.push(ce);
+  }
+};
+
 const walkTopLevelStatements = (stmts: readonly unknown[], immutableModuleConsts: ReadonlySet<string>, declaredNames: ReadonlySet<string>, arities: ReadonlyMap<string, ArityRange>, errors: string[]): void => {
   let stmtShadowed: ReadonlySet<string> = new Set<string>();
   const stmtConsts = new Set<string>(immutableModuleConsts);
@@ -770,22 +793,7 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
     }
   }
   for (const fn of spec.functions ?? []) {
-    const where = `function ${fn.name}`;
-    const paramNames = fn.params.flatMap(extractBoundNames);
-    const ctx = { arities, declaredNames, errors, "inConst": false, "returns": fn.returns, where };
-    for (const p of fn.params) {
-      if (Array.isArray(p) && (p.length >= 3) && (p[1] !== "string")) {
-        checkBareNullishLiteral(p[2], ctx);
-      }
-    }
-    walkSpecExpr(fn.body, new Set<string>(paramNames), ctx, true);
-    const fnConsts = new Set<string>(immutableModuleConsts);
-    for (const pn of paramNames) {
-      fnConsts.delete(pn);
-    }
-    for (const ce of findConstReassignments(fn.body, where, fnConsts)) {
-      errors.push(ce);
-    }
+    validateCallable(`function ${fn.name}`, fn.params, fn.body, fn.returns, arities, declaredNames, errors, immutableModuleConsts);
   }
   for (const c of spec.constants ?? []) {
     walkSpecExpr(c.value, new Set<string>(), { arities, declaredNames, errors, "inConst": true, "where": `constant ${c.name}` }, false);
@@ -797,17 +805,7 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
       }
     }
     for (const m of cls.methods ?? []) {
-      const where = `method ${cls.name}.${m.name}`;
-      const paramNames = m.params.flatMap(extractBoundNames);
-      const mCtx = { arities, declaredNames, errors, "inConst": false, "returns": m.returns, where };
-      walkSpecExpr(m.body, new Set<string>(paramNames), mCtx, true);
-      const mConsts = new Set<string>(immutableModuleConsts);
-      for (const pn of paramNames) {
-        mConsts.delete(pn);
-      }
-      for (const ce of findConstReassignments(m.body, where, mConsts)) {
-        errors.push(ce);
-      }
+      validateCallable(`method ${cls.name}.${m.name}`, m.params, m.body, m.returns, arities, declaredNames, errors, immutableModuleConsts);
     }
   }
   walkTopLevelStatements((spec.statements ?? []), immutableModuleConsts, declaredNames, arities, errors);

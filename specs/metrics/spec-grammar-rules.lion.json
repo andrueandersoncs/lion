@@ -5661,6 +5661,11 @@
           ]
         ],
         [
+          "checkParamDefaults",
+          "rawParams",
+          "fnCtx"
+        ],
+        [
           "walkSpecExpr",
           [
             "index",
@@ -8318,6 +8323,75 @@
       ]
     },
     {
+      "name": "checkParamDefaults",
+      "export": false,
+      "params": [
+        [
+          "params",
+          "readonly unknown[]"
+        ],
+        [
+          "ctx",
+          "WalkContext"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-of",
+        "p",
+        "params",
+        [
+          "if",
+          [
+            "and",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "p"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "p",
+                "length"
+              ],
+              3
+            ],
+            [
+              "not",
+              [
+                "value/equals?",
+                [
+                  "index",
+                  "p",
+                  1
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ]
+            ]
+          ],
+          [
+            "checkBareNullishLiteral",
+            [
+              "index",
+              "p",
+              2
+            ],
+            "ctx"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "walkDotForm",
       "export": false,
       "params": [
@@ -9187,6 +9261,123 @@
       ]
     },
     {
+      "name": "validateCallable",
+      "export": false,
+      "params": [
+        [
+          "where",
+          "string"
+        ],
+        [
+          "params",
+          "readonly unknown[]"
+        ],
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "returns",
+          "string | undefined"
+        ],
+        [
+          "arities",
+          "ReadonlyMap<string, ArityRange>"
+        ],
+        [
+          "declaredNames",
+          "ReadonlySet<string>"
+        ],
+        [
+          "errors",
+          "string[]"
+        ],
+        [
+          "immutableModuleConsts",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "paramNames",
+          [
+            ".call",
+            "params",
+            "flatMap",
+            "extractBoundNames"
+          ]
+        ],
+        [
+          "define",
+          "ctx",
+          {
+            "arities": "arities",
+            "declaredNames": "declaredNames",
+            "errors": "errors",
+            "inConst": false,
+            "returns": "returns",
+            "where": "where"
+          }
+        ],
+        [
+          "checkParamDefaults",
+          "params",
+          "ctx"
+        ],
+        [
+          "walkSpecExpr",
+          "body",
+          [
+            "new",
+            "Set<string>",
+            "paramNames"
+          ],
+          "ctx",
+          true
+        ],
+        [
+          "define",
+          "localConsts",
+          [
+            "new",
+            "Set<string>",
+            "immutableModuleConsts"
+          ]
+        ],
+        [
+          "for-of",
+          "pn",
+          "paramNames",
+          [
+            ".call",
+            "localConsts",
+            "delete",
+            "pn"
+          ]
+        ],
+        [
+          "for-of",
+          "ce",
+          [
+            "findConstReassignments",
+            "body",
+            "where",
+            "localConsts"
+          ],
+          [
+            ".call",
+            "errors",
+            "push",
+            "ce"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "walkTopLevelStatements",
       "export": false,
       "params": [
@@ -9569,8 +9760,7 @@
             ]
           ],
           [
-            "define",
-            "where",
+            "validateCallable",
             [
               "template",
               [
@@ -9582,149 +9772,26 @@
                 "fn",
                 "name"
               ]
-            ]
-          ],
-          [
-            "define",
-            "paramNames",
-            [
-              ".call",
-              [
-                ".",
-                "fn",
-                "params"
-              ],
-              "flatMap",
-              "extractBoundNames"
-            ]
-          ],
-          [
-            "define",
-            "ctx",
-            {
-              "arities": "arities",
-              "declaredNames": "declaredNames",
-              "errors": "errors",
-              "inConst": false,
-              "returns": [
-                ".",
-                "fn",
-                "returns"
-              ],
-              "where": "where"
-            }
-          ],
-          [
-            "for-of",
-            "p",
+            ],
             [
               ".",
               "fn",
               "params"
             ],
             [
-              "if",
-              [
-                "and",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Array"
-                  ],
-                  "isArray",
-                  "p"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    ".",
-                    "p",
-                    "length"
-                  ],
-                  3
-                ],
-                [
-                  "not",
-                  [
-                    "value/equals?",
-                    [
-                      "index",
-                      "p",
-                      1
-                    ],
-                    [
-                      "quote",
-                      "string"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "checkBareNullishLiteral",
-                [
-                  "index",
-                  "p",
-                  2
-                ],
-                "ctx"
-              ]
-            ]
-          ],
-          [
-            "walkSpecExpr",
-            [
               ".",
               "fn",
               "body"
             ],
             [
-              "new",
-              "Set<string>",
-              "paramNames"
+              ".",
+              "fn",
+              "returns"
             ],
-            "ctx",
-            true
-          ],
-          [
-            "define",
-            "fnConsts",
-            [
-              "new",
-              "Set<string>",
-              "immutableModuleConsts"
-            ]
-          ],
-          [
-            "for-of",
-            "pn",
-            "paramNames",
-            [
-              ".call",
-              "fnConsts",
-              "delete",
-              "pn"
-            ]
-          ],
-          [
-            "for-of",
-            "ce",
-            [
-              "findConstReassignments",
-              [
-                ".",
-                "fn",
-                "body"
-              ],
-              "where",
-              "fnConsts"
-            ],
-            [
-              ".call",
-              "errors",
-              "push",
-              "ce"
-            ]
+            "arities",
+            "declaredNames",
+            "errors",
+            "immutableModuleConsts"
           ]
         ],
         [
@@ -9874,8 +9941,7 @@
               ]
             ],
             [
-              "define",
-              "where",
+              "validateCallable",
               [
                 "template",
                 [
@@ -9896,92 +9962,26 @@
                   "m",
                   "name"
                 ]
-              ]
-            ],
-            [
-              "define",
-              "paramNames",
+              ],
               [
-                ".call",
-                [
-                  ".",
-                  "m",
-                  "params"
-                ],
-                "flatMap",
-                "extractBoundNames"
-              ]
-            ],
-            [
-              "define",
-              "mCtx",
-              {
-                "arities": "arities",
-                "declaredNames": "declaredNames",
-                "errors": "errors",
-                "inConst": false,
-                "returns": [
-                  ".",
-                  "m",
-                  "returns"
-                ],
-                "where": "where"
-              }
-            ],
-            [
-              "walkSpecExpr",
+                ".",
+                "m",
+                "params"
+              ],
               [
                 ".",
                 "m",
                 "body"
               ],
               [
-                "new",
-                "Set<string>",
-                "paramNames"
+                ".",
+                "m",
+                "returns"
               ],
-              "mCtx",
-              true
-            ],
-            [
-              "define",
-              "mConsts",
-              [
-                "new",
-                "Set<string>",
-                "immutableModuleConsts"
-              ]
-            ],
-            [
-              "for-of",
-              "pn",
-              "paramNames",
-              [
-                ".call",
-                "mConsts",
-                "delete",
-                "pn"
-              ]
-            ],
-            [
-              "for-of",
-              "ce",
-              [
-                "findConstReassignments",
-                [
-                  ".",
-                  "m",
-                  "body"
-                ],
-                "where",
-                "mConsts"
-              ],
-              [
-                ".call",
-                "errors",
-                "push",
-                "ce"
-              ]
+              "arities",
+              "declaredNames",
+              "errors",
+              "immutableModuleConsts"
             ]
           ]
         ],
