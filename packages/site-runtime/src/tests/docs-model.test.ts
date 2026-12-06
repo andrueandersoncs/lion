@@ -43,6 +43,22 @@ const BUILD_DOCS_SPEC = JSON.parse(
   }[];
 };
 
+const extractSchemaBlockKinds = (): readonly string[] => {
+  if (!Array.isArray(SCHEMA_PROGRAM)) {
+    return [];
+  }
+  const decl = SCHEMA_PROGRAM.find(
+    (stmt): stmt is unknown[] =>
+      Array.isArray(stmt) && stmt[0] === "schema" && stmt[1] === "BlockKind"
+  );
+  if (!(decl && Array.isArray(decl[2]) && decl[2][0] === "schema/anyOf")) {
+    return [];
+  }
+  return decl[2]
+    .slice(1)
+    .filter((entry): entry is string => typeof entry === "string");
+};
+
 const extractExpandSingleBlockCases = (): readonly string[] => {
   const fn = BUILD_DOCS_SPEC.functions?.find(
     (entry) => entry.name === "expandSingleBlock"
@@ -472,8 +488,13 @@ describe("docs-model Datalog invariants", () => {
     },
     ({ id, quadrant, seq }) =>
       Effect.gen(function* () {
+        const schemaBlockKinds = extractSchemaBlockKinds();
         const cases = extractExpandSingleBlockCases();
-        expect(cases.length).toBeGreaterThan(0);
+        expect(schemaBlockKinds.length).toBeGreaterThan(0);
+        expect([...cases].sort()).toEqual([...schemaBlockKinds].sort());
+        expect(schemaBlockKinds).not.toContain("html");
+        expect(schemaBlockKinds).not.toContain("heading");
+        expect(schemaBlockKinds).not.toContain("prose");
         expect(cases).not.toContain("html");
         expect(cases).not.toContain("heading");
         expect(cases).not.toContain("prose");
