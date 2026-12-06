@@ -171,6 +171,9 @@
 - Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant (`spec-unused-private-types-and-classes-kernel-verified` is `supported`)
 - update policy/invariants/spec-unused-symbols.json and specs/metrics/policy-spec-unused-symbols.lion.json, and verify with property-based tests and TLA+/proof models (`spec-unused-private-types-and-classes-policy-and-tests` is `supported`)
 - unify non-exported classes and private: interfaces/types into propagatePrivateLiveness in specs/metrics/spec-unused-symbols.lion.json (`spec-unused-private-types-and-classes-unified-fixpoint` is `supported`)
+- policy/invariants/spec-unused-private-types.json (`spec-unused-private-types-invariant-rules` is `supported`)
+- formally verified kernel specs/metrics/spec-unused-private-types-kernel.lion.json (`spec-unused-private-types-kernel-verified` is `supported`)
+- auto-discovered policy extension specs/metrics/policy-spec-unused-private-types.lion.json + property-based and TLA+ tests (`spec-unused-private-types-policy-extension` is `supported`)
 
 ### Documentation
 
@@ -187,6 +190,7 @@
 - Migrate all 416 raw HTML doc_block entries across all 51 docs-model/pages/**/*.json files to declarative @lionlang/ui programs while preserving heading IDs, search anchors, and policy metadata. (`docs-model-declarative-ui` is `supported`)
 - Extend @lionlang/ui lowering with XSS-safe inline links, nested bold/code, keyboard shortcuts, prose lists, heading/table data-* metadata, and ui/kv entries layout without adding new UI_KINDS. (`ui-prose-structured-docs-primitives` is `supported`)
 - Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide. (`spec-unused-imports-constants-blog-published` is `supported`)
+- publish docs-model/blog/spec-unused-private-types.json (`spec-unused-private-types-blog-published` is `supported`)
 
 ### Decided
 
@@ -269,6 +273,7 @@
 - Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved shouldFlagUnusedFunction and joint fixpoint predicates, unify private constant and private function liveness propagation in specs/metrics/spec-unused-symbols.lion.json, update policy/invariants/spec-unused-symbols.json (`spec-unused-private-functions-invariant-design`: `unified-private-const-and-function-liveness-fixpoint` over `separate-function-only-dead-code-pass`, `underscore-prefix-exemption-for-functions`)
 - Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide. (`spec-unused-imports-constants-design`: `modular-policy-spec-unused-imports-constants` over `ad-hoc-per-spec-cleanup`)
 - Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant (`spec-unused-private-types-and-classes-design`: `unified-private-const-function-class-type-liveness-fixpoint` over `separate-class-and-type-dead-code-pass`, `naive-raw-key-token-scanning`)
+- Add a standalone modular policy invariant (policy/invariants/spec-unused-private-types.json + formally verified kernel specs/metrics/spec-unused-private-types-kernel.lion.json + auto-discovered policy extension specs/metrics/policy-spec-unused-private-types.lion.json + property-based and TLA+ tests) flagging unused private: type aliases and interfaces across all specs/**/*.lion.json. (`spec-unused-private-types-design`: `modular-policy-spec-unused-private-types` over `treat-private-types-as-roots-or-regex-ts`, `underscore-exemption-for-private-types`)
 
 ### Rules
 
@@ -376,6 +381,7 @@
 - Dead non-exported helper functions — including self-recursive or mutually recursive dead cycles, as well as any private constants or imports referenced only by dead helpers — fail closed in both bun run extract and bun run policy (rule `spec-unused-private-functions-invariant-rule`)
 - Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide. (rule `spec-unused-imports-constants-invariant`)
 - Dead non-exported classes and dead private: interfaces/types — including generic/extends headers, self-recursive or mutually recursive dead cycles across classes, types, functions, constants, and imports — fail closed in both bun run extract and bun run policy (rule `spec-unused-private-types-and-classes-invariant-rule`)
+- Every specs/**/*.lion.json module is checked by bun run policy for unused private: type aliases (spec-unused-private-type) and unused private: interfaces (spec-unused-private-interface) (rule `spec-unused-private-types-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

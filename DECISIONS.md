@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 627 questions have been decided, 383 records explain them, and of what the records assert, 1978 hold when Lion is run, 0 are broken, 802 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 628 questions have been decided, 384 records explain them, and of what the records assert, 1983 hold when Lion is run, 0 are broken, 803 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -633,6 +633,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`spec-unused-private-functions-invariant-design`](#spec-unused-private-functions-invariant-design) | `unified-private-const-and-function-liveness-fixpoint` | [Enforce no unused non-exported helper functions across Lion specs](#spec-unused-private-functions-invariant) |
 | 2026-12-06 | [`spec-unused-imports-constants-design`](#spec-unused-imports-constants-design) | `modular-policy-spec-unused-imports-constants` | [Enforce no unused spec imports and private constants repo-wide](#spec-unused-imports-constants) |
 | 2026-12-06 | [`spec-unused-private-types-and-classes-design`](#spec-unused-private-types-and-classes-design) | `unified-private-const-function-class-type-liveness-fixpoint` | [Enforce no unused non-exported classes or private: types/interfaces across Lion specs](#spec-unused-private-types-and-classes) |
+| 2026-12-06 | [`spec-unused-private-types-design`](#spec-unused-private-types-design) | `modular-policy-spec-unused-private-types` | [Enforce no unused private: type aliases and interfaces across Lion specs](#spec-unused-private-types) |
 
 <a id="program-representation"></a>
 
@@ -16026,3 +16027,37 @@ Recorded 2026-12-06 in `history/notes/spec-unused-private-types-and-classes.json
 - Holds when Lion is run: `spec-unused-private-types-and-classes-kernel-verified` is `supported`. "Extend specs/metrics/spec-unused-symbols-kernel.lion.json with formally proved class and private type/interface header/classification predicates and a 4-kind TLA+ fixpoint invariant"
 - Holds when Lion is run: `spec-unused-private-types-and-classes-unified-fixpoint` is `supported`. "unify non-exported classes and private: interfaces/types into propagatePrivateLiveness in specs/metrics/spec-unused-symbols.lion.json"
 - Holds when Lion is run: `spec-unused-private-types-and-classes-policy-and-tests` is `supported`. "update policy/invariants/spec-unused-symbols.json and specs/metrics/policy-spec-unused-symbols.lion.json, and verify with property-based tests and TLA+/proof models"
+
+<a id="spec-unused-private-types-design"></a>
+
+## spec-unused-private-types-design
+
+Now: `modular-policy-spec-unused-private-types`.
+
+- 2026-12-06 `spec-unused-private-types-design`: `modular-policy-spec-unused-private-types` over `treat-private-types-as-roots-or-regex-ts`, `underscore-exemption-for-private-types`: "Add a standalone modular policy invariant (policy/invariants/spec-unused-private-types.json + formally verified kernel specs/metrics/spec-unused-private-types-kernel.lion.json + auto-discovered policy extension specs/metrics/policy-spec-unused-private-types.lion.json + property-based and TLA+ tests) flagging unused private: type aliases and interfaces across all specs/**/*.lion.json." (`spec-unused-private-types.json`)
+
+<a id="spec-unused-private-types"></a>
+
+### Enforce no unused private: type aliases and interfaces across Lion specs
+
+Recorded 2026-12-06 in `history/notes/spec-unused-private-types.json`.
+
+**Context.** Lion's modular policy invariants checked unused imports, private constants, and private helper functions across specs/**/*.lion.json, but left private: type aliases and private: interfaces unaudited.
+
+**Decision.** Add a standalone modular policy invariant (policy/invariants/spec-unused-private-types.json + formally verified kernel specs/metrics/spec-unused-private-types-kernel.lion.json + auto-discovered policy extension specs/metrics/policy-spec-unused-private-types.lion.json + property-based and TLA+ tests) flagging unused private: type aliases and interfaces across all specs/**/*.lion.json.
+
+**Consequences.** Every specs/**/*.lion.json module is checked by bun run policy for unused private: type aliases (spec-unused-private-type) and unused private: interfaces (spec-unused-private-interface), catching self-recursive and mutually recursive dead type cycles as well as private types referenced only by dead private helpers or unrelated value expressions while preserving live generic headers, extends clauses, and exportNames re-exports, and publish docs-model/blog/spec-unused-private-types.json.
+
+**Alternatives considered.**
+
+- Treat private: interfaces and type aliases as always-live roots or check them only with regex scans over generated TypeScript. Treating private: types as roots hides dead internal types and mutually recursive dead type cycles, while regex scanning generated TypeScript misses Lion spec structure, generic headers, and compiler-exact type positions.
+- Exempt underscore-prefixed private: types or interfaces from dead-type checks. Type aliases and interfaces are erased completely at runtime and can never perform module-init side effects; an unreferenced private: type or interface is dead regardless of name prefix.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-unused-private-types-design`: `modular-policy-spec-unused-private-types`. "Add a standalone modular policy invariant (policy/invariants/spec-unused-private-types.json + formally verified kernel specs/metrics/spec-unused-private-types-kernel.lion.json + auto-discovered policy extension specs/metrics/policy-spec-unused-private-types.lion.json + property-based and TLA+ tests) flagging unused private: type aliases and interfaces across all specs/**/*.lion.json."
+- Holds when Lion is run: rule `spec-unused-private-types-invariant` holds. "Every specs/**/*.lion.json module is checked by bun run policy for unused private: type aliases (spec-unused-private-type) and unused private: interfaces (spec-unused-private-interface)"
+- Holds when Lion is run: `spec-unused-private-types-kernel-verified` is `supported`. "formally verified kernel specs/metrics/spec-unused-private-types-kernel.lion.json"
+- Holds when Lion is run: `spec-unused-private-types-policy-extension` is `supported`. "auto-discovered policy extension specs/metrics/policy-spec-unused-private-types.lion.json + property-based and TLA+ tests"
+- Holds when Lion is run: `spec-unused-private-types-invariant-rules` is `supported`. "policy/invariants/spec-unused-private-types.json"
+- Holds when Lion is run: `spec-unused-private-types-blog-published` is `supported`. "publish docs-model/blog/spec-unused-private-types.json"
