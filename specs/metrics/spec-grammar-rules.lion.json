@@ -1758,7 +1758,7 @@
     },
     {
       "name": "CONSTANT_BUILTIN_HEADS",
-      "export": false,
+      "export": true,
       "type": "ReadonlySet<string>",
       "runtimeOnly": true,
       "value": [
@@ -9809,16 +9809,8 @@
             ]
           ],
           [
-            "walkSpecExpr",
-            [
-              ".",
-              "c",
-              "value"
-            ],
-            [
-              "new",
-              "Set<string>"
-            ],
+            "define",
+            "cCtx",
             {
               "arities": "arities",
               "declaredNames": "declaredNames",
@@ -9836,7 +9828,47 @@
                   "name"
                 ]
               ]
-            },
+            }
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "c",
+                  "type"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ]
+            ],
+            [
+              "checkBareNullishLiteral",
+              [
+                ".",
+                "c",
+                "value"
+              ],
+              "cCtx"
+            ]
+          ],
+          [
+            "walkSpecExpr",
+            [
+              ".",
+              "c",
+              "value"
+            ],
+            [
+              "new",
+              "Set<string>"
+            ],
+            "cCtx",
             false
           ]
         ],
@@ -9885,44 +9917,91 @@
                 ]
               ],
               [
-                "walkSpecExpr",
+                "begin",
                 [
-                  ".",
-                  "field",
-                  "init"
+                  "define",
+                  "fCtx",
+                  {
+                    "arities": "arities",
+                    "declaredNames": "declaredNames",
+                    "errors": "errors",
+                    "inConst": false,
+                    "where": [
+                      "template",
+                      [
+                        "quote",
+                        "field "
+                      ],
+                      [
+                        ".",
+                        "cls",
+                        "name"
+                      ],
+                      [
+                        "quote",
+                        "."
+                      ],
+                      [
+                        ".",
+                        "field",
+                        "name"
+                      ]
+                    ]
+                  }
                 ],
                 [
-                  "new",
-                  "Set<string>"
-                ],
-                {
-                  "arities": "arities",
-                  "declaredNames": "declaredNames",
-                  "errors": "errors",
-                  "inConst": false,
-                  "where": [
-                    "template",
+                  "if",
+                  [
+                    "or",
                     [
-                      "quote",
-                      "field "
+                      "not",
+                      [
+                        "value/equals?",
+                        [
+                          ".",
+                          "field",
+                          "type"
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ]
                     ],
                     [
-                      ".",
-                      "cls",
-                      "name"
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ],
+                      "value/equals?",
+                      [
+                        ".",
+                        "field",
+                        "optional"
+                      ],
+                      true
+                    ]
+                  ],
+                  [
+                    "checkBareNullishLiteral",
                     [
                       ".",
                       "field",
-                      "name"
-                    ]
+                      "init"
+                    ],
+                    "fCtx"
                   ]
-                },
-                false
+                ],
+                [
+                  "walkSpecExpr",
+                  [
+                    ".",
+                    "field",
+                    "init"
+                  ],
+                  [
+                    "new",
+                    "Set<string>"
+                  ],
+                  "fCtx",
+                  false
+                ]
               ]
             ]
           ],

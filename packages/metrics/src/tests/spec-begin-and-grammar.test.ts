@@ -14,7 +14,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { Arbitrary, Schema } from "effect";
 import {
   formatSpecFormsReference,
   scaffoldCompiledModule,
@@ -23,12 +23,35 @@ import { validateSpecExpressions } from "../extract-ts.ts";
 import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
+  STATEMENT_ONLY_FORMS,
   SUPPORTED_SPEC_OPERATORS,
 } from "../extract-ts-core.ts";
 import { emitModuleRaw as emitStage1Raw } from "../lion-compiler.ts";
+import { SKIP_SPEC_HEADS } from "../spec-grammar-helpers.ts";
+import {
+  BARE_GLOBAL_HINTS,
+  CONSTANT_BUILTIN_HEADS,
+  HYPHENATED_SPEC_HEADS,
+  INVALID_OPERATOR_HINTS,
+  JS_RESERVED_KEYWORD_HINTS,
+  SPECIAL_WALKER_HEADS,
+} from "../spec-grammar-rules.ts";
 import { safeIdentArb } from "./policy-test-helpers.ts";
 
 const identArb = safeIdentArb;
+const rawFieldArb = Arbitrary.filter(
+  identArb,
+  (name) =>
+    !(
+      SKIP_SPEC_HEADS.has(name) ||
+      STATEMENT_ONLY_FORMS.has(name) ||
+      SPECIAL_WALKER_HEADS.has(name) ||
+      CONSTANT_BUILTIN_HEADS.has(name) ||
+      Object.hasOwn(INVALID_OPERATOR_HINTS, name) ||
+      Object.hasOwn(JS_RESERVED_KEYWORD_HINTS, name) ||
+      Object.hasOwn(BARE_GLOBAL_HINTS, name)
+    )
+);
 const capIdentArb = Schema.String.check(Schema.isPattern(/^[A-Z][a-z]{2,8}$/));
 
 const makeFnSpec = (fnName: string, body: unknown): LionModuleSpec => ({
@@ -117,22 +140,31 @@ describe("statement-position begin unification & whole-class spec grammar guards
       fnName: identArb,
       globalName: capIdentArb,
       left: identArb,
+      rawField: rawFieldArb,
       right: identArb,
-      rawField: identArb,
     },
     ({ fnName, globalName, left, right, rawField }) => {
       const globalErrs = validateSpecExpressions(
         makeFnSpec(fnName, [`global/${globalName}`, "xs"])
       );
       expect(globalErrs.length).toBeGreaterThan(0);
-      expect(globalErrs[0]).toContain(`["global", "${globalName}"]`);
+      const expectedGlobalHint =
+        BARE_GLOBAL_HINTS[globalName] ?? `["global", "${globalName}"]`;
+      expect(globalErrs[0]).toContain(expectedGlobalHint);
 
       const hyphenHead = `${left}-${right}`;
       const hyphenErrs = validateSpecExpressions(
         makeFnSpec(fnName, [hyphenHead, "xs"])
       );
       expect(hyphenErrs.length).toBeGreaterThan(0);
-      expect(hyphenErrs[0]).toContain("hyphenated");
+      if (
+        !(
+          Object.hasOwn(INVALID_OPERATOR_HINTS, hyphenHead) ||
+          HYPHENATED_SPEC_HEADS.includes(hyphenHead)
+        )
+      ) {
+        expect(hyphenErrs[0]).toContain("hyphenated");
+      }
 
       const defineMutErrs = validateSpecExpressions(
         makeFnSpec(fnName, ["begin", ["define-mut", "i", 0], ["return", "i"]])
