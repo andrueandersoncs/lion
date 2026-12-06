@@ -7,6 +7,7 @@
  * - [prove] deriveTaskIdForCandidate is idempotent and prefixes res- cleanly (proved: true, proof/valid?: true)
  * - [prove] inferCandidateMagnitude escalates cleanly across S, M, and L complexity bands (proved: true, proof/valid?: true)
  * - [prove] inferScopeTagsForCandidate extracts unambiguous package write scopes without false positives (proved: true, proof/valid?: true)
+ * - [prove] shouldSelectRoadmapCandidate honors --all-stage1 even with --run or --candidate while preserving default Stage-1 and full-run DAG modes (proved: true, proof/valid?: true)
  */
 
 /** Fail-closed promotion guard: returns true iff candidate is open to_build, not already queued, has zero unexamined adoptions, and has an adopting verdict. */
@@ -49,6 +50,14 @@ export const inferScopeTagsForCandidate = (candidateId: string, summary: string)
   const s8 = (text).includes("packages/site-runtime") ? " [scope:write:packages/site-runtime]" : "";
   const s9 = (text).includes("skills/") ? " [scope:write:skills]" : "";
   return `${s1}${s2}${s3}${s4}${s5}${s6}${s7}${s8}${s9}`;
+};
+
+/** Verified candidate-selection filter: honors explicit --all-stage1 conjunctively even when --run or --candidate is set, defaults to Stage-1 only when no run/candidate filter is given, and preserves full multi-stage run/candidate promotion when --all-stage1 is false. */
+export const shouldSelectRoadmapCandidate = (stage: number, allStage1: boolean, hasRunFilter: boolean, hasCandidateFilter: boolean, matchesCandidateFilter: boolean): boolean => {
+  const candidateOk = !(hasCandidateFilter) || matchesCandidateFilter;
+  const restrictToStage1 = allStage1 || (!(hasRunFilter) && !(hasCandidateFilter));
+  const stageOk = !(restrictToStage1) || (stage === 1);
+  return candidateOk && stageOk;
 };
 
 /** Constructs a concise, structured work-queue task title citing the run, candidate, stage, caveats, live capability probes, and inferred [scope:...] tags. */

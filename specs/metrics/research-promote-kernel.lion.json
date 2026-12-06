@@ -82,6 +82,25 @@
       ]
     },
     {
+      "name": "shouldSelectRoadmapCandidate",
+      "doc": "Verified candidate-selection filter: honors explicit --all-stage1 conjunctively even when --run or --candidate is set, defaults to Stage-1 only when no run/candidate filter is given, and preserves full multi-stage run/candidate promotion when --all-stage1 is false.",
+      "params": [
+        ["stage", "number"],
+        ["allStage1", "boolean"],
+        ["hasRunFilter", "boolean"],
+        ["hasCandidateFilter", "boolean"],
+        ["matchesCandidateFilter", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "candidateOk", ["or", ["not", "hasCandidateFilter"], "matchesCandidateFilter"]],
+        ["define", "restrictToStage1", ["or", "allStage1", ["and", ["not", "hasRunFilter"], ["not", "hasCandidateFilter"]]]],
+        ["define", "stageOk", ["or", ["not", "restrictToStage1"], ["=", "stage", 1]]],
+        ["and", "candidateOk", "stageOk"]
+      ]
+    },
+    {
       "name": "buildPromotionTaskTitle",
       "doc": "Constructs a concise, structured work-queue task title citing the run, candidate, stage, caveats, live capability probes, and inferred [scope:...] tags.",
       "params": [
@@ -150,6 +169,22 @@
         "and",
         ["=", ["inferScopeTagsForCandidate", ["quote", "unify-cli"], ["quote", "Consolidate helpers in packages/metrics and packages/cli"]], ["quote", " [scope:write:packages/cli] [scope:write:packages/metrics]"]],
         ["=", ["inferScopeTagsForCandidate", ["quote", "generic-idea"], ["quote", "Abstract language improvement"]], ["quote", ""]]
+      ]
+    },
+    {
+      "name": "shouldSelectRoadmapCandidate honors --all-stage1 even with --run or --candidate while preserving default Stage-1 and full-run DAG modes",
+      "goal": [
+        "and",
+        ["=", ["shouldSelectRoadmapCandidate", 1, false, false, false, false], true],
+        ["=", ["shouldSelectRoadmapCandidate", 2, false, false, false, false], false],
+        ["=", ["shouldSelectRoadmapCandidate", 1, true, true, false, false], true],
+        ["=", ["shouldSelectRoadmapCandidate", 2, true, true, false, false], false],
+        ["=", ["shouldSelectRoadmapCandidate", 1, true, true, true, true], true],
+        ["=", ["shouldSelectRoadmapCandidate", 2, true, true, true, true], false],
+        ["=", ["shouldSelectRoadmapCandidate", 1, false, true, false, false], true],
+        ["=", ["shouldSelectRoadmapCandidate", 2, false, true, false, false], true],
+        ["=", ["shouldSelectRoadmapCandidate", 2, false, true, true, true], true],
+        ["=", ["shouldSelectRoadmapCandidate", 1, false, true, true, false], false]
       ]
     }
   ]
