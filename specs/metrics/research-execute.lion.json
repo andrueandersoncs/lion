@@ -67,15 +67,6 @@
       ]
     },
     {
-      "from": "./queue-cli.ts",
-      "names": [
-        "withSharedQueueRetry"
-      ],
-      "typeNames": [
-        "SharedQueueSessionHandle"
-      ]
-    },
-    {
       "from": "./research-ledger.ts",
       "names": [
         "defaultResearchLedgerPath",
@@ -114,19 +105,14 @@
         "assertBranchIsolatedSafety",
         "canAutoLandResearchBranch",
         "evaluateRunnerCycleAllowance",
-        "formatAutoBranchName"
+        "formatAutoBranchName",
+        "selectResearchLandingPhase"
       ]
     },
     {
       "from": "./sources.ts",
       "names": [
         "REPOSITORY"
-      ]
-    },
-    {
-      "from": "./work-queue.ts",
-      "names": [
-        "enqueueMergeItem"
       ]
     },
     {
@@ -142,13 +128,23 @@
         "HydratedLeadMetadata",
         "ResearchExecutionCharter"
       ]
+    },
+    {
+      "from": "./research-land.ts",
+      "names": [
+        "autoLandVerifiedResearchBranch",
+        "resolveResearchTargetBranch"
+      ],
+      "typeNames": [
+        "ResearchLandHook"
+      ]
     }
   ],
   "interfaces": {
     "ResearchAuditMetrics": "{\n  readonly candidatesCount: number;\n  readonly checks: ResearchQualityChecks;\n  readonly closedObligationsCount: number;\n  readonly detailLog: readonly string[];\n  readonly externalPublishersCount: number;\n  readonly liveCapProbesCount: number;\n  readonly reportBytes: number;\n  readonly scorecard: ResearchQualityScorecard;\n}",
     "AutonomousResearchAgentOutcome": "{\n  readonly cacheReadTokens?: number | undefined;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly inputTokens?: number | undefined;\n  readonly ok: boolean;\n  readonly outputTokens?: number | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
-    "AutonomousResearchRunOptions": "{\n  readonly autoLand?: boolean | undefined;\n  readonly charter: ResearchExecutionCharter;\n  readonly critic?: boolean | undefined;\n  readonly dateCompact: string;\n  readonly deepReview?: boolean | undefined;\n  readonly domain?: string | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly model?: string | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
-    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly phase?: \"agent\" | \"failed\" | \"prefetch\" | \"repair\" | \"staged\" | \"verify\" | undefined;\n  readonly prefix: string;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
+    "AutonomousResearchRunOptions": "{\n  readonly autoLand?: boolean | undefined;\n  readonly charter: ResearchExecutionCharter;\n  readonly critic?: boolean | undefined;\n  readonly dateCompact: string;\n  readonly deepReview?: boolean | undefined;\n  readonly domain?: string | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly landResearchBranch?: ResearchLandHook | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly mergeValidateCmd?: string | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultMergeValidate?: boolean | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
+    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly phase?: \"agent\" | \"failed\" | \"merged\" | \"prefetch\" | \"queued\" | \"repair\" | \"staged\" | \"verify\" | undefined;\n  readonly prefix: string;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
   },
   "constants": [
     {
@@ -4852,14 +4848,24 @@
         ],
         [
           "define",
+          "targetBranch",
+          [
+            "resolveResearchTargetBranch",
+            "repoRoot",
+            [
+              ".",
+              "options",
+              "targetBranch"
+            ]
+          ]
+        ],
+        [
+          "define",
           "baseSha",
           [
             "resolveGitSha",
             "repoRoot",
-            [
-              "quote",
-              "HEAD"
-            ]
+            "targetBranch"
           ]
         ],
         [
@@ -4884,10 +4890,7 @@
               ],
               "branchName",
               "wtDir",
-              [
-                "quote",
-                "HEAD"
-              ]
+              "baseSha"
             ]
           ]
         ],
@@ -5134,7 +5137,7 @@
             [
               [
                 "phaseName",
-                "\"agent\" | \"failed\" | \"prefetch\" | \"repair\" | \"staged\" | \"verify\""
+                "\"agent\" | \"failed\" | \"merged\" | \"prefetch\" | \"queued\" | \"repair\" | \"staged\" | \"verify\""
               ]
             ],
             [
@@ -7570,18 +7573,30 @@
                   [
                     "if",
                     [
-                      "canAutoLandResearchBranch",
+                      "and",
                       [
-                        ".",
-                        "charter",
-                        "allowAutoMergeToMain"
+                        "!=",
+                        [
+                          ".",
+                          "options",
+                          "autoLand"
+                        ],
+                        false
                       ],
-                      "ok",
-                      "branchName"
+                      [
+                        "canAutoLandResearchBranch",
+                        [
+                          ".",
+                          "charter",
+                          "allowAutoMergeToMain"
+                        ],
+                        "ok",
+                        "branchName"
+                      ]
                     ],
                     [
                       "quote",
-                      "PASSED — 12/12 gates verified, queued for automatic landing on main"
+                      "PASSED — 12/12 gates verified, auto-integrating onto main"
                     ],
                     [
                       "quote",
@@ -7661,20 +7676,32 @@
                 [
                   "if",
                   [
-                    "canAutoLandResearchBranch",
+                    "and",
                     [
-                      ".",
-                      "charter",
-                      "allowAutoMergeToMain"
+                      "!=",
+                      [
+                        ".",
+                        "options",
+                        "autoLand"
+                      ],
+                      false
                     ],
-                    "ok",
-                    "branchName"
+                    [
+                      "canAutoLandResearchBranch",
+                      [
+                        ".",
+                        "charter",
+                        "allowAutoMergeToMain"
+                      ],
+                      "ok",
+                      "branchName"
+                    ]
                   ],
                   [
                     "template",
                     [
                       "quote",
-                      "12/12 gates passed — queued for automatic speculative merge onto `main` via `"
+                      "12/12 gates passed — automatically integrated onto `main` via `"
                     ],
                     [
                       ".",
@@ -8145,170 +8172,81 @@
           ]
         ],
         [
-          "let",
-          "mergeQueued",
-          false,
-          "boolean"
-        ],
-        [
-          "if",
+          "define",
+          "landRes",
           [
-            "and",
-            "ok",
+            "ts/await",
             [
-              "!=",
-              [
-                ".",
-                "options",
-                "autoLand"
-              ],
-              false
-            ],
-            [
-              "number/greaterThan",
-              [
-                ".",
-                "commitSha",
-                "length"
-              ],
-              0
-            ],
-            [
-              "canAutoLandResearchBranch",
-              [
-                ".",
-                "charter",
-                "allowAutoMergeToMain"
-              ],
-              "ok",
-              "branchName"
-            ]
-          ],
-          [
-            "try",
-            [
-              "block",
-              [
-                "define",
-                "mqId",
-                [
-                  "template",
+              "autoLandVerifiedResearchBranch",
+              {
+                "allowAutoMergeToMain": [
+                  ".",
+                  "charter",
+                  "allowAutoMergeToMain"
+                ],
+                "autoLand": [
+                  ".",
+                  "options",
+                  "autoLand"
+                ],
+                "baseSha": "baseSha",
+                "branchName": "branchName",
+                "commitSha": "commitSha",
+                "landResearchBranch": [
+                  ".",
+                  "options",
+                  "landResearchBranch"
+                ],
+                "mergeValidateCmd": [
+                  ".",
+                  "options",
+                  "mergeValidateCmd"
+                ],
+                "noDefaultMergeValidate": [
+                  ".",
+                  "options",
+                  "noDefaultMergeValidate"
+                ],
+                "ok": "ok",
+                "onQueued": [
+                  "lambda",
+                  [],
                   [
-                    "quote",
-                    "mq-res-"
-                  ],
-                  "runId"
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  "withSharedQueueRetry",
-                  "repoRoot",
-                  [
-                    ".",
-                    "options",
-                    "storePath"
-                  ],
-                  [
-                    "ts/async-lambda",
+                    "ts/call",
+                    "persistPhase",
                     [
-                      [
-                        "h",
-                        "SharedQueueSessionHandle"
-                      ]
-                    ],
-                    [
-                      "ts/await",
-                      [
-                        "enqueueMergeItem",
-                        [
-                          ".",
-                          "h",
-                          "session"
-                        ],
-                        {
-                          "baseSha": "baseSha",
-                          "branch": "branchName",
-                          "epoch": 1,
-                          "headSha": "commitSha",
-                          "id": "mqId",
-                          "status": [
-                            "quote",
-                            "queued"
-                          ]
-                        }
-                      ]
+                      "quote",
+                      "queued"
                     ]
                   ]
-                ]
-              ],
-              [
-                "set!",
-                "mergeQueued",
-                true
-              ],
-              [
-                ".call",
-                [
+                ],
+                "repoRoot": "repoRoot",
+                "runId": "runId",
+                "storePath": [
                   ".",
-                  [
-                    "global",
-                    "process"
-                  ],
-                  "stderr"
+                  "options",
+                  "storePath"
                 ],
-                "write",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "[research] 12/12 gates passed — auto-enqueued "
-                  ],
-                  "branchName",
-                  [
-                    "quote",
-                    " into speculative merge queue ("
-                  ],
-                  "mqId",
-                  [
-                    "quote",
-                    ")\n"
-                  ]
-                ]
-              ]
-            ],
-            "mqErr",
+                "targetBranch": "targetBranch"
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "terminalPhase",
+          [
+            "selectResearchLandingPhase",
+            "ok",
             [
-              ".call",
-              [
-                ".",
-                [
-                  "global",
-                  "process"
-                ],
-                "stderr"
-              ],
-              "write",
-              [
-                "template",
-                [
-                  "quote",
-                  "[research] merge-queue auto-enqueue skipped: "
-                ],
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "String"
-                  ],
-                  "mqErr"
-                ],
-                [
-                  "quote",
-                  "\n"
-                ]
-              ]
+              ".",
+              "landRes",
+              "merged"
+            ],
+            [
+              ".",
+              "landRes",
+              "mergeQueued"
             ]
           ]
         ],
@@ -8318,6 +8256,11 @@
           {
             "audit": "audit",
             "autoPromotedCount": "autoPromotedCount",
+            "branchDeleted": [
+              ".",
+              "landRes",
+              "branchDeleted"
+            ],
             "branchName": "branchName",
             "changedFiles": "changedFiles",
             "commitSha": "commitSha",
@@ -8362,24 +8305,23 @@
               ],
               "mergeCommand"
             ],
-            "mergeQueued": "mergeQueued",
-            "ok": "ok",
-            "phase": [
-              "as",
-              [
-                "if",
-                "ok",
-                [
-                  "quote",
-                  "staged"
-                ],
-                [
-                  "quote",
-                  "failed"
-                ]
-              ],
-              "\"failed\" | \"staged\""
+            "merged": [
+              ".",
+              "landRes",
+              "merged"
             ],
+            "mergedSha": [
+              ".",
+              "landRes",
+              "mergedSha"
+            ],
+            "mergeQueued": [
+              ".",
+              "landRes",
+              "mergeQueued"
+            ],
+            "ok": "ok",
+            "phase": "terminalPhase",
             "prefix": "prefix",
             "promotedTaskIds": "promotedTaskIds",
             "relatedUrls": "relatedUrls",
@@ -8509,18 +8451,7 @@
             "url"
           ],
           "meta",
-          [
-            "if",
-            "ok",
-            [
-              "quote",
-              "staged"
-            ],
-            [
-              "quote",
-              "failed"
-            ]
-          ],
+          "terminalPhase",
           "branchName",
           [
             "template",
@@ -8571,6 +8502,11 @@
               ": ok="
             ],
             "ok",
+            [
+              "quote",
+              " phase="
+            ],
+            "terminalPhase",
             [
               "quote",
               " score="
