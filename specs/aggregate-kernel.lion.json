@@ -17,6 +17,14 @@
           "sum",
           "mean",
           "median",
+          "quantile",
+          "variance",
+          "varianceSample",
+          "covar",
+          "covarSample",
+          "histogram",
+          "binnedHistogram",
+          "lttb",
           "argMin",
           "argMax",
           "min",
@@ -133,6 +141,14 @@
         [["value/equals?", "kind", "count"], true],
         [["value/equals?", "kind", "mean"], true],
         [["value/equals?", "kind", "median"], true],
+        [["value/equals?", "kind", "quantile"], true],
+        [["value/equals?", "kind", "variance"], true],
+        [["value/equals?", "kind", "varianceSample"], true],
+        [["value/equals?", "kind", "covar"], true],
+        [["value/equals?", "kind", "covarSample"], true],
+        [["value/equals?", "kind", "histogram"], true],
+        [["value/equals?", "kind", "binnedHistogram"], true],
+        [["value/equals?", "kind", "lttb"], true],
         [["value/equals?", "kind", "sum"], true],
         ["else", false]
       ]
@@ -303,6 +319,121 @@
             0
           ]
         ]
+      ]
+    },
+    {
+      "name": "clampBinIndex",
+      "doc": "Clamps a histogram bin index `idx` into `[0, bins - 1]` for `bins >= 1`.",
+      "params": [
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "bins",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "number/lessThan",
+            "idx",
+            0
+          ],
+          0
+        ],
+        [
+          [
+            "number/greaterThanOrEqualTo",
+            "idx",
+            "bins"
+          ],
+          [
+            "number/subtract",
+            "bins",
+            1
+          ]
+        ],
+        [
+          "else",
+          "idx"
+        ]
+      ]
+    },
+    {
+      "name": "lttbOutputLength",
+      "doc": "Exact output length of LTTB downsampling (`min(n, threshold)` for `n >= 0`, `threshold >= 1`).",
+      "params": [
+        [
+          "n",
+          "number"
+        ],
+        [
+          "threshold",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "n",
+            "threshold"
+          ],
+          "n"
+        ],
+        [
+          "else",
+          "threshold"
+        ]
+      ]
+    },
+    {
+      "name": "lttbBucketOffset",
+      "doc": "1-based interior bucket start index `floor(bucket * (n - 2) / (threshold - 2)) + 1` for LTTB.",
+      "params": [
+        [
+          "bucket",
+          "number"
+        ],
+        [
+          "n",
+          "number"
+        ],
+        [
+          "threshold",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/add",
+        [
+          "number/floor",
+          [
+            "number/divide",
+            [
+              "number/multiply",
+              "bucket",
+              [
+                "number/subtract",
+                "n",
+                2
+              ]
+            ],
+            [
+              "number/subtract",
+              "threshold",
+              2
+            ]
+          ]
+        ],
+        1
       ]
     }
   ],
@@ -703,6 +834,174 @@
           ]
         ],
         ["=", ["isKnownAggregateKind", "unknown-agg"], false]
+      ]
+    },
+    {
+      "name": "clampBinIndex always returns an index in [0, bins - 1] and is identity on in-range indices for all bins >= 1",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?idx",
+              "?bins"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?idx",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?bins",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?bins",
+                1
+              ],
+              [
+                "or",
+                [
+                  "number/lessThan",
+                  [
+                    "clampBinIndex",
+                    "?idx",
+                    "?bins"
+                  ],
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    "clampBinIndex",
+                    "?idx",
+                    "?bins"
+                  ],
+                  "?bins"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            [
+              "?idx",
+              "?bins"
+            ],
+            [
+              "and",
+              [
+                "schema/fits?",
+                "?idx",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?bins",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?idx",
+                0
+              ],
+              [
+                "number/lessThan",
+                "?idx",
+                "?bins"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "clampBinIndex",
+                    "?idx",
+                    "?bins"
+                  ],
+                  "?idx"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "lttbOutputLength is bounded by both n and threshold and is non-negative for all n >= 0 and threshold >= 1",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?n",
+            "?t"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?t",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?n",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?t",
+              1
+            ],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  "lttbOutputLength",
+                  "?n",
+                  "?t"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "lttbOutputLength",
+                  "?n",
+                  "?t"
+                ],
+                "?n"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "lttbOutputLength",
+                  "?n",
+                  "?t"
+                ],
+                "?t"
+              ]
+            ]
+          ]
+        ]
       ]
     }
   ]

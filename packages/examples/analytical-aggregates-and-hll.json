@@ -1,0 +1,340 @@
+[
+  "begin",
+  ["relation", "telemetry", ["service", "ts", "latency", "cpu"]],
+  [
+    "fact",
+    ["telemetry", "api", 1700000000000000001, 10, 20],
+    ["telemetry", "api", 1700000000000000002, 50, 80],
+    ["telemetry", "api", 1700000000000000003, 20, 35],
+    ["telemetry", "api", 1700000000000000004, 40, 65],
+    ["telemetry", "api", 1700000000000000005, 30, 50]
+  ],
+  ["relation", "service_analytics", ["service", "p50", "p90", "var_pop", "var_samp", "cov_pop", "bins", "downsampled"]],
+  [
+    "rule",
+    [
+      "service_analytics",
+      "?svc",
+      ["aggregate/quantile", ["array/make", 0.5, "?lat"]],
+      ["aggregate/quantile", ["array/make", 0.9, "?lat"]],
+      ["aggregate/variance", "?lat"],
+      ["aggregate/varianceSample", "?lat"],
+      ["aggregate/covar", ["array/make", "?lat", "?cpu"]],
+      ["aggregate/binnedHistogram", ["array/make", 2, "?lat"]],
+      ["aggregate/lttb", ["array/make", 3, "?ts", "?lat"]]
+    ],
+    ["telemetry", "?svc", "?ts", "?lat", "?cpu"]
+  ],
+  [
+    "define",
+    "hll_max",
+    [
+      "lambda",
+      ["a", "b"],
+      ["cond", [["number/greaterThanOrEqualTo", "a", "b"], "a"], ["else", "b"]]
+    ]
+  ],
+  [
+    "define",
+    "hll_lattice_proof",
+    [
+      "proof/prove",
+      [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?a", "?b"],
+            [
+              "and",
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?a", 0],
+              ["number/lessThanOrEqualTo", "?a", 64],
+              ["number/greaterThanOrEqualTo", "?b", 0],
+              ["number/lessThanOrEqualTo", "?b", 64],
+              ["not", ["=", ["hll_max", "?a", "?b"], ["hll_max", "?b", "?a"]]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?a", "?b", "?c"],
+            [
+              "and",
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              ["schema/fits?", "?c", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?a", 0],
+              ["number/lessThanOrEqualTo", "?a", 64],
+              ["number/greaterThanOrEqualTo", "?b", 0],
+              ["number/lessThanOrEqualTo", "?b", 64],
+              ["number/greaterThanOrEqualTo", "?c", 0],
+              ["number/lessThanOrEqualTo", "?c", 64],
+              [
+                "not",
+                [
+                  "=",
+                  ["hll_max", ["hll_max", "?a", "?b"], "?c"],
+                  ["hll_max", "?a", ["hll_max", "?b", "?c"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?a"],
+            [
+              "and",
+              ["schema/fits?", "?a", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?a", 0],
+              ["number/lessThanOrEqualTo", "?a", 64],
+              ["not", ["=", ["hll_max", "?a", "?a"], "?a"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "shift_invariance_smt",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          ["=", "d1", ["-", "x", "m"]],
+          ["=", "d2", ["-", ["+", "x", "c"], ["+", "m", "c"]]],
+          ["not", ["=", "d1", "d2"]]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hll_rank_bounds",
+    [
+      "proof/bounds",
+      ["number/add", ["number/subtract", 64, "?p"], 1],
+      [
+        "and",
+        ["schema/fits?", "?p", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?p", 4],
+        ["number/lessThanOrEqualTo", "?p", 16]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "tla_hll_monotonic_invariant",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "r1"], 0],
+            ["=", ["object/get", "s", "r2"], 0],
+            ["=", ["object/get", "s", "merged"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "r1"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "r2"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "merged"], ["object/get", "s", "r1"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "merged"], ["object/get", "s", "r2"]]
+          ]
+        ],
+        "k": 3,
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "r1"], ["number/add", ["object/get", "s", "r1"], 1]],
+            ["=", ["object/get", "s2", "r2"], ["object/get", "s", "r2"]],
+            ["=", ["object/get", "s2", "merged"], ["number/add", ["object/get", "s", "merged"], 1]]
+          ]
+        ],
+        "vars": {
+          "merged": "value/integer?",
+          "r1": "value/integer?",
+          "r2": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "tla_buggy_overwrite_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 4,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "reg"], 5],
+            ["=", ["object/get", "s", "peak"], 5]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "reg"], ["number/subtract", ["object/get", "s", "reg"], 1]],
+            ["=", ["object/get", "s2", "peak"], ["object/get", "s", "peak"]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/greaterThanOrEqualTo", ["object/get", "s", "reg"], ["object/get", "s", "peak"]]
+        ],
+        "vars": {
+          "peak": "value/integer?",
+          "reg": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "gossip_step",
+    [
+      "lambda",
+      ["diff", "act"],
+      [
+        "cond",
+        [
+          ["=", "act", "stutter"],
+          "diff"
+        ],
+        [
+          ["and", ["=", "act", "gossip_sync"], ["number/greaterThan", "diff", 0]],
+          ["number/subtract", "diff", 1]
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "tla_gossip_liveness_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "gossip_sync"],
+        "init": ["array/make", 3],
+        "p": 3,
+        "q": 0,
+        "step": "gossip_step",
+        "wf": ["array/make", "gossip_sync"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "tla_gossip_liveness_sf",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "gossip_sync"],
+        "init": ["array/make", 3],
+        "p": 3,
+        "q": 0,
+        "step": "gossip_step",
+        "sf": ["array/make", "gossip_sync"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "buffered_hll_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", "act", "buffer_obs"],
+            ["number/lessThan", ["object/get", "s", "buffered"], 2]
+          ],
+          {
+            "buffered": ["number/add", ["object/get", "s", "buffered"], 1],
+            "merged": ["object/get", "s", "merged"]
+          }
+        ],
+        [
+          [
+            "and",
+            ["=", "act", "flush_merge"],
+            ["number/greaterThan", ["object/get", "s", "buffered"], 0],
+            ["number/lessThan", ["object/get", "s", "merged"], 3]
+          ],
+          {
+            "buffered": ["number/subtract", ["object/get", "s", "buffered"], 1],
+            "merged": ["number/add", ["object/get", "s", "merged"], 1]
+          }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "tla_buffered_refines_abstract",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["=", "a2", ["number/add", "a1", 1]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "buffer_obs", "flush_merge"],
+          "init": ["array/make", { "buffered": 0, "merged": 0 }],
+          "step": "buffered_hll_step"
+        },
+        "map": ["lambda", ["s"], ["object/get", "s", "merged"]]
+      }
+    ]
+  ],
+  {
+    "analytics": [
+      "query",
+      ["service_analytics", "api", "?p50", "?p90", "?var_pop", "?var_samp", "?cov_pop", "?bins", "?downsampled"]
+    ],
+    "hll_lattice_valid": ["proof/valid?", "hll_lattice_proof"],
+    "shift_invariance_unsat": ["proof/valid?", "shift_invariance_smt"],
+    "hll_rank_bounds_valid": ["proof/valid?", "hll_rank_bounds", { "atLeast": 49, "atMost": 61 }],
+    "tla_invariant_valid": ["proof/valid?", "tla_hll_monotonic_invariant"],
+    "tla_bmc_bug_caught": ["not", ["object/get", "tla_buggy_overwrite_bmc", "proved"]],
+    "tla_liveness_wf_valid": ["proof/valid?", "tla_gossip_liveness_wf"],
+    "tla_liveness_sf_valid": ["proof/valid?", "tla_gossip_liveness_sf"],
+    "tla_refines_valid": ["proof/valid?", "tla_buffered_refines_abstract"]
+  }
+]

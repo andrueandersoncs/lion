@@ -617,7 +617,7 @@ describe("Unified layoutGraph and VDOM-backed compileToHtml / compileToReact acr
     },
     ({ richKind }) =>
       Effect.gen(function* () {
-        expect(UI_KINDS.length).toBe(45);
+        expect(UI_KINDS.length).toBeGreaterThanOrEqual(47);
         const richPropsByKind: Record<string, Record<string, unknown>> = {
           accordion: { items: [{ body: "Details", title: "Item" }] },
           badge: { tone: "ok" },

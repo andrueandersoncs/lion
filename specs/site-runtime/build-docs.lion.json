@@ -1083,90 +1083,22 @@
         [
           "return",
           [
-            "template",
-            [
-              "quote",
-              "<div class=\"playground\" data-playground=\""
-            ],
-            [
-              "escapeHtmlAttr",
-              "name"
-            ],
-            [
-              "quote",
-              "\">\n  <div class=\"code-block playground-code\">\n    <pre><code data-highlight>"
-            ],
-            [
-              "escapeHtml",
-              "source"
-            ],
-            [
-              "quote",
-              "</code></pre>\n  </div>\n  <div class=\"playground-output\">\n    <span class=\"playground-status is-"
-            ],
-            "status",
-            [
-              "quote",
-              "\">"
-            ],
-            [
-              "cond",
-              [
-                [
-                  ".",
-                  "response",
-                  "ok"
-                ],
-                [
-                  "quote",
-                  "result"
-                ]
+            "renderUiToHtml",
+            {
+              "$ui": [
+                "quote",
+                "playground"
               ],
-              [
-                "else",
-                [
-                  "quote",
-                  "error"
-                ]
-              ]
-            ],
-            [
-              "quote",
-              "</span>\n    <pre class=\"playground-result"
-            ],
-            [
-              "cond",
-              [
-                [
-                  ".",
-                  "response",
-                  "ok"
-                ],
-                [
-                  "quote",
-                  ""
-                ]
+              "children": [
+                "array/make"
               ],
-              [
-                "else",
-                [
-                  "quote",
-                  " is-error"
-                ]
-              ]
-            ],
-            [
-              "quote",
-              "\"><code>"
-            ],
-            [
-              "escapeHtml",
-              "result"
-            ],
-            [
-              "quote",
-              "</code></pre>\n  </div>\n</div>"
-            ]
+              "props": {
+                "name": "name",
+                "result": "result",
+                "source": "source",
+                "status": "status"
+              }
+            }
           ]
         ]
       ],
@@ -2775,44 +2707,148 @@
         [
           "return",
           [
-            "template",
-            [
-              "quote",
-              "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Docs — Lion</title>\n    <meta\n      name=\"description\"\n      content=\"Lion documentation: tutorials, how-to guides, reference, and explanation, with live examples and @lionlang/ui widgets generated from Lion programs.\"\n    >\n    <meta name=\"theme-color\" content=\"#09090b\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:url\" content=\"https://lionlang.dev/docs.html\">\n    <meta property=\"og:title\" content=\"Docs — Lion\">\n    <meta\n      property=\"og:description\"\n      content=\"Learn Lion, the JSON-based Lisp, with tutorials, how-to guides, a complete reference, and explanations. Every example runs in your browser.\"\n    >\n    <meta property=\"og:image\" content=\"https://lionlang.dev/assets/fold-map.webp\">\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n    <link\n      href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap\"\n      rel=\"stylesheet\"\n    >\n    <link rel=\"stylesheet\" href=\"styles.css\">\n    <link rel=\"alternate\" type=\"text/markdown\" href=\"llms.txt\" title=\"Lion for LLMs and agents\">\n    <link\n      rel=\"icon\"\n      href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>\"\n    >\n    <script>\n    \"use strict\";\n    document.documentElement.classList.add(\"js\");\n    </script>\n    <script type=\"module\" src=\"script.js\"></script>\n    <script type=\"module\" src=\"playground.js\"></script>\n    <script type=\"module\" src=\"docs.js\"></script>\n  </head>\n  <body class=\"docs-page\">\n    <!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->\n    "
-            ],
-            [
-              "renderSiteNav",
-              {
-                "page": [
+            "buildStaticPageHtml",
+            {
+              "body": [
+                "template",
+                [
                   "quote",
-                  "docs"
+                  "    <div class=\"docs-shell\">\n      <button type=\"button\" class=\"docs-menu-btn\" aria-expanded=\"false\" aria-controls=\"docs-sidebar\">\n        <span class=\"docs-menu-icon\" aria-hidden=\"true\"></span>\n        <span>Browse docs</span>\n      </button>\n      "
                 ],
-                "scrolled": true
-              }
-            ],
-            [
-              "quote",
-              "\n\n    <div class=\"docs-shell\">\n      <button type=\"button\" class=\"docs-menu-btn\" aria-expanded=\"false\" aria-controls=\"docs-sidebar\">\n        <span class=\"docs-menu-icon\" aria-hidden=\"true\"></span>\n        <span>Browse docs</span>\n      </button>\n      "
-            ],
-            [
-              "renderSidebar",
-              "docs",
-              "quadrants"
-            ],
-            [
-              "quote",
-              "\n      <main class=\"docs-main\" id=\"top\">\n"
-            ],
-            "articles",
-            [
-              "quote",
-              "\n      </main>\n    </div>\n\n    <footer class=\"footer\">\n      <div class=\"footer-bottom\">\n        <p>Lion is released under the MIT License. These docs are generated from Lion programs in <a href=\"https://github.com/andrueandersoncs/lion/tree/main/docs-model\" target=\"_blank\" rel=\"noopener\">docs-model/</a>, and every example and UI widget comes directly from the Lion evaluator.</p>\n      </div>\n    </footer>\n    <script type=\"application/json\" id=\"docs-index\">"
-            ],
-            "index",
-            [
-              "quote",
-              "</script>\n  </body>\n</html>\n"
-            ]
+                [
+                  "renderSidebar",
+                  "docs",
+                  "quadrants"
+                ],
+                [
+                  "quote",
+                  "\n      <main class=\"docs-main\" id=\"top\">\n"
+                ],
+                "articles",
+                [
+                  "quote",
+                  "\n      </main>\n    </div>"
+                ]
+              ],
+              "bodyClass": [
+                "quote",
+                "docs-page"
+              ],
+              "footerHtml": [
+                "quote",
+                "    <footer class=\"footer\">\n      <div class=\"footer-bottom\">\n        <p>Lion is released under the MIT License. These docs are generated from Lion programs in <a href=\"https://github.com/andrueandersoncs/lion/tree/main/docs-model\" target=\"_blank\" rel=\"noopener\">docs-model/</a>, and every example and UI widget comes directly from the Lion evaluator.</p>\n      </div>\n    </footer>"
+              ],
+              "generatedComment": [
+                "quote",
+                "Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file."
+              ],
+              "headHtml": [
+                "quote",
+                "    <script>\n    \"use strict\";\n    document.documentElement.classList.add(\"js\");\n    </script>"
+              ],
+              "meta": {
+                "alternateLlmsHref": [
+                  "quote",
+                  "llms.txt"
+                ],
+                "description": [
+                  "quote",
+                  "Lion documentation: tutorials, how-to guides, reference, and explanation, with live examples and @lionlang/ui widgets generated from Lion programs."
+                ],
+                "ogDescription": [
+                  "quote",
+                  "Learn Lion, the JSON-based Lisp, with tutorials, how-to guides, a complete reference, and explanations. Every example runs in your browser."
+                ],
+                "ogImage": [
+                  "quote",
+                  "https://lionlang.dev/assets/fold-map.webp"
+                ],
+                "ogTitle": [
+                  "quote",
+                  "Docs — Lion"
+                ],
+                "ogType": [
+                  "quote",
+                  "website"
+                ],
+                "ogUrl": [
+                  "quote",
+                  "https://lionlang.dev/docs.html"
+                ],
+                "themeColor": [
+                  "quote",
+                  "#09090b"
+                ]
+              },
+              "navHtml": [
+                "renderSiteNav",
+                {
+                  "page": [
+                    "quote",
+                    "docs"
+                  ],
+                  "scrolled": true
+                }
+              ],
+              "preconnectFonts": true,
+              "scripts": [
+                "array/make",
+                {
+                  "src": [
+                    "quote",
+                    "script.js"
+                  ],
+                  "type": [
+                    "quote",
+                    "module"
+                  ]
+                },
+                {
+                  "src": [
+                    "quote",
+                    "playground.js"
+                  ],
+                  "type": [
+                    "quote",
+                    "module"
+                  ]
+                },
+                {
+                  "src": [
+                    "quote",
+                    "docs.js"
+                  ],
+                  "type": [
+                    "quote",
+                    "module"
+                  ]
+                }
+              ],
+              "stylesheets": [
+                "array/make",
+                [
+                  "quote",
+                  "styles.css"
+                ]
+              ],
+              "title": [
+                "quote",
+                "Docs — Lion"
+              ],
+              "trailingHtml": [
+                "template",
+                [
+                  "quote",
+                  "    <script type=\"application/json\" id=\"docs-index\">"
+                ],
+                "index",
+                [
+                  "quote",
+                  "</script>"
+                ]
+              ],
+              "wrapMain": false
+            }
           ]
         ]
       ],
@@ -4780,6 +4816,13 @@
         "escapeHtmlAttr",
         "escapeScriptJson",
         "slugifyHeading"
+      ]
+    },
+    {
+      "from": "@lionlang/ui/ssr",
+      "names": [
+        "buildStaticPageHtml",
+        "renderUiToHtml"
       ]
     },
     {

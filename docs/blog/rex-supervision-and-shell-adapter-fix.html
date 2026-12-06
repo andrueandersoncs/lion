@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c49101df78">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=129290e4dc">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c49101df78"></script>
+    <script type="module" src="../script.js?v=129290e4dc"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/rex-supervision-and-shell-adapter-fix.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>During our comprehensive repository dogfooding audit (<code>research/runs/dogfooding/</code>), Lion&#39;s own <code>proof/prove</code> solver caught a subtle runtime bug in <code>@lionlang/rex</code> with a minimal counterexample witness <code>{?req_s: 16}</code>: <code>RexShellAdapter.exec</code> carefully clamped <code>effectiveTimeout</code> in seconds and then dropped it on the floor when calling <code>client.runCommand(args, options.cwd)</code>, leaving <code>RexClient.defaultRunner</code> to kill every command longer than <code>15,000</code> ms. At the same time, <code>filterRexSafeEnv</code> stripped non-secret <code>LION_*</code> variables, <code>@lionlang/metrics</code> had <code>0</code> imports of <code>@lionlang/rex</code>, and <code>@lionlang/agent</code> never wired <code>createAgentRexShellAdapter</code> at startup.</p>
-<p>We fixed the entire class at the root inside declarative Lion specs (<code>specs/rex/supervision-kernel.lion.json</code>, <code>specs/rex/client.lion.json</code>, <code>specs/rex/shell-adapter.lion.json</code>, <code>specs/agent/rex-shell-wiring.lion.json</code>, and <code>specs/metrics/*.lion.json</code>), backed by a pure-Lion formal specification and TLA+ behavioral model triple (<code>packages/rex/supervision/{supervision,formal-spec,tla-model}.lion.json</code>) — adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>During our comprehensive repository dogfooding audit (<code>research/runs/dogfooding/</code>), Lion's own <code>proof/prove</code> solver caught a subtle runtime bug in <code>@lionlang/rex</code> with a minimal counterexample witness <code>{?req_s: 16}</code>: <code>RexShellAdapter.exec</code> carefully clamped <code>effectiveTimeout</code> in seconds and then dropped it on the floor when calling <code>client.runCommand(args, options.cwd)</code>, leaving <code>RexClient.defaultRunner</code> to kill every command longer than <code>15,000</code> ms. At the same time, <code>filterRexSafeEnv</code> stripped non-secret <code>LION_*</code> variables, <code>@lionlang/metrics</code> had <code>0</code> imports of <code>@lionlang/rex</code>, and <code>@lionlang/agent</code> never wired <code>createAgentRexShellAdapter</code> at startup.</p><p>We fixed the entire class at the root inside declarative Lion specs (<code>specs/rex/supervision-kernel.lion.json</code>, <code>specs/rex/client.lion.json</code>, <code>specs/rex/shell-adapter.lion.json</code>, <code>specs/agent/rex-shell-wiring.lion.json</code>, and <code>specs/metrics/*.lion.json</code>), backed by a pure-Lion formal specification and TLA+ behavioral model triple (<code>packages/rex/supervision/{supervision,formal-spec,tla-model}.lion.json</code>) — adding <code>0</code> lines to <code>@lionlang/core</code>.</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">All Rex fixes, kernels, and wiring live outside @lionlang/core</div></div>
 <div class="blog-metric"><div class="blog-metric-value">14 / 14 valid</div><div class="blog-metric-label">Formal &amp; TLA+ Proofs</div><div class="blog-metric-note">proof/prove, proof/smt, proof/bounds, invariant, 3x neg-BMC, WF/SF liveness, refines</div></div>
@@ -153,8 +152,7 @@
 <div class="blog-metric"><div class="blog-metric-value">2 / 2 true</div><div class="blog-metric-label">Live Probes Flipped</div><div class="blog-metric-note">cap-df-rex-timeout-and-env-fix + cap-df-rex-wired-in-metrics-and-agent</div></div>
 </div>
 <h2 id="1-forwarding-per-call-timeouts-and-fail-closed-env-allowlists">1. Forwarding Per-Call Timeouts and Fail-Closed Env Allowlists</h2>
-<p><code>RexClient.runCommand</code> now accepts an optional per-call <code>timeoutMs?: number</code> parameter (<code>effectiveTimeoutMs = timeoutMs ?? options.timeoutMs</code>) and preserves explicit <code>timed out</code> diagnostics when <code>execFile</code> terminates a slow process. <code>RexShellAdapter.exec</code> computes <code>computeRexCommandTimeoutMs(timeoutS, maxTimeoutS)</code> from our formally verified <code>supervision-kernel</code> (default ceiling <code>600s</code>) and forwards the exact millisecond timeout to <code>client.runCommand</code>.</p>
-<p><code>filterRexSafeEnv(env, extraAllowlist?)</code> now preserves non-secret <code>LION_*</code> variables (such as <code>LION_PROJECT_DB</code>, <code>LION_TASK_ID</code>, and <code>LION_WORKER_ID</code>) and supports exact or trailing-<code>*</code> caller <code>extraAllowlist</code> entries while enforcing <code>SECRET_ENV_NAME_RE</code> first so keys containing <code>KEY</code>, <code>SECRET</code>, <code>TOKEN</code>, <code>PASSWORD</code>, <code>AUTH</code>, <code>CREDENTIAL</code>, <code>COOKIE</code>, or <code>PRIVATE</code> can never leak — even if explicitly listed in <code>extraAllowlist</code>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p><code>RexClient.runCommand</code> now accepts an optional per-call <code>timeoutMs?: number</code> parameter (<code>effectiveTimeoutMs = timeoutMs ?? options.timeoutMs</code>) and preserves explicit <code>timed out</code> diagnostics when <code>execFile</code> terminates a slow process. <code>RexShellAdapter.exec</code> computes <code>computeRexCommandTimeoutMs(timeoutS, maxTimeoutS)</code> from our formally verified <code>supervision-kernel</code> (default ceiling <code>600s</code>) and forwards the exact millisecond timeout to <code>client.runCommand</code>.</p><p><code>filterRexSafeEnv(env, extraAllowlist?)</code> now preserves non-secret <code>LION_*</code> variables (such as <code>LION_PROJECT_DB</code>, <code>LION_TASK_ID</code>, and <code>LION_WORKER_ID</code>) and supports exact or trailing-<code>*</code> caller <code>extraAllowlist</code> entries while enforcing <code>SECRET_ENV_NAME_RE</code> first so keys containing <code>KEY</code>, <code>SECRET</code>, <code>TOKEN</code>, <code>PASSWORD</code>, <code>AUTH</code>, <code>CREDENTIAL</code>, <code>COOKIE</code>, or <code>PRIVATE</code> can never leak — even if explicitly listed in <code>extraAllowlist</code>.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Kernel-checked Lion proof that forwarded timeouts never suffer 15s truncation across 1..600s</div><div class="code-block"><pre><code data-highlight="lion">[
   &quot;begin&quot;,
   [&quot;define&quot;, &quot;clamp_s&quot;, [&quot;lambda&quot;, [&quot;t&quot;, &quot;m&quot;], [&quot;cond&quot;, [[&quot;number/lessThan&quot;, &quot;t&quot;, 1], 1], [[&quot;number/greaterThan&quot;, &quot;t&quot;, &quot;m&quot;], &quot;m&quot;], [&quot;else&quot;, &quot;t&quot;]]]],
@@ -162,9 +160,9 @@
   {&quot;proved&quot;: [&quot;object/get&quot;, &quot;p&quot;, &quot;proved&quot;], &quot;valid&quot;: [&quot;proof/valid?&quot;, &quot;p&quot;]}
 ]</code></pre></div></div>
 <h2 id="2-pure-lion-formal-specification-and-tla-behavioral-model">2. Pure-Lion Formal Specification and TLA+ Behavioral Model</h2>
-<p>Following Lion&#39;s Goal 11 triple architecture, <code>packages/rex/supervision/</code> ships <code>supervision.lion.json</code> (declarative gating and env-policy Datalog rules), <code>formal-spec.lion.json</code> (<code>8</code> kernel-verified checks across <code>proof/prove</code>, <code>proof/smt</code>, and <code>proof/bounds</code>), and <code>tla-model.lion.json</code> (<code>6</code> TLA+ checks across <code>proof/invariant</code>, three negative <code>proof/bmc</code> counterexample checks catching the old <code>15s</code> timeout drop, secret allowlist bypass, and headless CI OSC leak, <code>proof/liveness</code> with <code>wf</code>/<code>sf</code> fairness, and <code>proof/refines</code> mapping local and Rex-pane states onto <code>{idle, busy}</code>).</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Following Lion's Goal 11 triple architecture, <code>packages/rex/supervision/</code> ships <code>supervision.lion.json</code> (declarative gating and env-policy Datalog rules), <code>formal-spec.lion.json</code> (<code>8</code> kernel-verified checks across <code>proof/prove</code>, <code>proof/smt</code>, and <code>proof/bounds</code>), and <code>tla-model.lion.json</code> (<code>6</code> TLA+ checks across <code>proof/invariant</code>, three negative <code>proof/bmc</code> counterexample checks catching the old <code>15s</code> timeout drop, secret allowlist bypass, and headless CI OSC leak, <code>proof/liveness</code> with <code>wf</code>/<code>sf</code> fairness, and <code>proof/refines</code> mapping local and Rex-pane states onto <code>{idle, busy}</code>).</p></div>
 <h2 id="3-gated-supervision-across-workers-mission-control-proc-eval-and-agent">3. Gated Supervision Across Workers, Mission Control, Proc-Eval, and Agent</h2>
-<p>Every newly wired surface obeys Gate <code>df-c-rex-optional-external-runtime</code>: Rex supervision activates strictly behind <code>--rex</code> or active <code>$REX_BLOCK</code> / <code>$REX_SERVER</code> environment variables, and drops to a silent zero-cost no-op in headless CI, non-TTY pipes, or <code>--json</code> mode:</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Every newly wired surface obeys Gate <code>df-c-rex-optional-external-runtime</code>: Rex supervision activates strictly behind <code>--rex</code> or active <code>$REX_BLOCK</code> / <code>$REX_SERVER</code> environment variables, and drops to a silent zero-cost no-op in headless CI, non-TTY pipes, or <code>--json</code> mode:</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Opt-in Superlogical Rex supervision across Lion&#39;s tooling CLIs</div><div class="code-block terminal"><pre><code># Autonomous workers with OSC 7501 slot progress &amp; watchable panes (--runner cmd)
 bun run worker --concurrency 2 --rex --once
 
@@ -193,7 +191,7 @@ bun run proc-eval --agents --rex --concurrency 2</code></pre></div></div>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>

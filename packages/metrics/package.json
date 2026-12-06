@@ -45,6 +45,7 @@
     "@lionlang/agent": "workspace:*",
     "@lionlang/core": "workspace:*",
     "@lionlang/rex": "workspace:*",
+    "@lionlang/ui": "workspace:*",
     "effect": "catalog:",
     "typescript": "catalog:"
   },

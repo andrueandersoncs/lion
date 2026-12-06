@@ -7,10 +7,12 @@
  * - [prove] prefersByKey is irreflexive and strictly asymmetric for both ascending and descending modes for all integer orders (proved: true, proof/valid?: true)
  * - [prove] prefersShortest is irreflexive and strictly asymmetric for all integer lengths and value orders (proved: true, proof/valid?: true)
  * - [prove] Lattice aggregates are disjoint from fanout-sensitive and count aggregates and every built-in kind is known (proved: true, proof/valid?: true)
+ * - [prove] clampBinIndex always returns an index in [0, bins - 1] and is identity on in-range indices for all bins >= 1 (proved: true, proof/valid?: true)
+ * - [prove] lttbOutputLength is bounded by both n and threshold and is non-negative for all n >= 0 and threshold >= 1 (proved: true, proof/valid?: true)
  */
 
 /** Canonical ordered list of all built-in Lion aggregate kinds. */
-export const BUILTIN_AGGREGATE_KINDS: readonly string[] = ["count","countUnique","sum","mean","median","argMin","argMax","min","max","shortest","union","collect","unique"];
+export const BUILTIN_AGGREGATE_KINDS: readonly string[] = ["count","countUnique","sum","mean","median","quantile","variance","varianceSample","covar","covarSample","histogram","binnedHistogram","lttb","argMin","argMax","min","max","shortest","union","collect","unique"];
 
 const IS_LATTICE_AGGREGATE_KIND_TABLE: Readonly<Record<string, boolean>> = {
   "max": true,
@@ -24,11 +26,19 @@ export const isLatticeAggregateKind = (kind: string): boolean =>
   IS_LATTICE_AGGREGATE_KIND_TABLE[kind] ?? false;
 
 const IS_FANOUT_SENSITIVE_AGGREGATE_KIND_TABLE: Readonly<Record<string, boolean>> = {
+  "binnedHistogram": true,
   "collect": true,
   "count": true,
+  "covar": true,
+  "covarSample": true,
+  "histogram": true,
+  "lttb": true,
   "mean": true,
   "median": true,
+  "quantile": true,
   "sum": true,
+  "variance": true,
+  "varianceSample": true,
 };
 
 /** Whether a built-in aggregate kind is inflated by duplicate rows from a non-unique join. */
@@ -58,6 +68,25 @@ export const prefersByKey = (descending: boolean, keyOrder: number, valueOrder: 
 /** Deterministic tie-breaking comparator for `aggregate/shortest`: shorter length wins, ties go to smaller value. */
 export const prefersShortest = (lenA: number, lenB: number, valueOrder: number): boolean =>
   (lenA < lenB) || ((lenA === lenB) && (valueOrder < 0));
+
+/** Clamps a histogram bin index `idx` into `[0, bins - 1]` for `bins >= 1`. */
+export const clampBinIndex = (idx: number, bins: number): number => {
+  if (idx < 0) {
+    return 0;
+  }
+  if (idx >= bins) {
+    return bins - 1;
+  }
+  return idx;
+};
+
+/** Exact output length of LTTB downsampling (`min(n, threshold)` for `n >= 0`, `threshold >= 1`). */
+export const lttbOutputLength = (n: number, threshold: number): number =>
+  n <= threshold ? n : threshold;
+
+/** 1-based interior bucket start index `floor(bucket * (n - 2) / (threshold - 2)) + 1` for LTTB. */
+export const lttbBucketOffset = (bucket: number, n: number, threshold: number): number =>
+  Math.floor(((bucket * (n - 2)) / (threshold - 2))) + 1;
 
 /** Canonical list of built-in `aggregate/*` operator names derived from `BUILTIN_AGGREGATE_KINDS`. */
 export const BUILTIN_AGGREGATE_OPS: readonly string[] = (BUILTIN_AGGREGATE_KINDS).map(((k) => `${"aggregate/"}${k}`));

@@ -2075,6 +2075,35 @@ dialog.lion-ui-dialog:not([open]),
   border-radius: var(--lion-ui-radius-sm);
 }
 
+.lion-ui-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  line-height: var(--lion-ui-line-height-body);
+}
+
+.lion-ui-prose p {
+  margin: 0;
+}
+
+.lion-ui-prose-lead {
+  font-size: 1.08rem;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-prose-title {
+  margin: 0;
+  line-height: var(--lion-ui-line-height-heading);
+}
+
+.lion-ui-playground {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lion-ui-button,
   .lion-ui-toggle-track,

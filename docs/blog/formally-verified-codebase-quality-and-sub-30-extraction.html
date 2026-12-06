@@ -19,8 +19,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=c49101df78">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <link rel="stylesheet" href="../styles.css?v=129290e4dc">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
 .blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
@@ -86,12 +86,12 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=c49101df78"></script>
+    <script type="module" src="../script.js?v=129290e4dc"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/formally-verified-codebase-quality-and-sub-30-extraction.json by `bun run docs`. Edit the Lion source, not this file. -->
     <div class="vignette" aria-hidden="true"></div>
-    <nav class="nav is-scrolled">
+<nav class="nav is-scrolled">
       <div class="nav-content">
         <a href="../index.html" class="logo" aria-label="Lion home">
           <span class="logo-mark" aria-hidden="true">[ ]</span>
@@ -144,8 +144,7 @@
         </div>
       </header>
       <article class="blog-article">
-<p>Most code-quality dashboards are ad-hoc scripts with silent blind spots: they skip half the repository, mis-score functional modules with OOP class heuristics, and decay the week after the audit. In Lion, we built <code>bun run quality --proof</code> as a declarative Lion Datalog model backed by <strong>23 zero-solver <code>proof/valid? = true</code> obligations</strong> spanning <strong>10,380 / 10,380</strong> repository files, <strong>3,186 / 3,186</strong> implementation files (TypeScript, JS/MJS, Python, Lion specs, JSON models), <strong>11 / 11</strong> workspace packages, <strong>22 / 22</strong> top-level directories, <strong>397</strong> verified specs, and <strong>248</strong> core language symbols.</p>
-<p>Every optimization across eight measured stages is permanently locked in by <code>policy/invariants/quality-ratchet.json</code> and <code>policy/invariants/outer-host-boundary.json</code> via <code>bun run policy</code> (<strong>16,432 facts checked, 0 violations</strong>).</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Most code-quality dashboards are ad-hoc scripts with silent blind spots: they skip half the repository, mis-score functional modules with OOP class heuristics, and decay the week after the audit. In Lion, we built <code>bun run quality --proof</code> as a declarative Lion Datalog model backed by <strong>23 zero-solver `proof/valid? = true` obligations</strong> spanning <strong>10,380 / 10,380</strong> repository files, <strong>3,186 / 3,186</strong> implementation files (TypeScript, JS/MJS, Python, Lion specs, JSON models), <strong>11 / 11</strong> workspace packages, <strong>22 / 22</strong> top-level directories, <strong>397</strong> verified specs, and <strong>248</strong> core language symbols.</p><p>Every optimization across eight measured stages is permanently locked in by <code>policy/invariants/quality-ratchet.json</code> and <code>policy/invariants/outer-host-boundary.json</code> via <code>bun run policy</code> (<strong>16,432 facts checked, 0 violations</strong>).</p></div>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">87.28%</div><div class="blog-metric-label">Unified Pareto Health</div><div class="blog-metric-note">Up from 84.84% baseline across 6 cells &amp; 18 metrics (<code>23/23</code> <code>proof/valid?</code> = true)</div></div>
 <div class="blog-metric"><div class="blog-metric-value">94.10%</div><div class="blog-metric-label">Functional Module Cohesion</div><div class="blog-metric-note">Real constant-assembly &amp; class-hub call-graph edges (vs 65.57% naive OOP LCOM4)</div></div>
@@ -153,8 +152,7 @@
 <div class="blog-metric"><div class="blog-metric-value">26.75%</div><div class="blog-metric-label">Unextracted TS Surface</div><div class="blog-metric-note">397 self-hosted Lion specs across the monorepo, ratcheted permanently &lt;= 29.00%</div></div>
 </div>
 <h2 id="why-naive-oop-lcom4-mis-scores-functional-code-and-how-we-fixed-it-without-gaming">Why naive OOP LCOM4 mis-scores functional code — and how we fixed it without gaming</h2>
-<p>Classic OOP LCOM4 treats a module as cohesive only when functions directly call each other or mutate shared class fields. In functional TypeScript and Lion specs, however, cohesive modules routinely assemble pure functions into an exported module table (<code>export const module = { add, subtract, ... }</code>), route through a dispatch constant (<code>SPECIAL_FORMS</code>), or back a single spec class (<code>ExecutionMeter</code>, <code>JournaledDatabase</code>, <code>SearchIndex</code>).</p>
-<p>Adding <strong>constant-initializer + user hubs</strong> and <strong>class-body + factory hubs</strong> to <code>analyzeSpecCorpus</code> in <code>specs/metrics/quality-analysis.lion.json</code> lifted <code>functional-module-cohesion</code> from <strong>88.30% to 94.10%</strong> while property-based tests in <code>packages/metrics/src/tests/quality.test.ts</code> prove that genuinely disconnected utility bags still score <strong>0%</strong>.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Classic OOP LCOM4 treats a module as cohesive only when functions directly call each other or mutate shared class fields. In functional TypeScript and Lion specs, however, cohesive modules routinely assemble pure functions into an exported module table (<code>export const module = { add, subtract, ... }</code>), route through a dispatch constant (<code>SPECIAL_FORMS</code>), or back a single spec class (<code>ExecutionMeter</code>, <code>JournaledDatabase</code>, <code>SearchIndex</code>).</p><p>Adding <strong>constant-initializer + user hubs</strong> and <strong>class-body + factory hubs</strong> to <code>analyzeSpecCorpus</code> in <code>specs/metrics/quality-analysis.lion.json</code> lifted <code>functional-module-cohesion</code> from <strong>88.30% to 94.10%</strong> while property-based tests in <code>packages/metrics/src/tests/quality.test.ts</code> prove that genuinely disconnected utility bags still score <strong>0%</strong>.</p></div>
 <h2 id="measured-6-cell-progression">Measured 6-cell progression</h2>
 <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Dimension / Metric</th><th>Baseline</th><th>Landed on `main`</th><th>Policy Ratchet</th></tr></thead><tbody>
 <tr><td><strong>Unified Pareto Health</strong></td><td>84.84%</td><td><strong>87.28%</strong> (+2.44%)</td><td><code>23/23</code> <code>proof/valid? = true</code></td></tr>
@@ -166,7 +164,7 @@
 <tr><td><strong>Unextracted TS surface</strong></td><td>33.20%</td><td><strong>26.75%</strong> (397 specs)</td><td><code>UNEXTRACTED_SURFACE_BPS_CEILING = 2900</code></td></tr>
 </tbody></table></div>
 <h2 id="upgrading-the-typescript-to-lion-lifter-for-real-world-modules">Upgrading the TypeScript-to-Lion lifter for real-world modules</h2>
-<p>Dogfooding <code>bun run extract --lift</code> across 22 <code>@lionlang/metrics</code> modules exposed recurring lifter gaps that we fixed directly in <code>specs/metrics/spec-lift.lion.json</code>: native <code>import.meta</code> lowering (<code>[&quot;global&quot;, &quot;import.meta&quot;]</code>), <code>Effect.gen(function* () { ... })</code> + <code>yield*</code> lifting (<code>[&quot;effect/gen&quot;, ...]</code>, <code>[&quot;yield*&quot;, ...]</code>), generic <code>typeParams</code> preservation, and fixed-point <code>afterFunctions</code> ordering for constants referencing local functions. Re-lifting <code>packages/metrics/policy.ts</code> (<code>--budget</code> CLI) succeeded with zero manual edits and zero TypeScript errors.</p>
+<div data-ui-key="" data-ui-kind="prose"><p>Dogfooding <code>bun run extract --lift</code> across 22 <code>@lionlang/metrics</code> modules exposed recurring lifter gaps that we fixed directly in <code>specs/metrics/spec-lift.lion.json</code>: native <code>import.meta</code> lowering (<code>["global", "import.meta"]</code>), <code>Effect.gen(function* () { ... })</code> + <code>yield*</code> lifting (<code>["effect/gen", ...]</code>, <code>["yield*", ...]</code>), generic <code>typeParams</code> preservation, and fixed-point <code>afterFunctions</code> ordering for constants referencing local functions. Re-lifting <code>packages/metrics/policy.ts</code> (<code>--budget</code> CLI) succeeded with zero manual edits and zero TypeScript errors.</p></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Run the formal quality proof, inspect ratchet headroom, or lift a module</div><div class="code-block terminal"><pre><code># Run the 6-cell quality suite and verify all 23 zero-solver proof obligations
 bun run quality --proof
 
@@ -195,7 +193,7 @@ bun run extract --lift packages/metrics/src/timeout.ts</code></pre></div></div>
         </div>
       </aside>
     </main>
-    <footer class="footer">
+<footer class="footer">
       <div class="footer-content">
         <div class="footer-logo">
           <span class="logo-icon">Lion</span>
