@@ -120,6 +120,16 @@ const collectExprRefs = (node: unknown, out: Set<string>, dynamicTypes: boolean)
           } else {
             collectStringIdentRef(headStr, out);
           }
+          if ((headStr === "ts/raw") || (headStr === "ts/type") || (headStr === "ts/expr") || (headStr === "ts/stmt")) {
+            for (let i = 1; i < node.length; i += 1) {
+              if (typeof (node[i]) === "string") {
+                collectTypeStringIdents(node[i], out);
+              } else {
+                collectExprRefs(node[i], out, dynamicTypes);
+              }
+            }
+            return;
+          }
           if ((headStr === "as") || (headStr === "ts/satisfies")) {
             collectExprRefs(node[1], out, dynamicTypes);
             collectTypeStringIdents(node[2], out);
@@ -129,6 +139,17 @@ const collectExprRefs = (node: unknown, out: Set<string>, dynamicTypes: boolean)
             collectExprRefs(node[1], out, dynamicTypes);
             collectTypeStringIdents(node[2], out);
             for (let i = 3; i < node.length; i += 1) {
+              collectExprRefs(node[i], out, dynamicTypes);
+            }
+            return;
+          }
+          if ((headStr === "ts/call") || (headStr === "ts/opt-call")) {
+            if (typeof (node[1]) === "string") {
+              collectTypeStringIdents(node[1], out);
+            } else {
+              collectExprRefs(node[1], out, dynamicTypes);
+            }
+            for (let i = 2; i < node.length; i += 1) {
               collectExprRefs(node[i], out, dynamicTypes);
             }
             return;

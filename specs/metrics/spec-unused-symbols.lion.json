@@ -190,6 +190,26 @@
                 ],
                 [
                   "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "ts/raw"]], ["value/equals?", "headStr", ["quote", "ts/type"]], ["value/equals?", "headStr", ["quote", "ts/expr"]], ["value/equals?", "headStr", ["quote", "ts/stmt"]]],
+                  [
+                    "begin",
+                    [
+                      "for-range",
+                      "i",
+                      1,
+                      [".", "node", "length"],
+                      [
+                        "if",
+                        ["value/string?", ["index", "node", "i"]],
+                        ["collectTypeStringIdents", ["index", "node", "i"], "out"],
+                        ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]
+                      ]
+                    ],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
                   ["or", ["value/equals?", "headStr", ["quote", "as"]], ["value/equals?", "headStr", ["quote", "ts/satisfies"]]],
                   ["begin", ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"], ["collectTypeStringIdents", ["index", "node", 2], "out"], ["return"]]
                 ],
@@ -201,6 +221,21 @@
                     ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"],
                     ["collectTypeStringIdents", ["index", "node", 2], "out"],
                     ["for-range", "i", 3, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["or", ["value/equals?", "headStr", ["quote", "ts/call"]], ["value/equals?", "headStr", ["quote", "ts/opt-call"]]],
+                  [
+                    "begin",
+                    [
+                      "if",
+                      ["value/string?", ["index", "node", 1]],
+                      ["collectTypeStringIdents", ["index", "node", 1], "out"],
+                      ["collectExprRefs", ["index", "node", 1], "out", "dynamicTypes"]
+                    ],
+                    ["for-range", "i", 2, [".", "node", "length"], ["collectExprRefs", ["index", "node", "i"], "out", "dynamicTypes"]],
                     ["return"]
                   ]
                 ],
