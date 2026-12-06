@@ -18,6 +18,7 @@ import { enqueueWorkTask, queryRows } from "../work-queue.ts";
 import {
   buildWorkerPrompt,
   DEFAULT_WORKER_PRINT_TIMEOUT,
+  DEFAULT_WORKER_VALIDATE_CMD,
   parsePorcelainZPaths,
   runWorkerPool,
 } from "../worker-cli.ts";
@@ -165,6 +166,8 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
       expect(prompt.includes("policy/friction/<topic>.json")).toBe(expectsFull);
       expect(prompt.includes("research-runner roadmap")).toBe(isResearch);
       expect(prompt).toContain("FOLLOWUP:");
+      expect(prompt).toContain(DEFAULT_WORKER_VALIDATE_CMD);
+      expect(prompt).toContain("bun run typecheck");
     }
   );
 
