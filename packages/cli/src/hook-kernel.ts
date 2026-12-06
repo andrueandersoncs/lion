@@ -10,7 +10,7 @@
  * - [prove] Antigravity PreToolUse and PostToolUse with context always spool rather than emitting inline context (proved: true, proof/valid?: true)
  * - [prove] effectiveContextCharLimit never exceeds 4000 on Codex or 9500 on Claude/Antigravity and respects 2000-token cap (proved: true, proof/valid?: true)
  * - [prove] PreToolUse deadline is <= 10ms and all other events stay strictly below 60s host timeout (proved: true, proof/valid?: true)
- * - [prove] isOwnLionHookCommand matches Lion hook invocations across hosts and never matches user formatters or third-party hooks (proved: true, proof/valid?: true)
+ * - [prove] isOwnLionHookCommand matches Lion hook invocations across hosts (including worktree-safe sh launchers) and never matches user formatters or third-party hooks (proved: true, proof/valid?: true)
  */
 
 export type HookHost = "claude" | "codex" | "antigravity";

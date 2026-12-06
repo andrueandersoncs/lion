@@ -3,21 +3,36 @@
   "functions": [
     {
       "body": [
-        "collectBoardSnapshotFromDatabase",
+        "begin",
         [
-          ".",
-          "session",
-          "database"
+          "define",
+          "snap",
+          [
+            "collectBoardSnapshotFromDatabase",
+            [".", "session", "database"],
+            [".", "session", "revision"],
+            { "limit": 60, "storePath": "storePath" }
+          ]
         ],
         [
-          ".",
-          "session",
-          "revision"
-        ],
-        {
-          "limit": 60,
-          "storePath": "storePath"
-        }
+          "try",
+          [
+            "begin",
+            ["define", "coord", ["readCoordSnapshot", "storePath"]],
+            ["define", "merged", ["mergeCoordSessionsIntoPresence", [".", "snap", "presence"], [".", "coord", "sessions"]]],
+            [
+              "return",
+              [
+                "object/spread",
+                ["...", "snap"],
+                ["prop", "presence", [".", "merged", "presence"]],
+                ["prop", "stats", ["object/spread", ["...", [".", "snap", "stats"]], ["prop", "activeAgents", [".", "merged", "activeAgents"]]]]
+              ]
+            ]
+          ],
+          "_coordErr",
+          ["return", "snap"]
+        ]
       ],
       "export": true,
       "name": "collectOpsBoardFromSession",
@@ -1656,6 +1671,25 @@
               ]
             ],
             [
+              "try",
+              [
+                "recordCoordBoardFeedMessage",
+                ["??", [".", "params", "storePath"], [".", [".", "params", "replicaHandle"], "storePath"]],
+                {
+                  "author": "author",
+                  "body": "body",
+                  "channel": "channel",
+                  "kind": "kind",
+                  "mentions": "mentions",
+                  "msgId": ["??", [".", "postRes", "messageId"], ["template", ["quote", "msg-"], [".call", ["global", "Date"], "now"]]],
+                  "path": "path",
+                  "taskId": "taskId"
+                }
+              ],
+              "_feedErr",
+              ["begin"]
+            ],
+            [
               "define",
               "proofSuffix",
               [
@@ -2119,6 +2153,12 @@
               ]
             ],
             [
+              "try",
+              ["ackCoordBoardFeedMessage", ["??", [".", "params", "storePath"], [".", [".", "params", "replicaHandle"], "storePath"]], "msgId", "agentId"],
+              "_feedAckErr",
+              ["begin"]
+            ],
+            [
               "return",
               {
                 "message": [
@@ -2437,6 +2477,12 @@
               ]
             ],
             [
+              "try",
+              ["resolveCoordBoardFeedMessage", ["??", [".", "params", "storePath"], [".", [".", "params", "replicaHandle"], "storePath"]], "msgId"],
+              "_feedResErr",
+              ["begin"]
+            ],
+            [
               "return",
               {
                 "message": [
@@ -2707,6 +2753,17 @@
       "from": "../../agent/src/board-sqlite.ts",
       "names": [
         "createSqliteSharedBoard"
+      ]
+    },
+    {
+      "from": "../../cli/src/agent-coord-sqlite.ts",
+      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "names": [
+        "ackCoordBoardFeedMessage",
+        "mergeCoordSessionsIntoPresence",
+        "readCoordSnapshot",
+        "recordCoordBoardFeedMessage",
+        "resolveCoordBoardFeedMessage"
       ]
     },
     {

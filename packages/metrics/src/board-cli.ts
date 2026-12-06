@@ -7,6 +7,7 @@
 
 import { type BoardSnapshot, verifyBoardFormalModels } from "../../agent/src/board.ts";
 import { createSqliteSharedBoard } from "../../agent/src/board-sqlite.ts";
+import { ackCoordBoardFeedMessage, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "../../cli/src/agent-coord-sqlite.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -48,6 +49,16 @@ export const BOARD_CLI_USAGE = ((((((((((((((("Usage: bun run board <command> [a
 
 export const formatBoardStatusHuman = (snap: BoardSnapshot): string => {
   const lines: string[] = [`Lion Shared Messaging Board (${snap.storePath ?? "memory"}, rev=${snap.revision})`, `  messages=${snap.stats.totalMessages} | open=${snap.stats.openItems} (blockers=${snap.stats.openBlockers}) | activeClaims=${snap.stats.activeClaims} | verifiedProofs=${snap.stats.verifiedProofs} | contradictions=${snap.stats.unresolvedContradictions} | agents=${snap.stats.activeAgents}`];
+  if (snap.presence.length > 0) {
+    {
+      lines.push("  Active agents:");
+      for (const p of snap.presence.slice(0, 12)) {
+        {
+          lines.push(`    ${p.agentId} [${p.role} · ${p.status} · #${p.channel}]${p.taskId.length > 0 ? `: ${p.taskId}` : ""}`);
+        }
+      }
+    }
+  }
   if (snap.contradictions.some(((c) => c.unresolved))) {
     {
       lines.push("  Unresolved contradictions:");
@@ -126,6 +137,24 @@ export const loadBoardBriefingForWorker = async (repoRoot: string, storePath: st
           }
         }
       }
+      try {
+        const coord = readCoordSnapshot(resolved);
+        const otherPeers = coord.sessions.filter(((p) => (p.agentId !== agentId) && (p.agentId !== `worker:${agentId}`)));
+        if (otherPeers.length > 0) {
+          lines.push(`Active peer sessions (${otherPeers.length}):`);
+          for (const p of otherPeers.slice(0, 8)) {
+            {
+              const pLocks = (coord.locks.filter(((l) => l.agentId === p.agentId))).map(((l) => l.path));
+              const lockTxt = pLocks.length > 0 ? ` | locks: ${(pLocks.slice(0, 4)).join(", ")}` : "";
+              lines.push(`- ${p.agentId} [${p.host}, branch=${p.branch}]${p.intent.length > 0 ? `: ${p.intent}` : ""}${lockTxt}`);
+            }
+          }
+        }
+      } catch (_coordBriefErr) {
+        {
+
+        }
+      }
       return `${lines.join("\n")}\n`;
     }
   } catch (_err) {
@@ -179,13 +208,23 @@ export const runBoardCli = async (options: BoardCliOptions, repoRoot: string = R
   if (options.command === "status") {
     {
       const snap = await board.snapshot({ ...((options.agentId !== undefined ? { "agentId": options.agentId } : {  })), ...((options.channel !== undefined ? { "channel": options.channel } : {  })), ...((options.limit !== undefined ? { "limit": options.limit } : {  })) });
+      let statusSnap = snap;
+      try {
+        const coord = readCoordSnapshot(resolvedStore);
+        const merged = mergeCoordSessionsIntoPresence(snap.presence, coord.sessions);
+        statusSnap = { ...(snap), "presence": merged.presence, "stats": { ...(snap.stats), "activeAgents": merged.activeAgents } };
+      } catch (_statusCoordErr) {
+        {
+
+        }
+      }
       if (options.json) {
         {
-          process.stdout.write(`${JSON.stringify(snap, null, 2)}\n`);
+          process.stdout.write(`${JSON.stringify(statusSnap, null, 2)}\n`);
         }
       } else {
         {
-          process.stdout.write(formatBoardStatusHuman(snap));
+          process.stdout.write(formatBoardStatusHuman(statusSnap));
         }
       }
       return;
@@ -222,6 +261,15 @@ export const runBoardCli = async (options: BoardCliOptions, repoRoot: string = R
       const author = (((options.author ?? options.agentId) ?? "operator")).trim();
       const body = (((options.body ?? options.targetId) ?? "")).trim();
       const res = await board.post({ ...((options.ackId !== undefined ? { "ackMessageId": options.ackId } : {  })), author, body, ...((options.channel !== undefined ? { "channel": options.channel } : {  })), ...((options.claimStatement !== undefined ? { "claimStatement": options.claimStatement } : {  })), ...((options.claimTopic !== undefined ? { "claimTopic": options.claimTopic } : {  })), ...((options.contradictsId !== undefined ? { "contradictsId": options.contradictsId } : {  })), ...((options.id !== undefined ? { "id": options.id } : {  })), ...((options.kind !== undefined ? { "kind": options.kind } : {  })), ...((options.mentions.length > 0 ? { "mentions": options.mentions } : {  })), ...((options.path !== undefined ? { "path": options.path } : {  })), ...((options.proof !== undefined ? { "proofProgramJson": options.proof } : {  })), ...((options.replyTo !== undefined ? { "replyTo": options.replyTo } : {  })), "requireValidProof": options.requireProof, ...((options.resolveId !== undefined ? { "resolveMessageId": options.resolveId } : {  })), ...((options.supersedesId !== undefined ? { "supersedesId": options.supersedesId } : {  })), ...((options.taskId !== undefined ? { "taskId": options.taskId } : {  })) });
+      if (res.ok) {
+        try {
+          recordCoordBoardFeedMessage(resolvedStore, { author, body, "channel": (options.channel ?? "general"), "kind": (options.kind ?? "note"), "mentions": options.mentions, "msgId": (res.messageId ?? `msg-${Date.now()}`), "path": (options.path ?? ""), "taskId": (options.taskId ?? "") });
+        } catch (_postFeedErr) {
+          {
+
+          }
+        }
+      }
       process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
       if (!(res.ok)) {
         {
@@ -241,6 +289,15 @@ export const runBoardCli = async (options: BoardCliOptions, repoRoot: string = R
         }
       }
       const res = await board.ack({ agentId, msgId, ...((options.note !== undefined ? { "note": options.note } : {  })) });
+      if (res.ok) {
+        try {
+          ackCoordBoardFeedMessage(resolvedStore, msgId, agentId);
+        } catch (_ackFeedErr) {
+          {
+
+          }
+        }
+      }
       process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
       if (!(res.ok)) {
         {
@@ -260,6 +317,15 @@ export const runBoardCli = async (options: BoardCliOptions, repoRoot: string = R
         }
       }
       const res = await board.resolve({ msgId, ...((options.byMsgId !== undefined ? { "resolutionMsgId": options.byMsgId } : {  })), resolvedBy });
+      if (res.ok) {
+        try {
+          resolveCoordBoardFeedMessage(resolvedStore, msgId);
+        } catch (_resFeedErr) {
+          {
+
+          }
+        }
+      }
       process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
       if (!(res.ok)) {
         {
