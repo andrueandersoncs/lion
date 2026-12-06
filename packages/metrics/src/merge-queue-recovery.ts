@@ -363,3 +363,46 @@ export const loadExistingMergeItemsByBranch = async (repoRoot: string, storePath
   }
   return existingMergeByBranch;
 };
+
+/** Finds the worktree directory (primary or sibling) that currently has refs/heads/<targetBranch> checked out, if any. */
+export const findCheckedOutBranchWorktree = (repoRoot: string, targetBranch: string): string | undefined => {
+  const res = gitExec(repoRoot, ["worktree", "list", "--porcelain"]);
+  if (!(res.ok)) {
+    return undefined;
+  }
+  const wantRef = `branch refs/heads/${targetBranch}`;
+  let currentWt: string | undefined = undefined;
+  for (const line of res.stdout.split("\n")) {
+    {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("worktree ")) {
+        currentWt = trimmed.slice(9);
+      } else if ((trimmed === wantRef) && (currentWt !== undefined)) {
+        return currentWt;
+      }
+    }
+  }
+  return undefined;
+};
+
+/** Atomically advances refs/heads/<targetBranch> from expectedOldSha to newSha using git update-ref compare-and-swap, verifying cleanliness and synchronizing whichever worktree has targetBranch checked out. */
+export const advanceTargetRefCas = (repoRoot: string, targetBranch: string, newSha: string, expectedOldSha: string): void => {
+  const ref = `refs/heads/${targetBranch}`;
+  const checkedOutWt = findCheckedOutBranchWorktree(repoRoot, targetBranch);
+  if (checkedOutWt !== undefined) {
+    {
+      const dirty = gitExec(checkedOutWt, ["status", "--porcelain", "--untracked-files=no"]);
+      if (dirty.ok && (dirty.stdout.length > 0)) {
+        throw new Error(`Refusing CAS update-ref for ${ref}: checked-out worktree ${checkedOutWt} has uncommitted changes.`);
+      }
+    }
+  }
+  const upd = gitExec(repoRoot, ["update-ref", ref, newSha, expectedOldSha]);
+  if (!(upd.ok)) {
+    throw new Error(`Atomic CAS git update-ref failed for ${ref}: ${upd.stderr}`);
+  }
+  if (checkedOutWt !== undefined) {
+    gitExec(checkedOutWt, ["reset", "--hard", newSha]);
+  }
+  return;
+};
