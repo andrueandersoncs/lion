@@ -234,6 +234,13 @@
           <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">storage</span><span class="blog-tag">tla-plus</span><span class="blog-tag">policy</span><span class="blog-tag">calm</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/component-exposes-boundaries-and-cohesion-diagnostics.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Component-Level Exposes Boundaries, Intra-Package Cycle Detection, and CNM Cohesion Diagnostics in Lion Datalog</h2>
+          <p class="blog-card-summary">Zero file-level import cycles still hid 2 intra-package component SCC cycles and 30 non-index gravity wells in Lion. We added declarative file_exposed surfaces, a shrink-only set-inclusion component cycle baseline, and advisory gravity-well (&gt;= 3) + Clauset-Newman-Moore split-cluster (Q &gt;= 0.30) diagnostics with 6 kernel theorems, a TLA+ model, and 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">architecture</span><span class="blog-tag">datalog</span><span class="blog-tag">cohesion</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/composable-multi-host-agent-hooks.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Formally Verified Multi-Host Agent Hooks &amp; Fail-Closed SubagentStop Gates</h2>
@@ -290,6 +297,13 @@
           <div class="blog-tags"><span class="blog-tag">concurrency</span><span class="blog-tag">merge-queue</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">git</span><span class="blog-tag">ops</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/merge-reconciler-and-unattended-ops.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Crash-Safe Single-Command 24/7 Autonomy: Atomic Merge Settlement, Stuck-State Reconciliation, and Supervised Ops</h2>
+          <p class="blog-card-summary">Closing the last two durability gaps in Lion's autonomous Research + Worker + Merge-Queue loop: single-transaction merge settlement (settleMergeItemAndTaskAtomic), compute-slot-guarded crash recovery for stuck testing items and orphaned merging tasks (reconcileStuckMergeStates), and single-command 24/7 Mission Control supervision (bun run ops --autonomy) — with 0 @lionlang/core LOC, 4 new kernel-checked theorems, and 4 new TLA+ crash-recovery proofs.</p>
+          <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">merge-queue</span><span class="blog-tag">workers</span><span class="blog-tag">tla-plus</span><span class="blog-tag">calm</span><span class="blog-tag">autonomy</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/mission-control-auto-drain-workers.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Auto-Draining Workers &amp; Full Operator Docs in Lion Mission Control</h2>
@@ -318,6 +332,13 @@
           <div class="blog-tags"><span class="blog-tag">quality</span><span class="blog-tag">self-hosting</span><span class="blog-tag">formal-verification</span><span class="blog-tag">cohesion</span><span class="blog-tag">tooling</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/project-lexicon-and-read-trace-economy.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Project-Scoped Settled Lexicons, Advisory Unreached Mass &amp; Read-Trace Economy Calibration</h2>
+          <p class="blog-card-summary">Formally verified project-scoped vocabulary lexicons (project silencing of tool defaults, identifier and prose rejected-name checks requiring cited human decisions to lift, recency-decayed &lt;=2,000-token injection) plus advisory unreached production-file mass and gitignored .lion/cache/traces/ read-trace economy calibration — backed by 13 verified-kernel theorems, an 8-check Lion TLA+ behavioral model, and 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">metrics</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">lexicon</span><span class="blog-tag">economy</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/rex-supervision-and-shell-adapter-fix.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Eliminating 15s Timeout Drops and Dogfooding Gated Superlogical Rex Supervision Across Lion</h2>
@@ -330,6 +351,13 @@
           <h2 class="blog-card-title">A Shared Lion Messaging Board with Built-In Datalog, SMT, and Formal Proofs for Mission Control and Lion Agents</h2>
           <p class="blog-card-summary">All Lion agents, recursive subagents, autonomous workers, MCP clients, CLI operators, and Mission Control now communicate through a shared SQLite WAL Lion database (board/*) with Datalog inboxes and contradiction graphs, non-forgeable host-attested proof/prove &amp; proof/smt certificates, a live Mission Control Board &amp; Logic Workbench tab, and 22 new verified formal &amp; TLA+ checks — with 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">ops</span><span class="blog-tag">datalog</span><span class="blog-tag">smt</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/shrink-only-ratchet-baseline-and-invariant-floor.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">SHA-256 Shrink-Only Ratchet Baselines &amp; Invariant-Floor Anti-Demotion in Lion</h2>
+          <p class="blog-card-summary">Append-only SHA-256 shrink-only baselines intersected oldest-first plus an anti-demotion invariant floor locking all 62 mutable policy ceilings and 98 verified policy rules — backed by an 8-theorem Lion kernel, a 9-check TLA+ behavioral model, automatic target-preserving rename recognition, and one-command history/notes/ retirement with 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">policy</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">ratchets</span><span class="blog-tag">architecture</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/unified-loopback-http-security-guard.html">

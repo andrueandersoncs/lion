@@ -1141,6 +1141,14 @@
       "target": "packages/metrics/src/codelet-credit.ts"
     },
     {
+      "spec": "specs/metrics/component-boundaries-kernel.lion.json",
+      "target": "packages/metrics/src/component-boundaries-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/component-cohesion.lion.json",
+      "target": "packages/metrics/src/component-cohesion.ts"
+    },
+    {
       "spec": "specs/metrics/compute-slots.lion.json",
       "target": "packages/metrics/src/compute-slots.ts"
     },
@@ -1365,6 +1373,10 @@
       "target": "packages/metrics/src/policy/cli-docs-parity.ts"
     },
     {
+      "spec": "specs/metrics/policy-component-boundaries.lion.json",
+      "target": "packages/metrics/src/policy/component-boundaries.ts"
+    },
+    {
       "spec": "specs/metrics/policy-composite-vitest-tsconfig.lion.json",
       "target": "packages/metrics/src/policy/composite-vitest-tsconfig.ts"
     },
@@ -1561,6 +1573,18 @@
       "target": "packages/metrics/src/queue-cli.ts"
     },
     {
+      "spec": "specs/metrics/ratchet-baseline-engine.lion.json",
+      "target": "packages/metrics/src/ratchet-baseline-engine.ts"
+    },
+    {
+      "spec": "specs/metrics/ratchet-floor-kernel.lion.json",
+      "target": "packages/metrics/src/ratchet-floor-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/ratchet-retire-cli.lion.json",
+      "target": "packages/metrics/src/ratchet-retire-cli.ts"
+    },
+    {
       "spec": "specs/metrics/reach-health-kernel.lion.json",
       "target": "packages/metrics/src/reach-health-kernel.ts"
     },
@@ -1739,6 +1763,10 @@
     {
       "spec": "specs/metrics/vitest-failures.lion.json",
       "target": "packages/metrics/src/vitest-failures.ts"
+    },
+    {
+      "spec": "specs/metrics/vocabulary-kernel.lion.json",
+      "target": "packages/metrics/src/vocabulary-kernel.ts"
     },
     {
       "spec": "specs/metrics/vocabulary.lion.json",
@@ -2471,6 +2499,8 @@
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
+    "packages/metrics/src/component-boundaries-kernel.ts",
+    "packages/metrics/src/component-cohesion.ts",
     "packages/metrics/src/compute-slots.ts",
     "packages/metrics/src/corpus-agents.ts",
     "packages/metrics/src/corpus-run.ts",
@@ -2527,6 +2557,7 @@
     "packages/metrics/src/policy.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
+    "packages/metrics/src/policy/component-boundaries.ts",
     "packages/metrics/src/policy/composite-vitest-tsconfig.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/dom-boundary-hygiene.ts",
@@ -2576,6 +2607,9 @@
     "packages/metrics/src/quality-metrics-kernel.ts",
     "packages/metrics/src/quality.ts",
     "packages/metrics/src/queue-cli.ts",
+    "packages/metrics/src/ratchet-baseline-engine.ts",
+    "packages/metrics/src/ratchet-floor-kernel.ts",
+    "packages/metrics/src/ratchet-retire-cli.ts",
     "packages/metrics/src/reach-health-kernel.ts",
     "packages/metrics/src/reach-health.ts",
     "packages/metrics/src/reach-map-merge-kernel.ts",
@@ -2621,6 +2655,7 @@
     "packages/metrics/src/turbo-test-deps-kernel.ts",
     "packages/metrics/src/variants.ts",
     "packages/metrics/src/vitest-failures.ts",
+    "packages/metrics/src/vocabulary-kernel.ts",
     "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli-helpers.ts",

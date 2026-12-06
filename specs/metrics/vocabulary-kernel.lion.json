@@ -1,0 +1,231 @@
+{
+  "module": "metrics-vocabulary-kernel",
+  "target": "packages/metrics/src/vocabulary-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for project-scoped settled vocabulary lexicons: <=2000-token budgeting, 3-tier recency-decayed degradation, project-over-tool default silencing, and cited-decision gating for lifting rejected names.",
+  "types": {
+    "LexiconRenderTier": "\"full\" | \"name\" | \"dropped\""
+  },
+  "constants": [
+    {
+      "name": "LEXICON_MAX_TOKENS",
+      "export": true,
+      "type": "number",
+      "value": 2000
+    },
+    {
+      "name": "LEXICON_CHARS_PER_TOKEN",
+      "export": true,
+      "type": "number",
+      "value": 4
+    }
+  ],
+  "functions": [
+    {
+      "name": "estimateLexiconTokens",
+      "doc": "Estimates token count from character length using ceiling division by 4 (clamped to >= 0).",
+      "params": [["charLen", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "charLen", 0], 0],
+        ["else", ["number/floor", ["number/divide", ["number/add", ["number/floor", "charLen"], 3], 4]]]
+      ]
+    },
+    {
+      "name": "clampLexiconBudget",
+      "doc": "Clamps a requested vocabulary injection budget into [0, LEXICON_MAX_TOKENS] (2000 tokens).",
+      "params": [["requestedTokens", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "requestedTokens", 0], 0],
+        [["number/greaterThan", "requestedTokens", 2000], 2000],
+        ["else", ["number/floor", "requestedTokens"]]
+      ]
+    },
+    {
+      "name": "fitsLexiconBudget",
+      "doc": "Returns true iff tokens is non-negative and within maxTokens (with maxTokens >= 0).",
+      "params": [
+        ["tokens", "number"],
+        ["maxTokens", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "maxTokens", 0],
+        ["number/greaterThanOrEqualTo", "tokens", 0],
+        ["number/lessThanOrEqualTo", "tokens", "maxTokens"]
+      ]
+    },
+    {
+      "name": "canLiftLexiconRejection",
+      "doc": "Returns true iff lifting a rejected-name rule is backed by a non-empty cited human decision.",
+      "params": [["hasDecisionCitation", "boolean"]],
+      "returns": "boolean",
+      "body": "hasDecisionCitation"
+    },
+    {
+      "name": "shouldSilenceToolDefault",
+      "doc": "Returns true iff a tool-owned default lexicon term must be silenced by project precedence, explicit silencing, or default suppression when a project defines its own lexicon.",
+      "params": [
+        ["hasProjectOverride", "boolean"],
+        ["explicitlySilenced", "boolean"],
+        ["hasProjectTerms", "boolean"],
+        ["includeToolDefaults", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "hasProjectOverride",
+        "explicitlySilenced",
+        ["and", "hasProjectTerms", ["not", "includeToolDefaults"]]
+      ]
+    },
+    {
+      "name": "lexiconRenderTierRank",
+      "doc": "Maps lexicon rendering tiers to their strict degradation rank: full=2, name=1, dropped=0.",
+      "params": [["tier", "LexiconRenderTier"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["=", "tier", ["quote", "full"]], 2],
+        [["=", "tier", ["quote", "name"]], 1],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "nextDegradedLexiconTier",
+      "doc": "Steps a lexicon entry one level down the graceful degradation ladder: full -> name -> dropped.",
+      "params": [["tier", "LexiconRenderTier"]],
+      "returns": "LexiconRenderTier",
+      "body": [
+        "cond",
+        [["=", "tier", ["quote", "full"]], ["quote", "name"]],
+        ["else", ["quote", "dropped"]]
+      ]
+    },
+    {
+      "name": "compareLexiconPriority",
+      "doc": "Orders protected terms ahead of non-protected terms, then most-recently-named terms first (-1 means A before B, 1 means B before A, 0 means tie).",
+      "params": [
+        ["aProtected", "boolean"],
+        ["aLastNamedAt", "number"],
+        ["bProtected", "boolean"],
+        ["bLastNamedAt", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["and", "aProtected", ["not", "bProtected"]], -1],
+        [["and", ["not", "aProtected"], "bProtected"], 1],
+        [["number/greaterThan", "aLastNamedAt", "bLastNamedAt"], -1],
+        [["number/lessThan", "aLastNamedAt", "bLastNamedAt"], 1],
+        ["else", 0]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampLexiconBudget always returns an integer in [0, 2000]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?req"],
+          [
+            "and",
+            ["schema/fits?", "?req", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampLexiconBudget", "?req"], 0],
+              ["number/greaterThan", ["clampLexiconBudget", "?req"], 2000]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "estimateLexiconTokens is non-negative and monotone with 4 chars per token",
+      "goal": [
+        "and",
+        ["=", ["estimateLexiconTokens", 0], 0],
+        ["=", ["estimateLexiconTokens", -5], 0],
+        ["=", ["estimateLexiconTokens", 1], 1],
+        ["=", ["estimateLexiconTokens", 4], 1],
+        ["=", ["estimateLexiconTokens", 5], 2],
+        ["=", ["estimateLexiconTokens", 8000], 2000]
+      ]
+    },
+    {
+      "name": "fitsLexiconBudget never admits tokens above maxTokens or negative budgets",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?tok", "?cap"],
+          [
+            "and",
+            ["schema/fits?", "?tok", "value/integer?"],
+            ["schema/fits?", "?cap", "value/integer?"],
+            ["fitsLexiconBudget", "?tok", "?cap"],
+            [
+              "or",
+              ["number/lessThan", "?cap", 0],
+              ["number/lessThan", "?tok", 0],
+              ["number/greaterThan", "?tok", "?cap"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canLiftLexiconRejection denies any uncited override and allows only cited decisions",
+      "goal": [
+        "and",
+        ["=", ["canLiftLexiconRejection", false], false],
+        ["=", ["canLiftLexiconRejection", true], true]
+      ]
+    },
+    {
+      "name": "shouldSilenceToolDefault lets project overrides and project-owned lexicons silence tool defaults",
+      "goal": [
+        "and",
+        ["=", ["shouldSilenceToolDefault", true, false, false, true], true],
+        ["=", ["shouldSilenceToolDefault", false, true, false, true], true],
+        ["=", ["shouldSilenceToolDefault", false, false, true, false], true],
+        ["=", ["shouldSilenceToolDefault", false, false, false, false], false]
+      ]
+    },
+    {
+      "name": "nextDegradedLexiconTier strictly lowers rank for non-dropped tiers and preserves dropped",
+      "goal": [
+        "and",
+        ["number/lessThan", ["lexiconRenderTierRank", ["nextDegradedLexiconTier", ["quote", "full"]]], ["lexiconRenderTierRank", ["quote", "full"]]],
+        ["number/lessThan", ["lexiconRenderTierRank", ["nextDegradedLexiconTier", ["quote", "name"]]], ["lexiconRenderTierRank", ["quote", "name"]]],
+        ["=", ["nextDegradedLexiconTier", ["quote", "dropped"]], ["quote", "dropped"]]
+      ]
+    },
+    {
+      "name": "compareLexiconPriority always puts protected ahead of unprotected and newer ahead of older",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?t1", "?t2"],
+          [
+            "and",
+            ["schema/fits?", "?t1", "value/integer?"],
+            ["schema/fits?", "?t2", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", ["compareLexiconPriority", true, "?t1", false, "?t2"], -1]],
+              ["and", ["number/greaterThan", "?t1", "?t2"], ["not", ["=", ["compareLexiconPriority", false, "?t1", false, "?t2"], -1]]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

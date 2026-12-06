@@ -153,3 +153,15 @@ export const handleOpsBoardAction = async (params: {
   }
   throw new Error(`Unsupported board action: ${actType}`);
 };
+
+/** Executes a Mission Control board-* action, applies draft/eval patches to uiState, and triggers snapshot refresh when mutated. */
+export const dispatchOpsBoardAction = async <U extends { readonly drafts: OpsBoardActionDrafts; readonly boardEvalResult?: OpsBoardEvalResult | undefined }>(params: { readonly action: Record<string, unknown>; readonly applyState: (next: U) => void; readonly refresh: () => Promise<void>; readonly replicaHandle: SharedQueueSessionHandle; readonly repoRoot: string; readonly storePath?: string | undefined; readonly uiState: U }): Promise<string> => {
+  const out = await handleOpsBoardAction({ "action": params.action, "drafts": params.uiState.drafts, "replicaHandle": params.replicaHandle, "repoRoot": params.repoRoot, "storePath": params.storePath });
+  if ((out.draftPatch !== undefined) || (out.boardEvalResult !== undefined)) {
+    params.applyState(({ ...(params.uiState), ...((out.draftPatch === undefined ? {  } : { "drafts": { ...(params.uiState.drafts), ...(out.draftPatch) } })), ...((out.boardEvalResult === undefined ? {  } : { "boardEvalResult": out.boardEvalResult })) } as U));
+  }
+  if (out.refreshSnapshot) {
+    await params.refresh();
+  }
+  return out.message;
+};

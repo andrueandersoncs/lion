@@ -2484,6 +2484,207 @@
       "returns": "Promise<OpsBoardActionOutcome>",
       "runtimeOnly": true,
       "async": true
+    },
+    {
+      "async": true,
+      "doc": "Executes a Mission Control board-* action, applies draft/eval patches to uiState, and triggers snapshot refresh when mutated.",
+      "export": true,
+      "name": "dispatchOpsBoardAction",
+      "params": [
+        [
+          "params",
+          "{ readonly action: Record<string, unknown>; readonly applyState: (next: U) => void; readonly refresh: () => Promise<void>; readonly replicaHandle: SharedQueueSessionHandle; readonly repoRoot: string; readonly storePath?: string | undefined; readonly uiState: U }"
+        ]
+      ],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "typeParams": [
+        "U extends { readonly drafts: OpsBoardActionDrafts; readonly boardEvalResult?: OpsBoardEvalResult | undefined }"
+      ],
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          [
+            "ts/await",
+            [
+              "handleOpsBoardAction",
+              {
+                "action": [
+                  ".",
+                  "params",
+                  "action"
+                ],
+                "drafts": [
+                  ".",
+                  [
+                    ".",
+                    "params",
+                    "uiState"
+                  ],
+                  "drafts"
+                ],
+                "replicaHandle": [
+                  ".",
+                  "params",
+                  "replicaHandle"
+                ],
+                "repoRoot": [
+                  ".",
+                  "params",
+                  "repoRoot"
+                ],
+                "storePath": [
+                  ".",
+                  "params",
+                  "storePath"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "!=",
+              [
+                ".",
+                "out",
+                "draftPatch"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "!=",
+              [
+                ".",
+                "out",
+                "boardEvalResult"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "params",
+            "applyState",
+            [
+              "as",
+              [
+                "object/spread",
+                [
+                  "...",
+                  [
+                    ".",
+                    "params",
+                    "uiState"
+                  ]
+                ],
+                [
+                  "...",
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "out",
+                        "draftPatch"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    {},
+                    {
+                      "drafts": [
+                        "object/spread",
+                        [
+                          "...",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "params",
+                              "uiState"
+                            ],
+                            "drafts"
+                          ]
+                        ],
+                        [
+                          "...",
+                          [
+                            ".",
+                            "out",
+                            "draftPatch"
+                          ]
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "...",
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "out",
+                        "boardEvalResult"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    {},
+                    {
+                      "boardEvalResult": [
+                        ".",
+                        "out",
+                        "boardEvalResult"
+                      ]
+                    }
+                  ]
+                ]
+              ],
+              "U"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".",
+            "out",
+            "refreshSnapshot"
+          ],
+          [
+            "ts/await",
+            [
+              ".call",
+              "params",
+              "refresh"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".",
+            "out",
+            "message"
+          ]
+        ]
+      ]
     }
   ],
   "module": "metrics-ops-board",

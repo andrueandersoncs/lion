@@ -1,0 +1,99 @@
+[
+  {
+    "area": "record",
+    "case": "atomic-merge-item-and-task-settlement",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", ["quote", "packages/metrics/src/work-queue.ts"]]],
+      ["define", "mqc", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "wq", ["quote", ["export const settleMergeItemAndTaskAtomic"]]],
+            ["repo/includes-tokens?", "mqc", ["quote", ["settleMergeItemAndTaskAtomic"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "stuck-merge-and-testing-reconciler",
+    "program": [
+      "begin",
+      ["define", "slots", ["repo/read", ["quote", "packages/metrics/src/compute-slots.ts"]]],
+      ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue.ts"]]],
+      ["define", "mqc", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
+      ["define", "srv", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "slots", ["quote", ["export const countActiveLabeledComputeSlots"]]],
+            ["repo/includes-tokens?", "mq", ["quote", ["export const classifyStuckMergeItem", "export const classifyOrphanMergingTask", "export const reconcileStuckMergeStates"]]],
+            ["repo/includes-tokens?", "mqc", ["quote", ["reconcileStuckMergeStates", "reconcileMergeQueueInRepo"]]],
+            ["repo/includes-tokens?", "srv", ["quote", ["reconcileMergeQueueInRepo"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "single-command-24x7-ops-autonomy",
+    "program": [
+      "begin",
+      ["define", "entry", ["repo/read", ["quote", "packages/metrics/ops.ts"]]],
+      ["define", "kern", ["repo/read", ["quote", "packages/metrics/src/ops-kernel.ts"]]],
+      ["define", "srv", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "entry", ["quote", "auto-workers"]],
+            ["string/includes", "entry", ["quote", "autonomy"]],
+            ["string/includes", "entry", ["quote", "worker-run"]],
+            ["string/includes", "entry", ["quote", "research-interval"]],
+            ["repo/includes-tokens?", "kern", ["quote", ["export const clampAutoWorkerCount", "export const shouldAutoDrainWorkers", "export const computeAutoDrainSlots"]]],
+            ["repo/includes-tokens?", "srv", ["quote", ["shouldAutoDrainWorkers", "computeAutoDrainSlots", "workerRunFilter"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "merge-crash-recovery-formal-and-policy-gates",
+    "program": [
+      "begin",
+      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      ["define", "pol", ["repo/read", ["quote", "packages/metrics/src/policy/worker-autonomy-guards.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "tla", ["quote", "merge_crash_recovery_safety"]],
+            ["string/includes", "tla", ["quote", "split_brain_reject_strand_bug_bmc"]],
+            ["string/includes", "tla", ["quote", "merge_crash_recovery_liveness"]],
+            ["string/includes", "tla", ["quote", "merge_crash_recovery_refines_settlement"]],
+            ["string/includes", "pol", ["quote", "settleMergeItemAndTaskAtomic"]],
+            ["string/includes", "pol", ["quote", "reconcileStuckMergeStates"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
