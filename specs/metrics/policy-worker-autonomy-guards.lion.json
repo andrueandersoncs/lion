@@ -82,6 +82,48 @@
       ]
     },
     {
+      "name": "checkForbiddenTokens",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["relPath", "string"],
+        ["tokens", "readonly string[]"],
+        ["detail", "string"],
+        ["findings", "WorkerAutonomyGuardFinding[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "fullPath", ["join", "repoRoot", "relPath"]],
+        ["if", ["not", ["existsSync", "fullPath"]], ["return"]],
+        ["define", "text", ["readFileSync", "fullPath", ["quote", "utf8"]]],
+        [
+          "for-of",
+          "tok",
+          "tokens",
+          [
+            "if",
+            [".call", "text", "includes", "tok"],
+            [
+              "block",
+              [
+                ".call",
+                "findings",
+                "push",
+                {
+                  "detail": ["template", "detail", ["quote", " (forbidden: "], "tok", ["quote", ")"]],
+                  "subject": "relPath"
+                }
+              ],
+              ["return"]
+            ]
+          ]
+        ],
+        ["return"]
+      ]
+    },
+    {
       "name": "auditWorkerAutonomyGuards",
       "export": true,
       "doc": "Audits core journal rollback, queue fence propagation, worker ephemeral prime isolation, merging handoff, and generated artifact coverage against autonomous worker regressions.",
@@ -103,16 +145,24 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/queue-cli.ts"],
-          ["array/make", ["quote", "isTransientWalFenceError"], ["quote", "compactEvery"], ["quote", "compactSharedQueue"]],
-          ["quote", "queue-cli must propagate WAL fencing errors immediately and enable periodic WAL compaction"],
+          ["array/make", ["quote", "isTransientWalFenceError"], ["quote", "compactEvery"], ["quote", "compactSharedQueue"], ["quote", "new ObjectStoreJournalStore"]],
+          ["quote", "queue-cli must propagate WAL fencing errors immediately, defer writer claim until after WAL replay, and enable periodic WAL compaction"],
           "findings"
         ],
         [
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/mcp-repo.ts"],
-          ["array/make", ["quote", "LION_WORKER_ID"], ["quote", "compactEvery"]],
-          ["quote", "mcp-repo must isolate worker project:prime into ephemeral mode and preserve work/clock"],
+          ["array/make", ["quote", "LION_WORKER_ID"], ["quote", "compactEvery"], ["quote", "hasMissingSchemaRelations"], ["quote", "filterNewSchemaForms"]],
+          ["quote", "mcp-repo must isolate worker project:prime into ephemeral mode, preserve work/clock, and evolve all missing WAL schema relations"],
+          "findings"
+        ],
+        [
+          "checkForbiddenTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/mcp-repo.ts"],
+          ["array/make", ["quote", "hasInitializedProjectSchema"]],
+          ["quote", "mcp-repo must not regress to hardcoded relation-subset WAL schema readiness probes"],
           "findings"
         ],
         [

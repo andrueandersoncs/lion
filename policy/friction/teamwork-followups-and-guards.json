@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "capability-atlas-cli-regex-misses-quoted-spec-keys",
+      "human",
+      "site-runtime",
+      "promoted",
+      "history/notes/teamwork-followups-and-guards.json",
+      "probe:capability-atlas-cli-subcommands-synced"
+    ],
+    [
+      "friction_lesson",
+      "turbo-site-runtime-cache-poisoning-missing-artifact-inputs",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/teamwork-followups-and-guards.json",
+      "probe:policy-turbo-and-wal-guards-enforced"
+    ],
+    [
+      "friction_lesson",
+      "child-approval-bubbling-missing-mission-control-ui",
+      "human",
+      "metrics",
+      "promoted",
+      "history/notes/teamwork-followups-and-guards.json",
+      "probe:ops-child-approval-bubbling-live"
+    ]
+  ]
+]

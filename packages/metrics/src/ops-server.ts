@@ -552,7 +552,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return msg;
     }
   }
-  if ((type === "approve-brief") || (type === "post-board")) {
+  if ((type === "approve-brief") || (type === "approve-child") || (type === "deny-child") || (type === "post-board")) {
     {
       const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsTeamworkAction(h.session, type, action, uiState.drafts)));
       if (type === "post-board") {

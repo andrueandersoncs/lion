@@ -220,6 +220,34 @@ export interface WorkMilestoneRow {
   readonly taskId: string;
 }
 
+export interface WorkChildApprovalRequestInput {
+  readonly argsJson: string;
+  readonly callId: string;
+  readonly childRunId: string;
+  readonly requestId: string;
+  readonly requestedMs?: number;
+  readonly taskId: string;
+  readonly toolName: string;
+}
+
+export interface WorkChildApprovalPendingRow {
+  readonly argsJson: string;
+  readonly callId: string;
+  readonly childRunId: string;
+  readonly requestId: string;
+  readonly requestedMs: number;
+  readonly taskId: string;
+  readonly toolName: string;
+}
+
+export interface WorkChildApprovalDecisionRow {
+  readonly decidedBy: string;
+  readonly decidedMs: number;
+  readonly decision: string;
+  readonly note: string;
+  readonly requestId: string;
+}
+
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
 
 /** Computes the strictly increasing Kleppmann fencing epoch for a new or reclaimed lease. */
@@ -731,4 +759,48 @@ export const buildMilestoneHandoffContext = (brief: WorkBriefRow | undefined, mi
     lines.push(`[work/milestone ${milestone.milestoneId} e${milestone.epoch} sha=${milestone.gitSha.slice(0, 12)}] ${milestone.summary} | open=${milestone.openObligations.length > 0 ? milestone.openObligations : "none"}`);
   }
   return lines.join("\n");
+};
+
+/** Records a bubbled child subagent approval request in work/child_approval_request for non-delegable human operator decision. */
+export const recordChildApprovalRequest = async (session: LionRuntimeSession, req: WorkChildApprovalRequestInput): Promise<number> => {
+  const ts = req.requestedMs ?? Date.now();
+  const res = await Effect.runPromise(session.commit(["fact", ["work/child_approval_request", qStr(req.requestId), qStr(req.taskId), qStr(req.childRunId), qStr(req.callId), qStr(req.toolName), qStr(req.argsJson), ts]]));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Records a non-delegable human operator approval or denial decision for a bubbled child approval request (rejects self-approval and unknown requests). */
+export const decideWorkChildApproval = async (session: LionRuntimeSession, requestId: string, decision: "approve" | "deny", decidedBy: string, note = ""): Promise<number> => {
+  const reqId = requestId.trim();
+  const actor = decidedBy.trim();
+  if (reqId.length === 0) {
+    throw new Error("Missing requestId for child approval decision.");
+  }
+  if (actor.length === 0) {
+    throw new Error("Missing decidedBy for child approval decision.");
+  }
+  const rows = await queryRows(session, ["query", ["work/child_approval_request", qStr(reqId), "?_tid", "?child_run_id", "?_cid", "?_tool", "?_args", "?_ts"]]);
+  const row = rows[0];
+  if (row === undefined) {
+    throw new Error(`Unknown work/child_approval_request: ${reqId}`);
+  }
+  const childRunId = String((row.child_run_id ?? ""));
+  if (actor === childRunId) {
+    throw new Error(`Self-approval forbidden: child ${childRunId} cannot decide its own approval request.`);
+  }
+  const ts = Date.now();
+  const res = await Effect.runPromise(session.commit(["fact", ["work/child_approval_decision", qStr(reqId), qStr(decision), qStr(actor), qStr(note), ts]]));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Queries derived work/child_approval_pending rows ordered newest-first, optionally filtered by taskId. */
+export const queryPendingChildApprovals = async (session: LionRuntimeSession, taskId?: string): Promise<readonly WorkChildApprovalPendingRow[]> => {
+  const atom = taskId === undefined ? ["work/child_approval_pending", "?request_id", "?task_id", "?child_run_id", "?call_id", "?tool_name", "?args_json", "?requested_ms"] : ["work/child_approval_pending", "?request_id", qStr(taskId), "?child_run_id", "?call_id", "?tool_name", "?args_json", "?requested_ms"];
+  const rows = await queryRows(session, ["query", atom]);
+  return (rows.map(((r) => ({ "argsJson": String((r.args_json ?? "{}")), "callId": String((r.call_id ?? "")), "childRunId": String((r.child_run_id ?? "")), "requestId": String((r.request_id ?? "")), "requestedMs": Number((r.requested_ms ?? 0)), "taskId": (taskId === undefined ? String((r.task_id ?? "")) : taskId), "toolName": String((r.tool_name ?? "")) })))).sort(((a, b) => b.requestedMs - a.requestedMs));
+};
+
+/** Queries recorded work/child_approval_decision facts ordered newest-first. */
+export const queryChildApprovalDecisions = async (session: LionRuntimeSession): Promise<readonly WorkChildApprovalDecisionRow[]> => {
+  const rows = await queryRows(session, ["query", ["work/child_approval_decision", "?request_id", "?decision", "?decided_by", "?note", "?decided_ms"]]);
+  return (rows.map(((r) => ({ "decidedBy": String((r.decided_by ?? "")), "decidedMs": Number((r.decided_ms ?? 0)), "decision": String((r.decision ?? "")), "note": String((r.note ?? "")), "requestId": String((r.request_id ?? "")) })))).sort(((a, b) => b.decidedMs - a.decidedMs));
 };

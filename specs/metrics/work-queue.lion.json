@@ -41,7 +41,10 @@
     "WorkBriefInput": "{\n  readonly acceptanceCmd: string;\n  readonly approvedBy?: string;\n  readonly briefId: string;\n  readonly scopeSummary: string;\n  readonly status?: \"approved\" | \"draft\" | \"rejected\";\n  readonly taskId: string;\n  readonly updatedMs?: number;\n}",
     "WorkBriefRow": "{\n  readonly acceptanceCmd: string;\n  readonly approvedBy: string;\n  readonly briefId: string;\n  readonly scopeSummary: string;\n  readonly status: string;\n  readonly taskId: string;\n  readonly updatedMs: number;\n}",
     "WorkMilestoneInput": "{\n  readonly createdMs?: number;\n  readonly epoch: number;\n  readonly gitSha: string;\n  readonly milestoneId: string;\n  readonly openObligations: string;\n  readonly summary: string;\n  readonly taskId: string;\n}",
-    "WorkMilestoneRow": "{\n  readonly createdMs: number;\n  readonly epoch: number;\n  readonly gitSha: string;\n  readonly milestoneId: string;\n  readonly openObligations: string;\n  readonly summary: string;\n  readonly taskId: string;\n}"
+    "WorkMilestoneRow": "{\n  readonly createdMs: number;\n  readonly epoch: number;\n  readonly gitSha: string;\n  readonly milestoneId: string;\n  readonly openObligations: string;\n  readonly summary: string;\n  readonly taskId: string;\n}",
+    "WorkChildApprovalRequestInput": "{\n  readonly argsJson: string;\n  readonly callId: string;\n  readonly childRunId: string;\n  readonly requestId: string;\n  readonly requestedMs?: number;\n  readonly taskId: string;\n  readonly toolName: string;\n}",
+    "WorkChildApprovalPendingRow": "{\n  readonly argsJson: string;\n  readonly callId: string;\n  readonly childRunId: string;\n  readonly requestId: string;\n  readonly requestedMs: number;\n  readonly taskId: string;\n  readonly toolName: string;\n}",
+    "WorkChildApprovalDecisionRow": "{\n  readonly decidedBy: string;\n  readonly decidedMs: number;\n  readonly decision: string;\n  readonly note: string;\n  readonly requestId: string;\n}"
   },
   "constants": [
     {
@@ -4218,6 +4221,204 @@
           ]
         ],
         ["return", [".call", "lines", "join", ["quote", "\n"]]]
+      ]
+    },
+    {
+      "name": "recordChildApprovalRequest",
+      "doc": "Records a bubbled child subagent approval request in work/child_approval_request for non-delegable human operator decision.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["req", "WorkChildApprovalRequestInput"]
+      ],
+      "returns": "Promise<number>",
+      "body": [
+        "begin",
+        ["define", "ts", ["??", [".", "req", "requestedMs"], [".call", ["global", "Date"], "now"]]],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "work/child_approval_request"],
+                    ["qStr", [".", "req", "requestId"]],
+                    ["qStr", [".", "req", "taskId"]],
+                    ["qStr", [".", "req", "childRunId"]],
+                    ["qStr", [".", "req", "callId"]],
+                    ["qStr", [".", "req", "toolName"]],
+                    ["qStr", [".", "req", "argsJson"]],
+                    "ts"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
+      ]
+    },
+    {
+      "name": "decideWorkChildApproval",
+      "doc": "Records a non-delegable human operator approval or denial decision for a bubbled child approval request (rejects self-approval and unknown requests).",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["requestId", "string"],
+        ["decision", "\"approve\" | \"deny\""],
+        ["decidedBy", "string"],
+        ["note", "string", ["quote", ""]]
+      ],
+      "returns": "Promise<number>",
+      "body": [
+        "begin",
+        ["define", "reqId", [".call", "requestId", "trim"]],
+        ["define", "actor", [".call", "decidedBy", "trim"]],
+        ["if", ["=", [".", "reqId", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing requestId for child approval decision."]]]],
+        ["if", ["=", [".", "actor", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing decidedBy for child approval decision."]]]],
+        ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/child_approval_request"], ["qStr", "reqId"], ["quote", "?_tid"], ["quote", "?child_run_id"], ["quote", "?_cid"], ["quote", "?_tool"], ["quote", "?_args"], ["quote", "?_ts"]]]]]],
+        ["define", "row", ["index", "rows", 0]],
+        ["if", ["=", "row", ["undefined"]], ["throw", ["new", "Error", ["template", ["quote", "Unknown work/child_approval_request: "], "reqId"]]]],
+        ["define", "childRunId", ["ts/call", ["global", "String"], ["??", [".", "row", "child_run_id"], ["quote", ""]]]],
+        ["if", ["=", "actor", "childRunId"], ["throw", ["new", "Error", ["template", ["quote", "Self-approval forbidden: child "], "childRunId", ["quote", " cannot decide its own approval request."]]]]],
+        ["define", "ts", [".call", ["global", "Date"], "now"]],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "work/child_approval_decision"],
+                    ["qStr", "reqId"],
+                    ["qStr", "decision"],
+                    ["qStr", "actor"],
+                    ["qStr", "note"],
+                    "ts"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
+      ]
+    },
+    {
+      "name": "queryPendingChildApprovals",
+      "doc": "Queries derived work/child_approval_pending rows ordered newest-first, optionally filtered by taskId.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId?", "string"]
+      ],
+      "returns": "Promise<readonly WorkChildApprovalPendingRow[]>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "atom",
+          [
+            "cond",
+            [["=", "taskId", ["undefined"]], ["array/make", ["quote", "work/child_approval_pending"], ["quote", "?request_id"], ["quote", "?task_id"], ["quote", "?child_run_id"], ["quote", "?call_id"], ["quote", "?tool_name"], ["quote", "?args_json"], ["quote", "?requested_ms"]]],
+            ["else", ["array/make", ["quote", "work/child_approval_pending"], ["quote", "?request_id"], ["qStr", "taskId"], ["quote", "?child_run_id"], ["quote", "?call_id"], ["quote", "?tool_name"], ["quote", "?args_json"], ["quote", "?requested_ms"]]]
+          ]
+        ],
+        ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], "atom"]]]],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "rows",
+              "map",
+              [
+                "lambda",
+                ["r"],
+                {
+                  "argsJson": ["ts/call", ["global", "String"], ["??", [".", "r", "args_json"], ["quote", "{}"]]],
+                  "callId": ["ts/call", ["global", "String"], ["??", [".", "r", "call_id"], ["quote", ""]]],
+                  "childRunId": ["ts/call", ["global", "String"], ["??", [".", "r", "child_run_id"], ["quote", ""]]],
+                  "requestId": ["ts/call", ["global", "String"], ["??", [".", "r", "request_id"], ["quote", ""]]],
+                  "requestedMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "requested_ms"], 0]],
+                  "taskId": ["cond", [["=", "taskId", ["undefined"]], ["ts/call", ["global", "String"], ["??", [".", "r", "task_id"], ["quote", ""]]]], ["else", "taskId"]],
+                  "toolName": ["ts/call", ["global", "String"], ["??", [".", "r", "tool_name"], ["quote", ""]]]
+                }
+              ]
+            ],
+            "sort",
+            ["lambda", ["a", "b"], ["number/subtract", [".", "b", "requestedMs"], [".", "a", "requestedMs"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "queryChildApprovalDecisions",
+      "doc": "Queries recorded work/child_approval_decision facts ordered newest-first.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["session", "LionRuntimeSession"]
+      ],
+      "returns": "Promise<readonly WorkChildApprovalDecisionRow[]>",
+      "body": [
+        "begin",
+        ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/child_approval_decision"], ["quote", "?request_id"], ["quote", "?decision"], ["quote", "?decided_by"], ["quote", "?note"], ["quote", "?decided_ms"]]]]]],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "rows",
+              "map",
+              [
+                "lambda",
+                ["r"],
+                {
+                  "decidedBy": ["ts/call", ["global", "String"], ["??", [".", "r", "decided_by"], ["quote", ""]]],
+                  "decidedMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "decided_ms"], 0]],
+                  "decision": ["ts/call", ["global", "String"], ["??", [".", "r", "decision"], ["quote", ""]]],
+                  "note": ["ts/call", ["global", "String"], ["??", [".", "r", "note"], ["quote", ""]]],
+                  "requestId": ["ts/call", ["global", "String"], ["??", [".", "r", "request_id"], ["quote", ""]]]
+                }
+              ]
+            ],
+            "sort",
+            ["lambda", ["a", "b"], ["number/subtract", [".", "b", "decidedMs"], [".", "a", "decidedMs"]]]
+          ]
+        ]
       ]
     }
   ],

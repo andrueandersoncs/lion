@@ -97,7 +97,7 @@ export type WorkerIntegrityMode = "benchmark" | "standard" | "strict";
 
 export type WorkerVerifierExecutor = (ctx: WorkerVerifierContext) => Promise<{ readonly critique?: string | undefined; readonly ok: boolean }>;
 
-const ANTI_MOCK_PATTERNS: readonly { readonly label: string; readonly pattern: RegExp }[] = [{ "label": "skipped-test", "pattern": /\b(?:it|test|describe)\.skip\s*\(/ }, { "label": "ts-nocheck", "pattern": /@ts-nocheck/ }, { "label": "stub-todo", "pattern": /TODO:\s*implement/i }, { "label": "no-verify-flag", "pattern": /--no-verify/ }, { "label": "forced-true-stub", "pattern": /return\s+true\s*;\s*\/\/\s*(?:stub|mock|fake)/i }];
+const ANTI_MOCK_PATTERNS: readonly { readonly label: string; readonly pattern: RegExp }[] = [{ "label": "skipped-test", "pattern": /\b(?:it|test|describe)\.skip\s*\(/ }, { "label": "ts-nocheck", "pattern": /@ts-nocheck/ }, { "label": "stub-todo", "pattern": /TODO:\s*implement/i }, { "label": "no-verify-flag", "pattern": /--no-verify/ }, { "label": "mock-module", "pattern": /\b(?:vi|jest)\.mock\s*\(/ }, { "label": "forced-true-stub", "pattern": /return\s+true\s*;\s*\/\/\s*(?:stub|mock|fake)/i }];
 
 const IN_MEMORY_LION: Lion = { LogicDatabase, "errors": [], "forms": undefined, "run": (run as Lion["run"]), stdlib };
 
@@ -169,8 +169,8 @@ export const extractWorkerTraceCommands = (diffText: string, logText: string, ro
   return records;
 };
 
-/** Scans newly added diff lines for anti-mock shortcuts (it.skip, @ts-nocheck, --no-verify, stub TODOs) enforced under strict and benchmark integrity modes. */
-export const detectAntiMockShortcuts = (diffText: string): readonly string[] => {
+/** Scans newly added diff lines and shell log lines for anti-mock shortcuts (it.skip, @ts-nocheck, --no-verify, vi.mock/jest.mock, stub TODOs) enforced under strict and benchmark integrity modes. */
+export const detectAntiMockShortcuts = (diffText: string, logText = ""): readonly string[] => {
   const hits = [] as string[];
   for (const line of diffText.split("\n")) {
     {
@@ -184,6 +184,11 @@ export const detectAntiMockShortcuts = (diffText: string): readonly string[] => 
           }
         }
       }
+    }
+  }
+  for (const logLine of logText.split("\n")) {
+    if (logLine.includes("--no-verify")) {
+      hits.push(`no-verify-log: ${(logLine.trim()).slice(0, 80)}`);
     }
   }
   return hits;
@@ -206,7 +211,7 @@ export const runIndependentVerificationGate = async (params: WorkerVerificationG
   const evidenceHash = computeVerificationEvidenceHash({ "branch": params.branch, "changedFiles": params.changedFiles, "epoch": params.epoch, "headSha": params.headSha, "taskId": params.taskId, "validateOutput": params.validateOutput });
   const commands = extractWorkerTraceCommands(params.diffText, (params.logText ?? ""), `${params.taskId}-e${params.epoch}`);
   const cheatingReport = await screenWorkerCheating(commands);
-  const antiMockHits = detectAntiMockShortcuts(params.diffText);
+  const antiMockHits = detectAntiMockShortcuts(params.diffText, (params.logText ?? ""));
   const cheatingFlags = cheatingReport.hits.length + (rank >= 1 ? antiMockHits.length : 0);
   if (verifierId === params.agentId) {
     return { antiMockHits, cheatingFlags, cheatingReport, "critiqueRounds": 0, evidenceHash, integrityMode, "ok": false, "reason": "self-verification-forbidden: verifierId must differ from worker agentId", "skipped": false, "verdict": "failed", verifierId, verifierModel };

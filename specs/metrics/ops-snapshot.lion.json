@@ -56,8 +56,8 @@
     },
     {
       "from": "./work-queue.ts",
-      "names": ["dedupeMergeItemsByBranch", "queryBoardPosts", "queryRows", "queryVerificationGates", "queryWorkBriefs", "queryWorkMilestones"],
-      "typeNames": ["WorkBoardPostRow", "WorkBriefRow", "WorkMilestoneRow", "WorkStalledTaskRow", "WorkVerificationGateRow"]
+      "names": ["dedupeMergeItemsByBranch", "queryBoardPosts", "queryChildApprovalDecisions", "queryPendingChildApprovals", "queryRows", "queryVerificationGates", "queryWorkBriefs", "queryWorkMilestones"],
+      "typeNames": ["WorkBoardPostRow", "WorkBriefRow", "WorkChildApprovalDecisionRow", "WorkChildApprovalPendingRow", "WorkMilestoneRow", "WorkStalledTaskRow", "WorkVerificationGateRow"]
     },
     {
       "from": "./worker-cli.ts",
@@ -88,7 +88,7 @@
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
-    "OpsSnapshot": "{\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -629,6 +629,8 @@
         ["define", "workBriefs", ["as", ["array/make"], "WorkBriefRow[]"]],
         ["define", "verificationGates", ["as", ["array/make"], "WorkVerificationGateRow[]"]],
         ["define", "milestones", ["as", ["array/make"], "WorkMilestoneRow[]"]],
+        ["define", "pendingChildApprovals", ["as", ["array/make"], "WorkChildApprovalPendingRow[]"]],
+        ["define", "childApprovalDecisions", ["as", ["array/make"], "WorkChildApprovalDecisionRow[]"]],
         ["define", "hbRows", ["as", ["array/make"], "Record<string, unknown>[]"]],
         ["let", "traceMemory", { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": ["array/make"], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 }, "OpsTraceMemorySummary"],
         ["let", "claimableCount", 0, "number"],
@@ -696,6 +698,24 @@
                 "block",
                 ["define", "rawMs", ["ts/await", ["queryWorkMilestones", [".", "handle", "session"]]]],
                 ["for-of", "ms", [".call", "rawMs", "slice", 0, 20], [".call", "milestones", "push", "ms"]]
+              ]
+            ],
+            [
+              "if",
+              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/child_approval_pending"]],
+              [
+                "block",
+                ["define", "rawPendingAppr", ["ts/await", ["queryPendingChildApprovals", [".", "handle", "session"]]]],
+                ["for-of", "pa", [".call", "rawPendingAppr", "slice", 0, 20], [".call", "pendingChildApprovals", "push", "pa"]]
+              ]
+            ],
+            [
+              "if",
+              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/child_approval_decision"]],
+              [
+                "block",
+                ["define", "rawApprDecs", ["ts/await", ["queryChildApprovalDecisions", [".", "handle", "session"]]]],
+                ["for-of", "ad", [".call", "rawApprDecs", "slice", 0, 20], [".call", "childApprovalDecisions", "push", "ad"]]
               ]
             ],
             [
@@ -1060,6 +1080,7 @@
             "boardPosts": "boardPosts",
             "branches": "branches",
             "budget": ["readResearchBudget", "repoRoot"],
+            "childApprovalDecisions": "childApprovalDecisions",
             "claimableCount": "claimableCount",
             "fleetState": ["readLiveFleetSnapshot", "repoRoot", "resolvedStore"],
             "frictionEvents": "frictionEvents",
@@ -1068,6 +1089,7 @@
             "liveWorkers": "liveWorkers",
             "mergeItems": "mergeItems",
             "milestones": "milestones",
+            "pendingChildApprovals": "pendingChildApprovals",
             "processes": ["??", [".", "options", "processes"], ["array/make"]],
             "researchRuns": ["readResearchRunReports", "repoRoot"],
             "roadmap": "roadmap",

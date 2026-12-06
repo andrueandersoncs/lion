@@ -902,7 +902,7 @@
               ],
               [
                 "if",
-                ["or", ["=", "type", ["quote", "approve-brief"]], ["=", "type", ["quote", "post-board"]]],
+                ["or", ["=", "type", ["quote", "approve-brief"]], ["=", "type", ["quote", "approve-child"]], ["=", "type", ["quote", "deny-child"]], ["=", "type", ["quote", "post-board"]]],
                 [
                   "block",
                   ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["handleOpsTeamworkAction", [".", "h", "session"], "type", "action", [".", "uiState", "drafts"]]]]]]],

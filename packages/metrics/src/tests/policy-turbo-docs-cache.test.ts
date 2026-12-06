@@ -119,10 +119,77 @@ describe("turbo-docs-cache modular policy invariant", () => {
           extraAtoms,
         });
         const turboViolations = report.violations.filter(
-          (v) => v.kind === "turbo-docs-cache-missing-input"
+          (v) =>
+            v.kind === "turbo-docs-cache-missing-input" ||
+            v.kind === "turbo-artifact-cache-missing-input"
         );
         expect(turboViolations).toEqual([]);
       }),
     { arbitrary: { runs: 1 } }
+  );
+
+  it.effect.prop(
+    "Datalog invariant fires turbo-artifact-cache-missing-input iff a cached docs/artifacts task omits examples, invariants, research, or specs inputs",
+    {
+      cache: Schema.Boolean,
+      hasExamples: Schema.Boolean,
+      hasInvariants: Schema.Boolean,
+      hasResearch: Schema.Boolean,
+      hasSpecs: Schema.Boolean,
+    },
+    ({ cache, hasExamples, hasInvariants, hasResearch, hasSpecs }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const root = mkdtempSync(join(tmpdir(), "lion-turbo-art-cache-"));
+        try {
+          const inputs = [
+            "$TURBO_DEFAULT$",
+            "../../docs-model/**",
+            "../../history/releases/**",
+          ];
+          if (hasExamples) {
+            inputs.push("../../packages/examples/**");
+          }
+          if (hasInvariants) {
+            inputs.push("../../policy/invariants/**");
+          }
+          if (hasResearch) {
+            inputs.push("../../research/**");
+          }
+          if (hasSpecs) {
+            inputs.push("../../specs/**");
+          }
+          writeFileSync(
+            join(root, "turbo.json"),
+            JSON.stringify({
+              tasks: {
+                "@lionlang/site-runtime#build": {
+                  cache,
+                  inputs,
+                  outputs: ["../../docs/docs.html", "../../docs/artifacts/**"],
+                },
+              },
+            })
+          );
+          const extraAtoms = collectTurboDocsCacheAtoms(root);
+          expect(extraAtoms.length).toBe(2);
+          const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+            ...emptyFacts(),
+            extraAtoms,
+          });
+          const artViolations = report.violations.filter(
+            (v) => v.kind === "turbo-artifact-cache-missing-input"
+          );
+          const shouldFail =
+            cache && !(hasExamples && hasInvariants && hasResearch && hasSpecs);
+          expect(artViolations.length > 0).toBe(shouldFail);
+          for (const v of artViolations) {
+            expect(formatPolicyHint(v) ?? "").toContain("packages/examples");
+          }
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 16 } }
   );
 });

@@ -1251,6 +1251,37 @@
     ]
   ],
   [
+    "define",
+    "child_approval_human_only_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "conductor_acl", 0],
+            ["number/lessThanOrEqualTo", "conductor_acl", 1],
+            ["number/greaterThanOrEqualTo", "distinct_actor", 0],
+            ["number/lessThanOrEqualTo", "distinct_actor", 1],
+            ["number/lessThanOrEqualTo", "approved", "conductor_acl"],
+            ["number/lessThanOrEqualTo", "approved", "distinct_actor"],
+            ["=", "approved", 1],
+            ["number/lessThanOrEqualTo", ["number/add", "conductor_acl", "distinct_actor"], 1]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "approved": "int",
+            "conductor_acl": "int",
+            "distinct_actor": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -1482,6 +1513,13 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "clock_advance_no_spin_guard"],
       "valid": ["proof/valid?", "clock_advance_no_spin_guard_proof"]
+    },
+    {
+      "detail": ["quote", "Bubbled work/child_approval_request cannot transition to approved without conductor ACL and distinct decider_id != child_id (UNSAT)"],
+      "holds": ["=", ["object/get", "child_approval_human_only_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "child_approval_human_only_smt"],
+      "valid": ["proof/valid?", ["object/get", "child_approval_human_only_smt", "proof"]]
     }
   ]
 ]

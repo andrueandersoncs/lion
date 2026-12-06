@@ -4243,7 +4243,7 @@
       "runtimeOnly": true,
       "value": [
         "regex",
-        "name:\\s*\"([a-z0-9-]+)\"",
+        "\"?name\"?:\\s*\"([a-z0-9-]+)\"",
         "g"
       ]
     },

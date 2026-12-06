@@ -54,7 +54,7 @@ interface RefGroupEntry {
   readonly name: string;
 }
 
-const CLI_REG_RE = /name:\s*"([a-z0-9-]+)"/g;
+const CLI_REG_RE = /"?name"?:\s*"([a-z0-9-]+)"/g;
 
 const GENERATED_MARKER = "// Generated from specs/";
 

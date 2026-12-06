@@ -84,4 +84,29 @@ describe("worker-autonomy-guards modular policy invariant", () => {
       }),
     { arbitrary: { runs: 18 } }
   );
+
+  it.prop(
+    "forbids reintroducing hardcoded relation-subset WAL schema probe hasInitializedProjectSchema in mcp-repo.ts",
+    {
+      seed: Arbitrary.schema(Schema.String.check(Schema.isPattern(SEED_RE))),
+    },
+    ({ seed }) => {
+      const tmp = mkdtempSync(join(tmpdir(), `lion-wal-forbid-${seed}-`));
+      try {
+        const full = join(tmp, "packages/metrics/src/mcp-repo.ts");
+        mkdirSync(join(full, ".."), { recursive: true });
+        writeFileSync(
+          full,
+          `// ${seed}\nconst LION_WORKER_ID = 1; const compactEvery = 1; const hasMissingSchemaRelations = 1; const filterNewSchemaForms = 1; const hasInitializedProjectSchema = 1;\n`,
+          "utf8"
+        );
+        const findings = auditWorkerAutonomyGuards(tmp);
+        expect(findings.length).toBe(1);
+        expect(findings[0]?.detail).toContain("hasInitializedProjectSchema");
+      } finally {
+        rmSync(tmp, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 10 } }
+  );
 });

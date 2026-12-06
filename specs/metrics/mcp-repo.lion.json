@@ -5643,6 +5643,10 @@
         [
           "quote",
           "work/milestone"
+        ],
+        [
+          "quote",
+          "work/child_approval_request"
         ]
       ]
     },
@@ -5668,6 +5672,10 @@
         [
           "quote",
           "work/brief"
+        ],
+        [
+          "quote",
+          "work/child_approval_decision"
         ],
         [
           "quote",
