@@ -340,4 +340,134 @@ describe("modular policy extension: spec-default-call", () => {
     },
     { arbitrary: { runs: 12 } }
   );
+
+  it.prop(
+    "scans function/method/lambda param default expressions, class field initializers, and top-level statements via scanSpecNode without duplicates while ignoring quoted forms",
+    {
+      callee: identArb,
+      lambdaHead: Arbitrary.schema(
+        Schema.Literals(["lambda", "ts/async-lambda", "ts/fn", "ts/gen"])
+      ),
+      location: Arbitrary.schema(
+        Schema.Literals([
+          "class-field-init",
+          "class-field-unnamed-init",
+          "fn-param-default",
+          "lambda-param-default",
+          "method-param-default",
+          "top-level-statement",
+        ])
+      ),
+      mode: Arbitrary.schema(
+        Schema.Literals([
+          "bare-call-str",
+          "call-array",
+          "plain-str",
+          "quoted-form",
+          "quoted-str",
+        ])
+      ),
+      paramName: identArb,
+      wrapInObject: Schema.Boolean,
+    },
+    ({ callee, lambdaHead, location, mode, paramName, wrapInObject }) => {
+      const safeParam = paramName === "destr" ? `${paramName}_p` : paramName;
+      const defaultExprByMode: Record<typeof mode, unknown> = {
+        "bare-call-str": `${callee}()`,
+        "call-array": [callee],
+        "plain-str": callee,
+        "quoted-form": `${callee}()`,
+        "quoted-str": ["quote", `${callee}()`],
+      };
+      const innerLambda = [
+        lambdaHead,
+        [[safeParam, "string", defaultExprByMode[mode]]],
+        safeParam,
+      ];
+      const baseExpr =
+        mode === "quoted-form" ? ["quote", innerLambda] : innerLambda;
+      const expr = wrapInObject ? { handler: baseExpr } : baseExpr;
+
+      let spec: Record<string, unknown>;
+      let expectedPrefix: string;
+      if (location === "fn-param-default") {
+        spec = {
+          functions: [
+            {
+              body: "cb",
+              name: "run",
+              params: [["cb", "unknown", expr]],
+            },
+          ],
+        };
+        expectedPrefix = "functions/run/params/0/2/";
+      } else if (location === "method-param-default") {
+        spec = {
+          classes: [
+            {
+              methods: [
+                {
+                  body: "cb",
+                  name: "exec",
+                  params: [["cb", "unknown", expr]],
+                },
+              ],
+              name: "Runner",
+            },
+          ],
+        };
+        expectedPrefix = "classes/0/exec/params/0/2/";
+      } else if (location === "lambda-param-default") {
+        spec = {
+          functions: [
+            {
+              body: ["lambda", [["cb", "unknown", expr]], "cb"],
+              name: "outer",
+              params: [],
+            },
+          ],
+        };
+        expectedPrefix = "functions/outer/body/1/0/2/";
+      } else if (location === "class-field-init") {
+        spec = {
+          classes: [
+            {
+              fields: [
+                { name: "uninit", type: "string" },
+                { init: expr, name: "handler", type: "unknown" },
+              ],
+              name: "Box",
+            },
+          ],
+        };
+        expectedPrefix = "classes/0/fields/handler/init/";
+      } else if (location === "class-field-unnamed-init") {
+        spec = {
+          classes: [
+            {
+              fields: [{ init: expr }],
+              name: "AnonBox",
+            },
+          ],
+        };
+        expectedPrefix = "classes/0/fields/#0/init/";
+      } else {
+        spec = {
+          statements: [["define", "boot", expr]],
+        };
+        expectedPrefix = "statements/0/2/";
+      }
+
+      const findings = findSpecStringifiedDefaultCalls(spec);
+      const expectedFlag = mode === "bare-call-str";
+      expect(findings.length > 0).toBe(expectedFlag);
+      if (expectedFlag) {
+        expect(findings).toHaveLength(1);
+        expect(findings[0]?.paramName).toBe(safeParam);
+        expect(findings[0]?.defaultExpr).toBe(`${callee}()`);
+        expect(findings[0]?.at.startsWith(expectedPrefix)).toBe(true);
+      }
+    },
+    { arbitrary: { runs: 48 } }
+  );
 });

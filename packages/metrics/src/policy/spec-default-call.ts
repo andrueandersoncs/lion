@@ -30,8 +30,12 @@ const checkParamList = (params: unknown, pointer: string, findings: SpecDefaultC
   for (let i = 0; i < params.length; i += 1) {
     {
       const entry = params[i];
-      if (Array.isArray(entry) && (entry.length === 3) && (typeof (entry[0]) === "string") && (entry[0] !== "destr") && (typeof (entry[2]) === "string") && CALL_LIKE_DEFAULT_RE.test((entry[2] as string))) {
-        (findings).push({ "at": `${pointer}/${i}`, "defaultExpr": (entry[2] as string), "paramName": (entry[0] as string) });
+      if (Array.isArray(entry) && (entry.length === 3) && (typeof (entry[0]) === "string") && (entry[0] !== "destr")) {
+        if ((typeof (entry[2]) === "string") && CALL_LIKE_DEFAULT_RE.test((entry[2] as string))) {
+          (findings).push({ "at": `${pointer}/${i}`, "defaultExpr": (entry[2] as string), "paramName": (entry[0] as string) });
+        } else {
+          scanSpecNode(entry[2], `${pointer}/${i}/2`, findings);
+        }
       }
     }
   }
@@ -48,6 +52,10 @@ const scanSpecNode = (node: unknown, pointer: string, findings: SpecDefaultCallF
     }
     if (((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn") || (head === "ts/gen")) && (node.length >= 3)) {
       checkParamList(node[1], `${pointer}/1`, findings);
+      for (let i = 2; i < node.length; i += 1) {
+        scanSpecNode(node[i], `${pointer}/${i}`, findings);
+      }
+      return;
     }
     for (let i = 0; i < node.length; i += 1) {
       scanSpecNode(node[i], `${pointer}/${i}`, findings);
@@ -61,7 +69,7 @@ const scanSpecNode = (node: unknown, pointer: string, findings: SpecDefaultCallF
   }
 };
 
-/** Scans a parsed Lion spec JSON object for bare stringified call defaults like "currentDayKey()" in function, method, or lambda parameter tuples. */
+/** Scans a parsed Lion spec JSON object for bare stringified call defaults like "currentDayKey()" in function, method, or lambda parameter tuples across functions, classes (fields and methods), constants, and top-level statements. */
 export const findSpecStringifiedDefaultCalls = (spec: unknown): readonly SpecDefaultCallFinding[] => {
   const findings = [] as SpecDefaultCallFinding[];
   if (!((typeof (spec) === "object" && (spec) !== null && !Array.isArray(spec))) || ((spec) === null) || Array.isArray(spec)) {
@@ -89,6 +97,21 @@ export const findSpecStringifiedDefaultCalls = (spec: unknown): readonly SpecDef
         const cls = classes[ci];
         if ((typeof (cls) === "object" && (cls) !== null && !Array.isArray(cls)) && !(((cls) === null))) {
           const clsRec = cls as Record<string, unknown>;
+          const fields = clsRec.fields;
+          if (Array.isArray(fields)) {
+            for (let fi = 0; fi < fields.length; fi += 1) {
+              {
+                const f = fields[fi];
+                if ((typeof (f) === "object" && (f) !== null && !Array.isArray(f)) && !(((f) === null))) {
+                  const fRec = f as Record<string, unknown>;
+                  const fLabel = typeof (fRec.name) === "string" ? (fRec.name as string) : `#${fi}`;
+                  if (Object.hasOwn(fRec, "init")) {
+                    scanSpecNode(fRec.init, `classes/${ci}/fields/${fLabel}/init`, findings);
+                  }
+                }
+              }
+            }
+          }
           const methods = clsRec.methods;
           if (Array.isArray(methods)) {
             for (let mi = 0; mi < methods.length; mi += 1) {
@@ -118,6 +141,12 @@ export const findSpecStringifiedDefaultCalls = (spec: unknown): readonly SpecDef
           scanSpecNode(cRec.value, `constants/${cLabel}`, findings);
         }
       }
+    }
+  }
+  const stmts = rec.statements;
+  if (Array.isArray(stmts)) {
+    for (let si = 0; si < stmts.length; si += 1) {
+      scanSpecNode(stmts[si], `statements/${si}`, findings);
     }
   }
   return findings.sort(((a, b) => a.at.localeCompare(b.at)));
