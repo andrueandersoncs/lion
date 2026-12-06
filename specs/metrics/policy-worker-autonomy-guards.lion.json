@@ -119,16 +119,24 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/worker-cli.ts"],
-          ["array/make", ["quote", "markWorkTaskMerging"], ["quote", "reopenOrQuarantineWorkTask"], ["quote", "hbInFlight"]],
-          ["quote", "worker-cli must transition committed branches to merging (never done pre-merge) with single-flight heartbeats and quarantine"],
+          ["array/make", ["quote", "markWorkTaskMerging"], ["quote", "reopenOrQuarantineWorkTask"], ["quote", "hbInFlight"], ["quote", "DEFAULT_MERGE_VALIDATE_CMD"]],
+          ["quote", "worker-cli must transition committed branches to merging (never done pre-merge) with single-flight heartbeats, quarantine, and unified typecheck validation"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/worker-cli-helpers.ts"],
+          ["array/make", ["quote", "DEFAULT_MERGE_VALIDATE_CMD"]],
+          ["quote", "worker-cli-helpers must interpolate DEFAULT_MERGE_VALIDATE_CMD into buildWorkerPrompt so worker prompts stay in sync with the typecheck gate"],
           "findings"
         ],
         [
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/merge-queue-cli.ts"],
-          ["array/make", ["quote", "completeMergedWorkTask"], ["quote", "findCheckedOutBranchWorktree"], ["quote", "reopenOrQuarantineWorkTask"]],
-          ["quote", "merge-queue-cli must advance checked-out worktrees safely and settle work/task status on merge or rejection"],
+          ["array/make", ["quote", "completeMergedWorkTask"], ["quote", "findCheckedOutBranchWorktree"], ["quote", "reopenOrQuarantineWorkTask"], ["quote", "bun run typecheck"]],
+          ["quote", "merge-queue-cli must advance checked-out worktrees safely, settle work/task status on merge or rejection, and enforce bun run typecheck in DEFAULT_MERGE_VALIDATE_CMD"],
           "findings"
         ],
         [
