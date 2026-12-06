@@ -1,43 +1,66 @@
 {
-  "title": "High-Friction Area: ai (11 Lessons) — Root-Cause & Structural Failure-Class Audit",
+  "title": "High-Friction Area: build (7 Lessons) & ai (11 Lessons) — Root-Cause & Structural Failure-Class Audit",
   "summary": [
     "string/concat",
     "Demand-pull root-cause audit of all ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build friction lessons"}, "?n"]]]],
+    " build friction lessons (and ",
     ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai friction lessons"}, "?n"]]]],
-    " ai friction lessons across ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total friction lessons"}, "?n"]]]],
-    " repo lessons (",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai invariant targets"}, "?n"]]]],
-    " targeting policy/invariants/), weighing ",
+    " sibling ai lessons), weighing ",
     ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
-    " across 5 independent external publishers. Live host audits across ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total lion specs scanned"}, "?n"]]]],
-    " Lion specs expose ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa live 3arg nullish spec anomalies"}, "?n"]]]],
-    " live 3-arg ?? silent-drop bugs accepted with ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa validateSpecAst errors on 3arg nullish and 2arg typeof"}, "?n"]]]],
-    " validator errors, ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa redactSessionNonce prod callers"}, "?n"]]]],
-    " production callers for redactSessionNonce (with 8-digit numeric extraSecrets leaking in buildDiagnosticBundle), only ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa cli contract kernel specs"}, "?n"]]]],
-    " cli-contract-kernel spec repo-wide (models.ts and agent-runner.ts diverging on agy --effort), and ",
-    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa kernel valid formal proofs"}, "?n"]]]],
-    " kernel-verified formal proofs (proof/valid? = true) plus ",
+    " across 9 independent external publishers. Live build-area host audits expose ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build missing site outputs"}, "?n"]]]],
+    "/",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build canonical site outputs"}, "?n"]]]],
+    " canonical site-runtime outputs (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build missing output pct min"}, "?n"]]]],
+    "%) and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build missing critical inputs"}, "?n"]]]],
+    " critical inputs omitted from turbo.json, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build dist packages stamping inside build"}, "?n"]]]],
+    "/",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build dist packages with build"}, "?n"]]]],
+    " dist packages stamping dist/.lion-src-hash inside Turbo (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build precommit stamp invocations"}, "?n"]]]],
+    "/",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build precommit turbo builds"}, "?n"]]]],
+    " pre-commit builds stamped), ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build bootstrap specs scanned"}, "?n"]]]],
+    " bootstrap specs rescanned on every extract across ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build total lion specs"}, "?n"]]]],
+    " specs with 0 content-addressed cache (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build early cutoff min speedup x"}, "?n"]]]],
+    "x-",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build early cutoff max speedup x"}, "?n"]]]],
+    "x early-cutoff work reduction), ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build unscanned build config jsons"}, "?n"]]]],
+    " unscanned build-config JSONs, and a live ai/build slug collision in deriveResearchSlug, certified by ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build kernel valid formal proofs"}, "?n"]]]],
+    " build formal proofs plus ",
     ["words/number", ["words/first", ["find", "?c", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?_", "?c", "?_"]]]],
     "/",
     ["words/number", ["words/first", ["find", "?u", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?u", "?_", "?_"]]]],
-    " grounded comprehensiveness. Recommends ",
+    " unified comprehensiveness. Recommends ",
     ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["to_build", "?c"]]]], "outer-package component", "outer-package components"],
-    " (4 Stage 1 + 1 Stage 2; 0 @lionlang/core LOC; unexamined adoptions: ",
+    " (5 build + 5 ai; 0 @lionlang/core LOC; unexamined adoptions: ",
     ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["unexamined_adoption", "?c"]]]]],
     ")."
   ],
   "names": {
-    "hfa-variadic-nullish-and-interop-arity-guard": "Variadic ?? folding & exhaustive interop arity guard in spec compiler (Stage 1)",
-    "hfa-boundary-universal-redaction-and-fail-closed-telemetry": "Boundary-universal numeric-nonce redaction & fail-closed dogfood telemetry (Stage 1)",
-    "hfa-unified-ai-cli-contract-kernel": "Verified specs/agent/cli-contract-kernel.lion.json for agy & claude across agent/metrics (Stage 1)",
-    "hfa-typed-friction-closure-and-domain-routing-gate": "Typed friction-class closure invariant (>= 4 lessons) & ai demand-pull routing (Stage 1)",
-    "hfa-boundary-contract-fuzzing-and-mutation-suite": "Property-based AI boundary contract fuzzing & mutation anchors (Stage 2)",
+    "hfa-build-manifest-driven-turbo-cache-sync": "Manifest-driven turbo.json site-runtime output & input parity from policy/generated-artifacts.json (Build Stage 1)",
+    "hfa-build-in-task-dist-hash-stamping": "In-task dist/.lion-src-hash stamping inside package build scripts with tsconfig & workspace digest (Build Stage 1)",
+    "hfa-build-content-addressed-spec-extractor-cache": "Salsa/Buck2 content-addressed verifying-trace cache with early cutoff & durability for extract.ts (Build Stage 1)",
+    "hfa-build-config-duplicate-key-and-slug-injectivity-guard": "Universal 58-file build-config duplicate-JSON-key scanner & injective demand-pull slug guard (Build Stage 1)",
+    "hfa-build-null-rebuild-and-cache-replay-audit-gate": "Automated null-sequential-build idempotency & turbo --dry=json/--summarize audit gate (Build Stage 2)",
+    "hfa-build-existing-load-scaled-docs-and-bootstrap-guards": "Existing load-scaled build-docs retries, extract-bootstrap-safety, turbo-test-deps & semantic merge (already in Lion)",
+    "hfa-build-vcs-diff-and-mtime-only-invalidation": "VCS git-diff & mtime-only invalidation without content-addressed traces (deferred: breaks composability)",
+    "hfa-build-unconditional-global-turbo-caching-all-scripts": "Unconditional Turborepo caching across internally cached or worktree-absolute scripts (deferred: high complexity)",
+    "hfa-build-filesystem-watcher-and-cache-daemon-in-core": "Filesystem build watcher & disk cache daemon inside @lionlang/core (rejected: conflicts with in-memory guarantee)",
+    "hfa-variadic-nullish-and-interop-arity-guard": "Variadic ?? folding & exhaustive interop arity guard in spec compiler (AI Stage 1)",
+    "hfa-boundary-universal-redaction-and-fail-closed-telemetry": "Boundary-universal numeric-nonce redaction & fail-closed dogfood telemetry (AI Stage 1)",
+    "hfa-unified-ai-cli-contract-kernel": "Verified specs/agent/cli-contract-kernel.lion.json for agy & claude across agent/metrics (AI Stage 1)",
+    "hfa-typed-friction-closure-and-domain-routing-gate": "Typed friction-class closure invariant (>= 4 lessons) & ai demand-pull routing (AI Stage 1)",
+    "hfa-boundary-contract-fuzzing-and-mutation-suite": "Property-based AI boundary contract fuzzing & mutation anchors (AI Stage 2)",
     "hfa-existing-spec-grammar-and-agent-host-id-disambiguation": "Existing spec-grammar-rules & host-universal AgentHost tool-call ID disambiguation (already in Lion)",
     "hfa-permissive-silent-truncation-spec-compiler": "Permissive silent argument truncation in spec compiler (deferred: breaks composability)",
     "hfa-per-adapter-duplicated-cli-and-redaction-shims": "Duplicated per-adapter CLI builders & unwired redaction helpers (deferred: high complexity)",
@@ -61,62 +84,73 @@
           "type": "figures",
           "items": [
             {
-              "label": "AI friction lessons targeting policy/invariants/",
+              "label": "Turbo site-runtime outputs omitted on cache hit",
               "value": [
                 "string/concat",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai invariant targets"}, "?n"]]]],
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build missing site outputs"}, "?n"]]]],
                 " / ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa ai friction lessons"}, "?n"]]]]
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build canonical site outputs"}, "?n"]]]]
               ],
               "note": [
                 "string/concat",
-                "Vs ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa non ai invariant targets"}, "?n"]]]],
-                " invariant targets across non-AI lessons; ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total policy invariants"}, "?n"]]]],
-                " policy invariants total"
+                "Minimum ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build missing output pct min"}, "?n"]]]],
+                "% silent drop exposure; ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build missing critical inputs"}, "?n"]]]],
+                " critical inputs omitted"
               ]
             },
             {
-              "label": "Live 3-arg ?? silent-drop bugs in specs/",
-              "value": ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa live 3arg nullish spec anomalies"}, "?n"]]]],
+              "label": "Dist packages stamping inside Turbo build",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build dist packages stamping inside build"}, "?n"]]]],
+                " / ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build dist packages with build"}, "?n"]]]]
+              ],
+              "note": [
+                "string/concat",
+                "Pre-commit runs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build precommit turbo builds"}, "?n"]]]],
+                " turbo builds with ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build precommit stamp invocations"}, "?n"]]]],
+                " stamps; BMC counterexample at depth ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build bmc unstamped depth"}, "?n"]]]]
+              ]
+            },
+            {
+              "label": "Early-cutoff spec extractor work reduction",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build early cutoff min speedup x"}, "?n"]]]],
+                "x–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build early cutoff max speedup x"}, "?n"]]]],
+                "x"
+              ],
               "note": [
                 "string/concat",
                 "Across ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa total lion specs scanned"}, "?n"]]]],
-                " specs scanned; validateSpecAst errors: ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa validateSpecAst errors on 3arg nullish and 2arg typeof"}, "?n"]]]]
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build total lion specs"}, "?n"]]]],
+                " specs (",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build bootstrap specs scanned"}, "?n"]]]],
+                " bootstrap specs rescanned every extract)"
               ]
             },
             {
-              "label": "Formal & comprehensiveness proofs valid",
+              "label": "Unified formal & comprehensiveness proofs valid",
               "value": [
                 "string/concat",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa kernel valid formal proofs"}, "?n"]]]],
-                " formal + ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build kernel valid formal proofs"}, "?n"]]]],
+                " build + ",
                 ["words/number", ["words/first", ["find", "?c", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?_", "?c", "?_"]]]],
                 "/",
                 ["words/number", ["words/first", ["find", "?u", ["comprehensiveness_proof", ["quote", "high-friction-area"], "?u", "?_", "?_"]]]]
               ],
               "note": [
                 "string/concat",
-                "Break-even >= ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa invariant breakeven min recurrences"}, "?n"]]]],
-                " recurrences; [",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa avoided incidents min"}, "?n"]]]],
-                ", ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa avoided incidents max"}, "?n"]]]],
-                "] avoided incidents"
-              ]
-            },
-            {
-              "label": "Recommended outer-package components",
-              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["to_build", "?c"]]]]],
-              "note": [
-                "string/concat",
-                "0 @lionlang/core LOC; redactSessionNonce prod callers: ",
-                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa redactSessionNonce prod callers"}, "?n"]]]],
-                "; unexamined adoptions: ",
+                "0 @lionlang/core LOC; ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "hfa-build unscanned build config jsons"}, "?n"]]]],
+                " unscanned build JSONs; unexamined adoptions: ",
                 ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "high-friction-area"]], ["unexamined_adoption", "?c"]]]]]
               ]
             }
@@ -124,7 +158,7 @@
         },
         {
           "type": "table",
-          "title": "All high-friction-area options weighed for Lion",
+          "title": "All high-friction-area options weighed for Lion (build & ai)",
           "query": [
             "query",
             [
@@ -137,7 +171,7 @@
         },
         {
           "type": "table",
-          "title": "Staged build order (Stage 1 foundations -> Stage 2 fuzzing & mutation)",
+          "title": "Staged build order (Stage 1 foundations -> Stage 2 verification gates)",
           "query": [
             "query",
             [
@@ -216,7 +250,7 @@
               "options": ["ours"]
             }
           },
-          "example": { "candidate": "hfa-variadic-nullish-and-interop-arity-guard" },
+          "example": { "candidate": "hfa-build-manifest-driven-turbo-cache-sync" },
           "answer": [
             "lambda",
             ["candidate"],
