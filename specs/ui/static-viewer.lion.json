@@ -21,15 +21,28 @@
       ]
     },
     {
+      "from": "./arch-zoom-kernel.ts",
+      "fromSpec": "specs/ui/arch-zoom-kernel.lion.json",
+      "names": [
+        "normalizeArchZoomLevel"
+      ],
+      "typeNames": [
+        "ArchZoomLevel"
+      ]
+    },
+    {
       "from": "./graph-layout-ops.ts",
       "fromSpec": "specs/ui/graph-layout-ops.lion.json",
       "names": [
         "bundleIdenticalExternals",
+        "computeOwnerSwimlaneLayout",
+        "projectArchGraphForZoom",
         "shortenDottedLabels"
       ],
       "typeNames": [
         "DiffGraphEdge",
-        "DiffGraphNode"
+        "DiffGraphNode",
+        "LayoutNodeBox"
       ]
     },
     {
@@ -349,6 +362,10 @@
               "quote",
               "com.acme.edge.WebGateway"
             ],
+            "owner": [
+              "quote",
+              "team-edge"
+            ],
             "subtitle": [
               "quote",
               "edge"
@@ -374,6 +391,10 @@
             "label": [
               "quote",
               "com.acme.orders.OrdersService"
+            ],
+            "owner": [
+              "quote",
+              "team-orders"
             ],
             "subtitle": [
               "quote",
@@ -401,6 +422,10 @@
               "quote",
               "com.acme.orders.OrdersDB"
             ],
+            "owner": [
+              "quote",
+              "team-orders"
+            ],
             "subtitle": [
               "quote",
               "postgres"
@@ -426,6 +451,10 @@
             "label": [
               "quote",
               "com.acme.billing.LegacySyncClient"
+            ],
+            "owner": [
+              "quote",
+              "team-billing"
             ],
             "subtitle": [
               "quote",
@@ -453,6 +482,10 @@
               "quote",
               "com.acme.orders.OrderEventsQueue"
             ],
+            "owner": [
+              "quote",
+              "team-orders"
+            ],
             "subtitle": [
               "quote",
               "kafka · added"
@@ -479,6 +512,10 @@
               "quote",
               "com.acme.billing.BillingWorker"
             ],
+            "owner": [
+              "quote",
+              "team-billing"
+            ],
             "subtitle": [
               "quote",
               "service · added"
@@ -504,6 +541,10 @@
             "label": [
               "quote",
               "Stripe API"
+            ],
+            "owner": [
+              "quote",
+              "external-vendors"
             ]
           },
           {
@@ -526,6 +567,10 @@
             "label": [
               "quote",
               "SendGrid API"
+            ],
+            "owner": [
+              "quote",
+              "external-vendors"
             ]
           },
           {
@@ -548,6 +593,10 @@
             "label": [
               "quote",
               "Datadog Metrics"
+            ],
+            "owner": [
+              "quote",
+              "external-vendors"
             ]
           }
         ],
@@ -610,8 +659,20 @@
           "DiffGraphNode | null"
         ],
         [
+          "nodes",
+          "readonly DiffGraphNode[]"
+        ],
+        [
           "edges",
           "readonly DiffGraphEdge[]"
+        ],
+        [
+          "currentZoom",
+          "ArchZoomLevel"
+        ],
+        [
+          "currentLane",
+          "string"
         ]
       ],
       "returns": "DomVNode",
@@ -666,7 +727,7 @@
                 {},
                 [
                   "quote",
-                  "Scrub Before → After or click Play Diff. Every node keeps identical (x, y) coordinates while added edges draw in via stroke-dashoffset and removed elements fade out."
+                  "Scrub Before → After, switch Zoom (Overview / Services / Full), or toggle Owner/Domain/System Swimlanes."
                 ]
               ],
               [
@@ -677,8 +738,22 @@
                 ],
                 {},
                 [
-                  "quote",
-                  "Click any component in the graph to inspect its full qualified name, group, diff status, and edges."
+                  "template",
+                  "Active view: zoom=",
+                  "currentZoom",
+                  " · swimlanes=",
+                  "currentLane",
+                  " (",
+                  [
+                    "array/length",
+                    "nodes"
+                  ],
+                  " nodes, ",
+                  [
+                    "array/length",
+                    "edges"
+                  ],
+                  " edges)"
                 ]
               ]
             ]
@@ -846,6 +921,54 @@
                   "quote",
                   "(ungrouped)"
                 ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "node",
+                      "owner"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "node",
+                      "owner"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "kvRow",
+                [
+                  "quote",
+                  "Owner"
+                ],
+                [
+                  ".",
+                  "node",
+                  "owner"
+                ]
+              ],
+              [
+                "null"
               ]
             ],
             [
@@ -1100,6 +1223,47 @@
                   "quote",
                   ""
                 ],
+                "owner": [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          "object/get",
+                          "n",
+                          [
+                            "quote",
+                            "owner"
+                          ]
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "as",
+                      [
+                        "object/get",
+                        "n",
+                        [
+                          "quote",
+                          "owner"
+                        ]
+                      ],
+                      "string"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
                 "subtitle": [
                   "ts/call",
                   [
@@ -1260,7 +1424,7 @@
         ],
         [
           "define",
-          "nodes",
+          "baseNodes",
           [
             ".",
             "bundled",
@@ -1269,7 +1433,7 @@
         ],
         [
           "define",
-          "edges",
+          "baseEdges",
           [
             ".",
             "bundled",
@@ -1384,22 +1548,6 @@
         ],
         [
           "define",
-          "laid",
-          [
-            "layoutGraph",
-            "nodes",
-            "edges",
-            {
-              "groupParents": "parents",
-              "layout": [
-                "quote",
-                "viewer"
-              ]
-            }
-          ]
-        ],
-        [
-          "define",
           "addN",
           [
             "number/add",
@@ -1407,7 +1555,7 @@
               ".",
               [
                 ".call",
-                "nodes",
+                "baseNodes",
                 "filter",
                 [
                   "lambda",
@@ -1434,7 +1582,7 @@
               ".",
               [
                 ".call",
-                "edges",
+                "baseEdges",
                 "filter",
                 [
                   "lambda",
@@ -1468,7 +1616,7 @@
               ".",
               [
                 ".call",
-                "nodes",
+                "baseNodes",
                 "filter",
                 [
                   "lambda",
@@ -1495,7 +1643,7 @@
               ".",
               [
                 ".call",
-                "edges",
+                "baseEdges",
                 "filter",
                 [
                   "lambda",
@@ -1527,7 +1675,7 @@
             ".",
             [
               ".call",
-              "nodes",
+              "baseNodes",
               "filter",
               [
                 "lambda",
@@ -1558,7 +1706,7 @@
             ".",
             [
               ".call",
-              "edges",
+              "baseEdges",
               "filter",
               [
                 "lambda",
@@ -1643,6 +1791,331 @@
           ]
         ],
         [
+          "let",
+          "currentZoom",
+          [
+            "as",
+            [
+              "quote",
+              "full"
+            ],
+            "ArchZoomLevel"
+          ]
+        ],
+        [
+          "let",
+          "currentLane",
+          [
+            "as",
+            [
+              "quote",
+              "off"
+            ],
+            "\"off\" | \"owner\" | \"domain\" | \"system\""
+          ]
+        ],
+        [
+          "let",
+          "activeNodes",
+          [
+            "as",
+            "baseNodes",
+            "readonly DiffGraphNode[]"
+          ]
+        ],
+        [
+          "let",
+          "activeEdges",
+          [
+            "as",
+            "baseEdges",
+            "readonly DiffGraphEdge[]"
+          ]
+        ],
+        [
+          "let",
+          "laidWidth",
+          0
+        ],
+        [
+          "let",
+          "laidHeight",
+          0
+        ],
+        [
+          "let",
+          "laidPos",
+          [
+            "as",
+            [
+              "new",
+              "Map<string, LayoutNodeBox>"
+            ],
+            "ReadonlyMap<string, LayoutNodeBox>"
+          ]
+        ],
+        [
+          "let",
+          "laidRegions",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ readonly depth: number; readonly h: number; readonly id: string; readonly isLane?: boolean | undefined; readonly label: string; readonly w: number; readonly x: number; readonly y: number }[]"
+          ]
+        ],
+        [
+          "define",
+          "recomputeLayout",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "define",
+                "proj",
+                [
+                  "projectArchGraphForZoom",
+                  "baseNodes",
+                  "baseEdges",
+                  "currentZoom",
+                  {}
+                ]
+              ],
+              [
+                "set!",
+                "activeNodes",
+                [
+                  ".",
+                  "proj",
+                  "nodes"
+                ]
+              ],
+              [
+                "set!",
+                "activeEdges",
+                [
+                  ".",
+                  "proj",
+                  "edges"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "currentLane",
+                  [
+                    "quote",
+                    "off"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "laid",
+                    [
+                      "layoutGraph",
+                      "activeNodes",
+                      "activeEdges",
+                      {
+                        "groupParents": "parents",
+                        "layout": [
+                          "quote",
+                          "viewer"
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "laidWidth",
+                    [
+                      ".",
+                      "laid",
+                      "width"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "laidHeight",
+                    [
+                      ".",
+                      "laid",
+                      "height"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "laidPos",
+                    [
+                      ".",
+                      "laid",
+                      "positions"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "laidRegions",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "laid",
+                        "groupRegions"
+                      ],
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          "r"
+                        ],
+                        {
+                          "depth": [
+                            ".",
+                            "r",
+                            "depth"
+                          ],
+                          "h": [
+                            ".",
+                            "r",
+                            "h"
+                          ],
+                          "id": [
+                            ".",
+                            "r",
+                            "id"
+                          ],
+                          "isLane": false,
+                          "label": [
+                            ".",
+                            "r",
+                            "id"
+                          ],
+                          "w": [
+                            ".",
+                            "r",
+                            "w"
+                          ],
+                          "x": [
+                            ".",
+                            "r",
+                            "x"
+                          ],
+                          "y": [
+                            ".",
+                            "r",
+                            "y"
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "sl",
+                    [
+                      "computeOwnerSwimlaneLayout",
+                      "activeNodes",
+                      "activeEdges",
+                      {
+                        "mode": "currentLane"
+                      }
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "laidWidth",
+                    [
+                      ".",
+                      "sl",
+                      "width"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "laidHeight",
+                    [
+                      ".",
+                      "sl",
+                      "height"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "laidPos",
+                    [
+                      ".",
+                      "sl",
+                      "positions"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "laidRegions",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "sl",
+                        "swimlanes"
+                      ],
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          "r"
+                        ],
+                        {
+                          "depth": 0,
+                          "h": [
+                            ".",
+                            "r",
+                            "h"
+                          ],
+                          "id": [
+                            ".",
+                            "r",
+                            "id"
+                          ],
+                          "isLane": true,
+                          "label": [
+                            ".",
+                            "r",
+                            "label"
+                          ],
+                          "w": [
+                            ".",
+                            "r",
+                            "w"
+                          ],
+                          "x": [
+                            ".",
+                            "r",
+                            "x"
+                          ],
+                          "y": [
+                            ".",
+                            "r",
+                            "y"
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "void"
+          ]
+        ],
+        [
           "define",
           "rerender",
           [
@@ -1665,7 +2138,7 @@
                   "??",
                   [
                     ".call",
-                    "nodes",
+                    "activeNodes",
                     "find",
                     [
                       "lambda",
@@ -1802,11 +2275,7 @@
                 "regionVNodes",
                 [
                   ".call",
-                  [
-                    ".",
-                    "laid",
-                    "groupRegions"
-                  ],
+                  "laidRegions",
                   "map",
                   [
                     "lambda",
@@ -1840,21 +2309,33 @@
                           "class": [
                             "if",
                             [
-                              "number/greaterThan",
+                              ".",
+                              "r",
+                              "isLane"
+                            ],
+                            [
+                              "quote",
+                              "lion-fv-swimlane"
+                            ],
+                            [
+                              "if",
                               [
-                                ".",
-                                "r",
-                                "depth"
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "r",
+                                  "depth"
+                                ],
+                                0
                               ],
-                              0
-                            ],
-                            [
-                              "quote",
-                              "lion-fv-gbox lion-fv-gbox-d1"
-                            ],
-                            [
-                              "quote",
-                              "lion-fv-gbox"
+                              [
+                                "quote",
+                                "lion-fv-gbox lion-fv-gbox-d1"
+                              ],
+                              [
+                                "quote",
+                                "lion-fv-gbox"
+                              ]
                             ]
                           ],
                           "height": [
@@ -1913,7 +2394,7 @@
                         [
                           ".",
                           "r",
-                          "id"
+                          "label"
                         ]
                       ]
                     ]
@@ -1934,7 +2415,7 @@
               [
                 "for-of",
                 "e",
-                "edges",
+                "activeEdges",
                 [
                   "begin",
                   [
@@ -1942,11 +2423,7 @@
                     "p1",
                     [
                       "map/get",
-                      [
-                        ".",
-                        "laid",
-                        "positions"
-                      ],
+                      "laidPos",
                       [
                         ".",
                         "e",
@@ -1959,11 +2436,7 @@
                     "p2",
                     [
                       "map/get",
-                      [
-                        ".",
-                        "laid",
-                        "positions"
-                      ],
+                      "laidPos",
                       [
                         ".",
                         "e",
@@ -2358,7 +2831,19 @@
                               "sy",
                               "ey"
                             ],
-                            56
+                            [
+                              "if",
+                              [
+                                "=",
+                                "currentLane",
+                                [
+                                  "quote",
+                                  "off"
+                                ]
+                              ],
+                              56,
+                              96
+                            ]
                           ]
                         ],
                         [
@@ -2886,7 +3371,7 @@
                           "number/lessThanOrEqualTo",
                           [
                             ".",
-                            "edges",
+                            "activeEdges",
                             "length"
                           ],
                           10
@@ -3206,7 +3691,7 @@
               [
                 "for-of",
                 "n",
-                "nodes",
+                "activeNodes",
                 [
                   "begin",
                   [
@@ -3214,11 +3699,7 @@
                     "p",
                     [
                       "map/get",
-                      [
-                        ".",
-                        "laid",
-                        "positions"
-                      ],
+                      "laidPos",
                       [
                         ".",
                         "n",
@@ -4297,6 +4778,472 @@
                         ],
                         "%"
                       ]
+                    ],
+                    [
+                      "h",
+                      [
+                        "quote",
+                        "div"
+                      ],
+                      {
+                        "className": [
+                          "quote",
+                          "lion-fv-toolbar-group"
+                        ],
+                        "key": [
+                          "quote",
+                          "zoom-group"
+                        ]
+                      },
+                      [
+                        "h",
+                        [
+                          "quote",
+                          "span"
+                        ],
+                        {
+                          "className": [
+                            "quote",
+                            "lion-fv-label"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Zoom"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        [
+                          "array/make",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "overview"
+                            ],
+                            [
+                              "quote",
+                              "Overview"
+                            ]
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "services"
+                            ],
+                            [
+                              "quote",
+                              "Services"
+                            ]
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "full"
+                            ],
+                            [
+                              "quote",
+                              "Full"
+                            ]
+                          ]
+                        ],
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            "zPair"
+                          ],
+                          [
+                            "begin",
+                            [
+                              "define",
+                              "zKey",
+                              [
+                                "as",
+                                [
+                                  "??",
+                                  [
+                                    "index",
+                                    "zPair",
+                                    0
+                                  ],
+                                  [
+                                    "quote",
+                                    "full"
+                                  ]
+                                ],
+                                "ArchZoomLevel"
+                              ]
+                            ],
+                            [
+                              "define",
+                              "zLbl",
+                              [
+                                "??",
+                                [
+                                  "index",
+                                  "zPair",
+                                  1
+                                ],
+                                "zKey"
+                              ]
+                            ],
+                            [
+                              "define",
+                              "isAct",
+                              [
+                                "=",
+                                "zKey",
+                                "currentZoom"
+                              ]
+                            ],
+                            [
+                              "return",
+                              [
+                                "h",
+                                [
+                                  "quote",
+                                  "button"
+                                ],
+                                {
+                                  "attrs": {
+                                    "aria-pressed": [
+                                      "if",
+                                      "isAct",
+                                      [
+                                        "quote",
+                                        "true"
+                                      ],
+                                      [
+                                        "quote",
+                                        "false"
+                                      ]
+                                    ],
+                                    "data-zoom-level": "zKey"
+                                  },
+                                  "className": [
+                                    "if",
+                                    "isAct",
+                                    [
+                                      "quote",
+                                      "lion-fv-btn is-active"
+                                    ],
+                                    [
+                                      "quote",
+                                      "lion-fv-btn"
+                                    ]
+                                  ],
+                                  "events": {
+                                    "click": [
+                                      "lambda",
+                                      [],
+                                      [
+                                        "begin",
+                                        [
+                                          "set!",
+                                          "currentZoom",
+                                          [
+                                            "normalizeArchZoomLevel",
+                                            "zKey"
+                                          ]
+                                        ],
+                                        [
+                                          "set!",
+                                          "selectedId",
+                                          [
+                                            "quote",
+                                            ""
+                                          ]
+                                        ],
+                                        [
+                                          "recomputeLayout"
+                                        ],
+                                        [
+                                          "rerender"
+                                        ]
+                                      ]
+                                    ]
+                                  },
+                                  "key": "zKey",
+                                  "type": [
+                                    "quote",
+                                    "button"
+                                  ]
+                                },
+                                "zLbl"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "h",
+                      [
+                        "quote",
+                        "div"
+                      ],
+                      {
+                        "className": [
+                          "quote",
+                          "lion-fv-toolbar-group"
+                        ],
+                        "key": [
+                          "quote",
+                          "lane-group"
+                        ]
+                      },
+                      [
+                        "h",
+                        [
+                          "quote",
+                          "span"
+                        ],
+                        {
+                          "className": [
+                            "quote",
+                            "lion-fv-label"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Swimlanes"
+                        ]
+                      ],
+                      [
+                        "h",
+                        [
+                          "quote",
+                          "select"
+                        ],
+                        {
+                          "attrs": {
+                            "aria-label": [
+                              "quote",
+                              "Swimlane grouping"
+                            ],
+                            "data-swimlane-mode": "currentLane"
+                          },
+                          "className": [
+                            "quote",
+                            "lion-fv-select"
+                          ],
+                          "events": {
+                            "change": [
+                              "lambda",
+                              [
+                                "_ev",
+                                "el"
+                              ],
+                              [
+                                "begin",
+                                [
+                                  "define",
+                                  "v",
+                                  [
+                                    ".",
+                                    [
+                                      "as",
+                                      "el",
+                                      "HTMLSelectElement"
+                                    ],
+                                    "value"
+                                  ]
+                                ],
+                                [
+                                  "set!",
+                                  "currentLane",
+                                  [
+                                    "cond",
+                                    [
+                                      [
+                                        "=",
+                                        "v",
+                                        [
+                                          "quote",
+                                          "owner"
+                                        ]
+                                      ],
+                                      [
+                                        "quote",
+                                        "owner"
+                                      ]
+                                    ],
+                                    [
+                                      [
+                                        "=",
+                                        "v",
+                                        [
+                                          "quote",
+                                          "domain"
+                                        ]
+                                      ],
+                                      [
+                                        "quote",
+                                        "domain"
+                                      ]
+                                    ],
+                                    [
+                                      [
+                                        "=",
+                                        "v",
+                                        [
+                                          "quote",
+                                          "system"
+                                        ]
+                                      ],
+                                      [
+                                        "quote",
+                                        "system"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "quote",
+                                        "off"
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "set!",
+                                  "selectedId",
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ],
+                                [
+                                  "recomputeLayout"
+                                ],
+                                [
+                                  "rerender"
+                                ]
+                              ]
+                            ]
+                          },
+                          "key": [
+                            "quote",
+                            "lane-select"
+                          ],
+                          "value": "currentLane"
+                        },
+                        [
+                          ".call",
+                          [
+                            "array/make",
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "off"
+                              ],
+                              [
+                                "quote",
+                                "Off (Clustered)"
+                              ]
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "owner"
+                              ],
+                              [
+                                "quote",
+                                "Owner"
+                              ]
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "domain"
+                              ],
+                              [
+                                "quote",
+                                "Domain"
+                              ]
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "system"
+                              ],
+                              [
+                                "quote",
+                                "System"
+                              ]
+                            ]
+                          ],
+                          "map",
+                          [
+                            "lambda",
+                            [
+                              "lPair"
+                            ],
+                            [
+                              "begin",
+                              [
+                                "define",
+                                "lVal",
+                                [
+                                  "??",
+                                  [
+                                    "index",
+                                    "lPair",
+                                    0
+                                  ],
+                                  [
+                                    "quote",
+                                    "off"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "lLbl",
+                                [
+                                  "??",
+                                  [
+                                    "index",
+                                    "lPair",
+                                    1
+                                  ],
+                                  "lVal"
+                                ]
+                              ],
+                              [
+                                "return",
+                                [
+                                  "h",
+                                  [
+                                    "quote",
+                                    "option"
+                                  ],
+                                  {
+                                    "attrs": {
+                                      "selected": [
+                                        "=",
+                                        "lVal",
+                                        "currentLane"
+                                      ]
+                                    },
+                                    "key": "lVal",
+                                    "value": "lVal"
+                                  },
+                                  "lLbl"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
                     ]
                   ],
                   [
@@ -4318,6 +5265,10 @@
                         "div"
                       ],
                       {
+                        "attrs": {
+                          "data-swimlane-mode": "currentLane",
+                          "data-zoom-level": "currentZoom"
+                        },
                         "className": [
                           "quote",
                           "lion-fv-canvas"
@@ -4349,17 +5300,9 @@
                           "viewBox": [
                             "template",
                             "0 0 ",
-                            [
-                              ".",
-                              "laid",
-                              "width"
-                            ],
+                            "laidWidth",
                             " ",
-                            [
-                              ".",
-                              "laid",
-                              "height"
-                            ],
+                            "laidHeight",
                             ""
                           ]
                         },
@@ -4372,7 +5315,10 @@
                     [
                       "buildInspectorPanelVNode",
                       "selectedNode",
-                      "edges"
+                      "activeNodes",
+                      "activeEdges",
+                      "currentZoom",
+                      "currentLane"
                     ]
                   ]
                 ]
@@ -4384,6 +5330,9 @@
               ]
             ]
           ]
+        ],
+        [
+          "recomputeLayout"
         ],
         [
           "rerender"

@@ -75,6 +75,20 @@
       ]
     },
     {
+      "name": "isStaleCycleBaselineMember",
+      "doc": "Returns true iff a component listed in comp_cycle_baseline is no longer participating in any intra-package SCC cycle, requiring the baseline to shrink.",
+      "params": [
+        ["inCycle", "boolean"],
+        ["inBaseline", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        "inBaseline",
+        ["boolean/not", "inCycle"]
+      ]
+    },
+    {
       "name": "qualifiesForSplitCluster",
       "doc": "Returns true iff a component meets all Clauset-Newman-Moore advisory split-cluster thresholds (files >= 12, Q >= 0.30, and >= 2 clusters of size >= 3).",
       "params": [
@@ -184,6 +198,20 @@
         ["=", ["isUnbaselinedCycleMember", true, true], false],
         ["=", ["isUnbaselinedCycleMember", false, false], false],
         ["=", ["isUnbaselinedCycleMember", false, true], false]
+      ]
+    },
+    {
+      "name": "isStaleCycleBaselineMember flags stale baseline entries iff inBaseline and not inCycle and is mutually exclusive with isUnbaselinedCycleMember",
+      "goal": [
+        "and",
+        ["=", ["isStaleCycleBaselineMember", false, true], true],
+        ["=", ["isStaleCycleBaselineMember", true, true], false],
+        ["=", ["isStaleCycleBaselineMember", true, false], false],
+        ["=", ["isStaleCycleBaselineMember", false, false], false],
+        ["=", ["boolean/and", ["isStaleCycleBaselineMember", true, true], ["isUnbaselinedCycleMember", true, true]], false],
+        ["=", ["boolean/and", ["isStaleCycleBaselineMember", true, false], ["isUnbaselinedCycleMember", true, false]], false],
+        ["=", ["boolean/and", ["isStaleCycleBaselineMember", false, true], ["isUnbaselinedCycleMember", false, true]], false],
+        ["=", ["boolean/and", ["isStaleCycleBaselineMember", false, false], ["isUnbaselinedCycleMember", false, false]], false]
       ]
     },
     {

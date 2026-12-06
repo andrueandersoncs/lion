@@ -19,6 +19,15 @@
       "promoted",
       "specs/metrics/ops-server.lion.json",
       "policy:worker-autonomy-guard-violation"
+    ],
+    [
+      "friction_lesson",
+      "external-merge-lock-inter-batch-reconcile-and-redundant-ops-spawn",
+      "agent",
+      "merge-queue",
+      "promoted",
+      "specs/metrics/merge-queue-cli.lion.json",
+      "policy:worker-autonomy-guard-violation"
     ]
   ]
 ]

@@ -1,0 +1,89 @@
+[
+  {
+    "area": "cli",
+    "case": "contract-ingest-yaml-and-safe-local-ref-supported",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/cli/src/contract-ingest.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "parseContractSourceText"],
+            ["string/includes", "src", "resolveLocalRefsWithinRoot"],
+            ["string/includes", "src", "parseYaml"],
+            ["string/includes", "src", "realpathSync"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-contract-ingest-diff-and-scope-domain-wired",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/cli/src/runtime-commands.ts"]],
+      ["define", "idx", ["repo/read", "packages/cli/src/index.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rt", "scope-domain"],
+            ["string/includes", "rt", "contract-diff"],
+            ["string/includes", "rt", "Flag.Boolean(\"contract\")"],
+            ["string/includes", "idx", "contractDiffCommand"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "static-viewer-zoom-and-swimlanes-toolbar-wired",
+    "program": [
+      "begin",
+      ["define", "sv", ["repo/read", "packages/ui/src/static-viewer.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "sv", "projectArchGraphForZoom"],
+            ["string/includes", "sv", "computeOwnerSwimlaneLayout"],
+            ["string/includes", "sv", "data-zoom-level"],
+            ["string/includes", "sv", "data-swimlane-mode"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "history-probes-fingerprint-test-isolated",
+    "program": [
+      "begin",
+      ["define", "pt", ["repo/read", "packages/history/src/tests/probes.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "pt", "lion-history-qfp-"],
+            ["not", ["string/includes", "pt", "const repoRoot = join(import.meta.dirname, \"../../../..\");"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

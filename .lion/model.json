@@ -20,6 +20,7 @@
   ["relation","new_comp_cycle",["comp"]],
   ["relation","node",["id","label","kind","presence"],{"key":"id"}],
   ["relation","reaches",["src","tgt"]],
+  ["relation","stale_comp_cycle_baseline",["comp"]],
   ["relation","surface_violation",["src_file","tgt_file","tgt_comp"]],
   ["relation","via_hop",["src","via","tgt"]],
   ["fact",
@@ -27,9 +28,7 @@
     ["comp_cycle_baseline","core/evaluation"],
     ["comp_cycle_baseline","core/logic"],
     ["comp_cycle_baseline","core/modules"],
-    ["comp_cycle_baseline","core/schemas"],
-    ["comp_cycle_baseline","metrics/(root)"],
-    ["comp_cycle_baseline","metrics/policy"]
+    ["comp_cycle_baseline","core/schemas"]
   ],
   ["fact",
     ["edge","@lionlang/agent","@lionlang/core","import","observed",""],
@@ -139,6 +138,7 @@
   ["rule",["new_comp_cycle","?c"],["comp_in_cycle","?c"],["not",["comp_cycle_baseline","?c"]]],
   ["rule",["reaches","?s","?t"],["active_edge","?s","?m"],["reaches","?m","?t"]],
   ["rule",["reaches","?s","?t"],["active_edge","?s","?t"]],
+  ["rule",["stale_comp_cycle_baseline","?c"],["comp_cycle_baseline","?c"],["not",["comp_in_cycle","?c"]]],
   ["rule",["surface_violation","?f1","?f2","?c2"],["file_imports","?f1","?f2"],["file_comp","?f1","?c1"],["file_comp","?f2","?c2"],["not",["=","?c1","?c2"]],["file_exposed","?c2","?_"],["not",["file_exposed","?c2","?f2"]]],
   ["rule",["via_hop","?s","?v","?t"],["edge","?s","?t","?_","observed","?v"],["not",["=","?v",""]]]
 ]

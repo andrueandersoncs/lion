@@ -675,7 +675,7 @@ export const ingestContractSpec = (doc: unknown, sourceUri = "inline://contract.
   return ingestContractSpecDocumentImpl(doc, sourceUri);
 };
 
-/** Reads and ingests a local asyncapi, openapi, avro, or json-schema JSON contract file. */
-export const ingestContractSpecFromFile = (filePath: string): ContractIngestReport => {
-  return ingestContractSpecFileImpl(filePath);
+/** Reads and ingests a local JSON or YAML asyncapi, openapi, avro, or json-schema contract file with safe root-contained local $ref resolution. */
+export const ingestContractSpecFromFile = (filePath: string, rootDir?: string): ContractIngestReport => {
+  return ingestContractSpecFileImpl(filePath, rootDir);
 };

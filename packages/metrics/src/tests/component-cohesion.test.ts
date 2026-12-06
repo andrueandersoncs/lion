@@ -11,6 +11,7 @@ import {
   GRAVITY_WELL_FAN_IN,
   isGravityWell,
   isSetInclusionSubset,
+  isStaleCycleBaselineMember,
   isSurfaceViolation,
   isUnbaselinedCycleMember,
   qualifiesForSplitCluster,
@@ -70,6 +71,13 @@ describe("component-boundaries-kernel properties", () => {
       expect(isUnbaselinedCycleMember(inCycle, inBaseline)).toBe(
         inCycle && !inBaseline
       );
+      expect(isStaleCycleBaselineMember(inCycle, inBaseline)).toBe(
+        inBaseline && !inCycle
+      );
+      expect(
+        isUnbaselinedCycleMember(inCycle, inBaseline) &&
+          isStaleCycleBaselineMember(inCycle, inBaseline)
+      ).toBe(false);
     }
   );
 
@@ -280,7 +288,9 @@ describe("component-cohesion diagnostics (cycles, exposes, gravity wells, CNM sp
         const exposed = extractExposedFilesFromModel(modelJson);
         const baseline = extractCycleBaselineFromModel(modelJson);
         expect(exposed.size).toBeGreaterThanOrEqual(8);
-        expect(baseline.size).toBe(7);
+        expect(baseline.size).toBe(5);
+        expect(baseline.has("metrics/(root)")).toBe(false);
+        expect(baseline.has("metrics/policy")).toBe(false);
 
         const modelExpr = yield* readJson(modelRaw);
         const db = new LogicDatabase();
@@ -402,6 +412,156 @@ describe("component-cohesion diagnostics (cycles, exposes, gravity wells, CNM sp
     { arbitrary: { runs: 6 } }
   );
 
+  it.effect.prop(
+    "shrunk .lion/model.json comp_cycle_baseline rejects any re-introduced metrics/(root) <-> metrics/policy cycle in Datalog and TS parity",
+    {
+      policySlug: slugArb,
+      rootSlug: slugArb,
+    },
+    ({ rootSlug, policySlug }) =>
+      Effect.gen(function* () {
+        const modelRaw = readFileSync(
+          join(REPOSITORY, ".lion/model.json"),
+          "utf8"
+        );
+        const baseline = extractCycleBaselineFromModel(
+          JSON.parse(modelRaw) as unknown
+        );
+        expect(baseline.has("metrics/(root)")).toBe(false);
+        expect(baseline.has("metrics/policy")).toBe(false);
+
+        const rootFile = `packages/metrics/src/${rootSlug}.ts`;
+        const policyFile = `packages/metrics/src/policy/${policySlug}.ts`;
+        const modelExpr = yield* readJson(modelRaw);
+        const db = new LogicDatabase();
+        yield* run(modelExpr, stdlib, { database: db });
+        yield* run(
+          [
+            "fact",
+            ["file_comp", rootFile, "metrics/(root)"],
+            ["file_comp", policyFile, "metrics/policy"],
+            ["file_imports", rootFile, policyFile],
+            ["file_imports", policyFile, rootFile],
+          ],
+          stdlib,
+          { database: db }
+        );
+
+        const newCycles = (yield* run(
+          ["find", "?c", ["new_comp_cycle", "?c"]],
+          stdlib,
+          { database: db }
+        )) as readonly string[];
+        const flagged = [...newCycles].sort();
+        expect(flagged).toEqual(["metrics/(root)", "metrics/policy"]);
+
+        for (const comp of ["metrics/(root)", "metrics/policy"] as const) {
+          const cert = yield* run(["why", ["new_comp_cycle", comp]], stdlib, {
+            database: db,
+          });
+          const valid = yield* run(["proof/valid?", ["quote", cert]], stdlib, {
+            database: db,
+          });
+          expect(valid).toBe(true);
+        }
+
+        const tsRes = analyzeComponentCohesion(
+          [rootFile, policyFile],
+          [
+            [rootFile, policyFile],
+            [policyFile, rootFile],
+          ],
+          new Map(),
+          baseline
+        );
+        expect(tsRes.unbaselinedCycleComponents).toEqual([
+          "metrics/(root)",
+          "metrics/policy",
+        ]);
+      }),
+    { arbitrary: { runs: 6 } }
+  );
+
+  it.effect.prop(
+    "stale_comp_cycle_baseline in .lion/model.json flags broken baselined cycles with valid proofs and TS parity",
+    {
+      compSlug: slugArb,
+    },
+    ({ compSlug }) =>
+      Effect.gen(function* () {
+        const modelRaw = readFileSync(
+          join(REPOSITORY, ".lion/model.json"),
+          "utf8"
+        );
+        const staleCompA = `syn/${compSlug}staleA`;
+        const staleCompB = `syn/${compSlug}staleB`;
+        const fA = `packages/syn/src/${compSlug}staleA/one.ts`;
+        const fB = `packages/syn/src/${compSlug}staleB/two.ts`;
+
+        const modelExpr = yield* readJson(modelRaw);
+        const db = new LogicDatabase();
+        yield* run(modelExpr, stdlib, { database: db });
+        // One-way edge (acyclic) while both components are listed in comp_cycle_baseline
+        yield* run(
+          [
+            "fact",
+            ["comp_cycle_baseline", staleCompA],
+            ["comp_cycle_baseline", staleCompB],
+            ["file_comp", fA, staleCompA],
+            ["file_comp", fB, staleCompB],
+            ["file_imports", fA, fB],
+          ],
+          stdlib,
+          { database: db }
+        );
+
+        const staleRows = (yield* run(
+          ["find", "?c", ["stale_comp_cycle_baseline", "?c"]],
+          stdlib,
+          { database: db }
+        )) as readonly string[];
+        expect(staleRows).toContain(staleCompA);
+        expect(staleRows).toContain(staleCompB);
+
+        const cert = yield* run(
+          ["why", ["stale_comp_cycle_baseline", staleCompA]],
+          stdlib,
+          { database: db }
+        );
+        expect(
+          yield* run(["proof/valid?", ["quote", cert]], stdlib, {
+            database: db,
+          })
+        ).toBe(true);
+
+        // Counterfactual assuming: re-closing the cycle removes both from stale_comp_cycle_baseline
+        const remainingAfterCycle = (yield* run(
+          [
+            "assuming",
+            ["fact", ["file_imports", fB, fA]],
+            ["find", "?c", ["stale_comp_cycle_baseline", "?c"]],
+          ],
+          stdlib,
+          { database: db }
+        )) as readonly string[];
+        expect(remainingAfterCycle).not.toContain(staleCompA);
+        expect(remainingAfterCycle).not.toContain(staleCompB);
+
+        // TS parity
+        const tsRes = analyzeComponentCohesion(
+          [fA, fB],
+          [[fA, fB]],
+          new Map(),
+          new Set([staleCompA, staleCompB])
+        );
+        expect(tsRes.staleCycleBaselineComponents).toEqual(
+          [staleCompA, staleCompB].sort()
+        );
+        expect(tsRes.unbaselinedCycleComponents).toEqual([]);
+      }),
+    { arbitrary: { runs: 6 } }
+  );
+
   it.effect(
     "evaluates formal proofs and TLA+ behavioral model (component-boundaries-tla.lion.json) with proof/valid? = true and injected-bug counterexamples",
     () =>
@@ -424,6 +584,10 @@ describe("component-cohesion diagnostics (cycles, exposes, gravity wells, CNM sp
         expect(res.split_cluster_modularity_bounds_valid).toBe(true);
         expect(res.shrink_only_cycle_baseline_proved).toBe(true);
         expect(res.shrink_only_cycle_baseline_valid).toBe(true);
+        expect(res.stale_cycle_baseline_tightening_proved).toBe(true);
+        expect(res.stale_cycle_baseline_tightening_valid).toBe(true);
+        expect(res.stale_baseline_bmc_caught_bug).toBe(true);
+        expect(res.stale_baseline_bmc_trace_len).toBeGreaterThanOrEqual(2);
         expect(res.cycle_swap_bmc_caught_bug).toBe(true);
         expect(res.cycle_swap_bmc_trace_len).toBeGreaterThanOrEqual(2);
         expect(res.boundary_gate_refines_proved).toBe(true);

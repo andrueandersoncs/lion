@@ -7,7 +7,8 @@
 
 import { clampDiffProgress, diffEdgeStrokeDashoffset, diffNodeOpacity } from "./graph-layout-kernel.ts";
 import { layoutGraph } from "./geometry-scene.ts";
-import { bundleIdenticalExternals, type DiffGraphEdge, type DiffGraphNode, shortenDottedLabels } from "./graph-layout-ops.ts";
+import { type ArchZoomLevel, normalizeArchZoomLevel } from "./arch-zoom-kernel.ts";
+import { bundleIdenticalExternals, computeOwnerSwimlaneLayout, type DiffGraphEdge, type DiffGraphNode, type LayoutNodeBox, projectArchGraphForZoom, shortenDottedLabels } from "./graph-layout-ops.ts";
 import { decodeShareFragmentAsync, SHARE_LINK_FORMAT, validSharePayloadWords } from "./share-codec.ts";
 import { type DomVChild, type DomVNode, h, patchDom, svgEl } from "./vdom.ts";
 
@@ -26,7 +27,7 @@ export interface ViewerEnvelope {
   readonly page: ViewerPagePayload;
 }
 
-export const DEMO_PAGE: ViewerPagePayload = { "base": "origin/main", "edges": [{ "ch": "same", "from": "web", "kind": "call", "label": "call", "to": "orders" }, { "ch": "same", "from": "orders", "kind": "write", "label": "write", "to": "orders-db" }, { "ch": "del", "from": "orders", "kind": "call", "label": "sync call", "to": "legacy-sync" }, { "ch": "add", "from": "orders", "kind": "publish", "label": "publish", "to": "outbox" }, { "ch": "add", "from": "outbox", "kind": "consume", "label": "consume", "to": "billing" }, { "broken": true, "ch": "add", "from": "billing", "kind": "read", "label": "direct read", "to": "orders-db" }, { "ch": "same", "from": "orders", "kind": "call", "label": "call", "to": "stripe" }, { "ch": "same", "from": "orders", "kind": "call", "label": "call", "to": "sendgrid" }, { "ch": "same", "from": "orders", "kind": "call", "label": "call", "to": "datadog" }], "groups": [{ "id": "edge", "parent": "" }, { "id": "core-platform", "parent": "" }, { "id": "orders-domain", "parent": "core-platform" }, { "id": "billing-domain", "parent": "core-platform" }], "head": "feat/async-billing-outbox", "nodes": [{ "ch": "same", "group": "edge", "id": "web", "kind": "ui", "label": "com.acme.edge.WebGateway", "subtitle": "edge" }, { "ch": "mod", "group": "orders-domain", "id": "orders", "kind": "service", "label": "com.acme.orders.OrdersService", "subtitle": "service · modified" }, { "ch": "same", "group": "orders-domain", "id": "orders-db", "kind": "store", "label": "com.acme.orders.OrdersDB", "subtitle": "postgres" }, { "ch": "del", "group": "billing-domain", "id": "legacy-sync", "kind": "service", "label": "com.acme.billing.LegacySyncClient", "subtitle": "removed" }, { "ch": "add", "group": "orders-domain", "id": "outbox", "kind": "queue", "label": "com.acme.orders.OrderEventsQueue", "subtitle": "kafka · added" }, { "ch": "add", "group": "billing-domain", "id": "billing", "kind": "service", "label": "com.acme.billing.BillingWorker", "subtitle": "service · added" }, { "ch": "same", "group": "", "id": "stripe", "kind": "external", "label": "Stripe API" }, { "ch": "same", "group": "", "id": "sendgrid", "kind": "external", "label": "SendGrid API" }, { "ch": "same", "group": "", "id": "datadog", "kind": "external", "label": "Datadog Metrics" }], "title": "Orders Platform — Architecture Diff (PR #418)" };
+export const DEMO_PAGE: ViewerPagePayload = { "base": "origin/main", "edges": [{ "ch": "same", "from": "web", "kind": "call", "label": "call", "to": "orders" }, { "ch": "same", "from": "orders", "kind": "write", "label": "write", "to": "orders-db" }, { "ch": "del", "from": "orders", "kind": "call", "label": "sync call", "to": "legacy-sync" }, { "ch": "add", "from": "orders", "kind": "publish", "label": "publish", "to": "outbox" }, { "ch": "add", "from": "outbox", "kind": "consume", "label": "consume", "to": "billing" }, { "broken": true, "ch": "add", "from": "billing", "kind": "read", "label": "direct read", "to": "orders-db" }, { "ch": "same", "from": "orders", "kind": "call", "label": "call", "to": "stripe" }, { "ch": "same", "from": "orders", "kind": "call", "label": "call", "to": "sendgrid" }, { "ch": "same", "from": "orders", "kind": "call", "label": "call", "to": "datadog" }], "groups": [{ "id": "edge", "parent": "" }, { "id": "core-platform", "parent": "" }, { "id": "orders-domain", "parent": "core-platform" }, { "id": "billing-domain", "parent": "core-platform" }], "head": "feat/async-billing-outbox", "nodes": [{ "ch": "same", "group": "edge", "id": "web", "kind": "ui", "label": "com.acme.edge.WebGateway", "owner": "team-edge", "subtitle": "edge" }, { "ch": "mod", "group": "orders-domain", "id": "orders", "kind": "service", "label": "com.acme.orders.OrdersService", "owner": "team-orders", "subtitle": "service · modified" }, { "ch": "same", "group": "orders-domain", "id": "orders-db", "kind": "store", "label": "com.acme.orders.OrdersDB", "owner": "team-orders", "subtitle": "postgres" }, { "ch": "del", "group": "billing-domain", "id": "legacy-sync", "kind": "service", "label": "com.acme.billing.LegacySyncClient", "owner": "team-billing", "subtitle": "removed" }, { "ch": "add", "group": "orders-domain", "id": "outbox", "kind": "queue", "label": "com.acme.orders.OrderEventsQueue", "owner": "team-orders", "subtitle": "kafka · added" }, { "ch": "add", "group": "billing-domain", "id": "billing", "kind": "service", "label": "com.acme.billing.BillingWorker", "owner": "team-billing", "subtitle": "service · added" }, { "ch": "same", "group": "", "id": "stripe", "kind": "external", "label": "Stripe API", "owner": "external-vendors" }, { "ch": "same", "group": "", "id": "sendgrid", "kind": "external", "label": "SendGrid API", "owner": "external-vendors" }, { "ch": "same", "group": "", "id": "datadog", "kind": "external", "label": "Datadog Metrics", "owner": "external-vendors" }], "title": "Orders Platform — Architecture Diff (PR #418)" };
 
 /** Recursively validates all kind/presence/ch enum words in an untrusted payload via shared share-codec. */
 export const validPayloadWords = (x: unknown): boolean =>
@@ -36,21 +37,21 @@ export const validPayloadWords = (x: unknown): boolean =>
 export const decodeFragmentBrowser = async (hash: string): Promise<ViewerEnvelope | null> =>
   (await decodeShareFragmentAsync(hash)) as ViewerEnvelope | null;
 
-const buildInspectorPanelVNode = (node: DiffGraphNode | null, edges: readonly DiffGraphEdge[]): DomVNode => {
+const buildInspectorPanelVNode = (node: DiffGraphNode | null, nodes: readonly DiffGraphNode[], edges: readonly DiffGraphEdge[], currentZoom: ArchZoomLevel, currentLane: string): DomVNode => {
   if (node === null) {
-    return h("aside", { "className": "lion-fv-panel", "key": "panel" }, h("h3", {  }, "Zero-Movement Diff Inspector"), h("p", {  }, "Scrub Before → After or click Play Diff. Every node keeps identical (x, y) coordinates while added edges draw in via stroke-dashoffset and removed elements fade out."), h("p", {  }, "Click any component in the graph to inspect its full qualified name, group, diff status, and edges."));
+    return h("aside", { "className": "lion-fv-panel", "key": "panel" }, h("h3", {  }, "Zero-Movement Diff Inspector"), h("p", {  }, "Scrub Before → After, switch Zoom (Overview / Services / Full), or toggle Owner/Domain/System Swimlanes."), h("p", {  }, `Active view: zoom=${currentZoom} · swimlanes=${currentLane} (${(nodes).length} nodes, ${(edges).length} edges)`));
   }
   const kvRow = (k: string, v: string) => h("div", { "className": "lion-fv-kv", "key": k }, h("strong", {  }, k), h("span", {  }, v));
-  return h("aside", { "className": "lion-fv-panel", "key": "panel" }, h("h3", {  }, "Selected Component"), kvRow("Label", node.label), kvRow("Full Name", (node.fullLabel ?? node.label)), kvRow("Kind", (node.kind ?? "service")), kvRow("Group", (node.group !== "" ? node.group : "(ungrouped)")), kvRow("Diff Status", (node.ch ?? "same")), kvRow("Incoming", String((edges.filter(((e) => e.to === node.id))).length)), kvRow("Outgoing", String((edges.filter(((e) => e.from === node.id))).length)));
+  return h("aside", { "className": "lion-fv-panel", "key": "panel" }, h("h3", {  }, "Selected Component"), kvRow("Label", node.label), kvRow("Full Name", (node.fullLabel ?? node.label)), kvRow("Kind", (node.kind ?? "service")), kvRow("Group", (node.group !== "" ? node.group : "(ungrouped)")), ((node.owner !== undefined) && (node.owner.length > 0) ? kvRow("Owner", node.owner) : null), kvRow("Diff Status", (node.ch ?? "same")), kvRow("Incoming", String((edges.filter(((e) => e.to === node.id))).length)), kvRow("Outgoing", String((edges.filter(((e) => e.from === node.id))).length)));
 };
 
 /** Mounts the zero-movement interactive architecture diff viewer into root via verified Lion VDOM (patchDom, zero innerHTML, zero core or Effect runtime dependencies). */
 export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, metaLabel: string): void => {
-  const rawNodes = ((page.nodes ?? [])).map(((n) => ({ "ch": String((n.ch ?? "same")), "group": String((n.group ?? "")), "id": String((n.id ?? "")), "kind": String((n.kind ?? "service")), "label": String((n.label ?? n.id)), "metric": "", "subtitle": String((n.subtitle ?? "")), "tone": "" })));
+  const rawNodes = ((page.nodes ?? [])).map(((n) => ({ "ch": String((n.ch ?? "same")), "group": String((n.group ?? "")), "id": String((n.id ?? "")), "kind": String((n.kind ?? "service")), "label": String((n.label ?? n.id)), "metric": "", "owner": ((typeof (n).owner) === "string" ? ((n).owner as string) : undefined), "subtitle": String((n.subtitle ?? "")), "tone": "" })));
   const rawEdges = ((page.edges ?? [])).map(((e) => ({ "broken": (e.broken === true), "ch": String((e.ch ?? "same")), "from": String((e.from ?? e.src)), "label": String((e.label ?? e.kind)), "to": String((e.to ?? e.tgt)), "tone": "" })));
   const bundled = bundleIdenticalExternals(shortenDottedLabels(rawNodes), rawEdges);
-  const nodes = bundled.nodes;
-  const edges = bundled.edges;
+  const baseNodes = bundled.nodes;
+  const baseEdges = bundled.edges;
   const parents = new Map<string, string>();
   for (const g of page.groups ?? []) {
     {
@@ -61,11 +62,10 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
       }
     }
   }
-  const laid = layoutGraph(nodes, edges, { "groupParents": parents, "layout": "viewer" });
-  const addN = (nodes.filter(((n) => n.ch === "add"))).length + (edges.filter(((e) => e.ch === "add"))).length;
-  const delN = (nodes.filter(((n) => n.ch === "del"))).length + (edges.filter(((e) => e.ch === "del"))).length;
-  const modN = (nodes.filter(((n) => n.ch === "mod"))).length;
-  const brokenN = (edges.filter(((e) => e.broken === true))).length;
+  const addN = (baseNodes.filter(((n) => n.ch === "add"))).length + (baseEdges.filter(((e) => e.ch === "add"))).length;
+  const delN = (baseNodes.filter(((n) => n.ch === "del"))).length + (baseEdges.filter(((e) => e.ch === "del"))).length;
+  const modN = (baseNodes.filter(((n) => n.ch === "mod"))).length;
+  const brokenN = (baseEdges.filter(((e) => e.broken === true))).length;
   let selectedId = "";
   let progress = 1;
   let animTimer = null as ReturnType<typeof setInterval> | null;
@@ -75,16 +75,42 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
     animTimer = null;
   }
 };
+  let currentZoom = "full" as ArchZoomLevel;
+  let currentLane = "off" as "off" | "owner" | "domain" | "system";
+  let activeNodes = baseNodes as readonly DiffGraphNode[];
+  let activeEdges = baseEdges as readonly DiffGraphEdge[];
+  let laidWidth = 0;
+  let laidHeight = 0;
+  let laidPos = new Map<string, LayoutNodeBox>() as ReadonlyMap<string, LayoutNodeBox>;
+  let laidRegions = [] as { readonly depth: number; readonly h: number; readonly id: string; readonly isLane?: boolean | undefined; readonly label: string; readonly w: number; readonly x: number; readonly y: number }[];
+  const recomputeLayout = (): void => {
+  const proj = projectArchGraphForZoom(baseNodes, baseEdges, currentZoom, {  });
+  activeNodes = proj.nodes;
+  activeEdges = proj.edges;
+  if (currentLane === "off") {
+    const laid = layoutGraph(activeNodes, activeEdges, { "groupParents": parents, "layout": "viewer" });
+    laidWidth = laid.width;
+    laidHeight = laid.height;
+    laidPos = laid.positions;
+    laidRegions = laid.groupRegions.map(((r) => ({ "depth": r.depth, "h": r.h, "id": r.id, "isLane": false, "label": r.id, "w": r.w, "x": r.x, "y": r.y })));
+  } else {
+    const sl = computeOwnerSwimlaneLayout(activeNodes, activeEdges, { "mode": currentLane });
+    laidWidth = sl.width;
+    laidHeight = sl.height;
+    laidPos = sl.positions;
+    laidRegions = sl.swimlanes.map(((r) => ({ "depth": 0, "h": r.h, "id": r.id, "isLane": true, "label": r.label, "w": r.w, "x": r.x, "y": r.y })));
+  }
+};
   const rerender = () => {
   const t = clampDiffProgress(progress);
-  const selectedNode = nodes.find(((n) => n.id === selectedId)) ?? null;
+  const selectedNode = activeNodes.find(((n) => n.id === selectedId)) ?? null;
   const markerDefs = svgEl("defs", {  }, ([["arr-same", "#71717a"], ["arr-add", "#10b981"], ["arr-del", "#f43f5e"], ["arr-broken", "#f43f5e"]]).map(((pair) => svgEl("marker", { "id": pair[0], "markerHeight": 8, "markerWidth": 8, "orient": "auto-start-reverse", "refX": 6.5, "refY": 4 }, svgEl("path", { "d": "M0,1 L7,4 L0,7 z", "fill": pair[1] })))));
-  const regionVNodes = laid.groupRegions.map(((r) => svgEl("g", { "class": "lion-fv-gregion", "data-group-id": r.id }, svgEl("rect", { "class": (r.depth > 0 ? "lion-fv-gbox lion-fv-gbox-d1" : "lion-fv-gbox"), "height": r.h, "rx": 12, "width": r.w, "x": r.x, "y": r.y }), svgEl("text", { "class": "lion-fv-glabel", "x": (r.x + 12), "y": (r.y + 17) }, r.id))));
+  const regionVNodes = laidRegions.map(((r) => svgEl("g", { "class": "lion-fv-gregion", "data-group-id": r.id }, svgEl("rect", { "class": (r.isLane ? "lion-fv-swimlane" : (r.depth > 0 ? "lion-fv-gbox lion-fv-gbox-d1" : "lion-fv-gbox")), "height": r.h, "rx": 12, "width": r.w, "x": r.x, "y": r.y }), svgEl("text", { "class": "lion-fv-glabel", "x": (r.x + 12), "y": (r.y + 17) }, r.label))));
   const edgeVNodes = [] as DomVChild[];
-  for (const e of edges) {
+  for (const e of activeEdges) {
     {
-      const p1 = (laid.positions).get(e.from);
-      const p2 = (laid.positions).get(e.to);
+      const p1 = (laidPos).get(e.from);
+      const p2 = (laidPos).get(e.to);
       if (((p1) === undefined) || ((p2) === undefined)) {
         continue;
       }
@@ -110,7 +136,7 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
         const ex = p2.x;
         const ey = (p2.y - (p2.h / 2)) - 4;
         const cx = (sx + ex) / 2;
-        const cy = Math.min(sy, ey) - 56;
+        const cy = Math.min(sy, ey) - (currentLane === "off" ? 56 : 96);
         d = `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
         lx = cx;
         ly = ((sy + (2 * cy)) + ey) / 4;
@@ -131,15 +157,15 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
       const cls = `lion-fv-edge${e.broken ? " is-broken" : (ch === "add" ? " is-add" : (ch === "del" ? " is-del" : ""))}`;
       const edgeOpacity = ch === "add" ? (t > 0 ? "1" : "0") : (ch === "del" ? String((1 - t)) : undefined);
       const dashOffset = ch === "add" ? diffEdgeStrokeDashoffset("add", len, t) : 0;
-      const showLabel = (e.label.length > 0) && ((edges.length <= 10) || (ch !== "same") || (e.broken === true) || (e.label !== "import"));
+      const showLabel = (e.label.length > 0) && ((activeEdges.length <= 10) || (ch !== "same") || (e.broken === true) || (e.label !== "import"));
       const pw = Math.ceil(((e.label.length * 6.5) + 14));
       edgeVNodes.push(h("g", { "attrs": { "data-diff-ch": ch }, "ns": "svg", "style": (edgeOpacity !== undefined ? { "opacity": edgeOpacity } : undefined) }, svgEl("path", { "class": cls, d, "marker-end": `url(#${marker})`, "stroke-dasharray": (ch === "add" ? len : undefined), "stroke-dashoffset": dashOffset }), (showLabel ? svgEl("rect", { "class": "lion-fv-epill", "height": 18, "rx": 5, "width": pw, "x": (lx - (pw / 2)), "y": (ly - 9) }) : null), (showLabel ? svgEl("text", { "class": "lion-fv-elabel", "dominant-baseline": "central", "text-anchor": "middle", "x": lx, "y": ly }, e.label) : null), (e.broken === true ? svgEl("rect", { "class": "lion-fv-vpill", "height": 16, "rx": 8, "width": 48, "x": (lx - 24), "y": (ly + 13) }) : null), (e.broken === true ? svgEl("text", { "class": "lion-fv-vtext", "dominant-baseline": "central", "text-anchor": "middle", "x": lx, "y": (ly + 21) }, "! rule") : null)));
     }
   }
   const nodeVNodes = [] as DomVChild[];
-  for (const n of nodes) {
+  for (const n of activeNodes) {
     {
-      const p = (laid.positions).get(n.id);
+      const p = (laidPos).get(n.id);
       if ((p) === undefined) {
         continue;
       }
@@ -183,9 +209,30 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
   stopAnim();
   progress = 1;
   rerender();
-}) }, "type": "button" }, "After (100%)"), h("span", { "className": "lion-fv-pct" }, `${Math.round((t * 100))}%`)), h("div", { "className": "lion-fv-stage" }, h("div", { "className": "lion-fv-canvas" }, svgEl("svg", { "aria-label": (page.title ?? "Architecture diff graph"), "role": "img", "viewBox": `0 0 ${laid.width} ${laid.height}` }, markerDefs, regionVNodes, edgeVNodes, nodeVNodes)), buildInspectorPanelVNode(selectedNode, edges)));
+}) }, "type": "button" }, "After (100%)"), h("span", { "className": "lion-fv-pct" }, `${Math.round((t * 100))}%`), h("div", { "className": "lion-fv-toolbar-group", "key": "zoom-group" }, h("span", { "className": "lion-fv-label" }, "Zoom"), ([["overview", "Overview"], ["services", "Services"], ["full", "Full"]]).map(((zPair) => {
+  const zKey = (zPair[0] ?? "full") as ArchZoomLevel;
+  const zLbl = zPair[1] ?? zKey;
+  const isAct = zKey === currentZoom;
+  return h("button", { "attrs": { "aria-pressed": (isAct ? "true" : "false"), "data-zoom-level": zKey }, "className": (isAct ? "lion-fv-btn is-active" : "lion-fv-btn"), "events": { "click": (() => {
+  currentZoom = normalizeArchZoomLevel(zKey);
+  selectedId = "";
+  recomputeLayout();
+  rerender();
+}) }, "key": zKey, "type": "button" }, zLbl);
+}))), h("div", { "className": "lion-fv-toolbar-group", "key": "lane-group" }, h("span", { "className": "lion-fv-label" }, "Swimlanes"), h("select", { "attrs": { "aria-label": "Swimlane grouping", "data-swimlane-mode": currentLane }, "className": "lion-fv-select", "events": { "change": ((_ev, el) => {
+  const v = ((el as HTMLSelectElement)).value;
+  currentLane = v === "owner" ? "owner" : (v === "domain" ? "domain" : (v === "system" ? "system" : "off"));
+  selectedId = "";
+  recomputeLayout();
+  rerender();
+}) }, "key": "lane-select", "value": currentLane }, ([["off", "Off (Clustered)"], ["owner", "Owner"], ["domain", "Domain"], ["system", "System"]]).map(((lPair) => {
+  const lVal = lPair[0] ?? "off";
+  const lLbl = lPair[1] ?? lVal;
+  return h("option", { "attrs": { "selected": (lVal === currentLane) }, "key": lVal, "value": lVal }, lLbl);
+}))))), h("div", { "className": "lion-fv-stage" }, h("div", { "attrs": { "data-swimlane-mode": currentLane, "data-zoom-level": currentZoom }, "className": "lion-fv-canvas" }, svgEl("svg", { "aria-label": (page.title ?? "Architecture diff graph"), "role": "img", "viewBox": `0 0 ${laidWidth} ${laidHeight}` }, markerDefs, regionVNodes, edgeVNodes, nodeVNodes)), buildInspectorPanelVNode(selectedNode, activeNodes, activeEdges, currentZoom, currentLane)));
   patchDom(root, vtree);
 };
+  recomputeLayout();
   rerender();
 };
 

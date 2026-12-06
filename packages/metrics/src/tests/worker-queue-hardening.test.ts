@@ -19,7 +19,11 @@ import {
   queryQueueStatus,
 } from "../queue-cli.ts";
 import { enqueueWorkTask } from "../work-queue.ts";
-import { resolveSharedWorkerRunsDir, runWorkerPool } from "../worker-cli.ts";
+import {
+  DEFAULT_WORKER_VALIDATE_CMD,
+  resolveSharedWorkerRunsDir,
+  runWorkerPool,
+} from "../worker-cli.ts";
 import {
   shouldAllowWorkerCompletion,
   shouldRunSelfRepair,
@@ -105,7 +109,19 @@ describe("worker queue, generated-file merge-queue, and @lionlang/ui QA hardenin
       expect(parsed.maxRepairs).toBe(2);
       expect(parsed.noDefaultValidate).toBe(true);
       expect(parsed.unknownFlags).toEqual([]);
-      expect(DEFAULT_MERGE_VALIDATE_CMD).toContain("extract --check");
+      expect(DEFAULT_WORKER_VALIDATE_CMD).toBe(DEFAULT_MERGE_VALIDATE_CMD);
+      const stages = DEFAULT_MERGE_VALIDATE_CMD.split("&&").map((s) =>
+        s.trim()
+      );
+      expect(stages).toContain("bun run extract --check");
+      expect(stages).toContain("bun run typecheck");
+      expect(stages).toContain("bun run affected --run");
+      expect(stages.indexOf("bun run extract --check")).toBeLessThan(
+        stages.indexOf("bun run typecheck")
+      );
+      expect(stages.indexOf("bun run typecheck")).toBeLessThan(
+        stages.indexOf("bun run affected --run")
+      );
     },
     { arbitrary: { runs: 15 } }
   );

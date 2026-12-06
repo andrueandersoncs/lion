@@ -1193,8 +1193,8 @@
           ]
         ]
       ],
-      "export": false,
-      "name": "writeFileAtomic",
+      "export": true,
+      "name": "writeHistoryFileAtomic",
       "params": [
         [
           "file",
@@ -1461,7 +1461,7 @@
           }
         ],
         [
-          "writeFileAtomic",
+          "writeHistoryFileAtomic",
           "localFile",
           [
             "template",
@@ -1541,7 +1541,7 @@
                   }
                 ],
                 [
-                  "writeFileAtomic",
+                  "writeHistoryFileAtomic",
                   "sharedFile",
                   [
                     "template",
@@ -1758,46 +1758,74 @@
                 ]
               ]
             ],
-            [
-              "and",
-              [
-                "and",
                 [
-                  ".call",
-                  "path",
-                  "startsWith",
+                  "or",
                   [
-                    "template",
-                    "folder",
+                    "and",
                     [
-                      "quote",
-                      "/steps/"
+                      "and",
+                      [
+                        ".call",
+                        "path",
+                        "startsWith",
+                        [
+                          "template",
+                          "folder",
+                          [
+                            "quote",
+                            "/steps/"
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "path",
+                        "endsWith",
+                        [
+                          "quote",
+                          ".json"
+                        ]
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        "path",
+                        "endsWith",
+                        [
+                          "quote",
+                          ".src.json"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "and",
+                    [
+                      ".call",
+                      "path",
+                      "startsWith",
+                      [
+                        "template",
+                        "folder",
+                        [
+                          "quote",
+                          "/"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "path",
+                      "includes",
+                      [
+                        "quote",
+                        ".tmp."
+                      ]
                     ]
                   ]
-                ],
-                [
-                  ".call",
-                  "path",
-                  "endsWith",
-                  [
-                    "quote",
-                    ".json"
-                  ]
                 ]
-              ],
-              [
-                "not",
-                [
-                  ".call",
-                  "path",
-                  "endsWith",
-                  [
-                    "quote",
-                    ".src.json"
-                  ]
-                ]
-              ]
-            ]
           ],
           [
             ".call",
@@ -2910,7 +2938,7 @@
           ]
         ],
         [
-          "writeFileAtomic",
+          "writeHistoryFileAtomic",
           [
             "join",
             [
@@ -2953,7 +2981,7 @@
               [
                 "block",
                 [
-                  "writeFileAtomic",
+                  "writeHistoryFileAtomic",
                   [
                     "join",
                     "sharedDir",
@@ -3517,7 +3545,7 @@
           }
         ],
         [
-          "writeFileAtomic",
+          "writeHistoryFileAtomic",
           [
             "join",
             [
@@ -3608,7 +3636,7 @@
                   }
                 ],
                 [
-                  "writeFileAtomic",
+                  "writeHistoryFileAtomic",
                   "sharedFile",
                   [
                     "template",

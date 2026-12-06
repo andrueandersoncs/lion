@@ -5,13 +5,19 @@
   "description": "Declarative outer-package contract-specification ingestor for AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, and JSON Schema emitting Lion Datalog relations, executable Lion schemas, SSRF-safe $ref findings, and presence=inferred broker links.",
   "imports": [
     { "from": "node:crypto", "names": ["createHash"] },
-    { "from": "node:fs", "names": ["readFileSync"] },
+    { "from": "node:fs", "names": ["existsSync", "readFileSync", "realpathSync"] },
+    { "from": "node:path", "names": ["dirname", "resolve"] },
     { "from": "@lionlang/core/logic/terms", "names": ["isPlainObject"] },
     {
       "from": "./contract-ingest-kernel.ts",
       "fromSpec": "specs/cli/contract-ingest-kernel.lion.json",
-      "names": ["classifyContractEdgePresence", "classifyRefDiagnostic", "detectContractSpecKind", "isSafeLocalRefPath", "shouldEmitRefFinding"],
+      "names": ["classifyContractEdgePresence", "classifyRefDiagnostic", "detectContractSpecKind", "isPathContainedInRoot", "isSafeLocalRefPath", "shouldEmitRefFinding"],
       "typeNames": ["ContractEdgePresence", "ContractSpecKind", "RefDiagnosticKind"]
+    },
+    {
+      "from": "./ossie.ts",
+      "fromSpec": "specs/cli/ossie.lion.json",
+      "names": ["parseYaml"]
     }
   ],
   "interfaces": {
@@ -451,17 +457,180 @@
       ]
     },
     {
-      "name": "ingestContractSpecFile",
+      "name": "parseContractSourceText",
       "export": true,
-      "doc": "Reads a local JSON AsyncAPI/OpenAPI/Avro/JSON-Schema contract file and emits its Lion Datalog + schema report.",
-      "params": [["filePath", "string"]],
+      "doc": "Parses either JSON or YAML contract text (AsyncAPI 3.0, OpenAPI 3.1, Avro 1.12, JSON Schema) using JSON.parse or Lion's spec-extracted parseYaml.",
+      "params": [["rawText", "string"]],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "trimmed", [".call", "rawText", "trim"]],
+        [
+          "if",
+          ["or", [".call", "trimmed", "startsWith", ["quote", "{"]], [".call", "trimmed", "startsWith", ["quote", "["]]],
+          ["return", [".call", ["global", "JSON"], "parse", "trimmed"]]
+        ],
+        ["return", ["parseYaml", "rawText"]]
+      ]
+    },
+    {
+      "name": "resolveJsonPointerSegment",
+      "export": false,
+      "doc": "Navigates a JSON Pointer fragment (#/a/b) inside a parsed contract document.",
+      "params": [
+        ["doc", "unknown"],
+        ["pointer", "string"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["=", "pointer", ["quote", ""]], ["=", "pointer", ["quote", "/"]]], ["return", "doc"]],
+        ["define", "clean", ["cond", [[".call", "pointer", "startsWith", ["quote", "/"]], [".call", "pointer", "slice", 1]], ["else", "pointer"]]],
+        ["define", "parts", [".call", "clean", "split", ["quote", "/"]]],
+        ["let", "cur", "doc", "unknown"],
+        [
+          "for-of",
+          "seg",
+          "parts",
+          [
+            "block",
+            ["if", ["not", ["isPlainObject", "cur"]], ["return", ["undefined"]]],
+            ["define", "unesc", [".call", [".call", "seg", "replaceAll", ["quote", "~1"], ["quote", "/"]], "replaceAll", ["quote", "~0"], ["quote", "~"]]],
+            ["set!", "cur", ["index", ["as", "cur", "Record<string, unknown>"], "unesc"]]
+          ]
+        ],
+        ["return", "cur"]
+      ]
+    },
+    {
+      "name": "resolveLocalRefsWithinRoot",
+      "export": true,
+      "doc": "Resolves relative local-file $ref pointers strictly within rootDir using symlink-safe realpathSync containment and cycle/depth guards, leaving remote URLs blocked and emitting queryable findings.",
+      "params": [
+        ["node", "unknown"],
+        ["currentFile", "string"],
+        ["rootDir", "string"],
+        ["findings", "ContractIngestFinding[]"],
+        ["visited", "ReadonlySet<string> = new Set()"],
+        ["depth", "number = 0"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["number/greaterThan", "depth", 16], ["return", "node"]],
+        ["if", [".call", ["global", "Array"], "isArray", "node"], ["return", [".call", "node", "map", ["lambda", ["item"], ["resolveLocalRefsWithinRoot", "item", "currentFile", "rootDir", "findings", "visited", ["number/add", "depth", 1]]]]]],
+        ["if", ["not", ["isPlainObject", "node"]], ["return", "node"]],
+        ["define", "rec", ["as", "node", "Record<string, unknown>"]],
+        ["define", "rawRef", ["index", "rec", ["quote", "$ref"]]],
+        [
+          "if",
+          ["=", ["typeof", "rawRef"], ["quote", "string"]],
+          [
+            "block",
+            ["define", "diag", ["classifyRefDiagnostic", "rawRef"]],
+            [
+              "if",
+              ["=", "diag", ["quote", "local_file"]],
+              [
+                "block",
+                ["define", "hashIdx", [".call", "rawRef", "indexOf", ["quote", "#"]]],
+                ["define", "filePart", ["cond", [["number/greaterThanOrEqualTo", "hashIdx", 0], [".call", "rawRef", "slice", 0, "hashIdx"]], ["else", "rawRef"]]],
+                ["define", "ptrPart", ["cond", [["number/greaterThanOrEqualTo", "hashIdx", 0], [".call", "rawRef", "slice", ["number/add", "hashIdx", 1]]], ["else", ["quote", ""]]]],
+                ["define", "candPath", ["resolve", ["dirname", "currentFile"], "filePart"]],
+                [
+                  "if",
+                  ["not", ["existsSync", "candPath"]],
+                  [
+                    "block",
+                    [".call", "findings", "push", { "detail": ["template", ["quote", "Missing local $ref target: "], "rawRef"], "kind": ["quote", "unresolved_local_ref"], "path": ["quote", "$ref"], "sourceUri": "currentFile" }],
+                    ["return", "node"]
+                  ]
+                ],
+                ["define", "realRoot", [".call", ["realpathSync", ["resolve", "rootDir"]], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+                ["define", "realCand", [".call", ["realpathSync", "candPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+                [
+                  "if",
+                  ["not", ["isPathContainedInRoot", "realRoot", "realCand"]],
+                  [
+                    "block",
+                    [".call", "findings", "push", { "detail": ["template", ["quote", "Blocked symlink/root-escape local $ref: "], "rawRef"], "kind": ["quote", "external_ref_blocked"], "path": ["quote", "$ref"], "sourceUri": "currentFile" }],
+                    ["return", "node"]
+                  ]
+                ],
+                ["define", "visitKey", ["template", "realCand", ["quote", "#"], "ptrPart"]],
+                [
+                  "if",
+                  [".call", "visited", "has", "visitKey"],
+                  [
+                    "block",
+                    [".call", "findings", "push", { "detail": ["template", ["quote", "Cyclic local $ref stopped: "], "rawRef"], "kind": ["quote", "unresolved_local_ref"], "path": ["quote", "$ref"], "sourceUri": "currentFile" }],
+                    ["return", "node"]
+                  ]
+                ],
+                ["define", "nextVisited", ["new", "Set<string>", "visited"]],
+                [".call", "nextVisited", "add", "visitKey"],
+                ["define", "targetText", ["readFileSync", "realCand", ["quote", "utf8"]]],
+                ["define", "targetDoc", ["parseContractSourceText", "targetText"]],
+                ["define", "resolvedSub", ["resolveJsonPointerSegment", "targetDoc", "ptrPart"]],
+                ["if", ["=", "resolvedSub", ["undefined"]], ["block", [".call", "findings", "push", { "detail": ["template", ["quote", "Unresolved JSON pointer in local $ref: "], "rawRef"], "kind": ["quote", "unresolved_local_ref"], "path": ["quote", "$ref"], "sourceUri": "currentFile" }], ["return", "node"]]],
+                ["return", ["resolveLocalRefsWithinRoot", "resolvedSub", "realCand", "rootDir", "findings", "nextVisited", ["number/add", "depth", 1]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "out", ["as", {}, "Record<string, unknown>"]],
+        [
+          "for-of",
+          "entry",
+          [".call", ["global", "Object"], "entries", "rec"],
+          ["set!", ["index", "out", ["index", "entry", 0]], ["resolveLocalRefsWithinRoot", ["index", "entry", 1], "currentFile", "rootDir", "findings", "visited", ["number/add", "depth", 1]]]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "ingestContractSpecText",
+      "export": true,
+      "doc": "Parses JSON or YAML contract text (AsyncAPI/OpenAPI/Avro/JSON Schema) and emits its Lion Datalog + schema report.",
+      "params": [
+        ["rawText", "string"],
+        ["sourceUri", "string = \"inline://contract.yaml\""]
+      ],
       "returns": "ContractIngestReport",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "rawText", ["readFileSync", "filePath", ["quote", "utf8"]]],
-        ["define", "parsed", [".call", ["global", "JSON"], "parse", "rawText"]],
-        ["return", ["ingestContractSpecDocument", "parsed", "filePath"]]
+        ["define", "parsed", ["parseContractSourceText", "rawText"]],
+        ["return", ["ingestContractSpecDocument", "parsed", "sourceUri"]]
+      ]
+    },
+    {
+      "name": "ingestContractSpecFile",
+      "export": true,
+      "doc": "Reads a local JSON or YAML AsyncAPI/OpenAPI/Avro/JSON-Schema contract file, safely resolves repo-contained local $refs, and emits its Lion Datalog + schema report.",
+      "params": [
+        ["filePath", "string"],
+        ["rootDir?", "string"]
+      ],
+      "returns": "ContractIngestReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "absFile", ["resolve", "filePath"]],
+        ["define", "effectiveRoot", ["resolve", ["??", "rootDir", ["dirname", "absFile"]]]],
+        ["define", "rawText", ["readFileSync", "absFile", ["quote", "utf8"]]],
+        ["define", "parsed", ["parseContractSourceText", "rawText"]],
+        ["define", "refFindings", ["as", ["array/make"], "ContractIngestFinding[]"]],
+        ["define", "resolvedDoc", ["resolveLocalRefsWithinRoot", "parsed", "absFile", "effectiveRoot", "refFindings", ["new", "Set<string>"], 0]],
+        ["define", "report", ["ingestContractSpecDocument", "resolvedDoc", "filePath"]],
+        ["if", ["=", [".", "refFindings", "length"], 0], ["return", "report"]],
+        ["define", "mergedFindings", [".call", "refFindings", "concat", [".", "report", "findings"]]],
+        ["define", "mergedProgram", [".call", [".", "report", "lionProgram"], "slice"]],
+        ["for-of", "f", "refFindings", [".call", "mergedProgram", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "ingest_finding"], [".", "f", "sourceUri"], [".", "f", "kind"], [".", "f", "path"], [".", "f", "detail"]]]]],
+        ["return", { "edges": [".", "report", "edges"], "findings": "mergedFindings", "kind": [".", "report", "kind"], "lionProgram": "mergedProgram", "messages": [".", "report", "messages"], "schemas": [".", "report", "schemas"], "services": [".", "report", "services"], "sha256": [".", "report", "sha256"], "sourceUri": [".", "report", "sourceUri"] }]
       ]
     }
   ],

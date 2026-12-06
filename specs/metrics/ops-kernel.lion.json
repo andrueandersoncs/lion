@@ -4,6 +4,7 @@
   "tier": "verified-kernel",
   "description": "Formally verified loopback security, port clamping, action allowlisting, task/frontier semantic tones, and inbox URL validation kernel for Lion Mission Control (bun run ops).",
   "types": {
+    "OpsRejectedMergeDisposition": "\"not_rejected\" | \"retry_resolve\" | \"already_landed\" | \"superseded_merged\" | \"closed_gone\" | \"manual_only\"",
     "OpsTone": "\"ok\" | \"warn\" | \"error\" | \"accent\" | \"muted\""
   },
   "constants": [
@@ -20,6 +21,11 @@
         ["quote", "approve-brief"],
         ["quote", "auto-resolve-branch"],
         ["quote", "autofill-inbox-url"],
+        ["quote", "board-ack"],
+        ["quote", "board-eval"],
+        ["quote", "board-eval-preset"],
+        ["quote", "board-post"],
+        ["quote", "board-resolve"],
         ["quote", "clear-toast"],
         ["quote", "discard-research-branch"],
         ["quote", "dismiss-merge-item"],
@@ -29,6 +35,7 @@
         ["quote", "promote-candidate"],
         ["quote", "promote-run"],
         ["quote", "prune-branch"],
+        ["quote", "prune-closed-merge-items"],
         ["quote", "queue-branch"],
         ["quote", "queue-scout-lead"],
         ["quote", "refresh"],
@@ -321,6 +328,27 @@
           ["else", "headroom"]
         ]
       ]
+    },
+    {
+      "name": "classifyRejectedMergeItem",
+      "doc": "Fail-closed disposition classifier for Mission Control merge-queue rows: returns retry_resolve iff status is rejected, branch is a managed worker/* or research/auto/* branch, branch still exists in git with commitsAhead > 0, and no sibling merge item for the same branch has already merged.",
+      "params": [
+        ["status", "string"],
+        ["isManagedBranch", "boolean"],
+        ["branchExists", "boolean"],
+        ["commitsAhead", "number"],
+        ["supersededByMerged", "boolean"]
+      ],
+      "returns": "OpsRejectedMergeDisposition",
+      "body": [
+        "cond",
+        [["not", ["=", "status", ["quote", "rejected"]]], ["quote", "not_rejected"]],
+        ["supersededByMerged", ["quote", "superseded_merged"]],
+        [["and", "branchExists", ["number/lessThanOrEqualTo", "commitsAhead", 0]], ["quote", "already_landed"]],
+        [["not", "branchExists"], ["quote", "closed_gone"]],
+        ["isManagedBranch", ["quote", "retry_resolve"]],
+        ["else", ["quote", "manual_only"]]
+      ]
     }
   ],
   "theorems": [
@@ -360,8 +388,11 @@
         "and",
         ["=", ["isAllowedOpsAction", ["quote", "approve-proposal"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "auto-resolve-branch"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "board-eval"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "board-post"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "enqueue-task"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "promote-candidate"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "prune-closed-merge-items"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "reject-proposal"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "set-auto-drain"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "start-worker"]], true],
@@ -614,6 +645,30 @@
               ["and", ["number/greaterThanOrEqualTo", "?c", 0], ["number/greaterThan", ["computeAutoDrainSlots", "?c", "?a", "?t"], "?c"]],
               ["and", ["number/lessThanOrEqualTo", "?c", 0], ["not", ["=", ["computeAutoDrainSlots", "?c", "?a", "?t"], 0]]],
               ["and", ["number/greaterThanOrEqualTo", "?a", 0], ["number/greaterThanOrEqualTo", "?t", 0], ["number/lessThanOrEqualTo", "?t", 16], ["number/greaterThan", ["number/add", "?a", ["computeAutoDrainSlots", "?c", "?a", "?t"]], ["cond", [["number/greaterThan", "?a", "?t"], "?a"], ["else", "?t"]]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyRejectedMergeItem never returns retry_resolve for deleted, 0-ahead, superseded, unmanaged, or non-rejected rows",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ahead"],
+          [
+            "and",
+            ["schema/fits?", "?ahead", "value/integer?"],
+            [
+              "or",
+              ["=", ["classifyRejectedMergeItem", ["quote", "merged"], true, true, "?ahead", false], ["quote", "retry_resolve"]],
+              ["=", ["classifyRejectedMergeItem", ["quote", "queued"], true, true, "?ahead", false], ["quote", "retry_resolve"]],
+              ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], true, false, "?ahead", false], ["quote", "retry_resolve"]],
+              ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], true, true, "?ahead", true], ["quote", "retry_resolve"]],
+              ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], false, true, "?ahead", false], ["quote", "retry_resolve"]],
+              ["and", ["number/lessThanOrEqualTo", "?ahead", 0], ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], true, true, "?ahead", false], ["quote", "retry_resolve"]]],
+              ["and", ["number/greaterThan", "?ahead", 0], ["not", ["=", ["classifyRejectedMergeItem", ["quote", "rejected"], true, true, "?ahead", false], ["quote", "retry_resolve"]]]]
             ]
           ]
         ]
