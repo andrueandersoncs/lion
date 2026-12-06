@@ -15,12 +15,19 @@
       "typeNames": [
         "LionRuntimeSession"
       ]
+    },
+    {
+      "from": "./worker-procedure-kernel.ts",
+      "names": [
+        "effectiveSchedulePriority",
+        "taskSchedulePriorityBucket"
+      ]
     }
   ],
   "interfaces": {
     "WorkScopeLockInput": "{\n  readonly mode: \"read\" | \"write\";\n  readonly pathPrefix: string;\n}",
     "WorkTaskInput": "{\n  readonly blockedBy?: readonly string[];\n  readonly createdAtMs?: number;\n  readonly id: string;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly title: string;\n}",
-    "WorkClaimableTask": "{\n  readonly magnitude: string;\n  readonly taskId: string;\n  readonly title: string;\n}",
+    "WorkClaimableTask": "{\n  readonly createdAtMs?: number | undefined;\n  readonly magnitude: string;\n  readonly priorityBucket?: number | undefined;\n  readonly taskId: string;\n  readonly title: string;\n}",
     "WorkClaimRequest": "{\n  readonly agentId: string;\n  readonly nowMs: number;\n  readonly scopeLocks?: readonly WorkScopeLockInput[];\n  readonly taskId: string;\n  readonly ttlMs?: number;\n}",
     "WorkLeaseReceipt": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly expiresAtMs: number;\n  readonly revision: number;\n  readonly taskId: string;\n}",
     "WorkRenewRequest": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly nowMs: number;\n  readonly taskId: string;\n  readonly ttlMs?: number;\n}",
@@ -53,6 +60,12 @@
       "export": true,
       "type": "number",
       "value": 300000
+    },
+    {
+      "name": "DEFAULT_FOLLOWUP_AGING_MS",
+      "export": true,
+      "type": "number",
+      "value": 14400000
     }
   ],
   "functions": [
@@ -824,131 +837,59 @@
     },
     {
       "name": "queryClaimableWork",
-      "doc": "Returns all currently claimable unblocked tasks without an active lease, sorted by taskId.",
+      "doc": "Returns all currently claimable unblocked tasks without an active lease, ordered by anti-starvation priority bucket (reconcile 0 < primary/dogfooding & aged follow-ups 1 < fresh follow-ups 2), oldest createdAtMs FIFO, and taskId tie-breaker.",
       "export": true,
       "async": true,
       "params": [
-        [
-          "session",
-          "LionRuntimeSession"
-        ]
+        ["session", "LionRuntimeSession"],
+        ["nowMs", "number | undefined", ["undefined"]],
+        ["followupAgingMs", "number", "DEFAULT_FOLLOWUP_AGING_MS"]
       ],
       "returns": "Promise<readonly WorkClaimableTask[]>",
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "rows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/claimable"], ["quote", "?id"], ["quote", "?title"], ["quote", "?mag"]]]]]],
+        ["define", "taskRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?_st"], ["quote", "?created"]]]]]],
+        ["define", "createdById", ["new", "Map<string, number>"]],
+        ["let", "maxCreatedAt", 0, "number"],
         [
-          "define",
-          "rows",
+          "for-of",
+          "tr",
+          "taskRows",
           [
-            "ts/await",
-            [
-              "queryRows",
-              "session",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "query"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "work/claimable"
-                  ],
-                  [
-                    "quote",
-                    "?id"
-                  ],
-                  [
-                    "quote",
-                    "?title"
-                  ],
-                  [
-                    "quote",
-                    "?mag"
-                  ]
-                ]
-              ]
-            ]
+            "block",
+            ["define", "tid", ["ts/call", ["global", "String"], ["??", [".", "tr", "id"], ["quote", ""]]]],
+            ["define", "created", ["ts/call", ["global", "Number"], ["??", [".", "tr", "created"], 0]]],
+            [".call", "createdById", "set", "tid", "created"],
+            ["if", ["number/greaterThan", "created", "maxCreatedAt"], ["set!", "maxCreatedAt", "created"]]
           ]
         ],
-        [
-          "define",
-          "out",
-          [
-            "array/make"
-          ],
-          "WorkClaimableTask[]"
-        ],
+        ["define", "refNowMs", ["if", ["!=", "nowMs", ["undefined"]], "nowMs", "maxCreatedAt"]],
+        ["define", "out", ["array/make"], "WorkClaimableTask[]"],
         [
           "for-of",
           "row",
           "rows",
           [
-            ".call",
-            "out",
-            "push",
-            {
-              "magnitude": [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    ".",
-                    "row",
-                    "mag"
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ],
-              "taskId": [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    ".",
-                    "row",
-                    "id"
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ],
-              "title": [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    ".",
-                    "row",
-                    "title"
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ]
-            }
+            "block",
+            ["define", "taskId", ["ts/call", ["global", "String"], ["??", [".", "row", "id"], ["quote", ""]]]],
+            ["define", "createdAtMs", ["??", [".call", "createdById", "get", "taskId"], 0]],
+            ["define", "baseBucket", ["taskSchedulePriorityBucket", [".call", "taskId", "startsWith", ["quote", "reconcile-"]], [".call", "taskId", "startsWith", ["quote", "followup-"]]]],
+            ["define", "ageMs", [".call", ["global", "Math"], "max", 0, ["number/subtract", "refNowMs", "createdAtMs"]]],
+            ["define", "priorityBucket", ["effectiveSchedulePriority", "baseBucket", "ageMs", "followupAgingMs"]],
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "createdAtMs": "createdAtMs",
+                "magnitude": ["ts/call", ["global", "String"], ["??", [".", "row", "mag"], ["quote", ""]]],
+                "priorityBucket": "priorityBucket",
+                "taskId": "taskId",
+                "title": ["ts/call", ["global", "String"], ["??", [".", "row", "title"], ["quote", ""]]]
+              }
+            ]
           ]
         ],
         [
@@ -957,30 +898,18 @@
           "sort",
           [
             "lambda",
+            ["a", "b"],
             [
-              "a",
-              "b"
-            ],
-            [
-              ".call",
-              [
-                ".",
-                "a",
-                "taskId"
-              ],
-              "localeCompare",
-              [
-                ".",
-                "b",
-                "taskId"
-              ]
+              "begin",
+              ["define", "pDiff", ["number/subtract", ["??", [".", "a", "priorityBucket"], 1], ["??", [".", "b", "priorityBucket"], 1]]],
+              ["if", ["!=", "pDiff", 0], ["return", "pDiff"]],
+              ["define", "cDiff", ["number/subtract", ["??", [".", "a", "createdAtMs"], 0], ["??", [".", "b", "createdAtMs"], 0]]],
+              ["if", ["!=", "cDiff", 0], ["return", "cDiff"]],
+              ["return", [".call", [".", "a", "taskId"], "localeCompare", [".", "b", "taskId"]]]
             ]
           ]
         ],
-        [
-          "return",
-          "out"
-        ]
+        ["return", "out"]
       ]
     },
     {

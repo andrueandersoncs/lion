@@ -1,0 +1,66 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep pure lexicographical taskId ordering in queryClaimableWork and allow followup-* tasks to spawn more followup-* tasks",
+      "rejected": "Confirmed overnight in production: recursive followup-* chains sorted before res-* alphabetically and starved 12 res-df-* dogfooding tasks and 47 roadmap tasks for 14+ hours while generating near-duplicate follow-ups."
+    },
+    {
+      "option": "Ban all FOLLOWUP auto-enqueuing completely or put followup-* permanently below primary tasks without aging",
+      "rejected": "Depth-1 follow-ups from primary feature tasks catch genuine out-of-scope bugs, and monotonic aging (effectiveSchedulePriority) guarantees follow-ups themselves are never permanently starved once they age past the aging window."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post.",
+      "says": {
+        "area": "metrics",
+        "because": "Overnight autonomous runs exposed lexicographical starvation and recursive follow-up self-amplification where followup-* tasks spawned near-duplicate followup-* tasks that preempted res-df-* and res-* roadmap tasks for 14+ hours.",
+        "chose": "depth-1-followups-and-fifo-aging-scheduler",
+        "decision": "worker-anti-starvation-and-followup-depth-design",
+        "over": [
+          "lexicographical-unbounded-followup-chains",
+          "static-priority-without-aging"
+        ]
+      }
+    },
+    {
+      "quote": "Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "worker-anti-starvation-and-followup-depth-kernel",
+            "is": "supported"
+          },
+          {
+            "behavior": "worker-anti-starvation-and-followup-depth-tla",
+            "is": "supported"
+          }
+        ],
+        "rule": "worker-anti-starvation-and-followup-depth-invariant",
+        "statement": "Autonomous workers strictly cap follow-up recursion depth at 1, deduplicate near-duplicate follow-up titles/scopes, and schedule claimable work via formally verified anti-starvation priority + oldest-first FIFO ordering."
+      }
+    },
+    {
+      "quote": "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json",
+      "says": {
+        "area": "metrics",
+        "behavior": "worker-anti-starvation-and-followup-depth-kernel",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "adds 6 formally verified Lion/TLA+ proofs.",
+      "says": {
+        "area": "metrics",
+        "behavior": "worker-anti-starvation-and-followup-depth-tla",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs.",
+  "context": "An overnight autonomous fleet run landed 89 tasks with 104/105 merges and 0 rejections, but exposed a structural scheduling failure class: pure lexicographical claiming in queryClaimableWork combined with unrestricted recursive FOLLOWUP auto-enqueuing caused followup-* tasks to spawn near-duplicate followup-* tasks that sorted before res-* and starved all 12 open res-df-* dogfooding tasks and 47 roadmap tasks for 14+ hours.",
+  "decision": "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post.",
+  "title": "Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation work scheduler"
+}

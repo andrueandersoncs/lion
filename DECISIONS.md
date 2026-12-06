@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 629 questions have been decided, 385 records explain them, and of what the records assert, 1987 hold when Lion is run, 0 are broken, 804 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 630 questions have been decided, 386 records explain them, and of what the records assert, 1990 hold when Lion is run, 0 are broken, 805 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -635,6 +635,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`spec-unused-private-types-and-classes-design`](#spec-unused-private-types-and-classes-design) | `unified-private-const-function-class-type-liveness-fixpoint` | [Enforce no unused non-exported classes or private: types/interfaces across Lion specs](#spec-unused-private-types-and-classes) |
 | 2026-12-06 | [`spec-unused-private-types-design`](#spec-unused-private-types-design) | `modular-policy-spec-unused-private-types` | [Enforce no unused private: type aliases and interfaces across Lion specs](#spec-unused-private-types) |
 | 2026-12-06 | [`wal-relation-arity-evolution-guard-design`](#wal-relation-arity-evolution-guard-design) | `verified-wal-arity-guard-and-policy-invariant` | [Guard shared SQLite WAL sessions against policy relation arity evolution](#wal-relation-arity-evolution-guard) |
+| 2026-12-06 | [`worker-anti-starvation-and-followup-depth-design`](#worker-anti-starvation-and-followup-depth-design) | `depth-1-followups-and-fifo-aging-scheduler` | [Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation work scheduler](#worker-anti-starvation-and-followup-depth) |
 
 <a id="program-representation"></a>
 
@@ -16095,3 +16096,35 @@ Recorded 2026-12-06 in `history/notes/wal-relation-arity-evolution-guard.json`.
 - Holds when Lion is run: `wal-schema-evolution-guard-in-mcp-repo` is `supported`. "integrate formally verified arity-compatibility filtering (stripDeclaredAndIncompatibleForms, filterCompatibleFactAtoms, detectSchemaArityMismatches) into mcp-repo.ts so persisted SQLite WAL sessions never crash with LogicError arity mismatches"
 - Holds when Lion is run: `policy-wal-relation-arity-evolution-enforced` is `supported`. "add modular policy invariant policy/invariants/wal-relation-arity-evolution.json and spec-extracted collector packages/metrics/src/policy/wal-relation-arity-evolution.ts enforcing locked WAL relation arities, cross-file arity consistency, internal rule/fact arity checks, and mcp-repo guard presence"
 - Holds when Lion is run: `wal-schema-evolution-tla-and-docs-verified` is `supported`. "ship a TLA+ behavioral model (proof/invariant, proof/bmc with injected-bug counterexample, proof/liveness with wf, proof/refines) and publish website documentation and blog post for WAL relation-arity evolution safety"
+
+<a id="worker-anti-starvation-and-followup-depth-design"></a>
+
+## worker-anti-starvation-and-followup-depth-design
+
+Now: `depth-1-followups-and-fifo-aging-scheduler`.
+
+- 2026-12-06 `worker-anti-starvation-and-followup-depth-design`: `depth-1-followups-and-fifo-aging-scheduler` over `lexicographical-unbounded-followup-chains`, `static-priority-without-aging`: "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post." (`worker-anti-starvation-and-followup-depth.json`)
+
+<a id="worker-anti-starvation-and-followup-depth"></a>
+
+### Depth-1 follow-up cap, semantic dedup, and FIFO anti-starvation work scheduler
+
+Recorded 2026-12-06 in `history/notes/worker-anti-starvation-and-followup-depth.json`.
+
+**Context.** An overnight autonomous fleet run landed 89 tasks with 104/105 merges and 0 rejections, but exposed a structural scheduling failure class: pure lexicographical claiming in queryClaimableWork combined with unrestricted recursive FOLLOWUP auto-enqueuing caused followup-* tasks to spawn near-duplicate followup-* tasks that sorted before res-* and starved all 12 open res-df-* dogfooding tasks and 47 roadmap tasks for 14+ hours.
+
+**Decision.** Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post.
+
+**Consequences.** Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs.
+
+**Alternatives considered.**
+
+- Keep pure lexicographical taskId ordering in queryClaimableWork and allow followup-* tasks to spawn more followup-* tasks. Confirmed overnight in production: recursive followup-* chains sorted before res-* alphabetically and starved 12 res-df-* dogfooding tasks and 47 roadmap tasks for 14+ hours while generating near-duplicate follow-ups.
+- Ban all FOLLOWUP auto-enqueuing completely or put followup-* permanently below primary tasks without aging. Depth-1 follow-ups from primary feature tasks catch genuine out-of-scope bugs, and monotonic aging (effectiveSchedulePriority) guarantees follow-ups themselves are never permanently starved once they age past the aging window.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-anti-starvation-and-followup-depth-design`: `depth-1-followups-and-fifo-aging-scheduler`. "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json, cap follow-up recursion depth at 1 with semantic token-overlap deduplication in worker-followups.lion.json, order queryClaimableWork by anti-starvation priority + oldest created_at FIFO in work-queue.lion.json, and ship 6 formal and TLA+ proofs plus property-based tests and a live blog post."
+- Holds when Lion is run: rule `worker-anti-starvation-and-followup-depth-invariant` holds. "Permanently eliminates recursive followup-* chains, blocks near-duplicate follow-up proliferation, guarantees FIFO anti-starvation across reconcile, primary/dogfooding, and aged follow-up tasks, and adds 6 formally verified Lion/TLA+ proofs."
+- Holds when Lion is run: `worker-anti-starvation-and-followup-depth-kernel` is `supported`. "Add kernel-proved effectiveFollowupLimit, taskSchedulePriorityBucket, and effectiveSchedulePriority in worker-procedure-kernel.lion.json"
+- Holds when Lion is run: `worker-anti-starvation-and-followup-depth-tla` is `supported`. "adds 6 formally verified Lion/TLA+ proofs."
