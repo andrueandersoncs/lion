@@ -4,6 +4,9 @@ import {
 } from "@lionlang/ui/viewport-controller";
 import { rectsIntersect } from "@lionlang/ui/viewport-kernel";
 import {
+  buildBridgePtyWsProtocols,
+  buildBridgePtyWsUrl,
+  decodeBridgePtyBinaryFrame,
   formatVtModeBadge,
   normalizeBridgeBaseUrl,
   REX_XTERM_DARK_THEME,
@@ -14,8 +17,14 @@ import {
   type RexCanvasTileView,
 } from "./canvas-kernel.ts";
 import {
+  REX_BRIDGE_PTY_FRAME_DELTA,
+  REX_BRIDGE_PTY_FRAME_MODE,
+  REX_BRIDGE_PTY_FRAME_SNAPSHOT,
+  REX_PTY_CHUNK_MAX_BYTES,
+  type RexPtyTransportState,
+} from "./pty-stream-kernel.ts";
+import {
   capVtChunk,
-  REX_VT_BUFFER_MAX_BYTES,
   shouldForwardVtKeystroke,
   stripUnsafeOsc52,
 } from "./vt-kernel.ts";
@@ -500,15 +509,16 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     let term: XtermTerminalLike | null = null;
     let dataDisp: { readonly dispose: () => void } | null = null;
     let resizeObserver: ResizeObserver | null = null;
+    let ptySocket: WebSocket | null = null;
     let streamSource: EventSource | null = null;
-    let currentStreamUrl = "";
+    let currentStreamKey = "";
     let lastRendered = "";
     let offlineLineBuf = "";
 
     const renderScreen = (raw: string) => {
       const sanitized = capVtChunk(
         stripUnsafeOsc52(raw),
-        REX_VT_BUFFER_MAX_BYTES
+        REX_PTY_CHUNK_MAX_BYTES
       );
       if (sanitized === lastRendered) {
         return;
@@ -518,6 +528,52 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
       if (term) {
         term.reset();
         term.write(sanitized);
+      }
+    };
+
+    const appendDelta = (raw: string) => {
+      const sanitized = capVtChunk(
+        stripUnsafeOsc52(raw),
+        REX_PTY_CHUNK_MAX_BYTES
+      );
+      if (sanitized.length === 0) {
+        return;
+      }
+      lastRendered = capVtChunk(
+        `${lastRendered}${sanitized}`,
+        REX_PTY_CHUNK_MAX_BYTES
+      );
+      record.fallbackEl.textContent = lastRendered;
+      term?.write(sanitized);
+    };
+
+    const applyModeControl = (rawJson: string) => {
+      try {
+        const msg = JSON.parse(rawJson) as {
+          readonly decision?: { readonly reasons?: readonly string[] };
+          readonly mode?: "demo-vt" | "tier1-vt-snapshot" | "tier2-vt-live";
+          readonly transport?: RexPtyTransportState;
+          readonly type?: string;
+        };
+        if (msg.type === "write_denied") {
+          const reasons = msg.decision?.reasons ?? [];
+          this.#denialMessages.set(
+            record.tile.id,
+            `Blocked by unsafe_rex_write: ${reasons.join(", ")}`
+          );
+          this.#syncDenialBanner(record);
+          return;
+        }
+        if (record.vtBadge && (msg.mode || msg.transport)) {
+          record.vtBadge.textContent = formatVtModeBadge(
+            msg.mode,
+            this.#state.connected,
+            this.#state.tier,
+            msg.transport
+          );
+        }
+      } catch {
+        // Ignore malformed control frame.
       }
     };
 
@@ -600,33 +656,14 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
       }
     };
 
-    const updateStream = (
-      bridgeUrl: string | undefined,
-      bridgeToken: string | undefined
-    ) => {
+    const openSseFallback = (bridgeUrl: string) => {
       const current = record.tile;
-      if (
-        disposed ||
-        !bridgeUrl ||
-        !current.block_id ||
-        typeof EventSource === "undefined"
-      ) {
-        streamSource?.close();
-        streamSource = null;
-        currentStreamUrl = "";
+      if (disposed || streamSource || typeof EventSource === "undefined") {
         return;
       }
       const base = normalizeBridgeBaseUrl(bridgeUrl);
-      const tokenPart = bridgeToken
-        ? `&token=${encodeURIComponent(bridgeToken)}`
-        : "";
-      const nextUrl = `${base}/rex/block/${encodeURIComponent(current.session_id)}/${encodeURIComponent(current.block_id)}/stream?format=vt${tokenPart}`;
-      if (nextUrl === currentStreamUrl) {
-        return;
-      }
-      streamSource?.close();
-      currentStreamUrl = nextUrl;
-      streamSource = new EventSource(nextUrl);
+      const sseUrl = `${base}/rex/block/${encodeURIComponent(current.session_id)}/${encodeURIComponent(current.block_id)}/stream?format=vt`;
+      streamSource = new EventSource(sseUrl);
       streamSource.addEventListener("frame", (ev) => {
         if (disposed) {
           return;
@@ -643,11 +680,83 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
             record.vtBadge.textContent = formatVtModeBadge(
               payload.mode,
               this.#state.connected,
-              this.#state.tier
+              this.#state.tier,
+              "sse-vt-snapshot"
             );
           }
         } catch {
           // Ignore malformed VT SSE frame.
+        }
+      });
+    };
+
+    const updateStream = (
+      bridgeUrl: string | undefined,
+      bridgeToken: string | undefined
+    ) => {
+      const current = record.tile;
+      if (disposed || !bridgeUrl || !current.block_id) {
+        ptySocket?.close();
+        ptySocket = null;
+        streamSource?.close();
+        streamSource = null;
+        currentStreamKey = "";
+        return;
+      }
+      const wsUrl = buildBridgePtyWsUrl(
+        bridgeUrl,
+        current.session_id,
+        current.block_id
+      );
+      const nextKey = `${wsUrl}#${bridgeToken ?? ""}`;
+      if (nextKey === currentStreamKey) {
+        return;
+      }
+      ptySocket?.close();
+      ptySocket = null;
+      streamSource?.close();
+      streamSource = null;
+      currentStreamKey = nextKey;
+
+      if (typeof WebSocket === "undefined") {
+        openSseFallback(bridgeUrl);
+        return;
+      }
+
+      let receivedBinary = false;
+      const ws = new WebSocket(wsUrl, [
+        ...buildBridgePtyWsProtocols(bridgeToken),
+      ]);
+      ws.binaryType = "arraybuffer";
+      ptySocket = ws;
+
+      ws.addEventListener("message", (ev) => {
+        if (disposed || !(ev.data instanceof ArrayBuffer)) {
+          return;
+        }
+        receivedBinary = true;
+        const decoded = decodeBridgePtyBinaryFrame(new Uint8Array(ev.data));
+        if (decoded.frameType === REX_BRIDGE_PTY_FRAME_SNAPSHOT) {
+          renderScreen(decoded.text);
+        } else if (decoded.frameType === REX_BRIDGE_PTY_FRAME_DELTA) {
+          appendDelta(decoded.text);
+        } else if (decoded.frameType === REX_BRIDGE_PTY_FRAME_MODE) {
+          applyModeControl(decoded.text);
+        }
+      });
+
+      ws.addEventListener("error", () => {
+        if (!(disposed || receivedBinary)) {
+          openSseFallback(bridgeUrl);
+        }
+      });
+
+      ws.addEventListener("close", () => {
+        if (ptySocket === ws) {
+          ptySocket = null;
+        }
+        if (!(disposed || receivedBinary)) {
+          openSseFallback(bridgeUrl);
         }
       });
     };
@@ -704,6 +813,8 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     return {
       dispose: () => {
         disposed = true;
+        ptySocket?.close();
+        ptySocket = null;
         streamSource?.close();
         streamSource = null;
         resizeObserver?.disconnect();

@@ -20,6 +20,13 @@
       "names": [
         "isSafeRexWriteTarget"
       ]
+    },
+    {
+      "from": "./pty-stream-kernel.ts",
+      "names": [
+        "REX_DATA_SUBPROTOCOL",
+        "REX_WS_AUTH_SUBPROTOCOL_PREFIX"
+      ]
     }
   ],
   "interfaces": {
@@ -30,6 +37,16 @@
     "private:BridgePayloadShape": "{\n  readonly apiRevision?: number | null;\n  readonly attentionQueue?: readonly RexCanvasAttentionEntry[];\n  readonly blocks?: readonly BridgeBlockShape[];\n  readonly connected?: boolean;\n  readonly edges?: readonly RexCanvasEdgeView[];\n  readonly mirrors?: Readonly<Record<string, string>>;\n  readonly revision?: number;\n  readonly tier?: \"tier1-documented\" | \"tier2-live\";\n  readonly tiles?: readonly RexCanvasTileView[];\n}"
   },
   "constants": [
+    {
+      "name": "HTTP_SCHEME_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^http",
+        "i"
+      ]
+    },
     {
       "name": "TRAILING_SLASHES_RE",
       "export": false,
@@ -121,6 +138,71 @@
       ]
     },
     {
+      "name": "buildBridgePtyWsUrl",
+      "doc": "Converts a bridge HTTP(S) base URL into the canonical WS(S) /rex/block/:session/:block/pty endpoint with zero query-string token leakage.",
+      "export": true,
+      "params": [
+        ["bridgeUrl", "string"],
+        ["sessionId", "string"],
+        ["blockId", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "base", ["normalizeBridgeBaseUrl", "bridgeUrl"]],
+        ["define", "wsBase", [".call", "base", "replace", "HTTP_SCHEME_RE", ["quote", "ws"]]],
+        [
+          "return",
+          [
+            "template",
+            "wsBase",
+            ["quote", "/rex/block/"],
+            ["ts/call", ["global", "encodeURIComponent"], "sessionId"],
+            ["quote", "/"],
+            ["ts/call", ["global", "encodeURIComponent"], "blockId"],
+            ["quote", "/pty"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildBridgePtyWsProtocols",
+      "doc": "Builds RFC 6455 Sec-WebSocket-Protocol offers carrying rex.data.terminal.v1 and optional lion.auth.<token>.",
+      "export": true,
+      "params": [["token", "string | undefined"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["and", ["=", ["typeof", "token"], ["quote", "string"]], ["number/greaterThan", [".", "token", "length"], 0]],
+          ["array/make", "REX_DATA_SUBPROTOCOL", ["string/concat", "REX_WS_AUTH_SUBPROTOCOL_PREFIX", "token"]]
+        ],
+        ["else", ["array/make", "REX_DATA_SUBPROTOCOL"]]
+      ]
+    },
+    {
+      "name": "decodeBridgePtyBinaryFrame",
+      "doc": "Decodes a bridge-to-browser binary PTY WebSocket frame [frameType, ...utf8Payload].",
+      "export": true,
+      "params": [["bytes", "Uint8Array"]],
+      "returns": "{ readonly frameType: number; readonly text: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "bytes", "byteLength"], 0],
+          ["return", { "frameType": 0, "text": ["quote", ""] }]
+        ],
+        ["define", "frameType", ["??", ["index", "bytes", 0], 0]],
+        ["define", "decoder", ["new", "TextDecoder", ["quote", "utf-8"]]],
+        ["define", "text", [".call", "decoder", "decode", [".call", "bytes", "subarray", 1]]],
+        ["return", { "frameType": "frameType", "text": "text" }]
+      ]
+    },
+    {
       "name": "formatVtModeBadge",
       "export": true,
       "params": [
@@ -135,6 +217,11 @@
         [
           "tier",
           "\"tier1-documented\" | \"tier2-live\""
+        ],
+        [
+          "transport",
+          "\"binary-pty-live\" | \"sse-vt-snapshot\" | \"demo-vt\" | undefined",
+          ["undefined"]
         ]
       ],
       "returns": "string",
@@ -143,25 +230,47 @@
         "cond",
         [
           [
-            "value/equals?",
-            "mode",
+            "or",
             [
-              "quote",
-              "tier2-vt-live"
+              "value/equals?",
+              "transport",
+              [
+                "quote",
+                "binary-pty-live"
+              ]
+            ],
+            [
+              "value/equals?",
+              "mode",
+              [
+                "quote",
+                "tier2-vt-live"
+              ]
             ]
           ],
           [
             "quote",
-            "VT · Live"
+            "PTY · Live"
           ]
         ],
         [
           [
-            "value/equals?",
-            "mode",
+            "or",
             [
-              "quote",
-              "tier1-vt-snapshot"
+              "value/equals?",
+              "transport",
+              [
+                "quote",
+                "sse-vt-snapshot"
+              ]
+            ],
+            [
+              "value/equals?",
+              "mode",
+              [
+                "quote",
+                "tier1-vt-snapshot"
+              ]
             ]
           ],
           [
@@ -201,7 +310,7 @@
           ],
           [
             "quote",
-            "VT · Live"
+            "PTY · Live"
           ]
         ],
         [

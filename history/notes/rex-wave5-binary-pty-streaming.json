@@ -1,0 +1,82 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep 1 Hz SSE ?format=vt polling in <lion-rex-canvas> and shorten the poll interval to 50ms",
+      "rejected": "20 Hz subprocess `rex api call block.method` polling wastes CPU, loses incremental cursor/TUI state on full-screen `term.reset()`, and bypasses Rex's ticketed `/api/data` `rex.data.terminal.v1` binary stream."
+    },
+    {
+      "option": "Add third-party WebSocket npm dependencies or pass bridge bearer tokens in WebSocket query strings (?token=)",
+      "rejected": "Adding npm packages breaks frozen-lockfile minimal dependency hygiene, and query-string tokens violate the verified `loopback-http-guard-hardening-invariant`; spec-extracted RFC 6455 framing + `Sec-WebSocket-Protocol` bearer auth preserves 0 new deps and 4-predicate loopback security."
+    },
+    {
+      "option": "Write live PTY output chunks into JournaledDatabase",
+      "rejected": "Violates the 1,800x–3,600x journal isolation boundary and causes unbounded journal churn during 60fps terminal output."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/",
+      "says": {
+        "area": "packages",
+        "because": "spec-extracted RFC 6455 binary WebSocket framing and a verified 64 KiB / 16 ms coalescing kernel deliver live incremental xterm.js rendering without subprocess polling, third-party dependencies, host-boundary bloat, or weakening loopback HTTP admission",
+        "chose": "spec-extracted-binary-pty-streaming-over-rex-data-v1",
+        "decision": "rex-wave5-binary-pty-streaming-design",
+        "over": [
+          "high-frequency-sse-format-vt-polling",
+          "query-token-ws-auth-with-third-party-deps"
+        ]
+      }
+    },
+    {
+      "quote": "enforcing single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback",
+      "says": {
+        "area": "packages",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "rex-wave5-binary-pty-kernel-and-transport",
+            "is": "supported"
+          },
+          {
+            "behavior": "rex-wave5-bridge-and-canvas-pty-upgrade",
+            "is": "supported"
+          },
+          {
+            "behavior": "rex-wave5-tla-formal-proofs-and-docs",
+            "is": "supported"
+          }
+        ],
+        "rule": "rex-wave5-binary-pty-streaming-invariant",
+        "statement": "Live binary PTY streaming over data.connect / rex.data.terminal.v1 enforces single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback."
+      }
+    },
+    {
+      "quote": "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/",
+      "says": {
+        "area": "packages",
+        "behavior": "rex-wave5-binary-pty-kernel-and-transport",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering",
+      "says": {
+        "area": "packages",
+        "behavior": "rex-wave5-bridge-and-canvas-pty-upgrade",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post",
+      "says": {
+        "area": "packages",
+        "behavior": "rex-wave5-tla-formal-proofs-and-docs",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Upgrades <lion-rex-canvas> terminal tiles from 1 Hz full-reset SSE snapshots to sub-50ms incremental binary PTY streaming over Rex's ticketed data.connect / rex.data.terminal.v1 channel with 0 new npm dependencies, 0 new handwritten host files in @lionlang/rex, 0 @lionlang/core changes, 0 JournaledDatabase writes on PTY frames, and 6 kernel-verified Lion formal & TLA+ proofs.",
+  "context": "Wave 4 introduced interactive xterm.js terminal tiles inside <lion-rex-canvas>'s opaque ui/island, but its bridge stream endpoint discarded the data.connect ticket and polled com.superlogical.terminal.format (?format=vt) once per second (1 Hz), resetting xterm.js on every tick. Wave 5 upgrades the bridge and <lion-rex-canvas> to true sub-50ms real-time binary PTY streaming over Rex's ticketed /api/data (rex.data.terminal.v1) channel.",
+  "decision": "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/, adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering, enforcing single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback, and verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post.",
+  "title": "Wave 5: real-time binary PTY streaming (data.connect / rex.data.terminal.v1) for <lion-rex-canvas>"
+}

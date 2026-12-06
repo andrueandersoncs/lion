@@ -602,6 +602,8 @@
       "!packages/rex/src/osc-kernel.ts",
       "!packages/rex/src/osc.ts",
       "!packages/rex/src/protocol-kernel.ts",
+      "!packages/rex/src/pty-stream-kernel.ts",
+      "!packages/rex/src/pty-stream-transport.ts",
       "!packages/rex/src/shell-adapter.ts",
       "!packages/rex/src/supervision-kernel.ts",
       "!packages/rex/src/vt-kernel.ts",

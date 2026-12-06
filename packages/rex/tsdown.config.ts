@@ -17,6 +17,8 @@ export default defineConfig({
     "src/bridge.ts",
     "src/canvas-controller.ts",
     "src/canvas-element.ts",
+    "src/pty-stream-kernel.ts",
+    "src/pty-stream-transport.ts",
     "src/vt-kernel.ts",
   ],
   exports: {
