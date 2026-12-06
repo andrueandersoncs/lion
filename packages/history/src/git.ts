@@ -39,6 +39,10 @@ const LEADING_NEWLINE = /^\n/;
 
 const TRAILING_NEWLINES = /\n+$/;
 
+const ALL_ADDED = /^A+$/;
+
+const ALL_DELETED = /^D+$/;
+
 const RECORD = "\u001e";
 
 const REPOSITORY_VARIABLES = new Set(["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_DIR", "GIT_GRAFT_FILE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX", "GIT_REPLACE_REF_BASE", "GIT_SHALLOW_FILE", "GIT_WORK_TREE"]);
@@ -88,16 +92,16 @@ const follow = (added: Map<string, string>, commit: string, lines: readonly stri
       const status = __d2[0] ?? "";
       const first = __d2[1] ?? "";
       const second = __d2[2] ?? "";
-      if (status.startsWith("A")) {
+      if (ALL_ADDED.test(status)) {
         {
           added.set(first, commit);
         }
-      } else if (status.startsWith("R")) {
+      } else if (status.startsWith("R") && (second !== "")) {
         {
           added.set(second, (added.get(first) ?? commit));
           added.delete(first);
         }
-      } else if (status.startsWith("D")) {
+      } else if (ALL_DELETED.test(status)) {
         {
           added.delete(first);
         }
@@ -128,7 +132,7 @@ export const workingTreeParents = (head: string | undefined, mergeHead: string |
 const addedCommits = (repository: string, folder: string, mergeHead?: string) => {
   const added = new Map<string, string>();
   const refs = mergeHead === undefined ? ["HEAD"] : ["HEAD", mergeHead];
-  const log = git(repository, "log", "--reverse", "-M100%", "--name-status", `--format=${RECORD}%H`, ...(refs), "--", `${folder}/`);
+  const log = git(repository, "log", "--reverse", "-M100%", "--cc", "--name-status", `--format=${RECORD}%H`, ...(refs), "--", `${folder}/`);
   for (const block of (log.split(RECORD)).filter(((part) => part !== ""))) {
     {
       const __d3 = block.split("\n");
