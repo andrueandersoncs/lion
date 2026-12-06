@@ -1245,6 +1245,10 @@
       "target": "packages/metrics/src/lion-compiler.ts"
     },
     {
+      "spec": "specs/metrics/lockfile-workspace-versions.lion.json",
+      "target": "packages/metrics/src/lockfile-workspace-versions.ts"
+    },
+    {
       "spec": "specs/metrics/loop-diff.lion.json",
       "target": "packages/metrics/src/loop-diff.ts"
     },
@@ -1293,6 +1297,10 @@
       "target": "packages/metrics/src/message-rules.ts"
     },
     {
+      "spec": "specs/metrics/metrics-component-acyclicity-kernel.lion.json",
+      "target": "packages/metrics/src/metrics-component-acyclicity-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/mutation.lion.json",
       "target": "packages/metrics/src/mutation.ts"
     },
@@ -1337,6 +1345,18 @@
       "target": "packages/metrics/src/policy-ast-helpers.ts"
     },
     {
+      "spec": "specs/metrics/policy-extensions-loader.lion.json",
+      "target": "packages/metrics/src/policy-extensions-loader.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-extensions.lion.json",
+      "target": "packages/metrics/src/policy-extensions.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-types-core.lion.json",
+      "target": "packages/metrics/src/policy-types.ts"
+    },
+    {
       "spec": "specs/metrics/policy.lion.json",
       "target": "packages/metrics/src/policy.ts"
     },
@@ -1369,6 +1389,10 @@
       "target": "packages/metrics/src/policy/duplicate-tooling-exports.ts"
     },
     {
+      "spec": "specs/metrics/policy-extensions-facade.lion.json",
+      "target": "packages/metrics/src/policy/extensions.ts"
+    },
+    {
       "spec": "specs/metrics/policy-external-cli-contracts.lion.json",
       "target": "packages/metrics/src/policy/external-cli-contracts.ts"
     },
@@ -1399,6 +1423,10 @@
     {
       "spec": "specs/metrics/policy-metrics-cli-flag-validation.lion.json",
       "target": "packages/metrics/src/policy/metrics-cli-flag-validation.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-metrics-component-acyclicity.lion.json",
+      "target": "packages/metrics/src/policy/metrics-component-acyclicity.ts"
     },
     {
       "spec": "specs/metrics/policy-no-inline-js-strings.lion.json",
@@ -2501,6 +2529,7 @@
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
     "packages/metrics/src/lion-compiler.ts",
+    "packages/metrics/src/lockfile-workspace-versions.ts",
     "packages/metrics/src/loop-diff.ts",
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/marker-block-merge.ts",
@@ -2513,6 +2542,7 @@
     "packages/metrics/src/merge-queue-recovery.ts",
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/message-rules.ts",
+    "packages/metrics/src/metrics-component-acyclicity-kernel.ts",
     "packages/metrics/src/mutation.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/ops-kernel.ts",
@@ -2524,6 +2554,9 @@
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/pairs.ts",
     "packages/metrics/src/policy-ast-helpers.ts",
+    "packages/metrics/src/policy-extensions-loader.ts",
+    "packages/metrics/src/policy-extensions.ts",
+    "packages/metrics/src/policy-types.ts",
     "packages/metrics/src/policy.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
@@ -2532,6 +2565,7 @@
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/dom-boundary-hygiene.ts",
     "packages/metrics/src/policy/duplicate-tooling-exports.ts",
+    "packages/metrics/src/policy/extensions.ts",
     "packages/metrics/src/policy/external-cli-contracts.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
@@ -2540,6 +2574,7 @@
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
+    "packages/metrics/src/policy/metrics-component-acyclicity.ts",
     "packages/metrics/src/policy/no-inline-js-strings.ts",
     "packages/metrics/src/policy/outer-host-boundary.ts",
     "packages/metrics/src/policy/policy-extension-exports.ts",

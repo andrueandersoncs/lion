@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=8b100e0dbc">
+    <link rel="stylesheet" href="styles.css?v=375dc35fd3">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -85,7 +85,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=8b100e0dbc"></script>
+    <script type="module" src="script.js?v=375dc35fd3"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -302,6 +302,13 @@
           <h2 class="blog-card-title">Crash-Safe Single-Command 24/7 Autonomy: Atomic Merge Settlement, Stuck-State Reconciliation, and Supervised Ops</h2>
           <p class="blog-card-summary">Closing the last two durability gaps in Lion's autonomous Research + Worker + Merge-Queue loop: single-transaction merge settlement (settleMergeItemAndTaskAtomic), compute-slot-guarded crash recovery for stuck testing items and orphaned merging tasks (reconcileStuckMergeStates), and single-command 24/7 Mission Control supervision (bun run ops --autonomy) — with 0 @lionlang/core LOC, 4 new kernel-checked theorems, and 4 new TLA+ crash-recovery proofs.</p>
           <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">merge-queue</span><span class="blog-tag">workers</span><span class="blog-tag">tla-plus</span><span class="blog-tag">calm</span><span class="blog-tag">autonomy</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/metrics-root-policy-component-acyclicity.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Breaking the metrics/(root) &lt;-&gt; metrics/policy Component Cycle with Stratified Lion Specs, Formal Proofs, and TLA+</h2>
+          <p class="blog-card-summary">Eliminating all 3 upward runtime imports from packages/metrics/src/ into packages/metrics/src/policy/ via declarative Lion specs, hoisting the auto-discovery extension loader out of TLA cycles, and locking in strict intra-package stratification (metrics/(top) -&gt; metrics/policy -&gt; metrics/(root)) with 6 kernel-proved theorems, 7 TLA+ checks, and an auto-discovered policy gate (metrics-root-imports-policy).</p>
+          <div class="blog-tags"><span class="blog-tag">architecture</span><span class="blog-tag">metrics</span><span class="blog-tag">policy</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">specs</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/mission-control-auto-drain-workers.html">
