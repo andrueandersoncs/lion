@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 639 questions have been decided, 395 records explain them, and of what the records assert, 2041 hold when Lion is run, 0 are broken, 814 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 640 questions have been decided, 396 records explain them, and of what the records assert, 2043 hold when Lion is run, 0 are broken, 815 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -645,6 +645,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
 | 2026-12-06 | [`agent-cross-session-coordination-design`](#agent-cross-session-coordination-design) | `hook-enforced-cross-agent-coordination` | [Automatic hook-enforced cross-agent coordination, presence, and edit locks](#agent-cross-session-coordination) |
+| 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
 
 <a id="program-representation"></a>
 
@@ -16450,3 +16451,33 @@ Recorded 2026-12-06 in `history/notes/agent-cross-session-coordination.json`.
 - Stated, not checked by running Lion: decided `agent-cross-session-coordination-design`: `hook-enforced-cross-agent-coordination`. "Ship a formally verified cross-agent coordination kernel (`specs/cli/agent-coord-kernel.lion.json`) and fast ACID SQLite coordination index (`specs/cli/agent-coord-sqlite.lion.json`) inside `<git-common-dir>/lion-project.sqlite`"
 - Holds when Lion is run: rule `agent-cross-session-coordination-invariant` holds. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
 - Holds when Lion is run: `agent-cross-session-coordination-ready` is `supported`. "Interactive Antigravity/Claude/Codex sessions and autonomous workers share one live presence roster, receive automatic peer and unread-board deltas on SessionStart/PreInvocation, hard-block conflicting spec/target edits on PreToolUse under 10ms, release ephemeral locks on Stop, and stay permanently guarded by policy/invariants/agent-hook-schema.json."
+
+<a id="unify-spec-expr-ref-walker-design"></a>
+
+## unify-spec-expr-ref-walker-design
+
+Now: `single-shared-spec-expr-refs-walker`.
+
+- 2026-12-06 `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker` over `three-way-walker-patches`: "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json." (`unify-spec-expr-ref-walker.json`)
+
+<a id="unify-spec-expr-ref-walker"></a>
+
+### Unify spec expression reference walker across unused-symbol analyzers
+
+Recorded 2026-12-06 in `history/notes/unify-spec-expr-ref-walker.json`.
+
+**Context.** Three specs (spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types) each maintained a copy-pasted ~220-line AST reference walker, causing recurring drift on generic .call/ts/opt-mcall method slicing, generic call-head slicing before typeOut, and ts/raw/type/expr/stmt tokenization.
+
+**Decision.** We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json. spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization.
+
+**Consequences.** Eliminates three-way AST-walker drift permanently, cuts 520 net lines of generated TypeScript across the spec-unused modules with 0 @lionlang/core LOC, closes five open follow-up tasks in one unified change, and certifies generic `<` slicing with kernel theorems, TLA+ checks, and property-based tests.
+
+**Alternatives considered.**
+
+- Patch generic slicing and ts/raw tokenization independently in each of the three copy-pasted AST walkers. Leaves ~520 lines of duplicated expression-walker logic across three specs so every new Lion Spec DSL form drifts again.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker`. "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json."
+- Holds when Lion is run: rule `unify-spec-expr-ref-walker-invariant` holds. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
+- Holds when Lion is run: `unify-spec-expr-ref-walker-ready` is `supported`. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."

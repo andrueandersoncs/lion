@@ -524,6 +524,7 @@ packages/metrics/src/scenario-qa.ts merge=lion-generated
 packages/metrics/src/semantic-merge-engines.ts merge=lion-generated
 packages/metrics/src/skill-eval.ts merge=lion-generated
 packages/metrics/src/spec-dsl-hints.ts merge=lion-generated
+packages/metrics/src/spec-expr-refs.ts merge=lion-generated
 packages/metrics/src/spec-grammar-helpers.ts merge=lion-generated
 packages/metrics/src/spec-grammar-rules.ts merge=lion-generated
 packages/metrics/src/spec-lift-helpers.ts merge=lion-generated
