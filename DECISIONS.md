@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 639 questions have been decided, 395 records explain them, and of what the records assert, 2041 hold when Lion is run, 0 are broken, 814 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 640 questions have been decided, 396 records explain them, and of what the records assert, 2043 hold when Lion is run, 0 are broken, 815 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -645,6 +645,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`agent-trace-memory-stage7-design`](#agent-trace-memory-stage7-design) | `stage7-persistent-agy-stream-json-and-cleanup` | [Stage 7: Persistent Agy stream-json + --json-schema adapter, jaz-eval --stage-proposals bridge, zero Claude runners, and 4-module LOC headroom](#agent-trace-memory-stage7) |
 | 2026-12-06 | [`gradual-enrichment-dynamic-documents-design`](#gradual-enrichment-dynamic-documents-design) | `editable-suggestion-gradual-enrichment` | [Gradual enrichment dynamic documents in @lionlang/ui and @lionlang/repl](#gradual-enrichment-dynamic-documents) |
 | 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
+| 2026-12-06 | [`dogfood-agent-resilience-and-self-repair-handoff`](#dogfood-agent-resilience-and-self-repair-handoff) | `fix-dogfood-eval-regression-ready` | [Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions](#fix-dogfood-eval-regression) |
 
 <a id="program-representation"></a>
 
@@ -16449,3 +16450,34 @@ Recorded 2026-12-06 in `history/notes/unify-spec-expr-ref-walker.json`.
 - Stated, not checked by running Lion: decided `unify-spec-expr-ref-walker-design`: `single-shared-spec-expr-refs-walker`. "We will consolidate collectExprRefs, collectFromExpr, collectParamListRefs, and collectTypeIdents across spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types onto a single shared Lion spec helper (specs/metrics/spec-expr-refs.lion.json) backed by kernel-verified generic and dotted slicing helpers in spec-unused-symbols-kernel.lion.json."
 - Holds when Lion is run: rule `unify-spec-expr-ref-walker-invariant` holds. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
 - Holds when Lion is run: `unify-spec-expr-ref-walker-ready` is `supported`. "spec-unused-symbols, policy-spec-unused-imports-constants, and policy-spec-unused-private-types all reuse collectSpecExprRefs from spec-expr-refs.ts with kernel-verified genericValuePrefix and genericTypeArgSuffix slicing at `<` and uniform ts/raw/type/expr/stmt tokenization."
+
+<a id="dogfood-agent-resilience-and-self-repair-handoff"></a>
+
+## dogfood-agent-resilience-and-self-repair-handoff
+
+Now: `fix-dogfood-eval-regression-ready`.
+
+- 2026-12-06 `dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready` over `mask-eval-regression-only`, `disable-tool-step-bounds`: "Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations." (`fix-dogfood-eval-regression.json`)
+
+<a id="fix-dogfood-eval-regression"></a>
+
+### Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions
+
+Recorded 2026-12-06 in `history/notes/fix-dogfood-eval-regression.json`.
+
+**Context.** Self-eval detected two consecutive proc-eval pass-rate drops in lion-self-eval-history.json: 94.6% -> 94.0% at 15f91642 (fix-eval-regression-15f91642) and 94.0% -> 93.5% at 0a4f09e0 (fix-eval-regression-0a4f09e0). Root-cause inspection of production work/telemetry traces and shared worker run reports pinned both drops to res-df-profiler-query-stats-and-autofix-dogfooding e1 and e2 under @lionlang/agent. Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations.
+
+**Decision.** We will add kernel-proved selectAgyFormatRepairMode, computeDogfoodMaxToolSteps, shouldWarnDogfoodToolStepBudget, and buildWorkerSelfRepairPrompt so that createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts.
+
+**Consequences.** Permanently eliminates three recurring @lionlang/agent dogfood worker failure classes (context-less format-repair retries, silent premature max_tool_steps exhaustion on parallel tool waves, and amnesiac self-repair passes plus transient .building.json gate false positives) with zero @lionlang/core LOC growth, resolving both fix-eval-regression-15f91642 and fix-eval-regression-0a4f09e0. All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests.
+
+**Alternatives considered.**
+
+- Only tune detectEvalRegression tolerance without fixing the underlying @lionlang/agent and self-repair failure class. Masks real dogfood worker failures (context-less agy format-repair retries, premature max_tool_steps exhaustion on parallel tool waves, and amnesiac self-repair passes discarding prior discovery handoffs) instead of eliminating the root cause.
+- Disable max_tool_steps or remove format-correction retries entirely. Weakens bounded execution safety and drops legitimate JSON format recovery when a live persistent session is still active.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready`. "Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations."
+- Holds when Lion is run: rule `dogfood-agent-resilience-and-handoff-invariant` holds. "createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts."
+- Holds when Lion is run: `fix-dogfood-eval-regression-ready` is `supported`. "All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests."
