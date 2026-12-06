@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 644 questions have been decided, 400 records explain them, and of what the records assert, 2056 hold when Lion is run, 0 are broken, 819 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 645 questions have been decided, 401 records explain them, and of what the records assert, 2058 hold when Lion is run, 0 are broken, 820 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -650,6 +650,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`unify-spec-expr-ref-walker-design`](#unify-spec-expr-ref-walker-design) | `single-shared-spec-expr-refs-walker` | [Unify spec expression reference walker across unused-symbol analyzers](#unify-spec-expr-ref-walker) |
 | 2026-12-06 | [`ops-control-plane-ceiling-split-design`](#ops-control-plane-ceiling-split-design) | `split-ops-control-plane-tests-below-850` | [Split ops-control-plane.test.ts into cohesive fixture, kernel/UI, and live-server test modules below 850 lines](#ops-control-plane-ceiling-split) |
 | 2026-12-06 | [`dogfood-agent-resilience-and-self-repair-handoff`](#dogfood-agent-resilience-and-self-repair-handoff) | `fix-dogfood-eval-regression-ready` | [Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions](#fix-dogfood-eval-regression) |
+| 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
 
 <a id="program-representation"></a>
 
@@ -16614,3 +16615,34 @@ Recorded 2026-12-06 in `history/notes/fix-dogfood-eval-regression.json`.
 - Stated, not checked by running Lion: decided `dogfood-agent-resilience-and-self-repair-handoff`: `fix-dogfood-eval-regression-ready`. "Eliminate the root causes behind the 15f91642 and 0a4f09e0 proc-eval regressions by fixing context-less Agy format-repair retries, scaling parallel-wave dogfood max_tool_steps with proactive 75% budget warnings, and preserving prior handoff summaries across worker self-repair continuations."
 - Holds when Lion is run: rule `dogfood-agent-resilience-and-handoff-invariant` holds. "createAgyModelAdapter uses proved selectAgyFormatRepairMode so retries never drop task context, dogfood-runner scales maxToolSteps via proved computeDogfoodMaxToolSteps with proactive 75% LLMQueryEnter warnings, and worker-cli self-repair preserves bounded prior finalText handoffs and ignores *.building.json artifacts."
 - Holds when Lion is run: `fix-dogfood-eval-regression-ready` is `supported`. "All three root-cause fixes are implemented in declarative Lion specs with kernel-verified proof/prove theorems, TLA+ safety and BMC checks in headless-tla-model.lion.json, and property-based tests."
+
+<a id="ops-eval-window-and-m-friction-design"></a>
+
+## ops-eval-window-and-m-friction-design
+
+Now: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination`.
+
+- 2026-12-06 `ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` over `single-run-cumulative-proc-eval-and-naive-command-substring-bounces`: "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)." (`ops-eval-window-and-m-friction.json`)
+
+<a id="ops-eval-window-and-m-friction"></a>
+
+### Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes
+
+Recorded 2026-12-06 in `history/notes/ops-eval-window-and-m-friction.json`.
+
+**Context.** Production Mission Control self-eval history (lion-self-eval-history.json) fired two false-alarm fix-eval-regression-* tasks when single failed runs at N=151 and N=153 moved cumulative pass rate by 55-58 bps above the 50 bps threshold even as Pareto health improved. Simultaneously, analyzing 23 M-task worker-bounce friction events and 64 live NDJSON bounce records in work/friction_event revealed that 40.6% (26/64) of recorded M-task bounces were compound-command misattributions in agent-runner, while unformatted Biome files (8 M / 41 S) and Spec DSL syntax/theorem mistakes were the top real bounce causes.
+
+**Decision.** Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps).
+
+**Consequences.** Single isolated proc-eval task failures and stagnant unchanged eval checks never enqueue false-alarm fix-eval-regression-* tasks, while real multi-failure bursts, sustained rolling-window proc-eval drops, and single-run Pareto quality drops still trigger immediately. Compound command failures are attributed honestly to the stage that actually failed instead of inflating lintBounces, and worker prompts run bun run fix before bun run check with targeted M-task Spec DSL guardrails.
+
+**Alternatives considered.**
+
+- Keep single-run cumulative detectEvalRegression for proc-eval pass rates and command-substring-only bounce attribution without pre-check bun run fix. A single task failure at N~150 drops cumulative proc-eval pass rate by >50 bps and enqueues false-alarm fix-eval-regression-* tasks, while compound quality-bar failures misattribute 40.6% of M-task bounces to lint and missing bun run fix causes 49 Biome formatting bounces across S+M runs.
+- Raise toleranceBps globally for both Pareto quality health and proc-eval pass rate. Blunts sensitivity to real deterministic Pareto quality health regressions where a 50 bps drop is genuine.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
+- Holds when Lion is run: rule `ops-eval-window-and-m-friction-invariant` holds. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
+- Holds when Lion is run: `ops-eval-window-and-m-friction-ready` is `supported`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."

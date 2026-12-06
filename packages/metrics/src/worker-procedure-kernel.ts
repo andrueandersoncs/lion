@@ -19,6 +19,7 @@
  * - [prove] shouldRunCasConflictResolve enforces single-batch, shared <= 2 conflict bound, and <= 3 CAS retries (proved: true, proof/valid?: true)
  * - [prove] shouldPruneOrphanWorkerBranch never prunes non-worker or active-worktree branches and preserves unmerged active epochs (proved: true, proof/valid?: true)
  * - [prove] effectiveFollowupLimit returns 0 for any followup or reconcile task and stays inside [0, 3] for all primary tasks (proved: true, proof/valid?: true)
+ * - [prove] classifyCommandFailureMode attributes compound && pipeline failures by actual failing output stage and falls back cleanly on minimal output (proved: true, proof/valid?: true)
  */
 
 /** Returns true when a queued task magnitude (M, L, or P-N) requires full Lion Procedure deliverables (reified history plan, live blog post, and property tests). */
@@ -100,3 +101,45 @@ export const shouldPruneOrphanWorkerBranch = (isWorkerBranch: boolean, hasActive
 /** Caps recursive follow-up depth at 1: returns 0 whenever the parent task is already a followup-* or reconcile-* task, and clamps primary tasks into [0, 3]. */
 export const effectiveFollowupLimit = (isFollowupTask: boolean, isReconcileTask: boolean, limit: number): number =>
   isFollowupTask || isReconcileTask ? 0 : clampMaxFollowups(limit);
+
+/** Returns true when command output contains explicit Lion policy gate failure markers. */
+const isPolicyFailureOutput = (output: string): boolean =>
+  (output).includes("Lion repo policy FAILED") || (output).includes("error: script \"policy\" exited");
+
+/** Returns true when command output contains explicit Lion spec extraction failure markers. */
+const isExtractFailureOutput = (output: string): boolean =>
+  (output).includes("error: script \"extract\" exited") || (output).includes("[FAILED] specs/") || (output).includes("DRIFT:") || (output).includes("Lion spec operator");
+
+/** Returns true when command output contains explicit Biome/Ultracite check or fix failure markers. */
+const isLintFailureOutput = (output: string): boolean =>
+  (output).includes("error: script \"check\" exited") || (output).includes("error: script \"fix\" exited") || (output).includes("Formatter would have printed") || (output).includes("Some errors were emitted while running checks");
+
+/** Returns true when command output identifies a non-lint/policy/extract stage failure (typecheck, vitest/affected, history, build, or docs) inside a compound shell command. */
+const isOtherStageFailureOutput = (output: string): boolean =>
+  (output).includes("#typecheck") || (output).includes("error TS") || (output).includes("error: script \"history\" exited") || (output).includes("The model does not hold") || (output).includes("Test Files ") || (output).includes("error: script \"affected\" exited") || (output).includes("error: script \"build\" exited") || (output).includes("#build") || (output).includes("error: script \"docs\" exited");
+
+/** Attributes a failed shell command to lint-bounce, policy-bounce, extract-bounce, or command-retry by inspecting explicit failing stage markers in output before falling back to command-line substrings so compound && pipelines never misattribute typecheck/test/history/policy/extract failures to lint. */
+export const classifyCommandFailureMode = (cmdLine: string, output: string): string => {
+  if (isPolicyFailureOutput(output)) {
+    return "policy-bounce";
+  }
+  if (isExtractFailureOutput(output)) {
+    return "extract-bounce";
+  }
+  if (isLintFailureOutput(output)) {
+    return "lint-bounce";
+  }
+  if (isOtherStageFailureOutput(output)) {
+    return "command-retry";
+  }
+  if ((cmdLine).includes("bun run check") || (cmdLine).includes("ultracite") || (cmdLine).includes("biome")) {
+    return "lint-bounce";
+  }
+  if ((cmdLine).includes("bun run policy")) {
+    return "policy-bounce";
+  }
+  if ((cmdLine).includes("bun run extract")) {
+    return "extract-bounce";
+  }
+  return "command-retry";
+};
