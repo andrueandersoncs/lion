@@ -4299,9 +4299,9 @@
     [
       "ref_section",
       "policy",
-      "43 Modular Policy Invariants + 69 Core Invariants",
+      "44 Modular Policy Invariants + 69 Core Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      43,
+      44,
       [
         "quote",
         [
@@ -4618,6 +4618,17 @@
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "component-boundaries",
                 "searchText": "component-boundaries auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (1)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "metrics-component-acyclicity",
+                "searchText": "metrics-component-acyclicity auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (1)",
                 "tag": ""
               }
             ],
@@ -6006,7 +6017,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "432"
+                "value": "433"
               }
             ]
           ],
@@ -6040,7 +6051,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "432",
+                    "badge": "433",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 604 questions have been decided, 360 records explain them, and of what the records assert, 1876 hold when Lion is run, 0 are broken, 778 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 605 questions have been decided, 361 records explain them, and of what the records assert, 1879 hold when Lion is run, 0 are broken, 779 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -609,6 +609,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`project-lexicon-and-read-trace-economy-calibration-design`](#project-lexicon-and-read-trace-economy-calibration-design) | `verified-project-lexicon-and-read-trace-economy` | [Project-scoped settled lexicon, advisory unreached production-file mass, and read-trace economy calibration](#project-lexicon-and-read-trace-economy-calibration) |
 | 2026-12-05 | [`eventcatalog-stage1-adoptions-design`](#eventcatalog-stage1-adoptions-design) | `eventcatalog-stage1-outer-package-adoptions` | [EventCatalog v5 Stage-1 outer-package adoptions: contract-spec ingestor, semantic arch diff, scoped MCP UI apps, and progressive zoom/swimlanes](#eventcatalog-stage1-adoptions) |
 | 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
+| 2026-12-05 | [`break-metrics-root-policy-component-cycle`](#break-metrics-root-policy-component-cycle) | `stratified-metrics-root-below-policy` | [Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity](#metrics-root-policy-acyclicity) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
 
 <a id="program-representation"></a>
@@ -15203,6 +15204,38 @@ Recorded 2026-12-05 in `history/notes/wal-write-lock-and-worker-slot-isolation.j
 - Holds when Lion is run: `wal-write-lock-verified-kernel` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
 - Holds when Lion is run: `queue-cli-cross-process-write-lock` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
 - Holds when Lion is run: `merge-queue-non-throwing-cas-and-worker-slot-isolation` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+
+<a id="break-metrics-root-policy-component-cycle"></a>
+
+## break-metrics-root-policy-component-cycle
+
+Now: `stratified-metrics-root-below-policy`.
+
+- 2026-12-05 `break-metrics-root-policy-component-cycle`: `stratified-metrics-root-below-policy` over `move-policy-engine-into-policy-subdir`, `keep-metrics-cycle-baselined`: "Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy" (`metrics-root-policy-acyclicity.json`)
+
+<a id="metrics-root-policy-acyclicity"></a>
+
+### Break metrics/(root) <-> metrics/policy component cycle and enforce stratified metrics acyclicity
+
+Recorded 2026-12-05 in `history/notes/metrics-root-policy-acyclicity.json`.
+
+**Context.** In @lionlang/metrics, 20 policy collectors under packages/metrics/src/policy/ (component metrics/policy) import shared AST, manifest, and quality utilities from packages/metrics/src/ (component metrics/(root)), while 3 reverse imports (policy.ts -> ./policy/extensions.ts, policy.ts -> ./policy/site-catalog-sync.ts, and release.ts -> ./policy/lockfile-workspace-version-sync.ts) created a 2-component intra-package cycle metrics/(root) <-> metrics/policy.
+
+**Decision.** Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy. Enforce metrics component acyclicity permanently via a kernel-proved Lion spec (specs/metrics/metrics-component-acyclicity-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/metrics-component-acyclicity-tla.lion.json), and an auto-discovered modular policy invariant (policy/invariants/metrics-component-acyclicity.json + packages/metrics/src/policy/metrics-component-acyclicity.ts). Publish the architecture refactor and formal verification proof in docs-model/blog/metrics-root-policy-component-acyclicity.json and regenerate docs/.
+
+**Consequences.** Eliminates all 3 upward runtime imports from metrics/(root) into metrics/policy (policy.ts -> policy/extensions.ts, policy.ts -> policy/site-catalog-sync.ts, release.ts -> policy/lockfile-workspace-version-sync.ts), making @lionlang/metrics intra-package components strictly acyclic (metrics/(top) -> metrics/policy -> metrics/(root)) with 0 LOC added to @lionlang/core. Backed by a kernel-proved Lion spec, a TLA+ model with injected-bug BMC counterexample + fair liveness + refinement, property-based tests, and a permanent auto-discovered policy gate (metrics-root-imports-policy). Once res-component-exposes-boundaries-and-cohesion-diagnostics lands on main, metrics/(root) and metrics/policy can be removed cleanly from comp_cycle_baseline in .lion/model.json.
+
+**Alternatives considered.**
+
+- Move packages/metrics/src/policy.ts into packages/metrics/src/policy/. Leaves metrics/(root) modules (mcp-repo.ts, quality.ts, affected-new-files.ts) importing into metrics/policy, preserving the cycle while breaking standing monolith-ratchet paths and history probes.
+- Keep metrics/(root) and metrics/policy permanently baselined in comp_cycle_baseline. Leaves a real two-component strongly connected component in @lionlang/metrics unfixed and allows further upward coupling from core metrics utilities into leaf policy collectors.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `break-metrics-root-policy-component-cycle`: `stratified-metrics-root-below-policy`. "Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy"
+- Holds when Lion is run: rule `metrics-root-never-imports-metrics-policy` holds. "Break the metrics/(root) <-> metrics/policy intra-package component cycle by extracting shared helpers (readTextOrEmpty in repo-helpers.ts, lockfile workspace-version helpers in lockfile-workspace-versions.ts) and the auto-discovery extension host (policy-extensions.ts + policy-types.ts) into metrics/(root) while keeping thin downward-delegating facades in metrics/policy"
+- Holds when Lion is run: rule `metrics-component-acyclicity-policy-gate` holds. "Enforce metrics component acyclicity permanently via a kernel-proved Lion spec (specs/metrics/metrics-component-acyclicity-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/metrics-component-acyclicity-tla.lion.json), and an auto-discovered modular policy invariant (policy/invariants/metrics-component-acyclicity.json + packages/metrics/src/policy/metrics-component-acyclicity.ts)"
+- Holds when Lion is run: rule `metrics-component-acyclicity-blog-published` holds. "Publish the architecture refactor and formal verification proof in docs-model/blog/metrics-root-policy-component-acyclicity.json and regenerate docs/"
 
 <a id="eventcatalog-research-dogfooding-design"></a>
 
