@@ -6,7 +6,13 @@
  * A page here is a model: headings at places down a document that can scroll
  * so far, moved the way a browser moves it.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -15,7 +21,9 @@ import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
 import { evaluateSource } from "../evaluate.ts";
 import {
   BLOG_SITE_ORIGIN,
+  type BlogBlock,
   type BlogPost,
+  renderBlogBlockHtml,
   renderBlogFiles,
   renderBlogIndexHtml,
   renderBlogPostHtml,
@@ -529,6 +537,69 @@ describe("blog renderer", () => {
       expect(postHtml).toContain("https://x.com/intent/tweet?text=");
       expect(postHtml).toContain(`data-copy-text="${canonical}"`);
       expect(postHtml).toContain('href="../blog.html"');
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  const renderBlogSpec = JSON.parse(
+    readFileSync(
+      resolve(
+        import.meta.dirname,
+        "../../../../specs/site-runtime/render-blog.lion.json"
+      ),
+      "utf8"
+    )
+  ) as { readonly types?: { readonly BlogBlock?: string } };
+  const retiredOrUnknownKindArb = Arbitrary.map(
+    Arbitrary.all([
+      Arbitrary.schema(Schema.Literals(["html", "raw", "iframe", "script"])),
+      int(0, 99),
+    ]),
+    ([kind, n]) => (kind === "html" ? "html" : `${kind}-${n}`)
+  );
+
+  it.prop(
+    "retires the raw html BlogBlock variant from render-blog spec and never emits raw HTML for retired or unknown block kinds",
+    {
+      htmlPayload: unsafeArb,
+      retiredKind: retiredOrUnknownKindArb,
+      slug: slugArb,
+    },
+    ({ htmlPayload, retiredKind, slug }) => {
+      const blockType = renderBlogSpec.types?.BlogBlock ?? "";
+      expect(blockType).not.toContain('kind: "html"');
+      for (const activeKind of [
+        "heading",
+        "prose",
+        "metrics",
+        "table",
+        "code",
+        "callout",
+        "list",
+      ] as const) {
+        expect(blockType).toContain(`kind: "${activeKind}"`);
+      }
+
+      const retiredBlock = {
+        html: htmlPayload,
+        kind: retiredKind,
+      } as unknown as BlogBlock;
+      expect(renderBlogBlockHtml(retiredBlock)).toBe("");
+
+      const postHtml = renderBlogPostHtml({
+        blocks: [
+          { kind: "prose", text: "Verified structured content" },
+          retiredBlock,
+        ],
+        date: "2026-12-06",
+        slug,
+        summary: "Structured blog summary",
+        tags: ["blog"],
+        title: "Structured blog post",
+      });
+      expect(postHtml).toContain("Verified structured content");
+      expect(postHtml).not.toContain(htmlPayload);
+      expect(postHtml).not.toMatch(INLINE_SCRIPT_RE);
     },
     { arbitrary: { runs: 60 } }
   );

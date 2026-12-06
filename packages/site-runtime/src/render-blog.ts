@@ -52,8 +52,7 @@ export type BlogBlock = | { readonly kind: "heading"; readonly level?: 2 | 3; re
       readonly title?: string;
       readonly tone?: "amber" | "info" | "warn";
     }
-  | { readonly items: readonly string[]; readonly kind: "list"; readonly ordered?: boolean }
-  | { readonly html: string; readonly kind: "html" };
+  | { readonly items: readonly string[]; readonly kind: "list"; readonly ordered?: boolean };
 
 export const BLOG_SITE_ORIGIN = "https://lionlang.dev";
 
@@ -157,7 +156,7 @@ export const renderBlogBlockHtml = (block: BlogBlock): string => {
     const lis = (block.items.map(((item) => `<li>${formatInlineText(item)}</li>`))).join("\n");
     return `<${tag} class="blog-list">\n${lis}\n</${tag}>`;
   }
-  return block.html;
+  return "";
 };
 
 const renderBlogFooterHtml = (basePrefix: string): string =>
