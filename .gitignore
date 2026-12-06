@@ -49,6 +49,7 @@ research/runs/*/page-check.json
 research/probes/chase-model/*examples.json
 # Local Lion runtime WAL / repo MCP stores (keep version-controlled lion-arch files)
 .lion/*
+!.lion/advice.json
 !.lion/conventions.md
 !.lion/evidence.json
 !.lion/invariants.json
