@@ -5611,16 +5611,6 @@
         ],
         [
           "define",
-          "paramNames",
-          [
-            ".call",
-            "rawParams",
-            "flatMap",
-            "extractBoundNames"
-          ]
-        ],
-        [
-          "define",
           "fnCtx",
           [
             "cond",
@@ -5661,9 +5651,14 @@
           ]
         ],
         [
-          "checkParamDefaults",
-          "rawParams",
-          "fnCtx"
+          "define",
+          "bodyShadowed",
+          [
+            "checkParamDefaults",
+            "rawParams",
+            "shadowed",
+            "fnCtx"
+          ]
         ],
         [
           "walkSpecExpr",
@@ -5672,11 +5667,7 @@
             "expr",
             2
           ],
-          [
-            "withBindings",
-            "shadowed",
-            "paramNames"
-          ],
+          "bodyShadowed",
           "fnCtx",
           true
         ]
@@ -8331,63 +8322,112 @@
           "readonly unknown[]"
         ],
         [
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
           "ctx",
           "WalkContext"
         ]
       ],
-      "returns": "void",
+      "returns": "ReadonlySet<string>",
       "runtimeOnly": true,
       "body": [
-        "for-of",
-        "p",
-        "params",
+        "begin",
         [
-          "if",
+          "let",
+          "paramShadowed",
+          "shadowed",
+          "ReadonlySet<string>"
+        ],
+        [
+          "for-of",
+          "p",
+          "params",
           [
-            "and",
+            "begin",
             [
-              ".call",
+              "if",
               [
-                "global",
-                "Array"
-              ],
-              "isArray",
-              "p"
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              [
-                ".",
-                "p",
-                "length"
-              ],
-              3
-            ],
-            [
-              "not",
-              [
-                "value/equals?",
+                "and",
                 [
-                  "index",
-                  "p",
-                  1
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "p"
                 ],
                 [
-                  "quote",
-                  "string"
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "p",
+                    "length"
+                  ],
+                  3
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      [
+                        "index",
+                        "p",
+                        1
+                      ],
+                      [
+                        "quote",
+                        "string"
+                      ]
+                    ]
+                  ],
+                  [
+                    "checkBareNullishLiteral",
+                    [
+                      "index",
+                      "p",
+                      2
+                    ],
+                    "ctx"
+                  ]
+                ],
+                [
+                  "walkSpecExpr",
+                  [
+                    "index",
+                    "p",
+                    2
+                  ],
+                  "paramShadowed",
+                  "ctx",
+                  false
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "paramShadowed",
+              [
+                "withBindings",
+                "paramShadowed",
+                [
+                  "extractBoundNames",
+                  "p"
                 ]
               ]
             ]
-          ],
-          [
-            "checkBareNullishLiteral",
-            [
-              "index",
-              "p",
-              2
-            ],
-            "ctx"
           ]
+        ],
+        [
+          "return",
+          "paramShadowed"
         ]
       ]
     },
@@ -9303,16 +9343,6 @@
         "begin",
         [
           "define",
-          "paramNames",
-          [
-            ".call",
-            "params",
-            "flatMap",
-            "extractBoundNames"
-          ]
-        ],
-        [
-          "define",
           "ctx",
           {
             "arities": "arities",
@@ -9324,18 +9354,22 @@
           }
         ],
         [
-          "checkParamDefaults",
-          "params",
-          "ctx"
+          "define",
+          "bodyShadowed",
+          [
+            "checkParamDefaults",
+            "params",
+            [
+              "new",
+              "Set<string>"
+            ],
+            "ctx"
+          ]
         ],
         [
           "walkSpecExpr",
           "body",
-          [
-            "new",
-            "Set<string>",
-            "paramNames"
-          ],
+          "bodyShadowed",
           "ctx",
           true
         ],
@@ -9351,7 +9385,7 @@
         [
           "for-of",
           "pn",
-          "paramNames",
+          "bodyShadowed",
           [
             ".call",
             "localConsts",

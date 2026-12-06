@@ -431,10 +431,9 @@ const walkSlice = (items: readonly unknown[], start: number, shadowed: ReadonlyS
 
 const walkLambdaForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   const rawParams = Array.isArray(expr[1]) ? (expr[1] as readonly unknown[]) : [];
-  const paramNames = rawParams.flatMap(extractBoundNames);
   const fnCtx = ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx;
-  checkParamDefaults(rawParams, fnCtx);
-  walkSpecExpr(expr[2], withBindings(shadowed, paramNames), fnCtx, true);
+  const bodyShadowed = checkParamDefaults(rawParams, shadowed, fnCtx);
+  walkSpecExpr(expr[2], bodyShadowed, fnCtx, true);
 };
 
 const walkAsForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
@@ -657,12 +656,20 @@ const checkBareNullishLiteral = (val: unknown, ctx: WalkContext): void => {
   }
 };
 
-const checkParamDefaults = (params: readonly unknown[], ctx: WalkContext): void => {
+const checkParamDefaults = (params: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): ReadonlySet<string> => {
+  let paramShadowed: ReadonlySet<string> = shadowed;
   for (const p of params) {
-    if (Array.isArray(p) && (p.length >= 3) && (p[1] !== "string")) {
-      checkBareNullishLiteral(p[2], ctx);
+    {
+      if (Array.isArray(p) && (p.length >= 3)) {
+        if (p[1] !== "string") {
+          checkBareNullishLiteral(p[2], ctx);
+        }
+        walkSpecExpr(p[2], paramShadowed, ctx, false);
+      }
+      paramShadowed = withBindings(paramShadowed, extractBoundNames(p));
     }
   }
+  return paramShadowed;
 };
 
 const walkDotForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
@@ -735,12 +742,11 @@ export const buildSpecJsonSchema = (): Readonly<Record<string, unknown>> => {
 };
 
 const validateCallable = (where: string, params: readonly unknown[], body: unknown, returns: string | undefined, arities: ReadonlyMap<string, ArityRange>, declaredNames: ReadonlySet<string>, errors: string[], immutableModuleConsts: ReadonlySet<string>): void => {
-  const paramNames = params.flatMap(extractBoundNames);
   const ctx = { arities, declaredNames, errors, "inConst": false, returns, where };
-  checkParamDefaults(params, ctx);
-  walkSpecExpr(body, new Set<string>(paramNames), ctx, true);
+  const bodyShadowed = checkParamDefaults(params, new Set<string>(), ctx);
+  walkSpecExpr(body, bodyShadowed, ctx, true);
   const localConsts = new Set<string>(immutableModuleConsts);
-  for (const pn of paramNames) {
+  for (const pn of bodyShadowed) {
     localConsts.delete(pn);
   }
   for (const ce of findConstReassignments(body, where, localConsts)) {
