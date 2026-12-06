@@ -194,4 +194,61 @@ describe("unified Lion spec compiler forms (Stage-0 === Stage-1 parity)", () => 
     },
     { arbitrary: { runs: 25 } }
   );
+
+  it.prop(
+    "Stage-6: N-ary ?? left-folds identically across Stage 0 and Stage 1 for 2..4 args and rejects < 2 args in validator",
+    {
+      fallback: smallInt,
+      k1: identArb,
+      k2: identArb,
+      k3: identArb,
+    },
+    ({ fallback, k1, k2, k3 }) => {
+      const twoArg = makeSpec(
+        ["return", ["??", [".", "obj", k1], fallback]],
+        "unknown"
+      );
+      const threeArg = makeSpec(
+        ["return", ["??", [".", "obj", k1], [".", "obj", k2], fallback]],
+        "unknown"
+      );
+      const fourArg = makeSpec(
+        [
+          "return",
+          [
+            "??",
+            [".", "obj", k1],
+            [".", "obj", k2],
+            [".", "obj", k3],
+            fallback,
+          ],
+        ],
+        "unknown"
+      );
+      for (const spec of [twoArg, threeArg, fourArg]) {
+        expect(validateSpecExpressions(spec)).toEqual([]);
+        const stage0 = compileStage0(spec, "specs/tmp.lion.json", []);
+        const stage1 = compileStage1(
+          spec as unknown as Record<string, unknown>,
+          "specs/tmp.lion.json",
+          []
+        );
+        expect(stage1).toBe(stage0);
+        expect(validateEmittedTypeScript(stage0, spec.target)).toEqual([]);
+      }
+      const out3 = compileStage0(threeArg, "specs/tmp.lion.json", []);
+      expect(out3).toContain(`(obj.${k1} ?? obj.${k2}) ?? ${fallback}`);
+      const out4 = compileStage0(fourArg, "specs/tmp.lion.json", []);
+      expect(out4).toContain(
+        `((obj.${k1} ?? obj.${k2}) ?? obj.${k3}) ?? ${fallback}`
+      );
+
+      const oneArg = makeSpec(["return", ["??", [".", "obj", k1]]], "unknown");
+      const errs = validateSpecExpressions(oneArg);
+      expect(errs.some((e) => e.includes("requires at least 2 operands"))).toBe(
+        true
+      );
+    },
+    { arbitrary: { runs: 25 } }
+  );
 });

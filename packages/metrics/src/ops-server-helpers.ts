@@ -1,14 +1,269 @@
 // Generated from specs/metrics/ops-server-helpers.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Leaf helpers extracted from ops-server for branch-isolated safety actions (prune-branch, queue-branch, enqueue-research-merge, discard-research-branch).
+ * Leaf helpers extracted from ops-server for branch-isolated safety actions, managed subprocess supervision, queue/inbox action dispatch, and Mission Control HTTP API routing.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { type ChildProcess, spawn } from "node:child_process";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { UiNode } from "../../ui/src/types.ts";
+import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { validateInboxUrl } from "./ops-kernel.ts";
+import { type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
+import { type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
-import { enqueueMergeItem } from "./work-queue.ts";
+import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+
+export interface ManagedProcRecord {
+  child: ChildProcess | null;
+  command: string;
+  exitCode: number | null;
+  id: string;
+  kind: "digest" | "merge-queue" | "research" | "scout" | "worker";
+  logLines: string[];
+  pid: number | undefined;
+  startedAt: string;
+  status: "exited" | "running" | "stopped";
+}
+
+export interface OpsManagedSpawnContext {
+  readonly broadcastUi: () => unknown;
+  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;
+  readonly getLatestSnap: () => OpsSnapshot;
+  readonly nextProcId: (kind: ManagedProcRecord["kind"]) => string;
+  readonly procs: ManagedProcRecord[];
+  readonly repoRoot: string;
+  readonly reportSubagent: (id: string, state: "completed" | "error" | "inferring", label: string) => void;
+  readonly setLatestSnap: (snap: OpsSnapshot) => void;
+  readonly snapshotProcs: () => readonly OpsManagedProcess[];
+  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState["activeTab"]>;
+}
+
+export interface OpsQueueInboxActionContext {
+  readonly drafts: OpsUiState["drafts"];
+  readonly repoRoot: string;
+  readonly storePath: string | undefined;
+}
+
+export interface OpsHttpApiRouteContext {
+  readonly broadcastUi: (tab?: OpsUiState["activeTab"]) => UiNode | undefined;
+  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;
+  readonly getRev: () => number;
+  readonly getUiState: () => OpsUiState;
+  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;
+  readonly renderForTab: (tab: OpsUiState["activeTab"]) => UiNode;
+  readonly setLatestSnap: (snap: OpsSnapshot) => void;
+  readonly setToast: (message: string, tone: "error" | "ok") => void;
+  readonly sseClients: Map<ServerResponse, OpsUiState["activeTab"]>;
+}
+
+/** Spawns one supervised Mission Control child process (`bun <args>`) with clean git env, bounded ring-buffer log tailing, OSC 7501 status reporting, and throttled SSE broadcasts. */
+export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: ManagedProcRecord["kind"], args: readonly string[]): ManagedProcRecord => {
+  const id = ctx.nextProcId(kind);
+  const cmdText = `bun ${args.join(" ")}`;
+  const child = spawn("bun", [...(args)], { "cwd": ctx.repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
+  const rec = { child, "command": cmdText, "exitCode": null, id, kind, "logLines": [`[started] ${cmdText}`], "pid": child.pid, "startedAt": (new Date()).toISOString(), "status": "running" } as ManagedProcRecord;
+  ctx.procs.unshift(rec);
+  if (ctx.procs.length > 20) {
+    ctx.procs.pop();
+  }
+  ctx.reportSubagent(id, "inferring", cmdText);
+  let chunkTimer: ReturnType<typeof setTimeout> | null = null;
+  const scheduleLogBroadcast = () => {
+  if (chunkTimer === null) {
+    chunkTimer = setTimeout((() => {
+  chunkTimer = null;
+  ctx.setLatestSnap({ ...(ctx.getLatestSnap()), "processes": ctx.snapshotProcs() });
+  return ctx.broadcastUi();
+}), 120);
+  }
+};
+  const appendChunk = (chunk: Buffer) => {
+  for (const line of (chunk.toString("utf8")).split("\n")) {
+    if ((line.trim()).length > 0) {
+      {
+        rec.logLines.push(line);
+        if (rec.logLines.length > 80) {
+          rec.logLines.shift();
+        }
+      }
+    }
+  }
+  if (ctx.sseClients.size > 0) {
+    scheduleLogBroadcast();
+  }
+};
+  if (child.stdout !== null) {
+    child.stdout.on("data", appendChunk);
+  }
+  if (child.stderr !== null) {
+    child.stderr.on("data", appendChunk);
+  }
+  child.on("close", ((code: number | null) => {
+  if (chunkTimer !== null) {
+    {
+      clearTimeout(chunkTimer);
+      chunkTimer = null;
+    }
+  }
+  rec.child = null;
+  rec.exitCode = code;
+  if (rec.status === "running") {
+    rec.status = "exited";
+  }
+  rec.logLines.push(`[exited code=${code ?? -1}]`);
+  ctx.reportSubagent(id, (code === 0 ? "completed" : "error"), cmdText);
+  return (ctx.buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
+  ctx.setLatestSnap(s);
+  return ctx.broadcastUi();
+}));
+}));
+  return rec;
+};
+
+/** Handles Mission Control queue mutations and inbox management actions (enqueue-task, release-task, advance-clock, promote-candidate, promote-run, remove-inbox-lead, queue-scout-lead). */
+export const runOpsQueueAndInboxActions = async (ctx: OpsQueueInboxActionContext, type: string, action: Record<string, unknown>): Promise<{ readonly drafts?: OpsUiState["drafts"] | undefined; readonly message: string } | undefined> => {
+  if (type === "enqueue-task") {
+    {
+      const d = ctx.drafts;
+      const tid = d.taskId.trim();
+      const ttl = d.taskTitle.trim();
+      if ((tid.length === 0) || (ttl.length === 0)) {
+        throw new Error("Task ID and Title are required to enqueue a task.");
+      }
+      const deps = ((d.taskBlockedBy.split(",")).map(((s: string) => s.trim()))).filter(((s: string) => s.length > 0));
+      const mag = d.taskMagnitude as "XS" | "S" | "M" | "L" | "P-N";
+      await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h: SharedQueueSessionHandle) => await enqueueWorkTask(h.session, { "blockedBy": deps, "createdAtMs": Date.now(), "id": tid, "magnitude": mag, "title": ttl })));
+      return { "drafts": { ...(d), "taskBlockedBy": "", "taskId": "", "taskTitle": "" }, "message": `Enqueued task ${tid} [${mag}]` };
+    }
+  }
+  if (type === "release-task") {
+    {
+      const tid = String((action["taskId"] ?? ""));
+      const aid = String((action["agentId"] ?? ""));
+      const ep = Number((action["epoch"] ?? 1));
+      await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h: SharedQueueSessionHandle) => await releaseWorkLease(h.session, { "agentId": aid, "epoch": ep, "taskId": tid })));
+      return { "message": `Released lease on ${tid} (epoch ${ep})` };
+    }
+  }
+  if (type === "advance-clock") {
+    {
+      const nowMs = Date.now();
+      await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, nowMs)));
+      return { "message": `Advanced work/clock to ${nowMs}` };
+    }
+  }
+  if ((type === "promote-candidate") || (type === "promote-run")) {
+    {
+      const candId = (typeof action["candidateId"]) === "string" ? (action["candidateId"] as string) : undefined;
+      const runId = (typeof action["runId"]) === "string" ? (action["runId"] as string) : undefined;
+      const rep = await promoteRoadmapCandidatesToQueue({ "candidateIds": (candId !== undefined ? [candId] : []), "dryRun": false, "repoRoot": ctx.repoRoot, runId, "storePath": ctx.storePath });
+      return { "message": `Promoted ${rep.enqueuedCount} candidate(s) into work queue (skipped ${rep.skippedCount})` };
+    }
+  }
+  if (type === "remove-inbox-lead") {
+    {
+      const lid = String((action["leadId"] ?? ""));
+      const kept = (readResearchInbox(ctx.repoRoot)).filter(((it: OpsSnapshot["inboxItems"][number]) => it.id !== lid));
+      writeInboxItems(ctx.repoRoot, kept);
+      return { "message": `Removed inbox lead ${lid}` };
+    }
+  }
+  if (type === "queue-scout-lead") {
+    {
+      const rawUrl = (String((action["url"] ?? ""))).trim();
+      if (!(validateInboxUrl(rawUrl))) {
+        throw new Error("Scout lead URL must be a valid http:// or https:// URL.");
+      }
+      const title = String((action["title"] ?? rawUrl));
+      const dom = String((action["domain"] ?? "pl_compilers"));
+      const lvl = String((action["level"] ?? "system"));
+      const existing = readResearchInbox(ctx.repoRoot);
+      const nextId = `inbox-${Date.now()}`;
+      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": "Promoted from Harvested Scout Leads in Mission Control", title, "url": rawUrl }]);
+      writeInboxItems(ctx.repoRoot, nextItems);
+      return { "message": `Added scout lead to Research Inbox: ${title}` };
+    }
+  }
+  return undefined;
+};
+
+/** Dispatches authenticated Mission Control HTTP API routes (/api/ops/snapshot, /api/ops/ui, /api/ops/events, /api/ops/action, and 404). */
+export const handleOpsHttpApiRoute = async (ctx: OpsHttpApiRouteContext, req: IncomingMessage, res: ServerResponse, rawUrl: string, pathOnly: string, reqMethod: string, corsHeaderOrigin: string | undefined): Promise<void> => {
+  if ((reqMethod === "GET") && (pathOnly === "/api/ops/snapshot")) {
+    {
+      const snap = await ctx.buildCurrentSnapshot();
+      ctx.setLatestSnap(snap);
+      sendJson(res, 200, snap, corsHeaderOrigin);
+      return;
+    }
+  }
+  if ((reqMethod === "GET") && (pathOnly === "/api/ops/ui")) {
+    {
+      const reqTab = parseOpsQueryTab(rawUrl) ?? (ctx.getUiState()).activeTab;
+      const snap = await ctx.buildCurrentSnapshot();
+      ctx.setLatestSnap(snap);
+      sendJson(res, 200, { "activeTab": reqTab, "rev": ctx.getRev(), "tree": ctx.renderForTab(reqTab) }, corsHeaderOrigin);
+      return;
+    }
+  }
+  if ((reqMethod === "GET") && (pathOnly === "/api/ops/events")) {
+    {
+      const clientTab = parseOpsQueryTab(rawUrl) ?? (ctx.getUiState()).activeTab;
+      ctx.sseClients.set(res, clientTab);
+      writeOpsSseHandshake(res, clientTab, ctx.getRev(), ctx.renderForTab(clientTab));
+      req.on("close", (() => ctx.sseClients.delete(res)));
+      return;
+    }
+  }
+  if ((reqMethod === "POST") && (pathOnly === "/api/ops/action")) {
+    {
+      if (req.headers["x-lion-ops"] !== "1") {
+        {
+          sendJson(res, 403, { "error": "Missing X-Lion-Ops: 1 CSRF header." }, corsHeaderOrigin);
+          return;
+        }
+      }
+      const queryTab = parseOpsQueryTab(rawUrl);
+      const rawBody = await readRequestBody(req);
+      const parsed = JSON.parse(rawBody) as { readonly action?: Record<string, unknown>; readonly value?: unknown };
+      const act = parsed.action ?? {  };
+      const actType = String((act["type"] ?? ""));
+      try {
+        {
+          const msg = await ctx.handleAction(act, parsed.value);
+          if ((actType === "update-draft") && (act["debounce"] === true)) {
+            {
+              sendJson(res, 200, { "message": msg, "ok": true, "rev": ctx.getRev() }, corsHeaderOrigin);
+              return;
+            }
+          }
+          const meta = resolveOpsActionMeta(actType, queryTab, (ctx.getUiState()).activeTab);
+          if (meta.showToast) {
+            ctx.setToast(msg, "ok");
+          }
+          const responseTab = meta.responseTab;
+          const tree = actType === "set-tab" ? ctx.renderForTab(responseTab) : ctx.broadcastUi(responseTab);
+          sendJson(res, 200, { "activeTab": responseTab, "message": msg, "ok": true, "rev": ctx.getRev(), tree }, corsHeaderOrigin);
+        }
+      } catch (actErr) {
+        {
+          const errText = actErr instanceof Error ? actErr.message : String(actErr);
+          ctx.setToast(errText, "error");
+          const errTab = queryTab ?? (ctx.getUiState()).activeTab;
+          const tree = ctx.broadcastUi(errTab);
+          sendJson(res, 400, { "activeTab": errTab, "error": errText, "ok": false, "rev": ctx.getRev(), tree }, corsHeaderOrigin);
+        }
+      }
+      return;
+    }
+  }
+  return sendJson(res, 404, { "error": `Not found: ${pathOnly}` }, corsHeaderOrigin);
+};
 
 /** Executes branch-isolated safety actions (prune-branch, queue-branch, enqueue-research-merge, discard-research-branch) and returns the confirmation toast message, or undefined for other action types. */
 export const runOpsBranchAction = async (repoRoot: string, storePath: string | undefined, type: string, action: Record<string, unknown>): Promise<string | undefined> => {

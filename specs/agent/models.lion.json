@@ -2483,47 +2483,92 @@
         ],
         [
           "if",
-          ["=", "explicit", ["quote", "agy"]],
+          [
+            "=",
+            "explicit",
+            [
+              "quote",
+              "agy"
+            ]
+          ],
           [
             "block",
-            ["define", "modelId", ["??", [".", "env", "LION_AGENT_AGY_MODEL"], "AGY_DEFAULT_MODEL_ID"]],
-            ["define", "effort", ["??", [".", "env", "LION_AGENT_EFFORT"], "AGY_DEFAULT_EFFORT"]],
-            ["define", "tier", ["resolveExplicitTier", [".", "env", "LION_AGENT_TIER"], ["quote", "frontier-minimal"]]],
-            ["define", "profile", ["index", "AGENT_TIER_PROFILES", "tier"]],
+            [
+              "define",
+              "modelId",
+              [
+                "??",
+                [
+                  ".",
+                  "env",
+                  "LION_AGENT_AGY_MODEL"
+                ],
+                "AGY_DEFAULT_MODEL_ID"
+              ]
+            ],
+            [
+              "define",
+              "effort",
+              [
+                "??",
+                [
+                  ".",
+                  "env",
+                  "LION_AGENT_EFFORT"
+                ],
+                "AGY_DEFAULT_EFFORT"
+              ]
+            ],
+            [
+              "define",
+              "tier",
+              [
+                "resolveExplicitTier",
+                [
+                  ".",
+                  "env",
+                  "LION_AGENT_TIER"
+                ],
+                [
+                  "quote",
+                  "frontier-minimal"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "profile",
+              [
+                "index",
+                "AGENT_TIER_PROFILES",
+                "tier"
+              ]
+            ],
             [
               "return",
               {
-                "autoCompactMode": [".", "profile", "autoCompactMode"],
+                "autoCompactMode": [
+                  ".",
+                  "profile",
+                  "autoCompactMode"
+                ],
                 "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
                 "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
-                "model": ["createAgyModelAdapter", { "effort": "effort", "modelId": "modelId", "systemPrompt": "systemPrompt", "tier": "tier" }],
+                "model": [
+                  "createAgyModelAdapter",
+                  {
+                    "effort": "effort",
+                    "modelId": "modelId",
+                    "systemPrompt": "systemPrompt",
+                    "tier": "tier"
+                  }
+                ],
                 "modelId": "modelId",
                 "pricingPerMillionTokens": "AGY_NEON_PRICING_PER_MILLION",
-                "provider": ["quote", "agy"],
-                "systemPrompt": "systemPrompt",
-                "tier": "tier"
-              }
-            ]
-          ]
-        ],
-        [
-          "if",
-          ["=", "explicit", ["quote", "claude"]],
-          [
-            "block",
-            ["define", "modelId", ["??", [".", "env", "LION_AGENT_CLAUDE_MODEL"], "CLAUDE_CLI_DEFAULT_MODEL_ID"]],
-            ["define", "tier", ["resolveExplicitTier", [".", "env", "LION_AGENT_TIER"], ["quote", "frontier-minimal"]]],
-            ["define", "profile", ["index", "AGENT_TIER_PROFILES", "tier"]],
-            [
-              "return",
-              {
-                "autoCompactMode": [".", "profile", "autoCompactMode"],
-                "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
-                "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
-                "model": ["createClaudeCliModelAdapter", { "modelId": "modelId", "systemPrompt": "systemPrompt", "tier": "tier" }],
-                "modelId": "modelId",
-                "pricingPerMillionTokens": "CLAUDE_CLI_DEFAULT_PRICING",
-                "provider": ["quote", "claude"],
+                "provider": [
+                  "quote",
+                  "agy"
+                ],
                 "systemPrompt": "systemPrompt",
                 "tier": "tier"
               }
@@ -2902,94 +2947,347 @@
       "runtimeOnly": true
     },
     {
-      "name": "parseClaudeCliJsonOutput",
+      "name": "parseAgyStructuredTurn",
       "export": true,
-      "doc": "Parses headless `claude -p --output-format json` stdout into result text, USD cost, model, duration, and token usage.",
-      "params": [["rawStdout", "string"]],
-      "returns": "ClaudeCliJsonEnvelope",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "empty", { "costUsd": 0, "durationMs": 0, "model": ["quote", "unknown"], "result": ["quote", ""], "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0 } }],
-        ["define", "trimmed", [".call", "rawStdout", "trim"]],
-        ["if", ["=", [".", "trimmed", "length"], 0], ["return", "empty"]],
+      "doc": "Parses a stateless headless Antigravity (`agy`) JSON turn payload into an AgentModelResponse with either Lion toolCalls or final text.",
+      "params": [
         [
-          "try",
-          [
-            "block",
-            ["define", "parsed", [".call", ["global", "JSON"], "parse", "trimmed"]],
-            ["define", "rec", ["as", ["cond", [[".call", ["global", "Array"], "isArray", "parsed"], ["??", [".call", "parsed", "find", ["lambda", [["it", "unknown"]], ["and", ["!=", "it", null], ["=", ["typeof", "it"], ["quote", "object"]], ["=", [".", ["as", "it", "Record<string, unknown>"], "type"], ["quote", "result"]]]]], {}]], ["else", "parsed"]], "Record<string, unknown>"]],
-            ["define", "u", ["as", ["??", [".", "rec", "usage"], {}], "Record<string, unknown>"]],
-            ["define", "mu", ["as", ["??", [".", "rec", "modelUsage"], {}], "Record<string, Record<string, unknown>>"]],
-            ["define", "muKeys", [".call", ["global", "Object"], "keys", "mu"]],
-            ["define", "firstKey", ["index", "muKeys", 0]],
-            ["define", "canonical", ["cond", [["!=", "firstKey", ["undefined"]], ["ts/call", ["global", "String"], ["??", ["?.", ["index", "mu", "firstKey"], "canonicalModel"], "firstKey"]]], ["else", ["quote", "claude"]]]],
-            [
-              "return",
-              {
-                "costUsd": ["ts/call", ["global", "Number"], ["??", [".", "rec", "total_cost_usd"], 0]],
-                "durationMs": ["ts/call", ["global", "Number"], ["??", [".", "rec", "duration_ms"], 0]],
-                "model": "canonical",
-                "result": ["ts/call", ["global", "String"], ["??", [".", "rec", "result"], ["quote", ""]]],
-                "usage": {
-                  "cachedTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "cache_read_input_tokens"], 0]],
-                  "completionTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "output_tokens"], 0]],
-                  "promptTokens": ["number/add", ["ts/call", ["global", "Number"], ["??", [".", "u", "input_tokens"], 0]], ["ts/call", ["global", "Number"], ["??", [".", "u", "cache_creation_input_tokens"], 0]]]
-                }
-              }
-            ]
-          ],
-          "parseErr",
-          ["return", ["object/spread", ["...", "empty"], ["prop", "result", "trimmed"]]]
+          "rawResult",
+          "string"
         ]
-      ]
-    },
-    {
-      "name": "parseClaudeCliStructuredTurn",
-      "export": true,
-      "doc": "Parses a stateless Claude CLI response into either Lion Agent toolCalls or final answer text.",
-      "params": [["rawResult", "string"]],
+      ],
       "returns": "AgentModelResponse",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "clean", [".call", "rawResult", "trim"]],
-        ["define", "fenced", [".call", "CLAUDE_JSON_FENCE_RE", "exec", "clean"]],
-        ["define", "body", ["cond", [["and", ["!=", "fenced", null], ["!=", ["index", "fenced", 1], ["undefined"]]], [".call", ["index", "fenced", 1], "trim"]], ["else", "clean"]]],
-        ["define", "firstBrace", [".call", "body", "indexOf", ["quote", "{"]]],
-        ["define", "lastBrace", [".call", "body", "lastIndexOf", ["quote", "}"]]],
-        ["define", "jsonSlice", ["cond", [["and", ["number/greaterThanOrEqualTo", "firstBrace", 0], ["number/greaterThan", "lastBrace", "firstBrace"]], [".call", "body", "slice", "firstBrace", ["number/add", "lastBrace", 1]]], ["else", "body"]]],
+        [
+          "define",
+          "clean",
+          [
+            ".call",
+            "rawResult",
+            "trim"
+          ]
+        ],
+        [
+          "define",
+          "fenced",
+          [
+            ".call",
+            "CLAUDE_JSON_FENCE_RE",
+            "exec",
+            "clean"
+          ]
+        ],
+        [
+          "define",
+          "body",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "!=",
+                  "fenced",
+                  null
+                ],
+                [
+                  "!=",
+                  [
+                    "index",
+                    "fenced",
+                    1
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "index",
+                  "fenced",
+                  1
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "else",
+              "clean"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "firstBrace",
+          [
+            ".call",
+            "body",
+            "indexOf",
+            [
+              "quote",
+              "{"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lastBrace",
+          [
+            ".call",
+            "body",
+            "lastIndexOf",
+            [
+              "quote",
+              "}"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "jsonSlice",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "firstBrace",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "lastBrace",
+                  "firstBrace"
+                ]
+              ],
+              [
+                ".call",
+                "body",
+                "slice",
+                "firstBrace",
+                [
+                  "number/add",
+                  "lastBrace",
+                  1
+                ]
+              ]
+            ],
+            [
+              "else",
+              "body"
+            ]
+          ]
+        ],
         [
           "try",
           [
             "block",
-            ["define", "obj", ["as", [".call", ["global", "JSON"], "parse", "jsonSlice"], "Record<string, unknown>"]],
-            ["define", "rawCalls", [".", "obj", "toolCalls"]],
+            [
+              "define",
+              "obj",
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  "jsonSlice"
+                ],
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "define",
+              "rawCalls",
+              [
+                ".",
+                "obj",
+                "toolCalls"
+              ]
+            ],
             [
               "if",
-              ["and", [".call", ["global", "Array"], "isArray", "rawCalls"], ["number/greaterThan", [".", "rawCalls", "length"], 0]],
+              [
+                "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "rawCalls"
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "rawCalls",
+                    "length"
+                  ],
+                  0
+                ]
+              ],
               [
                 "block",
-                ["define", "calls", ["as", ["array/make"], "AgentToolCall[]"]],
+                [
+                  "define",
+                  "calls",
+                  [
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "AgentToolCall[]"
+                  ]
+                ],
                 [
                   "for-range",
                   "ci",
                   0,
-                  [".", "rawCalls", "length"],
+                  [
+                    ".",
+                    "rawCalls",
+                    "length"
+                  ],
                   [
                     "block",
-                    ["define", "rc", ["as", ["index", "rawCalls", "ci"], "Record<string, unknown>"]],
-                    ["define", "tName", ["ts/call", ["global", "String"], ["??", ["??", [".", "rc", "tool"], [".", "rc", "name"]], ["quote", ""]]]],
+                    [
+                      "define",
+                      "rc",
+                      [
+                        "as",
+                        [
+                          "index",
+                          "rawCalls",
+                          "ci"
+                        ],
+                        "Record<string, unknown>"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "tName",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "rc",
+                              "tool"
+                            ],
+                            [
+                              ".",
+                              "rc",
+                              "name"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ],
                     [
                       "if",
-                      ["number/greaterThan", [".", "tName", "length"], 0],
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "tName",
+                          "length"
+                        ],
+                        0
+                      ],
                       [
                         ".call",
                         "calls",
                         "push",
                         {
-                          "args": ["as", ["cond", [["and", ["!=", [".", "rc", "args"], null], ["=", ["typeof", [".", "rc", "args"]], ["quote", "object"]]], [".", "rc", "args"]], ["else", {}]], "Readonly<Record<string, unknown>>"],
-                          "id": ["ts/call", ["global", "String"], ["??", [".", "rc", "id"], ["template", ["quote", "claude-call-"], "ci"]]],
+                          "args": [
+                            "as",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "and",
+                                  [
+                                    "!=",
+                                    [
+                                      ".",
+                                      "rc",
+                                      "args"
+                                    ],
+                                    null
+                                  ],
+                                  [
+                                    "=",
+                                    [
+                                      "typeof",
+                                      [
+                                        ".",
+                                        "rc",
+                                        "args"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "object"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  ".",
+                                  "rc",
+                                  "args"
+                                ]
+                              ],
+                              [
+                                "else",
+                                {}
+                              ]
+                            ],
+                            "Readonly<Record<string, unknown>>"
+                          ],
+                          "id": [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "rc",
+                                "id"
+                              ],
+                              [
+                                "template",
+                                [
+                                  "quote",
+                                  "claude-call-"
+                                ],
+                                "ci"
+                              ]
+                            ]
+                          ],
                           "tool": "tName"
                         }
                       ]
@@ -2998,73 +3296,1387 @@
                 ],
                 [
                   "if",
-                  ["number/greaterThan", [".", "calls", "length"], 0],
-                  ["return", { "text": ["ts/call", ["global", "String"], ["??", ["??", [".", "obj", "thought"], [".", "obj", "text"]], ["quote", ""]]], "toolCalls": "calls" }]
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "calls",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "return",
+                    {
+                      "text": [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          "??",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "obj",
+                              "thought"
+                            ],
+                            [
+                              ".",
+                              "obj",
+                              "text"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ],
+                      "toolCalls": "calls"
+                    }
+                  ]
                 ]
               ]
             ],
             [
               "if",
-              ["!=", [".", "obj", "answer"], ["undefined"]],
-              ["return", { "text": ["ts/call", ["global", "String"], [".", "obj", "answer"]] }]
+              [
+                "!=",
+                [
+                  ".",
+                  "obj",
+                  "answer"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "text": [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      ".",
+                      "obj",
+                      "answer"
+                    ]
+                  ]
+                }
+              ]
             ]
           ],
           "jsonErr",
-          ["undefined"]
+          [
+            "undefined"
+          ]
         ],
-        ["return", { "text": "clean" }]
+        [
+          "return",
+          {
+            "text": "clean"
+          }
+        ]
       ]
     },
     {
       "name": "parseAgyCliJsonOutput",
       "export": true,
       "doc": "Parses headless `agy --output-format json` stdout into response text, conversation id, duration, status, and token usage.",
-      "params": [["rawStdout", "string"]],
+      "params": [
+        [
+          "rawStdout",
+          "string"
+        ]
+      ],
       "returns": "AgyCliJsonEnvelope",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "empty", { "conversationId": ["quote", ""], "durationMs": 0, "result": ["quote", ""], "status": ["quote", "UNKNOWN"], "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0, "reasoningTokens": 0 } }],
-        ["define", "trimmed", [".call", "rawStdout", "trim"]],
-        ["if", ["=", [".", "trimmed", "length"], 0], ["return", "empty"]],
-        ["define", "firstBrace", [".call", "trimmed", "indexOf", ["quote", "{"]]],
-        ["define", "lastBrace", [".call", "trimmed", "lastIndexOf", ["quote", "}"]]],
-        ["define", "candidate", ["cond", [["and", ["number/greaterThanOrEqualTo", "firstBrace", 0], ["number/greaterThan", "lastBrace", "firstBrace"]], [".call", "trimmed", "slice", "firstBrace", ["number/add", "lastBrace", 1]]], ["else", "trimmed"]]],
+        [
+          "define",
+          "empty",
+          {
+            "conversationId": [
+              "quote",
+              ""
+            ],
+            "durationMs": 0,
+            "result": [
+              "quote",
+              ""
+            ],
+            "status": [
+              "quote",
+              "UNKNOWN"
+            ],
+            "usage": {
+              "cachedTokens": 0,
+              "completionTokens": 0,
+              "promptTokens": 0,
+              "reasoningTokens": 0
+            }
+          }
+        ],
+        [
+          "define",
+          "trimmed",
+          [
+            ".call",
+            "rawStdout",
+            "trim"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "trimmed",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            "empty"
+          ]
+        ],
+        [
+          "define",
+          "firstBrace",
+          [
+            ".call",
+            "trimmed",
+            "indexOf",
+            [
+              "quote",
+              "{"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lastBrace",
+          [
+            ".call",
+            "trimmed",
+            "lastIndexOf",
+            [
+              "quote",
+              "}"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "candidate",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "firstBrace",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "lastBrace",
+                  "firstBrace"
+                ]
+              ],
+              [
+                ".call",
+                "trimmed",
+                "slice",
+                "firstBrace",
+                [
+                  "number/add",
+                  "lastBrace",
+                  1
+                ]
+              ]
+            ],
+            [
+              "else",
+              "trimmed"
+            ]
+          ]
+        ],
         [
           "try",
           [
             "block",
-            ["define", "rec", ["as", [".call", ["global", "JSON"], "parse", "candidate"], "Record<string, unknown>"]],
-            ["define", "u", ["as", ["??", [".", "rec", "usage"], {}], "Record<string, unknown>"]],
-            ["define", "structured", [".", "rec", "structured_output"]],
+            [
+              "define",
+              "rec",
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  "candidate"
+                ],
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "define",
+              "u",
+              [
+                "as",
+                [
+                  "??",
+                  [
+                    ".",
+                    "rec",
+                    "usage"
+                  ],
+                  {}
+                ],
+                "Record<string, unknown>"
+              ]
+            ],
+            [
+              "define",
+              "structured",
+              [
+                ".",
+                "rec",
+                "structured_output"
+              ]
+            ],
             [
               "define",
               "resultText",
               [
                 "cond",
-                [["and", ["!=", "structured", ["undefined"]], ["!=", "structured", null]], ["cond", [["=", ["typeof", "structured"], ["quote", "string"]], "structured"], ["else", [".call", ["global", "JSON"], "stringify", "structured"]]]],
-                ["else", ["ts/call", ["global", "String"], ["??", [".", "rec", "response"], ["quote", ""]]]]
+                [
+                  [
+                    "and",
+                    [
+                      "!=",
+                      "structured",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "!=",
+                      "structured",
+                      null
+                    ]
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          "structured"
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      "structured"
+                    ],
+                    [
+                      "else",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        "structured"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "rec",
+                        "response"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["define", "durSec", ["ts/call", ["global", "Number"], ["??", [".", "rec", "duration_seconds"], 0]]],
+            [
+              "define",
+              "durSec",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "rec",
+                    "duration_seconds"
+                  ],
+                  0
+                ]
+              ]
+            ],
             [
               "return",
               {
-                "conversationId": ["ts/call", ["global", "String"], ["??", [".", "rec", "conversation_id"], ["quote", ""]]],
-                "durationMs": [".call", ["global", "Math"], "round", ["number/multiply", "durSec", 1000]],
+                "conversationId": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "rec",
+                      "conversation_id"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                "durationMs": [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "round",
+                  [
+                    "number/multiply",
+                    "durSec",
+                    1000
+                  ]
+                ],
                 "result": "resultText",
-                "status": ["ts/call", ["global", "String"], ["??", [".", "rec", "status"], ["quote", "SUCCESS"]]],
+                "status": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "rec",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      "SUCCESS"
+                    ]
+                  ]
+                ],
                 "usage": {
-                  "cachedTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "cache_read_tokens"], 0]],
-                  "completionTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "output_tokens"], 0]],
-                  "promptTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "input_tokens"], 0]],
-                  "reasoningTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "thinking_tokens"], 0]]
+                  "cachedTokens": [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "u",
+                        "cache_read_tokens"
+                      ],
+                      0
+                    ]
+                  ],
+                  "completionTokens": [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "u",
+                        "output_tokens"
+                      ],
+                      0
+                    ]
+                  ],
+                  "promptTokens": [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "u",
+                        "input_tokens"
+                      ],
+                      0
+                    ]
+                  ],
+                  "reasoningTokens": [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "u",
+                        "thinking_tokens"
+                      ],
+                      0
+                    ]
+                  ]
                 }
               }
             ]
           ],
           "_parseErr",
-          ["return", ["object/spread", ["...", "empty"], ["prop", "result", "trimmed"]]]
+          [
+            "return",
+            [
+              "object/spread",
+              [
+                "...",
+                "empty"
+              ],
+              [
+                "prop",
+                "result",
+                "trimmed"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseAgyStreamJsonOutput",
+      "export": true,
+      "doc": "Parses headless `agy --output-format stream-json` NDJSON event streams into a canonical AgyCliJsonEnvelope (falling back cleanly to single-JSON parseAgyCliJsonOutput when non-stream output is passed).",
+      "params": [
+        [
+          "rawStdout",
+          "string"
+        ]
+      ],
+      "returns": "AgyCliJsonEnvelope",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "trimmed",
+          [
+            ".call",
+            "rawStdout",
+            "trim"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "trimmed",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "parseAgyCliJsonOutput",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lines",
+          [
+            ".call",
+            "trimmed",
+            "split",
+            [
+              "regex",
+              "\\r?\\n"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "sawEvent",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "conversationId",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
+        [
+          "let",
+          "status",
+          [
+            "quote",
+            "SUCCESS"
+          ],
+          "string"
+        ],
+        [
+          "let",
+          "durationMs",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "accumText",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
+        [
+          "let",
+          "finalResult",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
+        [
+          "let",
+          "hasFinalResult",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "promptTokens",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "completionTokens",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "cachedTokens",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "reasoningTokens",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "rawLine",
+          "lines",
+          [
+            "block",
+            [
+              "define",
+              "line",
+              [
+                ".call",
+                "rawLine",
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  [
+                    ".",
+                    "line",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "line",
+                    "startsWith",
+                    [
+                      "quote",
+                      "{"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "try",
+              [
+                "block",
+                [
+                  "define",
+                  "ev",
+                  [
+                    "as",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "parse",
+                      "line"
+                    ],
+                    "Record<string, unknown>"
+                  ]
+                ],
+                [
+                  "define",
+                  "evType",
+                  [
+                    "index",
+                    "ev",
+                    [
+                      "quote",
+                      "event"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    [
+                      "typeof",
+                      "evType"
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "set!",
+                  "sawEvent",
+                  true
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "ev",
+                        "conversation_id"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "conversationId",
+                    [
+                      "as",
+                      [
+                        ".",
+                        "ev",
+                        "conversation_id"
+                      ],
+                      "string"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "evType",
+                    [
+                      "quote",
+                      "step_update"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "su",
+                      [
+                        "as",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "ev",
+                            "step_update"
+                          ],
+                          {}
+                        ],
+                        "Record<string, unknown>"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            ".",
+                            "su",
+                            "text_delta"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "accumText",
+                        [
+                          "template",
+                          "accumText",
+                          [
+                            "as",
+                            [
+                              ".",
+                              "su",
+                              "text_delta"
+                            ],
+                            "string"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            ".",
+                            "su",
+                            "duration_seconds"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "number"
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "durationMs",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Math"
+                          ],
+                          "round",
+                          [
+                            "number/multiply",
+                            [
+                              "as",
+                              [
+                                ".",
+                                "su",
+                                "duration_seconds"
+                              ],
+                              "number"
+                            ],
+                            1000
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "su",
+                            "usage"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "su",
+                            "usage"
+                          ],
+                          [
+                            "null"
+                          ]
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "define",
+                          "u",
+                          [
+                            "as",
+                            [
+                              ".",
+                              "su",
+                              "usage"
+                            ],
+                            "Record<string, unknown>"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "promptTokens",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "u",
+                                "input_tokens"
+                              ],
+                              "promptTokens"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "completionTokens",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "u",
+                                "output_tokens"
+                              ],
+                              "completionTokens"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "cachedTokens",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "u",
+                                "cache_read_tokens"
+                              ],
+                              "cachedTokens"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "reasoningTokens",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "u",
+                                "thinking_tokens"
+                              ],
+                              "reasoningTokens"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "evType",
+                    [
+                      "quote",
+                      "result"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "r",
+                      [
+                        "as",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "ev",
+                            "result"
+                          ],
+                          {}
+                        ],
+                        "Record<string, unknown>"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            ".",
+                            "r",
+                            "conversation_id"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "conversationId",
+                        [
+                          "as",
+                          [
+                            ".",
+                            "r",
+                            "conversation_id"
+                          ],
+                          "string"
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            ".",
+                            "r",
+                            "status"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "status",
+                        [
+                          "as",
+                          [
+                            ".",
+                            "r",
+                            "status"
+                          ],
+                          "string"
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            ".",
+                            "r",
+                            "duration_seconds"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "number"
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "durationMs",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Math"
+                          ],
+                          "round",
+                          [
+                            "number/multiply",
+                            [
+                              "as",
+                              [
+                                ".",
+                                "r",
+                                "duration_seconds"
+                              ],
+                              "number"
+                            ],
+                            1000
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            ".",
+                            "r",
+                            "response"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "set!",
+                          "finalResult",
+                          [
+                            "as",
+                            [
+                              ".",
+                              "r",
+                              "response"
+                            ],
+                            "string"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "hasFinalResult",
+                          true
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "r",
+                            "structured_output"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "block",
+                          [
+                            "set!",
+                            "finalResult",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "JSON"
+                              ],
+                              "stringify",
+                              [
+                                ".",
+                                "r",
+                                "structured_output"
+                              ]
+                            ]
+                          ],
+                          [
+                            "set!",
+                            "hasFinalResult",
+                            true
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "r",
+                            "usage"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "r",
+                            "usage"
+                          ],
+                          [
+                            "null"
+                          ]
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "define",
+                          "u",
+                          [
+                            "as",
+                            [
+                              ".",
+                              "r",
+                              "usage"
+                            ],
+                            "Record<string, unknown>"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "promptTokens",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "u",
+                                "input_tokens"
+                              ],
+                              "promptTokens"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "completionTokens",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "u",
+                                "output_tokens"
+                              ],
+                              "completionTokens"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "cachedTokens",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "u",
+                                "cache_read_tokens"
+                              ],
+                              "cachedTokens"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "reasoningTokens",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "Number"
+                            ],
+                            [
+                              "??",
+                              [
+                                ".",
+                                "u",
+                                "thinking_tokens"
+                              ],
+                              "reasoningTokens"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "_ndErr",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "sawEvent"
+          ],
+          [
+            "return",
+            [
+              "parseAgyCliJsonOutput",
+              "rawStdout"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "conversationId": "conversationId",
+            "durationMs": "durationMs",
+            "result": [
+              "if",
+              "hasFinalResult",
+              "finalResult",
+              "accumText"
+            ],
+            "status": "status",
+            "usage": {
+              "cachedTokens": "cachedTokens",
+              "completionTokens": "completionTokens",
+              "promptTokens": "promptTokens",
+              "reasoningTokens": "reasoningTokens"
+            }
+          }
         ]
       ]
     },
@@ -3086,19 +4698,59 @@
           "toolProtocol",
           [
             "template",
-            ["quote", "LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in "],
-            [".", "cfg", "hostLabel"],
-            ["quote", " tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {\"thought\": \"brief plan\", \"toolCalls\": [{\"id\": \"c1\", \"tool\": \"<tool-name>\", \"args\": {...}}]}\n2) {\"answer\": \"final concise summary when the task is fully complete\"}\n\nAVAILABLE LION TOOLS:\n- glob-files: {\"pattern\": \"**/*.ts\", \"path\": \".\", \"maxResults\": 100}\n- grep-files: {\"pattern\": \"regex-or-literal\", \"path\": \".\", \"maxMatches\": 50}\n- read-directory: {\"path\": \".\"}\n- read-file: {\"path\": \"relative/path\"}\n- edit-file: {\"path\": \"relative/path\", \"old-string\": \"exact unique snippet\", \"new-string\": \"replacement\"}\n- write-file: {\"path\": \"relative/path\", \"content\": \"full utf8 content\"}\n- lion-check: {\"programJson\": \"[...]\", \"applyFixes\": false}\n- lion-eval: {\"programJson\": \"[...]\"}\n- memory-query: {\"programJson\": \"[...]\"}\n- memory-commit: {\"programJson\": \"[...]\"}\n- log-search: {\"query\": \"terms\", \"limit\": 5, \"relation\": \"message\"}\n- log-read: {\"fromSeq\": 1, \"toSeq\": 10, \"limit\": 10}"],
-            ["cond", [[".", "cfg", "enableShellExec"], ["quote", "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}"]], ["else", ["quote", ""]]]
+            [
+              "quote",
+              "LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Do NOT call any built-in "
+            ],
+            [
+              ".",
+              "cfg",
+              "hostLabel"
+            ],
+            [
+              "quote",
+              " tools — ONLY the Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {\"thought\": \"brief plan\", \"toolCalls\": [{\"id\": \"c1\", \"tool\": \"<tool-name>\", \"args\": {...}}]}\n2) {\"answer\": \"final concise summary when the task is fully complete\"}\n\nAVAILABLE LION TOOLS:\n- glob-files: {\"pattern\": \"**/*.ts\", \"path\": \".\", \"maxResults\": 100}\n- grep-files: {\"pattern\": \"regex-or-literal\", \"path\": \".\", \"maxMatches\": 50}\n- read-directory: {\"path\": \".\"}\n- read-file: {\"path\": \"relative/path\"}\n- edit-file: {\"path\": \"relative/path\", \"old-string\": \"exact unique snippet\", \"new-string\": \"replacement\"}\n- multi-edit: {\"path\": \"relative/path\", \"edits\": [{\"oldString\": \"exact snippet 1\", \"newString\": \"replacement 1\"}]}\n- write-file: {\"path\": \"relative/path\", \"content\": \"full utf8 content\"}\n- lion-check: {\"programJson\": \"[...]\", \"applyFixes\": false}\n- lion-eval: {\"programJson\": \"[...]\"}\n- memory-query: {\"programJson\": \"[...]\"}\n- memory-commit: {\"programJson\": \"[...]\"}\n- log-search: {\"query\": \"terms\", \"limit\": 5, \"relation\": \"message\"}\n- log-read: {\"fromSeq\": 1, \"toSeq\": 10, \"limit\": 10}"
+            ],
+            [
+              "cond",
+              [
+                [
+                  ".",
+                  "cfg",
+                  "enableShellExec"
+                ],
+                [
+                  "quote",
+                  "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
           ]
         ],
-        ["let", "turnCounter", 0, "number"],
+        [
+          "let",
+          "turnCounter",
+          0,
+          "number"
+        ],
         [
           "return",
           {
             "generate": [
               "lambda",
-              [["req", "AgentModelRequest"]],
+              [
+                [
+                  "req",
+                  "AgentModelRequest"
+                ]
+              ],
               [
                 ".call",
                 "Effect",
@@ -3110,54 +4762,469 @@
                     [],
                     [
                       "begin",
-                      ["set!", "turnCounter", ["number/add", "turnCounter", 1]],
-                      ["define", "sys", ["??", ["??", [".", "req", "systemPrompt"], [".", "cfg", "systemPrompt"]], "DEFAULT_AGENT_SYSTEM_PROMPT"]],
-                      ["define", "fullSys", ["template", "sys", ["quote", "\n\n"], "toolProtocol"]],
-                      ["define", "lines", ["as", ["array/make", ["quote", "CONVERSATION:"]], "string[]"]],
+                      [
+                        "set!",
+                        "turnCounter",
+                        [
+                          "number/add",
+                          "turnCounter",
+                          1
+                        ]
+                      ],
+                      [
+                        "define",
+                        "sys",
+                        [
+                          "??",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "req",
+                              "systemPrompt"
+                            ],
+                            [
+                              ".",
+                              "cfg",
+                              "systemPrompt"
+                            ]
+                          ],
+                          "DEFAULT_AGENT_SYSTEM_PROMPT"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "fullSys",
+                        [
+                          "template",
+                          "sys",
+                          [
+                            "quote",
+                            "\n\n"
+                          ],
+                          "toolProtocol"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "lines",
+                        [
+                          "as",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "CONVERSATION:"
+                            ]
+                          ],
+                          "string[]"
+                        ]
+                      ],
                       [
                         "for-of",
                         "m",
-                        [".", "req", "messages"],
-                        [".call", "lines", "push", ["template", ["quote", "["], ["if", ["=", [".", "m", "role"], ["quote", "assistant"]], ["quote", "assistant (prior step)"], [".", "m", "role"]], ["quote", "] "], [".", "m", "content"]]]
-                      ],
-                      [".call", "lines", "push", ["quote", "NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}."]],
-                      ["define", "promptBody", [".call", "lines", "join", ["quote", "\n\n"]]],
-                      ["define", "envRes", ["ts/await", [".call", "cfg", "invokeOnce", "fullSys", "promptBody"]]],
-                      ["let", "turn", ["parseClaudeCliStructuredTurn", [".", "envRes", "result"]], "AgentModelResponse"],
-                      ["let", "totalCost", [".", "envRes", "costUsd"], "number"],
-                      ["let", "usage", [".", "envRes", "usage"]],
-                      [
-                        "if",
-                        ["and", ["=", [".", "turn", "toolCalls"], ["undefined"]], ["not", [".call", [".", "envRes", "result"], "includes", ["quote", "\"answer\""]]]],
                         [
-                          "block",
-                          ["define", "repairPrompt", ["template", "promptBody", ["quote", "\n\nFORMAT CORRECTION: Your previous reply was not valid JSON with `toolCalls` or `answer` (got: "], [".call", [".", "envRes", "result"], "slice", 0, 200], ["quote", "). Reply NOW with ONLY a raw JSON object containing either {\"thought\":\"...\",\"toolCalls\":[...]} to run your next Lion tool, or {\"answer\":\"...\"} if completely done."]]],
-                          ["define", "retryRes", ["ts/await", [".call", "cfg", "invokeOnce", "fullSys", "repairPrompt"]]],
-                          ["set!", "totalCost", ["number/add", "totalCost", [".", "retryRes", "costUsd"]]],
-                          ["set!", "usage", { "cachedTokens": ["number/add", [".", "usage", "cachedTokens"], [".", [".", "retryRes", "usage"], "cachedTokens"]], "completionTokens": ["number/add", [".", "usage", "completionTokens"], [".", [".", "retryRes", "usage"], "completionTokens"]], "promptTokens": ["number/add", [".", "usage", "promptTokens"], [".", [".", "retryRes", "usage"], "promptTokens"]], "reasoningTokens": ["number/add", ["??", [".", "usage", "reasoningTokens"], 0], ["??", [".", [".", "retryRes", "usage"], "reasoningTokens"], 0]] }],
-                          ["set!", "turn", ["parseClaudeCliStructuredTurn", [".", "retryRes", "result"]]]
+                          ".",
+                          "req",
+                          "messages"
+                        ],
+                        [
+                          ".call",
+                          "lines",
+                          "push",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "["
+                            ],
+                            [
+                              "if",
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "m",
+                                  "role"
+                                ],
+                                [
+                                  "quote",
+                                  "assistant"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "assistant (prior step)"
+                              ],
+                              [
+                                ".",
+                                "m",
+                                "role"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "] "
+                            ],
+                            [
+                              ".",
+                              "m",
+                              "content"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "lines",
+                        "push",
+                        [
+                          "quote",
+                          "NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}."
+                        ]
+                      ],
+                      [
+                        "define",
+                        "promptBody",
+                        [
+                          ".call",
+                          "lines",
+                          "join",
+                          [
+                            "quote",
+                            "\n\n"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "envRes",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "cfg",
+                            "invokeOnce",
+                            "fullSys",
+                            "promptBody"
+                          ]
+                        ]
+                      ],
+                      [
+                        "let",
+                        "turn",
+                        [
+                          "parseAgyStructuredTurn",
+                          [
+                            ".",
+                            "envRes",
+                            "result"
+                          ]
+                        ],
+                        "AgentModelResponse"
+                      ],
+                      [
+                        "let",
+                        "totalCost",
+                        [
+                          ".",
+                          "envRes",
+                          "costUsd"
+                        ],
+                        "number"
+                      ],
+                      [
+                        "let",
+                        "usage",
+                        [
+                          ".",
+                          "envRes",
+                          "usage"
                         ]
                       ],
                       [
                         "if",
-                        ["and", ["!=", [".", "turn", "toolCalls"], ["undefined"]], ["number/greaterThan", [".", [".", "turn", "toolCalls"], "length"], 0]],
+                        [
+                          "and",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "turn",
+                              "toolCalls"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "not",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "envRes",
+                                "result"
+                              ],
+                              "includes",
+                              [
+                                "quote",
+                                "\"answer\""
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "block",
+                          [
+                            "define",
+                            "repairPrompt",
+                            [
+                              "template",
+                              "promptBody",
+                              [
+                                "quote",
+                                "\n\nFORMAT CORRECTION: Your previous reply was not valid JSON with `toolCalls` or `answer` (got: "
+                              ],
+                              [
+                                ".call",
+                                [
+                                  ".",
+                                  "envRes",
+                                  "result"
+                                ],
+                                "slice",
+                                0,
+                                200
+                              ],
+                              [
+                                "quote",
+                                "). Reply NOW with ONLY a raw JSON object containing either {\"thought\":\"...\",\"toolCalls\":[...]} to run your next Lion tool, or {\"answer\":\"...\"} if completely done."
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "retryRes",
+                            [
+                              "ts/await",
+                              [
+                                ".call",
+                                "cfg",
+                                "invokeOnce",
+                                "fullSys",
+                                "repairPrompt"
+                              ]
+                            ]
+                          ],
+                          [
+                            "set!",
+                            "totalCost",
+                            [
+                              "number/add",
+                              "totalCost",
+                              [
+                                ".",
+                                "retryRes",
+                                "costUsd"
+                              ]
+                            ]
+                          ],
+                          [
+                            "set!",
+                            "usage",
+                            {
+                              "cachedTokens": [
+                                "number/add",
+                                [
+                                  ".",
+                                  "usage",
+                                  "cachedTokens"
+                                ],
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "retryRes",
+                                    "usage"
+                                  ],
+                                  "cachedTokens"
+                                ]
+                              ],
+                              "completionTokens": [
+                                "number/add",
+                                [
+                                  ".",
+                                  "usage",
+                                  "completionTokens"
+                                ],
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "retryRes",
+                                    "usage"
+                                  ],
+                                  "completionTokens"
+                                ]
+                              ],
+                              "promptTokens": [
+                                "number/add",
+                                [
+                                  ".",
+                                  "usage",
+                                  "promptTokens"
+                                ],
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "retryRes",
+                                    "usage"
+                                  ],
+                                  "promptTokens"
+                                ]
+                              ],
+                              "reasoningTokens": [
+                                "number/add",
+                                [
+                                  "??",
+                                  [
+                                    ".",
+                                    "usage",
+                                    "reasoningTokens"
+                                  ],
+                                  0
+                                ],
+                                [
+                                  "??",
+                                  [
+                                    ".",
+                                    [
+                                      ".",
+                                      "retryRes",
+                                      "usage"
+                                    ],
+                                    "reasoningTokens"
+                                  ],
+                                  0
+                                ]
+                              ]
+                            }
+                          ],
+                          [
+                            "set!",
+                            "turn",
+                            [
+                              "parseAgyStructuredTurn",
+                              [
+                                ".",
+                                "retryRes",
+                                "result"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "and",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "turn",
+                              "toolCalls"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              [
+                                ".",
+                                "turn",
+                                "toolCalls"
+                              ],
+                              "length"
+                            ],
+                            0
+                          ]
+                        ],
                         [
                           "set!",
                           "turn",
                           [
                             "object/spread",
-                            ["...", "turn"],
+                            [
+                              "...",
+                              "turn"
+                            ],
                             [
                               "prop",
                               "toolCalls",
                               [
                                 ".call",
-                                [".", "turn", "toolCalls"],
+                                [
+                                  ".",
+                                  "turn",
+                                  "toolCalls"
+                                ],
                                 "map",
                                 [
                                   "lambda",
-                                  [["tc", "AgentToolCall"], ["idx", "number"]],
-                                  ["object/spread", ["...", "tc"], ["prop", "id", ["template", [".", "cfg", "callIdPrefix"], ["quote", "-t"], "turnCounter", ["quote", "-"], "idx", ["quote", "-"], [".", "tc", "id"]]]]
+                                  [
+                                    [
+                                      "tc",
+                                      "AgentToolCall"
+                                    ],
+                                    [
+                                      "idx",
+                                      "number"
+                                    ]
+                                  ],
+                                  [
+                                    "object/spread",
+                                    [
+                                      "...",
+                                      "tc"
+                                    ],
+                                    [
+                                      "prop",
+                                      "id",
+                                      [
+                                        "template",
+                                        [
+                                          ".",
+                                          "cfg",
+                                          "callIdPrefix"
+                                        ],
+                                        [
+                                          "quote",
+                                          "-t"
+                                        ],
+                                        "turnCounter",
+                                        [
+                                          "quote",
+                                          "-"
+                                        ],
+                                        "idx",
+                                        [
+                                          "quote",
+                                          "-"
+                                        ],
+                                        [
+                                          ".",
+                                          "tc",
+                                          "id"
+                                        ]
+                                      ]
+                                    ]
+                                  ]
                                 ]
                               ]
                             ]
@@ -3166,10 +5233,54 @@
                       ],
                       [
                         "if",
-                        ["and", ["!=", [".", "cfg", "onCost"], ["undefined"]], ["number/greaterThan", "totalCost", 0]],
-                        [".call", [".", "cfg", "onCost"], "call", ["undefined"], "totalCost"]
+                        [
+                          "and",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "cfg",
+                              "onCost"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "number/greaterThan",
+                            "totalCost",
+                            0
+                          ]
+                        ],
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "cfg",
+                            "onCost"
+                          ],
+                          "call",
+                          [
+                            "undefined"
+                          ],
+                          "totalCost"
+                        ]
                       ],
-                      ["return", ["object/spread", ["...", "turn"], ["prop", "usage", "usage"]]]
+                      [
+                        "return",
+                        [
+                          "object/spread",
+                          [
+                            "...",
+                            "turn"
+                          ],
+                          [
+                            "prop",
+                            "usage",
+                            "usage"
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 }
@@ -3177,12 +5288,32 @@
             ],
             "summarize": [
               "lambda",
-              [["msgs", "readonly { readonly content: string; readonly role: string }[]"]],
+              [
+                [
+                  "msgs",
+                  "readonly { readonly content: string; readonly role: string }[]"
+                ]
+              ],
               [
                 ".call",
                 "Effect",
                 "succeed",
-                ["template", ["quote", "Compacted "], [".", "msgs", "length"], ["quote", " prior messages."]]
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Compacted "
+                  ],
+                  [
+                    ".",
+                    "msgs",
+                    "length"
+                  ],
+                  [
+                    "quote",
+                    " prior messages."
+                  ]
+                ]
               ]
             ]
           }
@@ -3192,113 +5323,766 @@
     {
       "name": "buildAgyCliArgs",
       "export": true,
-      "doc": "Builds conflict-free headless `agy --output-format json` CLI arguments, omitting `--effort` when `modelId` already embeds an effort suffix (`-low`/`-medium`/`-high`/`-xhigh`/`-max`).",
+      "doc": "Builds conflict-free headless `agy --output-format stream-json` CLI arguments, omitting `--effort` when `modelId` already embeds an effort suffix (`-low`/`-medium`/`-high`/`-xhigh`/`-max`).",
       "params": [
-        ["modelId", "string"],
-        ["effort", "string | undefined"],
-        ["prompt", "string"]
+        [
+          "modelId",
+          "string"
+        ],
+        [
+          "effort",
+          "string | undefined"
+        ],
+        [
+          "prompt",
+          "string"
+        ]
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "args", ["array/make", ["quote", "--model"], "modelId"]],
-        ["define", "trimmedEffort", ["??", ["ts/opt-mcall", "effort", "trim"], ["quote", ""]]],
-        ["define", "hasEffortSuffix", [".call", "AGY_MODEL_EFFORT_SUFFIX_RE", "test", "modelId"]],
-        ["if", ["and", ["number/greaterThan", [".", "trimmedEffort", "length"], 0], ["not", "hasEffortSuffix"]], [".call", "args", "push", ["quote", "--effort"], "trimmedEffort"]],
-        [".call", "args", "push", ["quote", "--output-format"], ["quote", "json"], ["quote", "--disable-slash-commands"], ["quote", "-p"], "prompt"],
-        ["return", "args"]
+        [
+          "define",
+          "args",
+          [
+            "array/make",
+            [
+              "quote",
+              "--model"
+            ],
+            "modelId"
+          ]
+        ],
+        [
+          "define",
+          "trimmedEffort",
+          [
+            "??",
+            [
+              "ts/opt-mcall",
+              "effort",
+              "trim"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasEffortSuffix",
+          [
+            ".call",
+            "AGY_MODEL_EFFORT_SUFFIX_RE",
+            "test",
+            "modelId"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "trimmedEffort",
+                "length"
+              ],
+              0
+            ],
+            [
+              "not",
+              "hasEffortSuffix"
+            ]
+          ],
+          [
+            ".call",
+            "args",
+            "push",
+            [
+              "quote",
+              "--effort"
+            ],
+            "trimmedEffort"
+          ]
+        ],
+        [
+          ".call",
+          "args",
+          "push",
+          [
+            "quote",
+            "--output-format"
+          ],
+          [
+            "quote",
+            "stream-json"
+          ],
+          [
+            "quote",
+            "--disable-slash-commands"
+          ],
+          [
+            "quote",
+            "-p"
+          ],
+          "prompt"
+        ],
+        [
+          "return",
+          "args"
+        ]
       ]
     },
     {
       "name": "createAgyModelAdapter",
       "export": true,
       "doc": "Creates a zero-API-key @lionlang/agent ModelAdapter backed by local Antigravity (`agy`) and Gemini 4 Neon in isolated stateless JSON mode so ONLY Lion Agent's confined workspace/shell tools and journal execute.",
-      "params": [["options", "AgyCliModelAdapterOptions", {}]],
+      "params": [
+        [
+          "options",
+          "AgyCliModelAdapterOptions",
+          {}
+        ]
+      ],
       "returns": "ModelAdapter",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "defaultBin", ["cond", [["existsSync", "AGY_CLI_DEFAULT_BIN"], "AGY_CLI_DEFAULT_BIN"], ["else", ["quote", "agy"]]]],
-        ["define", "agyBin", ["??", [".", "options", "agyBin"], ["??", [".", [".", ["global", "process"], "env"], "LION_AGENT_BIN"], "defaultBin"]]],
-        ["define", "modelId", ["??", [".", "options", "modelId"], "AGY_DEFAULT_MODEL_ID"]],
-        ["define", "effort", [".", "options", "effort"]],
-        ["define", "timeoutMs", [".call", ["global", "Math"], "max", 10000, [".call", ["global", "Math"], "floor", ["??", [".", "options", "timeoutMs"], 180000]]]],
-        ["define", "enableShell", ["!=", [".", "options", "enableShellExec"], false]],
+        [
+          "define",
+          "defaultBin",
+          [
+            "cond",
+            [
+              [
+                "existsSync",
+                "AGY_CLI_DEFAULT_BIN"
+              ],
+              "AGY_CLI_DEFAULT_BIN"
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "agy"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "agyBin",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "agyBin"
+            ],
+            [
+              "??",
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "env"
+                ],
+                "LION_AGENT_BIN"
+              ],
+              "defaultBin"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "modelId",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "modelId"
+            ],
+            "AGY_DEFAULT_MODEL_ID"
+          ]
+        ],
+        [
+          "define",
+          "effort",
+          [
+            ".",
+            "options",
+            "effort"
+          ]
+        ],
+        [
+          "define",
+          "timeoutMs",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            10000,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "floor",
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "timeoutMs"
+                ],
+                180000
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "enableShell",
+          [
+            "!=",
+            [
+              ".",
+              "options",
+              "enableShellExec"
+            ],
+            false
+          ]
+        ],
         [
           "define",
           "invokeOnce",
           [
             "lambda",
-            [["sysPromptText", "string"], ["promptText", "string"]],
+            [
+              [
+                "sysPromptText",
+                "string"
+              ],
+              [
+                "promptText",
+                "string"
+              ]
+            ],
             [
               "new",
               "Promise<{ readonly costUsd: number; readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }>",
               [
                 "lambda",
-                [["resolve", "(v: { readonly costUsd: number; readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void"], ["reject", "(e: Error) => void"]],
+                [
+                  [
+                    "resolve",
+                    "(v: { readonly costUsd: number; readonly result: string; readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number } }) => void"
+                  ],
+                  [
+                    "reject",
+                    "(e: Error) => void"
+                  ]
+                ],
                 [
                   "begin",
-                  ["define", "rawCombined", ["template", "sysPromptText", ["quote", "\n\n"], "promptText"]],
-                  ["define", "combined", ["cond", [["number/greaterThan", [".", "rawCombined", "length"], 180000], ["template", [".call", "rawCombined", "slice", 0, 12000], ["quote", "\n...[middle omitted]...\n"], [".call", "rawCombined", "slice", -160000]]], ["else", "rawCombined"]]],
+                  [
+                    "define",
+                    "rawCombined",
+                    [
+                      "template",
+                      "sysPromptText",
+                      [
+                        "quote",
+                        "\n\n"
+                      ],
+                      "promptText"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "combined",
+                    [
+                      "cond",
+                      [
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "rawCombined",
+                            "length"
+                          ],
+                          180000
+                        ],
+                        [
+                          "template",
+                          [
+                            ".call",
+                            "rawCombined",
+                            "slice",
+                            0,
+                            12000
+                          ],
+                          [
+                            "quote",
+                            "\n...[middle omitted]...\n"
+                          ],
+                          [
+                            ".call",
+                            "rawCombined",
+                            "slice",
+                            -160000
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        "rawCombined"
+                      ]
+                    ]
+                  ],
                   [
                     "define",
                     "child",
                     [
                       "spawn",
                       "agyBin",
-                      ["buildAgyCliArgs", "modelId", "effort", "combined"],
-                      { "cwd": ["tmpdir"], "stdio": ["array/make", ["quote", "pipe"], ["quote", "pipe"], ["quote", "pipe"]] }
+                      [
+                        "buildAgyCliArgs",
+                        "modelId",
+                        "effort",
+                        "combined"
+                      ],
+                      {
+                        "cwd": [
+                          "tmpdir"
+                        ],
+                        "stdio": [
+                          "array/make",
+                          [
+                            "quote",
+                            "pipe"
+                          ],
+                          [
+                            "quote",
+                            "pipe"
+                          ],
+                          [
+                            "quote",
+                            "pipe"
+                          ]
+                        ]
+                      }
                     ]
                   ],
-                  ["stmt", [".call", [".", "child", "stdin"], "end"]],
-                  ["let", "out", ["quote", ""], "string"],
-                  ["let", "errOut", ["quote", ""], "string"],
-                  ["let", "settled", false, "boolean"],
+                  [
+                    "stmt",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "child",
+                        "stdin"
+                      ],
+                      "end"
+                    ]
+                  ],
+                  [
+                    "let",
+                    "out",
+                    [
+                      "quote",
+                      ""
+                    ],
+                    "string"
+                  ],
+                  [
+                    "let",
+                    "errOut",
+                    [
+                      "quote",
+                      ""
+                    ],
+                    "string"
+                  ],
+                  [
+                    "let",
+                    "settled",
+                    false,
+                    "boolean"
+                  ],
                   [
                     "define",
                     "timer",
                     [
                       "ts/call",
-                      ["global", "setTimeout"],
+                      [
+                        "global",
+                        "setTimeout"
+                      ],
                       [
                         "lambda",
                         [],
                         [
                           "if",
-                          ["not", "settled"],
-                          ["block", ["set!", "settled", true], [".call", "child", "kill", ["quote", "SIGKILL"]], ["reject", ["new", "Error", ["template", ["quote", "agy CLI timed out after "], "timeoutMs", ["quote", "ms"]]]]]
+                          [
+                            "not",
+                            "settled"
+                          ],
+                          [
+                            "block",
+                            [
+                              "set!",
+                              "settled",
+                              true
+                            ],
+                            [
+                              ".call",
+                              "child",
+                              "kill",
+                              [
+                                "quote",
+                                "SIGKILL"
+                              ]
+                            ],
+                            [
+                              "reject",
+                              [
+                                "new",
+                                "Error",
+                                [
+                                  "template",
+                                  [
+                                    "quote",
+                                    "agy CLI timed out after "
+                                  ],
+                                  "timeoutMs",
+                                  [
+                                    "quote",
+                                    "ms"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
                         ]
                       ],
                       "timeoutMs"
                     ]
                   ],
-                  [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["set!", "out", ["template", "out", [".call", "chunk", "toString", ["quote", "utf8"]]]]]],
-                  [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["block", ["define", "s", [".call", "chunk", "toString", ["quote", "utf8"]]], ["set!", "errOut", ["template", "errOut", "s"]], ["if", ["!=", [".", "options", "onLogChunk"], ["undefined"]], [".call", [".", "options", "onLogChunk"], "call", ["undefined"], ["quote", "stderr"], "s"]]]]],
-                  [".call", "child", "on", ["quote", "error"], ["lambda", [["e", "Error"]], ["if", ["not", "settled"], ["block", ["set!", "settled", true], ["ts/call", ["global", "clearTimeout"], "timer"], ["reject", "e"]]]]],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "child",
+                      "stdout"
+                    ],
+                    "on",
+                    [
+                      "quote",
+                      "data"
+                    ],
+                    [
+                      "lambda",
+                      [
+                        [
+                          "chunk",
+                          "Buffer"
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          "define",
+                          "s",
+                          [
+                            ".call",
+                            "chunk",
+                            "toString",
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "out",
+                          [
+                            "template",
+                            "out",
+                            "s"
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "options",
+                              "onLogChunk"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "options",
+                              "onLogChunk"
+                            ],
+                            "call",
+                            [
+                              "undefined"
+                            ],
+                            [
+                              "quote",
+                              "stdout"
+                            ],
+                            "s"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "child",
+                      "stderr"
+                    ],
+                    "on",
+                    [
+                      "quote",
+                      "data"
+                    ],
+                    [
+                      "lambda",
+                      [
+                        [
+                          "chunk",
+                          "Buffer"
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "define",
+                          "s",
+                          [
+                            ".call",
+                            "chunk",
+                            "toString",
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "errOut",
+                          [
+                            "template",
+                            "errOut",
+                            "s"
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "!=",
+                            [
+                              ".",
+                              "options",
+                              "onLogChunk"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "options",
+                              "onLogChunk"
+                            ],
+                            "call",
+                            [
+                              "undefined"
+                            ],
+                            [
+                              "quote",
+                              "stderr"
+                            ],
+                            "s"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
                   [
                     ".call",
                     "child",
                     "on",
-                    ["quote", "close"],
+                    [
+                      "quote",
+                      "error"
+                    ],
                     [
                       "lambda",
-                      [["code", "number | null"]],
+                      [
+                        [
+                          "e",
+                          "Error"
+                        ]
+                      ],
                       [
                         "if",
-                        ["not", "settled"],
+                        [
+                          "not",
+                          "settled"
+                        ],
                         [
                           "block",
-                          ["set!", "settled", true],
-                          ["ts/call", ["global", "clearTimeout"], "timer"],
+                          [
+                            "set!",
+                            "settled",
+                            true
+                          ],
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "clearTimeout"
+                            ],
+                            "timer"
+                          ],
+                          [
+                            "reject",
+                            "e"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "child",
+                    "on",
+                    [
+                      "quote",
+                      "close"
+                    ],
+                    [
+                      "lambda",
+                      [
+                        [
+                          "code",
+                          "number | null"
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "not",
+                          "settled"
+                        ],
+                        [
+                          "block",
+                          [
+                            "set!",
+                            "settled",
+                            true
+                          ],
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "clearTimeout"
+                            ],
+                            "timer"
+                          ],
                           [
                             "if",
-                            ["!=", "code", 0],
-                            ["reject", ["new", "Error", ["template", ["quote", "agy CLI exited with code "], ["??", "code", -1], ["quote", ": "], [".call", "errOut", "slice", 0, 500]]]],
+                            [
+                              "!=",
+                              "code",
+                              0
+                            ],
+                            [
+                              "reject",
+                              [
+                                "new",
+                                "Error",
+                                [
+                                  "template",
+                                  [
+                                    "quote",
+                                    "agy CLI exited with code "
+                                  ],
+                                  [
+                                    "??",
+                                    "code",
+                                    -1
+                                  ],
+                                  [
+                                    "quote",
+                                    ": "
+                                  ],
+                                  [
+                                    ".call",
+                                    "errOut",
+                                    "slice",
+                                    0,
+                                    500
+                                  ]
+                                ]
+                              ]
+                            ],
                             [
                               "block",
-                              ["define", "parsed", ["parseAgyCliJsonOutput", "out"]],
-                              ["resolve", { "costUsd": 0, "result": [".", "parsed", "result"], "usage": [".", "parsed", "usage"] }]
+                              [
+                                "define",
+                                "parsed",
+                                [
+                                  "parseAgyStreamJsonOutput",
+                                  "out"
+                                ]
+                              ],
+                              [
+                                "resolve",
+                                {
+                                  "costUsd": 0,
+                                  "result": [
+                                    ".",
+                                    "parsed",
+                                    "result"
+                                  ],
+                                  "usage": [
+                                    ".",
+                                    "parsed",
+                                    "usage"
+                                  ]
+                                }
+                              ]
                             ]
                           ]
                         ]
@@ -3316,140 +6100,52 @@
             "buildCliBackedModelAdapter",
             [
               "object/spread",
-              ["prop", "callIdPrefix", ["quote", "agy"]],
-              ["prop", "enableShellExec", "enableShell"],
-              ["prop", "hostLabel", ["quote", "Antigravity"]],
-              ["prop", "invokeOnce", "invokeOnce"],
-              ["when", ["!=", [".", "options", "systemPrompt"], ["undefined"]], "systemPrompt", [".", "options", "systemPrompt"]]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "createClaudeCliModelAdapter",
-      "export": true,
-      "doc": "Creates a @lionlang/agent ModelAdapter backed by the local `claude` CLI in pure stateless JSON mode (`--tools \"\" --no-session-persistence`) so ONLY Lion Agent's own tools and journal execute.",
-      "params": [["options", "ClaudeCliModelAdapterOptions", {}]],
-      "returns": "ModelAdapter",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "claudeBin", ["??", [".", "options", "claudeBin"], ["quote", "claude"]]],
-        ["define", "modelId", ["??", [".", "options", "modelId"], "CLAUDE_CLI_DEFAULT_MODEL_ID"]],
-        ["define", "timeoutMs", [".call", ["global", "Math"], "max", 10000, [".call", ["global", "Math"], "floor", ["??", [".", "options", "timeoutMs"], 120000]]]],
-        ["define", "enableShell", ["!=", [".", "options", "enableShellExec"], false]],
-        [
-          "define",
-          "invokeOnce",
-          [
-            "lambda",
-            [["sysPromptText", "string"], ["promptText", "string"]],
-            [
-              "new",
-              "Promise<ClaudeCliJsonEnvelope>",
               [
-                "lambda",
-                [["resolve", "(v: ClaudeCliJsonEnvelope) => void"], ["reject", "(e: Error) => void"]],
+                "prop",
+                "callIdPrefix",
                 [
-                  "begin",
-                  ["define", "childEnv", ["object/spread", ["...", [".", ["global", "process"], "env"]], ["prop", "CLAUDECODE", ["undefined"]]]],
+                  "quote",
+                  "agy"
+                ]
+              ],
+              [
+                "prop",
+                "enableShellExec",
+                "enableShell"
+              ],
+              [
+                "prop",
+                "hostLabel",
+                [
+                  "quote",
+                  "Antigravity"
+                ]
+              ],
+              [
+                "prop",
+                "invokeOnce",
+                "invokeOnce"
+              ],
+              [
+                "when",
+                [
+                  "!=",
                   [
-                    "define",
-                    "child",
-                    [
-                      "spawn",
-                      "claudeBin",
-                      [
-                        "array/make",
-                        ["quote", "-p"],
-                        ["quote", "--output-format"],
-                        ["quote", "json"],
-                        ["quote", "--model"],
-                        "modelId",
-                        ["quote", "--tools"],
-                        ["quote", ""],
-                        ["quote", "--strict-mcp-config"],
-                        ["quote", "--mcp-config"],
-                        ["quote", "{\"mcpServers\":{}}"],
-                        ["quote", "--disable-slash-commands"],
-                        ["quote", "--setting-sources"],
-                        ["quote", ""],
-                        ["quote", "--no-session-persistence"],
-                        ["quote", "--system-prompt"],
-                        "sysPromptText"
-                      ],
-                      ["object/spread", ["when", ["!=", [".", "options", "cwd"], ["undefined"]], "cwd", [".", "options", "cwd"]], ["prop", "env", "childEnv"], ["prop", "stdio", ["array/make", ["quote", "pipe"], ["quote", "pipe"], ["quote", "pipe"]]]]
-                    ]
+                    ".",
+                    "options",
+                    "systemPrompt"
                   ],
-                  ["let", "out", ["quote", ""], "string"],
-                  ["let", "errOut", ["quote", ""], "string"],
-                  ["let", "settled", false, "boolean"],
                   [
-                    "define",
-                    "timer",
-                    [
-                      "ts/call",
-                      ["global", "setTimeout"],
-                      [
-                        "lambda",
-                        [],
-                        [
-                          "if",
-                          ["not", "settled"],
-                          ["block", ["set!", "settled", true], [".call", "child", "kill", ["quote", "SIGKILL"]], ["reject", ["new", "Error", ["template", ["quote", "claude CLI timed out after "], "timeoutMs", ["quote", "ms"]]]]]
-                        ]
-                      ],
-                      "timeoutMs"
-                    ]
-                  ],
-                  [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["set!", "out", ["template", "out", [".call", "chunk", "toString", ["quote", "utf8"]]]]]],
-                  [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["block", ["define", "s", [".call", "chunk", "toString", ["quote", "utf8"]]], ["set!", "errOut", ["template", "errOut", "s"]], ["if", ["!=", [".", "options", "onLogChunk"], ["undefined"]], [".call", [".", "options", "onLogChunk"], "call", ["undefined"], ["quote", "stderr"], "s"]]]]],
-                  [".call", "child", "on", ["quote", "error"], ["lambda", [["e", "Error"]], ["if", ["not", "settled"], ["block", ["set!", "settled", true], ["ts/call", ["global", "clearTimeout"], "timer"], ["reject", "e"]]]]],
-                  [
-                    ".call",
-                    "child",
-                    "on",
-                    ["quote", "close"],
-                    [
-                      "lambda",
-                      [["code", "number | null"]],
-                      [
-                        "if",
-                        ["not", "settled"],
-                        [
-                          "block",
-                          ["set!", "settled", true],
-                          ["ts/call", ["global", "clearTimeout"], "timer"],
-                          [
-                            "if",
-                            ["!=", "code", 0],
-                            ["reject", ["new", "Error", ["template", ["quote", "claude CLI exited with code "], ["??", "code", -1], ["quote", ": "], [".call", "errOut", "slice", 0, 500]]]],
-                            ["resolve", ["parseClaudeCliJsonOutput", "out"]]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [".call", [".", "child", "stdin"], "write", "promptText"],
-                  [".call", [".", "child", "stdin"], "end"]
+                    "undefined"
+                  ]
+                ],
+                "systemPrompt",
+                [
+                  ".",
+                  "options",
+                  "systemPrompt"
                 ]
               ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "buildCliBackedModelAdapter",
-            [
-              "object/spread",
-              ["prop", "callIdPrefix", ["quote", "claude"]],
-              ["prop", "enableShellExec", "enableShell"],
-              ["prop", "hostLabel", ["quote", "Claude"]],
-              ["prop", "invokeOnce", "invokeOnce"],
-              ["when", ["!=", [".", "options", "onCost"], ["undefined"]], "onCost", [".", "options", "onCost"]],
-              ["when", ["!=", [".", "options", "systemPrompt"], ["undefined"]], "systemPrompt", [".", "options", "systemPrompt"]]
             ]
           ]
         ]
@@ -3571,13 +6267,11 @@
     "FireworksModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly enableShellExec?: boolean;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
     "AgyCliModelAdapterOptions": "{\n  readonly agyBin?: string;\n  readonly cwd?: string;\n  readonly effort?: string;\n  readonly enableShellExec?: boolean;\n  readonly modelId?: string;\n  readonly onLogChunk?: (stream: \"stderr\" | \"stdout\", chunk: string) => void;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n  readonly timeoutMs?: number;\n}",
     "AgyCliJsonEnvelope": "{\n  readonly conversationId: string;\n  readonly durationMs: number;\n  readonly result: string;\n  readonly status: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number; readonly reasoningTokens: number };\n}",
-    "ClaudeCliModelAdapterOptions": "{\n  readonly claudeBin?: string;\n  readonly cwd?: string;\n  readonly enableShellExec?: boolean;\n  readonly modelId?: string;\n  readonly onCost?: (costUsd: number) => void;\n  readonly onLogChunk?: (stream: \"stderr\" | \"stdout\", chunk: string) => void;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n  readonly timeoutMs?: number;\n}",
-    "ClaudeCliJsonEnvelope": "{\n  readonly costUsd: number;\n  readonly durationMs: number;\n  readonly model: string;\n  readonly result: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number };\n}",
     "ResolvedAgentModelConfig": "{\n  readonly autoCompactMode: AgentAutoCompactMode;\n  readonly compactThreshold: number;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly model: ModelAdapter;\n  readonly modelId: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly provider: AgentModelProvider;\n  readonly systemPrompt: string;\n  readonly tier: AgentHarnessTier;\n}"
   },
   "types": {
     "SubqReasoningEffort": "\"high\" | \"low\" | \"max\"",
-    "AgentModelProvider": "\"agy\" | \"claude\" | \"fireworks\" | \"subq\"",
+    "AgentModelProvider": "\"agy\" | \"fireworks\" | \"subq\"",
     "AgentHarnessTier": "\"frontier-minimal\" | \"guided-scaffold\"",
     "AtifTrajectoryDiff": "AtifTrajectoryDiffSpec",
     "RecordedModelTurn": "RecordedModelTurnSpec",
@@ -3951,16 +6645,46 @@
                       "enum",
                       [
                         "array/make",
-                        ["quote", "note"],
-                        ["quote", "question"],
-                        ["quote", "answer"],
-                        ["quote", "handoff"],
-                        ["quote", "claim"],
-                        ["quote", "decision"],
-                        ["quote", "blocker"],
-                        ["quote", "proof"],
-                        ["quote", "alert"],
-                        ["quote", "resolution"]
+                        [
+                          "quote",
+                          "note"
+                        ],
+                        [
+                          "quote",
+                          "question"
+                        ],
+                        [
+                          "quote",
+                          "answer"
+                        ],
+                        [
+                          "quote",
+                          "handoff"
+                        ],
+                        [
+                          "quote",
+                          "claim"
+                        ],
+                        [
+                          "quote",
+                          "decision"
+                        ],
+                        [
+                          "quote",
+                          "blocker"
+                        ],
+                        [
+                          "quote",
+                          "proof"
+                        ],
+                        [
+                          "quote",
+                          "alert"
+                        ],
+                        [
+                          "quote",
+                          "resolution"
+                        ]
                       ]
                     ],
                     "nullable"
@@ -4285,21 +7009,54 @@
               {
                 "maxResults": [
                   ".call",
-                  [".call", [".call", [".call", "z", "number"], "int"], "nullable"],
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
                   "describe",
-                  ["quote", "Maximum matching paths to return, or null for default (100)."]
+                  [
+                    "quote",
+                    "Maximum matching paths to return, or null for default (100)."
+                  ]
                 ],
                 "path": [
                   ".call",
-                  [".call", [".call", "z", "string"], "nullable"],
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
                   "describe",
-                  ["quote", "Relative directory root to search under, or null for workspace root."]
+                  [
+                    "quote",
+                    "Relative directory root to search under, or null for workspace root."
+                  ]
                 ],
                 "pattern": [
                   ".call",
-                  [".call", "z", "string"],
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
                   "describe",
-                  ["quote", "Glob pattern such as '**/*.ts' or '*.json'."]
+                  [
+                    "quote",
+                    "Glob pattern such as '**/*.ts' or '*.json'."
+                  ]
                 ]
               }
             ]
@@ -4319,21 +7076,54 @@
               {
                 "maxMatches": [
                   ".call",
-                  [".call", [".call", [".call", "z", "number"], "int"], "nullable"],
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "z",
+                        "number"
+                      ],
+                      "int"
+                    ],
+                    "nullable"
+                  ],
                   "describe",
-                  ["quote", "Maximum matching lines to return, or null for default (50)."]
+                  [
+                    "quote",
+                    "Maximum matching lines to return, or null for default (50)."
+                  ]
                 ],
                 "path": [
                   ".call",
-                  [".call", [".call", "z", "string"], "nullable"],
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "z",
+                      "string"
+                    ],
+                    "nullable"
+                  ],
                   "describe",
-                  ["quote", "Relative directory or file path to search under, or null for workspace root."]
+                  [
+                    "quote",
+                    "Relative directory or file path to search under, or null for workspace root."
+                  ]
                 ],
                 "pattern": [
                   ".call",
-                  [".call", "z", "string"],
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
                   "describe",
-                  ["quote", "Regex or literal substring pattern to search for."]
+                  [
+                    "quote",
+                    "Regex or literal substring pattern to search for."
+                  ]
                 ]
               }
             ]
@@ -5216,6 +8006,81 @@
               }
             ]
           }
+        ],
+        "multi-edit": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Atomically apply multiple exact-match replacements to one file (validates all edits uniquely before writing)."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "edits": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "array",
+                    [
+                      ".call",
+                      "z",
+                      "strictObject",
+                      {
+                        "newString": [
+                          ".call",
+                          [
+                            ".call",
+                            "z",
+                            "string"
+                          ],
+                          "describe",
+                          [
+                            "quote",
+                            "Replacement text."
+                          ]
+                        ],
+                        "oldString": [
+                          ".call",
+                          [
+                            ".call",
+                            "z",
+                            "string"
+                          ],
+                          "describe",
+                          [
+                            "quote",
+                            "Exact unique text to replace."
+                          ]
+                        ]
+                      }
+                    ]
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Ordered list of atomic replacements to apply."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Relative workspace file path to edit."
+                  ]
+                ]
+              }
+            ]
+          }
         ]
       }
     },
@@ -5339,6 +8204,10 @@
           [
             "quote",
             "write-file"
+          ],
+          [
+            "quote",
+            "multi-edit"
           ]
         ],
         "const"
@@ -5348,25 +8217,38 @@
       "export": true,
       "name": "AGY_CLI_DEFAULT_BIN",
       "type": "string",
-      "value": ["quote", "/Applications/Gemini.app/Contents/Helpers/agy"]
+      "value": [
+        "quote",
+        "/Applications/Gemini.app/Contents/Helpers/agy"
+      ]
     },
     {
       "export": true,
       "name": "AGY_DEFAULT_MODEL_ID",
       "type": "string",
-      "value": ["quote", "gemini-4-neon-medium"]
+      "value": [
+        "quote",
+        "gemini-4-neon-medium"
+      ]
     },
     {
       "export": true,
       "name": "AGY_DEFAULT_EFFORT",
       "type": "string",
-      "value": ["quote", "medium"]
+      "value": [
+        "quote",
+        "medium"
+      ]
     },
     {
       "export": false,
       "name": "AGY_MODEL_EFFORT_SUFFIX_RE",
       "type": "RegExp",
-      "value": ["regex", "-(?:low|medium|high|xhigh|max)$", "i"]
+      "value": [
+        "regex",
+        "-(?:low|medium|high|xhigh|max)$",
+        "i"
+      ]
     },
     {
       "export": true,
@@ -5375,30 +8257,18 @@
       "value": {
         "cachedInput": 0.15,
         "input": 1.25,
-        "output": 5.0
-      }
-    },
-    {
-      "export": true,
-      "name": "CLAUDE_CLI_DEFAULT_MODEL_ID",
-      "type": "string",
-      "value": ["quote", "haiku"]
-    },
-    {
-      "export": true,
-      "name": "CLAUDE_CLI_DEFAULT_PRICING",
-      "type": "AgentModelPricing",
-      "value": {
-        "cachedInput": 0.1,
-        "input": 1.0,
-        "output": 5.0
+        "output": 5
       }
     },
     {
       "export": false,
       "name": "CLAUDE_JSON_FENCE_RE",
       "type": "RegExp",
-      "value": ["regex", "```(?:json)?\\s*([\\s\\S]*?)```", "i"]
+      "value": [
+        "regex",
+        "```(?:json)?\\s*([\\s\\S]*?)```",
+        "i"
+      ]
     },
     {
       "export": true,

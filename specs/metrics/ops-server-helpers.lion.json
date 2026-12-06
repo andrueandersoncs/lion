@@ -2,11 +2,49 @@
   "module": "metrics-ops-server-helpers",
   "target": "packages/metrics/src/ops-server-helpers.ts",
   "tier": "compiled-module",
-  "description": "Leaf helpers extracted from ops-server for branch-isolated safety actions (prune-branch, queue-branch, enqueue-research-merge, discard-research-branch).",
+  "description": "Leaf helpers extracted from ops-server for branch-isolated safety actions, managed subprocess supervision, queue/inbox action dispatch, and Mission Control HTTP API routing.",
   "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["spawn"],
+      "typeNames": ["ChildProcess"]
+    },
+    {
+      "from": "node:http",
+      "typeNames": ["IncomingMessage", "ServerResponse"]
+    },
+    {
+      "from": "../../ui/src/types.ts",
+      "typeNames": ["UiNode"]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": ["cleanGitEnv"]
+    },
     {
       "from": "./merge-queue-cli.ts",
       "names": ["gitExec", "resolveGitSha"]
+    },
+    {
+      "from": "./ops-kernel.ts",
+      "names": ["validateInboxUrl"]
+    },
+    {
+      "from": "./ops-snapshot.ts",
+      "names": ["readResearchInbox"],
+      "typeNames": ["OpsManagedProcess", "OpsSnapshot"]
+    },
+    {
+      "from": "./ops-ui.ts",
+      "names": [
+        "parseOpsQueryTab",
+        "readOpsRequestBody as readRequestBody",
+        "resolveOpsActionMeta",
+        "sendOpsJson as sendJson",
+        "writeInboxItems",
+        "writeOpsSseHandshake"
+      ],
+      "typeNames": ["OpsUiState"]
     },
     {
       "from": "./queue-cli.ts",
@@ -14,17 +52,323 @@
       "typeNames": ["SharedQueueSessionHandle"]
     },
     {
+      "from": "./research-promote.ts",
+      "names": ["promoteRoadmapCandidatesToQueue"]
+    },
+    {
       "from": "./research-runner-kernel.ts",
       "names": ["assertBranchIsolatedSafety"]
     },
     {
       "from": "./work-queue.ts",
-      "names": ["enqueueMergeItem"]
+      "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "releaseWorkLease"]
     }
   ],
-  "interfaces": {},
+  "interfaces": {
+    "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
+    "OpsManagedSpawnContext": "{\n  readonly broadcastUi: () => unknown;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getLatestSnap: () => OpsSnapshot;\n  readonly nextProcId: (kind: ManagedProcRecord[\"kind\"]) => string;\n  readonly procs: ManagedProcRecord[];\n  readonly repoRoot: string;\n  readonly reportSubagent: (id: string, state: \"completed\" | \"error\" | \"inferring\", label: string) => void;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly snapshotProcs: () => readonly OpsManagedProcess[];\n  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState[\"activeTab\"]>;\n}",
+    "OpsQueueInboxActionContext": "{\n  readonly drafts: OpsUiState[\"drafts\"];\n  readonly repoRoot: string;\n  readonly storePath: string | undefined;\n}",
+    "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n}"
+  },
   "constants": [],
   "functions": [
+    {
+      "name": "spawnOpsManagedProcess",
+      "export": true,
+      "doc": "Spawns one supervised Mission Control child process (`bun <args>`) with clean git env, bounded ring-buffer log tailing, OSC 7501 status reporting, and throttled SSE broadcasts.",
+      "params": [
+        ["ctx", "OpsManagedSpawnContext"],
+        ["kind", "ManagedProcRecord[\"kind\"]"],
+        ["args", "readonly string[]"]
+      ],
+      "returns": "ManagedProcRecord",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "id", [".call", "ctx", "nextProcId", "kind"]],
+        ["define", "cmdText", ["template", ["quote", "bun "], [".call", "args", "join", ["quote", " "]]]],
+        ["define", "child", ["spawn", ["quote", "bun"], ["array/make", ["spread", "args"]], { "cwd": [".", "ctx", "repoRoot"], "env": ["cleanGitEnv"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }]],
+        ["define", "rec", ["as", { "child": "child", "command": "cmdText", "exitCode": ["null"], "id": "id", "kind": "kind", "logLines": ["array/make", ["template", ["quote", "[started] "], "cmdText"]], "pid": [".", "child", "pid"], "startedAt": [".call", ["new", "Date"], "toISOString"], "status": ["quote", "running"] }, "ManagedProcRecord"]],
+        [".call", [".", "ctx", "procs"], "unshift", "rec"],
+        ["if", ["number/greaterThan", [".", [".", "ctx", "procs"], "length"], 20], [".call", [".", "ctx", "procs"], "pop"]],
+        [".call", "ctx", "reportSubagent", "id", ["quote", "inferring"], "cmdText"],
+        ["let", "chunkTimer", ["null"], "ReturnType<typeof setTimeout> | null"],
+        [
+          "define",
+          "scheduleLogBroadcast",
+          [
+            "lambda",
+            [],
+            [
+              "if",
+              ["=", "chunkTimer", ["null"]],
+              [
+                "set!",
+                "chunkTimer",
+                [
+                  "ts/call",
+                  ["global", "setTimeout"],
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      ["set!", "chunkTimer", ["null"]],
+                      [".call", "ctx", "setLatestSnap", ["object/spread", [".call", "ctx", "getLatestSnap"], { "processes": [".call", "ctx", "snapshotProcs"] }]],
+                      [".call", "ctx", "broadcastUi"]
+                    ]
+                  ],
+                  120
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "appendChunk",
+          [
+            "lambda",
+            [["chunk", "Buffer"]],
+            [
+              "begin",
+              [
+                "for-of",
+                "line",
+                [".call", [".call", "chunk", "toString", ["quote", "utf8"]], "split", ["quote", "\n"]],
+                [
+                  "if",
+                  ["number/greaterThan", [".", [".call", "line", "trim"], "length"], 0],
+                  [
+                    "block",
+                    [".call", [".", "rec", "logLines"], "push", "line"],
+                    ["if", ["number/greaterThan", [".", [".", "rec", "logLines"], "length"], 80], [".call", [".", "rec", "logLines"], "shift"]]
+                  ]
+                ]
+              ],
+              ["if", ["number/greaterThan", [".", [".", "ctx", "sseClients"], "size"], 0], ["ts/call", "scheduleLogBroadcast"]]
+            ]
+          ]
+        ],
+        ["if", ["!=", [".", "child", "stdout"], ["null"]], [".call", [".", "child", "stdout"], "on", ["quote", "data"], "appendChunk"]],
+        ["if", ["!=", [".", "child", "stderr"], ["null"]], [".call", [".", "child", "stderr"], "on", ["quote", "data"], "appendChunk"]],
+        [
+          ".call",
+          "child",
+          "on",
+          ["quote", "close"],
+          [
+            "lambda",
+            [["code", "number | null"]],
+            [
+              "begin",
+              ["if", ["!=", "chunkTimer", ["null"]], ["block", ["ts/call", ["global", "clearTimeout"], "chunkTimer"], ["set!", "chunkTimer", ["null"]]]],
+              ["set!", [".", "rec", "child"], ["null"]],
+              ["set!", [".", "rec", "exitCode"], "code"],
+              ["if", ["=", [".", "rec", "status"], ["quote", "running"]], ["set!", [".", "rec", "status"], ["quote", "exited"]]],
+              [".call", [".", "rec", "logLines"], "push", ["template", ["quote", "[exited code="], ["??", "code", -1], ["quote", "]"]]],
+              [".call", "ctx", "reportSubagent", "id", ["if", ["=", "code", 0], ["quote", "completed"], ["quote", "error"]], "cmdText"],
+              [
+                ".call",
+                [".call", "ctx", "buildCurrentSnapshot"],
+                "then",
+                [
+                  "lambda",
+                  [["s", "OpsSnapshot"]],
+                  ["begin", [".call", "ctx", "setLatestSnap", "s"], [".call", "ctx", "broadcastUi"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "rec"]
+      ]
+    },
+    {
+      "name": "runOpsQueueAndInboxActions",
+      "export": true,
+      "async": true,
+      "doc": "Handles Mission Control queue mutations and inbox management actions (enqueue-task, release-task, advance-clock, promote-candidate, promote-run, remove-inbox-lead, queue-scout-lead).",
+      "params": [
+        ["ctx", "OpsQueueInboxActionContext"],
+        ["type", "string"],
+        ["action", "Record<string, unknown>"]
+      ],
+      "returns": "Promise<{ readonly drafts?: OpsUiState[\"drafts\"] | undefined; readonly message: string } | undefined>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "type", ["quote", "enqueue-task"]],
+          [
+            "block",
+            ["define", "d", [".", "ctx", "drafts"]],
+            ["define", "tid", [".call", [".", "d", "taskId"], "trim"]],
+            ["define", "ttl", [".call", [".", "d", "taskTitle"], "trim"]],
+            ["if", ["or", ["=", [".", "tid", "length"], 0], ["=", [".", "ttl", "length"], 0]], ["throw", ["new", "Error", ["quote", "Task ID and Title are required to enqueue a task."]]]],
+            ["define", "deps", [".call", [".call", [".call", [".", "d", "taskBlockedBy"], "split", ["quote", ","]], "map", ["lambda", [["s", "string"]], [".call", "s", "trim"]]], "filter", ["lambda", [["s", "string"]], ["number/greaterThan", [".", "s", "length"], 0]]]],
+            ["define", "mag", ["as", [".", "d", "taskMagnitude"], "\"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\""]],
+            ["ts/await", ["withSharedQueueRetry", [".", "ctx", "repoRoot"], [".", "ctx", "storePath"], ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueWorkTask", [".", "h", "session"], { "blockedBy": "deps", "createdAtMs": [".call", ["global", "Date"], "now"], "id": "tid", "magnitude": "mag", "title": "ttl" }]]]]],
+            ["return", { "drafts": ["object/spread", "d", { "taskBlockedBy": ["quote", ""], "taskId": ["quote", ""], "taskTitle": ["quote", ""] }], "message": ["template", ["quote", "Enqueued task "], "tid", ["quote", " ["], "mag", ["quote", "]"]] }]
+          ]
+        ],
+        [
+          "if",
+          ["=", "type", ["quote", "release-task"]],
+          [
+            "block",
+            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]]],
+            ["define", "aid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "agentId"]], ["quote", ""]]]],
+            ["define", "ep", ["ts/call", ["global", "Number"], ["??", ["index", "action", ["quote", "epoch"]], 1]]],
+            ["ts/await", ["withSharedQueueRetry", [".", "ctx", "repoRoot"], [".", "ctx", "storePath"], ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["releaseWorkLease", [".", "h", "session"], { "agentId": "aid", "epoch": "ep", "taskId": "tid" }]]]]],
+            ["return", { "message": ["template", ["quote", "Released lease on "], "tid", ["quote", " (epoch "], "ep", ["quote", ")"]] }]
+          ]
+        ],
+        [
+          "if",
+          ["=", "type", ["quote", "advance-clock"]],
+          [
+            "block",
+            ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+            ["ts/await", ["withSharedQueueRetry", [".", "ctx", "repoRoot"], [".", "ctx", "storePath"], ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["advanceWorkClock", [".", "h", "session"], "nowMs"]]]]],
+            ["return", { "message": ["template", ["quote", "Advanced work/clock to "], "nowMs"] }]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", "type", ["quote", "promote-candidate"]], ["=", "type", ["quote", "promote-run"]]],
+          [
+            "block",
+            ["define", "candId", ["if", ["=", ["typeof", ["index", "action", ["quote", "candidateId"]]], ["quote", "string"]], ["as", ["index", "action", ["quote", "candidateId"]], "string"], ["undefined"]]],
+            ["define", "runId", ["if", ["=", ["typeof", ["index", "action", ["quote", "runId"]]], ["quote", "string"]], ["as", ["index", "action", ["quote", "runId"]], "string"], ["undefined"]]],
+            ["define", "rep", ["ts/await", ["promoteRoadmapCandidatesToQueue", { "candidateIds": ["if", ["!=", "candId", ["undefined"]], ["array/make", "candId"], ["array/make"]], "dryRun": false, "repoRoot": [".", "ctx", "repoRoot"], "runId": "runId", "storePath": [".", "ctx", "storePath"] }]]],
+            ["return", { "message": ["template", ["quote", "Promoted "], [".", "rep", "enqueuedCount"], ["quote", " candidate(s) into work queue (skipped "], [".", "rep", "skippedCount"], ["quote", ")"]] }]
+          ]
+        ],
+        [
+          "if",
+          ["=", "type", ["quote", "remove-inbox-lead"]],
+          [
+            "block",
+            ["define", "lid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "leadId"]], ["quote", ""]]]],
+            ["define", "kept", [".call", ["readResearchInbox", [".", "ctx", "repoRoot"]], "filter", ["lambda", [["it", "OpsSnapshot[\"inboxItems\"][number]"]], ["!=", [".", "it", "id"], "lid"]]]],
+            ["writeInboxItems", [".", "ctx", "repoRoot"], "kept"],
+            ["return", { "message": ["template", ["quote", "Removed inbox lead "], "lid"] }]
+          ]
+        ],
+        [
+          "if",
+          ["=", "type", ["quote", "queue-scout-lead"]],
+          [
+            "block",
+            ["define", "rawUrl", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "url"]], ["quote", ""]]], "trim"]],
+            ["if", ["not", ["validateInboxUrl", "rawUrl"]], ["throw", ["new", "Error", ["quote", "Scout lead URL must be a valid http:// or https:// URL."]]]],
+            ["define", "title", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "title"]], "rawUrl"]]],
+            ["define", "dom", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "domain"]], ["quote", "pl_compilers"]]]],
+            ["define", "lvl", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "level"]], ["quote", "system"]]]],
+            ["define", "existing", ["readResearchInbox", [".", "ctx", "repoRoot"]]],
+            ["define", "nextId", ["template", ["quote", "inbox-"], [".call", ["global", "Date"], "now"]]],
+            ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": "dom", "id": "nextId", "level": "lvl", "notes": ["quote", "Promoted from Harvested Scout Leads in Mission Control"], "title": "title", "url": "rawUrl" }]]],
+            ["writeInboxItems", [".", "ctx", "repoRoot"], "nextItems"],
+            ["return", { "message": ["template", ["quote", "Added scout lead to Research Inbox: "], "title"] }]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "handleOpsHttpApiRoute",
+      "export": true,
+      "async": true,
+      "doc": "Dispatches authenticated Mission Control HTTP API routes (/api/ops/snapshot, /api/ops/ui, /api/ops/events, /api/ops/action, and 404).",
+      "params": [
+        ["ctx", "OpsHttpApiRouteContext"],
+        ["req", "IncomingMessage"],
+        ["res", "ServerResponse"],
+        ["rawUrl", "string"],
+        ["pathOnly", "string"],
+        ["reqMethod", "string"],
+        ["corsHeaderOrigin", "string | undefined"]
+      ],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["and", ["=", "reqMethod", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/snapshot"]]],
+          [
+            "block",
+            ["define", "snap", ["ts/await", [".call", "ctx", "buildCurrentSnapshot"]]],
+            [".call", "ctx", "setLatestSnap", "snap"],
+            ["sendJson", "res", 200, "snap", "corsHeaderOrigin"],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", "reqMethod", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/ui"]]],
+          [
+            "block",
+            ["define", "reqTab", ["??", ["parseOpsQueryTab", "rawUrl"], [".", [".call", "ctx", "getUiState"], "activeTab"]]],
+            ["define", "snap", ["ts/await", [".call", "ctx", "buildCurrentSnapshot"]]],
+            [".call", "ctx", "setLatestSnap", "snap"],
+            ["sendJson", "res", 200, { "activeTab": "reqTab", "rev": [".call", "ctx", "getRev"], "tree": [".call", "ctx", "renderForTab", "reqTab"] }, "corsHeaderOrigin"],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", "reqMethod", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/events"]]],
+          [
+            "block",
+            ["define", "clientTab", ["??", ["parseOpsQueryTab", "rawUrl"], [".", [".call", "ctx", "getUiState"], "activeTab"]]],
+            [".call", [".", "ctx", "sseClients"], "set", "res", "clientTab"],
+            ["writeOpsSseHandshake", "res", "clientTab", [".call", "ctx", "getRev"], [".call", "ctx", "renderForTab", "clientTab"]],
+            [".call", "req", "on", ["quote", "close"], ["lambda", [], [".call", [".", "ctx", "sseClients"], "delete", "res"]]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", "reqMethod", ["quote", "POST"]], ["=", "pathOnly", ["quote", "/api/ops/action"]]],
+          [
+            "block",
+            ["if", ["!=", ["index", [".", "req", "headers"], ["quote", "x-lion-ops"]], ["quote", "1"]], ["block", ["sendJson", "res", 403, { "error": ["quote", "Missing X-Lion-Ops: 1 CSRF header."] }, "corsHeaderOrigin"], ["return"]]],
+            ["define", "queryTab", ["parseOpsQueryTab", "rawUrl"]],
+            ["define", "rawBody", ["ts/await", ["readRequestBody", "req"]]],
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "rawBody"], "{ readonly action?: Record<string, unknown>; readonly value?: unknown }"]],
+            ["define", "act", ["??", [".", "parsed", "action"], {}]],
+            ["define", "actType", ["ts/call", ["global", "String"], ["??", ["index", "act", ["quote", "type"]], ["quote", ""]]]],
+            [
+              "try",
+              [
+                "block",
+                ["define", "msg", ["ts/await", [".call", "ctx", "handleAction", "act", [".", "parsed", "value"]]]],
+                ["if", ["and", ["=", "actType", ["quote", "update-draft"]], ["=", ["index", "act", ["quote", "debounce"]], true]], ["block", ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": [".call", "ctx", "getRev"] }, "corsHeaderOrigin"], ["return"]]],
+                ["define", "meta", ["resolveOpsActionMeta", "actType", "queryTab", [".", [".call", "ctx", "getUiState"], "activeTab"]]],
+                ["if", [".", "meta", "showToast"], [".call", "ctx", "setToast", "msg", ["quote", "ok"]]],
+                ["define", "responseTab", [".", "meta", "responseTab"]],
+                ["define", "tree", ["if", ["=", "actType", ["quote", "set-tab"]], [".call", "ctx", "renderForTab", "responseTab"], [".call", "ctx", "broadcastUi", "responseTab"]]],
+                ["sendJson", "res", 200, { "activeTab": "responseTab", "message": "msg", "ok": true, "rev": [".call", "ctx", "getRev"], "tree": "tree" }, "corsHeaderOrigin"]
+              ],
+              "actErr",
+              [
+                "block",
+                ["define", "errText", ["if", ["instanceof", "actErr", "Error"], [".", "actErr", "message"], ["ts/call", ["global", "String"], "actErr"]]],
+                [".call", "ctx", "setToast", "errText", ["quote", "error"]],
+                ["define", "errTab", ["??", "queryTab", [".", [".call", "ctx", "getUiState"], "activeTab"]]],
+                ["define", "tree", [".call", "ctx", "broadcastUi", "errTab"]],
+                ["sendJson", "res", 400, { "activeTab": "errTab", "error": "errText", "ok": false, "rev": [".call", "ctx", "getRev"], "tree": "tree" }, "corsHeaderOrigin"]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        ["sendJson", "res", 404, { "error": ["template", ["quote", "Not found: "], "pathOnly"] }, "corsHeaderOrigin"]
+      ]
+    },
     {
       "name": "runOpsBranchAction",
       "export": true,

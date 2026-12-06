@@ -22744,6 +22744,122 @@
               "src/tests/worker-memory-loop.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "policy-unsanitized-git-spawn: skips raw process.env spread check"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/policy/unsanitized-git-spawn.ts"
+          ],
+          "find": [
+            "quote",
+            "if (isRawProcessEnvExpr(prop.initializer)) {\n                              envSpreadsRawProcessEnv = true;\n                            }"
+          ],
+          "replace": [
+            "quote",
+            "if (false && isRawProcessEnvExpr(prop.initializer)) {\n                              envSpreadsRawProcessEnv = true;\n                            }"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/policy-unsanitized-git-spawn.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-models: parseAgyStreamJsonOutput drops result text"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/models.ts"
+          ],
+          "find": [
+            "quote",
+            "return { conversationId, durationMs, \"result\": (hasFinalResult ? finalResult : accumText), status, \"usage\": { cachedTokens, completionTokens, promptTokens, reasoningTokens } };"
+          ],
+          "replace": [
+            "quote",
+            "return { conversationId, durationMs, \"result\": \"\", status, \"usage\": { cachedTokens, completionTokens, promptTokens, reasoningTokens } };"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-runtime: multi-edit skips workspace.multiEdit dispatch"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/runtime.ts"
+          ],
+          "find": [
+            "quote",
+            "return Effect.map(options.workspace.multiEdit(String((args.path ?? \"\")), ops), ((updated: string) => capAndSpillOutput(\"multi-edit\", updated)));"
+          ],
+          "replace": [
+            "quote",
+            "return Effect.succeed(\"skipped-multi-edit\");"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-worker-memory-loop: buildMetaOptimizeProposalProgram skips gate"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/worker-memory-loop.ts"
+          ],
+          "find": [
+            "quote",
+            "const allowStage = shouldStageMetaOptimizeProposal(input.promotionAllowed, deltaBps, (cid.length > 0), isHost);"
+          ],
+          "replace": [
+            "quote",
+            "const allowStage = true;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/worker-memory-loop.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true

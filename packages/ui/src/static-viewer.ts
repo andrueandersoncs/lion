@@ -109,8 +109,8 @@ const mkSvg = (tag: string, attrs: Readonly<Record<string, string | number | und
 /** Mounts the zero-movement interactive architecture diff viewer into root with strict textContent/createElementNS DOM creation (zero innerHTML). */
 export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, metaLabel: string): void => {
   root.textContent = "";
-  const rawNodes = ((page.nodes ?? [])).map(((n) => ({ "ch": String(((n).ch ?? "same")), "group": String(((n).group ?? "")), "id": String(((n).id ?? "")), "kind": String(((n).kind ?? "service")), "label": String(((n).label ?? (n).id)), "metric": "", "subtitle": String(((n).subtitle ?? "")), "tone": "" })));
-  const rawEdges = ((page.edges ?? [])).map(((e) => ({ "broken": ((e).broken === true), "ch": String(((e).ch ?? "same")), "from": String(((e).from ?? (e).src)), "label": String(((e).label ?? (e).kind)), "to": String(((e).to ?? (e).tgt)), "tone": "" })));
+  const rawNodes = ((page.nodes ?? [])).map(((n) => ({ "ch": String(((n).ch ?? "same")), "group": String(((n).group ?? "")), "id": String(((n).id ?? "")), "kind": String(((n).kind ?? "service")), "label": String((((n).label ?? (n).id) ?? "")), "metric": "", "subtitle": String(((n).subtitle ?? "")), "tone": "" })));
+  const rawEdges = ((page.edges ?? [])).map(((e) => ({ "broken": ((e).broken === true), "ch": String(((e).ch ?? "same")), "from": String((((e).from ?? (e).src) ?? "")), "label": String((((e).label ?? (e).kind) ?? "")), "to": String((((e).to ?? (e).tgt) ?? "")), "tone": "" })));
   const bundled = bundleIdenticalExternals(shortenDottedLabels(rawNodes), rawEdges);
   const nodes = bundled.nodes;
   const edges = bundled.edges;

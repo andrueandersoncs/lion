@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { createBudgetPool } from "../../../agent/src/governance.ts";
+import { parseAgyStreamJsonOutput } from "../../../agent/src/models.ts";
 import {
   createAgentHost,
   createMemoryWorkspace,
@@ -28,11 +29,7 @@ import {
   replayEvaluateAtif,
   selectCostAdjustedParetoFrontier,
 } from "../jaz-eval.ts";
-import {
-  parseClaudeJsonResponse,
-  parseStructuredModelAction,
-  runJazEvalCli,
-} from "../jaz-eval-cli.ts";
+import { parseStructuredModelAction, runJazEvalCli } from "../jaz-eval-cli.ts";
 import {
   dominatesCostAdjusted,
   jazPromotionGateAllows,
@@ -450,32 +447,42 @@ describe("@lionlang/metrics JAZ Stage-2 statistical eval & spec-grammar guards",
     },
     ({ answerTok, badFlag, inTok, outTok, seed }) =>
       Effect.promise(async () => {
-        const claudeStdout = JSON.stringify([
-          { subtype: "init", type: "system" },
-          {
-            duration_ms: 420,
-            modelUsage: {
-              "claude-haiku-5-5": { canonicalModel: "claude-haiku-5-5" },
+        const agyStreamStdout = [
+          JSON.stringify({
+            conversation_id: "conv-jaz-1",
+            event: "init",
+            init: { model: "gemini-4-neon-medium" },
+          }),
+          JSON.stringify({
+            conversation_id: "conv-jaz-1",
+            event: "result",
+            result: {
+              conversation_id: "conv-jaz-1",
+              duration_seconds: 0.42,
+              response: `\`\`\`json\n{"answer":"${answerTok}"}\n\`\`\``,
+              status: "SUCCESS",
+              usage: {
+                cache_read_tokens: 50,
+                input_tokens: inTok,
+                output_tokens: outTok,
+                thinking_tokens: 12,
+              },
             },
-            result: `\`\`\`json\n{"answer":"${answerTok}"}\n\`\`\``,
-            total_cost_usd: 0.0012,
-            type: "result",
-            usage: {
-              cache_creation_input_tokens: 100,
-              cache_read_input_tokens: 50,
-              input_tokens: inTok,
-              output_tokens: outTok,
-            },
-          },
-        ]);
-        const parsed = parseClaudeJsonResponse(claudeStdout);
-        expect(parsed.costUsd).toBeCloseTo(0.0012, 6);
-        expect(parsed.model).toBe("claude-haiku-5-5");
+          }),
+        ].join("\n");
+        const parsed = parseAgyStreamJsonOutput(agyStreamStdout);
+        expect(parsed.durationMs).toBe(420);
+        expect(parsed.status).toBe("SUCCESS");
         expect(parsed.usage).toEqual({
           cachedTokens: 50,
           completionTokens: outTok,
-          promptTokens: inTok + 100,
+          promptTokens: inTok,
+          reasoningTokens: 12,
         });
+
+        const defaultOpts = parseJazEvalArgs([]);
+        expect(defaultOpts.provider).toBe("agy");
+        expect(defaultOpts.model).toBe("gemini-4-neon-medium");
 
         const ansAction = parseStructuredModelAction(parsed.result);
         expect(ansAction.text).toBe(answerTok);

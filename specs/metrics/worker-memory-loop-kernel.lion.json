@@ -52,6 +52,24 @@
         [["number/greaterThan", "requested", 8], 8],
         ["else", "requested"]
       ]
+    },
+    {
+      "name": "shouldStageMetaOptimizeProposal",
+      "doc": "Fail-closed promotion bridge: only held-out-verified metaOptimize winners (promotionAllowed && deltaPassRateBps > 0 && hasCandidateId && isHostAttested) may stage a pending human-approved Mission Control curation_proposal.",
+      "params": [
+        ["promotionAllowed", "boolean"],
+        ["deltaPassRateBps", "number"],
+        ["hasCandidateId", "boolean"],
+        ["isHostAttested", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "promotionAllowed",
+        ["number/greaterThan", "deltaPassRateBps", 0],
+        "hasCandidateId",
+        "isHostAttested"
+      ]
     }
   ],
   "theorems": [
@@ -116,6 +134,31 @@
               ["number/lessThan", ["clampPromptMemoryLimit", "?n"], 1],
               ["number/greaterThan", ["clampPromptMemoryLimit", "?n"], 8],
               ["not", ["=", ["clampPromptMemoryLimit", ["clampPromptMemoryLimit", "?n"]], ["clampPromptMemoryLimit", "?n"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldStageMetaOptimizeProposal never stages unapproved, non-positive-delta, empty-id, or untrusted candidates",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?allow", "?bps", "?hasId", "?host"],
+          [
+            "and",
+            ["schema/fits?", "?allow", "value/boolean?"],
+            ["schema/fits?", "?bps", "value/integer?"],
+            ["schema/fits?", "?hasId", "value/boolean?"],
+            ["schema/fits?", "?host", "value/boolean?"],
+            ["shouldStageMetaOptimizeProposal", "?allow", "?bps", "?hasId", "?host"],
+            [
+              "or",
+              ["not", "?allow"],
+              ["number/lessThanOrEqualTo", "?bps", 0],
+              ["not", "?hasId"],
+              ["not", "?host"]
             ]
           ]
         ]

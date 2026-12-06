@@ -39,10 +39,7 @@
       "names": [
         "AGY_DEFAULT_MODEL_ID",
         "AGY_NEON_PRICING_PER_MILLION",
-        "CLAUDE_CLI_DEFAULT_MODEL_ID",
-        "CLAUDE_CLI_DEFAULT_PRICING",
         "createAgyModelAdapter",
-        "createClaudeCliModelAdapter",
         "createFireworksModelAdapter",
         "createSubqModelAdapter",
         "DEFAULT_AGENT_SYSTEM_PROMPT",
@@ -65,7 +62,7 @@
     }
   ],
   "interfaces": {
-    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly claudeBin?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"claude\" | \"fireworks\" | \"subq\" | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
+    "LionAgentWorktreeTaskOptions": "{\n  readonly agentId?: string | undefined;\n  readonly board?: AgentBoardAdapter | undefined;\n  readonly boardStorePath?: string | undefined;\n  readonly agyBin?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"agy\" | \"fireworks\" | \"subq\" | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
     "LionAgentWorktreeTaskResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}"
   },
   "functions": [
@@ -76,10 +73,6 @@
         [
           "options",
           "LionAgentWorktreeTaskOptions"
-        ],
-        [
-          "costTracker",
-          "{ totalCostUsd: number }"
         ]
       ],
       "returns": "{ readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined }",
@@ -354,162 +347,6 @@
           ]
         ],
         [
-          "if",
-          [
-            "=",
-            "prov",
-            [
-              "quote",
-              "claude"
-            ]
-          ],
-          [
-            "return",
-            {
-              "model": [
-                "createClaudeCliModelAdapter",
-                [
-                  "object/spread",
-                  [
-                    "when",
-                    [
-                      "!=",
-                      [
-                        ".",
-                        "options",
-                        "claudeBin"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "claudeBin",
-                    [
-                      ".",
-                      "options",
-                      "claudeBin"
-                    ]
-                  ],
-                  [
-                    "prop",
-                    "cwd",
-                    [
-                      ".",
-                      "options",
-                      "cwd"
-                    ]
-                  ],
-                  [
-                    "prop",
-                    "enableShellExec",
-                    [
-                      "!=",
-                      [
-                        ".",
-                        "options",
-                        "enableShellExec"
-                      ],
-                      false
-                    ]
-                  ],
-                  [
-                    "prop",
-                    "modelId",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "options",
-                        "modelId"
-                      ],
-                      "CLAUDE_CLI_DEFAULT_MODEL_ID"
-                    ]
-                  ],
-                  [
-                    "prop",
-                    "onCost",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "usd",
-                          "number"
-                        ]
-                      ],
-                      [
-                        "set!",
-                        [
-                          ".",
-                          "costTracker",
-                          "totalCostUsd"
-                        ],
-                        [
-                          "number/add",
-                          [
-                            ".",
-                            "costTracker",
-                            "totalCostUsd"
-                          ],
-                          "usd"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "when",
-                    [
-                      "!=",
-                      [
-                        ".",
-                        "options",
-                        "onLogChunk"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "onLogChunk",
-                    [
-                      ".",
-                      "options",
-                      "onLogChunk"
-                    ]
-                  ],
-                  [
-                    "when",
-                    [
-                      "!=",
-                      [
-                        ".",
-                        "options",
-                        "systemPrompt"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    "systemPrompt",
-                    [
-                      ".",
-                      "options",
-                      "systemPrompt"
-                    ]
-                  ]
-                ]
-              ],
-              "pricing": [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "pricingPerMillionTokens"
-                ],
-                "CLAUDE_CLI_DEFAULT_PRICING"
-              ]
-            }
-          ]
-        ],
-        [
           "return",
           {
             "model": [
@@ -748,18 +585,10 @@
         ],
         [
           "define",
-          "costTracker",
-          {
-            "totalCostUsd": 0
-          }
-        ],
-        [
-          "define",
           "resolved",
           [
             "resolveDogfoodModelAdapter",
-            "options",
-            "costTracker"
+            "options"
           ]
         ],
         [
@@ -1617,31 +1446,9 @@
           "define",
           "costUsd",
           [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  "costTracker",
-                  "totalCostUsd"
-                ],
-                0
-              ],
-              [
-                ".",
-                "costTracker",
-                "totalCostUsd"
-              ]
-            ],
-            [
-              "else",
-              [
-                ".",
-                "snap",
-                "usedCostUsd"
-              ]
-            ]
+            ".",
+            "snap",
+            "usedCostUsd"
           ]
         ],
         [

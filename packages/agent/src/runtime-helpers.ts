@@ -239,6 +239,11 @@ export interface ContextIndex {
   readonly unsafeById: ReadonlyMap<string, string>;
 }
 
+export interface MultiEditOperation {
+  readonly newString: string;
+  readonly oldString: string;
+}
+
 export type AgentAutoCompactMode = "overflow_only" | "threshold";
 
 export type OsSandboxMode = "auto" | "bwrap" | "none" | "sandbox-exec" | "unshare";
@@ -411,6 +416,32 @@ export const grepMemoryFiles = (files: ReadonlyMap<string, string>, pattern: str
     }
   }
   return allHits.length === 0 ? "No matches found." : allHits.join("\n");
+};
+
+/** Atomically applies an ordered list of exact-match replacements to UTF-8 text; validates every edit matches uniquely before returning the updated content so partial edits never occur on error. */
+export const applyMultiEditOperations = (contents: string, edits: readonly MultiEditOperation[]): string => {
+  if (edits.length === 0) {
+    throw new Error("multi-edit requires at least one edit operation.");
+  }
+  let current: string = contents;
+  for (let ei = 0; ei < edits.length; ei += 1) {
+    {
+      const op = edits[ei];
+      if (op === undefined) {
+        continue;
+      }
+      const oldStr = op.oldString;
+      if (oldStr.length === 0) {
+        throw new Error(`multi-edit[${ei}]: oldString must be non-empty.`);
+      }
+      const parts = current.split(oldStr);
+      if (parts.length !== 2) {
+        throw new Error(`multi-edit[${ei}]: expected exactly 1 match for oldString (found ${parts.length - 1}).`);
+      }
+      current = `${parts[0] ?? ""}${op.newString}${parts[1] ?? ""}`;
+    }
+  }
+  return current;
 };
 
 /** Builds optional OS-level process sandbox spawn command and args (macOS sandbox-exec Seatbelt, Linux bwrap, or unshare) for NodeShellAdapter. */

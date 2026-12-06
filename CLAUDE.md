@@ -85,7 +85,7 @@ bun run pairs && bun run stale                         # interop pairs & stale r
 bun run research-scout status && bun run research-runner run --url <url> # autonomous 12-gate research & frontier
 bun run capability [--agents --budget 25]              # capability corpus grading
 bun run proc-eval [--from-db|--agents --concurrency 3 --compare-baseline --compare-v2 --gepa-step --shared --rex]
-bun run jaz-eval [--provider claude|subq|fireworks|dry-run --budget 10] # multi-seed paired agent harness eval
+bun run jaz-eval [--provider agy|subq|fireworks|dry-run --budget 10] # multi-seed paired agent harness eval
 bun run quality --proof && bun run measure --against main && bun run bench --against main && bun run scale --against main
 bun run affected --map [--changed|--only <files>] && bun run affected --run [--no-cache] && bun run affected --check [--changed|--changed-packages]
 bun run mutate [--affected|--in <files>]               # mutation testing
