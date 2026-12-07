@@ -26493,6 +26493,163 @@
     ]
   ],
   [
+    "define",
+    "hot_reload_drain_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "codeChanged"], 0],
+            ["=", ["object/get", "s", "runningProcs"], 1],
+            ["=", ["object/get", "s", "reloaded"], 0],
+            ["=", ["object/get", "s", "spawnsWhilePending"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "spawnsWhilePending"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "runningProcs"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "runningProcs"], 2],
+            [
+              "or",
+              ["=", ["object/get", "s", "reloaded"], 0],
+              [
+                "and",
+                ["=", ["object/get", "s", "codeChanged"], 1],
+                ["=", ["object/get", "s", "runningProcs"], 0]
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "codeChanged"], 0],
+              ["=", ["object/get", "s", "reloaded"], 0],
+              ["=", ["object/get", "s2", "codeChanged"], 1],
+              ["=", ["object/get", "s2", "runningProcs"], ["object/get", "s", "runningProcs"]],
+              ["=", ["object/get", "s2", "reloaded"], 0],
+              ["=", ["object/get", "s2", "spawnsWhilePending"], ["object/get", "s", "spawnsWhilePending"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "codeChanged"], 0],
+              ["=", ["object/get", "s", "reloaded"], 0],
+              ["number/lessThan", ["object/get", "s", "runningProcs"], 2],
+              ["=", ["object/get", "s2", "codeChanged"], 0],
+              ["=", ["object/get", "s2", "runningProcs"], ["number/add", ["object/get", "s", "runningProcs"], 1]],
+              ["=", ["object/get", "s2", "reloaded"], 0],
+              ["=", ["object/get", "s2", "spawnsWhilePending"], ["object/get", "s", "spawnsWhilePending"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "reloaded"], 0],
+              ["number/greaterThan", ["object/get", "s", "runningProcs"], 0],
+              ["=", ["object/get", "s2", "codeChanged"], ["object/get", "s", "codeChanged"]],
+              ["=", ["object/get", "s2", "runningProcs"], ["number/subtract", ["object/get", "s", "runningProcs"], 1]],
+              ["=", ["object/get", "s2", "reloaded"], 0],
+              ["=", ["object/get", "s2", "spawnsWhilePending"], ["object/get", "s", "spawnsWhilePending"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "codeChanged"], 1],
+              ["=", ["object/get", "s", "runningProcs"], 0],
+              ["=", ["object/get", "s", "reloaded"], 0],
+              ["=", ["object/get", "s2", "codeChanged"], 1],
+              ["=", ["object/get", "s2", "runningProcs"], 0],
+              ["=", ["object/get", "s2", "reloaded"], 1],
+              ["=", ["object/get", "s2", "spawnsWhilePending"], ["object/get", "s", "spawnsWhilePending"]]
+            ]
+          ]
+        ],
+        "vars": {
+          "codeChanged": "value/integer?",
+          "reloaded": "value/integer?",
+          "runningProcs": "value/integer?",
+          "spawnsWhilePending": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "hot_reload_starvation_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "codeChanged"], 1],
+            ["=", ["object/get", "s", "runningProcs"], 0],
+            ["=", ["object/get", "s", "starved"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "codeChanged"], 1],
+            ["=", ["object/get", "s", "runningProcs"], 0],
+            ["=", ["object/get", "s2", "codeChanged"], 1],
+            ["=", ["object/get", "s2", "runningProcs"], 1],
+            ["=", ["object/get", "s2", "starved"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "starved"], 0]
+        ],
+        "vars": ["array/make", "codeChanged", "runningProcs", "starved"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "hot_reload_drain_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["and", ["=", "s", 0], ["=", "act", "drain_worker_exit"]], 1],
+        [["and", ["=", "s", 1], ["=", "act", "trigger_hot_reload"]], 2],
+        ["else", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hot_reload_drain_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "drain_worker_exit", "trigger_hot_reload"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 2,
+        "step": "hot_reload_drain_step",
+        "wf": ["array/make", "drain_worker_exit", "trigger_hot_reload"]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -30423,6 +30580,27 @@
           "property"
         ]
       ]
+    },
+    {
+      "detail": ["quote", "Drain-gated active Conductor never spawns new children while a hot-reload upgrade is pending and only reloads once runningProcs reaches 0"],
+      "holds": ["=", ["object/get", "hot_reload_drain_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "hot_reload_drain_safety"],
+      "valid": ["proof/valid?", "hot_reload_drain_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC catches the injected spawn-before-reload starvation bug where auto-drain respawns a worker before evaluateOpsHotReloadTick sees runningProcs=0"],
+      "holds": ["and", ["=", ["object/get", "hot_reload_starvation_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "hot_reload_starvation_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "hot_reload_starvation_bug_caught"],
+      "valid": ["=", ["object/get", "hot_reload_starvation_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(drain_worker_exit, trigger_hot_reload), every pending hot-reload upgrade drains active runs and completes reload in bounded steps"],
+      "holds": ["=", ["object/get", "hot_reload_drain_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "hot_reload_drain_liveness"],
+      "valid": ["proof/valid?", "hot_reload_drain_liveness"]
     }
   ]
 ]

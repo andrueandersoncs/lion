@@ -449,6 +449,11 @@ export const renderRankedDigestMarkdown = (result: ScheduledCycleResult): string
   return `${lines.join("\n")}${"\n"}`;
 };
 
+/** Formats a truthful diagnostic when research-runner execute receives zero planned runs, distinguishing charter budget/circuit-breaker allowance blocks from an actually empty inbox/frontier. */
+export const formatNoPlannedResearchLeadError = (allowance: string, spentTodayCents: number, spentWeekCents: number, slotsCap: number): string => {
+  return allowance !== "allow" ? `Research cycle skipped by charter allowance (${allowance}): spentToday=${spentTodayCents}c, spentWeek=${spentWeekCents}c, slotsCap=${slotsCap}.` : "No eligible research lead found in inbox or frontier.";
+};
+
 /** Executes bun run research-runner (plan | digest | pull | yield | stage). */
 export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<void> => {
   if (options.command === "pull") {
@@ -602,7 +607,7 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
           const planned = await planScheduledResearchCycle({ "cadence": options.cadence, "checkGitStaleness": options.checkGitStaleness, "ledgerPath": options.ledgerPath, "repoRoot": REPOSITORY, "requestedSlots": 1 });
           const top = planned.plannedRuns[0];
           if (top === undefined) {
-            throw new Error("No eligible research lead found in inbox or frontier.");
+            throw new Error(formatNoPlannedResearchLeadError(planned.allowance, planned.spentTodayCents, planned.spentWeekCents, planned.slotsCap));
           }
           targetUrl = top.url;
           targetLeadId = top.id;

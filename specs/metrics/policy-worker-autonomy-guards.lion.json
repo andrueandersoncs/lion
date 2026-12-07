@@ -124,6 +124,72 @@
       ]
     },
     {
+      "name": "checkOpsServerAutonomyStructure",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["findings", "WorkerAutonomyGuardFinding[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "relPath", ["quote", "packages/metrics/src/ops-server.ts"]],
+        ["define", "fullPath", ["join", "repoRoot", "relPath"]],
+        ["if", ["not", ["existsSync", "fullPath"]], ["return"]],
+        ["define", "text", ["readFileSync", "fullPath", ["quote", "utf8"]]],
+        ["define", "bgIdx", [".call", "text", "indexOf", ["quote", "const runBackgroundTick"]]],
+        [
+          "if",
+          ["number/greaterThanOrEqualTo", "bgIdx", 0],
+          [
+            "block",
+            ["define", "bgSlice", [".call", "text", "slice", "bgIdx"]],
+            ["define", "hrIdx", [".call", "bgSlice", "indexOf", ["quote", "evaluateOpsHotReloadTick("]]],
+            ["define", "drainIdx", [".call", "bgSlice", "indexOf", ["quote", "maybeAutoDrainWorkers()"]]],
+            [
+              "if",
+              ["and", ["number/greaterThanOrEqualTo", "hrIdx", 0], ["number/greaterThanOrEqualTo", "drainIdx", 0], ["number/greaterThan", "hrIdx", "drainIdx"]],
+              [
+                ".call",
+                "findings",
+                "push",
+                {
+                  "detail": ["quote", "runBackgroundTick must evaluate evaluateOpsHotReloadTick before maybeAutoDrainWorkers so active Conductors never starve self-upgrades"],
+                  "subject": "relPath"
+                }
+              ]
+            ]
+          ]
+        ],
+        ["define", "resIdx", [".call", "text", "indexOf", ["quote", "const maybeTriggerScheduledResearch"]]],
+        ["define", "resEndIdx", [".call", "text", "indexOf", ["quote", "const maybeAutoDrainWorkers"]]],
+        [
+          "if",
+          ["and", ["number/greaterThanOrEqualTo", "resIdx", 0], ["number/greaterThan", "resEndIdx", "resIdx"]],
+          [
+            "block",
+            ["define", "resSlice", [".call", "text", "slice", "resIdx", "resEndIdx"]],
+            ["define", "spawnCalls", ["number/subtract", [".", [".call", "resSlice", "split", ["quote", "spawnManaged("]], "length"], 1]],
+            [
+              "if",
+              ["number/greaterThan", "spawnCalls", 1],
+              [
+                ".call",
+                "findings",
+                "push",
+                {
+                  "detail": ["template", ["quote", "maybeTriggerScheduledResearch must call spawnManaged at most once per scheduled cycle (found "], "spawnCalls", ["quote", ")"]],
+                  "subject": "relPath"
+                }
+              ]
+            ]
+          ]
+        ],
+        ["return"]
+      ]
+    },
+    {
       "name": "auditWorkerAutonomyGuards",
       "export": true,
       "doc": "Audits core journal rollback, queue fence propagation, worker ephemeral prime isolation, merging handoff, and generated artifact coverage against autonomous worker regressions.",
@@ -233,8 +299,29 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/ops-server.ts"],
-          ["array/make", ["quote", "reconcileMergeQueueInRepo"], ["quote", "isExternalMergeQueueLockActive"], ["quote", "shouldAutoDrainWorkers"], ["quote", "computeAutoDrainSlots"]],
-          ["quote", "ops-server must guard external merge locks, reconcile stuck merge states, and guard auto-drain worker waves with shouldAutoDrainWorkers + computeAutoDrainSlots"],
+          ["array/make", ["quote", "reconcileMergeQueueInRepo"], ["quote", "isExternalMergeQueueLockActive"], ["quote", "shouldAutoDrainWorkers"], ["quote", "computeAutoDrainSlots"], ["quote", "shouldPauseConductorSpawnsForHotReload"]],
+          ["quote", "ops-server must guard external merge locks, reconcile stuck merge states, drain-gate spawns before hot-reload via shouldPauseConductorSpawnsForHotReload, and guard auto-drain worker waves with shouldAutoDrainWorkers + computeAutoDrainSlots"],
+          "findings"
+        ],
+        [
+          "checkOpsServerAutonomyStructure",
+          "repoRoot",
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/hot-reload.ts"],
+          ["array/make", ["quote", "checkoutPending"], ["quote", "inspectCheckoutUpgradeState"], ["quote", "ops-server-helpers.ts"]],
+          ["quote", "hot-reload must detect pending main-ref fast-forwards while runningProcs > 0 via checkoutPending and watch ops-server-helpers.ts"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/research-runner.ts"],
+          ["array/make", ["quote", "formatNoPlannedResearchLeadError"]],
+          ["quote", "research-runner must report truthful charter allowance blocks via formatNoPlannedResearchLeadError"],
           "findings"
         ],
         [

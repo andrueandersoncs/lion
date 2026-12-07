@@ -45,6 +45,7 @@
  * - [prove] normalizeOpsJazEvalSuite always returns trace-memory or meta-optimize (proved: true, proof/valid?: true)
  * - [prove] buildOpsJazEvalArgs always pins --provider agy and --stage-proposals (proved: true, proof/valid?: true)
  * - [prove] isLeaseWallClockExpired expires iff expiresAtMs >= 1e12 and wallNowMs >= expiresAtMs (proved: true, proof/valid?: true)
+ * - [prove] shouldPauseConductorSpawnsForHotReload pauses spawns iff codeChanged, autoUpgradeEnabled, and exitOnHotReload all hold (exhaustive 8-state proof) (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -424,3 +425,7 @@ export const buildOpsJazEvalArgs = (suite: "meta-optimize" | "trace-memory", mod
 /** Fail-closed wall-clock lease expiration predicate: returns true iff expiresAtMs is a real Unix epoch millisecond deadline (>= 1_000_000_000_000) at or before wallNowMs, breaking the work/clock Catch-22 deadlock while preserving synthetic small-timestamp unit test clocks. */
 export const isLeaseWallClockExpired = (expiresAtMs: number, wallNowMs: number): boolean =>
   (expiresAtMs >= 1_000_000_000_000) && (wallNowMs >= expiresAtMs);
+
+/** Drain-gate predicate eliminating active-Conductor hot-reload starvation: returns true iff a host code or main-ref upgrade is pending under supervised hot-reload (codeChanged && autoUpgradeEnabled && exitOnHotReload), pausing new child spawns so runningProcs monotonically reaches 0 and triggers reload. */
+export const shouldPauseConductorSpawnsForHotReload = (codeChanged: boolean, autoUpgradeEnabled: boolean, exitOnHotReload: boolean): boolean =>
+  codeChanged && autoUpgradeEnabled && exitOnHotReload;

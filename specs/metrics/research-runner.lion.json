@@ -654,6 +654,39 @@
       ]
     },
     {
+      "name": "formatNoPlannedResearchLeadError",
+      "export": true,
+      "doc": "Formats a truthful diagnostic when research-runner execute receives zero planned runs, distinguishing charter budget/circuit-breaker allowance blocks from an actually empty inbox/frontier.",
+      "params": [
+        ["allowance", "string"],
+        ["spentTodayCents", "number"],
+        ["spentWeekCents", "number"],
+        ["slotsCap", "number"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "if",
+          ["!=", "allowance", ["quote", "allow"]],
+          [
+            "template",
+            ["quote", "Research cycle skipped by charter allowance ("],
+            "allowance",
+            ["quote", "): spentToday="],
+            "spentTodayCents",
+            ["quote", "c, spentWeek="],
+            "spentWeekCents",
+            ["quote", "c, slotsCap="],
+            "slotsCap",
+            ["quote", "."]
+          ],
+          ["quote", "No eligible research lead found in inbox or frontier."]
+        ]
+      ]
+    },
+    {
       "name": "runResearchRunnerCli",
       "export": true,
       "async": true,
@@ -942,7 +975,7 @@
                 "block",
                 ["define", "planned", ["ts/await", ["planScheduledResearchCycle", { "cadence": [".", "options", "cadence"], "checkGitStaleness": [".", "options", "checkGitStaleness"], "ledgerPath": [".", "options", "ledgerPath"], "repoRoot": "REPOSITORY", "requestedSlots": 1 }]]],
                 ["define", "top", ["index", [".", "planned", "plannedRuns"], 0]],
-                ["if", ["=", "top", ["undefined"]], ["throw", ["new", "Error", ["quote", "No eligible research lead found in inbox or frontier."]]]],
+                ["if", ["=", "top", ["undefined"]], ["throw", ["new", "Error", ["formatNoPlannedResearchLeadError", [".", "planned", "allowance"], [".", "planned", "spentTodayCents"], [".", "planned", "spentWeekCents"], [".", "planned", "slotsCap"]]]]],
                 ["set!", "targetUrl", [".", "top", "url"]],
                 ["set!", "targetLeadId", [".", "top", "id"]],
                 ["set!", "targetTitle", [".", "top", "title"]],
