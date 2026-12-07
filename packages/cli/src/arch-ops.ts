@@ -13,6 +13,7 @@ import { type ArchCatalogSnapshot, type ArchitectureDiffBlastRadiusReport, check
 import { classifyReflexionEdgeStatus, effectiveSnippetCap, isDeclarativeCommutativeHead, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
 import { sortCanonicalValue } from "@lionlang/core/logic/envelope-kernel";
 import { formatLionProgram } from "@lionlang/core/logic/snapshot";
+import { containsCredentialSecretPattern, redactCredentialSecrets } from "@lionlang/rex/host-security";
 import { buildShareEnvelopeJson, exceedsShareUrlBudget, extractShareFragmentPayload, formatShareUrl, fromBase64Url, isValidShareWord, toBase64Url, validateShareEnvelope } from "@lionlang/ui/share-codec";
 
 export interface CodeAnchorRecord {
@@ -60,10 +61,6 @@ export interface MarkdownDiffOptions {
   readonly snippetCap?: number | undefined;
 }
 
-const CREDENTIAL_URI_RE: RegExp = /:\/\/([^\s:/$]+):([^\s/@$]+)@/g;
-
-const CREDENTIAL_TOKEN_RE: RegExp = /(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{16,}|(?:api[_-]?key|password|secret|token)\s*[:=]\s*["']?[^\s"'$}{]{8,})/gi;
-
 const TS_IMPORT_RE: RegExp = /from\s+["']([^"']+)["']/g;
 
 const GIT_ENV_STRIP_KEYS = ["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_DIR", "GIT_GRAFT_FILE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX", "GIT_REPLACE_REF_BASE", "GIT_SHALLOW_FILE", "GIT_WORK_TREE"] as const;
@@ -81,19 +78,13 @@ export const cleanGitEnv = (): NodeJS.ProcessEnv => {
 };
 
 /** Returns true iff text contains an embedded URI credential or API secret pattern (ignoring ${VAR} placeholders). */
-export const containsCredentialSecret = (text: string): boolean => {
-  CREDENTIAL_URI_RE.lastIndex = 0;
-  CREDENTIAL_TOKEN_RE.lastIndex = 0;
-  const uriHit = CREDENTIAL_URI_RE.test(text);
-  const tokHit = CREDENTIAL_TOKEN_RE.test(text);
-  return uriHit || tokHit;
-};
+export const containsCredentialSecret = (text: string): boolean =>
+  containsCredentialSecretPattern(text);
 
 /** Redacts credential secrets and caps a code snippet excerpt cleanly for PR Markdown reports. */
 export const scrubCredentialSnippet = (text: string, maxChars: number = SNIPPET_MAX_CHARS): string => {
   const cap = effectiveSnippetCap(maxChars);
-  const step1 = (text.trim()).replace(CREDENTIAL_URI_RE, "://[REDACTED]@");
-  const clean = step1.replace(CREDENTIAL_TOKEN_RE, "[REDACTED]");
+  const clean = redactCredentialSecrets(text.trim());
   if (clean.length <= cap) {
     return clean;
   }

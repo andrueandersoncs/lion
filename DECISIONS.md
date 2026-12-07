@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 677 questions have been decided, 421 records explain them, and of what the records assert, 2163 hold when Lion is run, 0 are broken, 852 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 683 questions have been decided, 422 records explain them, and of what the records assert, 2175 hold when Lion is run, 0 are broken, 858 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -680,6 +680,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`](#single-gitattributes-parser-policy-dedup-and-recursive-spec-trust) | `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`unified-metrics-cli-flag-parsing`](#unified-metrics-cli-flag-parsing) | `unified-metrics-cli-flag-parsing` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`unified-semantic-merger-and-stage0-spec-dialect-table`](#unified-semantic-merger-and-stage0-spec-dialect-table) | `unified-semantic-merger-and-stage0-spec-dialect-table` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
+| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-cli-exports`](#unified-mcp-rex-and-host-http-kit-cli-exports) | `cli-runtime-storage-exports-and-wired-kernels` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
+| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-http-sse`](#unified-mcp-rex-and-host-http-kit-http-sse) | `acyclic-node-host-http-sse-kit` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
+| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-mcp-registry`](#unified-mcp-rex-and-host-http-kit-mcp-registry) | `single-source-mcp-registry` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
+| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-rex-callback`](#unified-mcp-rex-and-host-http-kit-rex-callback) | `canonical-rex-callback-event` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
+| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-secret-scrubber`](#unified-mcp-rex-and-host-http-kit-secret-scrubber) | `unified-secret-env-scrubber` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
+| 2026-12-07 | [`unified-mcp-rex-and-host-http-kit-typesafe-proxy`](#unified-mcp-rex-and-host-http-kit-typesafe-proxy) | `unified-typesafe-proxy` | [Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports](#unified-mcp-rex-and-host-http-kit) |
 | 2026-12-07 | [`merge-queue-qa-settlement-parity-design`](#merge-queue-qa-settlement-parity-design) | `merge-queue-branch-scoped-qa-settlement` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 | 2026-12-07 | [`ops-qa-gate-classification-parity-design`](#ops-qa-gate-classification-parity-design) | `unified-qa-gate-classification-parity` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 | 2026-12-07 | [`unified-git-worktree-fs-and-agent-runner-design`](#unified-git-worktree-fs-and-agent-runner-design) | `unified-15-var-git-env-and-atomic-fs` | [Unify 15-var cleanGitEnv, git/atomic-FS helpers, verified worktree lifecycle, SubQ pricing, and agent runtime types](#unified-git-worktree-fs-and-agent-runner) |
@@ -17397,6 +17403,93 @@ Now: `unified-metrics-cli-flag-parsing`.
 Now: `unified-semantic-merger-and-stage0-spec-dialect-table`.
 
 - 2026-12-07 `unified-semantic-merger-and-stage0-spec-dialect-table`: `unified-semantic-merger-and-stage0-spec-dialect-table` over `duplicated-dialect-tables-and-unhooked-mergers`: "mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion." (`unified-repo-scan-dist-freshness-and-tooling-spine.json`)
+
+<a id="unified-mcp-rex-and-host-http-kit-cli-exports"></a>
+
+## unified-mcp-rex-and-host-http-kit-cli-exports
+
+Now: `cli-runtime-storage-exports-and-wired-kernels`.
+
+- 2026-12-07 `unified-mcp-rex-and-host-http-kit-cli-exports`: `cli-runtime-storage-exports-and-wired-kernels` over `raw-relative-cli-imports`: "Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports." (`unified-mcp-rex-and-host-http-kit.json`)
+
+<a id="unified-mcp-rex-and-host-http-kit"></a>
+
+### Unified MCP registry, canonical rex_callback_event, acyclic Node HTTP/SSE kit, TypeSafe proxy, secret-env scrubber, and @lionlang/cli runtime/storage exports
+
+Recorded 2026-12-07 in `history/notes/unified-mcp-rex-and-host-http-kit.json`.
+
+**Context.** Pillar 6 of the code-redundancy architectural audit (research/runs/code-redundancy/report.md) identified Type-3/Type-4 redundancy and live drift across @lionlang/cli, @lionlang/rex, @lionlang/typesafe-ai, @lionlang/agent, @lionlang/repl, and @lionlang/metrics: dual MCP tool registries (mcp-tools.json vs mcp-protocol.ts), incompatible 6-col vs 5-col rex_callback_event schemas, duplicated Node HTTP/SSE helpers with cli/server.ts importing listenHttpServer from @lionlang/rex, duplicated /api/typesafe/* proxy handlers, 5 divergent secret-env/credential scrubbers, raw ../../cli/src/* relative cross-package imports, and bypassed verified kernels (ossie-kernel, admission-kernel, binding-kernel).
+
+**Decision.** Implement Pillar 6 (unified-mcp-rex-and-host-http-kit) declaratively in Lion specs with zero @lionlang/core I/O additions and zero workspace cycles. Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema. Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve. Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion. Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts. Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security. Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports.
+
+**Consequences.** Eliminates live MCP TOOL_DEFINITIONS drift, rex_callback_event 6-col vs 5-col split, cli/server.ts listenHttpServer inversion, duplicated /api/typesafe/* proxy bugs, 5 divergent secret-env scrubbers, raw ../../cli/src/* cross-package imports, and bypassed verified-kernel exports in cli/typesafe-ai while keeping @lionlang/core 100% pure and workspace dependencies acyclic.
+
+**Alternatives considered.**
+
+- Move Node HTTP/SSE and secret-env helpers into @lionlang/core. Violates Lion's zero-I/O pure in-memory @lionlang/core guarantee (rejected in research/runs/code-redundancy/report.md).
+- Keep packages/cli/src/mcp-tools.json synchronized manually alongside specs/cli/mcp-protocol.lion.json. Already caused live TOOL_DEFINITIONS drift and lion_compact dryRun strict-validator rejection; k >= 2 copies guarantee positive pairwise drift.
+- Have @lionlang/rex import HTTP/SSE utilities from @lionlang/cli. Introduces a cli <-> rex workspace dependency cycle because @lionlang/cli already depends on @lionlang/rex.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-mcp-registry`: `single-source-mcp-registry`. "Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema."
+- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-typesafe-proxy`: `unified-typesafe-proxy`. "Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts."
+- Holds when Lion is run: rule `unified-typesafe-proxy-invariant` holds. "Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts."
+- Holds when Lion is run: `unified-typesafe-proxy` is `supported`. "Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts."
+- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-secret-scrubber`: `unified-secret-env-scrubber`. "Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security."
+- Holds when Lion is run: rule `unified-secret-env-scrubber-invariant` holds. "Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security."
+- Holds when Lion is run: `unified-secret-env-scrubber` is `supported`. "Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security."
+- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-cli-exports`: `cli-runtime-storage-exports-and-wired-kernels`. "Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports."
+- Holds when Lion is run: rule `cli-runtime-storage-exports-and-wired-kernels-invariant` holds. "Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports."
+- Holds when Lion is run: `cli-runtime-storage-exports-and-wired-kernels` is `supported`. "Export clean @lionlang/cli/runtime and @lionlang/cli/storage subpaths to retire raw ../../cli/src/* imports from @lionlang/metrics, and wire bypassed ossie-kernel, admission-kernel, and binding-kernel exports."
+- Holds when Lion is run: rule `single-source-mcp-registry-invariant` holds. "Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema."
+- Holds when Lion is run: `single-source-mcp-registry` is `supported`. "Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema."
+- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-rex-callback`: `canonical-rex-callback-event`. "Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve."
+- Holds when Lion is run: rule `canonical-rex-callback-event-invariant` holds. "Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve."
+- Holds when Lion is run: `canonical-rex-callback-event` is `supported`. "Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve."
+- Stated, not checked by running Lion: decided `unified-mcp-rex-and-host-http-kit-http-sse`: `acyclic-node-host-http-sse-kit`. "Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion."
+- Holds when Lion is run: rule `acyclic-node-host-http-sse-kit-invariant` holds. "Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion."
+- Holds when Lion is run: `acyclic-node-host-http-sse-kit` is `supported`. "Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion."
+
+<a id="unified-mcp-rex-and-host-http-kit-http-sse"></a>
+
+## unified-mcp-rex-and-host-http-kit-http-sse
+
+Now: `acyclic-node-host-http-sse-kit`.
+
+- 2026-12-07 `unified-mcp-rex-and-host-http-kit-http-sse`: `acyclic-node-host-http-sse-kit` over `duplicated-http-sse-helpers`: "Extract an acyclic Node HTTP/SSE micro-kit in specs/rex/host-http.lion.json backed by a TLA+ behavioral model in specs/rex/loopback-http-kernel.lion.json, removing the cli/server.ts -> @lionlang/rex listenHttpServer import inversion." (`unified-mcp-rex-and-host-http-kit.json`)
+
+<a id="unified-mcp-rex-and-host-http-kit-mcp-registry"></a>
+
+## unified-mcp-rex-and-host-http-kit-mcp-registry
+
+Now: `single-source-mcp-registry`.
+
+- 2026-12-07 `unified-mcp-rex-and-host-http-kit-mcp-registry`: `single-source-mcp-registry` over `dual-mcp-tools-json`: "Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry and delete packages/cli/src/mcp-tools.json so all 18 CLI MCP tools plus citation and Rex tools share one strict schema." (`unified-mcp-rex-and-host-http-kit.json`)
+
+<a id="unified-mcp-rex-and-host-http-kit-rex-callback"></a>
+
+## unified-mcp-rex-and-host-http-kit-rex-callback
+
+Now: `canonical-rex-callback-event`.
+
+- 2026-12-07 `unified-mcp-rex-and-host-http-kit-rex-callback`: `canonical-rex-callback-event` over `split-5col-6col-rex-callback`: "Canonicalize rex_callback_event onto the 6-column schema (id, session_id, block_id, source, payload, ts) keyed by id across packages/rex/src/conductor.json, conductor-forms.ts, mcp-kernel.ts, and lion serve." (`unified-mcp-rex-and-host-http-kit.json`)
+
+<a id="unified-mcp-rex-and-host-http-kit-secret-scrubber"></a>
+
+## unified-mcp-rex-and-host-http-kit-secret-scrubber
+
+Now: `unified-secret-env-scrubber`.
+
+- 2026-12-07 `unified-mcp-rex-and-host-http-kit-secret-scrubber`: `unified-secret-env-scrubber` over `five-divergent-secret-scrubbers`: "Consolidate all 5 secret-env and credential scrubbers across rex, agent, and cli onto specs/rex/host-security.lion.json exported as @lionlang/rex/host-security." (`unified-mcp-rex-and-host-http-kit.json`)
+
+<a id="unified-mcp-rex-and-host-http-kit-typesafe-proxy"></a>
+
+## unified-mcp-rex-and-host-http-kit-typesafe-proxy
+
+Now: `unified-typesafe-proxy`.
+
+- 2026-12-07 `unified-mcp-rex-and-host-http-kit-typesafe-proxy`: `unified-typesafe-proxy` over `duplicated-typesafe-proxies`: "Unify the /api/typesafe/* proxy into @lionlang/typesafe-ai/proxy with bounded body size enforcement and response-header forwarding, wired into both cli/src/ui-commands.ts and repl/vite.config.ts." (`unified-mcp-rex-and-host-http-kit.json`)
 
 <a id="merge-queue-qa-settlement-parity-design"></a>
 

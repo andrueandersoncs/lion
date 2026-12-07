@@ -5,11 +5,11 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { Effect } from "effect";
 import { gitExec } from "./hot-reload.ts";
 import { alignmentMisalignmentWeight, buildQaVerificationTarget, classifyQaSurfaceFromPath, computeAlignmentScorePct, computeAutonomyRatePct, isValidGitCommitSha, mergeQaSurfaces, type OpsQaSurface, selectQaDiffMode, selectQaPreviewPathSource, shouldProposePrincipleFromMismatch, taskRequiresManualQa } from "./ops-kernel.ts";
 import { extractTaskIdFromMergeItem, queryRows, settleMergeItemAndTaskAtomic, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkMergeSettleRequest } from "./work-queue.ts";
+import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 
 export interface OpsQaSurfaceClassification {
   readonly requiresManualQa: boolean;

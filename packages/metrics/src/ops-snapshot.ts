@@ -8,10 +8,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
-import { readCoordSnapshot } from "../../cli/src/agent-coord-sqlite.ts";
-import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
-import { resolveGitCommonDir } from "./git-env.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, queryWallClockExpiredLeaseTaskIds, type SharedQueueSessionHandle } from "./queue-cli.ts";
 import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
@@ -27,6 +24,8 @@ import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsS
 import { classifyWorkTaskLane, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
 import { type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readLatestScoutLeads, readResearchBudget, readResearchInbox, readResearchRunReports, readWorkerLogTail, readWorkerRunReports } from "./ops-snapshot-readers.ts";
 import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-memory-loop.ts";
+import { resolveGitCommonDir } from "./git-env.ts";
+import { auditMemorySurface, readCoordSnapshot } from "@lionlang/cli/runtime";
 
 export { isLocalPidAlive } from "./hot-reload.ts";
 export { readResearchExplorerHtml } from "./research-self-review.ts";
