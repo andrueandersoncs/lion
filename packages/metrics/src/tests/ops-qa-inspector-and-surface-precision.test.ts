@@ -281,6 +281,12 @@ describe("Live QA Change Inspector, fail-closed diff/doc endpoints, and ops surf
             `<!doctype html><html><body><h1>${slug}</h1></body></html>\n`,
             "utf8"
           );
+          mkdirSync(join(repoDir, "docs/artifacts"), { recursive: true });
+          writeFileSync(
+            join(repoDir, "docs/artifacts/huge-generated.html"),
+            `<!-- ${slug} -->\n${"x".repeat(1_300_000)}\n`,
+            "utf8"
+          );
           gitIn(repoDir, ["add", "."]);
           gitIn(repoDir, ["commit", "-m", `feat(repl): add ${slug} inspector`]);
           const uiSha = gitIn(repoDir, ["rev-parse", "HEAD"]);

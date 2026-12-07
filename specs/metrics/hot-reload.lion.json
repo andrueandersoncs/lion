@@ -90,7 +90,7 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "res", ["spawnSync", ["quote", "git"], ["array/make", ["spread", "args"]], { "cwd": "cwd", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }]],
+        ["define", "res", ["spawnSync", ["quote", "git"], ["array/make", ["spread", "args"]], { "cwd": "cwd", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 16777216 }]],
         ["return", { "ok": ["=", [".", "res", "status"], 0], "stderr": [".call", ["??", [".", "res", "stderr"], ["quote", ""]], "trim"], "stdout": [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"] }]
       ]
     },

@@ -8830,7 +8830,7 @@
         ],
         [
           "define",
-          "res",
+          "statRes",
           [
             "gitExec",
             "repoRoot",
@@ -8858,7 +8858,7 @@
               ],
               [
                 "quote",
-                "--patch"
+                "--pretty=fuller"
               ],
               "sha"
             ]
@@ -8870,7 +8870,7 @@
             "not",
             [
               ".",
-              "res",
+              "statRes",
               "ok"
             ]
           ],
@@ -8891,11 +8891,214 @@
         ],
         [
           "define",
+          "codePatchRes",
+          [
+            "gitExec",
+            "repoRoot",
+            [
+              "array/make",
+              [
+                "quote",
+                "show"
+              ],
+              [
+                "quote",
+                "-m"
+              ],
+              [
+                "quote",
+                "--first-parent"
+              ],
+              [
+                "quote",
+                "--no-color"
+              ],
+              [
+                "quote",
+                "--pretty=format:"
+              ],
+              [
+                "quote",
+                "--patch"
+              ],
+              "sha",
+              [
+                "quote",
+                "--"
+              ],
+              [
+                "quote",
+                "."
+              ],
+              [
+                "quote",
+                ":(exclude)docs/*.html"
+              ],
+              [
+                "quote",
+                ":(exclude)docs/artifacts/*"
+              ],
+              [
+                "quote",
+                ":(exclude)docs/blog/*.html"
+              ],
+              [
+                "quote",
+                ":(exclude)docs/llms*.txt"
+              ],
+              [
+                "quote",
+                ":(exclude)CHANGELOG.md"
+              ],
+              [
+                "quote",
+                ":(exclude)DECISIONS.md"
+              ],
+              [
+                "quote",
+                ":(exclude)packages/examples/capability-atlas.json"
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "patchText",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".",
+                "codePatchRes",
+                "ok"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "codePatchRes",
+                    "stdout"
+                  ],
+                  "length"
+                ],
+                0
+              ]
+            ],
+            [
+              ".",
+              "codePatchRes",
+              "stdout"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          "string"
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "patchText",
+              "length"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "define",
+              "fullPatchRes",
+              [
+                "gitExec",
+                "repoRoot",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "show"
+                  ],
+                  [
+                    "quote",
+                    "-m"
+                  ],
+                  [
+                    "quote",
+                    "--first-parent"
+                  ],
+                  [
+                    "quote",
+                    "--no-color"
+                  ],
+                  [
+                    "quote",
+                    "--pretty=format:"
+                  ],
+                  [
+                    "quote",
+                    "--patch"
+                  ],
+                  "sha"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".",
+                "fullPatchRes",
+                "ok"
+              ],
+              [
+                "set!",
+                "patchText",
+                [
+                  ".",
+                  "fullPatchRes",
+                  "stdout"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "text",
           [
-            ".",
-            "res",
-            "stdout"
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "patchText",
+                "length"
+              ],
+              0
+            ],
+            [
+              "template",
+              [
+                ".",
+                "statRes",
+                "stdout"
+              ],
+              [
+                "quote",
+                "\n\n# Source & Spec Diff (generated docs/*.html, docs/artifacts/*, CHANGELOG/DECISIONS omitted from patch; see stat above)\n\n"
+              ],
+              "patchText"
+            ],
+            [
+              ".",
+              "statRes",
+              "stdout"
+            ]
           ]
         ],
         [

@@ -775,11 +775,21 @@ export const readQaCommitFullDiff = (repoRoot: string, rawSha: string): { readon
   if (!(isValidGitCommitSha(sha))) {
     return { "diff": "", "error": "Invalid commit SHA (expected 7..40 hex chars).", "status": 400 };
   }
-  const res = gitExec(repoRoot, ["show", "-m", "--first-parent", "--no-color", "--stat=110", "--patch", sha]);
-  if (!(res.ok)) {
+  const statRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--no-color", "--stat=110", "--pretty=fuller", sha]);
+  if (!(statRes.ok)) {
     return { "diff": "", "error": "Commit not found in repository.", "status": 404 };
   }
-  const text = res.stdout;
+  const codePatchRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--no-color", "--pretty=format:", "--patch", sha, "--", ".", ":(exclude)docs/*.html", ":(exclude)docs/artifacts/*", ":(exclude)docs/blog/*.html", ":(exclude)docs/llms*.txt", ":(exclude)CHANGELOG.md", ":(exclude)DECISIONS.md", ":(exclude)packages/examples/capability-atlas.json"]);
+  let patchText: string = codePatchRes.ok && (codePatchRes.stdout.length > 0) ? codePatchRes.stdout : "";
+  if (patchText.length === 0) {
+    {
+      const fullPatchRes = gitExec(repoRoot, ["show", "-m", "--first-parent", "--no-color", "--pretty=format:", "--patch", sha]);
+      if (fullPatchRes.ok) {
+        patchText = fullPatchRes.stdout;
+      }
+    }
+  }
+  const text = patchText.length > 0 ? `${statRes.stdout}\n\n# Source & Spec Diff (generated docs/*.html, docs/artifacts/*, CHANGELOG/DECISIONS omitted from patch; see stat above)\n\n${patchText}` : statRes.stdout;
   const bounded = text.length > 240_000 ? `${text.slice(0, 240_000)}\n\n... (diff truncated at 240 KB; inspect locally with: git show ${sha})\n` : text;
   return { "diff": bounded, "status": 200 };
 };

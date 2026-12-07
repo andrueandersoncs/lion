@@ -45,7 +45,7 @@ export const WORKER_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/ag
 
 /** Executes a git command synchronously in cwd using sanitized cleanGitEnv and returns trimmed stdout/stderr. */
 export const gitExec = (cwd: string, args: readonly string[]): { readonly ok: boolean; readonly stderr: string; readonly stdout: string } => {
-  const res = spawnSync("git", [...(args)], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
+  const res = spawnSync("git", [...(args)], { cwd, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
   return { "ok": (res.status === 0), "stderr": ((res.stderr ?? "")).trim(), "stdout": ((res.stdout ?? "")).trim() };
 };
 
