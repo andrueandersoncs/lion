@@ -266,6 +266,7 @@
 - A modular policy invariant policy/invariants/grammar-mcp-exhaustiveness.json backed by a verified kernel enforces single-source JSON Schema special-form and option exhaustiveness, calm-kernel purity derivation, and MCP tool/handler argument parity including lion_compact. (`grammar-mcp-exhaustiveness-policy-gate` is `supported`)
 - The metrics-cli-flag-validation policy flags root CLIs reading process.argv while bypassing readArguments, permanently allowlisting only bootstrap-constrained packages/metrics/extract.ts and monotonically ratcheting legacy CLIs. (`metrics-cli-bypass-read-arguments-gate` is `supported`)
 - A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries. (`unused-kernel-exports-policy-gate` is `supported`)
+- unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (`unified-core-codecs-and-binary-hashing-ready` is `supported`)
 
 ### Documentation
 
@@ -405,6 +406,7 @@
 - A modular policy invariant policy/invariants/grammar-mcp-exhaustiveness.json backed by a verified kernel enforces single-source JSON Schema special-form and option exhaustiveness, calm-kernel purity derivation, and MCP tool/handler argument parity including lion_compact. (`grammar-mcp-exhaustiveness-policy-gate`: `grammar-mcp-exhaustiveness-policy-gate` over `unchecked-grammar-and-mcp-registries`)
 - The metrics-cli-flag-validation policy flags root CLIs reading process.argv while bypassing readArguments, permanently allowlisting only bootstrap-constrained packages/metrics/extract.ts and monotonically ratcheting legacy CLIs. (`metrics-cli-bypass-read-arguments-gate`: `metrics-cli-bypass-read-arguments-gate` over `audit-only-read-arguments-callers`)
 - A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries. (`unused-kernel-exports-policy-gate`: `unused-kernel-exports-policy-gate` over `manual-kernel-reachability-audits`)
+- unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (`unified-core-codecs-and-binary-hashing-design`: `unified-core-codecs-and-binary-hashing` over `separate-hashers-and-codecs`, `unversioned-digest-format-break`)
 
 ### Rules
 
@@ -564,6 +566,7 @@
 - implement paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach), a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/, a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC (rule `paired-bench-regression-and-bwc-matrix-invariant`)
 - Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders) (rule `skills-dedup-and-grounded-text-primitives-invariant`)
 - Implement structural-semantic-redundancy-policy-gates across @lionlang/metrics and policy/invariants/ to close unreachable kernel, duplicate tooling export, CLI flag bypass, and grammar/MCP exhaustiveness blind spots. (rule `structural-semantic-redundancy-policy-gates-invariant`)
+- unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (rule `unified-core-codecs-and-binary-hashing-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
