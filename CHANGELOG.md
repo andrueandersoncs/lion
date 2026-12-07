@@ -301,6 +301,7 @@
 - specs/metrics/worker-memory-loop-kernel.lion.json proves shouldAutoStoreWorkerProcedure, shouldAutoStoreContrastiveProcedure, classifyPendingMemoryProposalAction, and shouldAutoDemoteNoisyGuardrail in Lion, and specs/metrics/worker-memory-loop.lion.json automatically stores host-attested worker/contrastive/metaOptimize procedural memories as host_attested + l0_entry with zero pending human approval while failing closed on untrusted or contaminated runs. (`ops-autonomous-memory-storage` is `supported`)
 - Track, prove, and hill-climb iteration speeds in Mission Control (`iteration-speed-monitoring` is `supported`)
 - dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC (`df-fts-bm25-and-vector-ann-repo-search-ready` is `supported`)
+- Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing (`universal-post-landing-closure` is `supported`)
 
 ### Documentation
 
@@ -466,6 +467,7 @@
 - Make trace memory storage, legacy proposal settlement, and noisy guardrail decay fully automatic for host-attested and held-out verified autonomous sessions across worker-memory-loop, jaz-eval, and Mission Control while preserving MINJA taint quarantine for untrusted external traces and zero changes to @lionlang/core (`autonomous-memory-storage-design`: `autonomous-host-memory-storage-and-self-healing-decay` over `manual-human-approval-for-worker-memories`, `unconditional-auto-approve-of-untrusted-traces`)
 - Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs (`iteration-speed-monitoring-design`: `iteration-speed-telemetry-and-ops-monitoring` over `ad-hoc-log-files`, `wal-replay-per-gate-step`)
 - dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC (`df-fts-bm25-and-vector-ann-repo-search-design`: `targeted-fts-static-bm25-and-persistent-vector-ann` over `core-bundle-in-static-docs-and-raw-blob-fts`, `naive-substring-and-exact-url-only-search`)
+- Run post-landing closure, QA surface classification, merge_landed event emission, and automatic velocity-bottleneck hill-climbing for every non-dry-run merged branch (`universal-post-landing-closure-design`: `universal-post-landing-closure-and-velocity-auto-enqueue` over `db-and-worker-only-closure`, `manual-followup-prompting`)
 
 ### Rules
 
@@ -646,6 +648,7 @@
 - specs/metrics/ops-server.lion.json automatically reconciles legacy pending host-verified proposals, auto-rejects contaminated proposals, and auto-demotes flagged_demote noisy guardrails on the active Conductor background loop, while packages/metrics/ops/app.lion.json upgrades the Overview card to Autonomous Trace Memory showing stored guardrails and strategies with zero routine approval buttons. (rule `ops-autonomous-memory-reconcile-and-ui-rule`)
 - Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite (rule `iteration-speed-monitoring-invariant`)
 - dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC (rule `df-fts-bm25-and-vector-ann-repo-search-invariant`)
+- Every merged branch—whether queued via work/merge_item or passed via --branches, worker or interactive—runs depth<=1 post-landing closure, classifies QA surface via mergeQaSurfaces, emits merge_landed events to the shared Project DB, and auto-enqueues deduplicated speed-* bottleneck tasks when velocity falls below SLA (rule `universal-post-landing-closure-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
