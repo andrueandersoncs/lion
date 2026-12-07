@@ -17,6 +17,7 @@ interface SkillScripts {
     program: unknown,
     helpers: Record<string, unknown>
   ) => unknown;
+  readonly legacyUtcShims?: Readonly<Record<string, unknown>> | undefined;
   readonly problemsOf: (
     notes: unknown,
     textOf: (source: string) => string | undefined
@@ -104,5 +105,5 @@ export const skillScripts = async (repository: string): Promise<SkillScripts> =>
   const __d0 = await Promise.all([script("record.mjs"), script("replay.mjs")]);
   const record = __d0[0];
   const replay = __d0[1];
-  return { "expanded": (replay.expanded as SkillScripts["expanded"]), "problemsOf": (record.problemsOf as SkillScripts["problemsOf"]), "stepOf": (record.stepOf as SkillScripts["stepOf"]) };
+  return { "expanded": (replay.expanded as SkillScripts["expanded"]), "legacyUtcShims": (replay.LEGACY_UTC_SHIMS as SkillScripts["legacyUtcShims"]), "problemsOf": (record.problemsOf as SkillScripts["problemsOf"]), "stepOf": (record.stepOf as SkillScripts["stepOf"]) };
 };

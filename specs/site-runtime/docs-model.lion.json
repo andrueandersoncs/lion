@@ -359,6 +359,25 @@
         ],
         [
           "define",
+          "cliMcpProtocol",
+          [
+            "readFileSync",
+            [
+              "join",
+              "repoRoot",
+              [
+                "quote",
+                "packages/cli/src/mcp-protocol.ts"
+              ]
+            ],
+            [
+              "quote",
+              "utf8"
+            ]
+          ]
+        ],
+        [
+          "define",
           "cliServer",
           [
             "readFileSync",
@@ -377,114 +396,9 @@
           ]
         ],
         [
-          "define",
-          "subcommands",
-          [
-            "new",
-            "Set",
-            [
-              ".call",
-              [
-                ".call",
-                [
-                  "array/make",
-                  [
-                    "spread",
-                    [
-                      ".call",
-                      "cliIndex",
-                      "matchAll",
-                      "CLI_CMD_RE"
-                    ]
-                  ]
-                ],
-                "map",
-                [
-                  "lambda",
-                  [
-                    "m"
-                  ],
-                  [
-                    "??",
-                    [
-                      "index",
-                      "m",
-                      1
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                ]
-              ],
-              "filter",
-              [
-                "lambda",
-                [
-                  "name"
-                ],
-                [
-                  "and",
-                  [
-                    "and",
-                    [
-                      "and",
-                      [
-                        "not",
-                        [
-                          "=",
-                          "name",
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ]
-                      ],
-                      [
-                        "not",
-                        [
-                          "=",
-                          "name",
-                          [
-                            "quote",
-                            "lion"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "=",
-                        "name",
-                        [
-                          "quote",
-                          "export"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "not",
-                    [
-                      "=",
-                      "name",
-                      [
-                        "quote",
-                        "import"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
           "for-of",
           "name",
-          "subcommands",
+          ["extractCliSubcommandsAst", "cliIndex"],
           [
             "block",
             [
@@ -504,52 +418,7 @@
         [
           "for-of",
           "name",
-          [
-            "new",
-            "Set",
-            [
-              ".call",
-              [
-                ".call",
-                [
-                  "array/make",
-                  [
-                    "spread",
-                    [
-                      ".call",
-                      "cliMcp",
-                      "matchAll",
-                      "MCP_TOOL_RE"
-                    ]
-                  ]
-                ],
-                "map",
-                [
-                  "lambda",
-                  [
-                    "m"
-                  ],
-                  [
-                    "??",
-                    [
-                      "index",
-                      "m",
-                      1
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                ]
-              ],
-              "filter",
-              [
-                "global",
-                "Boolean"
-              ]
-            ]
-          ],
+          ["extractMcpToolNamesAst", "cliMcp", "cliMcpProtocol"],
           [
             "block",
             [
@@ -569,52 +438,7 @@
         [
           "for-of",
           "name",
-          [
-            "new",
-            "Set",
-            [
-              ".call",
-              [
-                ".call",
-                [
-                  "array/make",
-                  [
-                    "spread",
-                    [
-                      ".call",
-                      "cliServer",
-                      "matchAll",
-                      "HTTP_ROUTE_RE"
-                    ]
-                  ]
-                ],
-                "map",
-                [
-                  "lambda",
-                  [
-                    "m"
-                  ],
-                  [
-                    "??",
-                    [
-                      "index",
-                      "m",
-                      1
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                ]
-              ],
-              "filter",
-              [
-                "global",
-                "Boolean"
-              ]
-            ]
-          ],
+          ["extractHttpRoutesAst", "cliServer"],
           [
             "block",
             [
@@ -646,6 +470,216 @@
       ],
       "returns": "readonly CodeSymbolFact[]",
       "runtimeOnly": true
+    },
+    {
+      "doc": "Collects all TypeScript AST nodes from a source string iteratively.",
+      "export": false,
+      "name": "collectAstNodes",
+      "params": [
+        ["fileName", "string"],
+        ["sourceText", "string"]
+      ],
+      "returns": "readonly Node[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "sf", ["createSourceFile", "fileName", "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]],
+        ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
+        ["define", "nodes", ["as", ["array/make"], "Node[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "node", [".call", "stack", "pop"]],
+            ["if", ["=", "node", ["undefined"]], ["continue"]],
+            [".call", "nodes", "push", "node"],
+            ["forEachChild", "node", ["lambda", [["child", "Node"]], ["begin", [".call", "stack", "push", "child"], ["return"]]]]
+          ]
+        ],
+        ["return", "nodes"]
+      ]
+    },
+    {
+      "doc": "Extracts CLI subcommand names from packages/cli/src/index.ts via TypeScript AST (CLI_SUBCOMMAND_REGISTRY + Command.make calls) without regex scraping.",
+      "export": true,
+      "name": "extractCliSubcommandsAst",
+      "params": [["sourceText", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "names", ["new", "Set", ["as", ["array/make"], "string[]"]]],
+        ["define", "excluded", ["new", "Set", ["array/make", ["quote", ""], ["quote", "lion"], ["quote", "export"], ["quote", "import"]]]],
+        [
+          "for-of",
+          "node",
+          ["collectAstNodes", ["quote", "packages/cli/src/index.ts"], "sourceText"],
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                ["isCallExpression", "node"],
+                ["isPropertyAccessExpression", [".", "node", "expression"]],
+                ["isIdentifier", [".", [".", "node", "expression"], "expression"]],
+                ["=", [".", [".", [".", "node", "expression"], "expression"], "text"], ["quote", "Command"]],
+                ["=", [".", [".", [".", "node", "expression"], "name"], "text"], ["quote", "make"]],
+                ["number/greaterThan", [".", [".", "node", "arguments"], "length"], 0]
+              ],
+              [
+                "block",
+                ["define", "firstArg", ["index", [".", "node", "arguments"], 0]],
+                [
+                  "if",
+                  ["and", ["not", ["=", "firstArg", ["undefined"]]], ["isStringLiteral", "firstArg"], ["not", [".call", "excluded", "has", [".", "firstArg", "text"]]]],
+                  [".call", "names", "add", [".", "firstArg", "text"]]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["isVariableDeclaration", "node"],
+                ["isIdentifier", [".", "node", "name"]],
+                ["=", [".", [".", "node", "name"], "text"], ["quote", "CLI_SUBCOMMAND_REGISTRY"]],
+                ["not", ["=", [".", "node", "initializer"], ["undefined"]]]
+              ],
+              [
+                "block",
+                ["let", "init", ["as", [".", "node", "initializer"], "Expression"]],
+                [
+                  "while",
+                  ["or", ["isAsExpression", "init"], ["isParenthesizedExpression", "init"]],
+                  ["set!", "init", [".", "init", "expression"]]
+                ],
+                [
+                  "if",
+                  ["isArrayLiteralExpression", "init"],
+                  [
+                    "for-of",
+                    "el",
+                    [".", "init", "elements"],
+                    [
+                      "if",
+                      ["isObjectLiteralExpression", "el"],
+                      [
+                        "for-of",
+                        "prop",
+                        [".", "el", "properties"],
+                        [
+                          "if",
+                          [
+                            "and",
+                            ["isPropertyAssignment", "prop"],
+                            ["or", ["isIdentifier", [".", "prop", "name"]], ["isStringLiteral", [".", "prop", "name"]]],
+                            ["=", [".", [".", "prop", "name"], "text"], ["quote", "name"]],
+                            ["isStringLiteral", [".", "prop", "initializer"]],
+                            ["not", [".call", "excluded", "has", [".", [".", "prop", "initializer"], "text"]]]
+                          ],
+                          [".call", "names", "add", [".", [".", "prop", "initializer"], "text"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", [".call", [".call", ["global", "Array"], "from", "names"], "sort"]]
+      ]
+    },
+    {
+      "doc": "Extracts MCP tool names (lion_*) from packages/cli/src/mcp.ts and mcp-protocol.ts via TypeScript AST without regex scraping.",
+      "export": true,
+      "name": "extractMcpToolNamesAst",
+      "params": [
+        ["mcpText", "string"],
+        ["protocolText", "string", ["quote", ""]]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "names", ["new", "Set", ["as", ["array/make"], "string[]"]]],
+        [
+          "define",
+          "allNodes",
+          [
+            "array/make",
+            ["spread", ["collectAstNodes", ["quote", "packages/cli/src/mcp.ts"], "mcpText"]],
+            ["spread", ["collectAstNodes", ["quote", "packages/cli/src/mcp-protocol.ts"], "protocolText"]]
+          ]
+        ],
+        [
+          "for-of",
+          "node",
+          "allNodes",
+          [
+            "if",
+            [
+              "and",
+              ["isPropertyAssignment", "node"],
+              ["or", ["isIdentifier", [".", "node", "name"]], ["isStringLiteral", [".", "node", "name"]]],
+              ["=", [".", [".", "node", "name"], "text"], ["quote", "name"]],
+              ["isStringLiteral", [".", "node", "initializer"]],
+              [".call", [".", [".", "node", "initializer"], "text"], "startsWith", ["quote", "lion_"]]
+            ],
+            [".call", "names", "add", [".", [".", "node", "initializer"], "text"]]
+          ]
+        ],
+        ["return", [".call", [".call", ["global", "Array"], "from", "names"], "sort"]]
+      ]
+    },
+    {
+      "doc": "Extracts /v1/* HTTP route literals from packages/cli/src/server.ts case clauses and pathname === checks via TypeScript AST without regex scraping.",
+      "export": true,
+      "name": "extractHttpRoutesAst",
+      "params": [["serverText", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "routes", ["new", "Set", ["as", ["array/make"], "string[]"]]],
+        [
+          "for-of",
+          "node",
+          ["collectAstNodes", ["quote", "packages/cli/src/server.ts"], "serverText"],
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                ["isCaseClause", "node"],
+                ["isStringLiteral", [".", "node", "expression"]],
+                [".call", [".", [".", "node", "expression"], "text"], "startsWith", ["quote", "/v1/"]]
+              ],
+              [".call", "routes", "add", [".", [".", "node", "expression"], "text"]]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["isBinaryExpression", "node"],
+                ["=", [".", [".", "node", "operatorToken"], "kind"], [".", "SyntaxKind", "EqualsEqualsEqualsToken"]],
+                ["isStringLiteral", [".", "node", "right"]],
+                [".call", [".", [".", "node", "right"], "text"], "startsWith", ["quote", "/v1/"]],
+                [
+                  "or",
+                  ["and", ["isIdentifier", [".", "node", "left"]], ["=", [".", [".", "node", "left"], "text"], ["quote", "pathname"]]],
+                  ["and", ["isPropertyAccessExpression", [".", "node", "left"]], ["=", [".", [".", [".", "node", "left"], "name"], "text"], ["quote", "pathname"]]]
+                ]
+              ],
+              [".call", "routes", "add", [".", [".", "node", "right"], "text"]]
+            ]
+          ]
+        ],
+        ["return", [".call", [".call", ["global", "Array"], "from", "routes"], "sort"]]
+      ]
     },
     {
       "body": [
@@ -3998,6 +4032,32 @@
       ]
     },
     {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "forEachChild",
+        "isArrayLiteralExpression",
+        "isAsExpression",
+        "isBinaryExpression",
+        "isCallExpression",
+        "isCaseClause",
+        "isIdentifier",
+        "isObjectLiteralExpression",
+        "isParenthesizedExpression",
+        "isPropertyAccessExpression",
+        "isPropertyAssignment",
+        "isStringLiteral",
+        "isVariableDeclaration",
+        "ScriptKind",
+        "ScriptTarget",
+        "SyntaxKind"
+      ],
+      "typeNames": [
+        "Expression",
+        "Node"
+      ]
+    },
+    {
       "from": "./render-blog.ts",
       "names": [
         "loadBlogPosts"
@@ -4016,36 +4076,5 @@
     "LoadedDocsModel": "{\n  readonly blogPosts: readonly BlogPost[];\n  readonly database: LogicDatabase;\n  readonly pages: readonly DocPage[];\n  readonly quadrants: readonly DocQuadrant[];\n  readonly repo: RepoDocsOutput;\n  readonly violations: readonly DocViolation[];\n}",
     "private:CodeSymbolFact": "{\n  readonly kind: string;\n  readonly name: string;\n}"
   },
-  "constants": [
-    {
-      "export": false,
-      "name": "CLI_CMD_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "Command\\.make\\(\\s*\"([a-z][a-z0-9-]*)\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "MCP_TOOL_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "name:\\s*\"(lion_[a-z_]+)\"",
-        "g"
-      ]
-    },
-    {
-      "export": false,
-      "name": "HTTP_ROUTE_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "(?:case\\s+|pathname\\s*===\\s*)\"(\\/v1\\/[a-z0-9/-]+)\"",
-        "g"
-      ]
-    }
-  ]
+  "constants": []
 }

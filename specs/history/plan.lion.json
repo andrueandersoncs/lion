@@ -5843,6 +5843,20 @@
                   ]
                 ]
               ],
+              "sensitivity": [
+                "array/make",
+                [
+                  "quote",
+                  "proof/sensitivity"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "plan_complete"
+                  ]
+                ]
+              ],
               "unprobed": [
                 "array/make",
                 [
@@ -5862,6 +5876,20 @@
                   [
                     "quote",
                     "?subject"
+                  ]
+                ]
+              ],
+              "why": [
+                "array/make",
+                [
+                  "quote",
+                  "why"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "plan_complete"
                   ]
                 ]
               ]
@@ -5891,7 +5919,7 @@
                 }
               ]
             ],
-            "{\n      readonly complete: boolean;\n      readonly pending: readonly Record<string, unknown>[];\n      readonly satisfied: readonly Record<string, unknown>[];\n      readonly unprobed: readonly Record<string, unknown>[];\n    }"
+            "{\n      readonly complete: boolean;\n      readonly pending: readonly Record<string, unknown>[];\n      readonly satisfied: readonly Record<string, unknown>[];\n      readonly sensitivity?: { readonly critical?: readonly unknown[]; readonly holds?: boolean; readonly minCutSize?: number; readonly resilient?: boolean } | undefined;\n      readonly unprobed: readonly Record<string, unknown>[];\n      readonly why?: unknown;\n    }"
           ]
         ],
         [

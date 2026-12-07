@@ -1769,6 +1769,64 @@
           ]
         ],
         [
+          "if",
+          [".call", "args", "flag", ["quote", "json"]],
+          [
+            "block",
+            [
+              "define",
+              "workloads",
+              [
+                ".call",
+                "chosen",
+                "map",
+                [
+                  "lambda",
+                  ["__w", "index"],
+                  [
+                    "begin",
+                    ["define", "runs", ["??", ["index", "now", "index"], ["array/make"]]],
+                    ["define", "growText", ["grew", "runs"]],
+                    ["define", "stopped", ["=", "growText", ["quote", "stops"]]],
+                    ["define", "power", ["cond", [["and", ["not", "stopped"], [".call", "growText", "startsWith", ["quote", "n^"]]], ["ts/call", ["global", "Number"], [".call", "growText", "slice", 2]]], ["else", ["null"]]]],
+                    [
+                      "return",
+                      {
+                        "grows": "growText",
+                        "name": [".", "__w", "name"],
+                        "power": "power",
+                        "stopped": "stopped"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "faster",
+              [
+                ".call",
+                [
+                  ".call",
+                  "workloads",
+                  "filter",
+                  ["lambda", ["w"], ["or", [".", "w", "stopped"], ["and", ["not", ["=", [".", "w", "power"], ["null"]]], ["number/greaterThan", [".", "w", "power"], 1.15]]]]
+                ],
+                "map",
+                ["lambda", ["w"], [".", "w", "name"]]
+              ]
+            ],
+            [
+              ".call",
+              ["global", "console"],
+              "log",
+              [".call", ["global", "JSON"], "stringify", { "faster": "faster", "limit": 1.15, "workloads": "workloads" }, ["null"], 2]
+            ],
+            ["return"]
+          ]
+        ],
+        [
           "define",
           "head",
           [
@@ -2064,7 +2122,11 @@
       ],
       "args",
       [
-        "array/make"
+        "array/make",
+        [
+          "quote",
+          "json"
+        ]
       ]
     ],
     [

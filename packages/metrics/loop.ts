@@ -155,16 +155,18 @@ const print = (
 
 type Measure = ReturnType<typeof readMeasure>;
 
+const runJson = (cmd: string, label = cmd): string =>
+  run(label, ["bun", "run", cmd, "--json"]).text;
+
 const measureTool = (): Measure => {
-  const measured = readMeasure(run("measure", ["bun", "run", "measure"]).text);
+  const measured = readMeasure(runJson("measure"));
   print(QUESTIONS.grid, measured.gridExceptions);
   print(QUESTIONS.undocumented, measured.undocumented);
   return measured;
 };
 
 const capabilityTool = (measured: Measure | undefined) => {
-  const { text } = run("capability", ["bun", "run", "capability", "--json"]);
-  const suites = readCapability(text);
+  const suites = readCapability(runJson("capability"));
   for (const [suite, passed] of Object.entries(suites)) {
     for (const pillar of [...PILLARS, "all"]) {
       print(capabilityQuestion(suite, pillar), passed[pillar]);
@@ -317,12 +319,12 @@ const fullTool = () => {
  * in both, and noise seldom does.
  */
 const scaleTool = () => {
-  const first = fasterIn(run("scale", ["bun", "run", "scale"]).text);
+  const first = fasterIn(runJson("scale"));
   const faster =
     first.length === 0
       ? first
-      : fasterIn(run("scale-again", ["bun", "run", "scale"]).text).filter(
-          (name) => first.includes(name)
+      : fasterIn(runJson("scale", "scale-again")).filter((n) =>
+          first.includes(n)
         );
   print(QUESTIONS.workloads, faster.length);
   return faster.length === 0;
@@ -363,7 +365,7 @@ const scores = () => {
       always(() =>
         print(
           QUESTIONS.staleAnswers,
-          readStale(run("stale", ["bun", "run", "stale"]).text)
+          readStale(run("stale", ["bun", "run", "stale", "--", "--json"]).text)
         )
       ),
     ],
@@ -371,31 +373,20 @@ const scores = () => {
       "variants",
       scripts().variants !== undefined,
       always(() =>
-        print(
-          QUESTIONS.knownMistakes,
-          readVariants(run("variants", ["bun", "run", "variants"]).text)
-        )
+        print(QUESTIONS.knownMistakes, readVariants(runJson("variants")))
       ),
     ],
     [
       "oracle",
       scripts().oracle !== undefined,
       always(() =>
-        print(
-          QUESTIONS.solverDisagreements,
-          readOracle(run("oracle", ["bun", "run", "oracle"]).text)
-        )
+        print(QUESTIONS.solverDisagreements, readOracle(runJson("oracle")))
       ),
     ],
     [
       "pairs",
       scripts().pairs !== undefined,
-      always(() =>
-        print(
-          QUESTIONS.surprising,
-          readPairs(run("pairs", ["bun", "run", "pairs"]).text)
-        )
-      ),
+      always(() => print(QUESTIONS.surprising, readPairs(runJson("pairs")))),
     ],
     [
       "replay",
@@ -412,12 +403,7 @@ const scores = () => {
     [
       "bench",
       true,
-      always(() =>
-        print(
-          QUESTIONS.benchTotal,
-          readBench(run("bench", ["bun", "run", "bench"]).text)
-        )
-      ),
+      always(() => print(QUESTIONS.benchTotal, readBench(runJson("bench")))),
     ],
     [
       "capability",
