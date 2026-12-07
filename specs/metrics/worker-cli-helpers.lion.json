@@ -22,7 +22,7 @@
     },
     {
       "from": "./merge-queue-cli.ts",
-      "names": ["DEFAULT_MERGE_VALIDATE_CMD", "gitExec as gitInDir"]
+      "names": ["DEFAULT_MERGE_VALIDATE_CMD", "gitExec as gitInDir", "labelGateCommand", "splitShellGateSteps"]
     },
     {
       "from": "./ops-alignment.ts",
@@ -46,7 +46,14 @@
   "interfaces": {
     "WorkerResumeContext": "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly mergedCleanly: boolean;\n  readonly missingDeliverables: readonly string[];\n}"
   },
-  "constants": [],
+  "constants": [
+    {
+      "name": "DEFAULT_HEARTBEAT_SUMMARY_EVERY",
+      "export": true,
+      "type": "number",
+      "value": 4
+    }
+  ],
   "functions": [
     {
       "name": "appendWorkerLogLine",
@@ -466,7 +473,312 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "normalizeWorkerGateLabel",
+      "export": true,
+      "doc": "Normalizes the active worker phase/gate label for heartbeat annotations, defaulting blank values to running and capping length at 64 chars.",
+      "params": [["gate", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "gate"]],
+        [
+          "cond",
+          [["=", ["string/length", "trimmed"], 0], ["quote", "running"]],
+          [["number/greaterThan", ["string/length", "trimmed"], 64], ["string/slice", "trimmed", 0, 64]],
+          ["else", "trimmed"]
+        ]
+      ]
+    },
+    {
+      "name": "shouldEmitWorkerHeartbeatLog",
+      "export": true,
+      "doc": "Deduplication guard for worker heartbeat log lines: always emits immediately when the active gate changes and otherwise only once every summaryEvery ticks (clamped >= 1) so Managed Process Logs stay informative without flooding.",
+      "params": [
+        ["lastEmittedGate", "string"],
+        ["currentGate", "string"],
+        ["suppressedSinceEmit", "number"],
+        ["summaryEvery", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "cadence", ["cond", [["number/lessThan", "summaryEvery", 1], 1], ["else", "summaryEvery"]]],
+        ["define", "sup", ["cond", [["number/lessThan", "suppressedSinceEmit", 0], 0], ["else", "suppressedSinceEmit"]]],
+        [
+          "or",
+          ["not", ["=", "lastEmittedGate", "currentGate"]],
+          ["number/greaterThanOrEqualTo", ["number/add", "sup", 1], "cadence"]
+        ]
+      ]
+    },
+    {
+      "name": "nextHeartbeatSuppressedCount",
+      "export": true,
+      "doc": "Advances the consecutive suppressed-heartbeat counter: resets to 0 when a heartbeat log line is emitted and increments by 1 when suppressed.",
+      "params": [
+        ["emitted", "boolean"],
+        ["suppressedSinceEmit", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        ["emitted", 0],
+        [
+          "else",
+          [
+            "number/add",
+            ["cond", [["number/lessThan", "suppressedSinceEmit", 0], 0], ["else", "suppressedSinceEmit"]],
+            1
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatWorkerHeartbeatLogLine",
+      "export": true,
+      "doc": "Formats a worker heartbeat log line annotated with the active gate name and optional suppressed duplicate count.",
+      "params": [
+        ["agentId", "string"],
+        ["taskId", "string"],
+        ["activeGate", "string"],
+        ["suppressedCount", "number"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "gate", ["normalizeWorkerGateLabel", "activeGate"]],
+        [
+          "cond",
+          [
+            ["number/greaterThan", "suppressedCount", 0],
+            ["string/concat", ["quote", "["], "agentId", ["quote", "] heartbeat "], "taskId", ["quote", " [gate="], "gate", ["quote", "] (lease renewed, +"], ["number/toString", "suppressedCount"], ["quote", " suppressed)"]]
+          ],
+          [
+            "else",
+            ["string/concat", ["quote", "["], "agentId", ["quote", "] heartbeat "], "taskId", ["quote", " [gate="], "gate", ["quote", "] (lease renewed)"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitDedupedWorkerHeartbeat",
+      "export": true,
+      "doc": "Updates deduplication state and writes an active-gate-annotated worker heartbeat line to stderr and the worker log file only on gate transitions or cadence boundaries.",
+      "params": [
+        ["state", "{ lastGate: string; suppressed: number }"],
+        ["agentId", "string"],
+        ["taskId", "string"],
+        ["activeGate", "string"],
+        ["workerLogPath", "string"],
+        ["summaryEvery", "number", "DEFAULT_HEARTBEAT_SUMMARY_EVERY"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "gateLabel", ["normalizeWorkerGateLabel", "activeGate"]],
+        ["define", "emitHb", ["shouldEmitWorkerHeartbeatLog", [".", "state", "lastGate"], "gateLabel", [".", "state", "suppressed"], "summaryEvery"]],
+        [
+          "if",
+          "emitHb",
+          [
+            "block",
+            ["define", "supReport", ["if", ["=", [".", "state", "lastGate"], "gateLabel"], [".", "state", "suppressed"], 0]],
+            ["define", "hbLine", ["formatWorkerHeartbeatLogLine", "agentId", "taskId", "gateLabel", "supReport"]],
+            ["set!", [".", "state", "lastGate"], "gateLabel"],
+            ["set!", [".", "state", "suppressed"], ["nextHeartbeatSuppressedCount", true, [".", "state", "suppressed"]]],
+            ["appendWorkerLogLine", "workerLogPath", "hbLine"],
+            [".call", [".", ["global", "process"], "stderr"], "write", ["template", "hbLine", ["quote", "\n"]]],
+            ["return", true]
+          ]
+        ],
+        ["set!", [".", "state", "suppressed"], ["nextHeartbeatSuppressedCount", false, [".", "state", "suppressed"]]],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "runWorkerValidateGatePipeline",
+      "export": true,
+      "doc": "Executes a worker validation command gate-by-gate while updating the active gate name for heartbeats and streaming explicit per-gate progress lines to stderr and the worker log.",
+      "async": true,
+      "params": [
+        ["wtDir", "string"],
+        ["validateCmd", "string"],
+        ["agentId", "string"],
+        ["workerLogPath", "string"],
+        ["setActiveGate", "(gate: string) => void"]
+      ],
+      "returns": "Promise<{ readonly failedGate?: string | undefined; readonly ok: boolean; readonly output: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "steps", ["splitShellGateSteps", "validateCmd"]],
+        ["define", "total", [".", "steps", "length"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "total",
+          [
+            "block",
+            ["define", "step", ["??", ["index", "steps", "i"], ["quote", ""]]],
+            ["define", "gateName", ["labelGateCommand", "step"]],
+            ["define", "stepNum", ["number/add", "i", 1]],
+            ["ts/call", "setActiveGate", ["template", ["quote", "verify:"], "gateName"]],
+            ["define", "startLine", ["template", ["quote", "["], "agentId", ["quote", "] verify ["], "stepNum", ["quote", "/"], "total", ["quote", "] "], "gateName", ["quote", " (running)"]]],
+            [".call", [".", ["global", "process"], "stderr"], "write", ["template", "startLine", ["quote", "\n"]]],
+            ["appendWorkerLogLine", "workerLogPath", "startLine"],
+            ["define", "t0", [".call", ["global", "Date"], "now"]],
+            ["define", "vRes", ["ts/await", ["execCmdAsync", ["quote", "sh"], ["array/make", ["quote", "-c"], "step"], "wtDir"]]],
+            ["define", "sec", ["number/divide", [".call", ["global", "Math"], "round", ["number/divide", ["number/subtract", [".call", ["global", "Date"], "now"], "t0"], 100]], 10]],
+            [
+              "if",
+              ["not", [".", "vRes", "ok"]],
+              [
+                "block",
+                ["define", "failLine", ["template", ["quote", "["], "agentId", ["quote", "] verify ["], "stepNum", ["quote", "/"], "total", ["quote", "] "], "gateName", ["quote", " (failed, "], "sec", ["quote", "s)"]]],
+                [".call", [".", ["global", "process"], "stderr"], "write", ["template", "failLine", ["quote", "\n"]]],
+                ["appendWorkerLogLine", "workerLogPath", "failLine"],
+                ["return", { "failedGate": "gateName", "ok": false, "output": [".call", ["template", [".", "vRes", "stdout"], ["quote", "\n"], [".", "vRes", "stderr"]], "trim"] }]
+              ]
+            ],
+            ["define", "okLine", ["template", ["quote", "["], "agentId", ["quote", "] verify ["], "stepNum", ["quote", "/"], "total", ["quote", "] "], "gateName", ["quote", " (ok, "], "sec", ["quote", "s)"]]],
+            [".call", [".", ["global", "process"], "stderr"], "write", ["template", "okLine", ["quote", "\n"]]],
+            ["appendWorkerLogLine", "workerLogPath", "okLine"]
+          ]
+        ],
+        ["return", { "ok": true, "output": ["quote", ""] }]
+      ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "normalizeWorkerGateLabel defaults blank gates to running and preserves explicit gate names",
+      "goal": [
+        "and",
+        ["=", ["normalizeWorkerGateLabel", ["quote", ""]], ["quote", "running"]],
+        ["=", ["normalizeWorkerGateLabel", ["quote", "   "]], ["quote", "running"]],
+        ["=", ["normalizeWorkerGateLabel", ["quote", "verify:typecheck"]], ["quote", "verify:typecheck"]]
+      ]
+    },
+    {
+      "name": "shouldEmitWorkerHeartbeatLog emits on gate changes, suppresses intermediate duplicate ticks, and emits on cadence boundary",
+      "goal": [
+        "and",
+        ["=", ["shouldEmitWorkerHeartbeatLog", ["quote", ""], ["quote", "agent"], 0, 4], true],
+        ["=", ["shouldEmitWorkerHeartbeatLog", ["quote", "agent"], ["quote", "verify:policy"], 1, 4], true],
+        ["=", ["shouldEmitWorkerHeartbeatLog", ["quote", "verify:policy"], ["quote", "verify:policy"], 0, 4], false],
+        ["=", ["shouldEmitWorkerHeartbeatLog", ["quote", "verify:policy"], ["quote", "verify:policy"], 2, 4], false],
+        ["=", ["shouldEmitWorkerHeartbeatLog", ["quote", "verify:policy"], ["quote", "verify:policy"], 3, 4], true],
+        ["=", ["shouldEmitWorkerHeartbeatLog", ["quote", "verify:policy"], ["quote", "verify:policy"], 0, 1], true]
+      ]
+    },
+    {
+      "name": "formatWorkerHeartbeatLogLine annotates active gate and appends suppressed count iff positive",
+      "goal": [
+        "and",
+        ["=", ["formatWorkerHeartbeatLogLine", ["quote", "worker-1"], ["quote", "t-1"], ["quote", "verify:affected --run"], 0], ["quote", "[worker-1] heartbeat t-1 [gate=verify:affected --run] (lease renewed)"]],
+        ["=", ["formatWorkerHeartbeatLogLine", ["quote", "worker-1"], ["quote", "t-1"], ["quote", "verify:affected --run"], 3], ["quote", "[worker-1] heartbeat t-1 [gate=verify:affected --run] (lease renewed, +3 suppressed)"]],
+        ["=", ["formatWorkerHeartbeatLogLine", ["quote", "worker-1"], ["quote", "t-1"], ["quote", ""], 0], ["quote", "[worker-1] heartbeat t-1 [gate=running] (lease renewed)"]]
+      ]
+    },
+    {
+      "name": "shouldEmitWorkerHeartbeatLog universally suppresses below cadence on unchanged gate for all integers",
+      "goal": [
+        "not",
+        [
+          "and",
+          ["value/integer?", "?sup"],
+          ["value/integer?", "?cad"],
+          ["number/greaterThanOrEqualTo", "?sup", 0],
+          ["number/greaterThanOrEqualTo", "?cad", 2],
+          ["number/lessThan", ["number/add", "?sup", 1], "?cad"],
+          ["=", ["shouldEmitWorkerHeartbeatLog", ["quote", "verify:check"], ["quote", "verify:check"], "?sup", "?cad"], true]
+        ]
+      ]
+    },
+    {
+      "name": "shouldEmitWorkerHeartbeatLog universally emits at or above cadence on unchanged gate for all integers",
+      "goal": [
+        "not",
+        [
+          "and",
+          ["value/integer?", "?sup"],
+          ["value/integer?", "?cad"],
+          ["number/greaterThanOrEqualTo", "?sup", 0],
+          ["number/greaterThanOrEqualTo", "?cad", 1],
+          ["number/greaterThanOrEqualTo", ["number/add", "?sup", 1], "?cad"],
+          ["=", ["shouldEmitWorkerHeartbeatLog", ["quote", "verify:check"], ["quote", "verify:check"], "?sup", "?cad"], false]
+        ]
+      ]
+    },
+    {
+      "name": "worker heartbeat deduplication state machine preserves bounded suppression, no log amplification, and tick conservation",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "ticks": "value/integer?",
+          "emitted": "value/integer?",
+          "suppressed": "value/integer?",
+          "gateId": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", ["quote", "ticks"]], 0],
+            ["=", ["object/get", "s", ["quote", "emitted"]], 0],
+            ["=", ["object/get", "s", ["quote", "suppressed"]], 0],
+            ["=", ["object/get", "s", ["quote", "gateId"]], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["number/add", ["object/get", "s", ["quote", "suppressed"]], 1], 4],
+              ["=", ["object/get", "s2", ["quote", "ticks"]], ["number/add", ["object/get", "s", ["quote", "ticks"]], 1]],
+              ["=", ["object/get", "s2", ["quote", "emitted"]], ["object/get", "s", ["quote", "emitted"]]],
+              ["=", ["object/get", "s2", ["quote", "suppressed"]], ["nextHeartbeatSuppressedCount", false, ["object/get", "s", ["quote", "suppressed"]]]],
+              ["=", ["object/get", "s2", ["quote", "gateId"]], ["object/get", "s", ["quote", "gateId"]]]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["number/add", ["object/get", "s", ["quote", "suppressed"]], 1], 4],
+              ["=", ["object/get", "s2", ["quote", "ticks"]], ["number/add", ["object/get", "s", ["quote", "ticks"]], 1]],
+              ["=", ["object/get", "s2", ["quote", "emitted"]], ["number/add", ["object/get", "s", ["quote", "emitted"]], 1]],
+              ["=", ["object/get", "s2", ["quote", "suppressed"]], ["nextHeartbeatSuppressedCount", true, ["object/get", "s", ["quote", "suppressed"]]]],
+              ["=", ["object/get", "s2", ["quote", "gateId"]], ["object/get", "s", ["quote", "gateId"]]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", ["quote", "ticks"]], ["number/add", ["object/get", "s", ["quote", "ticks"]], 1]],
+              ["=", ["object/get", "s2", ["quote", "emitted"]], ["number/add", ["object/get", "s", ["quote", "emitted"]], 1]],
+              ["=", ["object/get", "s2", ["quote", "suppressed"]], ["nextHeartbeatSuppressedCount", true, ["object/get", "s", ["quote", "suppressed"]]]],
+              ["=", ["object/get", "s2", ["quote", "gateId"]], ["number/add", ["object/get", "s", ["quote", "gateId"]], 1]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "ticks"]], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "emitted"]], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "suppressed"]], 0],
+            ["number/lessThan", ["object/get", "s", ["quote", "suppressed"]], 4],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "emitted"]], ["object/get", "s", ["quote", "ticks"]]],
+            ["number/lessThanOrEqualTo", ["number/add", ["object/get", "s", ["quote", "emitted"]], ["object/get", "s", ["quote", "suppressed"]]], ["object/get", "s", ["quote", "ticks"]]]
+          ]
+        ]
+      }
+    }
+  ]
 }

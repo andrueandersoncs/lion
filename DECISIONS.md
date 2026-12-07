@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 677 questions have been decided, 421 records explain them, and of what the records assert, 2163 hold when Lion is run, 0 are broken, 852 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 678 questions have been decided, 422 records explain them, and of what the records assert, 2165 hold when Lion is run, 0 are broken, 853 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -683,6 +683,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`merge-queue-qa-settlement-parity-design`](#merge-queue-qa-settlement-parity-design) | `merge-queue-branch-scoped-qa-settlement` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 | 2026-12-07 | [`ops-qa-gate-classification-parity-design`](#ops-qa-gate-classification-parity-design) | `unified-qa-gate-classification-parity` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 | 2026-12-07 | [`unified-git-worktree-fs-and-agent-runner-design`](#unified-git-worktree-fs-and-agent-runner-design) | `unified-15-var-git-env-and-atomic-fs` | [Unify 15-var cleanGitEnv, git/atomic-FS helpers, verified worktree lifecycle, SubQ pricing, and agent runtime types](#unified-git-worktree-fs-and-agent-runner) |
+| 2026-12-07 | [`ops-process-log-progress-and-heartbeat-noise-design`](#ops-process-log-progress-and-heartbeat-noise-design) | `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` | [Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats](#ops-process-log-progress-and-heartbeat-noise) |
 
 <a id="program-representation"></a>
 
@@ -17473,3 +17474,33 @@ Recorded 2026-12-07 in `history/notes/unified-git-worktree-fs-and-agent-runner.j
 - Holds when Lion is run: `verified-worktree-lifecycle-and-isolated-commit-runner` is `supported`. "Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners"
 - Holds when Lion is run: `jaz-subq-pricing-and-agent-runner-unified` is `supported`. "Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models"
 - Holds when Lion is run: `agent-runtime-interfaces-and-tool-catalog-deduped` is `supported`. "Deduplicate agent runtime-helpers.ts interfaces against context-helpers.ts and single-source tool descriptions between DEFAULT_TOOL_CATALOG and AGENT_TOOL_SCHEMAS"
+
+<a id="ops-process-log-progress-and-heartbeat-noise-design"></a>
+
+## ops-process-log-progress-and-heartbeat-noise-design
+
+Now: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats`.
+
+- 2026-12-07 `ops-process-log-progress-and-heartbeat-noise-design`: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` over `silent-buffered-merge-queue-and-flooded-bare-worker-heartbeats`: "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels." (`ops-process-log-progress-and-heartbeat-noise.json`)
+
+<a id="ops-process-log-progress-and-heartbeat-noise"></a>
+
+### Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats
+
+Recorded 2026-12-07 in `history/notes/ops-process-log-progress-and-heartbeat-noise.json`.
+
+**Context.** In Mission Control's 80-line Managed Process Logs ring buffer, `bun run merge-queue` executed `effectiveRegenCmd` and `effectiveValidateCmd` as monolithic synchronous `spawnSync` commands with zero intermediate progress output, while `bun run worker` emitted identical `[worker-N] heartbeat <task> (running, lease renewed)` lines on every interval without indicating the active verification gate or deduplicating repeats.
+
+**Decision.** Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels.
+
+**Consequences.** Managed Process Logs in Mission Control display live step-by-step merge-queue regen/validation gate progress with elapsed times and concise, gate-annotated, deduplicated worker heartbeats while preserving full DB lease/heartbeat renewal and zero core LOC changes.
+
+**Alternatives considered.**
+
+- Leave merge-queue validation/regen as silent monolithic spawnSync calls and emit bare identical worker heartbeats on every interval. Managed Process Logs stay silent during multi-minute merge-queue regen/validation runs and get flooded with repeated identical `(running, lease renewed)` heartbeat lines that hide which verification gate is active and evict useful lines from the 80-line ring buffer.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-process-log-progress-and-heartbeat-noise-design`: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats`. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
+- Holds when Lion is run: rule `ops-process-log-progress-and-heartbeat-noise-invariant` holds. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
+- Holds when Lion is run: `ops-process-log-progress-and-heartbeat-noise-ready` is `supported`. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
