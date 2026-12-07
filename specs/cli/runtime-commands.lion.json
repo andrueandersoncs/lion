@@ -113,10 +113,20 @@
       "from": "./ingest.ts",
       "names": [
         "ingestContractSpecFromFile",
+        "ingestCsvText",
         "ingestFromDirectory"
       ],
       "typeNames": [
-        "IngestionManifest"
+        "CsvDialectOptions",
+        "IngestionManifest",
+        "IngestionReport"
+      ]
+    },
+    {
+      "from": "./span-caret.ts",
+      "fromSpec": "specs/cli/span-caret.lion.json",
+      "names": [
+        "formatJsonParseErrorWithCaret"
       ]
     },
     {
@@ -3873,7 +3883,21 @@
               [".call", "Flag", "withDescription", ["quote", "Ingest an AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contract file (JSON or YAML) with safe root-contained local $ref resolution"]],
               [".call", "Flag", "withDefault", false]
             ],
+            "csv": [
+              ".call",
+              [".call", "Flag", "Boolean", ["quote", "csv"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Ingest a standalone CSV/TSV file with multi-phase dialect/header/schema sniffing and non-aborting ingest_reject rows (auto-enabled for .csv/.tsv paths)"]],
+              [".call", "Flag", "withDefault", false]
+            ],
             "database": "dbOptFlag",
+            "delimiter": [
+              ".call",
+              [".call", "Flag", "String", ["quote", "delimiter"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Optional explicit CSV/TSV delimiter validated against the sniffed dialect via MatchAndReplace"]],
+              [".", "Flag", "optional"]
+            ],
             "manifest": [
               ".call",
               [
@@ -3892,9 +3916,16 @@
                 "withDescription",
                 [
                   "quote",
-                  "Path to a JSON ingestion manifest declaring target relation, sources, landmarks, and checks"
+                  "Path to a JSON ingestion manifest, a CSV/TSV file, or a contract file (with --contract)"
                 ]
               ]
+            ],
+            "noHeader": [
+              ".call",
+              [".call", "Flag", "Boolean", ["quote", "no-header"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Treat the first CSV/TSV row as data rather than column headers"]],
+              [".call", "Flag", "withDefault", false]
             ],
             "printProgram": [
               ".call",
@@ -3914,7 +3945,7 @@
                 "withDescription",
                 [
                   "quote",
-                  "Print the generated Lion program (rows + ingest_finding facts) instead of the JSON summary"
+                  "Print the generated Lion program (rows + ingest_finding + ingest_reject facts) instead of the JSON summary"
                 ]
               ],
               [
@@ -3923,6 +3954,13 @@
                 "withDefault",
                 false
               ]
+            ],
+            "relation": [
+              ".call",
+              [".call", "Flag", "String", ["quote", "relation"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Target Lion relation name when ingesting a standalone CSV/TSV file (default: csv_row)"]],
+              [".", "Flag", "optional"]
             ],
             "root": [
               ".call",
@@ -3950,6 +3988,13 @@
                 "Flag",
                 "optional"
               ]
+            ],
+            "storeRejects": [
+              ".call",
+              [".call", "Flag", "Boolean", ["quote", "store-rejects"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Record malformed rows into the queryable ingest_reject relation without aborting (default: true)"]],
+              [".call", "Flag", "withDefault", true]
             ]
           },
           [
@@ -3993,7 +4038,7 @@
                 ],
                 [
                   "define",
-                  "rawManifest",
+                  "rawInput",
                   [
                     "yield*",
                     [
@@ -4024,142 +4069,187 @@
                 ],
                 [
                   "define",
-                  "parsedManifest",
+                  "isCsvMode",
                   [
-                    "yield*",
-                    [
-                      ".call",
-                      "Effect",
-                      "try",
-                      {
-                        "catch": "toUserError",
-                        "try": [
-                          "lambda",
-                          [],
-                          [
-                            "as",
-                            [
-                              "object/json-parse",
-                              "rawManifest"
-                            ],
-                            "IngestionManifest"
-                          ]
-                        ]
-                      }
-                    ]
+                    "or",
+                    [".", "args", "csv"],
+                    [".call", [".", "args", "manifest"], "endsWith", ["quote", ".csv"]],
+                    [".call", [".", "args", "manifest"], "endsWith", ["quote", ".tsv"]]
                   ]
                 ],
                 [
-                  "define",
-                  "absManifest",
-                  [
-                    "resolvePath",
-                    [
-                      ".",
-                      "args",
-                      "manifest"
-                    ]
-                  ]
+                  "let",
+                  "report",
+                  ["as", ["as", ["undefined"], "unknown"], "IngestionReport"]
                 ],
                 [
-                  "define",
-                  "rootDir",
+                  "if",
+                  "isCsvMode",
                   [
-                    "resolvePath",
+                    "block",
+                    ["define", "delimOpt", [".call", "Option", "getOrUndefined", [".", "args", "delimiter"]]],
+                    ["define", "relOpt", [".call", "Option", "getOrUndefined", [".", "args", "relation"]]],
+                    ["define", "csvOpts", ["as", ["object/spread", ["...", ["cond", [["value/undefined?", "delimOpt"], {}], ["else", { "delimiter": "delimOpt" }]]], ["...", ["cond", [[".", "args", "noHeader"], { "hasHeader": false }], ["else", {}]]], ["prop", "storeRejects", [".", "args", "storeRejects"]]], "CsvDialectOptions"]],
+                    ["set!", "report", ["yield*", ["ingestCsvText", "rawInput", ["object/spread", ["prop", "csv", "csvOpts"], ["...", ["cond", [["value/undefined?", "relOpt"], {}], ["else", { "relation": "relOpt" }]]], ["prop", "sourcePath", [".", "args", "manifest"]]]]]]
+                  ],
+                  [
+                    "block",
                     [
-                      ".call",
-                      "Option",
-                      "getOrElse",
+                      "define",
+                      "parsedManifest",
                       [
-                        ".",
-                        "args",
-                        "root"
-                      ],
-                      [
-                        "lambda",
-                        [],
+                        "yield*",
                         [
-                          "dirname",
-                          "absManifest"
+                          ".call",
+                          "Effect",
+                          "try",
+                          {
+                            "catch": [
+                              "lambda",
+                              ["cause"],
+                              [
+                                "toUserError",
+                                [
+                                  "new",
+                                  "Error",
+                                  [
+                                    "formatJsonParseErrorWithCaret",
+                                    "rawInput",
+                                    ["cond", [["instanceof", "cause", "Error"], [".", "cause", "message"]], ["else", ["ts/call", ["global", "String"], "cause"]]],
+                                    [".", "args", "manifest"]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "try": [
+                              "lambda",
+                              [],
+                              [
+                                "as",
+                                [
+                                  "object/json-parse",
+                                  "rawInput"
+                                ],
+                                "IngestionManifest"
+                              ]
+                            ]
+                          }
                         ]
                       ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "manifestRel",
-                  [
-                    ".call",
-                    [
-                      "relativePath",
-                      "rootDir",
-                      "absManifest"
-                    ],
-                    "replaceAll",
-                    [
-                      "quote",
-                      "\\"
                     ],
                     [
-                      "quote",
-                      "/"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "excludes",
-                  [
-                    "cond",
-                    [
+                      "define",
+                      "absManifest",
                       [
-                        "and",
+                        "resolvePath",
                         [
-                          "not",
+                          ".",
+                          "args",
+                          "manifest"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "rootDir",
+                      [
+                        "resolvePath",
+                        [
+                          ".call",
+                          "Option",
+                          "getOrElse",
                           [
-                            ".call",
-                            "manifestRel",
-                            "startsWith",
+                            ".",
+                            "args",
+                            "root"
+                          ],
+                          [
+                            "lambda",
+                            [],
                             [
-                              "quote",
-                              ".."
+                              "dirname",
+                              "absManifest"
                             ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "manifestRel",
+                      [
+                        ".call",
+                        [
+                          "relativePath",
+                          "rootDir",
+                          "absManifest"
+                        ],
+                        "replaceAll",
+                        [
+                          "quote",
+                          "\\"
+                        ],
+                        [
+                          "quote",
+                          "/"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "excludes",
+                      [
+                        "cond",
+                        [
+                          [
+                            "and",
+                            [
+                              "not",
+                              [
+                                ".call",
+                                "manifestRel",
+                                "startsWith",
+                                [
+                                  "quote",
+                                  ".."
+                                ]
+                              ]
+                            ],
+                            [
+                              "number/greaterThan",
+                              [
+                                ".",
+                                "manifestRel",
+                                "length"
+                              ],
+                              0
+                            ]
+                          ],
+                          [
+                            "array/make",
+                            "manifestRel"
                           ]
                         ],
                         [
-                          "number/greaterThan",
+                          "else",
                           [
-                            ".",
-                            "manifestRel",
-                            "length"
-                          ],
-                          0
+                            "array/make"
+                          ]
                         ]
-                      ],
-                      [
-                        "array/make",
-                        "manifestRel"
                       ]
                     ],
                     [
-                      "else",
+                      "set!",
+                      "report",
                       [
-                        "array/make"
+                        "yield*",
+                        [
+                          "ingestFromDirectory",
+                          "parsedManifest",
+                          "rootDir",
+                          "excludes"
+                        ]
                       ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "report",
-                  [
-                    "yield*",
-                    [
-                      "ingestFromDirectory",
-                      "parsedManifest",
-                      "rootDir",
-                      "excludes"
                     ]
                   ]
                 ],
@@ -4288,42 +4378,19 @@
                             "JSON"
                           ],
                           "stringify",
-                          {
-                            "database": "dbPath",
-                            "diagnosticCount": [
-                              ".",
-                              "report",
-                              "diagnosticCount"
-                            ],
-                            "findings": [
-                              ".",
-                              "report",
-                              "findings"
-                            ],
-                            "lossCount": [
-                              ".",
-                              "report",
-                              "lossCount"
-                            ],
-                            "ok": [
-                              ".",
-                              "report",
-                              "ok"
-                            ],
-                            "quiet": [
-                              ".",
-                              "report",
-                              "quiet"
-                            ],
-                            "rowsIngested": [
-                              "array/length",
-                              [
-                                ".",
-                                "report",
-                                "rows"
-                              ]
-                            ]
-                          },
+                          [
+                            "object/spread",
+                            ["prop", "database", "dbPath"],
+                            ["prop", "diagnosticCount", [".", "report", "diagnosticCount"]],
+                            ["prop", "findings", [".", "report", "findings"]],
+                            ["prop", "lossCount", [".", "report", "lossCount"]],
+                            ["prop", "ok", [".", "report", "ok"]],
+                            ["prop", "quiet", [".", "report", "quiet"]],
+                            ["prop", "rejectCount", [".", "report", "rejectCount"]],
+                            ["prop", "rejects", [".", "report", "rejects"]],
+                            ["prop", "rowsIngested", ["array/length", [".", "report", "rows"]]],
+                            ["...", ["cond", [["value/undefined?", [".", "report", "sniffedDialects"]], {}], ["else", { "sniffedDialects": [".", "report", "sniffedDialects"] }]]]
+                          ],
                           [
                             "null"
                           ],
@@ -4388,41 +4455,18 @@
                         "JSON"
                       ],
                       "stringify",
-                      {
-                        "diagnosticCount": [
-                          ".",
-                          "report",
-                          "diagnosticCount"
-                        ],
-                        "findings": [
-                          ".",
-                          "report",
-                          "findings"
-                        ],
-                        "lossCount": [
-                          ".",
-                          "report",
-                          "lossCount"
-                        ],
-                        "ok": [
-                          ".",
-                          "report",
-                          "ok"
-                        ],
-                        "quiet": [
-                          ".",
-                          "report",
-                          "quiet"
-                        ],
-                        "rowsIngested": [
-                          "array/length",
-                          [
-                            ".",
-                            "report",
-                            "rows"
-                          ]
-                        ]
-                      },
+                      [
+                        "object/spread",
+                        ["prop", "diagnosticCount", [".", "report", "diagnosticCount"]],
+                        ["prop", "findings", [".", "report", "findings"]],
+                        ["prop", "lossCount", [".", "report", "lossCount"]],
+                        ["prop", "ok", [".", "report", "ok"]],
+                        ["prop", "quiet", [".", "report", "quiet"]],
+                        ["prop", "rejectCount", [".", "report", "rejectCount"]],
+                        ["prop", "rejects", [".", "report", "rejects"]],
+                        ["prop", "rowsIngested", ["array/length", [".", "report", "rows"]]],
+                        ["...", ["cond", [["value/undefined?", [".", "report", "sniffedDialects"]], {}], ["else", { "sniffedDialects": [".", "report", "sniffedDialects"] }]]]
+                      ],
                       [
                         "null"
                       ],
@@ -4448,7 +4492,7 @@
           "withDescription",
           [
             "quote",
-            "Ingest JSON/JSONL sources declaratively with non-aborting completeness and diagnostic findings"
+            "Ingest JSON, JSONL, CSV, TSV, or contract sources declaratively with multi-phase sniffing and non-aborting ingest_finding + ingest_reject relations"
           ]
         ]
       ]

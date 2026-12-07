@@ -11,6 +11,16 @@
     "raw_finding",
     ["kind", "question", "where", "source", "detail"]
   ],
+  [
+    "relation",
+    "raw_reject",
+    ["source", "line", "column", "kind", "raw", "detail"]
+  ],
+  [
+    "relation",
+    "ingest_reject",
+    ["source", "line", "column", "kind", "raw", "detail"]
+  ],
 
   ["relation", "finding_kind_category", ["kind", "category"]],
   ["relation", "file_handled", ["path"]],
@@ -116,6 +126,11 @@
     ["unchecked_constraint", "?check", "?lm", "?reason"]
   ],
 
+  [
+    "rule",
+    ["ingest_reject", "?src", "?line", "?col", "?kind", "?raw", "?detail"],
+    ["raw_reject", "?src", "?line", "?col", "?kind", "?raw", "?detail"]
+  ],
   [
     "rule",
     ["has_loss", "yes"],
