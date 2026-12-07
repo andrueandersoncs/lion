@@ -318,6 +318,7 @@
 - upgrade Mission Control's universal paginate_table and Adoption Roadmap subtitle, and ship formal + TLA+ proofs (`ops-mission-control-pagination-upgrade-and-proofs` is `supported`)
 - add missing .gap-xs/.justify-* layout utilities and theme-aware control tokens enforced by a new verifyUiStylesheet Datalog rule (css/missing-layout-gap-token) (`ui-layout-gap-tokens-and-light-theme-controls` is `supported`)
 - Promote pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a formally verified Lion kernel (`ui-pagination-primitive-and-kernel` is `supported`)
+- Flips all 3 live capability probes for df-reactive-journal-temporal-db-and-shared-server to true while keeping POSIX mkdir compute-slots outside SQLite (`reactive-journal-temporal-db-shared-server-ready` is `supported`)
 
 ### Documentation
 
@@ -492,6 +493,7 @@
 - Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`. (`worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`: `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup` over `abrupt-worker-exit-without-wip-checkpoint`, `ui-only-active-worker-deduplication`)
 - Record the slowest measured aspect of every completed session in lion_session_completions and automatically queue it for optimization in work/task with full provenance across interactive hooks, workers, merge-queue, research, and Mission Control Conductor (`session-slowest-bottleneck-queue-architecture`: `universal-post-session-slowest-bottleneck-queueing` over `prose-only-agents-md-rule`, `static-sla-only-velocity-queueing`)
 - Promote pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a formally verified Lion kernel (`first-class-verified-ui-pagination`: `ui-pagination-primitive-and-kernel` over `css-margin-bandaid`, `flat-prev-next-only-buttons`)
+- Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli (`reactive-journal-temporal-db-shared-server-design`: `reactive-journal-temporal-db-shared-server` over `ad-hoc-polling-and-duplicate-http-servers`)
 
 ### Rules
 
@@ -685,6 +687,7 @@
 - Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`. (rule `worker-sigterm-wip-checkpoint-and-active-worker-dedup-invariant`)
 - Every enumerated session completion boundary records its slowest aspect into lion_session_completions and automatically drains deduplicated optimization tasks into work/task, verified by Lion formal/TLA+/define-then-enumerate proofs, AST policy guard, Mission Control visibility, and AGENTS.md Goal #14 (rule `session-slowest-bottleneck-queue-invariant`)
 - Every Lion UI app and all 44 Mission Control tables render first-class ui/pagination backed by a kernel-verified slot-windowing algorithm, complete CSS layout gap tokens, theme-aware control contrast, and formal + TLA+ proofs (rule `ui-pagination-controls-invariant`)
+- migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives (rule `reactive-journal-temporal-db-shared-server-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

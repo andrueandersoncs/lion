@@ -17,8 +17,16 @@
       "names": ["join"]
     },
     {
+      "from": "@lionlang/cli/storage",
+      "names": ["DiskCachedObjectStore", "FsObjectStore"]
+    },
+    {
       "from": "@lionlang/cli/vector-ann",
       "names": ["DEFAULT_ANN_PREFIX"]
+    },
+    {
+      "from": "./reactive-journal-kernel.ts",
+      "names": ["clampDiskCacheMaxBytes"]
     },
     {
       "from": "effect",
@@ -51,7 +59,7 @@
   ],
   "interfaces": {
     "ScoutLead": "{\n  readonly channel: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isInbox: boolean;\n  readonly level: string;\n  readonly leverageScore: number;\n  readonly noveltyScore: number;\n  readonly outOfModelMass: number;\n  readonly published: string;\n  readonly summary: string;\n  readonly title: string;\n  readonly url: string;\n}",
-    "ScoutHarvestOptions": "{\n  readonly cacheDir?: string;\n  readonly channels?: readonly string[];\n  readonly disableSemanticDedup?: boolean;\n  readonly dryRun?: boolean;\n  readonly fetchFn?: typeof fetch;\n  readonly limitPerChannel?: number;\n  readonly repoRoot?: string;\n  readonly semanticDedupMinBm25Milli?: number;\n  readonly semanticDedupMinCosineMilli?: number;\n  readonly sleepFn?: (ms: number) => Promise<void>;\n}",
+    "ScoutHarvestOptions": "{\n  readonly cacheDir?: string;\n  readonly cacheMaxBytes?: number;\n  readonly channels?: readonly string[];\n  readonly disableSemanticDedup?: boolean;\n  readonly dryRun?: boolean;\n  readonly fetchFn?: typeof fetch;\n  readonly limitPerChannel?: number;\n  readonly repoRoot?: string;\n  readonly semanticDedupMinBm25Milli?: number;\n  readonly semanticDedupMinCosineMilli?: number;\n  readonly sleepFn?: (ms: number) => Promise<void>;\n}",
     "ScoutHarvestReport": "{\n  readonly channelErrors: Readonly<Record<string, string>>;\n  readonly leads: readonly ScoutLead[];\n  readonly semanticDuplicates: number;\n  readonly skippedDuplicates: number;\n}",
     "ScoutCliOptions": "{\n  readonly channels: readonly string[];\n  readonly command: \"frontier\" | \"harvest\" | \"status\";\n  readonly dryRun: boolean;\n  readonly explorePct: number;\n  readonly json: boolean;\n  readonly limit: number;\n  readonly slots: number;\n}",
     "FrontierStatusSummary": "{\n  readonly coveredNiches: number;\n  readonly domainsCount: number;\n  readonly exploredNicheKeys: readonly string[];\n  readonly inboxCount: number;\n  readonly knownSourceUrlsCount: number;\n  readonly levelsCount: number;\n  readonly seedDirectionsCount: number;\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n  readonly uxCatalogCount: number;\n}"
@@ -642,15 +650,37 @@
         ["define", "channelErrorMap", ["new", "Map<string, string>"]],
         [
           "define",
+          "httpCache",
+          [
+            "new",
+            "DiskCachedObjectStore",
+            {
+              "backing": ["new", "FsObjectStore", ["ts/call", "join", "cacheDir", ["quote", "backing"]]],
+              "cacheDir": ["ts/call", "join", "cacheDir", ["quote", "sieve"]],
+              "maxBytes": ["clampDiskCacheMaxBytes", ["??", [".", "options", "cacheMaxBytes"], 0]],
+              "shouldCache": ["lambda", [], true]
+            }
+          ]
+        ],
+        [
+          "define",
           "throttledFetchText",
           [
             "ts/async-lambda",
             [["url", "string"]],
             [
               "begin",
-              ["define", "cacheKey", [".call", [".call", ["ts/call", "createHash", ["quote", "sha256"]], "update", "url"], "digest", ["quote", "hex"]]],
-              ["define", "cachePath", ["ts/call", "join", "cacheDir", ["template", "cacheKey", ["quote", ".cache"]]]],
-              ["if", ["ts/call", "existsSync", "cachePath"], ["return", ["ts/call", "readFileSync", "cachePath", ["quote", "utf8"]]]],
+              ["define", "cacheKey", ["template", ["quote", "http/"], [".call", [".call", ["ts/call", "createHash", ["quote", "sha256"]], "update", "url"], "digest", ["quote", "hex"]]]],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "cachedBytes", ["ts/await", [".call", "Effect", "runPromise", [".call", "httpCache", "get", "cacheKey"]]]],
+                  ["if", ["!=", "cachedBytes", ["undefined"]], ["return", [".call", [".call", ["global", "Buffer"], "from", "cachedBytes"], "toString", ["quote", "utf8"]]]]
+                ],
+                "cacheReadErr",
+                ["block", ["stmt", "cacheReadErr"]]
+              ],
               ["define", "host", [".", ["new", "URL", "url"], "hostname"]],
               ["define", "minGap", ["minIntervalMsForHost", "host"]],
               ["define", "prev", [".call", "hostLastCall", "get", "host"]],
@@ -666,8 +696,7 @@
                 "try",
                 [
                   "block",
-                  ["ts/call", "mkdirSync", "cacheDir", { "recursive": true }],
-                  ["ts/call", "writeFileSync", "cachePath", "body", ["quote", "utf8"]]
+                  ["ts/await", [".call", "Effect", "runPromise", [".call", "httpCache", "put", "cacheKey", [".call", ["global", "Buffer"], "from", "body", ["quote", "utf8"]]]]]
                 ],
                 "cacheErr",
                 ["block", ["stmt", "cacheErr"]]

@@ -48,7 +48,17 @@
         "acquireSharedWriteLock",
         "isTransientWalFenceError",
         "openRepoBrain",
-        "releasePidLockFile"
+        "queryWorkChangesSince",
+        "queryWorkTaskPull",
+        "releasePidLockFile",
+        "watchProjectDbTasks"
+      ]
+    },
+    {
+      "from": "./reactive-journal-kernel.ts",
+      "names": [
+        "clampCompactEvery",
+        "clampSpillThreshold"
       ]
     },
     {
@@ -113,7 +123,7 @@
     "SharedQueueSessionOptions": "{\n  readonly readOnly?: boolean;\n}",
     "SharedQueueSessionHandle": "{\n  readonly close: () => void;\n  readonly session: LionRuntimeSession;\n  readonly storePath: string;\n}",
     "QueueStatusSnapshot": "{\n  readonly claimable: readonly WorkClaimableTask[];\n  readonly expiredLeases: readonly Record<string, unknown>[];\n  readonly liveLeases: readonly Record<string, unknown>[];\n  readonly mergeItems: readonly Record<string, unknown>[];\n  readonly scopeLocks: readonly Record<string, unknown>[];\n  readonly storePath: string;\n  readonly tasks: readonly Record<string, unknown>[];\n}",
-    "QueueCliOptions": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha?: string | undefined;\n  readonly blockedBy: readonly string[];\n  readonly branch?: string | undefined;\n  readonly category?: string | undefined;\n  readonly command: string;\n  readonly enqueuedBy?: string | undefined;\n  readonly epoch?: number | undefined;\n  readonly expedite?: boolean | undefined;\n  readonly goalId?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly help: boolean;\n  readonly intervalMs?: number | undefined;\n  readonly iterations?: number | undefined;\n  readonly json: boolean;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly next: boolean;\n  readonly nowMs?: number | undefined;\n  readonly originKind?: string | undefined;\n  readonly originRef?: string | undefined;\n  readonly rationale?: string | undefined;\n  readonly reason?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly scopes: readonly string[];\n  readonly source: \"agent\" | \"human\";\n  readonly storePath?: string | undefined;\n  readonly summary?: string | undefined;\n  readonly targetId?: string | undefined;\n  readonly title?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly turn: number;\n  readonly unknownFlags: readonly string[];\n}"
+    "QueueCliOptions": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha?: string | undefined;\n  readonly blockedBy: readonly string[];\n  readonly branch?: string | undefined;\n  readonly category?: string | undefined;\n  readonly command: string;\n  readonly enqueuedBy?: string | undefined;\n  readonly epoch?: number | undefined;\n  readonly expedite?: boolean | undefined;\n  readonly goalId?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly help: boolean;\n  readonly intervalMs?: number | undefined;\n  readonly iterations?: number | undefined;\n  readonly json: boolean;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly next: boolean;\n  readonly nowMs?: number | undefined;\n  readonly originKind?: string | undefined;\n  readonly originRef?: string | undefined;\n  readonly rationale?: string | undefined;\n  readonly reason?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly scopes: readonly string[];\n  readonly sinceTx?: number | undefined;\n  readonly source: \"agent\" | \"human\";\n  readonly storePath?: string | undefined;\n  readonly summary?: string | undefined;\n  readonly targetId?: string | undefined;\n  readonly title?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly turn: number;\n  readonly unknownFlags: readonly string[];\n}"
   },
   "constants": [
     {
@@ -134,7 +144,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b] [--expedite]\n  expedite <id>        [--reason <text>] Prioritize task in starvation-free expedite lane\n  unexpedite <id>      Return task to standard oldest-first FIFO lane\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n"
+        "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b] [--expedite]\n  expedite <id>        [--reason <text>] Prioritize task in starvation-free expedite lane\n  unexpedite <id>      Return task to standard oldest-first FIFO lane\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  pull <id>            Declaratively project a work/task entity via Lion db/pull on a ReadReplica\n  since [--tx <n>]     Query work/task changes since transaction cutoff via Lion db/since\n  watch                [--interval <ms>] [--iterations <n>] Reactive ReadReplica + syncReplica() + watchQuery dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n"
       ]
     },
     {
@@ -641,18 +651,17 @@
                       "includeResearch": false,
                       "mcpOptions": {
                         "compactEvery": [
-                          "cond",
-                          [
-                            "readOnly",
-                            0
-                          ],
-                          [
-                            "else",
-                            20
-                          ]
+                          "clampCompactEvery",
+                          "readOnly",
+                          20
                         ],
                         "objectStoreJournal": "journal",
                         "replica": "readOnly",
+                        "spillThreshold": [
+                          "clampSpillThreshold",
+                          "readOnly",
+                          5000
+                        ],
                         "store": "journal"
                       },
                       "readOnly": "readOnly",
@@ -4504,6 +4513,198 @@
           ]
         ],
         [
+          "if",
+          [
+            "=",
+            "cmd",
+            [
+              "quote",
+              "pull"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "taskId",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "targetId"
+                ],
+                [
+                  "quote",
+                  "<taskId>"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "pulled",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "queryWorkTaskPull",
+                    [
+                      ".",
+                      "handle",
+                      "session"
+                    ],
+                    "taskId"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              "pulled",
+              [
+                "template",
+                [
+                  "quote",
+                  "Pulled task "
+                ],
+                "taskId",
+                [
+                  "quote",
+                  " (rev="
+                ],
+                [
+                  ".",
+                  "pulled",
+                  "revision"
+                ],
+                [
+                  "quote",
+                  ", found="
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "pulled",
+                    "entity"
+                  ],
+                  null
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "pulled"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cmd",
+            [
+              "quote",
+              "since"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "sinceOut",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "queryWorkChangesSince",
+                    [
+                      ".",
+                      "handle",
+                      "session"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "sinceTx"
+                      ],
+                      0
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              "sinceOut",
+              [
+                "template",
+                [
+                  "quote",
+                  "Changes since tx "
+                ],
+                [
+                  ".",
+                  "sinceOut",
+                  "cutoffTx"
+                ],
+                [
+                  "quote",
+                  " (latestTx="
+                ],
+                [
+                  ".",
+                  "sinceOut",
+                  "latestTx"
+                ],
+                [
+                  "quote",
+                  "): "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "sinceOut",
+                    "tasks"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " task(s)"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "sinceOut"
+            ]
+          ]
+        ],
+        [
           "throw",
           [
             "new",
@@ -4869,100 +5070,199 @@
               "number"
             ],
             [
-              "while",
-              true,
+              "let",
+              "reactiveDeltas",
+              0,
+              "number"
+            ],
+            [
+              "define",
+              "watchHandle",
               [
-                "assign",
-                "tick",
-                "+=",
-                1
-              ],
-              [
-                "define",
-                "tickHandle",
+                "ts/await",
                 [
-                  "ts/await",
+                  "openSharedQueueSession",
+                  "repoRoot",
                   [
-                    "openSharedQueueSession",
-                    "repoRoot",
-                    [
-                      ".",
-                      "args",
-                      "storePath"
-                    ],
-                    {
-                      "readOnly": true
-                    }
-                  ]
+                    ".",
+                    "args",
+                    "storePath"
+                  ],
+                  {
+                    "readOnly": true
+                  }
                 ]
-              ],
+              ]
+            ],
+            [
+              "let",
+              "stopWatcher",
               [
-                "let",
-                "snap",
+                "as",
                 [
                   "undefined"
                 ],
-                "QueueStatusSnapshot | undefined"
-              ],
+                "(() => void) | undefined"
+              ]
+            ],
+            [
+              "try-finally",
               [
-                "try",
+                "block",
                 [
-                  "block",
+                  "if",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "watchHandle",
+                          "session"
+                        ],
+                        "database"
+                      ],
+                      "relations"
+                    ],
+                    "has",
+                    [
+                      "quote",
+                      "work/task"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "watched",
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          "Effect",
+                          "runPromise",
+                          [
+                            "watchProjectDbTasks",
+                            [
+                              ".",
+                              "watchHandle",
+                              "session"
+                            ],
+                            [
+                              "lambda",
+                              [
+                                "delta"
+                              ],
+                              [
+                                "if",
+                                [
+                                  "or",
+                                  [
+                                    "number/greaterThan",
+                                    [
+                                      ".",
+                                      [
+                                        ".",
+                                        "delta",
+                                        "added"
+                                      ],
+                                      "length"
+                                    ],
+                                    0
+                                  ],
+                                  [
+                                    "number/greaterThan",
+                                    [
+                                      ".",
+                                      [
+                                        ".",
+                                        "delta",
+                                        "removed"
+                                      ],
+                                      "length"
+                                    ],
+                                    0
+                                  ]
+                                ],
+                                [
+                                  "assign",
+                                  "reactiveDeltas",
+                                  "+=",
+                                  1
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "stopWatcher",
+                      [
+                        ".",
+                        "watched",
+                        "stop"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "while",
+                  true,
                   [
                     "assign",
+                    "tick",
+                    "+=",
+                    1
+                  ],
+                  [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      "tick",
+                      1
+                    ],
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "Effect",
+                        "runPromise",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "watchHandle",
+                            "session"
+                          ],
+                          "syncReplica"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
                     "snap",
-                    "=",
                     [
                       "ts/await",
                       [
                         "queryQueueStatus",
                         [
                           ".",
-                          "tickHandle",
+                          "watchHandle",
                           "session"
                         ],
                         [
                           ".",
-                          "tickHandle",
+                          "watchHandle",
                           "storePath"
                         ]
                       ]
                     ]
                   ],
-                  [
-                    ".call",
-                    "tickHandle",
-                    "close"
-                  ]
-                ],
-                "err",
-                [
-                  "block",
-                  [
-                    ".call",
-                    "tickHandle",
-                    "close"
-                  ],
-                  [
-                    "throw",
-                    "err"
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    "=",
-                    "snap",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  "block",
                   [
                     ".call",
                     "frames",
@@ -5003,33 +5303,45 @@
                         ]
                       ]
                     ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "and",
-                  [
-                    "number/greaterThan",
-                    "maxTicks",
-                    0
                   ],
                   [
-                    "number/greaterThanOrEqualTo",
-                    "tick",
-                    "maxTicks"
+                    "if",
+                    [
+                      "and",
+                      [
+                        "number/greaterThan",
+                        "maxTicks",
+                        0
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "tick",
+                        "maxTicks"
+                      ]
+                    ],
+                    [
+                      "break"
+                    ]
+                  ],
+                  [
+                    "ts/await",
+                    [
+                      "sleepWatchMs",
+                      "intervalMs"
+                    ]
                   ]
-                ],
-                [
-                  "break"
                 ]
               ],
               [
-                "ts/await",
+                "block",
                 [
-                  "sleepWatchMs",
-                  "intervalMs"
+                  "ts/opt-call",
+                  "stopWatcher"
+                ],
+                [
+                  ".call",
+                  "watchHandle",
+                  "close"
                 ]
               ]
             ],
@@ -5043,6 +5355,7 @@
                   "frames",
                   "length"
                 ],
+                "reactiveDeltas": "reactiveDeltas",
                 "storePath": [
                   "resolveSharedProjectDbPath",
                   "repoRoot",
@@ -5100,15 +5413,42 @@
         [
           "if",
           [
-            "=",
+            "or",
             [
-              ".",
-              "args",
-              "command"
+              "=",
+              [
+                ".",
+                "args",
+                "command"
+              ],
+              [
+                "quote",
+                "status"
+              ]
             ],
             [
-              "quote",
-              "status"
+              "=",
+              [
+                ".",
+                "args",
+                "command"
+              ],
+              [
+                "quote",
+                "pull"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "args",
+                "command"
+              ],
+              [
+                "quote",
+                "since"
+              ]
             ]
           ],
           [

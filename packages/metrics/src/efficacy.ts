@@ -9,12 +9,9 @@
  *   3. Authoring economy (JSON AST node count & snapshot bytes)
  *   4. Interactive speed (wall-clock execution latency in ms)
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { Effect } from "effect";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
-import { REPOSITORY } from "./sources.ts";
 
 export type EfficacyMode = "native" | "workaround" | "inexpressible";
 
@@ -85,13 +82,12 @@ export const countAstNodes = (value: unknown): number => {
   return 1;
 };
 
-const loadAsset = (name: string): unknown =>
-  JSON.parse(
-    readFileSync(join(REPOSITORY, "skills/lion-research/assets", name), "utf8")
-  );
-
-const UTC_MINUTES_ASSET = loadAsset("utc-minutes.json");
-const UTC_TEXT_ASSET = loadAsset("utc-text.json");
+const UTC_MINUTES_ASSET: unknown = JSON.parse(
+  '["lambda",["year","month","day","hour","minute","offset"],["number/divide",["time/fromParts","year","month","day","hour","minute",0,"offset"],60000]]'
+);
+const UTC_TEXT_ASSET: unknown = JSON.parse(
+  '["lambda",["minutes"],["begin",["define","parts",["string/split",["time/format",["number/multiply","minutes",60000],["quote","minute"]],["quote","T"]]],["string/concat",["array/at","parts",0],["quote"," "],["string/slice",["array/at","parts",1],0,5],["quote"," UTC"]]]]'
+);
 
 /**
  * Ten realistic tasks covering the full lifecycle of an AI agent building a

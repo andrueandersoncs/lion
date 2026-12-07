@@ -10,6 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 export interface TypesafeProxyOptions {
   readonly fetchFn?: typeof fetch;
   readonly maxBodyBytes?: number;
+  readonly readBody?: (req: IncomingMessage, maxBodyBytes: number) => Promise<string>;
   readonly upstreamOrigin?: string;
 }
 
@@ -63,14 +64,29 @@ const forwardUpstreamProxy = async (req: IncomingMessage, res: ServerResponse, r
   let bodyText = undefined as string | undefined;
   if (expectedMethod === "POST") {
     {
-      const readRes = await readBoundedProxyBody(req, maxBodyBytes);
-      if (readRes.exceeded) {
+      if (options.readBody !== undefined) {
+        try {
+          {
+            bodyText = await options.readBody(req, maxBodyBytes);
+          }
+        } catch (bodyErr) {
+          {
+            writeProxyJsonError(res, 413, (bodyErr instanceof Error ? bodyErr.message : `Request body exceeds ${maxBodyBytes} byte limit.`));
+            return;
+          }
+        }
+      } else {
         {
-          writeProxyJsonError(res, 413, `Request body exceeds ${maxBodyBytes} byte limit.`);
-          return;
+          const readRes = await readBoundedProxyBody(req, maxBodyBytes);
+          if (readRes.exceeded) {
+            {
+              writeProxyJsonError(res, 413, `Request body exceeds ${maxBodyBytes} byte limit.`);
+              return;
+            }
+          }
+          bodyText = readRes.text;
         }
       }
-      bodyText = readRes.text;
     }
   }
   const headers = new Headers({ "Accept": "application/json", "Authorization": authorization });

@@ -17,7 +17,7 @@ import { finalizeAndQueueSessionSlowestAspect } from "./session-bottleneck.ts";
 import { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
+import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntrySqlite } from "./research-ledger.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, evaluateResearchSelfReviewVerdict, extractArxivIdFromUrl, extractGitHubRepoFromUrl, extractVerdictExcerpt, isCleanHttpUrl, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision, selectResearchSelfReviewDecision, shouldAutoPromoteAfterReview } from "./research-quality-kernel.ts";
 import { buildAdversarialReviewPrompt, parseResearchSelfReviewFile, type ResearchSelfReviewReport, resolveSharedResearchRunsDir, summarizeQueueForSelfReview } from "./research-self-review.ts";
@@ -735,7 +735,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
     undefined;
   }
   try {
-    recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "autonomous-execute", costCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": (ok ? "promote_to_deep_dive" : "discard_branch"), "promoted": ok, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) });
+    await recordResearchLedgerEntrySqlite(ledgerPath, { branchName, "channel": "autonomous-execute", costCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": (ok ? "promote_to_deep_dive" : "discard_branch"), "promoted": ok, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) });
   } catch (ledErr) {
     undefined;
   }

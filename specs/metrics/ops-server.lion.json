@@ -43,11 +43,17 @@
     {
       "from": "@lionlang/cli/runtime",
       "names": [
-        "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
-        "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
-        "LOOPBACK_HTTP_MAX_CONNECTIONS",
-        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS",
-        "isLoopbackHost"
+        "FairSemaphore",
+        "applyLoopbackHttpTimeouts",
+        "isLoopbackHost",
+        "listenHttpServer"
+      ]
+    },
+    {
+      "from": "./reactive-journal-kernel.ts",
+      "names": [
+        "clampOpsAdmissionConcurrency",
+        "clampOpsAdmissionQueueDepth"
       ]
     },
     {
@@ -4113,6 +4119,24 @@
         ],
         [
           "define",
+          "admissionSemaphore",
+          [
+            "new",
+            "FairSemaphore",
+            {
+              "maxConcurrent": [
+                "clampOpsAdmissionConcurrency",
+                16
+              ],
+              "maxQueueDepth": [
+                "clampOpsAdmissionQueueDepth",
+                64
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
           "server",
           [
             "createServer",
@@ -4190,7 +4214,7 @@
                   ],
                   [
                     "define",
-                    "adm",
+                    "admission",
                     [
                       "evaluateOpsRequestAdmission",
                       "req",
@@ -4207,7 +4231,7 @@
                     "corsHeaderOrigin",
                     [
                       ".",
-                      "adm",
+                      "admission",
                       "corsHeaderOrigin"
                     ]
                   ],
@@ -4217,7 +4241,7 @@
                       "!=",
                       [
                         ".",
-                        "adm",
+                        "admission",
                         "verdict"
                       ],
                       [
@@ -4232,12 +4256,12 @@
                         "res",
                         [
                           ".",
-                          "adm",
+                          "admission",
                           "verdict"
                         ],
                         [
                           ".",
-                          "adm",
+                          "admission",
                           "isDocRoot"
                         ],
                         "tokenFilePath"
@@ -4301,90 +4325,138 @@
                     ]
                   ],
                   [
-                    "ts/await",
+                    "define",
+                    "releaseAdmission",
                     [
-                      "handleOpsHttpApiRoute",
-                      {
-                        "broadcastUi": "broadcastUi",
-                        "buildCurrentSnapshot": "buildCurrentSnapshot",
-                        "getRev": [
-                          "lambda",
-                          [],
-                          "rev"
-                        ],
-                        "getUiState": [
-                          "lambda",
-                          [],
-                          "uiState"
-                        ],
-                        "handleAction": "handleAction",
-                        "renderForTab": "renderForTab",
-                        "repoRoot": "repoRoot",
-                        "setLatestSnap": [
-                          "lambda",
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "reqMethod",
                           [
-                            [
-                              "s",
-                              "OpsSnapshot"
-                            ]
-                          ],
-                          [
-                            "set!",
-                            "latestSnap",
-                            "s"
+                            "quote",
+                            "POST"
                           ]
                         ],
-                        "setToast": [
-                          "lambda",
+                        [
+                          "ts/await",
                           [
+                            ".call",
+                            "admissionSemaphore",
+                            "acquire",
                             [
-                              "m",
-                              "string"
-                            ],
-                            [
-                              "t",
-                              "\"error\" | \"ok\""
+                              "quote",
+                              "ops"
                             ]
-                          ],
-                          [
-                            "begin",
-                            [
-                              "set!",
-                              "toastSetAtMs",
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "try-finally",
+                    [
+                      "block",
+                      [
+                        "ts/await",
+                        [
+                          "handleOpsHttpApiRoute",
+                          {
+                            "broadcastUi": "broadcastUi",
+                            "buildCurrentSnapshot": "buildCurrentSnapshot",
+                            "getRev": [
+                              "lambda",
+                              [],
+                              "rev"
+                            ],
+                            "getUiState": [
+                              "lambda",
+                              [],
+                              "uiState"
+                            ],
+                            "handleAction": "handleAction",
+                            "renderForTab": "renderForTab",
+                            "repoRoot": "repoRoot",
+                            "setLatestSnap": [
+                              "lambda",
                               [
-                                ".call",
                                 [
-                                  "global",
-                                  "Date"
-                                ],
-                                "now"
+                                  "s",
+                                  "OpsSnapshot"
+                                ]
+                              ],
+                              [
+                                "set!",
+                                "latestSnap",
+                                "s"
                               ]
                             ],
-                            [
-                              "set!",
-                              "uiState",
+                            "setToast": [
+                              "lambda",
                               [
-                                "object/spread",
-                                "uiState",
-                                {
-                                  "toast": {
-                                    "message": "m",
-                                    "tone": "t"
-                                  }
-                                }
+                                [
+                                  "m",
+                                  "string"
+                                ],
+                                [
+                                  "t",
+                                  "\"error\" | \"ok\""
+                                ]
+                              ],
+                              [
+                                "begin",
+                                [
+                                  "set!",
+                                  "toastSetAtMs",
+                                  [
+                                    ".call",
+                                    [
+                                      "global",
+                                      "Date"
+                                    ],
+                                    "now"
+                                  ]
+                                ],
+                                [
+                                  "set!",
+                                  "uiState",
+                                  [
+                                    "object/spread",
+                                    "uiState",
+                                    {
+                                      "toast": {
+                                        "message": "m",
+                                        "tone": "t"
+                                      }
+                                    }
+                                  ]
+                                ]
                               ]
-                            ]
-                          ]
-                        ],
-                        "sseClients": "sseClients",
-                        "storePath": "storePath"
-                      },
-                      "req",
-                      "res",
-                      "rawUrl",
-                      "pathOnly",
-                      "reqMethod",
-                      "corsHeaderOrigin"
+                            ],
+                            "sseClients": "sseClients",
+                            "storePath": "storePath"
+                          },
+                          "req",
+                          "res",
+                          "rawUrl",
+                          "pathOnly",
+                          "reqMethod",
+                          "corsHeaderOrigin"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "ts/opt-call",
+                        "releaseAdmission"
+                      ]
                     ]
                   ]
                 ],
@@ -6641,90 +6713,16 @@
           ]
         ],
         [
-          "set!",
-          [
-            ".",
-            "server",
-            "headersTimeout"
-          ],
-          "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS"
-        ],
-        [
-          "set!",
-          [
-            ".",
-            "server",
-            "requestTimeout"
-          ],
-          "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
-        ],
-        [
-          "set!",
-          [
-            ".",
-            "server",
-            "keepAliveTimeout"
-          ],
-          "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS"
-        ],
-        [
-          "set!",
-          [
-            ".",
-            "server",
-            "maxConnections"
-          ],
-          "LOOPBACK_HTTP_MAX_CONNECTIONS"
+          "applyLoopbackHttpTimeouts",
+          "server"
         ],
         [
           "ts/await",
           [
-            "new",
-            "Promise",
-            [
-              "lambda",
-              [
-                [
-                  "resolve",
-                  ""
-                ],
-                [
-                  "reject",
-                  ""
-                ]
-              ],
-              [
-                "begin",
-                [
-                  ".call",
-                  "server",
-                  "once",
-                  [
-                    "quote",
-                    "error"
-                  ],
-                  "reject"
-                ],
-                [
-                  ".call",
-                  "server",
-                  "listen",
-                  "requestedPort",
-                  "host",
-                  [
-                    "lambda",
-                    [],
-                    [
-                      "ts/call",
-                      "resolve",
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
+            "listenHttpServer",
+            "server",
+            "requestedPort",
+            "host"
           ]
         ],
         [

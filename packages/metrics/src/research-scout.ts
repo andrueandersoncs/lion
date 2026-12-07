@@ -8,7 +8,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { DiskCachedObjectStore, FsObjectStore } from "@lionlang/cli/storage";
 import { DEFAULT_ANN_PREFIX } from "@lionlang/cli/vector-ann";
+import { clampDiskCacheMaxBytes } from "./reactive-journal-kernel.ts";
 import { Effect } from "effect";
 import { buildScoutDedupIndex, checkAndIndexScoutLead, collectKnownResearchSources } from "./repo-search-ann.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
@@ -34,6 +36,7 @@ export interface ScoutLead {
 
 export interface ScoutHarvestOptions {
   readonly cacheDir?: string;
+  readonly cacheMaxBytes?: number;
   readonly channels?: readonly string[];
   readonly disableSemanticDedup?: boolean;
   readonly dryRun?: boolean;
@@ -313,11 +316,20 @@ export const harvestDiscoveryChannels = async (options: ScoutHarvestOptions): Pr
   const hostLastCall = new Map<string, number>();
   const rawLeads = [] as ScoutLead[];
   const channelErrorMap = new Map<string, string>();
+  const httpCache = new DiskCachedObjectStore({ "backing": new FsObjectStore(join(cacheDir, "backing")), "cacheDir": join(cacheDir, "sieve"), "maxBytes": clampDiskCacheMaxBytes((options.cacheMaxBytes ?? 0)), "shouldCache": (() => true) });
   const throttledFetchText = async (url: string) => {
-  const cacheKey = ((createHash("sha256")).update(url)).digest("hex");
-  const cachePath = join(cacheDir, `${cacheKey}.cache`);
-  if (existsSync(cachePath)) {
-    return readFileSync(cachePath, "utf8");
+  const cacheKey = `http/${((createHash("sha256")).update(url)).digest("hex")}`;
+  try {
+    {
+      const cachedBytes = await Effect.runPromise(httpCache.get(cacheKey));
+      if (cachedBytes !== undefined) {
+        return (Buffer.from(cachedBytes)).toString("utf8");
+      }
+    }
+  } catch (cacheReadErr) {
+    {
+      cacheReadErr;
+    }
   }
   const host = (new URL(url)).hostname;
   const minGap = minIntervalMsForHost(host);
@@ -336,8 +348,7 @@ export const harvestDiscoveryChannels = async (options: ScoutHarvestOptions): Pr
   const body = await resp.text();
   try {
     {
-      mkdirSync(cacheDir, { "recursive": true });
-      writeFileSync(cachePath, body, "utf8");
+      await Effect.runPromise(httpCache.put(cacheKey, Buffer.from(body, "utf8")));
     }
   } catch (cacheErr) {
     {

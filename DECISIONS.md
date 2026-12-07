@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 699 questions have been decided, 438 records explain them, and of what the records assert, 2241 hold when Lion is run, 0 are broken, 874 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 700 questions have been decided, 439 records explain them, and of what the records assert, 2243 hold when Lion is run, 0 are broken, 875 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -705,6 +705,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`](#worker-sigterm-wip-checkpoint-and-active-worker-dedup-design) | `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup` | [Trap SIGTERM/SIGINT for child agy process-group forwarding and WIP checkpointing, and deduplicate Active Workers by highest live epoch with distinct managed worker IDs](#worker-sigterm-wip-checkpoint-and-active-worker-dedup) |
 | 2026-12-07 | [`session-slowest-bottleneck-queue-architecture`](#session-slowest-bottleneck-queue-architecture) | `universal-post-session-slowest-bottleneck-queueing` | [Post-session slowest-aspect auto-queueing: record and automatically queue the slowest aspect of every completed session for optimization](#session-slowest-bottleneck-queue) |
 | 2026-12-07 | [`first-class-verified-ui-pagination`](#first-class-verified-ui-pagination) | `ui-pagination-primitive-and-kernel` | [First-class verified ui/pagination primitive, CSS gap-token enforcement, and Mission Control pagination overhaul](#ui-pagination-controls) |
+| 2026-12-07 | [`reactive-journal-temporal-db-shared-server-design`](#reactive-journal-temporal-db-shared-server-design) | `reactive-journal-temporal-db-shared-server` | [Dogfood reactive journal, ReadReplica, temporal db/pull & db/since, role ACLs, DiskCachedObjectStore/SqliteObjectStore, and shared @lionlang/cli HTTP/admission server](#reactive-journal-temporal-db-shared-server) |
 
 <a id="program-representation"></a>
 
@@ -18113,3 +18114,34 @@ Recorded 2026-12-07 in `history/notes/ui-pagination-controls.json`.
 - Holds when Lion is run: `ui-pagination-primitive-and-kernel` is `supported`. "Promote pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a formally verified Lion kernel"
 - Holds when Lion is run: `ui-layout-gap-tokens-and-light-theme-controls` is `supported`. "add missing .gap-xs/.justify-* layout utilities and theme-aware control tokens enforced by a new verifyUiStylesheet Datalog rule (css/missing-layout-gap-token)"
 - Holds when Lion is run: `ops-mission-control-pagination-upgrade-and-proofs` is `supported`. "upgrade Mission Control's universal paginate_table and Adoption Roadmap subtitle, and ship formal + TLA+ proofs"
+
+<a id="reactive-journal-temporal-db-shared-server-design"></a>
+
+## reactive-journal-temporal-db-shared-server-design
+
+Now: `reactive-journal-temporal-db-shared-server`.
+
+- 2026-12-07 `reactive-journal-temporal-db-shared-server-design`: `reactive-journal-temporal-db-shared-server` over `ad-hoc-polling-and-duplicate-http-servers`: "Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli" (`reactive-journal-temporal-db-shared-server.json`)
+
+<a id="reactive-journal-temporal-db-shared-server"></a>
+
+### Dogfood reactive journal, ReadReplica, temporal db/pull & db/since, role ACLs, DiskCachedObjectStore/SqliteObjectStore, and shared @lionlang/cli HTTP/admission server
+
+Recorded 2026-12-07 in `history/notes/reactive-journal-temporal-db-shared-server.json`.
+
+**Context.** Research candidate df-reactive-journal-temporal-db-and-shared-server identified three dogfooding gaps: (1) Unified Project DB and queue-cli lacked live projectDbPermissionsForRole ACL enforcement, persistent ReadReplica + syncReplica() + watchQuery reactivity, db/pull / db/since temporal queries, and spillThreshold; (2) research-scout and research-ledger relied on ad-hoc .cache files instead of DiskCachedObjectStore and SqliteObjectStore; and (3) ops-server and serveBuiltRepl reimplemented HTTP timeouts/listen/admission/body-reading instead of reusing @lionlang/cli/runtime and ./admission.ts primitives.
+
+**Decision.** Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli, migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives, add standalone Mission Control formal and TLA+ proof shards, update AGENTS.md and Mission Control, and publish a technical blog post.
+
+**Consequences.** Flips all 3 live capability probes for df-reactive-journal-temporal-db-and-shared-server to true while keeping POSIX mkdir compute-slots outside SQLite, preserving backward compatibility for legacy JSON ledger readers, keeping ops-server.ts under 750 lines, and touching 0 lines of @lionlang/core.
+
+**Alternatives considered.**
+
+- Leave polling queue watch, ad-hoc .cache JSON files, duplicate HTTP server loops, and unwired role ACLs in place. Leaves all 3 dogfooding capability probes failing, causes repeated full WAL replays on queue watch and mcp:repo startup, leaves projectDbPermissionsForRole dead in production, and duplicates timeout/body/admission logic across local servers.
+- Move POSIX mkdir compute-slots into SQLite. Violates caveat df-c-sqlite-writer-contention-and-migration; compute-slots stays outside SQLite while readers use ReadReplica + syncReplica() and CALM partitioning.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `reactive-journal-temporal-db-shared-server-design`: `reactive-journal-temporal-db-shared-server`. "Introduce a formally verified pure-Lion reactive-journal-kernel, wire live role ACLs, ReadReplica syncReplica + watchQuery, db/pull, db/since, compactEvery, and spillThreshold across mcp-repo and queue-cli"
+- Holds when Lion is run: rule `reactive-journal-temporal-db-shared-server-invariant` holds. "migrate research-scout onto DiskCachedObjectStore and research-ledger onto SqliteObjectStore + JournaledDatabase, unify ops-server and ui-commands onto shared @lionlang/cli admission/readBody/timeout/listen primitives"
+- Holds when Lion is run: `reactive-journal-temporal-db-shared-server-ready` is `supported`. "Flips all 3 live capability probes for df-reactive-journal-temporal-db-and-shared-server to true while keeping POSIX mkdir compute-slots outside SQLite"

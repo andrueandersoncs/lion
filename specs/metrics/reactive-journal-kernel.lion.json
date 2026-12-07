@@ -1,0 +1,232 @@
+{
+  "module": "metrics-reactive-journal-kernel",
+  "target": "packages/metrics/src/reactive-journal-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure-Lion kernel governing Project DB role ACL normalization, SWMR replica compaction/spill bounds, DiskCachedObjectStore byte budgets, FairSemaphore admission bounds, and temporal db/since cutoffs.",
+  "functions": [
+    {
+      "name": "normalizeProjectDbRole",
+      "doc": "Normalizes an untrusted Project DB role string into a valid role (admin, conductor, evaluator, worker), defaulting fail-closed to worker when unrecognized if non-empty or admin when empty.",
+      "params": [
+        ["raw", "string"]
+      ],
+      "returns": "\"admin\" | \"conductor\" | \"evaluator\" | \"worker\"",
+      "body": [
+        "cond",
+        [["=", "raw", ["quote", "worker"]], ["quote", "worker"]],
+        [["=", "raw", ["quote", "conductor"]], ["quote", "conductor"]],
+        [["=", "raw", ["quote", "evaluator"]], ["quote", "evaluator"]],
+        [["=", "raw", ["quote", "admin"]], ["quote", "admin"]],
+        [["=", "raw", ["quote", ""]], ["quote", "admin"]],
+        ["else", ["quote", "worker"]]
+      ]
+    },
+    {
+      "name": "canRoleRefreshDerivedFacts",
+      "doc": "Returns true iff the normalized Project DB role is permitted to refresh derived repo schema and facts (admin only; least privilege for worker, conductor, and evaluator).",
+      "params": [
+        ["role", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "=",
+        "role",
+        ["quote", "admin"]
+      ]
+    },
+    {
+      "name": "clampCompactEvery",
+      "doc": "Computes the bounded journal auto-compaction interval: always 0 on read-only SWMR replicas or non-positive requests, otherwise clamped to [1, 1000].",
+      "params": [
+        ["isReplica", "boolean"],
+        ["requested", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        ["isReplica", 0],
+        [["number/lessThanOrEqualTo", "requested", 0], 0],
+        [["number/greaterThan", "requested", 1000], 1000],
+        ["else", "requested"]
+      ]
+    },
+    {
+      "name": "clampSpillThreshold",
+      "doc": "Computes the bounded relation spillThreshold for Prolly spine spilling: always 0 on read-only SWMR replicas or non-positive requests, otherwise clamped to [100, 100000].",
+      "params": [
+        ["isReplica", "boolean"],
+        ["requested", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        ["isReplica", 0],
+        [["number/lessThanOrEqualTo", "requested", 0], 0],
+        [["number/lessThan", "requested", 100], 100],
+        [["number/greaterThan", "requested", 100000], 100000],
+        ["else", "requested"]
+      ]
+    },
+    {
+      "name": "clampDiskCacheMaxBytes",
+      "doc": "Clamps DiskCachedObjectStore byte budget into [65536, 268435456] (64 KiB - 256 MiB), defaulting to 16777216 (16 MiB) when requested <= 0.",
+      "params": [
+        ["requested", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "requested", 0], 16777216],
+        [["number/lessThan", "requested", 65536], 65536],
+        [["number/greaterThan", "requested", 268435456], 268435456],
+        ["else", "requested"]
+      ]
+    },
+    {
+      "name": "clampOpsAdmissionConcurrency",
+      "doc": "Clamps Mission Control FairSemaphore maxConcurrent requests into [1, 64], defaulting to 16 when requested <= 0.",
+      "params": [
+        ["requested", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "requested", 0], 16],
+        [["number/greaterThan", "requested", 64], 64],
+        ["else", "requested"]
+      ]
+    },
+    {
+      "name": "clampOpsAdmissionQueueDepth",
+      "doc": "Clamps Mission Control FairSemaphore maxQueueDepth into [0, 256], defaulting to 64 when requested < 0.",
+      "params": [
+        ["requested", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "requested", 0], 64],
+        [["number/greaterThan", "requested", 256], 256],
+        ["else", "requested"]
+      ]
+    },
+    {
+      "name": "normalizeTemporalTxCutoff",
+      "doc": "Normalizes a temporal db/since transaction cutoff so it is always non-negative (>= 0).",
+      "params": [
+        ["txCutoff", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "txCutoff", 0], 0],
+        ["else", "txCutoff"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampCompactEvery disables compaction on replicas and stays in [0, 1000]",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?r", "value/boolean?"],
+            ["?n", "value/integer?"]
+          ],
+          [
+            "or",
+            ["and", "?r", ["not", ["=", ["clampCompactEvery", "?r", "?n"], 0]]],
+            ["number/lessThan", ["clampCompactEvery", "?r", "?n"], 0],
+            ["number/greaterThan", ["clampCompactEvery", "?r", "?n"], 1000]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampSpillThreshold disables spilling on replicas and bounds active spills inside [100, 100000]",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?r", "value/boolean?"],
+            ["?n", "value/integer?"]
+          ],
+          [
+            "or",
+            ["and", "?r", ["not", ["=", ["clampSpillThreshold", "?r", "?n"], 0]]],
+            ["number/lessThan", ["clampSpillThreshold", "?r", "?n"], 0],
+            ["number/greaterThan", ["clampSpillThreshold", "?r", "?n"], 100000],
+            [
+              "and",
+              ["not", "?r"],
+              ["number/greaterThan", "?n", 0],
+              ["number/lessThan", ["clampSpillThreshold", "?r", "?n"], 100]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampDiskCacheMaxBytes always stays inside [65536, 268435456]",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?n", "value/integer?"]],
+          [
+            "or",
+            ["number/lessThan", ["clampDiskCacheMaxBytes", "?n"], 65536],
+            ["number/greaterThan", ["clampDiskCacheMaxBytes", "?n"], 268435456]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampOpsAdmissionConcurrency stays in [1, 64] and clampOpsAdmissionQueueDepth stays in [0, 256]",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?c", "value/integer?"],
+            ["?q", "value/integer?"]
+          ],
+          [
+            "or",
+            ["number/lessThan", ["clampOpsAdmissionConcurrency", "?c"], 1],
+            ["number/greaterThan", ["clampOpsAdmissionConcurrency", "?c"], 64],
+            ["number/lessThan", ["clampOpsAdmissionQueueDepth", "?q"], 0],
+            ["number/greaterThan", ["clampOpsAdmissionQueueDepth", "?q"], 256]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeTemporalTxCutoff is always non-negative and preserves non-negative cutoffs",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?t", "value/integer?"]],
+          [
+            "or",
+            ["number/lessThan", ["normalizeTemporalTxCutoff", "?t"], 0],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "?t", 0],
+              ["not", ["=", ["normalizeTemporalTxCutoff", "?t"], "?t"]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}
