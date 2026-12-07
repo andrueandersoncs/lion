@@ -19,7 +19,8 @@ import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { contentHashForLive, verifyProgramFile } from "./ast-tools.ts";
 import { computeArchitectureDiffBlastRadius, contractReportToCatalogSnapshot, renderArchitectureDiffMarkdown } from "./arch-diff.ts";
-import { ingestContractSpecFromFile, ingestFromDirectory, type IngestionManifest } from "./ingest.ts";
+import { type CsvDialectOptions, ingestContractSpecFromFile, ingestCsvText, ingestFromDirectory, type IngestionManifest, type IngestionReport } from "./ingest.ts";
+import { formatJsonParseErrorWithCaret } from "./span-caret.ts";
 import { serveMcpStdio } from "./mcp.ts";
 import { exportOssieBundle, importOssieBundle, OSSIE_EXPORT_FILES } from "./ossie.ts";
 import { startLionServer } from "./server.ts";
@@ -337,7 +338,7 @@ const ossieImportCommand = (Command.make("import", { "database": dbOptFlag, "sou
 
 export const ossieCommand = (Command.make("ossie")).pipe(Command.withSubcommands([ossieExportCommand, ossieImportCommand]), Command.withDescription("Export or import Apache Ossie (Open Semantic Interchange) YAML bundles"));
 
-export const ingestCommand = (Command.make("ingest", { "contract": (Flag.Boolean("contract")).pipe(Flag.withDescription("Ingest an AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contract file (JSON or YAML) with safe root-contained local $ref resolution"), Flag.withDefault(false)), "database": dbOptFlag, "manifest": (Argument.String("manifest")).pipe(Argument.withDescription("Path to a JSON ingestion manifest declaring target relation, sources, landmarks, and checks")), "printProgram": (Flag.Boolean("program")).pipe(Flag.withDescription("Print the generated Lion program (rows + ingest_finding facts) instead of the JSON summary"), Flag.withDefault(false)), "root": (Flag.String("root")).pipe(Flag.withDescription("Directory to scan for ingestion sources (defaults to the manifest file's directory)"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+export const ingestCommand = (Command.make("ingest", { "contract": (Flag.Boolean("contract")).pipe(Flag.withDescription("Ingest an AsyncAPI 3.0, OpenAPI 3.1, Apache Avro 1.12, or JSON Schema contract file (JSON or YAML) with safe root-contained local $ref resolution"), Flag.withDefault(false)), "csv": (Flag.Boolean("csv")).pipe(Flag.withDescription("Ingest a standalone CSV/TSV file with multi-phase dialect/header/schema sniffing and non-aborting ingest_reject rows (auto-enabled for .csv/.tsv paths)"), Flag.withDefault(false)), "database": dbOptFlag, "delimiter": (Flag.String("delimiter")).pipe(Flag.withDescription("Optional explicit CSV/TSV delimiter validated against the sniffed dialect via MatchAndReplace"), Flag.optional), "manifest": (Argument.String("manifest")).pipe(Argument.withDescription("Path to a JSON ingestion manifest, a CSV/TSV file, or a contract file (with --contract)")), "noHeader": (Flag.Boolean("no-header")).pipe(Flag.withDescription("Treat the first CSV/TSV row as data rather than column headers"), Flag.withDefault(false)), "printProgram": (Flag.Boolean("program")).pipe(Flag.withDescription("Print the generated Lion program (rows + ingest_finding + ingest_reject facts) instead of the JSON summary"), Flag.withDefault(false)), "relation": (Flag.String("relation")).pipe(Flag.withDescription("Target Lion relation name when ingesting a standalone CSV/TSV file (default: csv_row)"), Flag.optional), "root": (Flag.String("root")).pipe(Flag.withDescription("Directory to scan for ingestion sources (defaults to the manifest file's directory)"), Flag.optional), "storeRejects": (Flag.Boolean("store-rejects")).pipe(Flag.withDescription("Record malformed rows into the queryable ingest_reject relation without aborting (default: true)"), Flag.withDefault(true)) }, ((args) => (Effect.gen(function* () {
   if (args.contract) {
     {
       const cReport = yield* Effect.try({ "catch": toUserError, "try": (() => ingestContractSpecFromFile(args.manifest, Option.getOrUndefined(args.root))) });
@@ -363,13 +364,26 @@ export const ingestCommand = (Command.make("ingest", { "contract": (Flag.Boolean
       return;
     }
   }
-  const rawManifest = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.manifest, "utf8")) });
-  const parsedManifest = yield* Effect.try({ "catch": toUserError, "try": (() => JSON.parse(rawManifest) as IngestionManifest) });
-  const absManifest = resolvePath(args.manifest);
-  const rootDir = resolvePath(Option.getOrElse(args.root, (() => dirname(absManifest))));
-  const manifestRel = (relativePath(rootDir, absManifest)).replaceAll("\\", "/");
-  const excludes = !(manifestRel.startsWith("..")) && (manifestRel.length > 0) ? [manifestRel] : [];
-  const report = yield* ingestFromDirectory(parsedManifest, rootDir, excludes);
+  const rawInput = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.manifest, "utf8")) });
+  const isCsvMode = args.csv || args.manifest.endsWith(".csv") || args.manifest.endsWith(".tsv");
+  let report = (undefined as unknown) as IngestionReport;
+  if (isCsvMode) {
+    {
+      const delimOpt = Option.getOrUndefined(args.delimiter);
+      const relOpt = Option.getOrUndefined(args.relation);
+      const csvOpts = { ...(((delimOpt) === undefined ? {  } : { "delimiter": delimOpt })), ...((args.noHeader ? { "hasHeader": false } : {  })), "storeRejects": args.storeRejects } as CsvDialectOptions;
+      report = yield* ingestCsvText(rawInput, { "csv": csvOpts, ...(((relOpt) === undefined ? {  } : { "relation": relOpt })), "sourcePath": args.manifest });
+    }
+  } else {
+    {
+      const parsedManifest = yield* Effect.try({ "catch": ((cause) => toUserError(new Error(formatJsonParseErrorWithCaret(rawInput, (cause instanceof Error ? cause.message : String(cause)), args.manifest)))), "try": (() => JSON.parse(rawInput) as IngestionManifest) });
+      const absManifest = resolvePath(args.manifest);
+      const rootDir = resolvePath(Option.getOrElse(args.root, (() => dirname(absManifest))));
+      const manifestRel = (relativePath(rootDir, absManifest)).replaceAll("\\", "/");
+      const excludes = !(manifestRel.startsWith("..")) && (manifestRel.length > 0) ? [manifestRel] : [];
+      report = yield* ingestFromDirectory(parsedManifest, rootDir, excludes);
+    }
+  }
   const dbPath = Option.getOrUndefined(args.database);
   if (!(((dbPath) === undefined))) {
     {
@@ -378,7 +392,7 @@ export const ingestCommand = (Command.make("ingest", { "contract": (Flag.Boolean
       const saved = yield* saveDatabase(loaded.store);
       const jsonText = yield* writeJson(saved);
       yield* Effect.tryPromise({ "catch": toUserError, "try": (() => writeFile(dbPath, `${jsonText}\n`, "utf8")) });
-      yield* Console.log(JSON.stringify({ "database": dbPath, "diagnosticCount": report.diagnosticCount, "findings": report.findings, "lossCount": report.lossCount, "ok": report.ok, "quiet": report.quiet, "rowsIngested": (report.rows).length }, null, 2));
+      yield* Console.log(JSON.stringify({ "database": dbPath, "diagnosticCount": report.diagnosticCount, "findings": report.findings, "lossCount": report.lossCount, "ok": report.ok, "quiet": report.quiet, "rejectCount": report.rejectCount, "rejects": report.rejects, "rowsIngested": (report.rows).length, ...(((report.sniffedDialects) === undefined ? {  } : { "sniffedDialects": report.sniffedDialects })) }, null, 2));
       return;
     }
   }
@@ -388,8 +402,8 @@ export const ingestCommand = (Command.make("ingest", { "contract": (Flag.Boolean
       return;
     }
   }
-  return yield* Console.log(JSON.stringify({ "diagnosticCount": report.diagnosticCount, "findings": report.findings, "lossCount": report.lossCount, "ok": report.ok, "quiet": report.quiet, "rowsIngested": (report.rows).length }, null, 2));
-})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Ingest JSON/JSONL sources declaratively with non-aborting completeness and diagnostic findings"));
+  return yield* Console.log(JSON.stringify({ "diagnosticCount": report.diagnosticCount, "findings": report.findings, "lossCount": report.lossCount, "ok": report.ok, "quiet": report.quiet, "rejectCount": report.rejectCount, "rejects": report.rejects, "rowsIngested": (report.rows).length, ...(((report.sniffedDialects) === undefined ? {  } : { "sniffedDialects": report.sniffedDialects })) }, null, 2));
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Ingest JSON, JSONL, CSV, TSV, or contract sources declaratively with multi-phase sniffing and non-aborting ingest_finding + ingest_reject relations"));
 
 const traceIngestCommand = (Command.make("ingest", { "database": dbOptFlag, "format": (Flag.String("format")).pipe(Flag.withDescription("Trace source format: auto, atif, otel, lion, or jsonl (default: auto)"), Flag.withDefault("auto")), "keepText": (Flag.Boolean("keep-text")).pipe(Flag.withDescription("Store step text inline (pass --no-keep-text for hash-verified content-addressed spills)"), Flag.withDefault(true)), "printProgram": (Flag.Boolean("program")).pipe(Flag.withDescription("Print the generated Lion trace ingestion program instead of the JSON summary"), Flag.withDefault(false)), "redact": (Flag.Boolean("redact")).pipe(Flag.withDescription("Scrub secrets, API keys, bearer tokens, and private keys before persistence (default: true)"), Flag.withDefault(true)), "runId": (Flag.String("run-id")).pipe(Flag.withDescription("Optional explicit trace run_id override"), Flag.optional), "source": (Argument.String("source")).pipe(Argument.withDescription("Path to an execution trace file (ATIF-v1.6 JSON, OTel GenAI JSON, Lion snapshot JSON, or CLI JSONL transcript)")), "trustTier": (Flag.String("trust-tier")).pipe(Flag.withDescription("Provenance trust_tier: untrusted, verified_user, or host_attested (default: untrusted)"), Flag.withDefault("untrusted")) }, ((args) => (Effect.gen(function* () {
   const rawText = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.source, "utf8")) });
