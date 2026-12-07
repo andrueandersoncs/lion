@@ -268,6 +268,10 @@
 - A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries. (`unused-kernel-exports-policy-gate` is `supported`)
 - Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker. (`expedite-and-breaker-formal-tla-proofs` is `supported`; `expedite-lane-starvation-free-aging` is `supported`; `hot-reload-dist-freshness-and-auto-drain-breaker` is `supported`)
 - unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (`unified-core-codecs-and-binary-hashing-ready` is `supported`)
+- Deduplicate agent runtime-helpers.ts interfaces against context-helpers.ts and single-source tool descriptions between DEFAULT_TOOL_CATALOG and AGENT_TOOL_SCHEMAS (`agent-runtime-interfaces-and-tool-catalog-deduped` is `supported`)
+- Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models (`jaz-subq-pricing-and-agent-runner-unified` is `supported`)
+- Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset (`unified-15-var-git-env-and-atomic-fs` is `supported`)
+- Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners (`verified-worktree-lifecycle-and-isolated-commit-runner` is `supported`)
 
 ### Documentation
 
@@ -409,6 +413,7 @@
 - A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries. (`unused-kernel-exports-policy-gate`: `unused-kernel-exports-policy-gate` over `manual-kernel-reachability-audits`)
 - Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker. (`fifo-expedite-and-hot-reload-resilience-design`: `bounded-expedite-lane-and-hot-reload-resilience` over `task-specific-worker-filters`, `unprioritized-fifo-and-unguarded-auto-drain`)
 - unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (`unified-core-codecs-and-binary-hashing-design`: `unified-core-codecs-and-binary-hashing` over `separate-hashers-and-codecs`, `unversioned-digest-format-break`)
+- Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset (`unified-git-worktree-fs-and-agent-runner-design`: `unified-15-var-git-env-and-atomic-fs` over `node-host-adapters-in-core`, `stage1-generated-git-env`, `scattered-6-var-git-env`)
 
 ### Rules
 
@@ -570,6 +575,7 @@
 - Implement structural-semantic-redundancy-policy-gates across @lionlang/metrics and policy/invariants/ to close unreachable kernel, duplicate tooling export, CLI flag bypass, and grammar/MCP exhaustiveness blind spots. (rule `structural-semantic-redundancy-policy-gates-invariant`)
 - Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker. (rule `fifo-expedite-and-hot-reload-resilience-invariant`)
 - unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (rule `unified-core-codecs-and-binary-hashing-invariant`)
+- Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset (rule `unified-git-worktree-fs-and-agent-runner-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

@@ -1675,48 +1675,13 @@
           [
             "block",
             [
-              "mkdirSync",
-              [
-                "dirname",
-                "targetAbs"
-              ],
-              {
-                "recursive": true
-              }
-            ],
-            [
-              "define",
-              "tmpAbs",
-              [
-                "template",
-                "targetAbs",
-                [
-                  "quote",
-                  ".tmp."
-                ],
-                [
-                  ".",
-                  [
-                    "global",
-                    "process"
-                  ],
-                  "pid"
-                ]
-              ]
-            ],
-            [
-              "writeFileSync",
-              "tmpAbs",
+              "writeFileAtomic",
+              "targetAbs",
               "code",
               [
                 "quote",
                 "utf8"
               ]
-            ],
-            [
-              "renameSync",
-              "tmpAbs",
-              "targetAbs"
             ],
             [
               "return"
@@ -2739,16 +2704,12 @@
       "from": "node:fs",
       "names": [
         "existsSync",
-        "mkdirSync",
-        "readFileSync",
-        "renameSync",
-        "writeFileSync"
+        "readFileSync"
       ]
     },
     {
       "from": "node:path",
       "names": [
-        "dirname",
         "join",
         "relative"
       ]
@@ -2788,7 +2749,8 @@
     {
       "from": "./git-env.ts",
       "names": [
-        "gitEnvForCwd"
+        "gitEnvForCwd",
+        "writeFileAtomic"
       ]
     },
     {

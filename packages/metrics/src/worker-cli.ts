@@ -15,6 +15,7 @@ import { releaseCoordSessionLocks, upsertCoordSession } from "../../cli/src/agen
 import type { AgentPhaseLatency, ModelAdapter } from "../../agent/src/runtime.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
+import { ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 import { computeCodeFingerprint, tryAutoFastForwardCheckout, WORKER_WATCHED_PATHS } from "./hot-reload.ts";
 import { HOT_RELOAD_EXIT_CODE, shouldTriggerHotReload } from "./ops-kernel.ts";
 import { queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
@@ -185,11 +186,8 @@ const lookupWorkTaskMeta = async (session: SharedQueueSessionHandle["session"], 
   return { "magnitude": String((first["mag"] ?? "S")), "title": String((first["title"] ?? "")) };
 };
 
-const cleanupWorkerWorktree = (repoRoot: string, wtDir: string): void => {
-  gitInDir(repoRoot, ["worktree", "remove", "--force", wtDir]);
-  rmSync(wtDir, { "force": true, "recursive": true });
-  return;
-};
+const cleanupWorkerWorktree = (repoRoot: string, wtDir: string): void =>
+  removeWorktreeCleanly(repoRoot, wtDir);
 
 /** Builds a self-repair continuation prompt preserving a bounded excerpt of the prior attempt's finalText handoff and tailoring guidance for empty-diff vs already-modified worktrees. */
 export const buildWorkerSelfRepairPrompt = (taskId: string, taskTitle: string | undefined, passNum: number, maxRepairs: number, repairDiag: string, priorFinalText: string, changedFiles: readonly string[], validateCmd: string): string => {
@@ -368,12 +366,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     } else {
       {
         if (existsSync(join(wtDir, "bun.lock"))) {
-          {
-            const inst = await execCmdAsync("bun", ["install", "--frozen-lockfile", "--offline"], wtDir);
-            if (!(inst.ok)) {
-              await execCmdAsync("bun", ["install", "--frozen-lockfile"], wtDir);
-            }
-          }
+          await ensureWorktreeDepsInstalledAsync(wtDir);
         }
         const liveLogDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
         const liveLogPath = join(liveLogDir, `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.live.ndjson`);

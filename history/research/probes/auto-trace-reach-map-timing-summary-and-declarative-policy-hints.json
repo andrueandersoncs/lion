@@ -52,9 +52,28 @@
               "export const partitionPickedForAutoTrace"
             ],
             [
-              "string/includes",
-              "reach",
-              "renameSync"
+              "or",
+              [
+                "string/includes",
+                "reach",
+                "renameSync"
+              ],
+              [
+                "and",
+                [
+                  "string/includes",
+                  "reach",
+                  "writeFileAtomic"
+                ],
+                [
+                  "string/includes",
+                  [
+                    "repo/read",
+                    "packages/metrics/src/git-env.ts"
+                  ],
+                  "renameSync"
+                ]
+              ]
             ],
             [
               "string/includes",

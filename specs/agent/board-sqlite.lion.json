@@ -55,130 +55,6 @@
       "body": [
         "begin",
         [
-          "define",
-          "env",
-          [
-            "object/spread",
-            [
-              "...",
-              [
-                ".",
-                [
-                  "global",
-                  "process"
-                ],
-                "env"
-              ]
-            ]
-          ],
-          "NodeJS.ProcessEnv"
-        ],
-        [
-          ".call",
-          [
-            "global",
-            "Reflect"
-          ],
-          "deleteProperty",
-          "env",
-          [
-            "quote",
-            "GIT_DIR"
-          ]
-        ],
-        [
-          ".call",
-          [
-            "global",
-            "Reflect"
-          ],
-          "deleteProperty",
-          "env",
-          [
-            "quote",
-            "GIT_WORK_TREE"
-          ]
-        ],
-        [
-          ".call",
-          [
-            "global",
-            "Reflect"
-          ],
-          "deleteProperty",
-          "env",
-          [
-            "quote",
-            "GIT_INDEX_FILE"
-          ]
-        ],
-        [
-          ".call",
-          [
-            "global",
-            "Reflect"
-          ],
-          "deleteProperty",
-          "env",
-          [
-            "quote",
-            "GIT_COMMON_DIR"
-          ]
-        ],
-        [
-          ".call",
-          [
-            "global",
-            "Reflect"
-          ],
-          "deleteProperty",
-          "env",
-          [
-            "quote",
-            "GIT_OBJECT_DIRECTORY"
-          ]
-        ],
-        [
-          ".call",
-          [
-            "global",
-            "Reflect"
-          ],
-          "deleteProperty",
-          "env",
-          [
-            "quote",
-            "GIT_ALTERNATE_OBJECT_DIRECTORIES"
-          ]
-        ],
-        [
-          ".call",
-          [
-            "global",
-            "Reflect"
-          ],
-          "deleteProperty",
-          "env",
-          [
-            "quote",
-            "GIT_PREFIX"
-          ]
-        ],
-        [
-          "return",
-          "env"
-        ]
-      ],
-      "export": false,
-      "name": "sanitizeGitEnv",
-      "params": [],
-      "returns": "NodeJS.ProcessEnv",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
           "if",
           [
             "not",
@@ -1990,7 +1866,7 @@
                 "utf8"
               ],
               "env": [
-                "sanitizeGitEnv"
+                "sanitizedGitEnv"
               ]
             }
           ]
@@ -2217,6 +2093,12 @@
       ],
       "typeNames": [
         "AgentBoardAdapter"
+      ]
+    },
+    {
+      "from": "./subagent-worktree.ts",
+      "names": [
+        "sanitizedGitEnv"
       ]
     }
   ],

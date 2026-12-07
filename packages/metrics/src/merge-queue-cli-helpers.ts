@@ -6,16 +6,19 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec } from "./hot-reload.ts";
+import { ensureWorktreeDepsInstalled, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 import { consumeMergedGeneratedPaths, mergeFrictionJson, resolveGitDir } from "./merge-driver.ts";
 import type { MergeBatchValidationResult, MergeQueueCandidate } from "./merge-queue.ts";
 import { classifyConflicts, extractFailureDiagnostic, formatRegenFailedReason, generatedPathsOf, resolveFrictionConflictsInRepo, shouldRunBatchRegen } from "./regen.ts";
 import { type AgentRunnerKind, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { shouldRunCasConflictResolve, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
+
+export { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 
 export interface ConflictResolveContext {
   readonly branch: string;
@@ -71,22 +74,8 @@ export const runShellInDir = (cwd: string, cmd: string): { readonly ok: boolean;
   return { "ok": (res.status === 0), "output": (`${res.stdout ?? ""}\n${res.stderr ?? ""}`).trim() };
 };
 
-export const cleanupDetachedWorktree = (repoRoot: string, wtDir: string): void => {
-  gitExec(repoRoot, ["worktree", "remove", "--force", wtDir]);
-  rmSync(wtDir, { "force": true, "recursive": true });
-  return;
-};
-
-export const ensureWorktreeDepsInstalled = (wtDir: string): void => {
-  if (!(existsSync(join(wtDir, "bun.lock")))) {
-    return;
-  }
-  const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-  if (inst.status !== 0) {
-    spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-  }
-  return;
-};
+export const cleanupDetachedWorktree = (repoRoot: string, wtDir: string): void =>
+  removeWorktreeCleanly(repoRoot, wtDir);
 
 /** Merges targetBranch into an isolated detached worktree of a conflicting worker branch, auto-resolves generated/semantic paths, delegates remaining handwritten conflicts to an injectable resolver or headless agy turn, verifies zero conflict markers, and CAS-updates refs/heads/<branch>. */
 export const resolveHandwrittenMergeConflicts = async (repoRoot: string, branch: string, targetBranch: string, baseSha: string, options: GitMergeCycleOptions, semanticError: string | undefined = undefined): Promise<{ readonly error?: string | undefined; readonly newBranchSha?: string | undefined; readonly ok: boolean }> => {
@@ -119,13 +108,8 @@ export const resolveHandwrittenMergeConflicts = async (repoRoot: string, branch:
         const handwritten = [...(classified.handwritten), ...(sem.failed.map(((f: { readonly path: string }) => f.path)))];
         if (handwritten.length > 0) {
           {
-            if ((options.resolveConflictBranch === undefined) && existsSync(join(resWt, "bun.lock"))) {
-              {
-                const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": resWt, "encoding": "utf8", "env": cleanGitEnv() });
-                if (inst.status !== 0) {
-                  spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": resWt, "encoding": "utf8", "env": cleanGitEnv() });
-                }
-              }
+            if (options.resolveConflictBranch === undefined) {
+              ensureWorktreeDepsInstalled(resWt);
             }
             if (options.resolveConflictBranch !== undefined) {
               {

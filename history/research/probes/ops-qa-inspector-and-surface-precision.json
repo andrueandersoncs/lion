@@ -318,11 +318,39 @@
           [
             "and",
             [
-              "string/includes",
-              "hr",
+              "or",
               [
-                "quote",
-                "maxBuffer"
+                "string/includes",
+                "hr",
+                [
+                  "quote",
+                  "maxBuffer"
+                ]
+              ],
+              [
+                "and",
+                [
+                  "string/includes",
+                  "hr",
+                  [
+                    "quote",
+                    "gitExec"
+                  ]
+                ],
+                [
+                  "string/includes",
+                  [
+                    "repo/read",
+                    [
+                      "quote",
+                      "packages/metrics/src/git-env.ts"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "maxBuffer"
+                  ]
+                ]
               ]
             ],
             [

@@ -65,7 +65,7 @@
     "StoredToolResultRow": "{\n  readonly call_id: string;\n  readonly content: string;\n  readonly seq: number;\n  readonly status: string;\n  readonly tool: string;\n}",
     "StoredReasoningRow": "{\n  readonly format: string;\n  readonly trace: string;\n  readonly turn_seq: number;\n}",
     "FrozenMemoryEpoch": "{\n  readonly cutoff: number;\n  readonly decisionKeys: ReadonlyMap<string, string>;\n  readonly noteKeys: ReadonlyMap<string, string>;\n  readonly snapshot: AgentMemorySnapshot;\n}",
-    "private:ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}"
+    "ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}"
   },
   "constants": [
     {

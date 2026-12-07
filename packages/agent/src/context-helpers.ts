@@ -92,7 +92,7 @@ export interface FrozenMemoryEpoch {
   readonly snapshot: AgentMemorySnapshot;
 }
 
-interface ContextIndex {
+export interface ContextIndex {
   readonly encryptedByTurn: ReadonlyMap<number, string>;
   readonly repliedCallIds: ReadonlySet<string>;
   readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;

@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { cleanGitEnv } from "./git-env.ts";
+import { cleanGitEnv, resolveGitCommonDir } from "./git-env.ts";
 import { isProdProjectDbWriteBlocked, shouldUseEnvProjectDb } from "./merge-queue-lock-kernel.ts";
 import { readMap } from "./reach.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -492,12 +492,8 @@ const canonicalPathSafe = (p: string): string => {
 };
 
 const resolveGitCommonDirSafe = (dir: string): string => {
-  const gitRes = spawnSync("git", ["rev-parse", "--git-common-dir"], { "cwd": dir, "encoding": "utf8", "env": cleanGitEnv() });
-  const rawOut = ((gitRes.stdout ?? "")).trim();
-  if ((gitRes.status === 0) && (rawOut.length > 0)) {
-    return canonicalPathSafe(resolve(dir, rawOut));
-  }
-  return "";
+  const common = resolveGitCommonDir(dir);
+  return common !== undefined ? canonicalPathSafe(common) : "";
 };
 
 /** Resolves the shared multi-worktree SQLite Project DB path: explicit override > scoped LION_PROJECT_DB > <git-common-dir>/lion-project.sqlite > out/lion-project.sqlite. */

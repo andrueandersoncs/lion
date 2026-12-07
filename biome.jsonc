@@ -583,6 +583,8 @@
       "!packages/metrics/src/worker-verifier-kernel.ts",
       "!packages/metrics/src/worker-verifier.ts",
       "!packages/metrics/src/workloads.ts",
+      "!packages/metrics/src/worktree-lifecycle-kernel.ts",
+      "!packages/metrics/src/worktree-lifecycle.ts",
       "!packages/metrics/src/yardstick-codiscovery.ts",
       "!packages/metrics/src/yardstick-fidelity-kernel.ts",
       "!packages/metrics/src/yardstick-fidelity.ts",

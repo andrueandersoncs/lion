@@ -44,6 +44,12 @@
       ]
     },
     {
+      "from": "./git-env.ts",
+      "names": [
+        "resolveGitCommonDir"
+      ]
+    },
+    {
       "from": "./project-db-collectors.ts",
       "names": [
         "resolveSharedProjectDbPath"
@@ -295,25 +301,6 @@
             ],
             [
               "define",
-              "cdRes",
-              [
-                "gitExec",
-                "repoRoot",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "rev-parse"
-                  ],
-                  [
-                    "quote",
-                    "--git-common-dir"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
               "gd",
               [
                 "if",
@@ -355,58 +342,14 @@
             ],
             [
               "define",
-              "rawCd",
-              [
-                "if",
-                [
-                  "and",
-                  [
-                    ".",
-                    "cdRes",
-                    "ok"
-                  ],
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "cdRes",
-                        "stdout"
-                      ],
-                      "length"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  ".",
-                  "cdRes",
-                  "stdout"
-                ],
-                "gd"
-              ]
-            ],
-            [
-              "define",
               "cd",
               [
-                "if",
+                "??",
                 [
-                  ".call",
-                  "rawCd",
-                  "startsWith",
-                  [
-                    "quote",
-                    "/"
-                  ]
+                  "resolveGitCommonDir",
+                  "repoRoot"
                 ],
-                "rawCd",
-                [
-                  "join",
-                  "repoRoot",
-                  "rawCd"
-                ]
+                "gd"
               ]
             ],
             [

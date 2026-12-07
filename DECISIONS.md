@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 669 questions have been decided, 418 records explain them, and of what the records assert, 2149 hold when Lion is run, 0 are broken, 844 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 670 questions have been decided, 419 records explain them, and of what the records assert, 2154 hold when Lion is run, 0 are broken, 845 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -675,6 +675,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`unused-kernel-exports-policy-gate`](#unused-kernel-exports-policy-gate) | `unused-kernel-exports-policy-gate` | [Enforce structural and semantic redundancy policy gates across kernels, tooling exports, CLIs, grammar, and MCP](#structural-semantic-redundancy-policy-gates) |
 | 2026-12-07 | [`fifo-expedite-and-hot-reload-resilience-design`](#fifo-expedite-and-hot-reload-resilience-design) | `bounded-expedite-lane-and-hot-reload-resilience` | [Add starvation-free expedite lane, hot-reload dist auto-rebuild, and auto-drain crash-loop circuit breaker](#fifo-expedite-and-hot-reload-resilience) |
 | 2026-12-07 | [`unified-core-codecs-and-binary-hashing-design`](#unified-core-codecs-and-binary-hashing-design) | `unified-core-codecs-and-binary-hashing` | [Unify @lionlang/core & @lionlang/cli codecs, byte-safe SHA-256, and canonical formatters](#unified-core-codecs-and-binary-hashing) |
+| 2026-12-07 | [`unified-git-worktree-fs-and-agent-runner-design`](#unified-git-worktree-fs-and-agent-runner-design) | `unified-15-var-git-env-and-atomic-fs` | [Unify 15-var cleanGitEnv, git/atomic-FS helpers, verified worktree lifecycle, SubQ pricing, and agent runtime types](#unified-git-worktree-fs-and-agent-runner) |
 
 <a id="program-representation"></a>
 
@@ -17318,3 +17319,38 @@ Recorded 2026-12-07 in `history/notes/unified-core-codecs-and-binary-hashing.jso
 - Stated, not checked by running Lion: decided `unified-core-codecs-and-binary-hashing-design`: `unified-core-codecs-and-binary-hashing`. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
 - Holds when Lion is run: rule `unified-core-codecs-and-binary-hashing-invariant` holds. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
 - Holds when Lion is run: `unified-core-codecs-and-binary-hashing-ready` is `supported`. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
+
+<a id="unified-git-worktree-fs-and-agent-runner-design"></a>
+
+## unified-git-worktree-fs-and-agent-runner-design
+
+Now: `unified-15-var-git-env-and-atomic-fs`.
+
+- 2026-12-07 `unified-git-worktree-fs-and-agent-runner-design`: `unified-15-var-git-env-and-atomic-fs` over `node-host-adapters-in-core`, `stage1-generated-git-env`, `scattered-6-var-git-env`: "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset" (`unified-git-worktree-fs-and-agent-runner.json`)
+
+<a id="unified-git-worktree-fs-and-agent-runner"></a>
+
+### Unify 15-var cleanGitEnv, git/atomic-FS helpers, verified worktree lifecycle, SubQ pricing, and agent runtime types
+
+Recorded 2026-12-07 in `history/notes/unified-git-worktree-fs-and-agent-runner.json`.
+
+**Context.** Pillar 7 (`unified-git-worktree-fs-and-agent-runner`) of the `code-redundancy` architectural audit found five diverging `cleanGitEnv` copies (6 to 15 vars), duplicated git subprocess wrappers, three `--git-common-dir` lookups, 10+ inline tmp+rename atomic file writes, five ad-hoc temp-worktree + offline-first `bun install` lifecycles, duplicated cross-commit subprocess runners across `bench`/`efficacy`/`scale`, 12 duplicated interfaces between `agent/src/runtime-helpers.ts` and `context-helpers.ts`, duplicated descriptions between `DEFAULT_TOOL_CATALOG` and `AGENT_TOOL_SCHEMAS`, and a live 10x-20x SubQ pricing drift bug in `packages/metrics/src/jaz-eval-cli.ts` (`0.2/1/4` vs `0.01/0.1/0.5`).
+
+**Decision.** Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset alongside shared `gitExec`, `resolveGitCommonDir`, and `writeFileAtomic`. Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners. Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models. Deduplicate agent runtime-helpers.ts interfaces against context-helpers.ts and single-source tool descriptions between DEFAULT_TOOL_CATALOG and AGENT_TOOL_SCHEMAS, while preserving pinned `@lionlang/cli@0.14.0` improvement judge and `INSTRUMENTS`.
+
+**Consequences.** Every tooling and agent git subprocess strips all 15 `git rev-parse --local-env-vars` variables (including `GIT_IMPLICIT_WORK_TREE`); `gitExec`, `resolveGitCommonDir`, and `writeFileAtomic` live in one Stage-0-safe leaf (`packages/metrics/src/git-env.ts`) reused across metrics modules and `extract.ts`; temp-worktree creation, offline-first `bun install`, cleanup, and cross-commit isolated subprocess runs (`bench`, `efficacy`, `scale`) flow through `worktree-lifecycle.ts` backed by a formally proved Lion kernel (`worktree-lifecycle-kernel.ts`) and TLA+ model (`worktree-lifecycle-tla.lion.json`); `jaz-eval-cli.ts` uses canonical `SUBQ_SAVANT_PRICING_PER_MILLION` (`0.01/0.1/0.5`) flipping `cap-cr-git-worktree-and-agent-runner`; `@lionlang/agent` drops 12 duplicated interfaces in `runtime-helpers.ts` and derives `AGENT_TOOL_SCHEMAS` descriptions from `DEFAULT_TOOL_CATALOG`; and pinned `@lionlang/cli@0.14.0` improvement judge and `INSTRUMENTS` remain untouched.
+
+**Alternatives considered.**
+
+- Move git, worktree, and atomic filesystem helpers into @lionlang/core. Violates Lion's core zero-I/O in-memory guarantee (explicitly rejected by code-redundancy candidate `move-node-host-adapters-into-core`).
+- Generate git-env.ts from a Stage-1 Lion spec and import it statically from extract.ts. Creates a Stage-0 bootstrap cycle (`extract-cli-bootstrap-hazard`); Stage-0-imported helpers must remain in a handwritten leaf (`packages/metrics/src/git-env.ts`).
+- Leave 6-var cleanGitEnv copies, duplicated worktree/atomic-write boilerplate, duplicated agent runtime interfaces, and 10x-20x drifted SUBQ_DEFAULT_PRICING in jaz-eval-cli.ts. Preserves live cost-reporting drift (0.2/1/4 vs 0.01/0.1/0.5), incomplete hook env scrubbing missing GIT_IMPLICIT_WORK_TREE, and scattered worktree cleanup/install logic.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-git-worktree-fs-and-agent-runner-design`: `unified-15-var-git-env-and-atomic-fs`. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
+- Holds when Lion is run: rule `unified-git-worktree-fs-and-agent-runner-invariant` holds. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
+- Holds when Lion is run: `unified-15-var-git-env-and-atomic-fs` is `supported`. "Upgrade packages/metrics/src/git-env.ts (keeping it a Stage-0-safe handwritten leaf), packages/cli/src/arch-ops.ts, and packages/agent/src/subagent-worktree.ts to the canonical 15-var GIT_* superset"
+- Holds when Lion is run: `verified-worktree-lifecycle-and-isolated-commit-runner` is `supported`. "Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners"
+- Holds when Lion is run: `jaz-subq-pricing-and-agent-runner-unified` is `supported`. "Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models"
+- Holds when Lion is run: `agent-runtime-interfaces-and-tool-catalog-deduped` is `supported`. "Deduplicate agent runtime-helpers.ts interfaces against context-helpers.ts and single-source tool descriptions between DEFAULT_TOOL_CATALOG and AGENT_TOOL_SCHEMAS"

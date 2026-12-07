@@ -6,19 +6,19 @@
   "imports": [
     {
       "from": "node:child_process",
-      "names": ["spawn", "spawnSync"]
+      "names": ["spawn"]
     },
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"]
+      "names": ["existsSync", "readFileSync", "statSync"]
     },
     {
       "from": "node:path",
-      "names": ["dirname", "join"]
+      "names": ["join"]
     },
     {
       "from": "./git-env.ts",
-      "names": ["cleanGitEnv"]
+      "names": ["gitExec", "writeFileAtomic"]
     },
     {
       "from": "./dist-freshness.ts",
@@ -82,23 +82,13 @@
       ]
     }
   ],
-  "functions": [
+  "reExports": [
     {
-      "name": "gitExec",
-      "export": true,
-      "doc": "Executes a git command synchronously in cwd using sanitized cleanGitEnv and returns trimmed stdout/stderr.",
-      "params": [
-        ["cwd", "string"],
-        ["args", "readonly string[]"]
-      ],
-      "returns": "{ readonly ok: boolean; readonly stderr: string; readonly stdout: string }",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "res", ["spawnSync", ["quote", "git"], ["array/make", ["spread", "args"]], { "cwd": "cwd", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 16777216 }]],
-        ["return", { "ok": ["=", [".", "res", "status"], 0], "stderr": [".call", ["??", [".", "res", "stderr"], ["quote", ""]], "trim"], "stdout": [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"] }]
-      ]
-    },
+      "from": "./git-env.ts",
+      "names": ["gitExec"]
+    }
+  ],
+  "functions": [
     {
       "name": "isLocalPidAlive",
       "export": true,
@@ -248,11 +238,9 @@
       "body": [
         "try",
         [
-          "block",
-          ["mkdirSync", ["dirname", "statePath"], { "recursive": true }],
-          ["define", "tmp", ["template", "statePath", ["quote", ".tmp-"], [".", ["global", "process"], "pid"]]],
-          ["writeFileSync", "tmp", ["template", [".call", ["global", "JSON"], "stringify", "autonomy", null, 2], ["quote", "\n"]], ["quote", "utf8"]],
-          ["renameSync", "tmp", "statePath"]
+          "writeFileAtomic",
+          "statePath",
+          ["template", [".call", ["global", "JSON"], "stringify", "autonomy", null, 2], ["quote", "\n"]]
         ],
         "saveErr",
         ["undefined"]

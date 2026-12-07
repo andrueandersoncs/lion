@@ -140,15 +140,7 @@
           "array/make",
           [
             "quote",
-            "GIT_DIR"
-          ],
-          [
-            "quote",
-            "GIT_WORK_TREE"
-          ],
-          [
-            "quote",
-            "GIT_INDEX_FILE"
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES"
           ],
           [
             "quote",
@@ -156,11 +148,55 @@
           ],
           [
             "quote",
+            "GIT_CONFIG"
+          ],
+          [
+            "quote",
+            "GIT_CONFIG_COUNT"
+          ],
+          [
+            "quote",
+            "GIT_CONFIG_PARAMETERS"
+          ],
+          [
+            "quote",
+            "GIT_DIR"
+          ],
+          [
+            "quote",
+            "GIT_GRAFT_FILE"
+          ],
+          [
+            "quote",
+            "GIT_IMPLICIT_WORK_TREE"
+          ],
+          [
+            "quote",
+            "GIT_INDEX_FILE"
+          ],
+          [
+            "quote",
+            "GIT_NO_REPLACE_OBJECTS"
+          ],
+          [
+            "quote",
             "GIT_OBJECT_DIRECTORY"
           ],
           [
             "quote",
-            "GIT_ALTERNATE_OBJECT_DIRECTORIES"
+            "GIT_PREFIX"
+          ],
+          [
+            "quote",
+            "GIT_REPLACE_REF_BASE"
+          ],
+          [
+            "quote",
+            "GIT_SHALLOW_FILE"
+          ],
+          [
+            "quote",
+            "GIT_WORK_TREE"
           ]
         ],
         "const"

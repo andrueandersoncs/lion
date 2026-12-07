@@ -17,6 +17,7 @@ import { isObjectStoreFenceError, type ObjectStore, ObjectStoreJournalStore, ope
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { type AgentBoardAdapter, BOARD_ONTOLOGY_PROGRAM, collectBoardSnapshotFromDatabase, createJournalBoard, DEFAULT_BOARD_LIMITS, evaluateAndCertifyBoardProof, stripDeclaredBoardRelations } from "./board.ts";
+import { sanitizedGitEnv } from "./subagent-worktree.ts";
 
 interface RawBoardSqliteStmt {
   readonly all: (...params: unknown[]) => unknown[];
@@ -37,18 +38,6 @@ const BOARD_SQLITE_PRAGMAS = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NO
 
 const isTransientBoardWalError = (err: unknown): boolean =>
   isObjectStoreFenceError(err) || SQLITE_BUSY_PATTERN.test((err instanceof Error ? err.message : String(err)));
-
-const sanitizeGitEnv = (): NodeJS.ProcessEnv => {
-  const env: NodeJS.ProcessEnv = { ...(process.env) };
-  Reflect.deleteProperty(env, "GIT_DIR");
-  Reflect.deleteProperty(env, "GIT_WORK_TREE");
-  Reflect.deleteProperty(env, "GIT_INDEX_FILE");
-  Reflect.deleteProperty(env, "GIT_COMMON_DIR");
-  Reflect.deleteProperty(env, "GIT_OBJECT_DIRECTORY");
-  Reflect.deleteProperty(env, "GIT_ALTERNATE_OBJECT_DIRECTORIES");
-  Reflect.deleteProperty(env, "GIT_PREFIX");
-  return env;
-};
 
 const openRawSqliteObjectStore = async (dbPath: string): Promise<{ readonly close: () => void; readonly store: ObjectStore }> => {
   if (dbPath !== ":memory:") {
@@ -193,7 +182,7 @@ export const resolveDefaultBoardDbPath = (cwd: string = process.cwd()): string =
       return resolve(cwd, envProj);
     }
   }
-  const gitRes = spawnSync("git", ["rev-parse", "--git-common-dir"], { cwd, "encoding": "utf8", "env": sanitizeGitEnv() });
+  const gitRes = spawnSync("git", ["rev-parse", "--git-common-dir"], { cwd, "encoding": "utf8", "env": sanitizedGitEnv() });
   if ((gitRes.status === 0) && ((((gitRes.stdout ?? "")).trim()).length > 0)) {
     {
       return join(resolve(cwd, gitRes.stdout.trim()), "lion-project.sqlite");

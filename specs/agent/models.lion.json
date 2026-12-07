@@ -6601,6 +6601,12 @@
       "names": [
         "createAgySubprocessRunner"
       ]
+    },
+    {
+      "from": "./context-helpers.ts",
+      "names": [
+        "DEFAULT_TOOL_CATALOG"
+      ]
     }
   ],
   "interfaces": {
@@ -6787,6 +6793,44 @@
       ]
     },
     {
+      "export": false,
+      "name": "TOOL_CATALOG_DESCRIPTION_MAP",
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, string>>",
+      "value": [
+        ".call",
+        [
+          "global",
+          "Object"
+        ],
+        "fromEntries",
+        [
+          ".call",
+          "DEFAULT_TOOL_CATALOG",
+          "map",
+          [
+            "lambda",
+            [
+              "entry"
+            ],
+            [
+              "array/make",
+              [
+                ".",
+                "entry",
+                "name"
+              ],
+              [
+                ".",
+                "entry",
+                "description"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "export": true,
       "name": "AGENT_TOOL_SCHEMAS",
       "runtimeOnly": true,
@@ -6795,8 +6839,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Atomically commit structured Lion facts, channels, presence, acknowledgments, resolutions, or deductive rules to the shared agent messaging board database (host-only board/proof writes are forbidden and must use board-post proofProgramJson)."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "board-commit"
+                ]
+              ],
+              [
+                "quote",
+                "board-commit"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -6862,8 +6917,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Evaluate any read-only Lion Datalog query, why provenance, assuming counterfactual, db/search, proof/prove, proof/smt, proof/bounds, or TLA+ check directly against the live shared agent messaging board database."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "board-eval"
+                ]
+              ],
+              [
+                "quote",
+                "board-eval"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -6891,8 +6957,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Post a message, reply, handoff, blocker, claim, decision, acknowledgment, or resolution to the shared Lion agent messaging board, optionally attaching a Lion proof/prove, proof/smt, or TLA+ program verified by Lion's proof kernel."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "board-post"
+                ]
+              ],
+              [
+                "quote",
+                "board-post"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7189,8 +7266,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Declaratively omit, replace, or restore message seqs in the active prompt view while keeping immutable L2 messages intact."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "context-curate"
+                ]
+              ],
+              [
+                "quote",
+                "context-curate"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7289,8 +7377,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Edit a file by replacing exactly one matching string."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "edit-file"
+                ]
+              ],
+              [
+                "quote",
+                "edit-file"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7344,8 +7443,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Find files matching a glob pattern inside the confined workspace root."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "glob-files"
+                ]
+              ],
+              [
+                "quote",
+                "glob-files"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7411,8 +7521,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Search UTF-8 file contents inside the confined workspace root with a case-insensitive regex or substring pattern."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "grep-files"
+                ]
+              ],
+              [
+                "quote",
+                "grep-files"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7478,8 +7599,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Create or overwrite a UTF-8 file inside the confined workspace root (creates parent directories automatically)."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "write-file"
+                ]
+              ],
+              [
+                "quote",
+                "write-file"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7520,8 +7652,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Statically analyze, lint, and generate RFC 6902 auto-fix patches for a Lion JSON program without running it."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-check"
+                ]
+              ],
+              [
+                "quote",
+                "lion-check"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7566,8 +7709,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Evaluate a pure, read-only Lion JSON program (queries, aggregations, proofs, or spill inspection) inside the safeStdlib sandbox."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "lion-eval"
+                ]
+              ],
+              [
+                "quote",
+                "lion-eval"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7595,8 +7749,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Inspect observed column shapes, row counts, and optional samples of journal relations."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "log-describe"
+                ]
+              ],
+              [
+                "quote",
+                "log-describe"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7704,8 +7869,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Read a sequence-range window of immutable L2 messages from the current session."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "log-read"
+                ]
+              ],
+              [
+                "quote",
+                "log-read"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7783,8 +7959,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Run full-text BM25 search over journal relations such as message, agent_note, l0_entry, or tool_output_spill."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "log-search"
+                ]
+              ],
+              [
+                "quote",
+                "log-search"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7850,8 +8037,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Commit structured Lion facts or rules to the agent's journaled LogicDatabase (agent_note, agent_decision, supersedes)."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "memory-commit"
+                ]
+              ],
+              [
+                "quote",
+                "memory-commit"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7879,8 +8077,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Preview counterfactual changes against the agent's journaled Lion memory using assuming without mutating state."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "memory-preview"
+                ]
+              ],
+              [
+                "quote",
+                "memory-preview"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7921,8 +8130,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Run a read-only Lion query over the agent's journaled LogicDatabase inside the safeStdlib sandbox."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "memory-query"
+                ]
+              ],
+              [
+                "quote",
+                "memory-query"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7950,8 +8170,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "List files in a directory."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "read-directory"
+                ]
+              ],
+              [
+                "quote",
+                "read-directory"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -7979,8 +8210,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Read a UTF-8 file from the workspace (middle-truncated with lossless spill when exceeding maxToolOutputChars)."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "read-file"
+                ]
+              ],
+              [
+                "quote",
+                "read-file"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -8008,8 +8250,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "List archived prior agent sessions in reverse chronological order."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "sessions-list"
+                ]
+              ],
+              [
+                "quote",
+                "sessions-list"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -8045,8 +8298,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Read a sequence window of immutable messages from an archived prior session."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "sessions-read"
+                ]
+              ],
+              [
+                "quote",
+                "sessions-read"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -8137,8 +8401,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Search archived prior session messages using Lion full-text retrieval."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "sessions-search"
+                ]
+              ],
+              [
+                "quote",
+                "sessions-search"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -8187,8 +8462,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Spawn an isolated recursive CoW subagent fork sharing the host BudgetPool and depth/concurrency limits, with optional custom instructions, structured inputs, Lion returnSchemaJson, helper definitions, and lossless trajectory capture."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "subagent-invoke"
+                ]
+              ],
+              [
+                "quote",
+                "subagent-invoke"
+              ]
             ],
             "inputSchema": [
               ".call",
@@ -8356,8 +8642,19 @@
           "tool",
           {
             "description": [
-              "quote",
-              "Atomically apply multiple exact-match replacements to one file (validates all edits uniquely before writing)."
+              "??",
+              [
+                "index",
+                "TOOL_CATALOG_DESCRIPTION_MAP",
+                [
+                  "quote",
+                  "multi-edit"
+                ]
+              ],
+              [
+                "quote",
+                "multi-edit"
+              ]
             ],
             "inputSchema": [
               ".call",

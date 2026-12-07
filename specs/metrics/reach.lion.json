@@ -3,102 +3,8 @@
   "functions": [
     {
       "body": [
-        "begin",
-        [
-          "define",
-          "res",
-          [
-            "spawnSync",
-            [
-              "quote",
-              "git"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "rev-parse"
-              ],
-              [
-                "quote",
-                "--git-common-dir"
-              ]
-            ],
-            {
-              "cwd": "root",
-              "encoding": [
-                "quote",
-                "utf8"
-              ],
-              "env": [
-                "gitEnvForCwd",
-                "root"
-              ]
-            }
-          ]
-        ],
-        [
-          "define",
-          "commonDir",
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "res",
-                  "status"
-                ],
-                0
-              ],
-              [
-                ".call",
-                [
-                  ".",
-                  "res",
-                  "stdout"
-                ],
-                "trim"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                ""
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  "commonDir",
-                  "length"
-                ],
-                0
-              ],
-              [
-                "resolve",
-                "root",
-                "commonDir"
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ]
+        "resolveGitCommonDir",
+        "root"
       ],
       "export": true,
       "name": "gitCommonDir",
@@ -1723,85 +1629,6 @@
         ]
       ],
       "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "set!",
-          "atomicWriteSeq",
-          [
-            "number/add",
-            "atomicWriteSeq",
-            1
-          ]
-        ],
-        [
-          "define",
-          "tmpPath",
-          [
-            "template",
-            "targetPath",
-            [
-              "quote",
-              "."
-            ],
-            [
-              ".",
-              [
-                "global",
-                "process"
-              ],
-              "pid"
-            ],
-            [
-              "quote",
-              "."
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Date"
-              ],
-              "now"
-            ],
-            [
-              "quote",
-              "."
-            ],
-            "atomicWriteSeq",
-            [
-              "quote",
-              ".tmp"
-            ]
-          ]
-        ],
-        [
-          "writeFileSync",
-          "tmpPath",
-          "content"
-        ],
-        [
-          "renameSync",
-          "tmpPath",
-          "targetPath"
-        ]
-      ],
-      "export": true,
-      "name": "writeFileAtomic",
-      "params": [
-        [
-          "targetPath",
-          "string"
-        ],
-        [
-          "content",
-          "string"
-        ]
-      ],
-      "returns": "void",
       "runtimeOnly": true
     },
     {
@@ -5339,7 +5166,6 @@
         "readdirSync",
         "readFileSync",
         "realpathSync",
-        "renameSync",
         "rmSync",
         "statSync",
         "writeFileSync"
@@ -5368,7 +5194,9 @@
     {
       "from": "./git-env.ts",
       "names": [
-        "gitEnvForCwd"
+        "gitEnvForCwd",
+        "resolveGitCommonDir",
+        "writeFileAtomic"
       ]
     },
     {
@@ -5436,6 +5264,12 @@
     }
   ],
   "reExports": [
+    {
+      "from": "./git-env.ts",
+      "names": [
+        "writeFileAtomic"
+      ]
+    },
     {
       "from": "./reach-targeting.ts",
       "typeNames": [
@@ -5601,13 +5435,6 @@
       "name": "knownFilesForMap",
       "runtimeOnly": true,
       "value": "knownFilesForMapImpl"
-    },
-    {
-      "export": false,
-      "name": "atomicWriteSeq",
-      "runtimeOnly": true,
-      "mutable": true,
-      "value": 0
     },
     {
       "export": false,
