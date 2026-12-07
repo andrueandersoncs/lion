@@ -31,7 +31,9 @@ import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow } from
 import { canEnqueueReconcile } from "./worker-procedure-kernel.ts";
 import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
 import { batchKey, cleanupDetachedWorktree, emitMergeQueueProgress, formatMergeQueueProgressLine, type GitMergeCycleOptions, refreshResearchProbesAfterMerge, resolveGitSha, validateBatchInWorktree } from "./merge-queue-cli-helpers.ts";
-import { runPostLandingClosureOnSession } from "./post-landing-closure.ts";
+import { readIterationSpeedSummary } from "./iteration-speed-telemetry.ts";
+import { classifyQaSurfaceFromPath, mergeQaSurfaces, type OpsQaSurface, taskRequiresManualQa } from "./ops-kernel.ts";
+import { enqueueVelocityBottleneckTasksOnSession, resolvePostLandingParentTaskId, runPostLandingClosureOnSession, shouldRunPostLandingClosureForLanding } from "./post-landing-closure.ts";
 import { appendCoordAgentEvent } from "@lionlang/cli/runtime";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
@@ -505,51 +507,61 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
     }
   }
   const promotedTasks = [] as string[];
-  if (!(dryRun) && useDb && (cycle.merged.length > 0)) {
-    for (const mItem of cycle.merged) {
-      if (mItem.branch.startsWith("research/auto/")) {
-        {
-          const branchPromoted = [] as string[];
-          try {
-            {
-              const runSlug = (mItem.branch.slice(14)).replace(new RegExp("^\\d{8}-"), "");
-              const promRep = await promoteRoadmapCandidatesToQueue({ "dryRun": false, repoRoot, "runId": runSlug, "storePath": options.storePath });
-              for (const pRow of promRep.results) {
-                if (pRow.status === "enqueued") {
-                  {
-                    promotedTasks.push(pRow.taskId);
-                    branchPromoted.push(pRow.taskId);
+  if (shouldRunPostLandingClosureForLanding(dryRun, cycle.merged.length)) {
+    {
+      const effectiveStorePath = options.storePath ?? resolveSharedProjectDbPath(repoRoot);
+      for (const mItem of cycle.merged) {
+        if (mItem.branch.startsWith("research/auto/")) {
+          {
+            const branchPromoted = [] as string[];
+            try {
+              {
+                const runSlug = (mItem.branch.slice(14)).replace(new RegExp("^\\d{8}-"), "");
+                const promRep = await promoteRoadmapCandidatesToQueue({ "dryRun": false, repoRoot, "runId": runSlug, "storePath": effectiveStorePath });
+                for (const pRow of promRep.results) {
+                  if (pRow.status === "enqueued") {
+                    {
+                      promotedTasks.push(pRow.taskId);
+                      branchPromoted.push(pRow.taskId);
+                    }
                   }
                 }
               }
+            } catch (promErr) {
+              undefined;
             }
-          } catch (promErr) {
-            undefined;
+            try {
+              finalizeLandedResearchBranch(repoRoot, mItem.branch, targetBranch, effectiveStorePath, branchPromoted);
+            } catch (finErr) {
+              undefined;
+            }
           }
+        } else {
           try {
-            finalizeLandedResearchBranch(repoRoot, mItem.branch, targetBranch, options.storePath, branchPromoted);
-          } catch (finErr) {
+            {
+              const mTaskId = resolvePostLandingParentTaskId(mItem.branch, extractTaskIdFromMergeItem(mItem.id, mItem.branch));
+              const mFiles = listBranchTouchedPaths(repoRoot, mItem.baseSha, mItem.headSha);
+              let mSurface: OpsQaSurface = "internal";
+              for (const mf of mFiles) {
+                mSurface = mergeQaSurfaces(mSurface, classifyQaSurfaceFromPath(mf));
+              }
+              const mRequiresManualQa = taskRequiresManualQa(mSurface, mItem.branch);
+              const mDiffRes = gitExec(repoRoot, ["diff", "-U0", `${mItem.baseSha}..${mItem.headSha}`]);
+              await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (ch: SharedQueueSessionHandle) => await runPostLandingClosureOnSession(ch.session, { "changedFiles": mFiles, "commitSha": mItem.headSha, "diffText": (mDiffRes.ok ? mDiffRes.stdout.slice(0, 16_000) : ""), "parentTaskId": mTaskId, "requiresManualQa": mRequiresManualQa })));
+              appendCoordAgentEvent(effectiveStorePath, { "agentId": "merge-queue:conductor", "branch": mItem.branch, "detail": `Merged ${mItem.branch} into ${targetBranch}`, "eventKind": "merge_landed", "host": "conductor", "pathOrTool": "merge-queue", "taskId": mTaskId });
+            }
+          } catch (_plcErr) {
             undefined;
           }
         }
-      } else {
-        try {
-          {
-            const mTaskId = extractTaskIdFromMergeItem(mItem.id, mItem.branch);
-            if (mTaskId !== undefined) {
-              {
-                const mFiles = listBranchTouchedPaths(repoRoot, mItem.baseSha, mItem.headSha);
-                const mDiffRes = gitExec(repoRoot, ["diff", "-U0", `${mItem.baseSha}..${mItem.headSha}`]);
-                await withSharedQueueRetry(repoRoot, options.storePath, (async (ch: SharedQueueSessionHandle) => await runPostLandingClosureOnSession(ch.session, { "changedFiles": mFiles, "commitSha": mItem.headSha, "diffText": (mDiffRes.ok ? mDiffRes.stdout.slice(0, 16_000) : ""), "parentTaskId": mTaskId, "requiresManualQa": false })));
-              }
-            }
-            if (options.storePath !== undefined) {
-              appendCoordAgentEvent(options.storePath, { "agentId": "merge-queue:conductor", "branch": mItem.branch, "detail": `Merged ${mItem.branch} into ${targetBranch}`, "eventKind": "merge_landed", "host": "conductor", "pathOrTool": "merge-queue", "taskId": (mTaskId ?? mItem.id) });
-            }
-          }
-        } catch (_plcErr) {
-          undefined;
+      }
+      try {
+        {
+          const iterSummary = readIterationSpeedSummary(effectiveStorePath, 500);
+          await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (ch: SharedQueueSessionHandle) => await enqueueVelocityBottleneckTasksOnSession(ch.session, iterSummary)));
         }
+      } catch (_velErr) {
+        undefined;
       }
     }
   }

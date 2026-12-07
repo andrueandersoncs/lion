@@ -1829,6 +1829,10 @@
       "target": "packages/metrics/src/policy/unisolated-process-global-test.ts"
     },
     {
+      "spec": "specs/metrics/policy-universal-post-landing-closure.lion.json",
+      "target": "packages/metrics/src/policy/universal-post-landing-closure.ts"
+    },
+    {
       "spec": "specs/metrics/policy-unsanitized-git-spawn.lion.json",
       "target": "packages/metrics/src/policy/unsanitized-git-spawn.ts"
     },
@@ -3211,6 +3215,7 @@
     "packages/metrics/src/policy/turbo-test-deps.ts",
     "packages/metrics/src/policy/types.ts",
     "packages/metrics/src/policy/unisolated-process-global-test.ts",
+    "packages/metrics/src/policy/universal-post-landing-closure.ts",
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/policy/unscaled-test-timeout.ts",
     "packages/metrics/src/policy/unused-kernel-exports.ts",

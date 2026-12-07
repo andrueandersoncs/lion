@@ -300,6 +300,7 @@
 - specs/metrics/ops-server.lion.json automatically reconciles legacy pending host-verified proposals, auto-rejects contaminated proposals, and auto-demotes flagged_demote noisy guardrails on the active Conductor background loop, while packages/metrics/ops/app.lion.json upgrades the Overview card to Autonomous Trace Memory showing stored guardrails and strategies with zero routine approval buttons. (`ops-autonomous-memory-reconcile-and-ui` is `supported`)
 - specs/metrics/worker-memory-loop-kernel.lion.json proves shouldAutoStoreWorkerProcedure, shouldAutoStoreContrastiveProcedure, classifyPendingMemoryProposalAction, and shouldAutoDemoteNoisyGuardrail in Lion, and specs/metrics/worker-memory-loop.lion.json automatically stores host-attested worker/contrastive/metaOptimize procedural memories as host_attested + l0_entry with zero pending human approval while failing closed on untrusted or contaminated runs. (`ops-autonomous-memory-storage` is `supported`)
 - Track, prove, and hill-climb iteration speeds in Mission Control (`iteration-speed-monitoring` is `supported`)
+- Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing (`universal-post-landing-closure` is `supported`)
 
 ### Documentation
 
@@ -464,6 +465,7 @@
 - Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels. (`ops-process-log-progress-and-heartbeat-noise-design`: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` over `silent-buffered-merge-queue-and-flooded-bare-worker-heartbeats`)
 - Make trace memory storage, legacy proposal settlement, and noisy guardrail decay fully automatic for host-attested and held-out verified autonomous sessions across worker-memory-loop, jaz-eval, and Mission Control while preserving MINJA taint quarantine for untrusted external traces and zero changes to @lionlang/core (`autonomous-memory-storage-design`: `autonomous-host-memory-storage-and-self-healing-decay` over `manual-human-approval-for-worker-memories`, `unconditional-auto-approve-of-untrusted-traces`)
 - Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs (`iteration-speed-monitoring-design`: `iteration-speed-telemetry-and-ops-monitoring` over `ad-hoc-log-files`, `wal-replay-per-gate-step`)
+- Run post-landing closure, QA surface classification, merge_landed event emission, and automatic velocity-bottleneck hill-climbing for every non-dry-run merged branch (`universal-post-landing-closure-design`: `universal-post-landing-closure-and-velocity-auto-enqueue` over `db-and-worker-only-closure`, `manual-followup-prompting`)
 
 ### Rules
 
@@ -643,6 +645,7 @@
 - packages/metrics/ops/formal-spec.lion.json, packages/metrics/ops/tla-model.lion.json, policy/invariants/autonomous-memory-storage.json, specs/metrics/policy-autonomous-memory-storage.lion.json, and specs/metrics/mutations.lion.json enforce autonomous memory storage, MINJA untrusted quarantine, contamination auto-rejection, and auto-demotion with formal proofs, TLA+ invariant/BMC/liveness/refinement checks, a standalone policy invariant, and targeted mutation anchors. (rule `ops-autonomous-memory-proofs-and-policy-rule`)
 - specs/metrics/ops-server.lion.json automatically reconciles legacy pending host-verified proposals, auto-rejects contaminated proposals, and auto-demotes flagged_demote noisy guardrails on the active Conductor background loop, while packages/metrics/ops/app.lion.json upgrades the Overview card to Autonomous Trace Memory showing stored guardrails and strategies with zero routine approval buttons. (rule `ops-autonomous-memory-reconcile-and-ui-rule`)
 - Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite (rule `iteration-speed-monitoring-invariant`)
+- Every merged branch—whether queued via work/merge_item or passed via --branches, worker or interactive—runs depth<=1 post-landing closure, classifies QA surface via mergeQaSurfaces, emits merge_landed events to the shared Project DB, and auto-enqueues deduplicated speed-* bottleneck tasks when velocity falls below SLA (rule `universal-post-landing-closure-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

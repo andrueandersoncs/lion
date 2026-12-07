@@ -559,6 +559,7 @@
     ],
     ["locked_policy_relation_arity", ["quote", "site_nav_hygiene_problem"], 3],
     ["locked_policy_relation_arity", ["quote", "iteration_speed_telemetry_problem"], 3],
+    ["locked_policy_relation_arity", ["quote", "universal_post_landing_closure_problem"], 3],
     ["locked_policy_relation_arity", ["quote", "agent_hook_schema_problem"], 3],
     [
       "locked_policy_relation_arity",

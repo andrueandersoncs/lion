@@ -204,9 +204,32 @@
       ]
     },
     {
-      "from": "./post-landing-closure.ts",
+      "from": "./iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
       "names": [
-        "runPostLandingClosureOnSession"
+        "readIterationSpeedSummary"
+      ]
+    },
+    {
+      "from": "./ops-kernel.ts",
+      "fromSpec": "specs/metrics/ops-kernel.lion.json",
+      "names": [
+        "classifyQaSurfaceFromPath",
+        "mergeQaSurfaces",
+        "taskRequiresManualQa"
+      ],
+      "typeNames": [
+        "OpsQaSurface"
+      ]
+    },
+    {
+      "from": "./post-landing-closure.ts",
+      "fromSpec": "specs/metrics/post-landing-closure.lion.json",
+      "names": [
+        "enqueueVelocityBottleneckTasksOnSession",
+        "resolvePostLandingParentTaskId",
+        "runPostLandingClosureOnSession",
+        "shouldRunPostLandingClosureForLanding"
       ]
     },
     {
@@ -5320,60 +5343,193 @@
         [
           "if",
           [
-            "and",
+            "shouldRunPostLandingClosureForLanding",
+            "dryRun",
             [
-              "not",
-              "dryRun"
-            ],
-            "useDb",
-            [
-              "number/greaterThan",
+              ".",
               [
                 ".",
-                [
-                  ".",
-                  "cycle",
-                  "merged"
-                ],
-                "length"
+                "cycle",
+                "merged"
               ],
-              0
+              "length"
             ]
           ],
           [
-            "for-of",
-            "mItem",
+            "block",
             [
-              ".",
-              "cycle",
-              "merged"
-            ],
-            [
-              "if",
+              "define",
+              "effectiveStorePath",
               [
-                ".call",
+                "??",
                 [
                   ".",
-                  "mItem",
-                  "branch"
+                  "options",
+                  "storePath"
                 ],
-                "startsWith",
                 [
-                  "quote",
-                  "research/auto/"
+                  "resolveSharedProjectDbPath",
+                  "repoRoot"
                 ]
+              ]
+            ],
+            [
+              "for-of",
+              "mItem",
+              [
+                ".",
+                "cycle",
+                "merged"
               ],
               [
-                "block",
+                "if",
                 [
-                  "define",
-                  "branchPromoted",
+                  ".call",
                   [
-                    "as",
+                    ".",
+                    "mItem",
+                    "branch"
+                  ],
+                  "startsWith",
+                  [
+                    "quote",
+                    "research/auto/"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "branchPromoted",
                     [
-                      "array/make"
+                      "as",
+                      [
+                        "array/make"
+                      ],
+                      "string[]"
+                    ]
+                  ],
+                  [
+                    "try",
+                    [
+                      "block",
+                      [
+                        "define",
+                        "runSlug",
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "mItem",
+                              "branch"
+                            ],
+                            "slice",
+                            14
+                          ],
+                          "replace",
+                          [
+                            "new",
+                            "RegExp",
+                            [
+                              "quote",
+                              "^\\d{8}-"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "promRep",
+                        [
+                          "ts/await",
+                          [
+                            "promoteRoadmapCandidatesToQueue",
+                            {
+                              "dryRun": false,
+                              "repoRoot": "repoRoot",
+                              "runId": "runSlug",
+                              "storePath": "effectiveStorePath"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "for-of",
+                        "pRow",
+                        [
+                          ".",
+                          "promRep",
+                          "results"
+                        ],
+                        [
+                          "if",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "pRow",
+                              "status"
+                            ],
+                            [
+                              "quote",
+                              "enqueued"
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              ".call",
+                              "promotedTasks",
+                              "push",
+                              [
+                                ".",
+                                "pRow",
+                                "taskId"
+                              ]
+                            ],
+                            [
+                              ".call",
+                              "branchPromoted",
+                              "push",
+                              [
+                                ".",
+                                "pRow",
+                                "taskId"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
                     ],
-                    "string[]"
+                    "promErr",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "try",
+                    [
+                      "finalizeLandedResearchBranch",
+                      "repoRoot",
+                      [
+                        ".",
+                        "mItem",
+                        "branch"
+                      ],
+                      "targetBranch",
+                      "effectiveStorePath",
+                      "branchPromoted"
+                    ],
+                    "finErr",
+                    [
+                      "undefined"
+                    ]
                   ]
                 ],
                 [
@@ -5382,304 +5538,186 @@
                     "block",
                     [
                       "define",
-                      "runSlug",
+                      "mTaskId",
                       [
-                        ".call",
+                        "resolvePostLandingParentTaskId",
                         [
-                          ".call",
+                          ".",
+                          "mItem",
+                          "branch"
+                        ],
+                        [
+                          "extractTaskIdFromMergeItem",
+                          [
+                            ".",
+                            "mItem",
+                            "id"
+                          ],
                           [
                             ".",
                             "mItem",
                             "branch"
-                          ],
-                          "slice",
-                          14
-                        ],
-                        "replace",
-                        [
-                          "new",
-                          "RegExp",
-                          [
-                            "quote",
-                            "^\\d{8}-"
                           ]
-                        ],
-                        [
-                          "quote",
-                          ""
                         ]
                       ]
                     ],
                     [
                       "define",
-                      "promRep",
+                      "mFiles",
                       [
-                        "ts/await",
+                        "listBranchTouchedPaths",
+                        "repoRoot",
                         [
-                          "promoteRoadmapCandidatesToQueue",
-                          {
-                            "dryRun": false,
-                            "repoRoot": "repoRoot",
-                            "runId": "runSlug",
-                            "storePath": [
-                              ".",
-                              "options",
-                              "storePath"
-                            ]
-                          }
+                          ".",
+                          "mItem",
+                          "baseSha"
+                        ],
+                        [
+                          ".",
+                          "mItem",
+                          "headSha"
                         ]
                       ]
+                    ],
+                    [
+                      "let",
+                      "mSurface",
+                      [
+                        "quote",
+                        "internal"
+                      ],
+                      "OpsQaSurface"
                     ],
                     [
                       "for-of",
-                      "pRow",
+                      "mf",
+                      "mFiles",
                       [
-                        ".",
-                        "promRep",
-                        "results"
-                      ],
-                      [
-                        "if",
+                        "set!",
+                        "mSurface",
                         [
-                          "=",
+                          "mergeQaSurfaces",
+                          "mSurface",
                           [
-                            ".",
-                            "pRow",
-                            "status"
+                            "classifyQaSurfaceFromPath",
+                            "mf"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "mRequiresManualQa",
+                      [
+                        "taskRequiresManualQa",
+                        "mSurface",
+                        [
+                          ".",
+                          "mItem",
+                          "branch"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "mDiffRes",
+                      [
+                        "gitExec",
+                        "repoRoot",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "diff"
                           ],
                           [
                             "quote",
-                            "enqueued"
-                          ]
-                        ],
-                        [
-                          "block",
-                          [
-                            ".call",
-                            "promotedTasks",
-                            "push",
-                            [
-                              ".",
-                              "pRow",
-                              "taskId"
-                            ]
+                            "-U0"
                           ],
                           [
-                            ".call",
-                            "branchPromoted",
-                            "push",
+                            "template",
                             [
                               ".",
-                              "pRow",
-                              "taskId"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  "promErr",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "try",
-                  [
-                    "finalizeLandedResearchBranch",
-                    "repoRoot",
-                    [
-                      ".",
-                      "mItem",
-                      "branch"
-                    ],
-                    "targetBranch",
-                    [
-                      ".",
-                      "options",
-                      "storePath"
-                    ],
-                    "branchPromoted"
-                  ],
-                  "finErr",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "try",
-                [
-                  "block",
-                  [
-                    "define",
-                    "mTaskId",
-                    [
-                      "extractTaskIdFromMergeItem",
-                      [
-                        ".",
-                        "mItem",
-                        "id"
-                      ],
-                      [
-                        ".",
-                        "mItem",
-                        "branch"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "!=",
-                      "mTaskId",
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "mFiles",
-                        [
-                          "listBranchTouchedPaths",
-                          "repoRoot",
-                          [
-                            ".",
-                            "mItem",
-                            "baseSha"
-                          ],
-                          [
-                            ".",
-                            "mItem",
-                            "headSha"
-                          ]
-                        ]
-                      ],
-                      [
-                        "define",
-                        "mDiffRes",
-                        [
-                          "gitExec",
-                          "repoRoot",
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "diff"
+                              "mItem",
+                              "baseSha"
                             ],
                             [
                               "quote",
-                              "-U0"
+                              ".."
                             ],
                             [
-                              "template",
-                              [
-                                ".",
-                                "mItem",
-                                "baseSha"
-                              ],
-                              [
-                                "quote",
-                                ".."
-                              ],
-                              [
-                                ".",
-                                "mItem",
-                                "headSha"
-                              ]
+                              ".",
+                              "mItem",
+                              "headSha"
                             ]
                           ]
                         ]
-                      ],
+                      ]
+                    ],
+                    [
+                      "ts/await",
                       [
-                        "ts/await",
+                        "withSharedQueueRetry",
+                        "repoRoot",
+                        "effectiveStorePath",
                         [
-                          "withSharedQueueRetry",
-                          "repoRoot",
+                          "ts/async-lambda",
                           [
-                            ".",
-                            "options",
-                            "storePath"
+                            [
+                              "ch",
+                              "SharedQueueSessionHandle"
+                            ]
                           ],
                           [
-                            "ts/async-lambda",
+                            "ts/await",
                             [
+                              "runPostLandingClosureOnSession",
                               [
+                                ".",
                                 "ch",
-                                "SharedQueueSessionHandle"
-                              ]
-                            ],
-                            [
-                              "ts/await",
-                              [
-                                "runPostLandingClosureOnSession",
-                                [
+                                "session"
+                              ],
+                              {
+                                "changedFiles": "mFiles",
+                                "commitSha": [
                                   ".",
-                                  "ch",
-                                  "session"
+                                  "mItem",
+                                  "headSha"
                                 ],
-                                {
-                                  "changedFiles": "mFiles",
-                                  "commitSha": [
+                                "diffText": [
+                                  "if",
+                                  [
                                     ".",
-                                    "mItem",
-                                    "headSha"
+                                    "mDiffRes",
+                                    "ok"
                                   ],
-                                  "diffText": [
-                                    "if",
+                                  [
+                                    ".call",
                                     [
                                       ".",
                                       "mDiffRes",
-                                      "ok"
+                                      "stdout"
                                     ],
-                                    [
-                                      ".call",
-                                      [
-                                        ".",
-                                        "mDiffRes",
-                                        "stdout"
-                                      ],
-                                      "slice",
-                                      0,
-                                      16000
-                                    ],
-                                    [
-                                      "quote",
-                                      ""
-                                    ]
+                                    "slice",
+                                    0,
+                                    16000
                                   ],
-                                  "parentTaskId": "mTaskId",
-                                  "requiresManualQa": false
-                                }
-                              ]
+                                  [
+                                    "quote",
+                                    ""
+                                  ]
+                                ],
+                                "parentTaskId": "mTaskId",
+                                "requiresManualQa": "mRequiresManualQa"
+                              }
                             ]
                           ]
                         ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "!=",
-                      [
-                        ".",
-                        "options",
-                        "storePath"
-                      ],
-                      [
-                        "undefined"
                       ]
                     ],
                     [
                       "appendCoordAgentEvent",
-                      [
-                        ".",
-                        "options",
-                        "storePath"
-                      ],
+                      "effectiveStorePath",
                       {
                         "agentId": [
                           "quote",
@@ -5719,23 +5757,63 @@
                           "quote",
                           "merge-queue"
                         ],
-                        "taskId": [
-                          "??",
-                          "mTaskId",
-                          [
-                            ".",
-                            "mItem",
-                            "id"
-                          ]
-                        ]
+                        "taskId": "mTaskId"
                       }
                     ]
+                  ],
+                  "_plcErr",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "try",
+              [
+                "block",
+                [
+                  "define",
+                  "iterSummary",
+                  [
+                    "readIterationSpeedSummary",
+                    "effectiveStorePath",
+                    500
                   ]
                 ],
-                "_plcErr",
                 [
-                  "undefined"
+                  "ts/await",
+                  [
+                    "withSharedQueueRetry",
+                    "repoRoot",
+                    "effectiveStorePath",
+                    [
+                      "ts/async-lambda",
+                      [
+                        [
+                          "ch",
+                          "SharedQueueSessionHandle"
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          "enqueueVelocityBottleneckTasksOnSession",
+                          [
+                            ".",
+                            "ch",
+                            "session"
+                          ],
+                          "iterSummary"
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
+              ],
+              "_velErr",
+              [
+                "undefined"
               ]
             ]
           ]
