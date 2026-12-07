@@ -526,9 +526,9 @@ describe("Stage-2 nonstop research loops", () => {
           3,
           1
         );
-        if (spentToday + runCost > dailyMax) {
+        if (dailyMax > 0 && spentToday + runCost > dailyMax) {
           expect(res).toBe("pause_daily_cap");
-        } else if (spentWeek + runCost > weeklyMax) {
+        } else if (weeklyMax > 0 && spentWeek + runCost > weeklyMax) {
           expect(res).toBe("pause_weekly_cap");
         } else {
           expect(res).toBe("allow");
@@ -574,25 +574,26 @@ describe("Stage-2 nonstop research loops", () => {
     );
 
     it.effect.prop(
-      "planScheduledResearchCycle + renderRankedDigestMarkdown + stageIsolatedResearchBranch uphold branch isolation, budget pauses, and 12-gate auto-landing metadata",
+      "planScheduledResearchCycle + renderRankedDigestMarkdown + stageIsolatedResearchBranch uphold branch isolation, subscription uncapped allowance, yield circuit-breaker pauses, and 12-gate auto-landing metadata",
       {
         cadence: Schema.Literals(["daily", "weekly"]),
+        circuitTripped: Schema.Boolean,
         dateCompact: dateCompactArb,
-        overBudget: Schema.Boolean,
       },
-      ({ cadence, dateCompact, overBudget }) =>
+      ({ cadence, circuitTripped, dateCompact }) =>
         Effect.promise(async () => {
           const result = await planScheduledResearchCycle({
             cadence,
             checkGitStaleness: false,
             dateCompact,
+            recentPromotions: circuitTripped ? [0, 0, 0] : [1, 1, 1],
             repoRoot: REPOSITORY,
             requestedSlots: 4,
-            spentTodayCents: overBudget ? 1200 : 0,
-            spentWeekCents: 0,
+            spentTodayCents: 99_999,
+            spentWeekCents: 99_999,
           });
-          if (overBudget) {
-            expect(result.allowance).toBe("pause_daily_cap");
+          if (circuitTripped) {
+            expect(result.allowance).toBe("pause_yield_circuit_breaker");
             expect(result.slotsCap).toBe(0);
             expect(result.plannedRuns).toHaveLength(0);
           } else {

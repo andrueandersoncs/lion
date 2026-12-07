@@ -170,9 +170,9 @@ describe("Stage-3 nonstop research polish", () => {
     );
 
     it.effect.prop(
-      "persists ledger atomically and automatically enforces daily budget and yield circuit-breaker pauses in planScheduledResearchCycle",
+      "persists ledger atomically, stays uncapped in subscription mode on live charter, and enforces yield circuit-breaker pauses in planScheduledResearchCycle",
       {
-        mode: Schema.Literals(["daily_cap", "circuit_breaker"]),
+        mode: Schema.Literals(["subscription_uncapped", "circuit_breaker"]),
       },
       ({ mode }) =>
         Effect.promise(async () => {
@@ -182,11 +182,11 @@ describe("Stage-3 nonstop research polish", () => {
             const dateCompact = "20261204";
             const weekKey = isoWeekKeyFromDateCompact(dateCompact);
 
-            if (mode === "daily_cap") {
+            if (mode === "subscription_uncapped") {
               recordResearchLedgerEntry(ledgerPath, {
                 branchName: "research/auto/20261204-r1",
                 channel: "arxiv",
-                costCents: 1000,
+                costCents: 50_000,
                 dateCompact,
                 domain: "pl_compilers",
                 id: "r1",
@@ -225,13 +225,14 @@ describe("Stage-3 nonstop research polish", () => {
               requestedSlots: 2,
             });
             expect(cycle.ledgerPath).toBe(ledgerPath);
-            expect(cycle.slotsCap).toBe(0);
-            expect(cycle.plannedRuns).toHaveLength(0);
-            expect(cycle.allowance).toBe(
-              mode === "daily_cap"
-                ? "pause_daily_cap"
-                : "pause_yield_circuit_breaker"
-            );
+            if (mode === "subscription_uncapped") {
+              expect(cycle.allowance).toBe("allow");
+              expect(cycle.slotsCap).toBe(2);
+            } else {
+              expect(cycle.slotsCap).toBe(0);
+              expect(cycle.plannedRuns).toHaveLength(0);
+              expect(cycle.allowance).toBe("pause_yield_circuit_breaker");
+            }
 
             const parsed = parseRunnerArgs([
               "record",

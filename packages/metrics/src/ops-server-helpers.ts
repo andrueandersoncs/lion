@@ -17,6 +17,7 @@ import { archiveWorkerRunReportFiles, type OpsAutonomyState, type OpsUiState, pa
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
+import { reconcileZombieResearchRuns } from "./research-watchdog.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, normalizeTaskOriginKind, queryRows, releaseWorkLease, reopenWorkTaskForRetry, unexpediteWorkTask } from "./work-queue.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, readQaCommitFullDiff, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
@@ -270,7 +271,7 @@ export const runOpsQueueAndInboxActions = async (ctx: OpsQueueInboxActionContext
     const existing = readResearchInbox(ctx.repoRoot);
     const nextId = `inbox-${Date.now()}`;
     const relUrls = parseRelatedUrlsText((d.inboxRelatedUrls ?? ""));
-    const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": d.inboxNotes, "relatedUrls": (relUrls.length > 0 ? relUrls : undefined), "status": "queued", title, "url": finalUrl }]);
+    const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": d.inboxNotes, "relatedUrls": (relUrls.length > 0 ? relUrls : undefined), "status": "pending", title, "url": finalUrl }]);
     writeInboxItems(ctx.repoRoot, nextItems);
     return { "drafts": { ...(d), "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "" }, "message": `Added inbox lead: ${title}` };
   }
@@ -521,6 +522,19 @@ export const runOpsBranchAction = async (repoRoot: string, storePath: string | u
 /** Prunes merged 0-ahead local research/auto/* branches and, when autoLandBranches is enabled, auto-enqueues stranded unmerged 12/12 verified research/auto/* branches into work/merge_item so the speculative merge queue lands and cleans them automatically. */
 export const autoIntegratePendingResearchBranches = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot, autoLandBranches: boolean): Promise<boolean> => {
   let changed: boolean = false;
+  try {
+    {
+      const wdRes = reconcileZombieResearchRuns(repoRoot, storePath);
+      if ((wdRes.recoveredRuns.length > 0) || (wdRes.prunedWorktrees.length > 0)) {
+        {
+          clearOpsBranchCache();
+          changed = true;
+        }
+      }
+    }
+  } catch (_wdErr) {
+    undefined;
+  }
   const prunedRes = pruneMergedResearchBranches(repoRoot, "main");
   if (prunedRes.length > 0) {
     {

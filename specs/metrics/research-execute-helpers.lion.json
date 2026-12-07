@@ -34,7 +34,7 @@
   ],
   "interfaces": {
     "HydratedLeadMetadata": "{\n  readonly abstract: string;\n  readonly arxivId: string;\n  readonly authors: string;\n  readonly categories: string;\n  readonly defaultBranch?: string | undefined;\n  readonly domain: string;\n  readonly githubRepo?: string | undefined;\n  readonly htmlUrl: string;\n  readonly level: string;\n  readonly publishedCompact: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly url: string;\n}",
-    "ResearchExecutionCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoPromoteToQueue?: boolean | undefined;\n  readonly budget: {\n    readonly circuitBreakerMinPromotions: number;\n    readonly circuitBreakerWindow: number;\n    readonly dailyMaxCents: number;\n    readonly perRunMaxCents: number;\n    readonly tier2DeepDiveCostCents: number;\n    readonly weeklyMaxCents: number;\n  };\n  readonly schedule: {\n    readonly branchPrefix: string;\n    readonly digestDir: string;\n    readonly mergeCommand: string;\n  };\n}"
+    "ResearchExecutionCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoPromoteToQueue?: boolean | undefined;\n  readonly budget: {\n    readonly circuitBreakerMinPromotions: number;\n    readonly circuitBreakerWindow: number;\n    readonly dailyMaxCents?: number | undefined;\n    readonly perRunMaxCents?: number | undefined;\n    readonly tier2DeepDiveCostCents?: number | undefined;\n    readonly weeklyMaxCents?: number | undefined;\n  };\n  readonly schedule: {\n    readonly branchPrefix: string;\n    readonly digestDir: string;\n    readonly mergeCommand: string;\n  };\n}"
   },
   "constants": [
     {

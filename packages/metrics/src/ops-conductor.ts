@@ -15,6 +15,7 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { compactSharedQueue, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { enqueueWorkTask, queryChildApprovalDecisions, queryRows, queryWorkBriefs } from "./work-queue.ts";
 import { collectOpsAlignmentSnapshot } from "./ops-alignment.ts";
+import { DEFAULT_HARVEST_FRESHNESS_MS, isResearchHarvestStale } from "./research-autonomy-kernel.ts";
 
 export interface OpsConductorLeaseRecord {
   readonly acquiredAtMs: number;
@@ -635,12 +636,15 @@ export const formatOpsCompactDbMessage = (res: { readonly afterBytes: number; re
 };
 
 /** Chooses whether scheduled research should run research-scout harvest (when inbox is empty and uncovered frontier niches remain under charter budget caps) or research-runner execute. */
-export const decideOpsScheduledResearchSpawn = (queuedInbox: number, uncoveredNiches: number, runningResearch: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, researchRunner: string, researchModel: string): { readonly args: readonly string[]; readonly kind: "research" | "scout" } => {
-  if (shouldAutoHarvestResearchInbox(queuedInbox, uncoveredNiches, runningResearch, spentTodayCents, dailyCapCents, spentWeekCents, weeklyCapCents)) {
+export const decideOpsScheduledResearchSpawn = (queuedInbox: number, uncoveredNiches: number, runningResearch: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, researchRunner: string, researchModel: string, harvestAgeMs = -1, pendingInboxLeadId: string | undefined = undefined): { readonly args: readonly string[]; readonly kind: "research" | "scout" } => {
+  if (shouldAutoHarvestResearchInbox(queuedInbox, uncoveredNiches, runningResearch, spentTodayCents, dailyCapCents, spentWeekCents, weeklyCapCents) && isResearchHarvestStale(harvestAgeMs, DEFAULT_HARVEST_FRESHNESS_MS)) {
     return { "args": ["run", "research-scout", "harvest", "--limit", "5"], "kind": "scout" };
-  } else {
-    return { "args": ["run", "research-runner", "execute", "--runner", researchRunner, "--model", researchModel], "kind": "research" };
   }
+  const execArgs = ["run", "research-runner", "execute", "--runner", researchRunner, "--model", researchModel];
+  if ((pendingInboxLeadId !== undefined) && (pendingInboxLeadId.length > 0)) {
+    execArgs.push("--lead-id", pendingInboxLeadId);
+  }
+  return { "args": execArgs, "kind": "research" };
 };
 
 /** Reads the 9x6 MAP-Elites research frontier taxonomy matrix from research/frontier/taxonomy.json. */

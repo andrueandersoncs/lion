@@ -24306,14 +24306,11 @@
                   "display": [
                     "string/concat",
                     [
-                      "fmt_cents",
+                      "number/toString",
                       [
-                        "object/get",
-                        "bd",
-                        [
-                          "quote",
-                          "spentTodayCents"
-                        ]
+                        "cond",
+                        [["object/has?", "bd", ["quote", "runsToday"]], ["object/get", "bd", ["quote", "runsToday"]]],
+                        ["else", 0]
                       ]
                     ],
                     [
@@ -24321,15 +24318,16 @@
                       " / "
                     ],
                     [
-                      "fmt_cents",
+                      "number/toString",
                       [
-                        "object/get",
-                        "bd",
-                        [
-                          "quote",
-                          "dailyCapCents"
-                        ]
+                        "cond",
+                        [["object/has?", "bd", ["quote", "dailyDeepDiveCap"]], ["object/get", "bd", ["quote", "dailyDeepDiveCap"]]],
+                        ["else", 2]
                       ]
+                    ],
+                    [
+                      "quote",
+                      " runs"
                     ]
                   ],
                   "id": [
@@ -24338,27 +24336,21 @@
                   ],
                   "label": [
                     "quote",
-                    "Daily Budget"
+                    "Daily Deep Dives"
                   ],
                   "max": [
-                    "object/get",
-                    "bd",
-                    [
-                      "quote",
-                      "dailyCapCents"
-                    ]
+                    "cond",
+                    [["object/has?", "bd", ["quote", "dailyDeepDiveCap"]], ["object/get", "bd", ["quote", "dailyDeepDiveCap"]]],
+                    ["else", 2]
                   ],
                   "tone": [
                     "quote",
                     "accent"
                   ],
                   "value": [
-                    "object/get",
-                    "bd",
-                    [
-                      "quote",
-                      "spentTodayCents"
-                    ]
+                    "cond",
+                    [["object/has?", "bd", ["quote", "runsToday"]], ["object/get", "bd", ["quote", "runsToday"]]],
+                    ["else", 0]
                   ]
                 }
               ],
@@ -24368,14 +24360,11 @@
                   "display": [
                     "string/concat",
                     [
-                      "fmt_cents",
+                      "number/toString",
                       [
-                        "object/get",
-                        "bd",
-                        [
-                          "quote",
-                          "spentWeekCents"
-                        ]
+                        "cond",
+                        [["object/has?", "bd", ["quote", "runsWeek"]], ["object/get", "bd", ["quote", "runsWeek"]]],
+                        ["else", 0]
                       ]
                     ],
                     [
@@ -24383,15 +24372,16 @@
                       " / "
                     ],
                     [
-                      "fmt_cents",
+                      "number/toString",
                       [
-                        "object/get",
-                        "bd",
-                        [
-                          "quote",
-                          "weeklyCapCents"
-                        ]
+                        "cond",
+                        [["object/has?", "bd", ["quote", "weeklyDeepDiveCap"]], ["object/get", "bd", ["quote", "weeklyDeepDiveCap"]]],
+                        ["else", 10]
                       ]
+                    ],
+                    [
+                      "quote",
+                      " runs"
                     ]
                   ],
                   "id": [
@@ -24400,27 +24390,21 @@
                   ],
                   "label": [
                     "quote",
-                    "Weekly Budget"
+                    "Weekly Deep Dives"
                   ],
                   "max": [
-                    "object/get",
-                    "bd",
-                    [
-                      "quote",
-                      "weeklyCapCents"
-                    ]
+                    "cond",
+                    [["object/has?", "bd", ["quote", "weeklyDeepDiveCap"]], ["object/get", "bd", ["quote", "weeklyDeepDiveCap"]]],
+                    ["else", 10]
                   ],
                   "tone": [
                     "quote",
                     "ok"
                   ],
                   "value": [
-                    "object/get",
-                    "bd",
-                    [
-                      "quote",
-                      "spentWeekCents"
-                    ]
+                    "cond",
+                    [["object/has?", "bd", ["quote", "runsWeek"]], ["object/get", "bd", ["quote", "runsWeek"]]],
+                    ["else", 0]
                   ]
                 }
               ]
@@ -34206,43 +34190,41 @@
               "ui/metric",
               {
                 "caption": [
-                  "string/concat",
-                  [
-                    "fmt_cents",
-                    [
-                      "object/get",
-                      "bd",
-                      [
-                        "quote",
-                        "dailyCapCents"
-                      ]
-                    ]
-                  ],
-                  [
-                    "quote",
-                    " cap"
-                  ]
+                  "quote",
+                  "Subscription (uncapped)"
                 ],
                 "id": [
                   "quote",
-                  "ops-kpi-spend"
+                  "ops-kpi-research-runs"
                 ],
                 "label": [
                   "quote",
-                  "Spend Today"
+                  "Deep Dives Today"
                 ],
                 "tone": [
                   "quote",
                   "muted"
                 ],
                 "value": [
-                  "fmt_cents",
+                  "string/concat",
                   [
-                    "object/get",
-                    "bd",
+                    "number/toString",
                     [
-                      "quote",
-                      "spentTodayCents"
+                      "cond",
+                      [["object/has?", "bd", ["quote", "runsToday"]], ["object/get", "bd", ["quote", "runsToday"]]],
+                      ["else", 0]
+                    ]
+                  ],
+                  [
+                    "quote",
+                    " / "
+                  ],
+                  [
+                    "number/toString",
+                    [
+                      "cond",
+                      [["object/has?", "bd", ["quote", "dailyDeepDiveCap"]], ["object/get", "bd", ["quote", "dailyDeepDiveCap"]]],
+                      ["else", 2]
                     ]
                   ]
                 ]

@@ -7272,15 +7272,7 @@
                 ]
               }
             ],
-            "dailyCap": [
-              ".",
-              [
-                ".",
-                "snap",
-                "budget"
-              ],
-              "dailyCapCents"
-            ],
+            "dailyDeepDiveCap": ["??", [".", [".", "snap", "budget"], "dailyDeepDiveCap"], 2],
             "inboxQueued": [
               ".",
               [
@@ -7297,21 +7289,15 @@
                     "i"
                   ],
                   [
-                    "=",
-                    [
-                      ".",
-                      "i",
-                      "status"
-                    ],
-                    [
-                      "quote",
-                      "queued"
-                    ]
+                    "or",
+                    ["=", [".", "i", "status"], ["quote", "pending"]],
+                    ["=", [".", "i", "status"], ["quote", "queued"]]
                   ]
                 ]
               ],
               "length"
             ],
+            "runsToday": ["??", [".", [".", "snap", "budget"], "runsToday"], 0],
             "liveAlive": [
               ".",
               [

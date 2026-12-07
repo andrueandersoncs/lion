@@ -720,34 +720,70 @@
         ],
         [
           "define",
+          "rawBudgetUsd",
+          [
+            ".",
+            "options",
+            "maxBudgetUsd"
+          ]
+        ],
+        [
+          "define",
           "maxBudgetUsd",
           [
-            "number/divide",
+            "cond",
             [
-              "clampDogfoodBudgetCents",
               [
-                ".call",
+                "and",
                 [
-                  "global",
-                  "Math"
-                ],
-                "round",
-                [
-                  "number/multiply",
+                  "!=",
+                  "rawBudgetUsd",
                   [
-                    "??",
-                    [
-                      ".",
-                      "options",
-                      "maxBudgetUsd"
-                    ],
-                    15
+                    "undefined"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
                   ],
-                  100
+                  "isFinite",
+                  "rawBudgetUsd"
+                ],
+                [
+                  "number/greaterThan",
+                  "rawBudgetUsd",
+                  0
                 ]
+              ],
+              [
+                "number/divide",
+                [
+                  "clampDogfoodBudgetCents",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "round",
+                    [
+                      "number/multiply",
+                      "rawBudgetUsd",
+                      100
+                    ]
+                  ]
+                ],
+                100
               ]
             ],
-            100
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
@@ -771,27 +807,43 @@
           "budgetPool",
           [
             "createBudgetPool",
-            {
-              "maxCalls": [
-                ".call",
+            [
+              "object/spread",
+              [
+                "prop",
+                "maxCalls",
                 [
-                  "global",
-                  "Math"
-                ],
-                "max",
-                [
-                  "number/multiply",
-                  "maxTurns",
-                  2
-                ],
-                [
-                  "number/add",
-                  "maxTurns",
-                  16
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "max",
+                  [
+                    "number/multiply",
+                    "maxTurns",
+                    2
+                  ],
+                  [
+                    "number/add",
+                    "maxTurns",
+                    16
+                  ]
                 ]
               ],
-              "maxCostUsd": "maxBudgetUsd"
-            }
+              [
+                "when",
+                [
+                  "!=",
+                  "maxBudgetUsd",
+                  [
+                    "undefined"
+                  ]
+                ],
+                "maxCostUsd",
+                "maxBudgetUsd"
+              ]
+            ]
           ]
         ],
         [

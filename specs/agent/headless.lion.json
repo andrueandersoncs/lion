@@ -2654,16 +2654,23 @@
                   false
                 ],
                 [
-                  "prop",
-                  "maxBudgetUsd",
+                  "when",
                   [
-                    "??",
+                    "!=",
                     [
                       ".",
                       "options",
                       "maxBudgetUsd"
                     ],
-                    1
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  "maxBudgetUsd",
+                  [
+                    ".",
+                    "options",
+                    "maxBudgetUsd"
                   ]
                 ],
                 [

@@ -16,7 +16,7 @@ import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision
 import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTick, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { dispatchOpsBoardAction } from "./ops-board.ts";
-import { decideOpsScheduledResearchSpawn, formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
+import { formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
 import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainRetryCooldownMs, computeAutoDrainSlots, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, normalizeOpsJazEvalSuite, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch, shouldTripAutoDrainCircuitBreaker } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
@@ -24,6 +24,8 @@ import { applyOpsUiLocalAction, applyOpsWorkerExitCircuitBreaker, autoIntegrateP
 import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
 import { resolveEffectiveAutoDrainFailures, shouldAutoDispatchInboxResearch } from "./ops-zero-click-autonomy.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
+import { planOpsScheduledResearchAction } from "./research-watchdog.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock } from "./work-queue.ts";
@@ -468,23 +470,26 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     }
   }
 }));
+  let lastScoutAttemptMs: number = 0;
   const maybeTriggerScheduledResearch = () => {
   const autoCfg = uiState.autonomy;
-  const ivMin = autoCfg.researchIntervalMin;
-  if (ivMin <= 0) {
-    return false;
-  }
   const runningResearch = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && ((p.kind === "research") || (p.kind === "scout"))))).length;
   const bd = latestSnap.budget;
   const nowMs = Date.now();
-  const elapsedMs = autoCfg.lastTriggeredAtMs === 0 ? (ivMin * 60_000) : (nowMs - autoCfg.lastTriggeredAtMs);
-  if (!((shouldTriggerScheduledResearch(ivMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs) || shouldAutoDispatchInboxResearch((latestSnap.inboxItems.filter(((i) => i.status === "queued"))).length, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents)))) {
+  const elapsedMs = autoCfg.lastTriggeredAtMs === 0 ? (autoCfg.researchIntervalMin * 60_000) : (nowMs - autoCfg.lastTriggeredAtMs);
+  if ((autoCfg.researchIntervalMin <= 0) || !((shouldTriggerScheduledResearch(autoCfg.researchIntervalMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs) || shouldAutoDispatchInboxResearch((latestSnap.inboxItems.filter(((i) => isInboxLeadPendingResearch((i.status ?? ""), (((i.branchName ?? "")).length > 0), (((i.runId ?? "")).length > 0))))).length, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents)))) {
     return false;
   }
-  const d = uiState.drafts;
-  const plan = decideOpsScheduledResearchSpawn((latestSnap.inboxItems.filter(((i) => i.status === "queued"))).length, latestSnap.frontier.uncoveredNiches, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, d.researchRunner, d.researchModel);
+  const plan = planOpsScheduledResearchAction({ "budget": bd, "inboxItems": latestSnap.inboxItems, nowMs, repoRoot, "researchModel": uiState.drafts.researchModel, "researchRunner": uiState.drafts.researchRunner, runningResearch, storePath, "uncoveredNiches": latestSnap.frontier.uncoveredNiches });
+  if ((plan.kind === "none") || ((plan.kind === "scout") && ((nowMs - lastScoutAttemptMs) < 300_000))) {
+    return false;
+  }
   spawnManaged(plan.kind, plan.args);
-  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
+  if (plan.kind === "scout") {
+    lastScoutAttemptMs = nowMs;
+  } else {
+    uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
+  }
   return true;
 };
   const maybeAutoDrainWorkers = () => {

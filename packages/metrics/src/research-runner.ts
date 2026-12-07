@@ -14,6 +14,7 @@ import type { ModelAdapter } from "@lionlang/agent/runtime";
 import { type AgentRunnerKind, resolveRunnerKind } from "./agent-runner.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
+import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
 import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead, parseRelatedUrlsText } from "./research-execute.ts";
 import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
@@ -29,11 +30,11 @@ import { REPOSITORY } from "./sources.ts";
 export interface ResearchCharterBudget {
   readonly circuitBreakerMinPromotions: number;
   readonly circuitBreakerWindow: number;
-  readonly dailyMaxCents: number;
-  readonly perRunMaxCents: number;
-  readonly tier1TriageCostCents: number;
-  readonly tier2DeepDiveCostCents: number;
-  readonly weeklyMaxCents: number;
+  readonly dailyMaxCents?: number | undefined;
+  readonly perRunMaxCents?: number | undefined;
+  readonly tier1TriageCostCents?: number | undefined;
+  readonly tier2DeepDiveCostCents?: number | undefined;
+  readonly weeklyMaxCents?: number | undefined;
 }
 
 export interface ResearchCharterSchedule {
@@ -268,7 +269,7 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   const spentToday = options.spentTodayCents !== undefined ? options.spentTodayCents : ledgerSnap.spentTodayCents;
   const spentWeek = options.spentWeekCents !== undefined ? options.spentWeekCents : ledgerSnap.spentWeekCents;
   const recentPromotions = options.recentPromotions !== undefined ? options.recentPromotions : ledgerSnap.recentPromotions;
-  const allowance = evaluateRunnerCycleAllowance(charter.budget.tier2DeepDiveCostCents, charter.budget.perRunMaxCents, spentToday, charter.budget.dailyMaxCents, spentWeek, charter.budget.weeklyMaxCents, recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+  const allowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), spentToday, (charter.budget.dailyMaxCents ?? 0), spentWeek, (charter.budget.weeklyMaxCents ?? 0), recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
   const budgetOk = allowance === "allow";
   const requestedSlots = options.requestedSlots || (cadence === "weekly" ? charter.schedule.weeklyDeepDiveCap : charter.schedule.dailyDeepDiveCap);
   const slotsCap = !(budgetOk) ? 0 : (cadence === "daily" ? clampDailyDeepDiveCap(requestedSlots, charter.schedule.dailyDeepDiveCap, budgetOk) : Math.max(0, Math.min(Math.floor(requestedSlots), charter.schedule.weeklyDeepDiveCap)));
@@ -417,7 +418,7 @@ export const renderRankedDigestMarkdown = (result: ScheduledCycleResult): string
   lines.push(`# Lion Nonstop Research Digest (${result.cadence} — ${result.dateCompact})`);
   lines.push("");
   lines.push(`- **Governance:** \`${result.charter.mode}\` (\`allowAutoMergeToMain = ${result.charter.allowAutoMergeToMain ? "true`; 12/12-gate verified branches auto-land via `" : "false`; manual `"}${result.charter.schedule.mergeCommand}\` required)`);
-  lines.push(`- **Budget & Circuit Breaker:** \`${result.allowance}\` (today: ${result.spentTodayCents} / ${result.charter.budget.dailyMaxCents} cents; week: ${result.spentWeekCents} / ${result.charter.budget.weeklyMaxCents} cents)`);
+  lines.push(`- **Allowance & Circuit Breaker:** \`${result.allowance}\` (subscription mode: uncapped USD; daily run cap: ${result.charter.schedule.dailyDeepDiveCap}, weekly run cap: ${result.charter.schedule.weeklyDeepDiveCap})`);
   lines.push(`- **Scheduled Deep Dives:** ${result.plannedRuns.length} planned (cap: ${result.slotsCap}, explore quota >= ${result.exploreQuota})`);
   lines.push("");
   lines.push("## Ranked Deep-Dive Queue (Branch-Isolated)");
@@ -578,7 +579,7 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
           {
             const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
             const inboxItems = rawInbox.items ?? [];
-            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : inboxItems.find(((it: Record<string, unknown>) => (String((it["status"] ?? "")) !== "staged") && (String((it["status"] ?? "")) !== "queued") && (String((it["status"] ?? "")) !== "merged")));
+            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : inboxItems.find(((it: Record<string, unknown>) => isInboxLeadPendingResearch(String((it["status"] ?? "")), ((String((it["branchName"] ?? ""))).length > 0), ((String((it["runId"] ?? ""))).length > 0))));
             if (picked !== undefined) {
               {
                 targetUrl = String((picked["url"] ?? ""));

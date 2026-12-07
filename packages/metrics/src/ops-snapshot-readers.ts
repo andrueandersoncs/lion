@@ -115,10 +115,16 @@ export interface OpsScoutLeadItem {
 
 export interface OpsResearchBudget {
   readonly dailyCapCents: number;
+  readonly dailyDeepDiveCap?: number | undefined;
   readonly dateCompact: string;
+  readonly runsToday?: number | undefined;
+  readonly runsWeek?: number | undefined;
   readonly spentTodayCents: number;
   readonly spentWeekCents: number;
+  readonly tokensToday?: number | undefined;
+  readonly tokensWeek?: number | undefined;
   readonly weeklyCapCents: number;
+  readonly weeklyDeepDiveCap?: number | undefined;
 }
 
 /** Resolves the effective non-negative sort timestamp (ms) for a worker run report, preferring positive finishedAtMs over filesystem mtimeMs. */
@@ -313,23 +319,35 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
 
 export const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
   const dateCompact = todayCompactUtc();
-  let dailyCapCents: number = 1200;
-  let weeklyCapCents: number = 10_000;
+  let dailyCapCents: number = 0;
+  let weeklyCapCents: number = 0;
+  let dailyDeepDiveCap: number = 2;
+  let weeklyDeepDiveCap: number = 10;
+  let runsToday: number = 0;
+  let runsWeek: number = 0;
+  let tokensToday: number = 0;
+  let tokensWeek: number = 0;
   let spentTodayCents: number = 0;
   let spentWeekCents: number = 0;
   try {
     {
       const charter = loadResearchCharter(repoRoot);
-      dailyCapCents = charter.budget.dailyMaxCents;
-      weeklyCapCents = charter.budget.weeklyMaxCents;
+      dailyCapCents = charter.budget.dailyMaxCents ?? 0;
+      weeklyCapCents = charter.budget.weeklyMaxCents ?? 0;
+      dailyDeepDiveCap = charter.schedule.dailyDeepDiveCap ?? 2;
+      weeklyDeepDiveCap = charter.schedule.weeklyDeepDiveCap ?? 10;
       const snap = readResearchLedgerSnapshot(defaultResearchLedgerPath(repoRoot), dateCompact, charter.budget.circuitBreakerWindow);
       spentTodayCents = snap.spentTodayCents;
       spentWeekCents = snap.spentWeekCents;
+      tokensToday = snap.tokensToday;
+      tokensWeek = snap.tokensWeek;
+      runsToday = (snap.entries.filter(((e) => e.dateCompact === dateCompact))).length;
+      runsWeek = (snap.entries.filter(((e) => e.weekKey === snap.weekKey))).length;
     }
   } catch (budgetErr) {
     undefined;
   }
-  return { dailyCapCents, dateCompact, spentTodayCents, spentWeekCents, weeklyCapCents };
+  return { dailyCapCents, dailyDeepDiveCap, dateCompact, runsToday, runsWeek, spentTodayCents, spentWeekCents, tokensToday, tokensWeek, weeklyCapCents, weeklyDeepDiveCap };
 };
 
 /** Reads the last maxLines lines from shared <git-common-dir>/lion-worker-runs/<sanitized-task>-e<epoch>.log (falling back to legacy .cache/worker-runs/) so Mission Control streams live logs across every linked git worktree. */

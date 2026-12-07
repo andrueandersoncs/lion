@@ -1,0 +1,50 @@
+{
+  "alternatives": [
+    {
+      "option": "Raise perRunMaxCents and dailyMaxCents in research/charter.json to higher arbitrary USD numbers",
+      "rejected": "Still invents fictional dollar costs on a flat-rate Google Gemini subscription via agy where no real USD spend meter exists, and leaves a silent $15 default maxBudgetUsd kill-switch inside @lionlang/agent dogfood-runner."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Remove USD spend caps across Mission Control research, research/charter.json, and @lionlang/agent default worktree execution because agy runs on a Google Gemini subscription with no measurable dollar spend",
+      "says": {
+        "area": "metrics",
+        "because": "On a Google Gemini subscription via agy, dollar spend is unmeasurable and estimated USD caps only fabricate dollar numbers that arbitrarily abort or block valid autonomous research and coding runs. Real operational guardrails are turn bounds (maxTurns / maxCalls), daily/weekly deep-dive run-count caps, zero-overlap concurrency, yield circuit breakers, and zombie run watchdogs.",
+        "chose": "subscription-uncapped-run-and-turn-bounds",
+        "decision": "remove-research-spend-caps-design",
+        "over": [
+          "arbitrary-charter-usd-caps",
+          "silent-dogfood-15-usd-default-cap"
+        ]
+      }
+    },
+    {
+      "quote": "Mission Control, research/charter.json, research-execute, research-watchdog, ops-kernel, ops-zero-click-autonomy, and @lionlang/agent never block subscription runs on USD spend caps, bounding autonomous runs strictly by maxTurns, maxCalls, daily/weekly run-count caps, zero-overlap concurrency, and yield circuit breakers",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "research-spend-caps-removed",
+            "is": "supported"
+          }
+        ],
+        "rule": "subscription-no-usd-spend-caps-invariant",
+        "statement": "Autonomous research and default @lionlang/agent worktree execution enforce zero USD spend caps on subscription runners (agy): research/charter.json omits USD cent caps, dogfood-runner.ts and headless.ts only attach BudgetPool maxCostUsd when explicitly requested, research-execute.ts never passes maxBudgetUsd and bounds passes strictly by maxTurns, research-autonomy-kernel/ops-kernel/ops-zero-click-autonomy/research-runner-kernel never block when USD caps are absent/non-positive (<= 0), and Mission Control displays daily/weekly deep-dive run counts instead of fake USD spend limits."
+      }
+    },
+    {
+      "quote": "Remove USD spend caps from Mission Control research and default @lionlang/agent runs",
+      "says": {
+        "area": "metrics",
+        "behavior": "research-spend-caps-removed",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Mission Control, research/charter.json, research-execute, research-watchdog, ops-kernel, ops-zero-click-autonomy, and @lionlang/agent never block subscription runs on USD spend caps, bounding autonomous runs strictly by maxTurns, maxCalls, daily/weekly run-count caps, zero-overlap concurrency, and yield circuit breakers.",
+  "context": "Because Lion runs autonomous workers and research through agy on a Google Gemini subscription, there is no real per-request USD billing meter. Keeping USD spend caps (perRunMaxCents/dailyMaxCents/weeklyMaxCents in research/charter.json, live maxBudgetUsd in research-execute.ts, a silent $15 default maxBudgetUsd in packages/agent/src/dogfood-runner.ts, and Daily/Weekly USD budget bars in Mission Control) fabricated estimated costs and stalled autonomous work.",
+  "decision": "Remove USD spend caps across Mission Control research, research/charter.json, and @lionlang/agent default worktree execution because agy runs on a Google Gemini subscription with no measurable dollar spend: strip USD cent caps from research/charter.json; remove default maxBudgetUsd clamping in specs/agent/dogfood-runner.lion.json and specs/agent/headless.lion.json so BudgetPool maxCostUsd is opt-in only; drop computeRemainingRunBudgetCents/shouldRunFollowupResearchPass and spend-cap arguments from specs/metrics/research-autonomy-kernel.lion.json; treat non-positive USD caps (<= 0) as uncapped in ops-kernel, ops-zero-click-autonomy, and research-runner-kernel; remove maxBudgetUsd forwarding from research-execute.lion.json; replace Mission Control's Spend Today / Daily Budget / Weekly Budget USD widgets in app.lion.json with Daily/Weekly Deep Dives run-count gauges; and update formal/TLA+ proofs, modular policy invariant, docs, and blog.",
+  "title": "Remove USD spend caps from Mission Control research and default @lionlang/agent runs"
+}

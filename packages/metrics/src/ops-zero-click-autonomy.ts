@@ -7,7 +7,7 @@
  * - [prove] shouldAutoHillClimbGoal automatically triggers for every lagging active goal with zero active tasks (proved: true, proof/valid?: true)
  * - [prove] shouldAutoCaptureQaVideo captures iff awaiting_qa has no video and has not yet been attempted (proved: true, proof/valid?: true)
  * - [prove] shouldAutoResetAutoDrainBreaker only self-recovers tripped breakers after recovery cooldown elapses (proved: true, proof/valid?: true)
- * - [prove] shouldAutoDispatchInboxResearch enforces non-empty inbox, zero overlap, and charter daily/weekly budget caps (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoDispatchInboxResearch enforces non-empty inbox, zero overlap, and optional positive budget caps (uncapped when <= 0) (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
@@ -65,9 +65,9 @@ export const shouldAutoCaptureQaVideo = (isAwaitingQa: boolean, hasExistingVideo
 export const shouldAutoResetAutoDrainBreaker = (fastFailures: number, maxFailures: number, elapsedSinceTripMs: number, recoveryCooldownMs: number): boolean =>
   (maxFailures > 0) && (fastFailures >= maxFailures) && (recoveryCooldownMs >= 0) && (elapsedSinceTripMs >= recoveryCooldownMs);
 
-/** Returns true iff queued human inbox research leads should dispatch immediately under charter budget caps without clicking Research Now. */
+/** Returns true iff queued human inbox research leads should dispatch immediately without clicking Research Now (non-positive daily/weekly caps mean uncapped subscription mode). */
 export const shouldAutoDispatchInboxResearch = (queuedInboxCount: number, runningResearchCount: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number): boolean =>
-  (queuedInboxCount > 0) && (runningResearchCount <= 0) && (dailyCapCents > 0) && (weeklyCapCents > 0) && (spentTodayCents < dailyCapCents) && (spentWeekCents < weeklyCapCents);
+  (queuedInboxCount > 0) && (runningResearchCount <= 0) && ((dailyCapCents <= 0) || (spentTodayCents < dailyCapCents)) && ((weeklyCapCents <= 0) || (spentWeekCents < weeklyCapCents));
 
 /** Resolves effective auto-drain fast-failure counter with automatic self-recovery after DEFAULT_AUTO_DRAIN_RECOVERY_COOLDOWN_MS. */
 export const resolveEffectiveAutoDrainFailures = (fastFailures: number, maxFailures: number, lastAutoDrainAtMs: number, nowMs: number): number =>

@@ -87,6 +87,14 @@
       "names": [
         "collectOpsAlignmentSnapshot"
       ]
+    },
+    {
+      "from": "./research-autonomy-kernel.ts",
+      "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
+      "names": [
+        "DEFAULT_HARVEST_FRESHNESS_MS",
+        "isResearchHarvestStale"
+      ]
     }
   ],
   "interfaces": {
@@ -5903,88 +5911,49 @@
         [
           "researchModel",
           "string"
+        ],
+        [
+          "harvestAgeMs",
+          "number",
+          -1
+        ],
+        [
+          "pendingInboxLeadId",
+          "string | undefined",
+          ["undefined"]
         ]
       ],
       "returns": "{ readonly args: readonly string[]; readonly kind: \"research\" | \"scout\" }",
       "runtimeOnly": true,
       "body": [
-        "if",
+        "begin",
         [
-          "shouldAutoHarvestResearchInbox",
-          "queuedInbox",
-          "uncoveredNiches",
-          "runningResearch",
-          "spentTodayCents",
-          "dailyCapCents",
-          "spentWeekCents",
-          "weeklyCapCents"
-        ],
-        [
-          "return",
-          {
-            "args": [
-              "array/make",
-              [
-                "quote",
-                "run"
-              ],
-              [
-                "quote",
-                "research-scout"
-              ],
-              [
-                "quote",
-                "harvest"
-              ],
-              [
-                "quote",
-                "--limit"
-              ],
-              [
-                "quote",
-                "5"
-              ]
+          "if",
+          [
+            "and",
+            [
+              "shouldAutoHarvestResearchInbox",
+              "queuedInbox",
+              "uncoveredNiches",
+              "runningResearch",
+              "spentTodayCents",
+              "dailyCapCents",
+              "spentWeekCents",
+              "weeklyCapCents"
             ],
-            "kind": [
-              "quote",
-              "scout"
-            ]
-          }
+            ["isResearchHarvestStale", "harvestAgeMs", "DEFAULT_HARVEST_FRESHNESS_MS"]
+          ],
+          [
+            "return",
+            {
+              "args": ["array/make", ["quote", "run"], ["quote", "research-scout"], ["quote", "harvest"], ["quote", "--limit"], ["quote", "5"]],
+              "kind": ["quote", "scout"]
+            }
+          ]
         ],
-        [
-          "return",
-          {
-            "args": [
-              "array/make",
-              [
-                "quote",
-                "run"
-              ],
-              [
-                "quote",
-                "research-runner"
-              ],
-              [
-                "quote",
-                "execute"
-              ],
-              [
-                "quote",
-                "--runner"
-              ],
-              "researchRunner",
-              [
-                "quote",
-                "--model"
-              ],
-              "researchModel"
-            ],
-            "kind": [
-              "quote",
-              "research"
-            ]
-          }
-        ]
+        ["define", "execArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], "researchRunner", ["quote", "--model"], "researchModel"]],
+        ["if", ["and", ["!=", "pendingInboxLeadId", ["undefined"]], ["number/greaterThan", [".", "pendingInboxLeadId", "length"], 0]], [".call", "execArgs", "push", ["quote", "--lead-id"], "pendingInboxLeadId"]],
+        ["return", { "args": "execArgs", "kind": ["quote", "research"] }]
       ]
     },
     {

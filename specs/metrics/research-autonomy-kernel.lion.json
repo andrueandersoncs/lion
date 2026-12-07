@@ -1,0 +1,381 @@
+{
+  "constants": [
+    {
+      "doc": "Default freshness window for .cache/research-scout/latest-harvest.json (6 hours) so stale harvests refresh automatically while fresh harvests advance directly into deep-dive execution.",
+      "export": true,
+      "name": "DEFAULT_HARVEST_FRESHNESS_MS",
+      "type": "number",
+      "value": 21600000
+    },
+    {
+      "doc": "Default staleness timeout for non-terminal research runs without a live owner PID or heartbeat update (30 minutes).",
+      "export": true,
+      "name": "DEFAULT_RESEARCH_STALE_TIMEOUT_MS",
+      "type": "number",
+      "value": 1800000
+    },
+    {
+      "doc": "Minimum age before pruning an orphaned .cache/research-worktrees/<id> directory that has no live research run report (10 minutes).",
+      "export": true,
+      "name": "DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS",
+      "type": "number",
+      "value": 600000
+    },
+    {
+      "doc": "Default bounded maxTurns for an initial autonomous deep-dive research agent pass.",
+      "export": true,
+      "name": "DEFAULT_RESEARCH_MAX_TURNS",
+      "type": "number",
+      "value": 45
+    },
+    {
+      "doc": "Default bounded maxTurns for a targeted 12-gate self-repair pass.",
+      "export": true,
+      "name": "DEFAULT_RESEARCH_REPAIR_MAX_TURNS",
+      "type": "number",
+      "value": 20
+    },
+    {
+      "doc": "Default bounded maxTurns for an adversarial self-review or revision pass.",
+      "export": true,
+      "name": "DEFAULT_RESEARCH_REVIEW_MAX_TURNS",
+      "type": "number",
+      "value": 15
+    }
+  ],
+  "description": "Verified kernel for Mission Control's 24/7 autonomous research pipeline (subscription-uncapped): freshness-gated scout harvest vs deep-dive scheduling, disjoint inbox status lifecycle (pending vs running vs queued_merge), PID/staleness zombie run watchdog classification, and orphan research worktree cleanup.",
+  "functions": [
+    {
+      "body": [
+        "or",
+        ["number/lessThan", "harvestAgeMs", 0],
+        ["number/greaterThanOrEqualTo", "harvestAgeMs", "freshnessWindowMs"]
+      ],
+      "doc": "Returns true iff no scout harvest exists (harvestAgeMs < 0) or the latest harvest is at least freshnessWindowMs old.",
+      "export": true,
+      "name": "isResearchHarvestStale",
+      "params": [
+        ["harvestAgeMs", "number"],
+        ["freshnessWindowMs", "number"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "and",
+        ["number/lessThanOrEqualTo", "pendingInboxCount", 0],
+        ["number/greaterThan", "uncoveredFrontierCount", 0],
+        ["number/lessThanOrEqualTo", "runningResearchCount", 0],
+        ["isResearchHarvestStale", "harvestAgeMs", "harvestFreshnessMs"]
+      ],
+      "doc": "Returns true iff Mission Control should refresh external scout leads before executing a deep dive: inbox is empty, uncovered MAP-Elites niches remain, no research/scout process is active, and the harvest cache is missing or stale (zero USD spend caps).",
+      "export": true,
+      "name": "shouldRefreshResearchHarvest",
+      "params": [
+        ["pendingInboxCount", "number"],
+        ["uncoveredFrontierCount", "number"],
+        ["runningResearchCount", "number"],
+        ["harvestAgeMs", "number"],
+        ["harvestFreshnessMs", "number"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "cond",
+        [
+          ["number/greaterThan", "runningResearchCount", 0],
+          ["quote", "none"]
+        ],
+        [
+          ["number/greaterThan", "pendingInboxCount", 0],
+          ["quote", "execute"]
+        ],
+        [
+          [
+            "shouldRefreshResearchHarvest",
+            "pendingInboxCount",
+            "uncoveredFrontierCount",
+            "runningResearchCount",
+            "harvestAgeMs",
+            "harvestFreshnessMs"
+          ],
+          ["quote", "scout"]
+        ],
+        [
+          [
+            "and",
+            ["number/greaterThan", "dailyDeepDiveCap", 0],
+            ["number/greaterThanOrEqualTo", "dailyDeepDivesToday", "dailyDeepDiveCap"]
+          ],
+          ["quote", "none"]
+        ],
+        [
+          ["number/greaterThan", "eligibleLeadCount", 0],
+          ["quote", "execute"]
+        ],
+        ["else", ["quote", "none"]]
+      ],
+      "doc": "Deterministically selects the next autonomous research action (execute | scout | none) without USD spend caps: enforces zero overlap, prioritizes pending human inbox leads, refreshes stale scout harvests once per freshness window, respects dailyDeepDiveCap for scheduled frontier runs, and advances directly into deep-dive execution once a fresh harvest or local lead exists.",
+      "export": true,
+      "name": "selectScheduledResearchAction",
+      "params": [
+        ["pendingInboxCount", "number"],
+        ["uncoveredFrontierCount", "number"],
+        ["runningResearchCount", "number"],
+        ["harvestAgeMs", "number"],
+        ["harvestFreshnessMs", "number"],
+        ["eligibleLeadCount", "number"],
+        ["dailyDeepDivesToday", "number"],
+        ["dailyDeepDiveCap", "number"]
+      ],
+      "returns": "\"execute\" | \"none\" | \"scout\""
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "norm", ["string/toLowerCase", ["string/trim", "status"]]],
+        [
+          "or",
+          ["=", "norm", ["quote", ""]],
+          ["=", "norm", ["quote", "pending"]],
+          [
+            "and",
+            ["=", "norm", ["quote", "queued"]],
+            ["not", "hasBranchName"],
+            ["not", "hasRunId"]
+          ]
+        ]
+      ],
+      "doc": "Returns true iff an inbox lead is waiting to be researched (new 'pending' status or legacy unstarted 'queued' entry without branchName/runId), strictly disjoint from 'running', 'queued_merge', 'merged', 'landed', 'failed', and 'staged'.",
+      "export": true,
+      "name": "isInboxLeadPendingResearch",
+      "params": [
+        ["status", "string"],
+        ["hasBranchName", "boolean"],
+        ["hasRunId", "boolean"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "norm", ["string/toLowerCase", ["string/trim", "phase"]]],
+        [
+          "cond",
+          [["=", "norm", ["quote", "queued"]], ["quote", "queued_merge"]],
+          [["=", "norm", ["quote", "queued_merge"]], ["quote", "queued_merge"]],
+          [["=", "norm", ["quote", "merged"]], ["quote", "merged"]],
+          [["=", "norm", ["quote", "landed"]], ["quote", "landed"]],
+          [["=", "norm", ["quote", "staged"]], ["quote", "staged"]],
+          ["else", ["quote", "failed"]]
+        ]
+      ],
+      "doc": "Maps a research run terminal landing phase into a disjoint research/inbox.json status, translating merge-queue 'queued' to 'queued_merge' so terminal inbox entries never collide with pending leads.",
+      "export": true,
+      "name": "inboxStatusFromTerminalPhase",
+      "params": [["phase", "string"]],
+      "returns": "\"failed\" | \"landed\" | \"merged\" | \"queued_merge\" | \"staged\""
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "norm", ["string/toLowerCase", ["string/trim", "phase"]]],
+        [
+          "or",
+          ["=", "norm", ["quote", "merged"]],
+          ["=", "norm", ["quote", "landed"]],
+          ["=", "norm", ["quote", "staged"]],
+          ["=", "norm", ["quote", "queued"]],
+          ["=", "norm", ["quote", "queued_merge"]],
+          ["=", "norm", ["quote", "failed"]]
+        ]
+      ],
+      "doc": "Returns true iff a persisted research run phase is terminal and no longer requires an active owning process.",
+      "export": true,
+      "name": "isTerminalResearchPhase",
+      "params": [["phase", "string"]],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "cond",
+        ["isTerminalPhase", ["quote", "terminal"]],
+        [["and", ["number/greaterThan", "ownerPid", 0], "pidAlive"], ["quote", "alive"]],
+        [["and", ["number/greaterThan", "ownerPid", 0], ["not", "pidAlive"]], ["quote", "zombie"]],
+        [["and", ["number/greaterThan", "staleTimeoutMs", 0], ["number/greaterThanOrEqualTo", "ageMs", "staleTimeoutMs"]], ["quote", "zombie"]],
+        ["else", ["quote", "alive"]]
+      ],
+      "doc": "Classifies a persisted research run report into terminal, alive, or zombie: dead positive owner PIDs and stale legacy no-PID runs deterministically classify as zombie for watchdog recovery.",
+      "export": true,
+      "name": "classifyResearchRunLiveness",
+      "params": [
+        ["isTerminalPhase", "boolean"],
+        ["ownerPid", "number"],
+        ["pidAlive", "boolean"],
+        ["ageMs", "number"],
+        ["staleTimeoutMs", "number"]
+      ],
+      "returns": "\"alive\" | \"terminal\" | \"zombie\""
+    },
+    {
+      "body": [
+        "and",
+        "isManagedResearchSlug",
+        ["not", "hasAliveRun"],
+        ["number/greaterThanOrEqualTo", "minAgeMs", 0],
+        ["number/greaterThanOrEqualTo", "ageMs", "minAgeMs"]
+      ],
+      "doc": "Fail-closed guard for pruning orphaned .cache/research-worktrees/<runId> checkouts: requires valid managed slug, zero alive matching runs, and ageMs >= minAgeMs.",
+      "export": true,
+      "name": "shouldPruneOrphanResearchWorktree",
+      "params": [
+        ["isManagedResearchSlug", "boolean"],
+        ["hasAliveRun", "boolean"],
+        ["ageMs", "number"],
+        ["minAgeMs", "number"]
+      ],
+      "returns": "boolean"
+    }
+  ],
+  "module": "metrics-research-autonomy-kernel",
+  "target": "packages/metrics/src/research-autonomy-kernel.ts",
+  "theorems": [
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?age", "value/integer?"],
+            ["?win", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?age", 0],
+            ["number/lessThan", "?age", "?win"],
+            ["isResearchHarvestStale", "?age", "?win"]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "isResearchHarvestStale is always false for non-negative ages strictly below freshnessWindowMs"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?p", "value/integer?"],
+            ["?u", "value/integer?"],
+            ["?r", "value/integer?"],
+            ["?age", "value/integer?"],
+            ["?win", "value/integer?"]
+          ],
+          [
+            "and",
+            [
+              "or",
+              ["number/greaterThan", "?p", 0],
+              ["number/lessThanOrEqualTo", "?u", 0],
+              ["number/greaterThan", "?r", 0],
+              ["and", ["number/greaterThanOrEqualTo", "?age", 0], ["number/lessThan", "?age", "?win"]]
+            ],
+            ["shouldRefreshResearchHarvest", "?p", "?u", "?r", "?age", "?win"]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldRefreshResearchHarvest never triggers when inbox is pending, frontier is full, research is active, or harvest is fresh"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?p", "value/integer?"],
+            ["?u", "value/integer?"],
+            ["?r", "value/integer?"],
+            ["?age", "value/integer?"],
+            ["?win", "value/integer?"],
+            ["?el", "value/integer?"],
+            ["?dd", "value/integer?"],
+            ["?dmax", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThan", "?r", 0],
+            ["!=", ["selectScheduledResearchAction", "?p", "?u", "?r", "?age", "?win", "?el", "?dd", "?dmax"], ["quote", "none"]]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "selectScheduledResearchAction enforces zero overlap universally without USD spend caps"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?u", "value/integer?"],
+            ["?age", "value/integer?"],
+            ["?win", "value/integer?"],
+            ["?el", "value/integer?"],
+            ["?dd", "value/integer?"],
+            ["?dmax", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?age", 0],
+            ["number/lessThan", "?age", "?win"],
+            ["number/greaterThan", "?el", 0],
+            ["number/greaterThan", "?dmax", 0],
+            ["number/lessThan", "?dd", "?dmax"],
+            ["!=", ["selectScheduledResearchAction", 0, "?u", 0, "?age", "?win", "?el", "?dd", "?dmax"], ["quote", "execute"]]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "selectScheduledResearchAction deterministically advances fresh harvests with eligible leads to execute (zero harvest deadlock)"
+    },
+    {
+      "goal": [
+        "and",
+        ["=", ["isInboxLeadPendingResearch", ["quote", "pending"], false, false], true],
+        ["=", ["isInboxLeadPendingResearch", ["quote", "pending"], true, true], true],
+        ["=", ["isInboxLeadPendingResearch", ["quote", "queued"], false, false], true],
+        ["=", ["isInboxLeadPendingResearch", ["quote", "queued"], true, false], false],
+        ["=", ["isInboxLeadPendingResearch", ["quote", "queued"], false, true], false],
+        ["=", ["isInboxLeadPendingResearch", ["inboxStatusFromTerminalPhase", ["quote", "queued"]], true, true], false],
+        ["=", ["isInboxLeadPendingResearch", ["inboxStatusFromTerminalPhase", ["quote", "queued"]], false, false], false],
+        ["=", ["inboxStatusFromTerminalPhase", ["quote", "queued"]], ["quote", "queued_merge"]],
+        ["=", ["isInboxLeadPendingResearch", ["quote", "running"], false, false], false],
+        ["=", ["isTerminalResearchPhase", ["quote", "verify"]], false],
+        ["=", ["isTerminalResearchPhase", ["quote", "queued_merge"]], true],
+        ["=", ["isTerminalResearchPhase", ["quote", "failed"]], true]
+      ],
+      "kind": "prove",
+      "name": "isInboxLeadPendingResearch and inboxStatusFromTerminalPhase partition unstarted inbox leads strictly disjointly from terminal merge-queued leads"
+    },
+    {
+      "goal": [
+        "and",
+        ["=", ["classifyResearchRunLiveness", true, 1234, false, 9999999, 1800000], ["quote", "terminal"]],
+        ["=", ["classifyResearchRunLiveness", false, 1234, false, 1000, 1800000], ["quote", "zombie"]],
+        ["=", ["classifyResearchRunLiveness", false, 1234, true, 9999999, 1800000], ["quote", "alive"]],
+        ["=", ["classifyResearchRunLiveness", false, 0, false, 1800000, 1800000], ["quote", "zombie"]],
+        ["=", ["classifyResearchRunLiveness", false, 0, false, 60000, 1800000], ["quote", "alive"]],
+        ["=", ["shouldPruneOrphanResearchWorktree", false, false, 9999999, 600000], false],
+        ["=", ["shouldPruneOrphanResearchWorktree", true, true, 9999999, 600000], false],
+        ["=", ["shouldPruneOrphanResearchWorktree", true, false, 599999, 600000], false],
+        ["=", ["shouldPruneOrphanResearchWorktree", true, false, 600000, 600000], true]
+      ],
+      "kind": "prove",
+      "name": "classifyResearchRunLiveness and shouldPruneOrphanResearchWorktree distinguish live, terminal, dead-PID, and stale runs while failing closed on unmanaged, young, or active worktrees"
+    }
+  ],
+  "tier": "verified-kernel"
+}

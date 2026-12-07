@@ -111,10 +111,11 @@ const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions): { re
 /** Executes an autonomous coding task using Lion's own @lionlang/agent inside an isolated git worktree, seeding preloaded Lion trace memories before turn 1, streaming live tool progress, and exporting a lossless ATIF-v1.6 trajectory. */
 export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOptions): Promise<LionAgentWorktreeTaskResult> => {
   const maxTurns = clampDogfoodMaxTurns(Math.floor((options.maxTurns ?? 30)));
-  const maxBudgetUsd = clampDogfoodBudgetCents(Math.round(((options.maxBudgetUsd ?? 15) * 100))) / 100;
+  const rawBudgetUsd = options.maxBudgetUsd;
+  const maxBudgetUsd = (rawBudgetUsd !== undefined) && Number.isFinite(rawBudgetUsd) && (rawBudgetUsd > 0) ? (clampDogfoodBudgetCents(Math.round((rawBudgetUsd * 100))) / 100) : undefined;
   const reconcileMaxSteps = computeDogfoodReconcileMaxSteps(maxTurns);
   const maxToolSteps = computeDogfoodMaxToolSteps(maxTurns);
-  const budgetPool = createBudgetPool({ "maxCalls": Math.max((maxTurns * 2), (maxTurns + 16)), "maxCostUsd": maxBudgetUsd });
+  const budgetPool = createBudgetPool({ "maxCalls": Math.max((maxTurns * 2), (maxTurns + 16)), ...(maxBudgetUsd !== undefined ? { "maxCostUsd": maxBudgetUsd } : {}) });
   const resolved = resolveDogfoodModelAdapter(options);
   const toolCalls = [] as string[];
   const emitLog = options.onLogChunk;

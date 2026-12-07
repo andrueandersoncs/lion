@@ -1777,6 +1777,10 @@
       "target": "packages/metrics/src/policy/repo-probe-ops.ts"
     },
     {
+      "spec": "specs/metrics/policy-research-autonomy-pipeline.lion.json",
+      "target": "packages/metrics/src/policy/research-autonomy-pipeline.ts"
+    },
+    {
       "spec": "specs/metrics/policy-research-comprehensiveness-proof.lion.json",
       "target": "packages/metrics/src/policy/research-comprehensiveness-proof.ts"
     },
@@ -2013,6 +2017,10 @@
       "target": "packages/metrics/src/report.ts"
     },
     {
+      "spec": "specs/metrics/research-autonomy-kernel.lion.json",
+      "target": "packages/metrics/src/research-autonomy-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/research-budget-kernel.lion.json",
       "target": "packages/metrics/src/research-budget-kernel.ts"
     },
@@ -2087,6 +2095,10 @@
     {
       "spec": "specs/metrics/research-triage-kernel.lion.json",
       "target": "packages/metrics/src/research-triage-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-watchdog.lion.json",
+      "target": "packages/metrics/src/research-watchdog.ts"
     },
     {
       "spec": "specs/metrics/research-yield-kernel.lion.json",
@@ -3270,6 +3282,7 @@
     "packages/metrics/src/policy/probe-strict-boolean-guard.ts",
     "packages/metrics/src/policy/quality-ratchet.ts",
     "packages/metrics/src/policy/repo-probe-ops.ts",
+    "packages/metrics/src/policy/research-autonomy-pipeline.ts",
     "packages/metrics/src/policy/research-comprehensiveness-proof.ts",
     "packages/metrics/src/policy/research-core-parity.ts",
     "packages/metrics/src/policy/research-live-probes.ts",
@@ -3329,6 +3342,7 @@
     "packages/metrics/src/repo-search-ann-kernel.ts",
     "packages/metrics/src/repo-search-ann.ts",
     "packages/metrics/src/report.ts",
+    "packages/metrics/src/research-autonomy-kernel.ts",
     "packages/metrics/src/research-budget-kernel.ts",
     "packages/metrics/src/research-core-parity-kernel.ts",
     "packages/metrics/src/research-execute-helpers.ts",
@@ -3348,6 +3362,7 @@
     "packages/metrics/src/research-scout.ts",
     "packages/metrics/src/research-self-review.ts",
     "packages/metrics/src/research-triage-kernel.ts",
+    "packages/metrics/src/research-watchdog.ts",
     "packages/metrics/src/research-yield-kernel.ts",
     "packages/metrics/src/research-yield.ts",
     "packages/metrics/src/salesworlds-kernel.ts",
