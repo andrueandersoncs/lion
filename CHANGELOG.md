@@ -268,6 +268,8 @@
 - A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries. (`unused-kernel-exports-policy-gate` is `supported`)
 - Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker. (`expedite-and-breaker-formal-tla-proofs` is `supported`; `expedite-lane-starvation-free-aging` is `supported`; `hot-reload-dist-freshness-and-auto-drain-breaker` is `supported`)
 - unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (`unified-core-codecs-and-binary-hashing-ready` is `supported`)
+- Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json (`qa-gate-classification-parity` is `supported`)
+- Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs (`qa-gate-parity-proofs-and-tests` is `supported`)
 
 ### Documentation
 
@@ -409,6 +411,8 @@
 - A modular policy invariant policy/invariants/unused-kernel-exports.json backed by a verified kernel computes transitive intra-module production reachability in Lion Datalog and rejects any new unreachable verified-kernel export while monotonically ratcheting legacy entries. (`unused-kernel-exports-policy-gate`: `unused-kernel-exports-policy-gate` over `manual-kernel-reachability-audits`)
 - Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker. (`fifo-expedite-and-hot-reload-resilience-design`: `bounded-expedite-lane-and-hot-reload-resilience` over `task-specific-worker-filters`, `unprioritized-fifo-and-unguarded-auto-drain`)
 - unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (`unified-core-codecs-and-binary-hashing-design`: `unified-core-codecs-and-binary-hashing` over `separate-hashers-and-codecs`, `unversioned-digest-format-break`)
+- Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa (`merge-queue-qa-settlement-parity-design`: `merge-queue-branch-scoped-qa-settlement` over `post-land-two-dot-diff-settlement`)
+- Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json (`ops-qa-gate-classification-parity-design`: `unified-qa-gate-classification-parity` over `prose-heuristic-preview-and-two-dot-diff`)
 
 ### Rules
 
@@ -570,6 +574,7 @@
 - Implement structural-semantic-redundancy-policy-gates across @lionlang/metrics and policy/invariants/ to close unreachable kernel, duplicate tooling export, CLI flag bypass, and grammar/MCP exhaustiveness blind spots. (rule `structural-semantic-redundancy-policy-gates-invariant`)
 - Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker. (rule `fifo-expedite-and-hot-reload-resilience-invariant`)
 - unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (rule `unified-core-codecs-and-binary-hashing-invariant`)
+- Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs (rule `ops-qa-gate-classification-parity-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
