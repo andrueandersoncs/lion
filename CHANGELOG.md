@@ -305,6 +305,7 @@
 - Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant (`spec-unresolved-identifiers-proofs-ready` is `supported`)
 - spec-unresolved-constant-kernel proves classifyUnresolvedIdentifier and shouldFlagUnresolvedIdentifier, and spec-unresolved-constants detects constant, camel_identifier, pascal_identifier, and forward_local bare strings across specs (`spec-unresolved-identifiers-ready` is `supported`)
 - Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing (`universal-post-landing-closure` is `supported`)
+- Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop (`zero-click-autonomy` is `supported`)
 
 ### Documentation
 
@@ -472,6 +473,7 @@
 - dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC (`df-fts-bm25-and-vector-ann-repo-search-design`: `targeted-fts-static-bm25-and-persistent-vector-ann` over `core-bundle-in-static-docs-and-raw-blob-fts`, `naive-substring-and-exact-url-only-search`)
 - Extend spec-unresolved-constant-kernel and spec-unresolved-constants to catch unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-enclosing-block forward-referenced local identifiers (`spec-unresolved-identifiers-design`: `unified-spec-unresolved-identifier-guard` over `delete-stray-file-point-fix-only`, `ban-all-lowercase-bare-strings-immediately`)
 - Run post-landing closure, QA surface classification, merge_landed event emission, and automatic velocity-bottleneck hill-climbing for every non-dry-run merged branch (`universal-post-landing-closure-design`: `universal-post-landing-closure-and-velocity-auto-enqueue` over `db-and-worker-only-closure`, `manual-followup-prompting`)
+- Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking (`zero-click-autonomy-architecture`: `zero-click-autonomous-mission-control` over `manual-operational-chore-buttons`, `forever-done-deduplication-requiring-clicks`)
 
 ### Rules
 
@@ -656,6 +658,7 @@
 - spec-unresolved-constant-kernel proves classifyUnresolvedIdentifier and shouldFlagUnresolvedIdentifier, and spec-unresolved-constants detects constant, camel_identifier, pascal_identifier, and forward_local bare strings across specs (rule `spec-unresolved-identifiers-invariant`)
 - Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant (rule `spec-unresolved-identifiers-proofs-rule`)
 - Every merged branch—whether queued via work/merge_item or passed via --branches, worker or interactive—runs depth<=1 post-landing closure, classifies QA surface via mergeQaSurfaces, emits merge_landed events to the shared Project DB, and auto-enqueues deduplicated speed-* bottleneck tasks when velocity falls below SLA (rule `universal-post-landing-closure-invariant`)
+- Mission Control contains zero operational-chore ui/button controls; the active Conductor automatically re-triggers velocity bottlenecks after completion, hill-climbs lagging active goals, captures QA videos for awaiting_qa tasks, self-recovers tripped auto-drain circuit breakers, queues/prunes orphan branches and closed merge items, and dispatches queued inbox research immediately (rule `zero-click-autonomy-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

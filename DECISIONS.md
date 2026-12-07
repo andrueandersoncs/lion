@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 693 questions have been decided, 432 records explain them, and of what the records assert, 2218 hold when Lion is run, 0 are broken, 868 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 694 questions have been decided, 433 records explain them, and of what the records assert, 2220 hold when Lion is run, 0 are broken, 869 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -699,6 +699,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`df-fts-bm25-and-vector-ann-repo-search-design`](#df-fts-bm25-and-vector-ann-repo-search-design) | `targeted-fts-static-bm25-and-persistent-vector-ann` | [Dogfood native db/search BM25/fuzzy and persistent @lionlang/cli/vector-ann across Project DB, docs, UI, REPL, and scout dedup](#df-fts-bm25-and-vector-ann-repo-search) |
 | 2026-12-07 | [`spec-unresolved-identifiers-design`](#spec-unresolved-identifiers-design) | `unified-spec-unresolved-identifier-guard` | [Fail closed on unresolved camelCase, PascalCase, and forward-local spec identifiers](#spec-unresolved-identifiers) |
 | 2026-12-07 | [`universal-post-landing-closure-design`](#universal-post-landing-closure-design) | `universal-post-landing-closure-and-velocity-auto-enqueue` | [Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing](#universal-post-landing-closure) |
+| 2026-12-07 | [`zero-click-autonomy-architecture`](#zero-click-autonomy-architecture) | `zero-click-autonomous-mission-control` | [Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop](#zero-click-autonomy) |
 
 <a id="program-representation"></a>
 
@@ -17910,3 +17911,34 @@ Recorded 2026-12-07 in `history/notes/universal-post-landing-closure.json`.
 - Stated, not checked by running Lion: decided `universal-post-landing-closure-design`: `universal-post-landing-closure-and-velocity-auto-enqueue`. "Run post-landing closure, QA surface classification, merge_landed event emission, and automatic velocity-bottleneck hill-climbing for every non-dry-run merged branch"
 - Holds when Lion is run: rule `universal-post-landing-closure-invariant` holds. "Every merged branch—whether queued via work/merge_item or passed via --branches, worker or interactive—runs depth<=1 post-landing closure, classifies QA surface via mergeQaSurfaces, emits merge_landed events to the shared Project DB, and auto-enqueues deduplicated speed-* bottleneck tasks when velocity falls below SLA"
 - Holds when Lion is run: `universal-post-landing-closure` is `supported`. "Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing"
+
+<a id="zero-click-autonomy-architecture"></a>
+
+## zero-click-autonomy-architecture
+
+Now: `zero-click-autonomous-mission-control`.
+
+- 2026-12-07 `zero-click-autonomy-architecture`: `zero-click-autonomous-mission-control` over `manual-operational-chore-buttons`, `forever-done-deduplication-requiring-clicks`: "Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking" (`zero-click-autonomy.json`)
+
+<a id="zero-click-autonomy"></a>
+
+### Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop
+
+Recorded 2026-12-07 in `history/notes/zero-click-autonomy.json`.
+
+**Context.** Live human review flagged that Mission Control still exposed 97 UI buttons across 64 action types—including 22 operational-chore classes (Optimize, Hill-Climb, Capture QA Video, Reset & Resume, Compact DB, Run Self-Eval Now, Start Workers, Drain Queue, Prune Closed, Queue, Auto-Resolve, Prune, Requeue, Dismiss, Harvest Feeds, Run Autonomous Research, Research Now, Generate Digest, Merge Now, Discard Branch, Promote, Retry Task, Archive Run, Run Trace-Memory/Meta-Optimize Eval)—and that speed-* deduplication against done rows required clicking Optimize on recurring regressions.
+
+**Decision.** Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking: create specs/metrics/ops-zero-click-autonomy.lion.json with verified Lion theorems for post-completion velocity re-triggering, lagging goal auto-hill-climbing, QA video auto-capture, breaker auto-recovery, orphan branch/closed-item hygiene, and immediate inbox research dispatch; wire reconcileOpsZeroClickAutonomyTick into ops-server.lion.json; upgrade post-landing-closure.lion.json to deduplicate velocity tasks only against active tasks with monotonic -r<N> revisions on fresh post-done slow samples; strip all 22 operational chore button classes from packages/metrics/ops/app.lion.json; prove zero-chore-button exhaustiveness over every ui/button in packages/metrics/ops/proofs/zero-click-autonomy.{formal,tla}.lion.json; lock via policy/invariants/zero-click-autonomy.json; and codify Zero-Click Autonomy in AGENTS.md.
+
+**Consequences.** Mission Control contains zero operational-chore ui/button controls; the active Conductor automatically re-triggers velocity bottlenecks after completion, hill-climbs lagging active goals, captures QA videos for awaiting_qa tasks, self-recovers tripped auto-drain circuit breakers, queues/prunes orphan branches and closed merge items, and dispatches queued inbox research immediately.
+
+**Alternatives considered.**
+
+- Keep manual Optimize, Hill-Climb, Capture QA Video, Compact DB, Run Self-Eval, Prune, Queue, Auto-Resolve, and Research trigger buttons in Mission Control. Buttons require human clicking, which breaks true 24/7 autonomy and forces the human operator to babysit operational chores instead of steering goals and reviewing QA videos.
+- Deduplicate velocity speed-* tasks against completed (done) tasks forever. Blocks autonomous re-optimization after a prior speed-* fix completes and forces a human to click a manual button on future latency regressions.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `zero-click-autonomy-architecture`: `zero-click-autonomous-mission-control`. "Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking"
+- Holds when Lion is run: rule `zero-click-autonomy-invariant` holds. "Mission Control contains zero operational-chore ui/button controls; the active Conductor automatically re-triggers velocity bottlenecks after completion, hill-climbs lagging active goals, captures QA videos for awaiting_qa tasks, self-recovers tripped auto-drain circuit breakers, queues/prunes orphan branches and closed merge items, and dispatches queued inbox research immediately"
+- Holds when Lion is run: `zero-click-autonomy` is `supported`. "Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop"
