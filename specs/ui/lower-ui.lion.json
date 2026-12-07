@@ -57,6 +57,12 @@
       ]
     },
     {
+      "from": "./vdom-kernel.ts",
+      "names": [
+        "isSafeHrefProtocol"
+      ]
+    },
+    {
       "from": "./vdom.ts",
       "names": [
         "h",
@@ -6386,6 +6392,79 @@
       "afterFunctions": true
     },
     {
+      "name": "lowerMedia",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "NodeLowerer",
+      "value": [
+        "lambda",
+        [["node", ""], ["ctx", ""]],
+        [
+          "begin",
+          ["define", "key", ["keyOf", "node"]],
+          ["define", "rawSrc", [".call", ["str", [".", [".", "node", "props"], "src"]], "trim"]],
+          ["define", "safeSrc", ["cond", [["and", ["number/greaterThan", [".", "rawSrc", "length"], 0], ["or", [".call", "rawSrc", "startsWith", ["quote", "/"]], ["isSafeHrefProtocol", "rawSrc"]]], "rawSrc"], ["else", ["quote", ""]]]],
+          ["define", "rawPoster", [".call", ["str", [".", [".", "node", "props"], "poster"]], "trim"]],
+          ["define", "safePoster", ["cond", [["and", ["number/greaterThan", [".", "rawPoster", "length"], 0], ["or", [".call", "rawPoster", "startsWith", ["quote", "/"]], ["isSafeHrefProtocol", "rawPoster"]]], "rawPoster"], ["else", ["quote", ""]]]],
+          ["define", "mediaKind", ["cond", [["=", ["str", [".", [".", "node", "props"], "mediaKind"]], ["quote", "image"]], ["quote", "image"]], ["else", ["quote", "video"]]]],
+          ["define", "caption", [".call", ["str", [".", [".", "node", "props"], "caption"]], "trim"]],
+          ["define", "alt", [".call", ["str", ["??", [".", [".", "node", "props"], "alt"], "caption"]], "trim"]],
+          [
+            "define",
+            "mediaEl",
+            [
+              "cond",
+              [
+                ["=", [".", "safeSrc", "length"], 0],
+                ["h", ["quote", "div"], { "className": ["quote", "lion-ui-media-empty"] }, ["quote", "No verified QA media attached yet."]]
+              ],
+              [
+                ["=", "mediaKind", ["quote", "image"]],
+                ["h", ["quote", "img"], { "attrs": { "alt": ["cond", [["number/greaterThan", [".", "alt", "length"], 0], "alt"], ["else", ["quote", "QA preview"]]], "loading": ["quote", "lazy"], "src": "safeSrc" }, "className": ["quote", "lion-ui-media-img"] }]
+              ],
+              [
+                "else",
+                [
+                  "h",
+                  ["quote", "video"],
+                  {
+                    "attrs": [
+                      "object/spread",
+                      ["prop", "controls", ["quote", ""]],
+                      ["prop", "playsinline", ["quote", ""]],
+                      ["prop", "preload", ["quote", "metadata"]],
+                      ["prop", "src", "safeSrc"],
+                      ["when", ["number/greaterThan", [".", "safePoster", "length"], 0], "poster", "safePoster"]
+                    ],
+                    "className": ["quote", "lion-ui-media-video"]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "h",
+              ["quote", "figure"],
+              {
+                "className": ["nodeClass", "ctx", ["quote", "media"], ["quote", "lion-ui-media"], "node"],
+                "dataset": { "mediaKind": "mediaKind", "uiKey": "key", "uiKind": ["quote", "media"] },
+                "key": "key"
+              },
+              "mediaEl",
+              [
+                "cond",
+                [["number/greaterThan", [".", "caption", "length"], 0], ["h", ["quote", "figcaption"], { "className": ["quote", "lion-ui-media-caption"] }, "caption"]],
+                ["else", ["null"]]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "afterFunctions": true
+    },
+    {
       "name": "LOWERERS",
       "export": false,
       "runtimeOnly": true,
@@ -6468,6 +6547,7 @@
           "wrapRich",
           "lowerList"
         ],
+        "media": "lowerMedia",
         "menu": [
           "wrapRich",
           "lowerMenu"

@@ -31,6 +31,8 @@ import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow } from
 import { canEnqueueReconcile } from "./worker-procedure-kernel.ts";
 import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
 import { batchKey, cleanupDetachedWorktree, emitMergeQueueProgress, formatMergeQueueProgressLine, type GitMergeCycleOptions, refreshResearchProbesAfterMerge, resolveGitSha, validateBatchInWorktree } from "./merge-queue-cli-helpers.ts";
+import { runPostLandingClosureOnSession } from "./post-landing-closure.ts";
+import { appendCoordAgentEvent } from "@lionlang/cli/runtime";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 export { gitExec } from "./hot-reload.ts";
@@ -90,7 +92,7 @@ export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --check && bu
 
 export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write";
 
-const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all                 Loop across deferred sub-batches until every queued item settles\n  --auto-push                 Push target branch to origin automatically after successful landings\n  --auto-resolve-conflicts    Run a bounded (<= 2) agent conflict-rebase pass on handwritten spec conflicts\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 1)\n  --runner <agy|claude|cmd>   Agent runner for conflict resolution (default: agy)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n";
+const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --no-drain-all              Run a single speculative batch instead of draining all queued items (default: drain-all ON)\n  --no-auto-push              Skip pushing target branch to origin after successful landings (default: auto-push ON)\n  --no-auto-resolve-conflicts Skip bounded (<= 2) agent conflict-rebase passes on handwritten spec conflicts (default: ON)\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 2)\n  --runner <lion|agy|cmd>     Agent runner for conflict resolution (default: lion)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --require-verification-gate Require a passed current-epoch work/verification_gate row before landing\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n";
 
 /** Monotonically advances a merge-queue phase gate counter up to total without exceeding total. */
 export const advanceMergePhaseStep = (step: number, total: number): number =>
@@ -474,7 +476,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
       if (!(hasActive) && canEnqueueReconcile(nextAttempt, 2)) {
         {
           const recId = `${prefix}${nextAttempt}`;
-          await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": recId, "magnitude": "M", "title": `Reconcile and land branch ${rej.item.branch} onto ${targetBranch} (rejection: ${rej.reason.slice(0, 120)}) — merge ${rej.item.branch} into this worktree (forked from latest ${targetBranch}), resolve handwritten conflicts preserving both sides, regenerate derived outputs, verify, and leave changes ready for automatic merge-queue landing.` });
+          await enqueueWorkTask(h.session, { "createdAtMs": Date.now(), "id": recId, "magnitude": "M", "provenance": { "enqueuedBy": "merge-queue-conductor", "goalId": "aligned-autonomy-100", "originKind": "reconcile", "originRef": rej.item.branch, "rationale": `Merge-queue conflict reconciliation for ${rej.item.branch}: ${rej.reason.slice(0, 140)}` }, "title": `Reconcile and land branch ${rej.item.branch} onto ${targetBranch} (rejection: ${rej.reason.slice(0, 120)}) — merge ${rej.item.branch} into this worktree (forked from latest ${targetBranch}), resolve handwritten conflicts preserving both sides, regenerate derived outputs, verify, and leave changes ready for automatic merge-queue landing.` });
           activeRecPrefixes.add(prefix);
           enqueuedReconciles.push(recId);
         }
@@ -529,6 +531,24 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
           } catch (finErr) {
             undefined;
           }
+        }
+      } else {
+        try {
+          {
+            const mTaskId = extractTaskIdFromMergeItem(mItem.id, mItem.branch);
+            if (mTaskId !== undefined) {
+              {
+                const mFiles = listBranchTouchedPaths(repoRoot, mItem.baseSha, mItem.headSha);
+                const mDiffRes = gitExec(repoRoot, ["diff", "-U0", `${mItem.baseSha}..${mItem.headSha}`]);
+                await withSharedQueueRetry(repoRoot, options.storePath, (async (ch: SharedQueueSessionHandle) => await runPostLandingClosureOnSession(ch.session, { "changedFiles": mFiles, "commitSha": mItem.headSha, "diffText": (mDiffRes.ok ? mDiffRes.stdout.slice(0, 16_000) : ""), "parentTaskId": mTaskId, "requiresManualQa": false })));
+              }
+            }
+            if (options.storePath !== undefined) {
+              appendCoordAgentEvent(options.storePath, { "agentId": "merge-queue:conductor", "branch": mItem.branch, "detail": `Merged ${mItem.branch} into ${targetBranch}`, "eventKind": "merge_landed", "host": "conductor", "pathOrTool": "merge-queue", "taskId": (mTaskId ?? mItem.id) });
+            }
+          }
+        } catch (_plcErr) {
+          undefined;
         }
       }
     }

@@ -2902,14 +2902,14 @@
                         ],
                         [
                           "quote",
-                          "Opt-in Typed Hole Preview enabled"
+                          "Core Typed-Hole Live Incomplete Eval enabled"
                         ]
                       ],
                       [
                         "else",
                         [
                           "quote",
-                          "Opt-in Typed Hole Preview disabled (exact core mode)"
+                          "Strict exact evaluation mode enabled (typed holes paused)"
                         ]
                       ]
                     ],

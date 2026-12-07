@@ -1470,21 +1470,6 @@
                 "cand",
                 "report"
               ]
-            ],
-            [
-              "if",
-              [
-                "number/greaterThanOrEqualTo",
-                [
-                  ".",
-                  "out",
-                  "length"
-                ],
-                25
-              ],
-              [
-                "break"
-              ]
             ]
           ]
         ],
@@ -1633,8 +1618,7 @@
                 [
                   ".call",
                   "files",
-                  "slice",
-                  -20
+                  "slice"
                 ],
                 "reverse"
               ],

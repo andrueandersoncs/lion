@@ -34,14 +34,14 @@
     }
   ],
   "interfaces": {
-    "OpsCliOptions": "{\n  readonly autoWorkers: number;\n  readonly autonomy: boolean;\n  readonly help: boolean;\n  readonly host: string;\n  readonly includeRoadmap: boolean;\n  readonly json: boolean;\n  readonly noAutoDrain: boolean;\n  readonly noHotReload: boolean;\n  readonly onceSnapshot: boolean;\n  readonly port: number;\n  readonly researchIntervalMin: number;\n  readonly rex: boolean;\n  readonly storePath: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
+    "OpsCliOptions": "{\n  readonly autoWorkers: number;\n  readonly autonomy: boolean;\n  readonly help: boolean;\n  readonly host: string;\n  readonly includeRoadmap: boolean;\n  readonly json: boolean;\n  readonly noAutoDrain: boolean;\n  readonly noAutoLand: boolean;\n  readonly noAutoPush: boolean;\n  readonly noHotReload: boolean;\n  readonly noResearch: boolean;\n  readonly onceSnapshot: boolean;\n  readonly port: number;\n  readonly researchIntervalMin: number;\n  readonly rex: boolean;\n  readonly storePath: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
   },
   "constants": [
     {
       "name": "KNOWN_OPS_FLAGS",
       "export": true,
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "autonomy"], ["quote", "help"], ["quote", "json"], ["quote", "no-auto-drain"], ["quote", "no-hot-reload"], ["quote", "once-snapshot"], ["quote", "rex"], ["quote", "with-roadmap"]]
+      "value": ["array/make", ["quote", "autonomy"], ["quote", "help"], ["quote", "json"], ["quote", "no-auto-drain"], ["quote", "no-auto-land"], ["quote", "no-auto-push"], ["quote", "no-hot-reload"], ["quote", "no-research"], ["quote", "no-roadmap"], ["quote", "once-snapshot"], ["quote", "rex"], ["quote", "with-roadmap"]]
     },
     {
       "name": "OPS_CLI_USAGE",
@@ -49,7 +49,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run ops [options]\n\nOptions:\n  --port <n>               Loopback HTTP port (1024..65535, default: 3040)\n  --host <addr>            Loopback bind address (127.0.0.1 | localhost | ::1, default: 127.0.0.1)\n  --store <path>           Override shared SQLite WAL path\n  --autonomy               Enable full 24/7 autonomy (defaults to --auto-workers 2 --research-interval 60 --with-roadmap)\n  --auto-workers <n>       Set auto-drain generic FIFO worker concurrency target (1..16, default: 1 or 2 with --autonomy)\n  --research-interval <m>  Schedule charter-guarded autonomous research every M minutes (default: 0 or 60 with --autonomy)\n  --no-auto-drain          Disable automatic background worker waves on boot (toggleable in UI)\n  --no-hot-reload          Disable zero-downtime self-updating supervisor wrapper\n  --with-roadmap           Preload open research roadmap on startup\n  --rex                    Enable Superlogical Rex OSC 7501 supervision and open dashboard in Rex browser\n  --once-snapshot          Print one live OpsSnapshot JSON and exit without starting HTTP server\n  --json                   Emit structured JSON output\n  --help                   Show this help message\n"
+        "Usage: bun run ops [options]\n\nFull 24/7 autonomy (auto-drain workers, auto-land/push merges, scheduled research, and roadmap) is ON by default.\n\nOptions:\n  --port <n>               Loopback HTTP port (1024..65535, default: 3040)\n  --host <addr>            Loopback bind address (127.0.0.1 | localhost | ::1, default: 127.0.0.1)\n  --store <path>           Override shared SQLite WAL path\n  --auto-workers <n>       Set auto-drain generic FIFO worker concurrency target (1..16, default: 2)\n  --research-interval <m>  Schedule charter-guarded autonomous research every M minutes (default: 60; 0 disables)\n  --no-auto-drain          Disable automatic background worker waves on boot (toggleable in UI)\n  --no-auto-land           Disable automatic speculative merge-queue landing on boot\n  --no-auto-push           Disable automatic git push after merge-queue landings on boot\n  --no-research            Disable scheduled autonomous research on boot\n  --no-roadmap             Skip preloading the open research roadmap on startup\n  --no-hot-reload          Disable zero-downtime self-updating supervisor wrapper\n  --rex                    Enable Superlogical Rex OSC 7501 supervision and open dashboard in Rex browser\n  --once-snapshot          Print one live OpsSnapshot JSON and exit without starting HTTP server\n  --json                   Emit structured JSON output\n  --help                   Show this help message\n"
       ]
     }
   ],
@@ -64,13 +64,18 @@
       "body": [
         "begin",
         ["define", "args", ["readArguments", "argv", ["array/make", ["quote", "auto-workers"], ["quote", "host"], ["quote", "port"], ["quote", "research-interval"], ["quote", "store"]]]],
-        ["define", "autonomy", [".call", "args", "flag", ["quote", "autonomy"]]],
+        ["define", "noAutoDrain", [".call", "args", "flag", ["quote", "no-auto-drain"]]],
+        ["define", "noAutoLand", [".call", "args", "flag", ["quote", "no-auto-land"]]],
+        ["define", "noAutoPush", [".call", "args", "flag", ["quote", "no-auto-push"]]],
+        ["define", "noResearch", [".call", "args", "flag", ["quote", "no-research"]]],
+        ["define", "noRoadmap", [".call", "args", "flag", ["quote", "no-roadmap"]]],
+        ["define", "autonomy", ["or", [".call", "args", "flag", ["quote", "autonomy"]], ["and", ["not", "noAutoDrain"], ["not", "noAutoLand"]]]],
         ["define", "rawPort", [".call", "args", "option", ["quote", "port"]]],
         ["define", "parsedPort", ["if", ["!=", "rawPort", ["undefined"]], ["ts/call", ["global", "Number"], "rawPort"], 3040]],
         ["define", "rawAutoWorkers", [".call", "args", "option", ["quote", "auto-workers"]]],
-        ["define", "parsedAutoWorkers", ["if", ["!=", "rawAutoWorkers", ["undefined"]], ["ts/call", ["global", "Number"], "rawAutoWorkers"], ["if", "autonomy", 2, 0]]],
+        ["define", "parsedAutoWorkers", ["if", ["!=", "rawAutoWorkers", ["undefined"]], ["ts/call", ["global", "Number"], "rawAutoWorkers"], ["if", "noAutoDrain", 0, 2]]],
         ["define", "rawResearchIv", [".call", "args", "option", ["quote", "research-interval"]]],
-        ["define", "parsedResearchIv", ["if", ["!=", "rawResearchIv", ["undefined"]], ["ts/call", ["global", "Number"], "rawResearchIv"], ["if", "autonomy", 60, 0]]],
+        ["define", "parsedResearchIv", ["if", "noResearch", 0, ["if", ["!=", "rawResearchIv", ["undefined"]], ["ts/call", ["global", "Number"], "rawResearchIv"], 60]]],
         [
           "return",
           {
@@ -78,10 +83,13 @@
             "autonomy": "autonomy",
             "help": [".call", "args", "flag", ["quote", "help"]],
             "host": ["??", [".call", "args", "option", ["quote", "host"]], ["quote", "127.0.0.1"]],
-            "includeRoadmap": ["or", [".call", "args", "flag", ["quote", "with-roadmap"]], "autonomy"],
+            "includeRoadmap": ["and", ["not", "noRoadmap"], ["or", [".call", "args", "flag", ["quote", "with-roadmap"]], ["not", [".call", "args", "flag", ["quote", "once-snapshot"]]]]],
             "json": [".call", "args", "flag", ["quote", "json"]],
-            "noAutoDrain": [".call", "args", "flag", ["quote", "no-auto-drain"]],
+            "noAutoDrain": "noAutoDrain",
+            "noAutoLand": "noAutoLand",
+            "noAutoPush": "noAutoPush",
             "noHotReload": [".call", "args", "flag", ["quote", "no-hot-reload"]],
+            "noResearch": "noResearch",
             "onceSnapshot": [".call", "args", "flag", ["quote", "once-snapshot"]],
             "port": ["clampOpsPort", ["if", [".call", ["global", "Number"], "isFinite", "parsedPort"], "parsedPort", 3040]],
             "researchIntervalMin": ["if", ["and", [".call", ["global", "Number"], "isFinite", "parsedResearchIv"], ["number/greaterThan", "parsedResearchIv", 0]], ["number/floor", "parsedResearchIv"], 0],
@@ -141,7 +149,7 @@
           ]
         ],
         ["define", "isSupervisedChild", ["and", ["not", [".", "opts", "noHotReload"]], ["=", ["index", [".", ["global", "process"], "env"], ["quote", "LION_OPS_CHILD"]], ["quote", "1"]]]],
-        ["define", "handle", ["ts/await", ["startOpsServer", { "autoDrainWorkers": ["not", [".", "opts", "noAutoDrain"]], "autoWorkers": [".", "opts", "autoWorkers"], "exitOnHotReload": "isSupervisedChild", "host": [".", "opts", "host"], "includeInitialRoadmap": [".", "opts", "includeRoadmap"], "port": [".", "opts", "port"], "preserveToken": ["not", [".", "opts", "noHotReload"]], "researchIntervalMin": ["if", ["number/greaterThan", [".", "opts", "researchIntervalMin"], 0], [".", "opts", "researchIntervalMin"], ["undefined"]], "rex": [".", "opts", "rex"], "storePath": [".", "opts", "storePath"] }]]],
+        ["define", "handle", ["ts/await", ["startOpsServer", { "autoDrainWorkers": ["not", [".", "opts", "noAutoDrain"]], "autoLandBranches": ["not", [".", "opts", "noAutoLand"]], "autoPushMain": ["not", [".", "opts", "noAutoPush"]], "autoWorkers": [".", "opts", "autoWorkers"], "exitOnHotReload": "isSupervisedChild", "host": [".", "opts", "host"], "includeInitialRoadmap": [".", "opts", "includeRoadmap"], "port": [".", "opts", "port"], "preserveToken": ["not", [".", "opts", "noHotReload"]], "researchIntervalMin": ["if", [".", "opts", "noResearch"], 0, [".", "opts", "researchIntervalMin"]], "rex": [".", "opts", "rex"], "storePath": [".", "opts", "storePath"] }]]],
         [
           "if",
           [

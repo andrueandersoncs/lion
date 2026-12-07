@@ -9,10 +9,9 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md). A
 ## 1. Starting & Authenticating
 
 ```bash
-bun run ops --autonomy --auto-workers 2 # single-command 24/7 autonomy (research + generic oldest-first FIFO auto-drain + reconciler + auto-land)
-bun run ops --port 3040 --with-roadmap   # full autonomous loop (auto-drain + auto-land)
-bun run ops --port 3040 --no-auto-drain  # start with auto-drain workers paused (toggleable in UI)
-bun run ops --once-snapshot --json       # print one live snapshot and exit
+bun run ops                               # single-command 24/7 autonomy ON by default (2 auto-workers + 60m research + auto-land + auto-push + roadmap)
+bun run ops --no-auto-drain --no-research # start with background workers and research paused (clean QA opt-outs)
+bun run ops --once-snapshot --json        # print one live snapshot and exit
 ```
 
 - Startup prints `http://127.0.0.1:3040/?token=<secret>` and writes the bearer secret (`0600`) to `.cache/ops-server/token-<port>`.
@@ -27,8 +26,10 @@ bun run ops --once-snapshot --json       # print one live snapshot and exit
 | **Queue-draining worker waves** | **Yes (default ON)** | `shouldAutoDrainWorkers` + `computeAutoDrainSlots` (30s cooldown, non-overlapping, respects external alive workers & `Concurrency` cap); toggle **Auto-drain open queue** on **Workers** tab or pass `--no-auto-drain` |
 | **Stuck merge & orphan recovery** | **Yes (always)** | `reconcileMergeQueueInRepo` (compute-slot-guarded) settles post-CAS crashes, re-queues live testing crashes, and reopens orphaned merging tasks on every idle tick |
 | **Background branch landing & selective QA** | **Yes (default ON)** | `shouldAutoLandMergeQueue` (30s cooldown) -> `settleMergedItemWithSelectiveQa` routes UI/user-facing/CLI merges into `awaiting_qa` and auto-completes internal merges to `done`; toggle **Auto-land queued branches** on **Queue** tab |
+| **Autonomous trace memory & auto-decay** | **Yes (always)** | `shouldAutoStoreWorkerProcedure` / `shouldAutoStoreContrastiveProcedure` / `reconcileOpsAutonomousMemoriesOnStore` auto-store verified host worker, contrastive, and held-out eval memories (`host_attested` + `l0_entry`), auto-reject contaminated runs, auto-demote noisy guardrails (`>= 3` samples), and keep untrusted external MCP traces quarantined |
 | **Research → Work Queue & Merge Queue** | **Yes (on 12/12 pass)** | `research/charter.json` (`autoPromoteToQueue: true`, `allowAutoMergeToMain: true`) gated by `shouldAutoPromoteResearchRun` and `canAutoLandResearchBranch` |
-| **Scheduled autonomous research** | **Opt-in (Off by default)** | `shouldTriggerScheduledResearch` (charter budget-capped); enable `30m` / `60m` / `6h` on **Researchers** tab |
+| **Scheduled autonomous research** | **Yes (default ON: 60m)** | `shouldTriggerScheduledResearch` (charter budget-capped); adjust interval on **Researchers** tab or pass `--no-research` |
+| **Post-landing closure & QA video capture** | **Yes (on merge land)** | `runPostLandingClosureOnSession` (depth `<= 1`) auto-enqueues followups/cleanups/wire-ups and records Playwright `.webm` QA videos via `captureQaVideoForTask`, auto-enqueuing `qa-fix-*` on error |
 
 ## 3. How Auto-Drain Workers Prevent Storms & Respect External Pools
 
@@ -39,12 +40,12 @@ bun run ops --once-snapshot --json       # print one live snapshot and exit
 
 ## 4. The 6 Mission Control Tabs
 
-1. **Overview**: **Intent Alignment & Autonomy** dashboard (Intent Alignment %, Autonomy Rate %, First-Pass Live QA %, Mental-Model Clarity %, 1-click alignment signals), editable **User Principles** injected into every autonomous worker prompt (with 1-click **Adopt Principle** / **Dismiss** for auto-proposed drafts from `wrong_intent` / `mental_model_gap` feedback), live KPIs, active local + external workers, and 1-click **Trace Memory & Proposals** curation.
-2. **Queue**: Unified single-queue lifecycle (`open` -> `claimed` -> `landing` -> `awaiting_qa` -> `done`), top **Awaiting Live Manual QA** card (strictly UI/user-facing/CLI tasks on `main`, displaying diff stats, landed files, deterministic 10s **Verify Live** targets, 1-click **Approve QA**, and structured **Fail QA** reopen), DAG graph, unified task table with `QA Gate` badges, **Enqueue Task**, bubbled child approvals, and compact **Background Landing Automation** controls (legacy `#merge` redirects here).
-3. **Workers**: Monitor **Active Workers** + streaming logs, toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slots, release leases, retry/archive run reports, and review **Friction Events**.
-4. **Researchers**: Submit primary + companion **Related URLs** via **Research Inbox**, track charter budget & optional schedules, inspect live phase pills + 12-gate scorecards + Markdown reports + interactive Research Explorer, view the 9×6 MAP-Elites frontier, and promote open **Adoption Roadmap** items.
-5. **Board**: Shared Lion LogicDatabase messaging board (`board/*`) with Datalog inbox, contradiction tracking, and interactive Datalog/SMT/Proof workbench.
-6. **Proofs**: Inspect all 167 live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`) and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`) plus change-gated self-eval (quality, proc-eval, Intent Alignment, and First-Pass QA).
+1. **Overview**: **Aligned Autonomy Index (Target: 100%) & Logical Goals** (paginated goals/metrics table with 1-click Endorse/Boost/Hill-Climb/Pause, live operator alignment feedback injected into worker prompts, and Add/Update Goal form), **Intent Alignment & User Principles**, **Full Live Agent Activity & Telemetry** (all Antigravity/Claude/Codex/worker/subagent sessions, live `lion_agent_events` stream, telemetry, and signals), live KPIs, and **Autonomous Trace Memory** (automatic host-attested storage, self-healing auto-decay, latency telemetry, and MINJA untrusted external quarantine).
+2. **Queue**: Unified single-queue lifecycle (`open` -> `claimed` -> `landing` -> `awaiting_qa` -> `done`), top **Awaiting Live Manual QA** card + **Live QA Change Inspector** with embedded Playwright `<video>` walkthroughs (`/api/ops/qa-media/<file>`) & 1-click **Capture / Re-record QA Video**, DAG graph, paginated task table with mandatory provenance columns (`Origin`, `Traced From`, `Goal`, `Rationale`) + Origin/Goal filters, **Enqueue Task** with provenance fields, bubbled child approvals, and **Background Landing Automation**.
+3. **Workers**: Monitor **Active Workers** + streaming logs, **Full Live Agent Activity & Telemetry**, toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slots, release leases, retry/archive run reports, and review paginated **Friction Events**.
+4. **Researchers**: Submit primary + companion **Related URLs** via **Research Inbox**, track charter budget & schedules, inspect live phase pills + 12-gate scorecards + Markdown reports + interactive Research Explorer, view the 9×6 MAP-Elites frontier, and promote paginated **Adoption Roadmap** items.
+5. **Board**: Shared Lion LogicDatabase messaging board (`board/*`) with paginated Datalog inbox, contradiction tracking, and interactive Datalog/SMT/Proof + **Typed-Hole Live Incomplete Eval** (`typed-hole-demo`) workbench.
+6. **Proofs**: Inspect all 265 live Lion formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`), recursive intensional Project -> Apps -> Options & combinatorial-pair comprehensiveness proofs, and TLA+ checks (`proof/invariant`, negative `proof/bmc`, `proof/liveness`, `proof/refines`) across Mission Control and core Typed-Hole eval plus change-gated self-eval.
 
 ## 5. Selective Live QA & Intent Alignment Measurement
 

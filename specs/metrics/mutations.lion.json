@@ -23295,6 +23295,122 @@
               "src/tests/guardrail-utility-decay.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-worker-memory-loop-kernel: classifyPendingMemoryProposalAction auto-approves contaminated proposal"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/worker-memory-loop-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "  if (isContaminated) {\n    return \"auto_reject\";\n  }"
+          ],
+          "replace": [
+            "quote",
+            "  if (isContaminated) {\n    return \"auto_approve\";\n  }"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/autonomous-memory-storage.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-worker-memory-loop-kernel: shouldAutoStoreWorkerProcedure drops isHostAttested guard"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/worker-memory-loop-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "isHostAttested && shouldStageWorkerProcedureProposal(ok, changedFilesCount, afi);"
+          ],
+          "replace": [
+            "quote",
+            "shouldStageWorkerProcedureProposal(ok, changedFilesCount, afi);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/autonomous-memory-storage.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-worker-memory-loop-kernel: shouldAutoDemoteNoisyGuardrail ignores alreadyDemoted guard"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/worker-memory-loop-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "!(alreadyDemoted) && (appliedCount >= 3)"
+          ],
+          "replace": [
+            "quote",
+            "(appliedCount >= 3)"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/autonomous-memory-storage.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-worker-memory-loop: buildAutoDistilledWorkerMemoryProgram downgrades worker strategy to verified_user"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/worker-memory-loop.ts"
+          ],
+          "find": [
+            "quote",
+            "quoteData(\"validated_strategy\"), quoteData(topic), quoteData(guidance), quoteData(\"host_attested\")"
+          ],
+          "replace": [
+            "quote",
+            "quoteData(\"validated_strategy\"), quoteData(topic), quoteData(guidance), quoteData(\"verified_user\")"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/autonomous-memory-storage.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true

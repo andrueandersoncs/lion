@@ -4740,7 +4740,7 @@
           ["quote", "contract-diff"],
           {
             "baseline": [".call", [".call", "Argument", "String", ["quote", "baseline"]], "pipe", [".call", "Argument", "withDescription", ["quote", "Path to baseline contract file (AsyncAPI, OpenAPI, Avro, or JSON Schema in JSON or YAML)"]]],
-            "failOnBreaking": [".call", [".call", "Flag", "Boolean", ["quote", "fail-on-breaking"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Exit non-zero if breaking schema or topology changes are detected"]], [".call", "Flag", "withDefault", false]],
+            "failOnBreaking": [".call", [".call", "Flag", "Boolean", ["quote", "fail-on-breaking"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Exit non-zero if breaking schema or topology changes are detected (default: true)"]], [".call", "Flag", "withDefault", true]],
             "markdown": [".call", [".call", "Flag", "Boolean", ["quote", "markdown"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Render blast-radius report as PR Markdown instead of JSON"]], [".call", "Flag", "withDefault", false]],
             "proposed": [".call", [".call", "Argument", "String", ["quote", "proposed"]], "pipe", [".call", "Argument", "withDescription", ["quote", "Path to proposed contract file (AsyncAPI, OpenAPI, Avro, or JSON Schema in JSON or YAML)"]]],
             "root": [".call", [".call", "Flag", "String", ["quote", "root"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Root directory boundary for symlink-safe local $ref resolution"]], [".", "Flag", "optional"]],

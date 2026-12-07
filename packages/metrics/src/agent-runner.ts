@@ -283,18 +283,18 @@ export const clampHeartbeatMs = (ttlMs: number): number => {
 export const isLionAgentRunner = (runner: AgentRunnerKind | undefined): boolean =>
   (runner === "lion") || (runner === "lion-agent");
 
-/** Normalizes a CLI --runner string to agy (default), cmd, lion, or lion-agent (legacy claude values normalize cleanly to agy). */
+/** Normalizes a CLI --runner string to lion (default), lion-agent, agy (also accepting legacy claude), or cmd. */
 export const resolveRunnerKind = (raw: string | undefined): AgentRunnerKind => {
   if (raw === "cmd") {
     return "cmd";
   }
+  if ((raw === "agy") || (raw === "claude")) {
+    return "agy";
+  }
   if (raw === "lion-agent") {
     return "lion-agent";
   }
-  if (raw === "lion") {
-    return "lion";
-  }
-  return "agy";
+  return "lion";
 };
 
 /** Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), cmd, or @lionlang/agent. */

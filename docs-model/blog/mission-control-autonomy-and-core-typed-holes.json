@@ -1,0 +1,121 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "mission-control-autonomy-and-core-typed-holes",
+      "2026-12-07",
+      "Core Typed-Hole Evaluation, Agent-First App Defaults, and Closed-Loop Mission Control Autonomy",
+      "Lifts typed-hole live incomplete evaluation into @lionlang/core across every Lion app, consolidates lionlang.dev navigation into a unified paginated Updates view, fixes silently disabled defaults across all 11 packages, and upgrades Mission Control with universal pagination, embedded Playwright QA walkthrough videos, mandatory queue provenance, full live agent activity visibility, automatic post-landing closure, and Aligned Autonomy hill-climbing toward 100%.",
+      [
+        "quote",
+        ["typed-holes", "mission-control", "autonomy", "formal-verification", "tla+", "dogfooding"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "AI agents are Lion's primary users, and autonomous research and development through Mission Control is our primary engineering loop. This release eliminates eleven structural gaps across the Lion monorepo at their declarative Lion spec roots — uniting core language semantics, website navigation, CLI ergonomics, and closed-loop Mission Control governance.",
+              "Every capability ships directly in Lion specs with machine-checked formal proofs (`proof/prove`, `proof/smt`, `proof/bounds`) and TLA+ behavioral models (`proof/invariant`, injected-bug negative `proof/bmc`, weak-fairness `proof/liveness`, and `proof/refines`), verified live inside Mission Control."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "eval-hole-kernel (9 theorems) + eval-incomplete; 0 new special forms or interop exceptions",
+                "value": "+1,115 LOC (+2.4%)"
+              },
+              {
+                "label": "Formal & TLA+ Proofs",
+                "note": "Mission Control + core typed-hole + 34 recursive intensional & combinatorial-pair comprehensiveness proofs",
+                "value": "259 / 259"
+              },
+              {
+                "label": "Mission Control Tables",
+                "note": "100% paginated via paginate_table; 21 silent slice caps eliminated",
+                "value": "41 paginated"
+              },
+              {
+                "label": "Live Site Top Nav",
+                "note": "Page-changing links only; Blog/Research/Improvement/Changelog unified in updates.html",
+                "value": "6 links (0 #)"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Typed-Hole Live Incomplete Evaluation in @lionlang/core"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Live incomplete evaluation around typed holes is a fundamental language capability — not an editor-only trick confined to `@lionlang/repl`. We lifted the kernel (`specs/eval-hole-kernel.lion.json`, 9 kernel-proved theorems) and evaluator (`specs/eval-incomplete.lion.json`) into `@lionlang/core/evaluation/incomplete` and shared the `@lionlang/ui` inspector (`specs/ui/hole-inspect.lion.json`) across every Lion surface.",
+              "Programs containing `func/hole` or `\"?\"` evaluate all complete subexpressions, capture lexical bindings inside `HoleClosure` membranes, report expected types and completion percentage, and fail closed on `proof/prove` and `proof/smt` whenever any active hole remains — with zero overhead in strict mode."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"clamp_page_size\", [\"lambda\", [\"s\"], [\"cond\", [[\"number/lessThanOrEqualTo\", \"s\", 0], 20], [[\"number/lessThan\", \"s\", 5], 5], [[\"number/greaterThan\", \"s\", 100], 100], [\"else\", \"s\"]]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?s\", \"value/integer?\"]], [\"or\", [\"number/lessThan\", [\"clamp_page_size\", \"?s\"], 5], [\"number/greaterThan\", [\"clamp_page_size\", \"?s\"], 100]]]]]],\n  [\"proof/valid?\", \"cert\"]\n]",
+            "kind": "code",
+            "label": "Kernel-verified Mission Control pagination bounds (evaluated in strict mode; incomplete func/hole programs run via lion --incomplete & lion holes --live)",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Slim Site Navigation, Unified Updates View & Agent-First Defaults"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every page on `lionlang.dev` now shares a single 6-link page-changing top bar (`Studio`, `Docs`, `Capabilities`, `Updates`, `llms.txt`, `GitHub`) with zero same-page `#` anchors and zero self-links. `Updates` (`docs/updates.html`) consolidates Blog, Research, Improvement, and Changelog into one searchable, filterable, paginated timeline while preserving deep links. Enforced by `policy/invariants/site-nav-hygiene.json`.",
+              "Across all 11 workspace packages, we audited every CLI flag and fixed silently disabled features: `bun run ops` now boots 24/7 autonomy ON by default (`2` auto-workers, `60m` research, auto-land, auto-push, roadmap); `bun run worker` defaults `--strict-procedure`, `--drain-merge-queue`, and `--runner lion` ON (fixing `normalizeIntegrityMode(undefined)` to `\"strict\"`); `bun run merge-queue` defaults `--drain-all`, `--auto-resolve-conflicts`, and `--auto-push` ON; `lion anchor` defaults Reflexion ON; `lion contract-diff` defaults `--fail-on-breaking` ON; and `bun run quality` defaults `--proof` ON — all with clean `--no-*` opt-outs for QA and testing. Enforced by `policy/invariants/cli-flag-and-default-hygiene.json`."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Closed-Loop Mission Control: Pagination, Video QA, Visibility, Provenance & 100% Aligned Autonomy"
+          },
+          {
+            "items": [
+              "**Universal pagination everywhere**: Every Mission Control table (all 41 across all tabs) routes through `paginate_table` with Prev/Next and `10`/`20`/`50` page-size controls, backed by `GET /api/ops/collection` and verified bounds in `specs/metrics/ops-autonomy-kernel.lion.json`, with zero silent snapshot caps.",
+              "**Embedded Playwright QA videos**: Landed UI/CLI tasks automatically capture `.webm` walkthrough videos + `.png` posters (`specs/metrics/qa-video-capture.lion.json`), streamed over authenticated HTTP 206 byte ranges (`/api/ops/qa-media/<file>`) and played inline inside the QA Inspector via `@lionlang/ui`'s verified `ui/media` primitive. Failures automatically enqueue a traced `qa-fix-*` task.",
+              "**Automatic post-landing closure**: `specs/metrics/post-landing-closure.lion.json` inspects every branch merged by `bun run merge-queue`, enforcing loop-free depth `<= 1` while automatically enqueueing followups, cleanups, wire-ups, and Playwright QA captures.",
+              "**Full live agent visibility & mandatory provenance**: Lifecycle hooks log all agent sessions (`Antigravity`, `Claude`, `Codex`, workers, subagents) and tool/claim/merge events into `lion_agent_events`, rendered alongside telemetry and signals in Mission Control. Every queued item atomically records `work/task_provenance` (`originKind`, `originRef`, `enqueuedBy`, `rationale`, `goalId`).",
+              "**Aligned Autonomy Index (Target: 100%) & Goals**: Visible logical goals and metrics let operators click Endorse, Boost, Hill-Climb, Pause/Resume, or submit free-form intent guidance (`work/goal_feedback`) that immediately updates goals and injects into autonomous worker prompts.",
+              "**Enforced immediate dogfooding & recursive intensional comprehensiveness proofs**: `AGENTS.md` Goals #12–#13 and `policy/invariants/feature-dogfood-and-provenance.json` mandate immediate Mission Control + `AGENTS.md` dogfooding and recursive intensional Lion proofs of comprehensiveness (`proof/prove` + `proof/valid? = true`) from enclosing domain -> derived entities -> sub-entities & combinatorial pairs (`32` project roots -> `88` artifacts -> `72` derived apps -> `637` source-extracted options/features in `project-apps-options-chain.formal.lion.json`, plus `378` cross-cutting combinatorial pairs in `autonomy-comprehensiveness.formal.lion.json`)."
+            ],
+            "kind": "list",
+            "ordered": false
+          },
+          {
+            "code": "# Zero-config 24/7 Mission Control (auto-drain, auto-land, research, goals, video QA, pagination)\nbun run ops\n\n# Enqueue a task with explicit provenance & target goal\nbun run queue enqueue --id feat-demo --title \"Ship feature\" --origin-kind human --origin-ref operator --goal aligned-autonomy-100\n\n# Run core typed-hole incomplete evaluation from the CLI\nlion --incomplete program.json && lion holes --live program.json",
+            "kind": "code",
+            "label": "Agent-first commands with unified defaults",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "4. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Core footprint**: Lifting typed-hole incomplete evaluation into `@lionlang/core` added `+1,115` LOC (`+2.4%`), with `0` new special forms, `0` new stdlib functions, `0` new error messages (`252 -> 252`), `0` new interop exceptions, and zero runtime overhead on strict `run()` calls.",
+              "**WAL schema evolution safety**: Provenance, goals, metric samples, operator feedback, QA artifacts, and feature wiring are stored as additive companion relations (`work/task_provenance/7`, `work/goal/8`, `work/goal_feedback/7`, `work/qa_artifact/9`, `work/metric_sample/6`, `work/feature_wiring/6`), keeping all 303 legacy relation arities untouched for seamless live SQLite WAL compatibility.",
+              "**Playwright QA video capture cost**: Headless Chromium video recording adds ~2–4s per landed UI/CLI branch and runs strictly outside unit tests (`captureQaVideoForTask` on live merge lands or on-demand via the Mission Control QA Inspector button)."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

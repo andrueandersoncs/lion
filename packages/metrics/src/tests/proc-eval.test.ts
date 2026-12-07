@@ -511,7 +511,7 @@ describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
     ({ handEditGen, seed }) =>
       Effect.promise(async () => {
         const parsedDefault = parseProcEvalArgs(["--agents"]);
-        expect(parsedDefault.runner).toBe("agy");
+        expect(parsedDefault.runner).toBe("lion");
         expect(parsedDefault.model).toBe("gemini-4-neon-medium");
         expect(parsedDefault.unknownFlags).toEqual([]);
 
@@ -609,7 +609,7 @@ describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
           expect(parsedPar.concurrency).toBe(3);
           expect(parsedPar.rounds).toBe(2);
           expect(parsedPar.compareV1).toBe(true);
-          expect(parsedPar.procedureVersion).toBe("db-first-v2");
+          expect(parsedPar.procedureVersion).toBe("db-first-v3");
 
           const parsedFromDb = parseProcEvalArgs([
             "--from-db",

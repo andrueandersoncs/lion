@@ -31,9 +31,21 @@
       ]
     },
     {
+      "from": "@lionlang/core/evaluation/incomplete",
+      "names": [
+        "runIncomplete"
+      ]
+    },
+    {
       "from": "@lionlang/core/evaluation/reading",
       "names": [
         "readJson"
+      ]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": [
+        "stdlib"
       ]
     },
     {
@@ -467,6 +479,34 @@
                   "Path to a Lion JSON program"
                 ]
               ]
+            ],
+            "live": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "Boolean",
+                [
+                  "quote",
+                  "live"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Evaluate live incomplete membranes and include live lexical scope bindings and partial result"
+                ]
+              ],
+              [
+                ".call",
+                "Flag",
+                "withDefault",
+                false
+              ]
             ]
           },
           [
@@ -531,6 +571,64 @@
                   ]
                 ],
                 [
+                  "define",
+                  "staticHoles",
+                  [
+                    "extractHoles",
+                    "prog"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "args",
+                    "live"
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "liveReport",
+                      [
+                        "yield*",
+                        [
+                          "runIncomplete",
+                          "prog",
+                          "stdlib"
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Console",
+                          "log",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "JSON"
+                            ],
+                            "stringify",
+                            {
+                              "holes": "staticHoles",
+                              "live": "liveReport"
+                            },
+                            [
+                              "null"
+                            ],
+                            2
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   "yield*",
                   [
                     ".call",
@@ -543,10 +641,7 @@
                         "JSON"
                       ],
                       "stringify",
-                      [
-                        "extractHoles",
-                        "prog"
-                      ],
+                      "staticHoles",
                       [
                         "null"
                       ],

@@ -10,8 +10,8 @@ import { quoteData } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
 import { type LionRuntimeSession, MEMORY_SURFACE_SCHEMA_FORMS, planMemoryApproveForSurface } from "@lionlang/cli/runtime";
 import { hybridSearchMemoryRows } from "../../cli/src/memory-vector-index.ts";
-import { clampPromptMemoryLimit, shouldAutoPromoteWorkerGuardrail, shouldStageMetaOptimizeProposal, shouldStageWorkerProcedureProposal } from "./worker-memory-loop-kernel.ts";
-import { classifyGuardrailHealth, computeGuardrailPriorityScore, computeGuardrailUtilityPermille, shouldAutoFlagDemotion, shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";
+import { clampPromptMemoryLimit, classifyPendingMemoryProposalAction, shouldAutoDemoteNoisyGuardrail, shouldAutoPromoteWorkerGuardrail, shouldAutoStoreContrastiveProcedure, shouldAutoStoreWorkerProcedure, shouldStageMetaOptimizeProposal } from "./worker-memory-loop-kernel.ts";
+import { classifyGuardrailHealth, computeGuardrailPriorityScore, computeGuardrailUtilityPermille, shouldAutoFlagDemotion } from "../../agent/src/guardrail-utility-kernel.ts";
 
 export interface PromptMemoryGuardrailItem {
   readonly id: string;
@@ -41,6 +41,7 @@ export interface WorkerAutoDistillInput {
 
 export interface WorkerAutoDistillOutput {
   readonly guardrailId?: string | undefined;
+  readonly memoryId?: string | undefined;
   readonly program: readonly unknown[];
   readonly proposalId?: string | undefined;
   readonly wroteFacts: boolean;
@@ -61,6 +62,7 @@ export interface MetaOptimizeProposalInput {
 }
 
 export interface MetaOptimizeProposalOutput {
+  readonly autoStored?: boolean | undefined;
   readonly memoryId?: string | undefined;
   readonly program: readonly unknown[];
   readonly proposalId?: string | undefined;
@@ -78,6 +80,21 @@ export interface GuardrailUtilityRow {
   readonly passAfterInject: number;
   readonly topic: string;
   readonly utilityPermille: number;
+}
+
+export interface AutonomousMemoryReconcileOutput {
+  readonly autoApprovedIds: readonly string[];
+  readonly autoDemotedIds: readonly string[];
+  readonly autoRejectedIds: readonly string[];
+  readonly program: readonly unknown[];
+  readonly wroteFacts: boolean;
+}
+
+export interface AutonomousMemoryReconcileSummary {
+  readonly autoApproved: number;
+  readonly autoDemoted: number;
+  readonly autoRejected: number;
+  readonly changed: boolean;
 }
 
 /** Additive CALM relations recording injected guardrail outcomes and operator demotions without altering existing WAL relation arities. */
@@ -201,14 +218,14 @@ export const buildSeedMemoryFormsForLionAgent = (items: readonly PromptMemoryGua
   return forms;
 };
 
-/** Deterministically distills a worker run's bounces/failures into host-attested failure_guardrail + l0_entry facts (via shouldAutoPromoteWorkerGuardrail) and clean zero-bounce successes into human-gated curation_proposal rows (via shouldStageWorkerProcedureProposal). */
+/** Deterministically distills host-attested worker runs directly into active host_attested failure_guardrail, validated_strategy procedural_memory, or contrastive_repair procedural_memory + l0_entry facts with zero human approval required, while failing closed on untrusted runs (isHostAttested = false). */
 export const buildAutoDistilledWorkerMemoryProgram = (input: WorkerAutoDistillInput, existingRelations: ReadonlySet<string> | undefined = undefined): WorkerAutoDistillOutput => {
   const isHost = input.isHostAttested !== false;
   const promoteGuard = shouldAutoPromoteWorkerGuardrail(input.ok, input.afi, input.missingDeliverables.length, isHost);
-  const stageProc = shouldStageWorkerProcedureProposal(input.ok, input.changedFiles.length, input.afi);
+  const storeProc = shouldAutoStoreWorkerProcedure(input.ok, input.changedFiles.length, input.afi, isHost);
   const totalBounces = ((input.extractBounces ?? 0) + (input.policyBounces ?? 0)) + ((input.lintBounces ?? 0) + (input.afi > 0 ? input.afi : 0));
-  const stageContrastive = shouldDistillContrastiveBounce(totalBounces, input.ok, (input.changedFiles.length > 0));
-  if (!(promoteGuard) && !(stageProc) && !(stageContrastive)) {
+  const storeContrastive = shouldAutoStoreContrastiveProcedure(totalBounces, input.ok, input.changedFiles.length, isHost);
+  if (!(promoteGuard) && !(storeProc) && !(storeContrastive)) {
     return { "program": ["begin"], "wroteFacts": false };
   }
   const forms = [] as unknown[];
@@ -225,7 +242,7 @@ export const buildAutoDistilledWorkerMemoryProgram = (input: WorkerAutoDistillIn
   const nowMs = Date.now();
   const topic = input.changedFiles.length > 0 ? String((input.changedFiles[0] ?? input.taskId)) : input.taskId;
   let guardrailId = undefined as string | undefined;
-  let proposalId = undefined as string | undefined;
+  let memoryId = undefined as string | undefined;
   if (promoteGuard) {
     {
       guardrailId = `fg:worker:${input.runId}`;
@@ -235,35 +252,35 @@ export const buildAutoDistilledWorkerMemoryProgram = (input: WorkerAutoDistillIn
       forms.push(["fact", ["l0_entry", quoteData(`tm:${guardrailId}`), quoteData(topic), quoteData(`[guardrail] ${avoidance}`), quoteData([0]), 1, 0, null]]);
     }
   }
-  if (stageProc) {
+  if (storeProc) {
     {
       const procId = `proc:worker:${input.runId}`;
-      proposalId = `prop:${procId}`;
+      memoryId = procId;
       const guidance = `Zero-bounce workflow on ${(input.changedFiles.slice(0, 4)).join(", ")} completed task ${input.taskTitle ?? input.taskId} cleanly.`;
-      forms.push(["fact", ["procedural_memory", quoteData(procId), quoteData(topic), quoteData("validated_strategy"), quoteData(topic), quoteData(guidance), quoteData("verified_user"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
-      forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(`worker-memory:${procId}`), quoteData("procedural_memory"), quoteData({ "changedFiles": input.changedFiles, "memoryId": procId, "sourceRunId": input.runId, "trustTier": "verified_user" }), 0, "pending", false]]);
+      forms.push(["fact", ["procedural_memory", quoteData(procId), quoteData(topic), quoteData("validated_strategy"), quoteData(topic), quoteData(guidance), quoteData("host_attested"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
+      forms.push(["fact", ["l0_entry", quoteData(`tm:${procId}`), quoteData(topic), quoteData(`[strategy] ${guidance}`), quoteData([0]), 1, 0, null]]);
     }
   }
-  if (stageContrastive && !(stageProc)) {
+  if (storeContrastive && !(storeProc)) {
     {
       const cId = `proc:contrastive:${input.runId}`;
-      proposalId = `prop:${cId}`;
+      memoryId = cId;
       const cGuidance = `Contrastive repair after ${totalBounces} gate bounce(s) on ${(input.changedFiles.slice(0, 4)).join(", ")}: verify spec extraction, policy, and tests early on ${input.taskTitle ?? input.taskId}.`;
-      forms.push(["fact", ["procedural_memory", quoteData(cId), quoteData(topic), quoteData("contrastive_repair"), quoteData(topic), quoteData(cGuidance), quoteData("verified_user"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
-      forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(`contrastive-repair:${cId}`), quoteData("procedural_memory"), quoteData({ "changedFiles": input.changedFiles, "kind": "contrastive_repair", "memoryId": cId, "sourceRunId": input.runId, totalBounces, "trustTier": "verified_user" }), 0, "pending", false]]);
+      forms.push(["fact", ["procedural_memory", quoteData(cId), quoteData(topic), quoteData("contrastive_repair"), quoteData(topic), quoteData(cGuidance), quoteData("host_attested"), nowMs, null, 0, nowMs, quoteData(input.runId), quoteData([0])]]);
+      forms.push(["fact", ["l0_entry", quoteData(`tm:${cId}`), quoteData(topic), quoteData(`[strategy] ${cGuidance}`), quoteData([0]), 1, 0, null]]);
     }
   }
-  return { ...(guardrailId !== undefined ? { guardrailId } : {}), "program": ["begin", ...(forms)], ...(proposalId !== undefined ? { proposalId } : {}), "wroteFacts": true };
+  return { ...(guardrailId !== undefined ? { guardrailId } : {}), ...(memoryId !== undefined ? { memoryId } : {}), "program": ["begin", ...(forms)], "wroteFacts": true };
 };
 
-/** Stages a held-out-verified metaOptimize/jaz-eval winner into a pending human-gated Mission Control curation_proposal (allowAutoApply = false) gated by the kernel-proved shouldStageMetaOptimizeProposal predicate. */
+/** Automatically stores a host-attested, held-out-verified metaOptimize/jaz-eval winner as active host_attested procedural_memory + l0_entry + auto-approved audit record (zero pending manual review), gated by the kernel-proved shouldStageMetaOptimizeProposal predicate. */
 export const buildMetaOptimizeProposalProgram = (input: MetaOptimizeProposalInput, existingRelations: ReadonlySet<string> | undefined = undefined): MetaOptimizeProposalOutput => {
   const cid = input.candidateId.trim();
   const deltaBps = Math.round((input.deltaPassRate * 10_000));
   const isHost = input.isHostAttested !== false;
   const allowStage = shouldStageMetaOptimizeProposal(input.promotionAllowed, deltaBps, (cid.length > 0), isHost);
   if (!(allowStage)) {
-    return { "program": ["begin"], "staged": false };
+    return { "autoStored": false, "program": ["begin"], "staged": false };
   }
   const forms = [] as unknown[];
   for (const decl of MEMORY_SURFACE_SCHEMA_FORMS) {
@@ -279,9 +296,11 @@ export const buildMetaOptimizeProposalProgram = (input: MetaOptimizeProposalInpu
   const proposalId = `prop:${memoryId}`;
   const topic = `meta-optimize:${input.suite}`;
   const helpers = input.helperNames ?? [];
-  forms.push(["fact", ["procedural_memory", quoteData(memoryId), quoteData(topic), quoteData("meta_optimize_winner"), quoteData(topic), quoteData(input.guidance), quoteData("verified_user"), nowMs, null, 0, nowMs, quoteData(input.sourceRunId), quoteData([0])]]);
-  forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(`meta-optimize:${memoryId}`), quoteData("procedural_memory"), quoteData({ "baselinePassRate": input.baselinePassRate, "candidateId": cid, "deltaPassRate": input.deltaPassRate, "helperNames": helpers, memoryId, "model": (input.model ?? "gemini-4-neon-medium"), "sourceRunId": input.sourceRunId, "suite": input.suite, "treatmentPassRate": input.treatmentPassRate, "trustTier": "verified_user" }), 0, "pending", false]]);
-  return { memoryId, "program": ["begin", ...(forms)], proposalId, "staged": true };
+  forms.push(["fact", ["procedural_memory", quoteData(memoryId), quoteData(topic), quoteData("meta_optimize_winner"), quoteData(topic), quoteData(input.guidance), quoteData("host_attested"), nowMs, null, 0, nowMs, quoteData(input.sourceRunId), quoteData([0])]]);
+  forms.push(["fact", ["l0_entry", quoteData(`tm:${memoryId}`), quoteData(topic), quoteData(`[strategy] ${input.guidance}`), quoteData([0]), 1, 0, null]]);
+  forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(`meta-optimize:${memoryId}`), quoteData("procedural_memory"), quoteData({ "baselinePassRate": input.baselinePassRate, "candidateId": cid, "deltaPassRate": input.deltaPassRate, "helperNames": helpers, memoryId, "model": (input.model ?? "gemini-4-neon-medium"), "sourceRunId": input.sourceRunId, "suite": input.suite, "treatmentPassRate": input.treatmentPassRate, "trustTier": "host_attested" }), 0, "approved", true]]);
+  forms.push(["fact", ["memory_approval", quoteData(memoryId), quoteData("approved"), quoteData("autonomous-memory-host"), nowMs, quoteData("auto-stored held-out verified eval winner")]]);
+  return { "autoStored": true, memoryId, "program": ["begin", ...(forms)], proposalId, "staged": true };
 };
 
 /** Applies a CSRF-authenticated Mission Control approve-proposal or reject-proposal action via planMemoryApproveForSurface and commits the resulting host-only memory_approval or proposal_rejection program. */
@@ -430,4 +449,118 @@ export const demoteOpsGuardrailOnSession = async (session: LionRuntimeSession, a
   const prog = buildDemoteGuardrailProgram(gid, reason, "mission-control-operator", existing);
   await Effect.runPromise(session.commit(prog));
   return `Demoted guardrail ${gid}`;
+};
+
+/** Builds an idempotent additive Lion program that automatically settles legacy/staged uncontaminated host-verified pending proposals into active memories + l0_entry, auto-rejects contaminated pending proposals, preserves MINJA quarantine for untrusted external proposals, and auto-demotes noisy guardrails tripping shouldAutoDemoteNoisyGuardrail. */
+export const buildAutonomousMemoryReconcileProgram = (db: LogicDatabase): AutonomousMemoryReconcileOutput => {
+  const contamRuns = new Set<string>();
+  const screenRel = db.facts.get("trace_screening");
+  if (screenRel !== undefined) {
+    for (const srow of screenRel.values()) {
+      if (srow[2] === true) {
+        contamRuns.add(String(srow[0]));
+      }
+    }
+  }
+  const memInfo = new Map<string, { readonly content: string; readonly sourceRunId: string; readonly topic: string }>();
+  const procRel = db.facts.get("procedural_memory");
+  if (procRel !== undefined) {
+    for (const row of procRel.values()) {
+      memInfo.set(String(row[0]), { "content": `[strategy] ${String((row[4] ?? ""))}`, "sourceRunId": String((row[10] ?? "")), "topic": String((row[1] ?? "general")) });
+    }
+  }
+  const guardRel = db.facts.get("failure_guardrail");
+  if (guardRel !== undefined) {
+    for (const row of guardRel.values()) {
+      memInfo.set(String(row[0]), { "content": `[guardrail] ${String((row[3] ?? ""))}`, "sourceRunId": String((row[9] ?? "")), "topic": String((row[1] ?? "general")) });
+    }
+  }
+  const addedDecls = new Set<string>();
+  const forms = [] as unknown[];
+  const autoApprovedIds = [] as string[];
+  const autoRejectedIds = [] as string[];
+  const autoDemotedIds = [] as string[];
+  const nowMs = Date.now();
+  const ensureDecls = (schemaForms: readonly unknown[]) => {
+  for (const decl of schemaForms) {
+    if (Array.isArray(decl)) {
+      {
+        const relName = decl[1];
+        if (((typeof relName) === "string") && !(db.relations.has(relName)) && !(addedDecls.has(relName))) {
+          {
+            addedDecls.add(relName);
+            forms.push(decl);
+          }
+        }
+      }
+    }
+  }
+};
+  const propRel = db.facts.get("curation_proposal");
+  if (propRel !== undefined) {
+    for (const prow of propRel.values()) {
+      {
+        const status = String((prow[5] ?? ""));
+        const proposalId = String(prow[0]);
+        const propKey = String((prow[1] ?? ""));
+        const propKind = String((prow[2] ?? ""));
+        const propPayload = prow[3];
+        const evidenceTx = Number((prow[4] ?? 0));
+        const allowAuto = prow[6] === true;
+        const payloadObj = ((typeof propPayload) === "object") && (propPayload !== null) ? (propPayload as Record<string, unknown>) : ({  } as Record<string, unknown>);
+        const rawMemId = payloadObj["memoryId"];
+        const memoryId = ((typeof rawMemId) === "string") && (((rawMemId as string)).length > 0) ? (rawMemId as string) : proposalId;
+        const info = memInfo.get(memoryId);
+        const rawSrcRun = payloadObj["sourceRunId"];
+        const srcRun = ((typeof rawSrcRun) === "string") && (((rawSrcRun as string)).length > 0) ? (rawSrcRun as string) : (info !== undefined ? info.sourceRunId : "");
+        const rawTier = payloadObj["trustTier"];
+        const trustTier = (typeof rawTier) === "string" ? (rawTier as string) : "untrusted";
+        const isContaminated = (srcRun.length > 0) && contamRuns.has(srcRun);
+        const isHostVerifiedOrigin = (trustTier !== "untrusted") && ((trustTier === "host_attested") || propKey.startsWith("worker-memory:") || propKey.startsWith("contrastive-repair:") || propKey.startsWith("meta-optimize:"));
+        const action = classifyPendingMemoryProposalAction((status === "pending"), isContaminated, isHostVerifiedOrigin, allowAuto);
+        if (action === "auto_approve") {
+          {
+            ensureDecls(MEMORY_SURFACE_SCHEMA_FORMS);
+            forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(propKey), quoteData(propKind), quoteData(propPayload), evidenceTx, "approved", true]]);
+            forms.push(["fact", ["memory_approval", quoteData(memoryId), quoteData("approved"), quoteData("autonomous-memory-host"), nowMs, quoteData("auto-stored verified host memory")]]);
+            if (info !== undefined) {
+              forms.push(["fact", ["l0_entry", quoteData(`tm:${memoryId}`), quoteData(info.topic), quoteData(info.content), quoteData([0]), 1, 0, null]]);
+            }
+            autoApprovedIds.push(proposalId);
+          }
+        }
+        if (action === "auto_reject") {
+          {
+            ensureDecls(MEMORY_SURFACE_SCHEMA_FORMS);
+            forms.push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(propKey), quoteData(propKind), quoteData(propPayload), evidenceTx, "rejected", false]]);
+            forms.push(["fact", ["proposal_rejection", quoteData(propKey), nowMs, quoteData("auto-rejected contaminated trace")]]);
+            autoRejectedIds.push(proposalId);
+          }
+        }
+      }
+    }
+  }
+  const utilRows = collectGuardrailUtilityRows(db);
+  for (const ur of utilRows) {
+    if (shouldAutoDemoteNoisyGuardrail(ur.appliedCount, ur.passAfterInject, ur.bounceAfterInject, ur.demoted)) {
+      {
+        ensureDecls(GUARDRAIL_UTILITY_SCHEMA_FORMS);
+        forms.push(["fact", ["proc/guardrail_demoted", quoteData(ur.id), quoteData("auto-demoted: post-injection utility below threshold"), quoteData("autonomous-memory-decay"), nowMs]]);
+        autoDemotedIds.push(ur.id);
+      }
+    }
+  }
+  if (forms.length === 0) {
+    return { autoApprovedIds, autoDemotedIds, autoRejectedIds, "program": ["begin"], "wroteFacts": false };
+  }
+  return { autoApprovedIds, autoDemotedIds, autoRejectedIds, "program": ["begin", ...(forms)], "wroteFacts": true };
+};
+
+/** Commits any eligible autonomous memory settlements (legacy host-verified pending proposals, contaminated rejections, and noisy guardrail auto-demotions) onto a live LionRuntimeSession with zero human intervention. */
+export const reconcileAutonomousTraceMemoriesOnSession = async (session: LionRuntimeSession): Promise<AutonomousMemoryReconcileSummary> => {
+  const plan = buildAutonomousMemoryReconcileProgram(session.database);
+  if (plan.wroteFacts) {
+    await Effect.runPromise(session.commit(plan.program));
+  }
+  return { "autoApproved": plan.autoApprovedIds.length, "autoDemoted": plan.autoDemotedIds.length, "autoRejected": plan.autoRejectedIds.length, "changed": plan.wroteFacts };
 };

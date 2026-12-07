@@ -174,6 +174,7 @@
         "handleOpsAlignmentAction",
         "handleOpsHttpApiRoute",
         "prepareOpsRetryRun",
+        "reconcileOpsAutonomousMemoriesOnStore",
         "runOpsBranchAction",
         "runOpsQueueAndInboxActions",
         "spawnOpsManagedProcess",
@@ -181,6 +182,12 @@
       ],
       "typeNames": [
         "ManagedProcRecord"
+      ]
+    },
+    {
+      "from": "./ops-autonomy-data.ts",
+      "names": [
+        "handleOpsAutonomyAction"
       ]
     },
     {
@@ -1795,6 +1802,56 @@
                 ]
               ],
               [
+                "define",
+                "autonomyRes",
+                [
+                  "ts/await",
+                  [
+                    "handleOpsAutonomyAction",
+                    {
+                      "authToken": "authToken",
+                      "opsBaseUrl": ["template", ["quote", "http://"], "host", ["quote", ":"], "boundPort"],
+                      "repoRoot": "repoRoot",
+                      "storePath": "storePath"
+                    },
+                    "action",
+                    ["??", [".", "uiState", "pages"], {}],
+                    ["??", [".", "uiState", "pageSizes"], {}],
+                    ["as", ["as", [".", "uiState", "drafts"], "unknown"], "Record<string, unknown>"]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [".", "autonomyRes", "handled"],
+                [
+                  "begin",
+                  [
+                    "set!",
+                    "uiState",
+                    [
+                      "cond",
+                      [
+                        ["or", ["!=", [".", "autonomyRes", "nextPages"], ["undefined"]], ["!=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]]],
+                        [
+                          "object/spread",
+                          "uiState",
+                          ["when", ["!=", [".", "autonomyRes", "nextPages"], ["undefined"]], "pages", [".", "autonomyRes", "nextPages"]],
+                          ["when", ["!=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]], "pageSizes", [".", "autonomyRes", "nextPageSizes"]]
+                        ]
+                      ],
+                      ["else", "uiState"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "autonomyRes", "nextPages"], ["undefined"]], ["=", [".", "autonomyRes", "nextPageSizes"], ["undefined"]]],
+                    ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]]
+                  ],
+                  ["return", ["??", [".", "autonomyRes", "message"], ["quote", "Updated Mission Control state"]]]
+                ]
+              ],
+              [
                 "if",
                 [
                   "=",
@@ -1805,7 +1862,7 @@
                   ]
                 ],
                 [
-                  "block",
+                  "begin",
                   [
                     "set!",
                     "passiveMirrorMode",
@@ -1861,7 +1918,7 @@
                   ]
                 ],
                 [
-                  "block",
+                  "begin",
                   [
                     "define",
                     "suite",
@@ -2038,7 +2095,7 @@
                       "evalModel",
                       [
                         "quote",
-                        ") with --stage-proposals"
+                        ") with automatic memory storage (--stage-proposals)"
                       ]
                     ]
                   ]
@@ -2055,7 +2112,7 @@
                   ]
                 ],
                 [
-                  "block",
+                  "begin",
                   [
                     "if",
                     "selfEvalInFlight",
@@ -2185,7 +2242,7 @@
                     "handled"
                   ],
                   [
-                    "block",
+                    "begin",
                     [
                       "set!",
                       "uiState",
@@ -4311,7 +4368,8 @@
                             ]
                           ]
                         ],
-                        "sseClients": "sseClients"
+                        "sseClients": "sseClients",
+                        "storePath": "storePath"
                       },
                       "req",
                       "res",
@@ -5959,6 +6017,23 @@
                           "undefined"
                         ]
                       ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "ts/await",
+                      [
+                        "reconcileOpsAutonomousMemoriesOnStore",
+                        "repoRoot",
+                        "storePath",
+                        "latestSnap"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "uiDirty",
+                      true
                     ]
                   ],
                   [

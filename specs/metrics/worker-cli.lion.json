@@ -174,9 +174,13 @@
         "recordWorkTelemetry",
         "releaseWorkLease",
         "renewWorkLease",
-        "reopenOrQuarantineWorkTask"
+        "reopenOrQuarantineWorkTask",
+        "queryWorkGoalFeedback",
+        "queryWorkGoals"
       ],
       "typeNames": [
+        "WorkGoalFeedbackRow",
+        "WorkGoalRow",
         "WorkLeaseReceipt"
       ]
     },
@@ -285,7 +289,15 @@
       "from": "@lionlang/cli/runtime",
       "names": [
         "releaseCoordSessionLocks",
-        "upsertCoordSession"
+        "upsertCoordSession",
+        "appendCoordAgentEvent"
+      ]
+    },
+    {
+      "from": "./iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "names": [
+        "recordIterationTimingSafe"
       ]
     }
   ],
@@ -326,7 +338,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|cmd|lion|lion-agent> Headless agent runner (default: lion; lion/lion-agent dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --auto-push             Push target branch to origin immediately after worker-drained landings (default: ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
+        "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <lion|agy|cmd> Headless agent runner (default: lion; dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: strict|standard|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --no-strict-procedure   Disable strict procedure deliverable checks on M/L/P-N tasks (default: strict ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing (default: drain ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings (default: push ON)\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
       ]
     }
   ],
@@ -1010,6 +1022,9 @@
           false,
           "boolean"
         ],
+        ["define", "taskStartMs", [".call", ["global", "Date"], "now"]],
+        ["let", "depsInstallMs", -1, "number"],
+        ["let", "verifyGateMs", -1, "number"],
         [
           "let",
           "activeGate",
@@ -1224,6 +1239,54 @@
             }
           ],
           "_coordInitErr",
+          [
+            "begin"
+          ]
+        ],
+        [
+          "try",
+          [
+            "appendCoordAgentEvent",
+            "storePath",
+            {
+              "agentId": [
+                "template",
+                [
+                  "quote",
+                  "worker:"
+                ],
+                "agentId"
+              ],
+              "branch": "branch",
+              "detail": [
+                "??",
+                "taskTitle",
+                [
+                  ".",
+                  "receipt",
+                  "taskId"
+                ]
+              ],
+              "eventKind": [
+                "quote",
+                "worker_claimed"
+              ],
+              "host": [
+                "quote",
+                "worker"
+              ],
+              "pathOrTool": [
+                "quote",
+                "worker-pool"
+              ],
+              "taskId": [
+                ".",
+                "receipt",
+                "taskId"
+              ]
+            }
+          ],
+          "_coordEvErr",
           [
             "begin"
           ]
@@ -1832,6 +1895,22 @@
             "undefined"
           ],
           "readonly OpsUserPrincipleItem[] | undefined"
+        ],
+        [
+          "let",
+          "preloadedGoals",
+          [
+            "undefined"
+          ],
+          "readonly WorkGoalRow[] | undefined"
+        ],
+        [
+          "let",
+          "preloadedGoalFeedback",
+          [
+            "undefined"
+          ],
+          "readonly WorkGoalFeedbackRow[] | undefined"
         ],
         [
           "let",
@@ -2996,11 +3075,16 @@
                     ]
                   ],
                   [
-                    "ts/await",
+                    "block",
+                    ["define", "depsT0", [".call", ["global", "Date"], "now"]],
                     [
-                      "ensureWorktreeDepsInstalledAsync",
-                      "wtDir"
-                    ]
+                      "ts/await",
+                      [
+                        "ensureWorktreeDepsInstalledAsync",
+                        "wtDir"
+                      ]
+                    ],
+                    ["set!", "depsInstallMs", ["number/subtract", [".call", ["global", "Date"], "now"], "depsT0"]]
                   ]
                 ],
                 [
@@ -3139,6 +3223,69 @@
                     ]
                   ],
                   "princLoadErr",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "gf",
+                      [
+                        "ts/await",
+                        [
+                          "withSharedQueueRetry",
+                          "repoRoot",
+                          "storePath",
+                          [
+                            "ts/async-lambda",
+                            [
+                              "s"
+                            ],
+                            {
+                              "feedback": [
+                                "ts/await",
+                                [
+                                  "queryWorkGoalFeedback",
+                                  "s"
+                                ]
+                              ],
+                              "goals": [
+                                "ts/await",
+                                [
+                                  "queryWorkGoals",
+                                  "s"
+                                ]
+                              ]
+                            }
+                          ],
+                          2
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "preloadedGoals",
+                      [
+                        ".",
+                        "gf",
+                        "goals"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "preloadedGoalFeedback",
+                      [
+                        ".",
+                        "gf",
+                        "feedback"
+                      ]
+                    ]
+                  ],
+                  "goalLoadErr",
                   [
                     "undefined"
                   ]
@@ -3665,7 +3812,9 @@
                                 "magnitude",
                                 "resumeContext",
                                 "preloadedGuardrails",
-                                "preloadedPrinciples"
+                                "preloadedPrinciples",
+                                "preloadedGoals",
+                                "preloadedGoalFeedback"
                               ],
                               [
                                 "loadLiveFleetBriefingSection",
@@ -4046,6 +4195,7 @@
             ],
             [
               "begin",
+              ["define", "verifyT0", [".call", ["global", "Date"], "now"]],
               [
                 "let",
                 "gate",
@@ -4056,6 +4206,7 @@
                   ]
                 ]
               ],
+              ["set!", "verifyGateMs", ["number/subtract", [".call", ["global", "Date"], "now"], "verifyT0"]],
               [
                 "set!",
                 "changedFiles",
@@ -5190,6 +5341,12 @@
           "workerStopped",
           true
         ],
+        ["define", "workerTotalMs", ["number/subtract", [".call", ["global", "Date"], "now"], "taskStartMs"]],
+        ["recordIterationTimingSafe", { "branch": "branch", "detail": [".", "receipt", "taskId"], "durationMs": "workerTotalMs", "loopKind": ["quote", "worker_task"], "ok": "ok", "phase": ["quote", "total"], "source": "agentId" }, { "branch": "branch", "storePath": "storePath" }],
+        ["if", ["number/greaterThanOrEqualTo", "depsInstallMs", 0], ["recordIterationTimingSafe", { "branch": "branch", "detail": [".", "receipt", "taskId"], "durationMs": "depsInstallMs", "loopKind": ["quote", "worker_task"], "ok": "ok", "phase": ["quote", "deps_install"], "source": "agentId" }, { "branch": "branch", "storePath": "storePath" }]],
+        ["if", ["number/greaterThanOrEqualTo", "verifyGateMs", 0], ["recordIterationTimingSafe", { "branch": "branch", "detail": [".", "receipt", "taskId"], "durationMs": "verifyGateMs", "loopKind": ["quote", "worker_task"], "ok": "ok", "phase": ["quote", "verify"], "source": "agentId" }, { "branch": "branch", "storePath": "storePath" }]],
+        ["define", "agentEstMs", ["number/subtract", "workerTotalMs", ["number/add", ["cond", [["number/greaterThan", "depsInstallMs", 0], "depsInstallMs"], ["else", 0]], ["cond", [["number/greaterThan", "verifyGateMs", 0], "verifyGateMs"], ["else", 0]]]]],
+        ["if", ["number/greaterThan", "agentEstMs", 0], ["recordIterationTimingSafe", { "branch": "branch", "detail": [".", "receipt", "taskId"], "durationMs": "agentEstMs", "loopKind": ["quote", "worker_task"], "ok": "ok", "phase": ["quote", "agent"], "source": "agentId" }, { "branch": "branch", "storePath": "storePath" }]],
         [
           "ts/call",
           [
@@ -6259,7 +6416,7 @@
                           ],
                           [
                             "appendWorkerLogLine",
-                            "logPath",
+                            "workerLogPath",
                             [
                               "template",
                               [

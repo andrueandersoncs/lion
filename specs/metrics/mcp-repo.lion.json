@@ -6993,6 +6993,14 @@
         ],
         [
           "quote",
+          "work/task_provenance"
+        ],
+        [
+          "quote",
+          "work/feature_wiring"
+        ],
+        [
+          "quote",
           "work/blocks"
         ],
         [
@@ -7094,6 +7102,10 @@
         ],
         [
           "quote",
+          "work/metric_sample"
+        ],
+        [
+          "quote",
           "work/brief"
         ],
         [
@@ -7115,6 +7127,22 @@
         [
           "quote",
           "work/intent_signal"
+        ],
+        [
+          "quote",
+          "work/goal"
+        ],
+        [
+          "quote",
+          "work/metric_sample"
+        ],
+        [
+          "quote",
+          "work/goal_feedback"
+        ],
+        [
+          "quote",
+          "work/qa_artifact"
         ],
         [
           "quote",
@@ -7152,6 +7180,10 @@
         [
           "quote",
           "work/verification_gate"
+        ],
+        [
+          "quote",
+          "work/metric_sample"
         ]
       ]
     },

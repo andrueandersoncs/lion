@@ -3930,9 +3930,50 @@
               "define",
               "rex",
               [
-                ".",
-                "__d0",
-                "rex"
+                "or",
+                [
+                  ".",
+                  "__d0",
+                  "rex"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "Boolean"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "env"
+                    ],
+                    "REX_BLOCK"
+                  ]
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "Boolean"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "env"
+                    ],
+                    "REX_SERVER"
+                  ]
+                ]
               ]
             ],
             [

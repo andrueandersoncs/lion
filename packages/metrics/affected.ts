@@ -7,6 +7,7 @@
 
 import { type AffectedCliOptions, runAffectedCli } from "./src/affected-cli.ts";
 import { readArguments } from "./src/report.ts";
+import { recordIterationTimingSafe } from "./src/iteration-speed-telemetry.ts";
 
 export const KNOWN_AFFECTED_FLAGS: readonly string[] = ["changed", "changed-packages", "check", "map", "no-cache", "resume", "run", "spine", "status", "stragglers", "unmapped", "untraced"];
 
@@ -21,5 +22,9 @@ export const parseAffectedArgs = (argv: readonly string[]): AffectedCliOptions =
 };
 
 if (import.meta.main) {
-  ((async () => await runAffectedCli(parseAffectedArgs(process.argv.slice(2)))))();
+  ((async () => {
+  const affT0 = Date.now();
+  await runAffectedCli(parseAffectedArgs(process.argv.slice(2)));
+  return recordIterationTimingSafe({ "detail": "bun run affected", "durationMs": (Date.now() - affT0), "loopKind": "inner_loop", "ok": ((process.exitCode ?? 0) === 0), "phase": "affected", "source": "affected-cli" });
+}))();
 }

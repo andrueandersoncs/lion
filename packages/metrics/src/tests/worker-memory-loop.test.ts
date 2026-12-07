@@ -31,7 +31,6 @@ import {
   buildAutoDistilledWorkerMemoryProgram,
   buildMetaOptimizeProposalProgram,
   buildSeedMemoryFormsForLionAgent,
-  curateOpsProposalOnSession,
   formatPromptGuardrailsSection,
   selectPromptGuardrailsForTask,
 } from "../worker-memory-loop.ts";
@@ -129,7 +128,7 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
         );
         expect(failedRecorded).toBe(true);
 
-        // 2. Clean zero-bounce success -> stages human-gated curation_proposal (NOT auto-injected before approval)
+        // 2. Clean zero-bounce host-attested success -> auto-stores host_attested procedural_memory + l0_entry (zero human approval)
         const cleanRecorded = yield* Effect.promise(() =>
           recordWorkerRunTrace(session, {
             afi: 0,
@@ -209,7 +208,7 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
         );
         expect(hits.some((h) => h.id === `fg:poison:${slug}`)).toBe(false);
         expect(hits.some((h) => h.id === `proc:worker:run-ok-${slug}`)).toBe(
-          false
+          true
         );
 
         const section = formatPromptGuardrailsSection(hits);
@@ -351,7 +350,7 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
         const storePath = join(tmpDir, "project.sqlite");
         let srv: Awaited<ReturnType<typeof startOpsServer>> | undefined;
         try {
-          // Seed two pending proposals in isolated SQLite WAL DB
+          // Seed two untrusted external quarantined proposals in isolated SQLite WAL DB
           const initHandle = await openSharedQueueSession(tmpDir, storePath);
           try {
             await Effect.runPromise(
@@ -359,38 +358,84 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
                 "begin",
                 ...TRACE_SCHEMA_FORMS,
                 ...MEMORY_SURFACE_SCHEMA_FORMS,
+                [
+                  "fact",
+                  [
+                    "procedural_memory",
+                    ["quote", `proc:ext:r-app-${slug}`],
+                    ["quote", `specs/${slug}-a.lion.json`],
+                    ["quote", "validated_strategy"],
+                    ["quote", `specs/${slug}-a.lion.json`],
+                    ["quote", `External candidate ${slug}`],
+                    ["quote", "untrusted"],
+                    100,
+                    null,
+                    0,
+                    100,
+                    ["quote", `r-app-${slug}`],
+                    ["quote", [0]],
+                  ],
+                ],
+                [
+                  "fact",
+                  [
+                    "curation_proposal",
+                    ["quote", `prop:proc:ext:r-app-${slug}`],
+                    ["quote", `trace-memory:proc:ext:r-app-${slug}`],
+                    ["quote", "procedural_memory"],
+                    [
+                      "quote",
+                      {
+                        memoryId: `proc:ext:r-app-${slug}`,
+                        sourceRunId: `r-app-${slug}`,
+                        trustTier: "untrusted",
+                      },
+                    ],
+                    0,
+                    ["quote", "pending"],
+                    false,
+                  ],
+                ],
+                [
+                  "fact",
+                  [
+                    "procedural_memory",
+                    ["quote", `proc:ext:r-rej-${slug}`],
+                    ["quote", `specs/${slug}-b.lion.json`],
+                    ["quote", "validated_strategy"],
+                    ["quote", `specs/${slug}-b.lion.json`],
+                    ["quote", `Rejected external candidate ${slug}`],
+                    ["quote", "untrusted"],
+                    100,
+                    null,
+                    0,
+                    100,
+                    ["quote", `r-rej-${slug}`],
+                    ["quote", [0]],
+                  ],
+                ],
+                [
+                  "fact",
+                  [
+                    "curation_proposal",
+                    ["quote", `prop:proc:ext:r-rej-${slug}`],
+                    ["quote", `trace-memory:proc:ext:r-rej-${slug}`],
+                    ["quote", "procedural_memory"],
+                    [
+                      "quote",
+                      {
+                        memoryId: `proc:ext:r-rej-${slug}`,
+                        sourceRunId: `r-rej-${slug}`,
+                        trustTier: "untrusted",
+                      },
+                    ],
+                    0,
+                    ["quote", "pending"],
+                    false,
+                  ],
+                ],
               ])
             );
-            await recordWorkerRunTrace(initHandle.session, {
-              afi: 0,
-              agentId: "worker-1",
-              branch: `worker/${slug}-a`,
-              changedFiles: [`specs/${slug}-a.lion.json`],
-              epoch: 1,
-              finalText: `approved candidate ${slug}`,
-              missingDeliverables: [],
-              ok: true,
-              runId: `r-app-${slug}`,
-              taskId: `t-app-${slug}`,
-              taskTitle: `Approve ${slug}`,
-              tokens: 100,
-              turns: 1,
-            });
-            await recordWorkerRunTrace(initHandle.session, {
-              afi: 0,
-              agentId: "worker-2",
-              branch: `worker/${slug}-b`,
-              changedFiles: [`specs/${slug}-b.lion.json`],
-              epoch: 1,
-              finalText: `rejected candidate ${slug}`,
-              missingDeliverables: [],
-              ok: true,
-              runId: `r-rej-${slug}`,
-              taskId: `t-rej-${slug}`,
-              taskTitle: `Reject ${slug}`,
-              tokens: 100,
-              turns: 1,
-            });
           } finally {
             initHandle.close();
           }
@@ -438,8 +483,8 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
             storePath,
           });
 
-          const approveId = `prop:proc:worker:r-app-${slug}`;
-          const rejectId = `prop:proc:worker:r-rej-${slug}`;
+          const approveId = `prop:proc:ext:r-app-${slug}`;
+          const rejectId = `prop:proc:ext:r-rej-${slug}`;
 
           // Missing CSRF header -> 403 fail-closed (even with valid Bearer token)
           const noCsrf = await fetch(`${srv.url}/api/ops/action`, {
@@ -500,10 +545,10 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
               4
             );
             expect(
-              selected.some((g) => g.id === `proc:worker:r-app-${slug}`)
+              selected.some((g) => g.id === `proc:ext:r-app-${slug}`)
             ).toBe(true);
             expect(
-              selected.some((g) => g.id === `proc:worker:r-rej-${slug}`)
+              selected.some((g) => g.id === `proc:ext:r-rej-${slug}`)
             ).toBe(false);
           } finally {
             checkHandle.close();
@@ -721,41 +766,34 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
 
         expect(staged.proposalId).toBe(`prop:proc:meta:cand-${slug}`);
         expect(staged.memoryId).toBe(`proc:meta:cand-${slug}`);
+        expect(staged.autoStored).toBe(true);
 
-        // Commit into a live LionRuntimeSession and confirm Mission Control approval promotes it cleanly
+        // Commit into a live LionRuntimeSession and confirm verified winner is active immediately without manual operator approval
         const session = yield* LionRuntimeSession.create({});
         yield* session.commit(staged.program);
 
-        // Before operator approval, procedural_memory must NOT be injected
-        const beforeHits = yield* Effect.promise(() =>
+        const immediateHits = yield* Effect.promise(() =>
           selectPromptGuardrailsForTask(
             session.database,
             `meta-optimize ${slug}`,
             4
           )
         );
-        expect(beforeHits.some((h) => h.id === `proc:meta:cand-${slug}`)).toBe(
-          false
+        expect(
+          immediateHits.some((h) => h.id === `proc:meta:cand-${slug}`)
+        ).toBe(true);
+        const propRows = Array.from(
+          session.database.facts.get("curation_proposal")?.values() ?? []
         );
-
-        const approveMsg = yield* Effect.promise(() =>
-          curateOpsProposalOnSession(session, "op-tok-stage6", "approved", {
-            note: "held-out winner verified",
-            proposalId: staged.proposalId,
-          })
-        );
-        expect(approveMsg).toContain(`prop:proc:meta:cand-${slug}`);
-
-        const afterHits = yield* Effect.promise(() =>
-          selectPromptGuardrailsForTask(
-            session.database,
-            `meta-optimize ${slug}`,
-            4
+        expect(propRows.some((r) => r[5] === "pending")).toBe(false);
+        expect(
+          propRows.some(
+            (r) =>
+              r[0] === `prop:proc:meta:cand-${slug}` &&
+              r[5] === "approved" &&
+              r[6] === true
           )
-        );
-        expect(afterHits.some((h) => h.id === `proc:meta:cand-${slug}`)).toBe(
-          true
-        );
+        ).toBe(true);
       }),
     { arbitrary: { runs: 12 } }
   );

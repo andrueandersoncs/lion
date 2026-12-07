@@ -130,9 +130,10 @@ describe("Stage-9 guardrail utility kernel, contrastive bounce distillation, and
           taskTitle: `Fix ${slug}`,
         });
         expect(bouncedPass.wroteFacts).toBe(true);
-        expect(bouncedPass.proposalId).toBe(
-          `prop:proc:contrastive:run-contrastive-${slug}`
+        expect(bouncedPass.memoryId).toBe(
+          `proc:contrastive:run-contrastive-${slug}`
         );
+        expect(bouncedPass.proposalId).toBeUndefined();
         expect(JSON.stringify(bouncedPass.program)).toContain(
           "contrastive_repair"
         );

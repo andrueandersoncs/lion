@@ -17,11 +17,12 @@ import { REPOSITORY } from "./sources.ts";
 import { compareClaimableTasksFifo, dedupeMergeItemsByBranch, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, extractTaskIdFromMergeItem, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, shouldYieldExpediteLane, type WorkBoardPostRow, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import type { BoardSnapshot } from "../../agent/src/board.ts";
 import { collectOpsBoardFromSession } from "./ops-board.ts";
+import { collectOpsAutonomyData, type OpsAutonomySnapshotSlice } from "./ops-autonomy-data.ts";
 import { sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 import { classifyTaskQaSurfacePreview, collectOpsAlignmentSnapshot, type OpsAlignmentSummary } from "./ops-alignment.ts";
 import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readFrontierMatrix, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
-import { classifyWorkTaskLane, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
+import { classifyWorkerBranchStatus, classifyWorkTaskLane, defaultMergeItemDiagnosticReason, isActiveMergeItemStatus, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
 import { type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readLatestScoutLeads, readResearchBudget, readResearchInbox, readResearchRunReports, readWorkerLogTail, readWorkerRunReports } from "./ops-snapshot-readers.ts";
 import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-memory-loop.ts";
 import { resolveGitCommonDir } from "./git-env.ts";
@@ -179,6 +180,7 @@ export interface OpsTraceMemorySummary {
 
 export interface OpsSnapshot {
   readonly alignment?: OpsAlignmentSummary | undefined;
+  readonly autonomyData?: OpsAutonomySnapshotSlice | undefined;
   readonly board?: BoardSnapshot | undefined;
   readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;
   readonly branches: OpsBranchSummary;
@@ -267,7 +269,7 @@ export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] 
   }
   const queuedBranches = new Set<string>();
   for (const mi of mergeItems) {
-    if ((mi.status === "queued") || (mi.status === "testing")) {
+    if (isActiveMergeItemStatus(mi.status)) {
       queuedBranches.add(mi.branch);
     }
   }
@@ -301,7 +303,7 @@ export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] 
             const cntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${b}`]);
             const parsedAhead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
             const ahead = Number.isFinite(parsedAhead) && (parsedAhead > 0) ? parsedAhead : 0;
-            const st = (activeBranches.has(b) ? "active-lease" : (queuedBranches.has(b) ? "queued-merge" : "orphan")) as "active-lease" | "orphan" | "queued-merge";
+            const st = classifyWorkerBranchStatus(activeBranches.has(b), queuedBranches.has(b));
             workerBranchDetails.push({ ahead, "branch": b, "status": st });
           }
         }
@@ -341,6 +343,7 @@ export const collectOpsSnapshot = async (options: {
   const hbRows = [] as Record<string, unknown>[];
   let boardSnapshot: BoardSnapshot | undefined = undefined as BoardSnapshot | undefined;
   let alignmentSnapshot: OpsAlignmentSummary | undefined = undefined as OpsAlignmentSummary | undefined;
+  let autonomyData: OpsAutonomySnapshotSlice | undefined = undefined as OpsAutonomySnapshotSlice | undefined;
   let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0, "avgCacheHitPct": 0, "avgModelMs": 0, "avgReconcileMs": 0, "avgToolMs": 0, "demotedGuardrailCount": 0, "flaggedDemoteCount": 0, "guardrailUtility": [], "latencySampleCount": 0, "totalParallelReadCalls": 0, "totalParallelReadWaves": 0 };
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
@@ -366,7 +369,7 @@ export const collectOpsSnapshot = async (options: {
       if (handle.session.database.relations.has("work/board_post")) {
         {
           const rawPosts = await queryBoardPosts(handle.session);
-          for (const bp of rawPosts.slice(0, 25)) {
+          for (const bp of rawPosts) {
             boardPosts.push(bp);
           }
         }
@@ -382,7 +385,7 @@ export const collectOpsSnapshot = async (options: {
       if (handle.session.database.relations.has("work/brief")) {
         {
           const rawBriefs = await queryWorkBriefs(handle.session);
-          for (const brf of rawBriefs.slice(0, 20)) {
+          for (const brf of rawBriefs) {
             workBriefs.push(brf);
           }
         }
@@ -390,7 +393,7 @@ export const collectOpsSnapshot = async (options: {
       if (handle.session.database.relations.has("work/verification_gate")) {
         {
           const rawGates = await queryVerificationGates(handle.session);
-          for (const vg of rawGates.slice(0, 20)) {
+          for (const vg of rawGates) {
             verificationGates.push(vg);
           }
         }
@@ -398,7 +401,7 @@ export const collectOpsSnapshot = async (options: {
       if (handle.session.database.relations.has("work/milestone")) {
         {
           const rawMs = await queryWorkMilestones(handle.session);
-          for (const ms of rawMs.slice(0, 20)) {
+          for (const ms of rawMs) {
             milestones.push(ms);
           }
         }
@@ -406,7 +409,7 @@ export const collectOpsSnapshot = async (options: {
       if (handle.session.database.relations.has("work/child_approval_pending")) {
         {
           const rawPendingAppr = await queryPendingChildApprovals(handle.session);
-          for (const pa of rawPendingAppr.slice(0, 20)) {
+          for (const pa of rawPendingAppr) {
             pendingChildApprovals.push(pa);
           }
         }
@@ -414,7 +417,7 @@ export const collectOpsSnapshot = async (options: {
       if (handle.session.database.relations.has("work/child_approval_decision")) {
         {
           const rawApprDecs = await queryChildApprovalDecisions(handle.session);
-          for (const ad of rawApprDecs.slice(0, 20)) {
+          for (const ad of rawApprDecs) {
             childApprovalDecisions.push(ad);
           }
         }
@@ -434,7 +437,7 @@ export const collectOpsSnapshot = async (options: {
           const utilRows = collectGuardrailUtilityRows(handle.session.database);
           const flaggedCount = (utilRows.filter(((u) => u.autoFlagged && !(u.demoted)))).length;
           const demotedCount = (utilRows.filter(((u) => u.demoted))).length;
-          traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)), "avgCacheHitPct": 0, "avgModelMs": 0, "avgReconcileMs": 0, "avgToolMs": 0, "demotedGuardrailCount": demotedCount, "flaggedDemoteCount": flaggedCount, "guardrailUtility": utilRows.slice(0, 8), "latencySampleCount": 0, "totalParallelReadCalls": 0, "totalParallelReadWaves": 0 };
+          traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)), "avgCacheHitPct": 0, "avgModelMs": 0, "avgReconcileMs": 0, "avgToolMs": 0, "demotedGuardrailCount": demotedCount, "flaggedDemoteCount": flaggedCount, "guardrailUtility": utilRows, "latencySampleCount": 0, "totalParallelReadCalls": 0, "totalParallelReadWaves": 0 };
           boardSnapshot = collectOpsBoardFromSession(handle.session, handle.storePath);
         }
       } catch (tmErr) {
@@ -521,6 +524,11 @@ export const collectOpsSnapshot = async (options: {
       } catch (alErr) {
         undefined;
       }
+      try {
+        autonomyData = await collectOpsAutonomyData(handle.session, resolvedStore, { "agentFrictionCount": (fricRows.filter(((fr) => fr["source"] === "agent"))).length, "completedTasks": (tasks.filter(((t) => t.status === "done"))).length, "firstPassQaPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.firstPassQaPct ?? null) : null), "intentAlignmentPct": (alignmentSnapshot !== undefined ? (alignmentSnapshot.intentAlignmentPct ?? null) : null), "totalTasks": tasks.length });
+      } catch (_autoErr) {
+        undefined;
+      }
       for (const sl of qSnap.scopeLocks) {
         scopeLocks.push({ "agentId": String((sl["agent_id"] ?? "")), "mode": String((sl["mode"] ?? "write")), "pathPrefix": String((sl["path_prefix"] ?? "")), "taskId": String((sl["task_id"] ?? "")) });
       }
@@ -556,7 +564,7 @@ export const collectOpsSnapshot = async (options: {
       const dedupMerge = dedupeMergeItemsByBranch(qSnap.mergeItems.map(((mi: Record<string, unknown>) => ({ "baseSha": String((mi["base_sha"] ?? "")), "branch": String((mi["branch"] ?? "")), "epoch": Number((mi["epoch"] ?? 0)), "headSha": String((mi["head_sha"] ?? "")), "id": String((mi["id"] ?? "")), "status": String((mi["status"] ?? "queued")) }))));
       for (const mi of dedupMerge) {
         {
-          const diag = rejByBranch.get(mi.branch);
+          const diag = mi.status === "rejected" ? rejByBranch.get(mi.branch) : undefined;
           mergeItems.push({ "baseSha": mi.baseSha, "branch": mi.branch, "conflictedFiles": ((diag !== undefined) && (diag.conflictedFiles.length > 0) ? diag.conflictedFiles : undefined), "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, "rejectionReason": ((diag !== undefined) && (diag.reason.length > 0) ? diag.reason : undefined), "status": mi.status });
         }
       }
@@ -691,6 +699,13 @@ export const collectOpsSnapshot = async (options: {
             }
           }
         }
+      } else {
+        {
+          const defaultReason = defaultMergeItemDiagnosticReason(mi.status);
+          if (defaultReason.length > 0) {
+            reason = defaultReason;
+          }
+        }
       }
       enrichedMergeItems.push({ "baseSha": mi.baseSha, "branch": mbr, "branchExists": bExists, "commitsAhead": cAhead, "conflictedFiles": mi.conflictedFiles, "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, reason, "rejectionReason": mi.rejectionReason, "status": mi.status, "supersededByMerged": superseded });
     }
@@ -771,5 +786,5 @@ export const collectOpsSnapshot = async (options: {
       traceMemory = { ...(traceMemory), "avgCacheHitPct": cacheN > 0 ? (Math.round(((sumCache / cacheN) * 10)) / 10) : 0, "avgModelMs": latN > 0 ? Math.round((sumModel / latN)) : 0, "avgReconcileMs": latN > 0 ? Math.round((sumRec / latN)) : 0, "avgToolMs": latN > 0 ? Math.round((sumTool / latN)) : 0, "latencySampleCount": latN, "totalParallelReadCalls": sumCalls, "totalParallelReadWaves": sumWaves };
     }
   }
-  return { "alignment": alignmentSnapshot, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding };
+  return { "alignment": alignmentSnapshot, autonomyData, boardPosts, branches, "budget": readResearchBudget(repoRoot), childApprovalDecisions, claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot, resolvedStore), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, "mergeItems": enrichedMergeItems, milestones, pendingChildApprovals, "processes": (options.processes ?? []), "researchRuns": (readResearchRunReports(repoRoot, resolvedStore)).map(((r: OpsResearchRunReport) => r.ok && (r.phase !== "merged") && (r.phase !== "landed") && mergedBranchSet.has(r.branchName) && !(resBranchSet.has(r.branchName)) ? { ...(r), "landedOnMain": true, "merged": true, "phase": "merged" } : r)), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, workerRuns, "board": boardSnapshot, "conductor": readOpsConductorStatus(repoRoot, resolvedStore), "selfEval": loadOpsEvalStatus(repoRoot, resolvedStore), "dbHealth": readOpsDbHealth(repoRoot, resolvedStore, dbRevision), "expediteMaxStreak": DEFAULT_MAX_CONSECUTIVE_EXPEDITED, expediteStreak, expediteYielding };
 };

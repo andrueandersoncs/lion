@@ -4689,6 +4689,14 @@
         ],
         [
           "define",
+          "improvementRecord",
+          [
+            "loadImprovementRecord",
+            "REPOSITORY"
+          ]
+        ],
+        [
+          "define",
           "improvementHtml",
           [
             "stampPage",
@@ -4698,10 +4706,7 @@
             ],
             [
               "renderImprovementHtml",
-              [
-                "loadImprovementRecord",
-                "REPOSITORY"
-              ]
+              "improvementRecord"
             ],
             "version"
           ]
@@ -4709,6 +4714,35 @@
         [
           "checkLinks",
           "improvementHtml"
+        ],
+        [
+          "define",
+          "updatesHtml",
+          [
+            "stampPage",
+            [
+              "quote",
+              "updates.html"
+            ],
+            [
+              "renderUpdatesHtml",
+              [
+                "loadUpdatesFeed",
+                "REPOSITORY",
+                [
+                  ".",
+                  "model",
+                  "blogPosts"
+                ],
+                "improvementRecord"
+              ]
+            ],
+            "version"
+          ]
+        ],
+        [
+          "checkLinks",
+          "updatesHtml"
         ],
         [
           "return",
@@ -4723,7 +4757,8 @@
               ".",
               "model",
               "repo"
-            ]
+            ],
+            "updatesHtml": "updatesHtml"
           }
         ]
       ],
@@ -4827,12 +4862,6 @@
       ]
     },
     {
-      "from": "./src/static-bm25.ts",
-      "names": [
-        "compileStaticDocsBm25Index"
-      ]
-    },
-    {
       "from": "./src/doc-probes.ts",
       "names": [
         "findDocProbes",
@@ -4923,6 +4952,19 @@
         "expandSiteCatalogTokens",
         "renderArtifactCatalogHtml",
         "renderSiteNav"
+      ]
+    },
+    {
+      "from": "./src/render-updates.ts",
+      "names": [
+        "loadUpdatesFeed",
+        "renderUpdatesHtml"
+      ]
+    },
+    {
+      "from": "./src/static-bm25.ts",
+      "names": [
+        "compileStaticDocsBm25Index"
       ]
     }
   ],
@@ -5104,6 +5146,18 @@
             ".",
             "built",
             "improvementHtml"
+          ]
+        ],
+        [
+          "array/make",
+          [
+            "quote",
+            "docs/updates.html"
+          ],
+          [
+            ".",
+            "built",
+            "updatesHtml"
           ]
         ],
         [

@@ -111,6 +111,15 @@
       ]
     },
     {
+      "from": "./ops-autonomy-data.ts",
+      "names": [
+        "collectOpsAutonomyData"
+      ],
+      "typeNames": [
+        "OpsAutonomySnapshotSlice"
+      ]
+    },
+    {
       "from": "./worker-cli.ts",
       "names": [
         "sanitizeBranchSegment"
@@ -152,7 +161,10 @@
     {
       "from": "./ops-kernel.ts",
       "names": [
+        "classifyWorkerBranchStatus",
         "classifyWorkTaskLane",
+        "defaultMergeItemDiagnosticReason",
+        "isActiveMergeItemStatus",
         "opsQueueDisplayGroup",
         "workTaskLaneLabel"
       ],
@@ -215,7 +227,7 @@
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly avgCacheHitPct: number;\n  readonly avgModelMs: number;\n  readonly avgReconcileMs: number;\n  readonly avgToolMs: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly demotedGuardrailCount: number;\n  readonly flaggedDemoteCount: number;\n  readonly guardrailCount: number;\n  readonly guardrailUtility: readonly GuardrailUtilityRow[];\n  readonly latencySampleCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly totalParallelReadCalls: number;\n  readonly totalParallelReadWaves: number;\n  readonly traceCount: number;\n}",
-    "OpsSnapshot": "{\n  readonly alignment?: OpsAlignmentSummary | undefined;\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly dbHealth?: OpsDbHealth | undefined;\n  readonly expediteMaxStreak?: number | undefined;\n  readonly expediteStreak?: number | undefined;\n  readonly expediteYielding?: boolean | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly alignment?: OpsAlignmentSummary | undefined;\n  readonly autonomyData?: OpsAutonomySnapshotSlice | undefined;\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly dbHealth?: OpsDbHealth | undefined;\n  readonly expediteMaxStreak?: number | undefined;\n  readonly expediteStreak?: number | undefined;\n  readonly expediteYielding?: boolean | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -667,30 +679,11 @@
           [
             "if",
             [
-              "or",
+              "isActiveMergeItemStatus",
               [
-                "=",
-                [
-                  ".",
-                  "mi",
-                  "status"
-                ],
-                [
-                  "quote",
-                  "queued"
-                ]
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  "mi",
-                  "status"
-                ],
-                [
-                  "quote",
-                  "testing"
-                ]
+                ".",
+                "mi",
+                "status"
               ]
             ],
             [
@@ -1085,38 +1078,19 @@
                     "define",
                     "st",
                     [
-                      "as",
+                      "classifyWorkerBranchStatus",
                       [
-                        "if",
-                        [
-                          ".call",
-                          "activeBranches",
-                          "has",
-                          "b"
-                        ],
-                        [
-                          "quote",
-                          "active-lease"
-                        ],
-                        [
-                          "if",
-                          [
-                            ".call",
-                            "queuedBranches",
-                            "has",
-                            "b"
-                          ],
-                          [
-                            "quote",
-                            "queued-merge"
-                          ],
-                          [
-                            "quote",
-                            "orphan"
-                          ]
-                        ]
+                        ".call",
+                        "activeBranches",
+                        "has",
+                        "b"
                       ],
-                      "\"active-lease\" | \"orphan\" | \"queued-merge\""
+                      [
+                        ".call",
+                        "queuedBranches",
+                        "has",
+                        "b"
+                      ]
                     ]
                   ],
                   [
@@ -1384,6 +1358,16 @@
             "OpsAlignmentSummary | undefined"
           ],
           "OpsAlignmentSummary | undefined"
+        ],
+        [
+          "let",
+          "autonomyData",
+          [
+            "as",
+            ["undefined"],
+            "OpsAutonomySnapshotSlice | undefined"
+          ],
+          "OpsAutonomySnapshotSlice | undefined"
         ],
         [
           "let",
@@ -1845,13 +1829,7 @@
                 [
                   "for-of",
                   "bp",
-                  [
-                    ".call",
-                    "rawPosts",
-                    "slice",
-                    0,
-                    25
-                  ],
+                  "rawPosts",
                   [
                     ".call",
                     "boardPosts",
@@ -2073,13 +2051,7 @@
                 [
                   "for-of",
                   "brf",
-                  [
-                    ".call",
-                    "rawBriefs",
-                    "slice",
-                    0,
-                    20
-                  ],
+                  "rawBriefs",
                   [
                     ".call",
                     "workBriefs",
@@ -2132,13 +2104,7 @@
                 [
                   "for-of",
                   "vg",
-                  [
-                    ".call",
-                    "rawGates",
-                    "slice",
-                    0,
-                    20
-                  ],
+                  "rawGates",
                   [
                     ".call",
                     "verificationGates",
@@ -2191,13 +2157,7 @@
                 [
                   "for-of",
                   "ms",
-                  [
-                    ".call",
-                    "rawMs",
-                    "slice",
-                    0,
-                    20
-                  ],
+                  "rawMs",
                   [
                     ".call",
                     "milestones",
@@ -2250,13 +2210,7 @@
                 [
                   "for-of",
                   "pa",
-                  [
-                    ".call",
-                    "rawPendingAppr",
-                    "slice",
-                    0,
-                    20
-                  ],
+                  "rawPendingAppr",
                   [
                     ".call",
                     "pendingChildApprovals",
@@ -2309,13 +2263,7 @@
                 [
                   "for-of",
                   "ad",
-                  [
-                    ".call",
-                    "rawApprDecs",
-                    "slice",
-                    0,
-                    20
-                  ],
+                  "rawApprDecs",
                   [
                     ".call",
                     "childApprovalDecisions",
@@ -2731,13 +2679,7 @@
                     "avgToolMs": 0,
                     "demotedGuardrailCount": "demotedCount",
                     "flaggedDemoteCount": "flaggedCount",
-                    "guardrailUtility": [
-                      ".call",
-                      "utilRows",
-                      "slice",
-                      0,
-                      8
-                    ],
+                    "guardrailUtility": "utilRows",
                     "latencySampleCount": 0,
                     "totalParallelReadCalls": 0,
                     "totalParallelReadWaves": 0
@@ -3807,6 +3749,30 @@
               ]
             ],
             [
+              "try",
+              [
+                "set!",
+                "autonomyData",
+                [
+                  "ts/await",
+                  [
+                    "collectOpsAutonomyData",
+                    [".", "handle", "session"],
+                    "resolvedStore",
+                    {
+                      "agentFrictionCount": [".", [".call", "fricRows", "filter", ["lambda", ["fr"], ["=", ["index", "fr", ["quote", "source"]], ["quote", "agent"]]]], "length"],
+                      "completedTasks": [".", [".call", "tasks", "filter", ["lambda", ["t"], ["=", [".", "t", "status"], ["quote", "done"]]]], "length"],
+                      "firstPassQaPct": ["if", ["!=", "alignmentSnapshot", ["undefined"]], ["??", [".", "alignmentSnapshot", "firstPassQaPct"], ["null"]], ["null"]],
+                      "intentAlignmentPct": ["if", ["!=", "alignmentSnapshot", ["undefined"]], ["??", [".", "alignmentSnapshot", "intentAlignmentPct"], ["null"]], ["null"]],
+                      "totalTasks": [".", "tasks", "length"]
+                    }
+                  ]
+                ]
+              ],
+              "_autoErr",
+              ["undefined"]
+            ],
+            [
               "for-of",
               "sl",
               [
@@ -4477,13 +4443,31 @@
                   "define",
                   "diag",
                   [
-                    ".call",
-                    "rejByBranch",
-                    "get",
+                    "if",
                     [
-                      ".",
-                      "mi",
-                      "branch"
+                      "=",
+                      [
+                        ".",
+                        "mi",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "rejected"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "rejByBranch",
+                      "get",
+                      [
+                        ".",
+                        "mi",
+                        "branch"
+                      ]
+                    ],
+                    [
+                      "undefined"
                     ]
                   ]
                 ],
@@ -6032,6 +6016,38 @@
                     ]
                   ]
                 ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "defaultReason",
+                  [
+                    "defaultMergeItemDiagnosticReason",
+                    [
+                      ".",
+                      "mi",
+                      "status"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "defaultReason",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "set!",
+                    "reason",
+                    "defaultReason"
+                  ]
+                ]
               ]
             ],
             [
@@ -7113,6 +7129,7 @@
           "return",
           {
             "alignment": "alignmentSnapshot",
+            "autonomyData": "autonomyData",
             "boardPosts": "boardPosts",
             "branches": "branches",
             "budget": [
