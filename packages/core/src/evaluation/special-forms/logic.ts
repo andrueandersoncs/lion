@@ -12,8 +12,8 @@ import { andThen, compile, compileAll, type Compiled, evaluate, Pending, runAll,
 import { boundNames, declares, type Environment, lookup, madeNow, makeEnvironment, type Scope, scopeWith, setGlobalBinding, UNBOUND } from "@/evaluation/environment";
 import { dataStrings, lambdaOf, suspend } from "@/evaluation/special-forms/lambda";
 import { compileQuery } from "@/logic/compile";
-import { queryDatabaseWithStats } from "@/logic/datomic";
-import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, declareSchemas, type LogicDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
+import { createQueryStatsObserver } from "@/logic/datomic";
+import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, declareSchemas, type LogicDatabase, queryDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
 import { makeSchema, schemaShapeKnownMsg, schemaShapeNoQuestionMsg } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
 import { certifyMergeAci } from "@/logic/proof";
@@ -352,7 +352,9 @@ export const evaluateQuery = ([_, goal, options]: typeof QueryFormSchema.Type, p
     {
       const query = yield* compileQuery(goalValue);
       const parsed = yield* parseQueryOptions(options, query.outputs);
-      const { rows, stats } = yield* queryDatabaseWithStats(store, query);
+      const observer = createQueryStatsObserver();
+      const rows = yield* queryDatabase(store, query, observer);
+      const stats = observer.finish(rows.length);
       yield* checkAssertion(store, "query", parsed.assert, rows, goalValue);
       return { "rows": applyQueryOptions(rows, parsed), stats };
     }

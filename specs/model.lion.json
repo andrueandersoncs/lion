@@ -258,6 +258,7 @@
     "private:Index": "{\n  readonly buckets: Map<string, Tuple[]>;\n  readonly positions: readonly number[];\n}",
     "Rows": "{\n  /**\n   * How many rows `lookup` gives, read from an index. Rows that cannot\n   * say, or cannot give `having`, are read only by their own goal.\n   */\n  count?(positions: readonly number[], values: readonly unknown[]): number;\n  demand?: ((inputs: Tuple) => string | undefined) | undefined;\n  /**\n   * Of some rows, each given in full, the ones held, each once, in the\n   * order every `lookup` gives them.\n   */\n  having?(tuples: readonly Tuple[]): Tuple[];\n  lookup(\n    positions: readonly number[],\n    values: readonly unknown[]\n  ): Iterable<Tuple>;\n}",
     "Reader": "{\n  readonly meet?: (\n    position: number,\n    tuple: Tuple,\n    vars: Vars,\n    fresh: boolean\n  ) => Vars | undefined;\n  readonly rows?: (position: number) => Rows | undefined;\n}",
+    "QueryObserver": "{\n  readonly beginBody?: (body: readonly Literal[]) => void;\n  readonly onStep: (\n    at: number,\n    end: number,\n    literals: readonly Literal[],\n    rowsIn: number,\n    bindsIn: readonly string[],\n    rowsOut: number,\n    bindsOut: readonly string[],\n    ms: number\n  ) => void;\n  readonly reset?: () => void;\n}",
     "Match": "{\n  readonly rule: CompiledRule;\n  /**\n   * For a row a rule that invents gives only once a key or an equality\n   * rule made its unknowns equal to other values: each such unknown, and\n   * the value it equals.\n   */\n  readonly same?: readonly (readonly [Unknown, unknown])[];\n  readonly vars: Vars;\n}",
     "private:Waiting": "{\n  readonly goal: Literal;\n  readonly why: string;\n}",
     "private:Choice": "{\n  readonly definitions: ReadonlyMap<string, readonly Constraint[]>;\n  readonly formula: Formula;\n  readonly symbols: ReadonlyMap<string, Cases>;\n  readonly waiting: readonly Waiting[];\n}",
@@ -19274,6 +19275,60 @@
       ]
     },
     {
+      "name": "collectIeJoinBatches",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["ie", "{ readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet }"],
+        ["answers", "readonly Vars[]"]
+      ],
+      "returns": "(readonly Vars[])[] | undefined",
+      "body": [
+        "begin",
+        ["define", "batches", ["as", ["array/make"], "(readonly Vars[])[]"]],
+        [
+          "for-of",
+          "vars",
+          "answers",
+          ["define", "matched", ["ieJoinMatchesForStart", [".", "ie", "block"], [".", "ie", "leftRows"], [".", "ie", "rightRows"], "vars"]],
+          ["if", ["=", "matched", ["undefined"]], ["return", ["undefined"]]],
+          [".call", "batches", "push", "matched"]
+        ],
+        ["return", "batches"]
+      ]
+    },
+    {
+      "name": "emitIeJoinBatches",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["batches", "readonly (readonly Vars[])[]"],
+        ["afterBlock", "Sink"]
+      ],
+      "returns": "LogicEffect<void>",
+      "body": [
+        "effect/gen",
+        ["let", "out", ["array/make"], "Vars[]"],
+        [
+          "for-of",
+          "group",
+          "batches",
+          [
+            "for-of",
+            "matched",
+            "group",
+            [".call", "out", "push", "matched"],
+            [
+              "if",
+              ["number/greaterThanOrEqualTo", [".", "out", "length"], "BATCH"],
+              ["block", ["yield*", ["afterBlock", "out"]], ["set!", "out", ["array/make"]]]
+            ]
+          ]
+        ],
+        ["yield*", ["afterBlock", "out"]]
+      ]
+    },
+    {
       "name": "runIeJoinBlock",
       "export": false,
       "runtimeOnly": true,
@@ -19289,40 +19344,344 @@
       "returns": "LogicEffect<void> | undefined",
       "body": [
         "begin",
-        ["define", "batches", ["as", ["array/make"], "(readonly Vars[])[]"]],
+        ["define", "batches", ["collectIeJoinBatches", "ie", "answers"]],
+        ["if", ["=", "batches", ["undefined"]], ["return", ["undefined"]]],
+        ["define", "afterBlock", ["lambda", [["out", "readonly Vars[]"]], ["flow", "model", "body", [".", [".", "ie", "block"], "end"], "out", "reader", "sink", "optimistic"]]],
+        ["return", ["emitIeJoinBatches", "batches", "afterBlock"]]
+      ]
+    },
+    {
+      "name": "sampleVarNames",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["vars", "Vars | undefined"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "cond",
+        [["=", "vars", ["undefined"]], ["array/make"]],
+        ["else", [".call", ["array/make", ["spread", [".call", "vars", "keys"]]], "sort"]]
+      ]
+    },
+    {
+      "name": "runObservedStep",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["model", "Model"],
+        ["body", "readonly Literal[]"],
+        ["at", "number"],
+        ["end", "number"],
+        ["literals", "readonly Literal[]"],
+        ["answers", "readonly Vars[]"],
+        ["reader", "Reader | undefined"],
+        ["sink", "Sink"],
+        ["optimistic", "boolean"],
+        ["observer", "QueryObserver"],
+        ["exec", "(nextOn: Sink) => LogicEffect<void>"]
+      ],
+      "returns": "LogicEffect<void>",
+      "body": [
+        ".call",
+        "Effect",
+        "suspend",
+        [
+          "lambda",
+          [],
+          [
+            "begin",
+            ["define", "t0", [".call", ["global", "performance"], "now"]],
+            ["let", "downstreamMs", 0],
+            ["let", "rowsOut", 0],
+            ["let", "sampleOut", ["as", ["undefined"], "Vars | undefined"]],
+            [
+              "define",
+              "nextOn",
+              [
+                "lambda",
+                [["out", "readonly Vars[]"]],
+                [
+                  "begin",
+                  ["set!", "rowsOut", ["number/add", "rowsOut", [".", "out", "length"]]],
+                  [
+                    "if",
+                    ["and", ["=", "sampleOut", ["undefined"]], ["number/greaterThan", [".", "out", "length"], 0]],
+                    ["set!", "sampleOut", ["index", "out", 0]]
+                  ],
+                  ["define", "d0", [".call", ["global", "performance"], "now"]],
+                  [
+                    "return",
+                    [
+                      ".call",
+                      "Effect",
+                      "ensuring",
+                      ["flow", "model", "body", "end", "out", "reader", "sink", "optimistic", "observer"],
+                      [
+                        ".call",
+                        "Effect",
+                        "sync",
+                        [
+                          "lambda",
+                          [],
+                          ["set!", "downstreamMs", ["number/add", "downstreamMs", ["number/subtract", [".call", ["global", "performance"], "now"], "d0"]]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "Sink"
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "ensuring",
+                ["exec", "nextOn"],
+                [
+                  ".call",
+                  "Effect",
+                  "sync",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      ["define", "selfMs", [".call", ["global", "Math"], "max", 0, ["number/subtract", ["number/subtract", [".call", ["global", "performance"], "now"], "t0"], "downstreamMs"]]],
+                      [".call", "observer", "onStep", "at", "end", "literals", [".", "answers", "length"], ["sampleVarNames", ["index", "answers", 0]], "rowsOut", ["sampleVarNames", "sampleOut"], "selfMs"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitJoinBlockBatches",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["atoms", "readonly JoinAtom[]"],
+        ["answers", "readonly Vars[]"],
+        ["afterBlock", "Sink"]
+      ],
+      "returns": "LogicEffect<void>",
+      "body": [
+        "effect/gen",
+        ["let", "out", ["array/make"], "Vars[]"],
         [
           "for-of",
           "vars",
           "answers",
-          ["define", "matched", ["ieJoinMatchesForStart", [".", "ie", "block"], [".", "ie", "leftRows"], [".", "ie", "rightRows"], "vars"]],
-          ["if", ["=", "matched", ["undefined"]], ["return", ["undefined"]]],
-          [".call", "batches", "push", "matched"]
-        ],
-        ["define", "afterBlock", ["lambda", [["out", "readonly Vars[]"]], ["flow", "model", "body", [".", [".", "ie", "block"], "end"], "out", "reader", "sink", "optimistic"]]],
-        [
-          "return",
           [
-            "effect/gen",
-            ["let", "out", ["array/make"], "Vars[]"],
+            "for-of",
+            "matched",
+            ["orderedJoinMatches", "atoms", "vars"],
+            [".call", "out", "push", "matched"],
             [
-              "for-of",
-              "group",
-              "batches",
+              "if",
+              ["number/greaterThanOrEqualTo", [".", "out", "length"], "BATCH"],
+              ["block", ["yield*", ["afterBlock", "out"]], ["set!", "out", ["array/make"]]]
+            ]
+          ]
+        ],
+        ["yield*", ["afterBlock", "out"]]
+      ]
+    },
+    {
+      "name": "flowObservedAtom",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["model", "Model"],
+        ["body", "readonly Literal[]"],
+        ["at", "number"],
+        ["literal", "Atom"],
+        ["answers", "readonly Vars[]"],
+        ["reader", "Reader | undefined"],
+        ["sink", "Sink"],
+        ["optimistic", "boolean"],
+        ["observer", "QueryObserver"]
+      ],
+      "returns": "LogicEffect<void>",
+      "body": [
+        "begin",
+        ["define", "rows", ["??", ["ts/opt-call", ["?.", "reader", "rows"], "at"], ["negatedRows", "model", [".", [".", "literal", "relation"], "name"]]]],
+        ["define", "meeting", ["?.", "reader", "meet"]],
+        ["define", "meet", ["cond", [["=", "meeting", ["undefined"]], ["undefined"]], ["else", ["lambda", ["tuple", "vars", "fresh"], ["meeting", "at", "tuple", "vars", "fresh"]]]], "Meet | undefined"],
+        ["define", "pending", ["cond", [["=", "rows", ["undefined"]], ["toRead", "model", [".", "literal", "relation"]]], ["else", ["undefined"]]]],
+        [
+          "define",
+          "match",
+          [
+            ".call",
+            "Effect",
+            "suspend",
+            [
+              "lambda",
+              [],
               [
-                "for-of",
-                "matched",
-                "group",
-                [".call", "out", "push", "matched"],
+                "begin",
+                ["define", "block", ["joinBlock", "model", "body", "at", "reader", "optimistic"]],
                 [
                   "if",
-                  ["number/greaterThanOrEqualTo", [".", "out", "length"], "BATCH"],
-                  ["block", ["yield*", ["afterBlock", "out"]], ["set!", "out", ["array/make"]]]
+                  ["not", ["=", "block", ["undefined"]]],
+                  [
+                    "return",
+                    [
+                      "runObservedStep",
+                      "model",
+                      "body",
+                      "at",
+                      [".", "block", "end"],
+                      [".call", [".", "block", "atoms"], "map", ["lambda", ["a"], [".", "a", "atom"]]],
+                      "answers",
+                      "reader",
+                      "sink",
+                      "optimistic",
+                      "observer",
+                      ["lambda", ["nextOn"], ["emitJoinBlockBatches", [".", "block", "atoms"], "answers", "nextOn"]]
+                    ]
+                  ]
+                ],
+                ["define", "ie", ["ieJoinBlock", "model", "body", "at", "reader", "optimistic"]],
+                [
+                  "if",
+                  ["not", ["=", "ie", ["undefined"]]],
+                  [
+                    "begin",
+                    ["define", "batches", ["collectIeJoinBatches", "ie", "answers"]],
+                    [
+                      "if",
+                      ["not", ["=", "batches", ["undefined"]]],
+                      [
+                        "return",
+                        [
+                          "runObservedStep",
+                          "model",
+                          "body",
+                          "at",
+                          [".", [".", "ie", "block"], "end"],
+                          [".call", "body", "slice", "at", [".", [".", "ie", "block"], "end"]],
+                          "answers",
+                          "reader",
+                          "sink",
+                          "optimistic",
+                          "observer",
+                          ["lambda", ["nextOn"], ["emitIeJoinBatches", "batches", "nextOn"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "runObservedStep",
+                    "model",
+                    "body",
+                    "at",
+                    ["number/add", "at", 1],
+                    ["array/make", "literal"],
+                    "answers",
+                    "reader",
+                    "sink",
+                    "optimistic",
+                    "observer",
+                    [
+                      "lambda",
+                      ["nextOn"],
+                      [
+                        "matchRows",
+                        "model",
+                        "literal",
+                        "answers",
+                        ["??", "rows", ["seen", "model", [".", [".", "literal", "relation"], "name"], "optimistic"]],
+                        "nextOn",
+                        "meet",
+                        ["latersOf", "model", "body", "at", "reader", "optimistic"],
+                        "body",
+                        "at"
+                      ]
+                    ]
+                  ]
                 ]
               ]
-            ],
-            ["yield*", ["afterBlock", "out"]]
+            ]
           ]
-        ]
+        ],
+        ["return", ["cond", [["=", "pending", ["undefined"]], "match"], ["else", [".call", "Effect", "andThen", "pending", "match"]]]]
+      ]
+    },
+    {
+      "name": "flowObserved",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["model", "Model"],
+        ["body", "readonly Literal[]"],
+        ["at", "number"],
+        ["literal", "Literal"],
+        ["answers", "readonly Vars[]"],
+        ["reader", "Reader | undefined"],
+        ["sink", "Sink"],
+        ["optimistic", "boolean"],
+        ["observer", "QueryObserver"]
+      ],
+      "returns": "LogicEffect<void>",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["isForm", "literal", ["quote", "was"]],
+          [
+            "begin",
+            ["define", "prev", ["??", ["??", [".", "model", "before"], ["?.", [".", "model", "base"], "before"]], "model"]],
+            [
+              "return",
+              [
+                "runObservedStep",
+                "model",
+                "body",
+                "at",
+                ["number/add", "at", 1],
+                ["array/make", "literal"],
+                "answers",
+                "reader",
+                "sink",
+                "optimistic",
+                "observer",
+                ["lambda", ["nextOn"], ["flow", "prev", ["array/make", ["as", ["index", [".", "literal", "parts"], 0], "Literal"]], 0, "answers", ["undefined"], "nextOn", "optimistic"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["instanceof", "literal", "Atom"]],
+          [
+            "return",
+            [
+              "runObservedStep",
+              "model",
+              "body",
+              "at",
+              ["number/add", "at", 1],
+              ["array/make", "literal"],
+              "answers",
+              "reader",
+              "sink",
+              "optimistic",
+              "observer",
+              ["lambda", ["nextOn"], [".call", "Effect", "flatMap", ["testEach", "model", "literal", "answers", "optimistic"], "nextOn"]]
+            ]
+          ]
+        ],
+        ["return", ["flowObservedAtom", "model", "body", "at", "literal", "answers", "reader", "sink", "optimistic", "observer"]]
       ]
     },
     {
@@ -19359,6 +19718,10 @@
           "optimistic",
           "",
           false
+        ],
+        [
+          "observer?",
+          "QueryObserver"
         ]
       ],
       "returns": "LogicEffect<void>",
@@ -19413,6 +19776,34 @@
                 "sink",
                 "answers"
               ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "observer",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "flowObserved",
+              "model",
+              "body",
+              "at",
+              "literal",
+              "answers",
+              "reader",
+              "sink",
+              "optimistic",
+              "observer"
             ]
           ]
         ],
@@ -19950,21 +20341,68 @@
           "optimistic",
           "",
           false
+        ],
+        [
+          "observer?",
+          "QueryObserver"
         ]
       ],
       "returns": "",
       "body": [
-        "flow",
-        "model",
-        "body",
-        0,
+        "begin",
         [
-          "array/make",
-          "start"
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "observer",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "observer",
+                  "beginBody"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "observer",
+            "beginBody",
+            "body"
+          ]
         ],
-        "reader",
-        "sink",
-        "optimistic"
+        [
+          "return",
+          [
+            "flow",
+            "model",
+            "body",
+            0,
+            [
+              "array/make",
+              "start"
+            ],
+            "reader",
+            "sink",
+            "optimistic",
+            "observer"
+          ]
+        ]
       ]
     },
     {

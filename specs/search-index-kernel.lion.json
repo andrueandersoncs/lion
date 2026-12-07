@@ -2,7 +2,7 @@
   "module": "search-index-kernel",
   "target": "packages/core/src/logic/search-index-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified lexical search scoring, fuzzy edit-tier ordering, RRF contribution, and search parameter clamping kernel.",
+  "description": "Verified lexical search scoring, Block-Max WAND pruning bounds, fuzzy edit-tier ordering, RRF contribution, and search parameter clamping kernel.",
   "functions": [
     {
       "name": "clampSearchLimit",
@@ -106,6 +106,50 @@
           "k",
           "rank"
         ]
+      ]
+    },
+    {
+      "name": "wandEffectiveThreshold",
+      "doc": "Computes the conservative non-negative Block-Max WAND pruning threshold `max(0, kthScore - margin)` so tie-breaking around `roundScore` is never dropped.",
+      "params": [
+        [
+          "kthScore",
+          "number"
+        ],
+        [
+          "margin",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/max",
+        0,
+        [
+          "number/subtract",
+          "kthScore",
+          "margin"
+        ]
+      ]
+    },
+    {
+      "name": "wandCanSkipBlock",
+      "doc": "Returns true when a posting block's upper-bound score is strictly below the active top-k WAND threshold, guaranteeing no document in the block can enter the top-k results.",
+      "params": [
+        [
+          "blockUpperBound",
+          "number"
+        ],
+        [
+          "threshold",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/lessThan",
+        "blockUpperBound",
+        "threshold"
       ]
     }
   ],
@@ -220,6 +264,115 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "wandCanSkipBlock never drops any document with score >= threshold and wandEffectiveThreshold stays in [0, kthScore]",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?docScore", "?upper", "?thr"],
+            [
+              "and",
+              ["schema/fits?", "?docScore", "value/number?"],
+              ["schema/fits?", "?upper", "value/number?"],
+              ["schema/fits?", "?thr", "value/number?"],
+              ["number/lessThanOrEqualTo", "?docScore", "?upper"],
+              ["wandCanSkipBlock", "?upper", "?thr"],
+              ["number/greaterThanOrEqualTo", "?docScore", "?thr"]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?kth", "?margin"],
+            [
+              "and",
+              ["schema/fits?", "?kth", "value/number?"],
+              ["schema/fits?", "?margin", "value/number?"],
+              ["number/greaterThanOrEqualTo", "?kth", 0],
+              ["number/greaterThanOrEqualTo", "?margin", 0],
+              [
+                "or",
+                ["number/lessThan", ["wandEffectiveThreshold", "?kth", "?margin"], 0],
+                ["number/greaterThan", ["wandEffectiveThreshold", "?kth", "?margin"], "?kth"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Block-Max WAND cursor traversal preserves block accounting and non-negative threshold invariant",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "cursorPos": "value/integer?",
+          "scored": "value/integer?",
+          "skipped": "value/integer?",
+          "threshold": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", ["quote", "cursorPos"]], 0],
+            ["=", ["object/get", "s", ["quote", "scored"]], 0],
+            ["=", ["object/get", "s", ["quote", "skipped"]], 0],
+            ["=", ["object/get", "s", ["quote", "threshold"]], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "cursorPos"]], 4],
+              ["=", ["object/get", "s2", ["quote", "cursorPos"]], ["number/add", ["object/get", "s", ["quote", "cursorPos"]], 1]],
+              ["=", ["object/get", "s2", ["quote", "scored"]], ["number/add", ["object/get", "s", ["quote", "scored"]], 1]],
+              ["=", ["object/get", "s2", ["quote", "skipped"]], ["object/get", "s", ["quote", "skipped"]]],
+              ["=", ["object/get", "s2", ["quote", "threshold"]], ["wandEffectiveThreshold", ["number/add", ["object/get", "s", ["quote", "threshold"]], 2], 1]]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", ["quote", "cursorPos"]], 4],
+              ["wandCanSkipBlock", 0, ["object/get", "s", ["quote", "threshold"]]],
+              ["=", ["object/get", "s2", ["quote", "cursorPos"]], ["number/add", ["object/get", "s", ["quote", "cursorPos"]], 1]],
+              ["=", ["object/get", "s2", ["quote", "scored"]], ["object/get", "s", ["quote", "scored"]]],
+              ["=", ["object/get", "s2", ["quote", "skipped"]], ["number/add", ["object/get", "s", ["quote", "skipped"]], 1]],
+              ["=", ["object/get", "s2", ["quote", "threshold"]], ["object/get", "s", ["quote", "threshold"]]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", ["quote", "cursorPos"]], ["object/get", "s", ["quote", "cursorPos"]]],
+              ["=", ["object/get", "s2", ["quote", "scored"]], ["object/get", "s", ["quote", "scored"]]],
+              ["=", ["object/get", "s2", ["quote", "skipped"]], ["object/get", "s", ["quote", "skipped"]]],
+              ["=", ["object/get", "s2", ["quote", "threshold"]], ["object/get", "s", ["quote", "threshold"]]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "cursorPos"]], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", ["quote", "cursorPos"]], 4],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "scored"]], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "skipped"]], 0],
+            ["=", ["number/add", ["object/get", "s", ["quote", "scored"]], ["object/get", "s", ["quote", "skipped"]]], ["object/get", "s", ["quote", "cursorPos"]]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", ["quote", "threshold"]], 0]
+          ]
+        ]
+      }
     }
   ]
 }

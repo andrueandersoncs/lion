@@ -123,6 +123,7 @@
         "Change",
         "LogicEffect",
         "NetCounts",
+        "QueryObserver",
         "Sink",
         "Tuple",
         "Vars"
@@ -260,6 +261,7 @@
     "ModelProvers": "{\n  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars) => LogicEffect<unknown>;\n  readonly prove: (model: Model, goal: unknown, vars?: Vars, options?: unknown) => LogicEffect<unknown>;\n  readonly sensitivity: (database: LogicDatabase, model: Model, goal: unknown, vars?: Vars) => LogicEffect<unknown>;\n}"
   },
   "types": {
+    "DatabaseCopyMode": "\"assume\" | \"clone\" | \"shell\"",
     "private:Merge": "readonly (readonly [number, MergeKind])[]",
     "private:Undo": "(() => void) | undefined",
     "private:Net": "ReturnType<FactChange[\"net\"]>",
@@ -13631,8 +13633,49 @@
       ]
     },
     {
+      "name": "copyFactsForMode",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["copy", "LogicDatabase"],
+        ["changing", "Iterable<string>"],
+        ["resolved", "DatabaseCopyMode"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "resolved", "shell"],
+          [
+            "begin",
+            ["for-of", "name", [".call", [".", "database", "relations"], "keys"], [".call", [".", "copy", "facts"], "set", "name", ["new", "TupleSet"]]],
+            ["return"]
+          ]
+        ],
+        [
+          "for-of",
+          ["name", "facts"],
+          [".", "database", "facts"],
+          [".call", [".", "copy", "facts"], "set", "name", ["cond", [["=", "resolved", "clone"], [".call", "facts", "clone"]], ["else", "facts"]]]
+        ],
+        [
+          "if",
+          ["=", "resolved", "assume"],
+          [
+            "for-of",
+            "name",
+            "changing",
+            ["define", "facts", [".call", [".", "database", "facts"], "get", "name"]],
+            ["if", ["not", ["=", "facts", ["undefined"]]], [".call", [".", "copy", "facts"], "set", "name", [".call", "facts", "clone"]]]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "copyOf",
-      "doc": "A database that starts as this one is and goes its own way: it shares the declarations and rules, and the facts of each relation until it changes them, when it changes its own copy. A rule it adds or takes back changes only its own list of rules. It keeps no invariants: an invariant keeps the database itself, and a change made here is only assumed. So an invariant that asks with `assuming` does not ask itself again, and holds of the same facts in whatever order they came.",
+      "doc": "Creates a derived `LogicDatabase` in one of three modes: `\"assume\"` (default: shares untouched facts and rules, clones `changing` facts, omits invariants), `\"clone\"` (deep-clones all facts, rules, invariants, revision, and txLog), or `\"shell\"` (copies declarations, schemas, definitions, rules, excisions, and nextTxId with empty `TupleSet`s and empty `txLog`). Boolean `true`/`false` are accepted as aliases for `\"clone\"`/`\"assume\"`.",
       "runtimeOnly": true,
       "params": [
         [
@@ -13641,17 +13684,31 @@
         ],
         [
           "changing",
-          "Iterable<string>"
+          "Iterable<string>",
+          [
+            "array/make"
+          ]
         ],
         [
-          "fullClone",
-          "",
-          false
+          "mode",
+          "DatabaseCopyMode | boolean",
+          "assume"
         ]
       ],
-      "returns": "",
+      "returns": "LogicDatabase",
       "body": [
         "begin",
+        [
+          "define",
+          "resolved",
+          [
+            "cond",
+            [["=", "mode", true], "clone"],
+            [["=", "mode", false], "assume"],
+            ["else", "mode"]
+          ],
+          "DatabaseCopyMode"
+        ],
         [
           "define",
           "copy",
@@ -13674,279 +13731,50 @@
         ],
         [
           "for-of",
-          [
-            "name",
-            "relation"
-          ],
-          [
-            ".",
-            "database",
-            "relations"
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "copy",
-              "relations"
-            ],
-            "set",
-            "name",
-            "relation"
-          ]
+          ["name", "relation"],
+          [".", "database", "relations"],
+          [".call", [".", "copy", "relations"], "set", "name", "relation"]
         ],
         [
           "for-of",
-          [
-            "name",
-            "schema"
-          ],
-          [
-            ".",
-            "database",
-            "schemas"
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "copy",
-              "schemas"
-            ],
-            "set",
-            "name",
-            "schema"
-          ]
+          ["name", "schema"],
+          [".", "database", "schemas"],
+          [".call", [".", "copy", "schemas"], "set", "name", "schema"]
         ],
         [
           "for-of",
-          [
-            "name",
-            "def"
-          ],
-          [
-            ".",
-            "database",
-            "definitions"
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "copy",
-              "definitions"
-            ],
-            "set",
-            "name",
-            "def"
-          ]
+          ["name", "def"],
+          [".", "database", "definitions"],
+          [".call", [".", "copy", "definitions"], "set", "name", "def"]
         ],
-        [
-          "for-of",
-          [
-            "name",
-            "facts"
-          ],
-          [
-            ".",
-            "database",
-            "facts"
-          ],
-          [
-            ".call",
-            [
-              ".",
-              "copy",
-              "facts"
-            ],
-            "set",
-            "name",
-            [
-              "cond",
-              [
-                "fullClone",
-                [
-                  ".call",
-                  "facts",
-                  "clone"
-                ]
-              ],
-              [
-                "else",
-                "facts"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            "fullClone"
-          ],
-          [
-            "begin",
-            [
-              "for-of",
-              "name",
-              "changing",
-              [
-                "define",
-                "facts",
-                [
-                  ".call",
-                  [
-                    ".",
-                    "database",
-                    "facts"
-                  ],
-                  "get",
-                  "name"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    "=",
-                    "facts",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    ".call",
-                    [
-                      ".",
-                      "copy",
-                      "facts"
-                    ],
-                    "set",
-                    "name",
-                    [
-                      ".call",
-                      "facts",
-                      "clone"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
+        ["copyFactsForMode", "database", "copy", "changing", "resolved"],
         [
           "set-prop!",
           "copy",
           "rules",
           [
             "cond",
-            [
-              "fullClone",
-              [
-                "array/make",
-                [
-                  "spread",
-                  [
-                    ".",
-                    "database",
-                    "rules"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                ".",
-                "database",
-                "rules"
-              ]
-            ]
+            [["=", "resolved", "assume"], [".", "database", "rules"]],
+            ["else", ["array/make", ["spread", [".", "database", "rules"]]]]
           ]
         ],
         [
           "if",
-          "fullClone",
+          ["=", "resolved", "clone"],
           [
             "begin",
-            [
-              "set-prop!",
-              "copy",
-              "invariants",
-              [
-                "array/make",
-                [
-                  "spread",
-                  [
-                    ".",
-                    "database",
-                    "invariants"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "set-prop!",
-              "copy",
-              "revision",
-              [
-                ".",
-                "database",
-                "revision"
-              ]
-            ]
+            ["set-prop!", "copy", "invariants", ["array/make", ["spread", [".", "database", "invariants"]]]],
+            ["set-prop!", "copy", "revision", [".", "database", "revision"]]
           ]
         ],
         [
-          "set-prop!",
-          "copy",
-          "txLog",
-          [
-            "array/make",
-            [
-              "spread",
-              [
-                ".",
-                "database",
-                "txLog"
-              ]
-            ]
-          ]
+          "if",
+          ["not", ["=", "resolved", "shell"]],
+          ["set-prop!", "copy", "txLog", ["array/make", ["spread", [".", "database", "txLog"]]]]
         ],
-        [
-          "set-prop!",
-          "copy",
-          "excisions",
-          [
-            "array/make",
-            [
-              "spread",
-              [
-                ".",
-                "database",
-                "excisions"
-              ]
-            ]
-          ]
-        ],
-        [
-          "set-prop!",
-          "copy",
-          "nextTxId",
-          [
-            ".",
-            "database",
-            "nextTxId"
-          ]
-        ],
-        [
-          "return",
-          "copy"
-        ]
+        ["set-prop!", "copy", "excisions", ["array/make", ["spread", [".", "database", "excisions"]]]],
+        ["set-prop!", "copy", "nextTxId", [".", "database", "nextTxId"]],
+        ["return", "copy"]
       ]
     },
     {
@@ -15170,6 +14998,10 @@
         [
           "taking",
           "() => readonly [A, Sink]"
+        ],
+        [
+          "observer?",
+          "QueryObserver"
         ]
       ],
       "returns": "",
@@ -15224,7 +15056,15 @@
                             "each",
                             "model",
                             "body",
-                            "sink"
+                            "sink",
+                            [
+                              "undefined"
+                            ],
+                            [
+                              "undefined"
+                            ],
+                            false,
+                            "observer"
                           ]
                         ],
                         [
@@ -15286,18 +15126,59 @@
                     "lambda",
                     [],
                     [
-                      "run",
+                      "begin",
                       [
-                        "object/spread",
+                        "if",
                         [
-                          "kv",
-                          "bodies",
-                          "alternatives"
+                          "and",
+                          [
+                            "not",
+                            [
+                              "=",
+                              "observer",
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          [
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "observer",
+                                "reset"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ]
                         ],
                         [
-                          "kv",
-                          "model",
-                          "base"
+                          ".call",
+                          "observer",
+                          "reset"
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          "run",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "bodies",
+                              "alternatives"
+                            ],
+                            [
+                              "kv",
+                              "model",
+                              "base"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -15463,6 +15344,10 @@
         [
           "outputs",
           "readonly string[]"
+        ],
+        [
+          "observer?",
+          "QueryObserver"
         ]
       ],
       "returns": "",
@@ -15571,7 +15456,8 @@
                 ]
               ]
             ]
-          ]
+          ],
+          "observer"
         ],
         [
           "lambda",
@@ -15594,11 +15480,12 @@
     },
     {
       "name": "queryDatabase",
-      "doc": "Runs a query and returns one record per distinct answer.",
+      "doc": "Runs a query and returns one record per distinct answer, optionally notifying `observer` for per-clause profiling without altering the query execution plan.",
       "localNames": [
         "database",
         "bodies",
-        "outputs"
+        "outputs",
+        "observer"
       ],
       "runtimeOnly": true,
       "params": [
@@ -15609,6 +15496,10 @@
         [
           "{ bodies, outputs }",
           "CompiledQuery"
+        ],
+        [
+          "observer?",
+          "QueryObserver"
         ]
       ],
       "returns": "",
@@ -15626,7 +15517,8 @@
             "database",
             "model",
             "bodies",
-            "outputs"
+            "outputs",
+            "observer"
           ]
         ]
       ]
