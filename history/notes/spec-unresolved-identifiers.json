@@ -1,0 +1,100 @@
+{
+  "alternatives": [
+    {
+      "option": "Only delete stray packages/metrics/logPath and keep the single-line worker-cli fix without broadening the extractor/policy guard",
+      "rejected": "Leaves the entire silent-stringification bug class open for any future camelCase/PascalCase typo or same-block forward-referenced local variable (such as the real clearTimeout(\"timer\") leak discovered in ops-conductor.ts)."
+    },
+    {
+      "option": "Require [\"quote\", ...] for every lowercase single-word string literal across all 688 specs immediately",
+      "rejected": "Breaks Lion's intentional bare-string shorthand across 166 legacy core specs (3,771 lowercase tags/types) while camelCase + PascalCase + SCREAMING_SNAKE_CASE + same-block forward-local catches both real production bugs with zero false positives and only ~200 intentional legacy literals to quote."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extend spec-unresolved-constant-kernel and spec-unresolved-constants to catch unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-enclosing-block forward-referenced local identifiers",
+      "says": {
+        "area": "metrics",
+        "because": "Lion's spec compiler treats any bare string not in lexical scope as JSON.stringify(expr), which silently turned worker-cli's logPath typo into a stray packages/metrics/logPath file and ops-conductor's forward-referenced timer into a no-op clearTimeout(\"timer\") timer leak; generalizing the verified spec-unresolved-constants guard closes all four identifier subclasses at extract and policy time with zero false positives",
+        "chose": "unified-spec-unresolved-identifier-guard",
+        "decision": "spec-unresolved-identifiers-design",
+        "over": [
+          "delete-stray-file-point-fix-only",
+          "ban-all-lowercase-bare-strings-immediately"
+        ]
+      }
+    },
+    {
+      "quote": "spec-unresolved-constant-kernel proves classifyUnresolvedIdentifier and shouldFlagUnresolvedIdentifier, and spec-unresolved-constants detects constant, camel_identifier, pascal_identifier, and forward_local bare strings across specs",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "spec-unresolved-identifiers-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "spec-unresolved-identifiers-invariant",
+        "statement": "Every Lion module spec fails closed in extract and policy on unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-enclosing-block forward-referenced local bare identifiers before they silently compile into string literals"
+      }
+    },
+    {
+      "quote": "spec-unresolved-constant-kernel proves classifyUnresolvedIdentifier and shouldFlagUnresolvedIdentifier, and spec-unresolved-constants detects constant, camel_identifier, pascal_identifier, and forward_local bare strings across specs",
+      "says": {
+        "area": "metrics",
+        "behavior": "spec-unresolved-identifiers-ready",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "ops-conductor.lion.json declares timer before finish in runTextSubprocess so clearTimeout(timer) cancels the real handle instead of emitting clearTimeout(\"timer\")",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-conductor-timer-tdz-fixed",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-conductor-timer-tdz-rule",
+        "statement": "runTextSubprocess in ops-conductor.ts binds timer before finish and cancels the real timer handle with clearTimeout(timer)"
+      }
+    },
+    {
+      "quote": "ops-conductor.lion.json declares timer before finish in runTextSubprocess so clearTimeout(timer) cancels the real handle instead of emitting clearTimeout(\"timer\")",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-conductor-timer-tdz-fixed",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "spec-unresolved-identifiers-proofs-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "spec-unresolved-identifiers-proofs-rule",
+        "statement": "Mission Control auto-discovers verified formal and TLA+ proof shards for unresolved spec identifier enforcement alongside mutation tests and docs"
+      }
+    },
+    {
+      "quote": "Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant",
+      "says": {
+        "area": "metrics",
+        "behavior": "spec-unresolved-identifiers-proofs-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant. Every future camelCase/PascalCase typo, missing constant, or same-block forward-referenced local variable in any specs/**/*.lion.json fails closed at bun run extract and bun run policy before silently compiling into a TypeScript string literal, while @lionlang/core generated TypeScript remains byte-for-byte unchanged.",
+  "context": "An untracked packages/metrics/logPath file blocked bun run merge-main and Mission Control hot-reload because worker-cli.lion.json passed bare \"logPath\" (typo for workerLogPath) to appendWorkerLogLine, which Lion's spec compiler silently emitted as string literal \"logPath\". Auditing all 688 specs revealed a second live production bug in ops-conductor.lion.json where finish called clearTimeout(\"timer\") before timer was declared four lines later, leaking 60-second timers on every runTextSubprocess call. Existing spec-unresolved-constants only caught SCREAMING_SNAKE_CASE constants.",
+  "decision": "Extend spec-unresolved-constant-kernel and spec-unresolved-constants to catch unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-enclosing-block forward-referenced local identifiers. Specifically, spec-unresolved-constant-kernel proves classifyUnresolvedIdentifier and shouldFlagUnresolvedIdentifier, and spec-unresolved-constants detects constant, camel_identifier, pascal_identifier, and forward_local bare strings across specs; ops-conductor.lion.json declares timer before finish in runTextSubprocess so clearTimeout(timer) cancels the real handle instead of emitting clearTimeout(\"timer\"); and all legacy bare camelCase/PascalCase/forward-local string literals across specs/**/*.lion.json are explicitly quoted.",
+  "title": "Fail closed on unresolved camelCase, PascalCase, and forward-local spec identifiers"
+}

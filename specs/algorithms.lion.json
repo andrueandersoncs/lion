@@ -314,7 +314,10 @@
                         "inp",
                         "kind"
                       ],
-                      "relation"
+                      [
+                        "quote",
+                        "relation"
+                      ]
                     ],
                     [
                       "not",

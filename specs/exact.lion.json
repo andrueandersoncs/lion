@@ -623,7 +623,10 @@
         {
           "name": "name",
           "modifiers": "override readonly",
-          "init": "ArithmeticError"
+          "init": [
+            "quote",
+            "ArithmeticError"
+          ]
         },
         {
           "name": "number",

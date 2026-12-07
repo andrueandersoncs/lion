@@ -281,8 +281,14 @@
               "quote",
               "lca"
             ],
-            "distA",
-            "distB"
+            [
+              "quote",
+              "distA"
+            ],
+            [
+              "quote",
+              "distB"
+            ]
           ],
           "lca"
         ],

@@ -564,14 +564,17 @@ const runTextSubprocess = async (repoRoot: string, args: readonly string[], time
   const child = spawn("bun", [...(args)], { "cwd": repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
   const chunks = [] as string[];
   let settled: boolean = false;
+  let timer: ReturnType<typeof setTimeout> | undefined = undefined;
   const finish = (txt: string) => {
   if (!(settled)) {
     settled = true;
-    clearTimeout("timer");
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
     resolve(txt);
   }
 };
-  const timer = setTimeout((() => {
+  timer = setTimeout((() => {
   child.kill("SIGTERM");
   return finish("");
 }), timeoutMs);

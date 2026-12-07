@@ -1,0 +1,99 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "spec-unresolved-identifiers",
+      "2026-12-07",
+      "Eliminating Silent Unbound-Identifier Stringification Across All 688 Lion Specs",
+      "A stray untracked packages/metrics/logPath file led to two real silent-stringification bugs (worker-cli logging to literal \"logPath\" and ops-conductor calling no-op clearTimeout(\"timer\") before timer was declared). Lion now generalizes its verified spec-unresolved-constants kernel and analyzer to fail closed in both bun run extract and bun run policy on all four unresolved identifier subclasses — SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-enclosing-block forward-referenced locals — with 8 kernel theorems, 9 Mission Control formal & TLA+ proofs, 3-stage bootstrap parity across 688 specs, and 0 bytes changed in @lionlang/core.",
+      [
+        "quote",
+        ["compiler", "specs", "verification", "tla-plus", "policy", "correctness"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "In JSON-based Lion specs, bare strings double as variable references (when bound in lexical/module scope) and historical string-literal shorthands (when unbound). Whenever a bare identifier typo or temporal-dead-zone forward reference is passed to a function that accepts a `string` — like `appendWorkerLogLine(logPath: string, ...)` or Node's `clearTimeout(id?: string | number | Timeout)` — both TypeScript and unit tests can silently miss it while Lion emits `JSON.stringify(name)`.",
+              "Tracing an untracked `packages/metrics/logPath` file that blocked `bun run merge-main` and Mission Control auto-fast-forward uncovered **two live production bugs** from this exact compiler class: `appendWorkerLogLine(\"logPath\", ...)` in `worker-cli.ts` (typo for `workerLogPath`) and `clearTimeout(\"timer\")` in `ops-conductor.ts` (referencing `timer` four statements before `const timer = setTimeout(...)`, leaking 60-second timers on every `runTextSubprocess` call)."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Specs Verified",
+                "note": "Exact 3-stage bootstrap (Stage 1 === Stage 2 === Stage 0, 983 theorems)",
+                "value": "688"
+              },
+              {
+                "label": "Identifier Classes Guarded",
+                "note": "SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-block forward_local",
+                "value": "4/4"
+              },
+              {
+                "label": "Kernel + Mission Control Proofs",
+                "note": "8 verified-kernel theorems + 5 formal/SMT + 4 TLA+ checks (proof/valid? = true)",
+                "value": "17/17"
+              },
+              {
+                "label": "@lionlang/core Emitted Diff",
+                "note": "Quoting legacy bare literals compiles to byte-for-byte identical TypeScript",
+                "value": "0 bytes"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. One unified verified kernel covering all four silent-stringification subclasses"
+          },
+          {
+            "kind": "prose",
+            "text": "`specs/metrics/spec-unresolved-constant-kernel.lion.json` expands to **8 universal `proof/prove` theorems** (`proof/valid? = true`) via `classifyUnresolvedIdentifier` and `shouldFlagUnresolvedIdentifier`, proving soundness (bound variables and known builtins always return `\"none\"`), completeness (flags iff unbound non-builtin and any of the 4 subclasses matches), strict priority (`forward_local > constant > camel_identifier > pascal_identifier`), and strict generalization over `shouldFlagUnresolvedConstant`. `specs/metrics/spec-unresolved-constants.lion.json` upgrades its lexical scope walker to cover `defaultName`, `localNames`, `define-destr`/`let-destr`/`let-decl`, `effect/gen`, `effect/gen-self`, `while`, `for-await`, `switch`, `ts/fn`, `ts/gen`, `ts/call-t` arguments, recursive lambda pre-binding, `for-of` tuple destructuring, and same-enclosing-block future-declaration sets (`futureScope`)."
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"classify\", [\"lambda\", [\"s\", \"c\", \"p\", \"f\", \"inScope\", \"builtin\"], [\"cond\", [[\"or\", \"inScope\", \"builtin\"], [\"quote\", \"none\"]], [\"f\", [\"quote\", \"forward_local\"]], [\"s\", [\"quote\", \"constant\"]], [\"c\", [\"quote\", \"camel_identifier\"]], [\"p\", [\"quote\", \"pascal_identifier\"]], [\"else\", [\"quote\", \"none\"]]]]],\n  [\"array/make\", [\"classify\", false, true, false, false, false, false], [\"classify\", false, false, false, true, false, false], [\"classify\", false, true, false, false, true, false], [\"classify\", true, false, false, false, false, false]]\n]",
+            "kind": "code",
+            "label": "Verified 4-class unresolved spec identifier classifier (catches logPath and forward-ref timer while staying sound on in-scope bindings)",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Fixing ops-conductor's timer leak and quoting 209 legacy literals with 0 bytes of core diff"
+          },
+          {
+            "kind": "prose",
+            "text": "In `specs/metrics/ops-conductor.lion.json`, `runTextSubprocess` now declares `let timer: ReturnType<typeof setTimeout> | undefined = undefined` before `finish` and guards `if (timer !== undefined) { clearTimeout(timer); }`, eliminating the silent `clearTimeout(\"timer\")` no-op. Across all 688 specs in the monorepo, only 28 files held intentional bare `camelCase`, `PascalCase`, or forward-shadowed literals (209 total occurrences, including 96 `object/get`/`object/set` keys in `specs/lion-compiler.lion.json`). Wrapping them in `[\"quote\", \"...\"]` left `packages/core/src/`, `packages/cli/src/`, `packages/typesafe-ai/src/`, and `packages/metrics/src/lion-compiler.ts` **byte-for-byte identical** under `bun run extract --bootstrap`."
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Modular Mission Control proofs, TLA+ model, and mutation anchors"
+          },
+          {
+            "kind": "prose",
+            "text": "Standalone Mission Control proof shards `packages/metrics/ops/proofs/spec-unresolved-identifiers.formal.lion.json` (3 `proof/prove` + 2 `proof/smt` checks including omission sensitivity and mutual exclusion) and `packages/metrics/ops/proofs/spec-unresolved-identifiers.tla.lion.json` (`proof/invariant`, negative `proof/bmc` demonstrating silent stringification when the camelCase guard is omitted, weak-fairness `proof/liveness`, and `proof/refines`) auto-register in Mission Control's Proofs tab, backed by 4 targeted mutation anchors in `specs/metrics/mutations.lion.json`."
+          },
+          {
+            "code": "bunx vitest run packages/metrics/src/tests/policy-spec-unresolved-constants.test.ts\nbun run extract --bootstrap && bun run policy",
+            "kind": "code",
+            "label": "Running property tests, 3-stage compiler bootstrap, and repo-wide Datalog policy",
+            "lang": "shell"
+          },
+          {
+            "kind": "callout",
+            "text": "Upfront caveats and tradeoffs: (1) Single-word lowercase bare string literals (such as `\"utf8\"`, `\"string\"`, `\"ok\"`) remain permitted unless they collide with a later declaration in an enclosing block (`forward_local`), preserving Lion's shorthand in 166 legacy specs without touching 3,771 lowercase tags — so a single-word lowercase variable typo passed to a `string`-typed parameter is still only caught if declared later in the same block or explicitly quoted by convention; (2) intentional `SCREAMING_SNAKE_CASE`, `camelCase`, and `PascalCase` string literals in specs must now be wrapped in `[\"quote\", \"...\"]`; (3) existing WAL policy relation `spec_unresolved_constant(spec_ref, detail)` keeps its exact 2-column arity; and (4) `@lionlang/core` emitted TypeScript has a `0 byte` diff and `0` runtime overhead.",
+            "title": "Tradeoffs & Measured Caveats",
+            "tone": "info"
+          }
+        ]
+      ]
+    ]
+  ]
+]

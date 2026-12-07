@@ -531,9 +531,15 @@
         "Set",
         [
           "array/make",
-          "atLeast",
+          [
+            "quote",
+            "atLeast"
+          ],
           "above",
-          "atMost",
+          [
+            "quote",
+            "atMost"
+          ],
           "below",
           [
             "quote",
@@ -569,7 +575,10 @@
             "max"
           ],
           "count",
-          "countUnique",
+          [
+            "quote",
+            "countUnique"
+          ],
           [
             "quote",
             "sum"
@@ -578,8 +587,14 @@
           "median",
           "unique",
           "collect",
-          "argMin",
-          "argMax"
+          [
+            "quote",
+            "argMin"
+          ],
+          [
+            "quote",
+            "argMax"
+          ]
         ]
       ]
     },
@@ -2857,7 +2872,10 @@
               [
                 "=",
                 "key",
-                "atLeast"
+                [
+                  "quote",
+                  "atLeast"
+                ]
               ],
               [
                 "=",
@@ -2964,12 +2982,18 @@
             [
               "=",
               "key",
-              "atLeast"
+              [
+                "quote",
+                "atLeast"
+              ]
             ],
             [
               "=",
               "key",
-              "atMost"
+              [
+                "quote",
+                "atMost"
+              ]
             ]
           ],
           [
@@ -8704,7 +8728,10 @@
             [
               "=",
               "kind",
-              "countUnique"
+              [
+                "quote",
+                "countUnique"
+              ]
             ]
           ],
           [
@@ -8827,12 +8854,18 @@
                     [
                       "=",
                       "kind",
-                      "argMin"
+                      [
+                        "quote",
+                        "argMin"
+                      ]
                     ],
                     [
                       "=",
                       "kind",
-                      "argMax"
+                      [
+                        "quote",
+                        "argMax"
+                      ]
                     ]
                   ],
                   [

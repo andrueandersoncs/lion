@@ -4990,6 +4990,14 @@
                 "boolean"
               ],
               [
+                "let",
+                "timer",
+                [
+                  "undefined"
+                ],
+                "ReturnType<typeof setTimeout> | undefined"
+              ],
+              [
                 "define",
                 "finish",
                 [
@@ -5014,12 +5022,22 @@
                         true
                       ],
                       [
-                        "ts/call",
+                        "if",
                         [
-                          "global",
-                          "clearTimeout"
+                          "!=",
+                          "timer",
+                          [
+                            "undefined"
+                          ]
                         ],
-                        "timer"
+                        [
+                          "ts/call",
+                          [
+                            "global",
+                            "clearTimeout"
+                          ],
+                          "timer"
+                        ]
                       ],
                       [
                         "resolve",
@@ -5030,7 +5048,7 @@
                 ]
               ],
               [
-                "define",
+                "set!",
                 "timer",
                 [
                   "ts/call",

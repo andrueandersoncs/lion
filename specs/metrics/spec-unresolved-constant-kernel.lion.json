@@ -2,7 +2,7 @@
   "module": "metrics-spec-unresolved-constant-kernel",
   "target": "packages/metrics/src/spec-unresolved-constant-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified pure predicates for detecting unresolved SCREAMING_SNAKE_CASE constant identifiers in Lion module specs before they silently compile into JS string literals.",
+  "description": "Formally verified pure predicates for detecting unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-block forward-referenced local identifiers in Lion module specs before they silently compile into JS string literals.",
   "imports": [],
   "constants": [],
   "functions": [
@@ -229,6 +229,143 @@
           "isBuiltin"
         ]
       ]
+    },
+    {
+      "name": "classifyUnresolvedIdentifier",
+      "export": true,
+      "doc": "Classifies an expression bare string into \"forward_local\", \"constant\", \"camel_identifier\", \"pascal_identifier\", or \"none\" while guaranteeing bound symbols and builtins always return \"none\".",
+      "params": [
+        [
+          "isScreaming",
+          "boolean"
+        ],
+        [
+          "isCamel",
+          "boolean"
+        ],
+        [
+          "isPascal",
+          "boolean"
+        ],
+        [
+          "isForwardLocal",
+          "boolean"
+        ],
+        [
+          "isInScope",
+          "boolean"
+        ],
+        [
+          "isBuiltin",
+          "boolean"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            "isInScope",
+            "isBuiltin"
+          ],
+          [
+            "quote",
+            "none"
+          ]
+        ],
+        [
+          "isForwardLocal",
+          [
+            "quote",
+            "forward_local"
+          ]
+        ],
+        [
+          [
+            "shouldFlagUnresolvedConstant",
+            "isScreaming",
+            "isInScope",
+            "isBuiltin"
+          ],
+          [
+            "quote",
+            "constant"
+          ]
+        ],
+        [
+          "isCamel",
+          [
+            "quote",
+            "camel_identifier"
+          ]
+        ],
+        [
+          "isPascal",
+          [
+            "quote",
+            "pascal_identifier"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "none"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnresolvedIdentifier",
+      "export": true,
+      "doc": "Returns true iff an expression bare string is classified as an unresolved constant, camelCase, PascalCase, or forward-referenced local identifier.",
+      "params": [
+        [
+          "isScreaming",
+          "boolean"
+        ],
+        [
+          "isCamel",
+          "boolean"
+        ],
+        [
+          "isPascal",
+          "boolean"
+        ],
+        [
+          "isForwardLocal",
+          "boolean"
+        ],
+        [
+          "isInScope",
+          "boolean"
+        ],
+        [
+          "isBuiltin",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "not",
+        [
+          "=",
+          [
+            "classifyUnresolvedIdentifier",
+            "isScreaming",
+            "isCamel",
+            "isPascal",
+            "isForwardLocal",
+            "isInScope",
+            "isBuiltin"
+          ],
+          [
+            "quote",
+            "none"
+          ]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -418,6 +555,144 @@
             ]
           ],
           true
+        ]
+      ]
+    },
+    {
+      "name": "classifyUnresolvedIdentifier never flags symbols in scope or known builtins",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?s",
+            "?c",
+            "?p",
+            "?f",
+            "?inScope",
+            "?builtin"
+          ],
+          [
+            "and",
+            ["schema/fits?", "?s", "value/boolean?"],
+            ["schema/fits?", "?c", "value/boolean?"],
+            ["schema/fits?", "?p", "value/boolean?"],
+            ["schema/fits?", "?f", "value/boolean?"],
+            ["schema/fits?", "?inScope", "value/boolean?"],
+            ["schema/fits?", "?builtin", "value/boolean?"],
+            [
+              "or",
+              ["=", "?inScope", true],
+              ["=", "?builtin", true]
+            ],
+            [
+              "not",
+              [
+                "=",
+                ["classifyUnresolvedIdentifier", "?s", "?c", "?p", "?f", "?inScope", "?builtin"],
+                ["quote", "none"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnresolvedIdentifier flags iff unbound non-builtin and at least one identifier class holds",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?s",
+            "?c",
+            "?p",
+            "?f",
+            "?inScope",
+            "?builtin"
+          ],
+          [
+            "and",
+            ["schema/fits?", "?s", "value/boolean?"],
+            ["schema/fits?", "?c", "value/boolean?"],
+            ["schema/fits?", "?p", "value/boolean?"],
+            ["schema/fits?", "?f", "value/boolean?"],
+            ["schema/fits?", "?inScope", "value/boolean?"],
+            ["schema/fits?", "?builtin", "value/boolean?"],
+            [
+              "not",
+              [
+                "=",
+                ["shouldFlagUnresolvedIdentifier", "?s", "?c", "?p", "?f", "?inScope", "?builtin"],
+                [
+                  "and",
+                  ["not", "?inScope"],
+                  ["not", "?builtin"],
+                  ["or", "?s", "?c", "?p", "?f"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyUnresolvedIdentifier gives forward_local strict priority over constant, camel, and pascal when unbound",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?s",
+            "?c",
+            "?p"
+          ],
+          [
+            "and",
+            ["schema/fits?", "?s", "value/boolean?"],
+            ["schema/fits?", "?c", "value/boolean?"],
+            ["schema/fits?", "?p", "value/boolean?"],
+            [
+              "not",
+              [
+                "=",
+                ["classifyUnresolvedIdentifier", "?s", "?c", "?p", true, false, false],
+                ["quote", "forward_local"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldFlagUnresolvedIdentifier strictly generalizes shouldFlagUnresolvedConstant",
+      "kind": "prove",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?s",
+            "?c",
+            "?p",
+            "?f",
+            "?inScope",
+            "?builtin"
+          ],
+          [
+            "and",
+            ["schema/fits?", "?s", "value/boolean?"],
+            ["schema/fits?", "?c", "value/boolean?"],
+            ["schema/fits?", "?p", "value/boolean?"],
+            ["schema/fits?", "?f", "value/boolean?"],
+            ["schema/fits?", "?inScope", "value/boolean?"],
+            ["schema/fits?", "?builtin", "value/boolean?"],
+            ["=", ["shouldFlagUnresolvedConstant", "?s", "?inScope", "?builtin"], true],
+            ["=", ["shouldFlagUnresolvedIdentifier", "?s", "?c", "?p", "?f", "?inScope", "?builtin"], false]
+          ]
         ]
       ]
     }

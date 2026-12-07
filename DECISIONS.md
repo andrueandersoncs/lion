@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 690 questions have been decided, 429 records explain them, and of what the records assert, 2208 hold when Lion is run, 0 are broken, 865 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 691 questions have been decided, 430 records explain them, and of what the records assert, 2214 hold when Lion is run, 0 are broken, 866 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -696,6 +696,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`ops-process-log-progress-and-heartbeat-noise-design`](#ops-process-log-progress-and-heartbeat-noise-design) | `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` | [Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats](#ops-process-log-progress-and-heartbeat-noise) |
 | 2026-12-07 | [`autonomous-memory-storage-design`](#autonomous-memory-storage-design) | `autonomous-host-memory-storage-and-self-healing-decay` | [Automatic trace memory storage, background reconciliation, and guardrail auto-decay in Mission Control](#autonomous-memory-storage) |
 | 2026-12-07 | [`iteration-speed-monitoring-design`](#iteration-speed-monitoring-design) | `iteration-speed-telemetry-and-ops-monitoring` | [Track, prove, and hill-climb iteration speeds in Mission Control](#iteration-speed-monitoring) |
+| 2026-12-07 | [`spec-unresolved-identifiers-design`](#spec-unresolved-identifiers-design) | `unified-spec-unresolved-identifier-guard` | [Fail closed on unresolved camelCase, PascalCase, and forward-local spec identifiers](#spec-unresolved-identifiers) |
 
 <a id="program-representation"></a>
 
@@ -17810,3 +17811,38 @@ Recorded 2026-12-07 in `history/notes/iteration-speed-monitoring.json`.
 - Stated, not checked by running Lion: decided `iteration-speed-monitoring-design`: `iteration-speed-telemetry-and-ops-monitoring`. "Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs"
 - Holds when Lion is run: rule `iteration-speed-monitoring-invariant` holds. "Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite"
 - Holds when Lion is run: `iteration-speed-monitoring` is `supported`. "Track, prove, and hill-climb iteration speeds in Mission Control"
+
+<a id="spec-unresolved-identifiers-design"></a>
+
+## spec-unresolved-identifiers-design
+
+Now: `unified-spec-unresolved-identifier-guard`.
+
+- 2026-12-07 `spec-unresolved-identifiers-design`: `unified-spec-unresolved-identifier-guard` over `delete-stray-file-point-fix-only`, `ban-all-lowercase-bare-strings-immediately`: "Extend spec-unresolved-constant-kernel and spec-unresolved-constants to catch unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-enclosing-block forward-referenced local identifiers" (`spec-unresolved-identifiers.json`)
+
+<a id="spec-unresolved-identifiers"></a>
+
+### Fail closed on unresolved camelCase, PascalCase, and forward-local spec identifiers
+
+Recorded 2026-12-07 in `history/notes/spec-unresolved-identifiers.json`.
+
+**Context.** An untracked packages/metrics/logPath file blocked bun run merge-main and Mission Control hot-reload because worker-cli.lion.json passed bare "logPath" (typo for workerLogPath) to appendWorkerLogLine, which Lion's spec compiler silently emitted as string literal "logPath". Auditing all 688 specs revealed a second live production bug in ops-conductor.lion.json where finish called clearTimeout("timer") before timer was declared four lines later, leaking 60-second timers on every runTextSubprocess call. Existing spec-unresolved-constants only caught SCREAMING_SNAKE_CASE constants.
+
+**Decision.** Extend spec-unresolved-constant-kernel and spec-unresolved-constants to catch unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-enclosing-block forward-referenced local identifiers. Specifically, spec-unresolved-constant-kernel proves classifyUnresolvedIdentifier and shouldFlagUnresolvedIdentifier, and spec-unresolved-constants detects constant, camel_identifier, pascal_identifier, and forward_local bare strings across specs; ops-conductor.lion.json declares timer before finish in runTextSubprocess so clearTimeout(timer) cancels the real handle instead of emitting clearTimeout("timer"); and all legacy bare camelCase/PascalCase/forward-local string literals across specs/**/*.lion.json are explicitly quoted.
+
+**Consequences.** Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant. Every future camelCase/PascalCase typo, missing constant, or same-block forward-referenced local variable in any specs/**/*.lion.json fails closed at bun run extract and bun run policy before silently compiling into a TypeScript string literal, while @lionlang/core generated TypeScript remains byte-for-byte unchanged.
+
+**Alternatives considered.**
+
+- Only delete stray packages/metrics/logPath and keep the single-line worker-cli fix without broadening the extractor/policy guard. Leaves the entire silent-stringification bug class open for any future camelCase/PascalCase typo or same-block forward-referenced local variable (such as the real clearTimeout("timer") leak discovered in ops-conductor.ts).
+- Require ["quote", ...] for every lowercase single-word string literal across all 688 specs immediately. Breaks Lion's intentional bare-string shorthand across 166 legacy core specs (3,771 lowercase tags/types) while camelCase + PascalCase + SCREAMING_SNAKE_CASE + same-block forward-local catches both real production bugs with zero false positives and only ~200 intentional legacy literals to quote.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-unresolved-identifiers-design`: `unified-spec-unresolved-identifier-guard`. "Extend spec-unresolved-constant-kernel and spec-unresolved-constants to catch unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-enclosing-block forward-referenced local identifiers"
+- Holds when Lion is run: rule `spec-unresolved-identifiers-invariant` holds. "spec-unresolved-constant-kernel proves classifyUnresolvedIdentifier and shouldFlagUnresolvedIdentifier, and spec-unresolved-constants detects constant, camel_identifier, pascal_identifier, and forward_local bare strings across specs"
+- Holds when Lion is run: `spec-unresolved-identifiers-ready` is `supported`. "spec-unresolved-constant-kernel proves classifyUnresolvedIdentifier and shouldFlagUnresolvedIdentifier, and spec-unresolved-constants detects constant, camel_identifier, pascal_identifier, and forward_local bare strings across specs"
+- Holds when Lion is run: rule `ops-conductor-timer-tdz-rule` holds. "ops-conductor.lion.json declares timer before finish in runTextSubprocess so clearTimeout(timer) cancels the real handle instead of emitting clearTimeout("timer")"
+- Holds when Lion is run: `ops-conductor-timer-tdz-fixed` is `supported`. "ops-conductor.lion.json declares timer before finish in runTextSubprocess so clearTimeout(timer) cancels the real handle instead of emitting clearTimeout("timer")"
+- Holds when Lion is run: rule `spec-unresolved-identifiers-proofs-rule` holds. "Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant"
+- Holds when Lion is run: `spec-unresolved-identifiers-proofs-ready` is `supported`. "Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant"

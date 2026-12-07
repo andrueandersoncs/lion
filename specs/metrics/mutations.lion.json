@@ -23079,11 +23079,98 @@
           ],
           "find": [
             "quote",
-            "if (shouldFlagUnresolvedConstant(isScreaming, scope.has(base), BUILTIN_SCREAMING_CONSTANTS.has(base))) {"
+            "if (shouldFlagUnresolvedIdentifier(isScreamingHit, isCamel, isPascal, isForwardLocal, effectiveInScope, false)) {"
           ],
           "replace": [
             "quote",
-            "if (false && shouldFlagUnresolvedConstant(isScreaming, scope.has(base), BUILTIN_SCREAMING_CONSTANTS.has(base))) {"
+            "if (false && shouldFlagUnresolvedIdentifier(isScreamingHit, isCamel, isPascal, isForwardLocal, effectiveInScope, false)) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/policy-spec-unresolved-constants.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-spec-unresolved-constants: walkExprUnresolvedConstants skips forward_local check"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/spec-unresolved-constants.ts"
+          ],
+          "find": [
+            "quote",
+            "const isForwardLocal = PLAIN_IDENT_RE.test(raw) && futureScope.has(raw);"
+          ],
+          "replace": [
+            "quote",
+            "const isForwardLocal = false;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/policy-spec-unresolved-constants.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-spec-unresolved-constant-kernel: classifyUnresolvedIdentifier ignores camelCase identifiers"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/spec-unresolved-constant-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "  if (isCamel) {\n    return \"camel_identifier\";\n  }"
+          ],
+          "replace": [
+            "quote",
+            "  if (isCamel) {\n    return \"none\";\n  }"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/policy-spec-unresolved-constants.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-spec-unresolved-constant-kernel: classifyUnresolvedIdentifier drops isInScope soundness guard"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/spec-unresolved-constant-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "  if (isInScope || isBuiltin) {\n    return \"none\";\n  }"
+          ],
+          "replace": [
+            "quote",
+            "  if (isBuiltin) {\n    return \"none\";\n  }"
           ],
           "tests": [
             "array/make",

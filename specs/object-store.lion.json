@@ -1542,97 +1542,97 @@
                         [
                           "kv",
                           "entries",
+                          [
+                            ".call",
+                            "entries",
+                            "map",
                             [
-                              ".call",
-                              "entries",
-                              "map",
+                              "lambda",
                               [
-                                "lambda",
+                                "entry"
+                              ],
+                              [
+                                "object/spread",
                                 [
-                                  "entry"
+                                  "kv",
+                                  "baseRevision",
+                                  [
+                                    ".",
+                                    "entry",
+                                    "baseRevision"
+                                  ]
                                 ],
                                 [
-                                  "object/spread",
+                                  "kv",
+                                  "idempotencyKey",
                                   [
-                                    "kv",
-                                    "baseRevision",
-                                    [
-                                      ".",
-                                      "entry",
-                                      "baseRevision"
-                                    ]
-                                  ],
+                                    ".",
+                                    "entry",
+                                    "idempotencyKey"
+                                  ]
+                                ],
+                                [
+                                  "kv",
+                                  "meta",
                                   [
-                                    "kv",
-                                    "idempotencyKey",
-                                    [
-                                      ".",
-                                      "entry",
-                                      "idempotencyKey"
-                                    ]
-                                  ],
+                                    ".",
+                                    "entry",
+                                    "meta"
+                                  ]
+                                ],
+                                [
+                                  "kv",
+                                  "program",
                                   [
-                                    "kv",
-                                    "meta",
-                                    [
-                                      ".",
-                                      "entry",
-                                      "meta"
-                                    ]
-                                  ],
+                                    ".",
+                                    "entry",
+                                    "program"
+                                  ]
+                                ],
+                                [
+                                  "kv",
+                                  "result",
                                   [
-                                    "kv",
-                                    "program",
-                                    [
-                                      ".",
-                                      "entry",
-                                      "program"
-                                    ]
-                                  ],
+                                    ".",
+                                    "entry",
+                                    "result"
+                                  ]
+                                ],
+                                [
+                                  "kv",
+                                  "revision",
                                   [
-                                    "kv",
-                                    "result",
-                                    [
-                                      ".",
-                                      "entry",
-                                      "result"
-                                    ]
-                                  ],
-                                  [
-                                    "kv",
-                                    "revision",
-                                    [
-                                      ".",
-                                      "entry",
-                                      "revision"
-                                    ]
+                                    ".",
+                                    "entry",
+                                    "revision"
                                   ]
                                 ]
                               ]
                             ]
-                          ],
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "writerEpoch",
                           [
-                            "kv",
-                            "writerEpoch",
-                            [
-                              ".",
-                              "this",
-                              "_writerEpoch"
-                            ]
-                          ],
+                            ".",
+                            "this",
+                            "_writerEpoch"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "writerInstanceId",
                           [
-                            "kv",
-                            "writerInstanceId",
-                            [
-                              ".",
-                              "this",
-                              "writerInstanceId"
-                            ]
+                            ".",
+                            "this",
+                            "writerInstanceId"
                           ]
                         ]
                       ]
                     ]
-                  ],
+                  ]
+                ],
                 [
                   "define",
                   "record",
@@ -5932,7 +5932,10 @@
               [
                 "hasDirSegment",
                 "path",
-                "manifest"
+                [
+                  "quote",
+                  "manifest"
+                ]
               ]
             ],
             [

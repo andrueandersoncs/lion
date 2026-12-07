@@ -1,12 +1,16 @@
 // Generated from specs/metrics/spec-unresolved-constant-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Formally verified pure predicates for detecting unresolved SCREAMING_SNAKE_CASE constant identifiers in Lion module specs before they silently compile into JS string literals.
+ * Formally verified pure predicates for detecting unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-block forward-referenced local identifiers in Lion module specs before they silently compile into JS string literals.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] shouldFlagUnresolvedConstant never flags symbols in scope or known builtins (proved: true, proof/valid?: true)
  * - [prove] shouldFlagUnresolvedConstant always flags unresolved non-builtin screaming constants (proved: true, proof/valid?: true)
  * - [prove] isAsciiUpperCode and isAsciiDigitCode are strictly disjoint and imply isScreamingConstCharCode (proved: true, proof/valid?: true)
  * - [prove] isScreamingConstantName rejects short strings or strings lacking underscore (proved: true, proof/valid?: true)
+ * - [prove] classifyUnresolvedIdentifier never flags symbols in scope or known builtins (proved: true, proof/valid?: true)
+ * - [prove] shouldFlagUnresolvedIdentifier flags iff unbound non-builtin and at least one identifier class holds (proved: true, proof/valid?: true)
+ * - [prove] classifyUnresolvedIdentifier gives forward_local strict priority over constant, camel, and pascal when unbound (proved: true, proof/valid?: true)
+ * - [prove] shouldFlagUnresolvedIdentifier strictly generalizes shouldFlagUnresolvedConstant (proved: true, proof/valid?: true)
  */
 
 /** Returns true iff code is an ASCII uppercase letter A-Z (65..90). */
@@ -37,3 +41,27 @@ export const extractDottedBaseName = (raw: string): string => {
 /** Returns true iff an expression string matches SCREAMING_SNAKE_CASE constant conventions and is neither in lexical/module scope nor a known JS/POSIX builtin. */
 export const shouldFlagUnresolvedConstant = (isScreaming: boolean, isInScope: boolean, isBuiltin: boolean): boolean =>
   isScreaming && !(isInScope) && !(isBuiltin);
+
+/** Classifies an expression bare string into "forward_local", "constant", "camel_identifier", "pascal_identifier", or "none" while guaranteeing bound symbols and builtins always return "none". */
+export const classifyUnresolvedIdentifier = (isScreaming: boolean, isCamel: boolean, isPascal: boolean, isForwardLocal: boolean, isInScope: boolean, isBuiltin: boolean): string => {
+  if (isInScope || isBuiltin) {
+    return "none";
+  }
+  if (isForwardLocal) {
+    return "forward_local";
+  }
+  if (shouldFlagUnresolvedConstant(isScreaming, isInScope, isBuiltin)) {
+    return "constant";
+  }
+  if (isCamel) {
+    return "camel_identifier";
+  }
+  if (isPascal) {
+    return "pascal_identifier";
+  }
+  return "none";
+};
+
+/** Returns true iff an expression bare string is classified as an unresolved constant, camelCase, PascalCase, or forward-referenced local identifier. */
+export const shouldFlagUnresolvedIdentifier = (isScreaming: boolean, isCamel: boolean, isPascal: boolean, isForwardLocal: boolean, isInScope: boolean, isBuiltin: boolean): boolean =>
+  classifyUnresolvedIdentifier(isScreaming, isCamel, isPascal, isForwardLocal, isInScope, isBuiltin) !== "none";

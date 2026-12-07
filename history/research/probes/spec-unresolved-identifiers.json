@@ -1,0 +1,72 @@
+[
+  {
+    "area": "metrics",
+    "case": "spec-unresolved-identifiers-ready",
+    "program": [
+      "begin",
+      ["define", "kernelSrc", ["repo/read", ["quote", "packages/metrics/src/spec-unresolved-constant-kernel.ts"]]],
+      ["define", "analyzerSrc", ["repo/read", ["quote", "packages/metrics/src/spec-unresolved-constants.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "kernelSrc", ["quote", "export const classifyUnresolvedIdentifier"]],
+            ["string/includes", "kernelSrc", ["quote", "export const shouldFlagUnresolvedIdentifier"]],
+            ["string/includes", "analyzerSrc", ["quote", "classifyUnresolvedIdentifier"]],
+            ["string/includes", "analyzerSrc", ["quote", "forward_local"]],
+            ["string/includes", "analyzerSrc", ["quote", "camel_identifier"]],
+            ["string/includes", "analyzerSrc", ["quote", "pascal_identifier"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-conductor-timer-tdz-fixed",
+    "program": [
+      "begin",
+      ["define", "conductorSrc", ["repo/read", ["quote", "packages/metrics/src/ops-conductor.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["boolean/not", ["string/includes", "conductorSrc", ["quote", "clearTimeout(\"timer\")"]]],
+            ["string/includes", "conductorSrc", ["quote", "clearTimeout(timer)"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "spec-unresolved-identifiers-proofs-ready",
+    "program": [
+      "begin",
+      ["define", "formalPath", ["quote", "packages/metrics/ops/proofs/spec-unresolved-identifiers.formal.lion.json"]],
+      ["define", "tlaPath", ["quote", "packages/metrics/ops/proofs/spec-unresolved-identifiers.tla.lion.json"]],
+      ["define", "blogPath", ["quote", "docs-model/blog/spec-unresolved-identifiers.json"]],
+      ["define", "files", ["repo/files", ["quote", "packages/metrics/ops/proofs"]]],
+      ["define", "blogs", ["repo/files", ["quote", "docs-model/blog"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "files", "formalPath"],
+            ["array/includes?", "files", "tlaPath"],
+            ["array/includes?", "blogs", "blogPath"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

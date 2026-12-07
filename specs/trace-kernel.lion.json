@@ -156,7 +156,10 @@
               [
                 "object/get",
                 "cert",
-                "abstractSteps"
+                [
+                  "quote",
+                  "abstractSteps"
+                ]
               ]
             ],
             [
@@ -165,7 +168,10 @@
               [
                 "object/get",
                 "cert",
-                "stutteringSteps"
+                [
+                  "quote",
+                  "stutteringSteps"
+                ]
               ]
             ],
             [
@@ -174,7 +180,10 @@
               [
                 "object/get",
                 "cert",
-                "matchedActions"
+                [
+                  "quote",
+                  "matchedActions"
+                ]
               ]
             ],
             [

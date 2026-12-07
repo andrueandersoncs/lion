@@ -47,8 +47,14 @@
         "BUILTIN_AGGREGATE_KINDS",
         [
           "lambda",
-          ["k"],
-          ["string/concat", "aggregate/", "k"]
+          [
+            "k"
+          ],
+          [
+            "string/concat",
+            "aggregate/",
+            "k"
+          ]
         ]
       ]
     },
@@ -79,8 +85,14 @@
         ],
         [
           "lambda",
-          ["k"],
-          ["string/concat", "aggregate/", "k"]
+          [
+            "k"
+          ],
+          [
+            "string/concat",
+            "aggregate/",
+            "k"
+          ]
         ]
       ]
     },
@@ -99,8 +111,14 @@
         ],
         [
           "lambda",
-          ["k"],
-          ["string/concat", "aggregate/", "k"]
+          [
+            "k"
+          ],
+          [
+            "string/concat",
+            "aggregate/",
+            "k"
+          ]
         ]
       ]
     }
@@ -118,11 +136,42 @@
       "returns": "boolean",
       "body": [
         "cond",
-        [["value/equals?", "kind", "min"], true],
-        [["value/equals?", "kind", "max"], true],
-        [["value/equals?", "kind", "shortest"], true],
-        [["value/equals?", "kind", "union"], true],
-        ["else", false]
+        [
+          [
+            "value/equals?",
+            "kind",
+            "min"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "max"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "shortest"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "union"
+          ],
+          true
+        ],
+        [
+          "else",
+          false
+        ]
       ]
     },
     {
@@ -137,20 +186,123 @@
       "returns": "boolean",
       "body": [
         "cond",
-        [["value/equals?", "kind", "collect"], true],
-        [["value/equals?", "kind", "count"], true],
-        [["value/equals?", "kind", "mean"], true],
-        [["value/equals?", "kind", "median"], true],
-        [["value/equals?", "kind", "quantile"], true],
-        [["value/equals?", "kind", "variance"], true],
-        [["value/equals?", "kind", "varianceSample"], true],
-        [["value/equals?", "kind", "covar"], true],
-        [["value/equals?", "kind", "covarSample"], true],
-        [["value/equals?", "kind", "histogram"], true],
-        [["value/equals?", "kind", "binnedHistogram"], true],
-        [["value/equals?", "kind", "lttb"], true],
-        [["value/equals?", "kind", "sum"], true],
-        ["else", false]
+        [
+          [
+            "value/equals?",
+            "kind",
+            "collect"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "count"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "mean"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "median"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "quantile"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "variance"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            [
+              "quote",
+              "varianceSample"
+            ]
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "covar"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            [
+              "quote",
+              "covarSample"
+            ]
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "histogram"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            [
+              "quote",
+              "binnedHistogram"
+            ]
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "lttb"
+          ],
+          true
+        ],
+        [
+          [
+            "value/equals?",
+            "kind",
+            "sum"
+          ],
+          true
+        ],
+        [
+          "else",
+          false
+        ]
       ]
     },
     {
@@ -165,8 +317,19 @@
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "kind", "count"],
-        ["value/equals?", "kind", "countUnique"]
+        [
+          "value/equals?",
+          "kind",
+          "count"
+        ],
+        [
+          "value/equals?",
+          "kind",
+          [
+            "quote",
+            "countUnique"
+          ]
+        ]
       ]
     },
     {
@@ -808,11 +971,27 @@
           "not",
           [
             "exists",
-            ["?k"],
+            [
+              "?k"
+            ],
             [
               "and",
-              ["in", "?k", "BUILTIN_AGGREGATE_KINDS"],
-              ["not", ["=", ["isKnownAggregateKind", "?k"], true]]
+              [
+                "in",
+                "?k",
+                "BUILTIN_AGGREGATE_KINDS"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "isKnownAggregateKind",
+                    "?k"
+                  ],
+                  true
+                ]
+              ]
             ]
           ]
         ],
@@ -820,20 +999,54 @@
           "not",
           [
             "exists",
-            ["?k"],
+            [
+              "?k"
+            ],
             [
               "and",
-              ["in", "?k", "BUILTIN_AGGREGATE_KINDS"],
-              ["=", ["isLatticeAggregateKind", "?k"], true],
+              [
+                "in",
+                "?k",
+                "BUILTIN_AGGREGATE_KINDS"
+              ],
+              [
+                "=",
+                [
+                  "isLatticeAggregateKind",
+                  "?k"
+                ],
+                true
+              ],
               [
                 "or",
-                ["=", ["isFanoutSensitiveAggregateKind", "?k"], true],
-                ["=", ["isCountAggregateKind", "?k"], true]
+                [
+                  "=",
+                  [
+                    "isFanoutSensitiveAggregateKind",
+                    "?k"
+                  ],
+                  true
+                ],
+                [
+                  "=",
+                  [
+                    "isCountAggregateKind",
+                    "?k"
+                  ],
+                  true
+                ]
               ]
             ]
           ]
         ],
-        ["=", ["isKnownAggregateKind", "unknown-agg"], false]
+        [
+          "=",
+          [
+            "isKnownAggregateKind",
+            "unknown-agg"
+          ],
+          false
+        ]
       ]
     },
     {

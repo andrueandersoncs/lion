@@ -6,7 +6,7 @@
     ["spec_ref", "detail"],
     {
       "certified": true,
-      "description": "Unresolved SCREAMING_SNAKE_CASE constant identifier in a runtime Lion spec expression that is neither declared nor imported in scope and would silently compile as a TypeScript string literal",
+      "description": "Unresolved SCREAMING_SNAKE_CASE constant, camelCase/PascalCase identifier, or same-block forward-referenced local variable in a runtime Lion spec expression that would silently compile as a TypeScript string literal",
       "key": ["spec_ref", "detail"]
     }
   ],
@@ -15,7 +15,7 @@
     [
       "policy_hint",
       "spec-unresolved-constant",
-      "import, parameterize, or [\"quote\", ...] the unresolved constant in {subject} ({detail}) and re-run `bun run extract --changed`"
+      "declare/import/fix or [\"quote\", ...] the unresolved identifier in {subject} ({detail}) and re-run `bun run extract --changed`"
     ]
   ],
   [

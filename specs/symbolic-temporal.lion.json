@@ -574,7 +574,10 @@
               [
                 "optionalFunctionField",
                 "spec",
-                "fairAction",
+                [
+                  "quote",
+                  "fairAction"
+                ],
                 "proof/liveness"
               ]
             ],

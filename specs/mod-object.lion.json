@@ -845,7 +845,10 @@
                   "else",
                   [
                     "failObjError",
-                    "NotAConstructorError",
+                    [
+                      "quote",
+                      "NotAConstructorError"
+                    ],
                     [
                       "object/spread",
                       [
@@ -1209,7 +1212,10 @@
       "returns": "",
       "body": [
         "failObjError",
-        "NotAnObjectError",
+        [
+          "quote",
+          "NotAnObjectError"
+        ],
         [
           "object/spread",
           [
@@ -1278,7 +1284,10 @@
       "returns": "",
       "body": [
         "failObjError",
-        "InvalidKeyError",
+        [
+          "quote",
+          "InvalidKeyError"
+        ],
         [
           "object/spread",
           [
@@ -1313,7 +1322,10 @@
       "returns": "",
       "body": [
         "failObjError",
-        "InvalidPathError",
+        [
+          "quote",
+          "InvalidPathError"
+        ],
         [
           "object/spread",
           [
@@ -1356,7 +1368,10 @@
       "returns": "",
       "body": [
         "failObjError",
-        "PathTraversalError",
+        [
+          "quote",
+          "PathTraversalError"
+        ],
         [
           "object/spread",
           [
@@ -1533,7 +1548,10 @@
               "return",
               [
                 "failObjError",
-                "NotAnArrayError",
+                [
+                  "quote",
+                  "NotAnArrayError"
+                ],
                 [
                   "object/spread",
                   [
@@ -1954,7 +1972,10 @@
               "return",
               [
                 "failObjError",
-                "NotAFunctionError",
+                [
+                  "quote",
+                  "NotAFunctionError"
+                ],
                 [
                   "object/spread",
                   [
@@ -2126,7 +2147,10 @@
                       "return",
                       [
                         "failObjError",
-                        "EmptyPathError",
+                        [
+                          "quote",
+                          "EmptyPathError"
+                        ],
                         [
                           "object/spread",
                           [
@@ -2196,7 +2220,10 @@
                       "return",
                       [
                         "failObjError",
-                        "MethodNotFoundError",
+                        [
+                          "quote",
+                          "MethodNotFoundError"
+                        ],
                         [
                           "object/spread",
                           [

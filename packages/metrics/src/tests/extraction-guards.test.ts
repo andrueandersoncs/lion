@@ -563,9 +563,10 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
         validateSpecExpressions(makeSpec(["array/make", headLit, 4]))
       ).toEqual([]);
       expect(
-        validateSpecExpressions(
-          makeSpec(["ts/call-t", "readObj", typeArg, "x"])
-        )
+        validateSpecExpressions({
+          ...makeSpec(["ts/call-t", "readObj", typeArg, "x"]),
+          imports: [{ from: "./io.ts", names: ["readObj"] }],
+        })
       ).toEqual([]);
       expect(
         validateSpecExpressions(makeSpec(["number/subtract", 0, "x"]))

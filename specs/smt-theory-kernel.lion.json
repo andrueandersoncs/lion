@@ -483,12 +483,18 @@
         [
           "object/has?",
           "cert",
-          "readIndex"
+          [
+            "quote",
+            "readIndex"
+          ]
         ],
         [
           "object/has?",
           "cert",
-          "readTerm"
+          [
+            "quote",
+            "readTerm"
+          ]
         ],
         [
           "object/has?",
@@ -558,7 +564,10 @@
           [
             "object/get",
             "cert",
-            "readIndex",
+            [
+              "quote",
+              "readIndex"
+            ],
             null
           ]
         ],
@@ -609,7 +618,10 @@
             [
               "object/get",
               "cert",
-              "readTerm",
+              [
+                "quote",
+                "readTerm"
+              ],
               null
             ],
             "expectedRead"
@@ -685,7 +697,10 @@
               [
                 "object/get",
                 "cert",
-                "readOp",
+                [
+                  "quote",
+                  "readOp"
+                ],
                 null
               ]
             ],
@@ -695,7 +710,10 @@
               [
                 "object/get",
                 "cert",
-                "writeOp",
+                [
+                  "quote",
+                  "writeOp"
+                ],
                 null
               ]
             ],
@@ -749,7 +767,10 @@
                     [
                       "object/get",
                       "cert",
-                      "readTerm",
+                      [
+                        "quote",
+                        "readTerm"
+                      ],
                       null
                     ]
                   ]
@@ -819,7 +840,10 @@
               [
                 "object/get",
                 "cert",
-                "readOp",
+                [
+                  "quote",
+                  "readOp"
+                ],
                 null
               ]
             ],

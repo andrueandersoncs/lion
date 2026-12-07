@@ -33,7 +33,10 @@
             "action",
             "declare-relation"
           ],
-          "declareRelations"
+          [
+            "quote",
+            "declareRelations"
+          ]
         ],
         [
           [
@@ -41,7 +44,10 @@
             "action",
             "declare-schema"
           ],
-          "declareSchemas"
+          [
+            "quote",
+            "declareSchemas"
+          ]
         ],
         [
           [
@@ -49,7 +55,10 @@
             "action",
             "persist-define"
           ],
-          "persistDefinitions"
+          [
+            "quote",
+            "persistDefinitions"
+          ]
         ],
         [
           [
@@ -57,7 +66,10 @@
             "action",
             "mutate-rule"
           ],
-          "mutateRules"
+          [
+            "quote",
+            "mutateRules"
+          ]
         ],
         [
           [
@@ -65,7 +77,10 @@
             "action",
             "mutate-invariant"
           ],
-          "mutateInvariants"
+          [
+            "quote",
+            "mutateInvariants"
+          ]
         ],
         [
           "else",
@@ -108,7 +123,10 @@
               [
                 "object/get",
                 "permissions",
-                "readOnly",
+                [
+                  "quote",
+                  "readOnly"
+                ],
                 false
               ],
               true

@@ -356,7 +356,10 @@
           [
             "object/get",
             "cert",
-            "readTerm",
+            [
+              "quote",
+              "readTerm"
+            ],
             null
           ]
         ],

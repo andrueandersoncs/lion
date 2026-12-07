@@ -1756,7 +1756,10 @@
                       [
                         "=",
                         "key",
-                        "maxLength"
+                        [
+                          "quote",
+                          "maxLength"
+                        ]
                       ]
                     ],
                     [

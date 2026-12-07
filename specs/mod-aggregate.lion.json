@@ -120,9 +120,24 @@
       "returns": "boolean",
       "body": [
         "or",
-        ["=", "kind", "quantile"],
-        ["=", "kind", "binnedHistogram"],
-        ["=", "kind", "lttb"]
+        [
+          "=",
+          "kind",
+          "quantile"
+        ],
+        [
+          "=",
+          "kind",
+          [
+            "quote",
+            "binnedHistogram"
+          ]
+        ],
+        [
+          "=",
+          "kind",
+          "lttb"
+        ]
       ]
     },
     {
@@ -131,28 +146,73 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["kind", "string"],
-        ["list", "readonly unknown[]"],
-        ["param", "unknown"]
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "list",
+          "readonly unknown[]"
+        ],
+        [
+          "param",
+          "unknown"
+        ]
       ],
       "returns": "unknown[]",
       "body": [
         "cond",
         [
-          ["=", "kind", "lttb"],
+          [
+            "=",
+            "kind",
+            "lttb"
+          ],
           [
             "array/map",
             "list",
             [
               "lambda",
-              ["item"],
+              [
+                "item"
+              ],
               [
                 "cond",
                 [
-                  ["and", ["value/array?", "item"], ["=", ["array/length", "item"], 2]],
-                  ["array/make", "param", ["index", "item", 0], ["index", "item", 1]]
+                  [
+                    "and",
+                    [
+                      "value/array?",
+                      "item"
+                    ],
+                    [
+                      "=",
+                      [
+                        "array/length",
+                        "item"
+                      ],
+                      2
+                    ]
+                  ],
+                  [
+                    "array/make",
+                    "param",
+                    [
+                      "index",
+                      "item",
+                      0
+                    ],
+                    [
+                      "index",
+                      "item",
+                      1
+                    ]
+                  ]
                 ],
-                ["else", "item"]
+                [
+                  "else",
+                  "item"
+                ]
               ]
             ]
           ]
@@ -164,8 +224,14 @@
             "list",
             [
               "lambda",
-              ["item"],
-              ["array/make", "param", "item"]
+              [
+                "item"
+              ],
+              [
+                "array/make",
+                "param",
+                "item"
+              ]
             ]
           ]
         ]
@@ -235,10 +301,34 @@
             [
               "cond",
               [
-                ["and", ["isParameterizedAggregate", "kind"], ["not", ["=", "param", ["undefined"]]]],
-                ["packWithParam", "kind", "list", "param"]
+                [
+                  "and",
+                  [
+                    "isParameterizedAggregate",
+                    "kind"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "param",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "packWithParam",
+                  "kind",
+                  "list",
+                  "param"
+                ]
               ],
-              ["else", "list"]
+              [
+                "else",
+                "list"
+              ]
             ]
           ],
           [
@@ -382,8 +472,25 @@
           "arity",
           [
             "cond",
-            [["isParameterizedAggregate", "kind"], ["as", ["array/make", 1, 2], "readonly [number, number]"]],
-            ["else", 1]
+            [
+              [
+                "isParameterizedAggregate",
+                "kind"
+              ],
+              [
+                "as",
+                [
+                  "array/make",
+                  1,
+                  2
+                ],
+                "readonly [number, number]"
+              ]
+            ],
+            [
+              "else",
+              1
+            ]
           ]
         ],
         [
@@ -420,12 +527,25 @@
                     [
                       "cond",
                       [
-                        ["=", "param", ["undefined"]],
-                        ["onList", "values"]
+                        [
+                          "=",
+                          "param",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "onList",
+                          "values"
+                        ]
                       ],
                       [
                         "else",
-                        ["onList", "values", "param"]
+                        [
+                          "onList",
+                          "values",
+                          "param"
+                        ]
                       ]
                     ]
                   ],
@@ -438,13 +558,26 @@
                       [
                         "cond",
                         [
-                          ["not", ["=", "param", ["undefined"]]],
+                          [
+                            "not",
+                            [
+                              "=",
+                              "param",
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
                           [
                             "new",
                             "DeferredCall",
                             "onList",
                             "name",
-                            ["array/make", "values", "param"]
+                            [
+                              "array/make",
+                              "values",
+                              "param"
+                            ]
                           ]
                         ],
                         [

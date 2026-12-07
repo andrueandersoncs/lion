@@ -690,7 +690,10 @@
             [
               "object/get",
               "c",
-              "dayOfWeek"
+              [
+                "quote",
+                "dayOfWeek"
+              ]
             ]
           ],
           "month": [

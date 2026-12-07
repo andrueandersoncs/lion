@@ -1643,7 +1643,10 @@
           [
             "object/get",
             "env",
-            "paramTypes",
+            [
+              "quote",
+              "paramTypes"
+            ],
             {}
           ]
         ],
@@ -1735,7 +1738,10 @@
               [
                 "object/get",
                 "env",
-                "dynamicTypes",
+                [
+                  "quote",
+                  "dynamicTypes"
+                ],
                 false
               ],
               true
@@ -1860,7 +1866,10 @@
               [
                 "object/get",
                 "env",
-                "numericMode",
+                [
+                  "quote",
+                  "numericMode"
+                ],
                 "number"
               ],
               "bigint"
@@ -1971,7 +1980,10 @@
                 [
                   "object/get",
                   "env",
-                  "nullAsUndefined",
+                  [
+                    "quote",
+                    "nullAsUndefined"
+                  ],
                   false
                 ],
                 true
@@ -2194,7 +2206,10 @@
                 [
                   "object/get",
                   "env",
-                  "numericMode",
+                  [
+                    "quote",
+                    "numericMode"
+                  ],
                   "number"
                 ],
                 "bigint"
@@ -3404,7 +3419,10 @@
             [
               "object/get",
               "env",
-              "numericMode",
+              [
+                "quote",
+                "numericMode"
+              ],
               "number"
             ],
             "bigint"
@@ -3556,7 +3574,10 @@
               [
                 "object/get",
                 "env",
-                "dynamicTypes",
+                [
+                  "quote",
+                  "dynamicTypes"
+                ],
                 false
               ],
               true
@@ -3574,7 +3595,10 @@
               [
                 "object/get",
                 "env",
-                "paramTypes",
+                [
+                  "quote",
+                  "paramTypes"
+                ],
                 {}
               ]
             ],
@@ -3670,7 +3694,10 @@
               [
                 "object/get",
                 "env",
-                "dynamicTypes",
+                [
+                  "quote",
+                  "dynamicTypes"
+                ],
                 false
               ],
               true
@@ -3697,7 +3724,10 @@
                     "imported",
                     {}
                   ],
-                  "ownGet"
+                  [
+                    "quote",
+                    "ownGet"
+                  ]
                 ],
                 "ownGet("
               ],
@@ -3980,7 +4010,10 @@
             [
               "object/get",
               "env",
-              "dynamicTypes",
+              [
+                "quote",
+                "dynamicTypes"
+              ],
               false
             ],
             true
@@ -4126,7 +4159,10 @@
             [
               "object/get",
               "env",
-              "paramTypes",
+              [
+                "quote",
+                "paramTypes"
+              ],
               {}
             ],
             [
@@ -4186,7 +4222,10 @@
             "locals",
             "nextLocals"
           ],
-          "paramTypes",
+          [
+            "quote",
+            "paramTypes"
+          ],
           "nextParamTypes"
         ]
       ]
@@ -4736,9 +4775,15 @@
             [
               "object/remove",
               "nextEnv",
-              "returnType"
+              [
+                "quote",
+                "returnType"
+              ]
             ],
-            "returnAsNumber"
+            [
+              "quote",
+              "returnAsNumber"
+            ]
           ]
         ],
         [
@@ -4751,7 +4796,10 @@
               [
                 "object/set",
                 "rawEnv",
-                "returnType",
+                [
+                  "quote",
+                  "returnType"
+                ],
                 "rawRet"
               ]
             ],
@@ -5205,7 +5253,10 @@
                   [
                     "object/get",
                     "env",
-                    "dynamicTypes",
+                    [
+                      "quote",
+                      "dynamicTypes"
+                    ],
                     false
                   ],
                   true
@@ -5364,7 +5415,10 @@
               "array/flat-map"
             ]
           ],
-          "flatMap"
+          [
+            "quote",
+            "flatMap"
+          ]
         ],
         [
           [
@@ -5386,7 +5440,10 @@
               "array/indexOf"
             ]
           ],
-          "indexOf"
+          [
+            "quote",
+            "indexOf"
+          ]
         ],
         [
           [
@@ -5513,7 +5570,10 @@
                       [
                         "value/equals?",
                         "method",
-                        "indexOf"
+                        [
+                          "quote",
+                          "indexOf"
+                        ]
                       ]
                     ],
                     [
@@ -6419,7 +6479,10 @@
             [
               "object/get",
               "env",
-              "numericMode",
+              [
+                "quote",
+                "numericMode"
+              ],
               "number"
             ],
             "bigint"
@@ -6618,9 +6681,15 @@
                 [
                   "object/remove",
                   "env",
-                  "returnType"
+                  [
+                    "quote",
+                    "returnType"
+                  ]
                 ],
-                "returnAsNumber"
+                [
+                  "quote",
+                  "returnAsNumber"
+                ]
               ],
               "  ",
               null
@@ -7798,7 +7867,10 @@
               [
                 "object/remove",
                 "env",
-                "returnType"
+                [
+                  "quote",
+                  "returnType"
+                ]
               ],
               "  ",
               null
@@ -7838,7 +7910,10 @@
               [
                 "object/remove",
                 "env",
-                "returnType"
+                [
+                  "quote",
+                  "returnType"
+                ]
               ],
               "  ",
               null
@@ -10403,7 +10478,10 @@
                   [
                     "object/get",
                     "env",
-                    "dynamicTypes",
+                    [
+                      "quote",
+                      "dynamicTypes"
+                    ],
                     false
                   ],
                   true
@@ -10594,7 +10672,10 @@
             [
               "object/get",
               "env",
-              "fnParamTypes",
+              [
+                "quote",
+                "fnParamTypes"
+              ],
               {}
             ],
             "head",
@@ -12344,7 +12425,10 @@
                           [
                             "object/get",
                             "env",
-                            "numericMode",
+                            [
+                              "quote",
+                              "numericMode"
+                            ],
                             "number"
                           ],
                           "bigint"
@@ -12369,7 +12453,10 @@
                   [
                     "object/get",
                     "env",
-                    "fnReturns",
+                    [
+                      "quote",
+                      "fnReturns"
+                    ],
                     {}
                   ],
                   "head"
@@ -12379,7 +12466,10 @@
                   [
                     "object/get",
                     "env",
-                    "fnReturns",
+                    [
+                      "quote",
+                      "fnReturns"
+                    ],
                     {}
                   ],
                   "head",
@@ -12392,7 +12482,10 @@
                   [
                     "object/get",
                     "env",
-                    "paramTypes",
+                    [
+                      "quote",
+                      "paramTypes"
+                    ],
                     {}
                   ],
                   "head"
@@ -12404,7 +12497,10 @@
                     [
                       "object/get",
                       "env",
-                      "paramTypes",
+                      [
+                        "quote",
+                        "paramTypes"
+                      ],
                       {}
                     ],
                     "head",
@@ -12452,7 +12548,10 @@
                 [
                   "object/get",
                   "env",
-                  "nullAsUndefined",
+                  [
+                    "quote",
+                    "nullAsUndefined"
+                  ],
                   false
                 ],
                 true
@@ -12485,7 +12584,10 @@
                 [
                   "object/get",
                   "env",
-                  "numericMode",
+                  [
+                    "quote",
+                    "numericMode"
+                  ],
                   "number"
                 ],
                 "bigint"
@@ -12516,7 +12618,10 @@
                 [
                   "object/get",
                   "env",
-                  "paramTypes",
+                  [
+                    "quote",
+                    "paramTypes"
+                  ],
                   {}
                 ],
                 "expr",
@@ -12648,7 +12753,10 @@
             [
               "object/get",
               "env",
-              "returnAsNumber",
+              [
+                "quote",
+                "returnAsNumber"
+              ],
               false
             ],
             true
@@ -12693,7 +12801,10 @@
               [
                 "object/get",
                 "env",
-                "dynamicTypes",
+                [
+                  "quote",
+                  "dynamicTypes"
+                ],
                 false
               ],
               true
@@ -12701,7 +12812,10 @@
             [
               "object/has?",
               "env",
-              "returnType"
+              [
+                "quote",
+                "returnType"
+              ]
             ],
             [
               "not",
@@ -12710,7 +12824,10 @@
                 [
                   "object/get",
                   "env",
-                  "returnType",
+                  [
+                    "quote",
+                    "returnType"
+                  ],
                   "unknown"
                 ],
                 "unknown"
@@ -12723,7 +12840,10 @@
                 [
                   "object/get",
                   "env",
-                  "returnType",
+                  [
+                    "quote",
+                    "returnType"
+                  ],
                   "unknown"
                 ],
                 " is "
@@ -12737,7 +12857,10 @@
                 [
                   "object/get",
                   "env",
-                  "returnType",
+                  [
+                    "quote",
+                    "returnType"
+                  ],
                   "unknown"
                 ]
               ]
@@ -12750,7 +12873,10 @@
                 [
                   "object/get",
                   "env",
-                  "returnType",
+                  [
+                    "quote",
+                    "returnType"
+                  ],
                   "unknown"
                 ],
                 "env"
@@ -12765,7 +12891,10 @@
               [
                 "object/get",
                 "env",
-                "returnType",
+                [
+                  "quote",
+                  "returnType"
+                ],
                 "unknown"
               ]
             ],
@@ -13178,7 +13307,10 @@
                   [
                     "object/get",
                     "p",
-                    "exprTs",
+                    [
+                      "quote",
+                      "exprTs"
+                    ],
                     ""
                   ],
                   [
@@ -13228,7 +13360,10 @@
                   [
                     "object/get",
                     "only",
-                    "exprTs",
+                    [
+                      "quote",
+                      "exprTs"
+                    ],
                     ""
                   ]
                 ]
@@ -13287,7 +13422,10 @@
                       [
                         "object/get",
                         "p",
-                        "exprTs",
+                        [
+                          "quote",
+                          "exprTs"
+                        ],
                         ""
                       ]
                     ]
@@ -14116,7 +14254,10 @@
                     [
                       "object/get",
                       "merged",
-                      "nextIdx",
+                      [
+                        "quote",
+                        "nextIdx"
+                      ],
                       [
                         "number/add",
                         "idx",
@@ -14651,7 +14792,10 @@
           [
             "object/get",
             "st",
-            "curEnv",
+            [
+              "quote",
+              "curEnv"
+            ],
             "initEnv"
           ]
         ],
@@ -14716,13 +14860,19 @@
                       true
                     ]
                   ],
-                  "paramTypes",
+                  [
+                    "quote",
+                    "paramTypes"
+                  ],
                   [
                     "object/set",
                     [
                       "object/get",
                       "cEnv",
-                      "paramTypes",
+                      [
+                        "quote",
+                        "paramTypes"
+                      ],
                       {}
                     ],
                     "dName",
@@ -14969,7 +15119,10 @@
                   [
                     "object/get",
                     "cEnv",
-                    "paramTypes",
+                    [
+                      "quote",
+                      "paramTypes"
+                    ],
                     {}
                   ],
                   "varName",
@@ -14999,7 +15152,10 @@
                     "locals",
                     "nextLocals"
                   ],
-                  "paramTypes",
+                  [
+                    "quote",
+                    "paramTypes"
+                  ],
                   "nextParamTypes"
                 ],
                 "lines": [
@@ -15087,7 +15243,10 @@
                   [
                     "object/get",
                     "st",
-                    "curEnv",
+                    [
+                      "quote",
+                      "curEnv"
+                    ],
                     "initEnv"
                   ]
                 ],
@@ -18340,7 +18499,10 @@
               [
                 "object/get",
                 "endEnv",
-                "returnType",
+                [
+                  "quote",
+                  "returnType"
+                ],
                 ""
               ],
               "void"
@@ -18435,7 +18597,10 @@
           [
             "object/get",
             "folded",
-            "curEnv",
+            [
+              "quote",
+              "curEnv"
+            ],
             "initEnv"
           ]
         ],
@@ -18634,13 +18799,19 @@
           [
             "object/get",
             "a",
-            "nonTail",
+            [
+              "quote",
+              "nonTail"
+            ],
             0
           ],
           [
             "object/get",
             "b",
-            "nonTail",
+            [
+              "quote",
+              "nonTail"
+            ],
             0
           ]
         ],
@@ -19871,7 +20042,10 @@
             [
               "object/get",
               "matched",
-              "keyVar",
+              [
+                "quote",
+                "keyVar"
+              ],
               ""
             ],
             "string",
@@ -20138,7 +20312,10 @@
               [
                 "object/has?",
                 "fn",
-                "typeParams"
+                [
+                  "quote",
+                  "typeParams"
+                ]
               ],
               [
                 "string/concat",
@@ -20146,7 +20323,10 @@
                 [
                   "object/get",
                   "fn",
-                  "typeParams",
+                  [
+                    "quote",
+                    "typeParams"
+                  ],
                   ""
                 ],
                 ">"
@@ -20595,7 +20775,10 @@
               [
                 "object/has?",
                 "fn",
-                "typeParams"
+                [
+                  "quote",
+                  "typeParams"
+                ]
               ],
               [
                 "string/concat",
@@ -20603,7 +20786,10 @@
                 [
                   "object/get",
                   "fn",
-                  "typeParams",
+                  [
+                    "quote",
+                    "typeParams"
+                  ],
                   ""
                 ],
                 ">"
@@ -21171,7 +21357,10 @@
               [
                 "object/has?",
                 "fn",
-                "typeParams"
+                [
+                  "quote",
+                  "typeParams"
+                ]
               ],
               [
                 "string/concat",
@@ -21179,7 +21368,10 @@
                 [
                   "object/get",
                   "fn",
-                  "typeParams",
+                  [
+                    "quote",
+                    "typeParams"
+                  ],
                   ""
                 ],
                 ">"
@@ -21379,7 +21571,10 @@
           [
             "object/get",
             "fn",
-            "numericMode",
+            [
+              "quote",
+              "numericMode"
+            ],
             "modNumMode"
           ]
         ],
@@ -21433,7 +21628,10 @@
             [
               "object/get",
               "fn",
-              "localNames",
+              [
+                "quote",
+                "localNames"
+              ],
               [
                 "array/make"
               ]
@@ -21503,7 +21701,10 @@
               [
                 "object/get",
                 "fn",
-                "nullAsUndefined",
+                [
+                  "quote",
+                  "nullAsUndefined"
+                ],
                 false
               ],
               true
@@ -21567,7 +21768,10 @@
                 [
                   "object/get",
                   "fn",
-                  "functionDecl",
+                  [
+                    "quote",
+                    "functionDecl"
+                  ],
                   false
                 ],
                 true
@@ -21625,7 +21829,10 @@
                       [
                         "object/get",
                         "calls",
-                        "nonTail",
+                        [
+                          "quote",
+                          "nonTail"
+                        ],
                         0
                       ],
                       0
@@ -21937,7 +22144,10 @@
               [
                 "object/get",
                 "imp",
-                "defaultName",
+                [
+                  "quote",
+                  "defaultName"
+                ],
                 ""
               ]
             ],
@@ -21965,7 +22175,10 @@
           [
             "object/get",
             "imp",
-            "typeNames",
+            [
+              "quote",
+              "typeNames"
+            ],
             [
               "array/make"
             ]
@@ -22276,7 +22489,10 @@
             "numericMode": [
               "object/get",
               "c",
-              "numericMode",
+              [
+                "quote",
+                "numericMode"
+              ],
               "modNumMode"
             ],
             "siblings": "siblings"
@@ -22791,7 +23007,10 @@
                     [
                       "object/has?",
                       "m",
-                      "typeParams"
+                      [
+                        "quote",
+                        "typeParams"
+                      ]
                     ],
                     [
                       "string/concat",
@@ -22799,7 +23018,10 @@
                       [
                         "object/get",
                         "m",
-                        "typeParams",
+                        [
+                          "quote",
+                          "typeParams"
+                        ],
                         ""
                       ],
                       ">"
@@ -22932,7 +23154,10 @@
           [
             "object/set",
             "envBase",
-            "returnType",
+            [
+              "quote",
+              "returnType"
+            ],
             "void"
           ]
         ],
@@ -22945,7 +23170,10 @@
           [
             "object/set",
             "envBase",
-            "returnType",
+            [
+              "quote",
+              "returnType"
+            ],
             [
               "object/get",
               "m",
@@ -23116,7 +23344,10 @@
             [
               "object/get",
               "m",
-              "localNames",
+              [
+                "quote",
+                "localNames"
+              ],
               [
                 "array/make"
               ]
@@ -23220,7 +23451,10 @@
               "locals",
               "mLocals"
             ],
-            "paramTypes",
+            [
+              "quote",
+              "paramTypes"
+            ],
             "mParamTypes"
           ]
         ],
@@ -23473,7 +23707,10 @@
               [
                 "object/has?",
                 "cls",
-                "typeParams"
+                [
+                  "quote",
+                  "typeParams"
+                ]
               ],
               [
                 "string/concat",
@@ -23481,7 +23718,10 @@
                 [
                   "object/get",
                   "cls",
-                  "typeParams",
+                  [
+                    "quote",
+                    "typeParams"
+                  ],
                   ""
                 ],
                 ">"
@@ -24257,7 +24497,10 @@
                           [
                             "object/get",
                             "e",
-                            "reExportNames",
+                            [
+                              "quote",
+                              "reExportNames"
+                            ],
                             [
                               "array/make"
                             ]
@@ -24268,7 +24511,10 @@
                           [
                             "object/get",
                             "e",
-                            "reExportTypeNames",
+                            [
+                              "quote",
+                              "reExportTypeNames"
+                            ],
                             [
                               "array/make"
                             ]
@@ -24296,7 +24542,10 @@
                       "names": [
                         "object/get",
                         "e",
-                        "reExportNames",
+                        [
+                          "quote",
+                          "reExportNames"
+                        ],
                         [
                           "array/make"
                         ]
@@ -24304,7 +24553,10 @@
                       "typeNames": [
                         "object/get",
                         "e",
-                        "reExportTypeNames",
+                        [
+                          "quote",
+                          "reExportTypeNames"
+                        ],
                         [
                           "array/make"
                         ]
@@ -24375,7 +24627,10 @@
           [
             "object/get",
             "spec",
-            "numericMode",
+            [
+              "quote",
+              "numericMode"
+            ],
             "number"
           ]
         ],
@@ -24387,7 +24642,10 @@
             [
               "object/get",
               "spec",
-              "dynamicTypes",
+              [
+                "quote",
+                "dynamicTypes"
+              ],
               false
             ],
             true
@@ -24447,7 +24705,10 @@
           [
             "object/get",
             "spec",
-            "reExports",
+            [
+              "quote",
+              "reExports"
+            ],
             [
               "array/make"
             ]
@@ -24506,7 +24767,10 @@
                   [
                     "object/get",
                     "imp",
-                    "defaultName",
+                    [
+                      "quote",
+                      "defaultName"
+                    ],
                     ""
                   ]
                 ],
@@ -24610,7 +24874,10 @@
                 [
                   "object/get",
                   "t",
-                  "proofValid",
+                  [
+                    "quote",
+                    "proofValid"
+                  ],
                   false
                 ],
                 ")"
@@ -24637,7 +24904,10 @@
               [
                 "object/get",
                 "spec",
-                "fileDirectives",
+                [
+                  "quote",
+                  "fileDirectives"
+                ],
                 [
                   "array/make"
                 ]
@@ -24765,7 +25035,10 @@
             [
               "object/get",
               "barrelSec",
-              "reExports",
+              [
+                "quote",
+                "reExports"
+              ],
               [
                 "array/make"
               ]
@@ -24989,7 +25262,10 @@
                     [
                       "object/get",
                       "c",
-                      "afterFunctions",
+                      [
+                        "quote",
+                        "afterFunctions"
+                      ],
                       false
                     ],
                     true
@@ -25030,7 +25306,10 @@
                   [
                     "object/get",
                     "c",
-                    "afterFunctions",
+                    [
+                      "quote",
+                      "afterFunctions"
+                    ],
                     false
                   ],
                   true
@@ -25175,7 +25454,10 @@
                     [
                       "object/get",
                       "c",
-                      "afterFunctions",
+                      [
+                        "quote",
+                        "afterFunctions"
+                      ],
                       false
                     ],
                     true
@@ -25219,7 +25501,10 @@
                   [
                     "object/get",
                     "c",
-                    "afterFunctions",
+                    [
+                      "quote",
+                      "afterFunctions"
+                    ],
                     false
                   ],
                   true
@@ -25354,7 +25639,10 @@
           [
             "object/get",
             "spec",
-            "exportNames",
+            [
+              "quote",
+              "exportNames"
+            ],
             [
               "array/make"
             ]

@@ -8,41 +8,120 @@
       "name": "qualifyTypesafeBinding",
       "doc": "Qualifies a TypeSafe module member name under the given Lion namespace prefix.",
       "params": [
-        ["namespace", "string"],
-        ["member", "string"]
+        [
+          "namespace",
+          "string"
+        ],
+        [
+          "member",
+          "string"
+        ]
       ],
       "returns": "string",
-      "body": ["string/concat", "namespace", "/", "member"]
+      "body": [
+        "string/concat",
+        "namespace",
+        "/",
+        "member"
+      ]
     },
     {
       "name": "isKnownTypesafeMember",
       "doc": "Returns true iff member is one of the 11 documented TypeSafe Lion module bindings.",
-      "params": [["member", "string"]],
+      "params": [
+        [
+          "member",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "member", "symbol"],
-        ["value/equals?", "member", "noul"],
-        ["value/equals?", "member", "choice"],
-        ["value/equals?", "member", "score"],
-        ["value/equals?", "member", "system-one"],
-        ["value/equals?", "member", "models"],
-        ["value/equals?", "member", "abstain"],
-        ["value/equals?", "member", "driftAudit"],
-        ["value/equals?", "member", "graduate"],
-        ["value/equals?", "member", "snapshotFallback"],
-        ["value/equals?", "member", "wilson"]
+        [
+          "value/equals?",
+          "member",
+          "symbol"
+        ],
+        [
+          "value/equals?",
+          "member",
+          "noul"
+        ],
+        [
+          "value/equals?",
+          "member",
+          "choice"
+        ],
+        [
+          "value/equals?",
+          "member",
+          "score"
+        ],
+        [
+          "value/equals?",
+          "member",
+          "system-one"
+        ],
+        [
+          "value/equals?",
+          "member",
+          "models"
+        ],
+        [
+          "value/equals?",
+          "member",
+          "abstain"
+        ],
+        [
+          "value/equals?",
+          "member",
+          [
+            "quote",
+            "driftAudit"
+          ]
+        ],
+        [
+          "value/equals?",
+          "member",
+          "graduate"
+        ],
+        [
+          "value/equals?",
+          "member",
+          [
+            "quote",
+            "snapshotFallback"
+          ]
+        ],
+        [
+          "value/equals?",
+          "member",
+          "wilson"
+        ]
       ]
     },
     {
       "name": "isNetworkTypesafeMember",
       "doc": "Returns true iff invoking the member performs an upstream TypeSafe HTTP network call.",
-      "params": [["member", "string"]],
+      "params": [
+        [
+          "member",
+          "string"
+        ]
+      ],
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "member", "system-one"],
-        ["value/equals?", "member", "models"]
+        [
+          "value/equals?",
+          "member",
+          "system-one"
+        ],
+        [
+          "value/equals?",
+          "member",
+          "models"
+        ]
       ]
     }
   ],
@@ -51,9 +130,33 @@
       "name": "qualifyTypesafeBinding formats namespace/member deterministically",
       "goal": [
         "and",
-        ["=", ["qualifyTypesafeBinding", "typesafe", "system-one"], "typesafe/system-one"],
-        ["=", ["qualifyTypesafeBinding", "typesafe", "choice"], "typesafe/choice"],
-        ["=", ["qualifyTypesafeBinding", "jev", "models"], "jev/models"]
+        [
+          "=",
+          [
+            "qualifyTypesafeBinding",
+            "typesafe",
+            "system-one"
+          ],
+          "typesafe/system-one"
+        ],
+        [
+          "=",
+          [
+            "qualifyTypesafeBinding",
+            "typesafe",
+            "choice"
+          ],
+          "typesafe/choice"
+        ],
+        [
+          "=",
+          [
+            "qualifyTypesafeBinding",
+            "jev",
+            "models"
+          ],
+          "jev/models"
+        ]
       ]
     },
     {
@@ -62,12 +165,43 @@
         "not",
         [
           "exists",
-          ["?m"],
+          [
+            "?m"
+          ],
           [
             "and",
-            ["in", "?m", ["quote", ["symbol", "noul", "choice", "score", "system-one", "models", "unknown"]]],
-            ["=", ["isNetworkTypesafeMember", "?m"], true],
-            ["=", ["isKnownTypesafeMember", "?m"], false]
+            [
+              "in",
+              "?m",
+              [
+                "quote",
+                [
+                  "symbol",
+                  "noul",
+                  "choice",
+                  "score",
+                  "system-one",
+                  "models",
+                  "unknown"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "isNetworkTypesafeMember",
+                "?m"
+              ],
+              true
+            ],
+            [
+              "=",
+              [
+                "isKnownTypesafeMember",
+                "?m"
+              ],
+              false
+            ]
           ]
         ]
       ]
@@ -76,9 +210,30 @@
       "name": "pure prompt builders (noul, choice, score) are never classified as network calls",
       "goal": [
         "and",
-        ["=", ["isNetworkTypesafeMember", "noul"], false],
-        ["=", ["isNetworkTypesafeMember", "choice"], false],
-        ["=", ["isNetworkTypesafeMember", "score"], false]
+        [
+          "=",
+          [
+            "isNetworkTypesafeMember",
+            "noul"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isNetworkTypesafeMember",
+            "choice"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isNetworkTypesafeMember",
+            "score"
+          ],
+          false
+        ]
       ]
     }
   ]

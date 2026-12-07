@@ -2,7 +2,7 @@
   "module": "metrics-policy-spec-unresolved-constants",
   "target": "packages/metrics/src/policy/spec-unresolved-constants.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension flagging unresolved SCREAMING_SNAKE_CASE constant identifiers across all specs/**/*.lion.json via the shared Lion-verified spec-unresolved-constants analyzer.",
+  "description": "Modular policy extension flagging unresolved SCREAMING_SNAKE_CASE constants, camelCase/PascalCase identifiers, and same-block forward-referenced local variables across all specs/**/*.lion.json via the shared Lion-verified spec-unresolved-constants analyzer.",
   "imports": [
     {
       "from": "node:fs",
@@ -69,7 +69,7 @@
               ["=", [".", "violation", "kind"], ["quote", "spec-unresolved-constant"]],
               [
                 "template",
-                ["quote", "import, parameterize, or [\"quote\", ...] the unresolved constant in "],
+                ["quote", "declare/import/fix or [\"quote\", ...] the unresolved identifier in "],
                 [".", "violation", "subject"],
                 ["quote", " ("],
                 [".", "violation", "detail"],

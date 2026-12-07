@@ -669,7 +669,10 @@
                           "result",
                           "effect"
                         ],
-                        "WaitingError",
+                        [
+                          "quote",
+                          "WaitingError"
+                        ],
                         [
                           "lambda",
                           [],
