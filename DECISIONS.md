@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 660 questions have been decided, 412 records explain them, and of what the records assert, 2124 hold when Lion is run, 0 are broken, 835 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 661 questions have been decided, 413 records explain them, and of what the records assert, 2129 hold when Lion is run, 0 are broken, 836 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -665,6 +665,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`ops-qa-surface-precision-design`](#ops-qa-surface-precision-design) | `ops-qa-surface-precision` | [Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification](#ops-qa-inspector-and-surface-precision) |
 | 2026-12-06 | [`agent-trace-memory-stage9-design`](#agent-trace-memory-stage9-design) | `stage9-agent-latency-modularity-and-closed-loop-guardrail-decay` | [Stage 9: Agent spec modularity, verified parallel read-only shell & line-sliced reads, per-phase latency telemetry, contrastive bounce-to-fix distillation, and guardrail utility/auto-decay in Mission Control](#agent-trace-memory-stage9) |
 | 2026-12-06 | [`verification-config-overlays-and-metamorphic-oracles-design`](#verification-config-overlays-and-metamorphic-oracles-design) | `declarative-overlays-plan-verifier-and-metamorphic-oracles` | [Declarative JSON verification config overlays, per-pass plan verifier, and NoREC/TLP metamorphic Datalog oracles](#verification-config-overlays-and-metamorphic-oracles) |
+| 2026-12-06 | [`duckbox-summarize-and-visual-plan-profiler-design`](#duckbox-summarize-and-visual-plan-profiler-design) | `duckbox-summarize-and-visual-plan-profiler-outer-packages` | [DuckBox table renderer, lion summarize column profiler, framed Unicode query-stats tree, and monotonic progress bar in @lionlang/ui and @lionlang/cli](#duckbox-summarize-and-visual-plan-profiler) |
 | 2026-12-06 | [`paired-bench-regression-and-bwc-matrix-design`](#paired-bench-regression-and-bwc-matrix-design) | `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms` | [Paired alternating median benchmark regression confirmation, cross-version wire/Prolly BWC matrix, declarative API spec, and cooperative maxMs interrupts](#paired-bench-regression-and-bwc-matrix) |
 
 <a id="program-representation"></a>
@@ -17049,6 +17050,40 @@ Recorded 2026-12-06 in `history/notes/verification-config-overlays-and-metamorph
 - Holds when Lion is run: `declarative-test-config-overlays` is `supported`. "declarative JSON verification config overlays in test/configs/"
 - Holds when Lion is run: `per-pass-plan-and-roundtrip-verifier` is `supported`. "per-pass plan and wire/statement round-trip verification"
 - Holds when Lion is run: `metamorphic-norec-tlp-datalog-oracles` is `supported`. "SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics"
+
+<a id="duckbox-summarize-and-visual-plan-profiler-design"></a>
+
+## duckbox-summarize-and-visual-plan-profiler-design
+
+Now: `duckbox-summarize-and-visual-plan-profiler-outer-packages`.
+
+- 2026-12-06 `duckbox-summarize-and-visual-plan-profiler-design`: `duckbox-summarize-and-visual-plan-profiler-outer-packages` over `core-engine-renderer-bloat`, `unconditional-tty-box-on-pipes`: "Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests." (`duckbox-summarize-and-visual-plan-profiler.json`)
+
+<a id="duckbox-summarize-and-visual-plan-profiler"></a>
+
+### DuckBox table renderer, lion summarize column profiler, framed Unicode query-stats tree, and monotonic progress bar in @lionlang/ui and @lionlang/cli
+
+Recorded 2026-12-06 in `history/notes/duckbox-summarize-and-visual-plan-profiler.json`.
+
+**Context.** Interactive inspection of Lion query results, database tables, and query(..., { stats: true }) profiles in @lionlang/cli and @lionlang/ui previously relied solely on raw JSON printing without middle-elided terminal tables, one-command column profiling, or framed visual query-plan trees. Research run duckdb ranked duckbox-summarize-and-visual-plan-profiler as a tied #1 Stage-1 outer-package adoption gated by dk-c-cli-tty-pipe-script-breakage.
+
+**Decision.** Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests. Specifically, add specs/ui/duckbox-kernel.lion.json, specs/ui/duckbox.lion.json, specs/cli/duckbox.lion.json, specs/cli/summarize.lion.json, and specs/cli/profiler-tree.lion.json, and wire --format, --tty-box, --profile-tree, and Command.make("summarize", ...) in specs/cli/index.lion.json.
+
+**Consequences.** Adds verified DuckBox table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar across @lionlang/ui and @lionlang/cli with 0 @lionlang/core LOC delta, flipping all three DuckDB UX capability probes (cap-dk-duckbox-cli-renderer, cap-dk-cli-summarize-command, cap-dk-visual-plan-profiler) to true.
+
+**Alternatives considered.**
+
+- Add table rendering, column profiling, or query-tree formatting inside @lionlang/core. Violates the DuckDB research caveat gate (dk-c-cli-tty-pipe-script-breakage) requiring 0 @lionlang/core LOC delta and keeping 100% of renderers outside @lionlang/core.
+- Enable Unicode box characters and ANSI colors by default on all stdout streams including pipes. Breaks downstream JSON pipelines (lion.mjs, CI scripts, MCP); raw JSON must remain unconditional whenever stdout is non-TTY or piped unless explicitly overridden via --format.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `duckbox-summarize-and-visual-plan-profiler-design`: `duckbox-summarize-and-visual-plan-profiler-outer-packages`. "Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: rule `duckbox-summarize-and-visual-plan-profiler-invariant` holds. "Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `duckbox-tty-table-renderer-supported` is `supported`. "Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `cli-summarize-column-profiler-supported` is `supported`. "Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `visual-plan-profiler-and-monotonic-progress-supported` is `supported`. "Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `duckbox-formal-tla-and-pipe-safety-verified` is `supported`. "Implement DuckBox TTY table rendering (--format box|markdown|csv|json with middle-elision, type subtitles, and large-number footers), one-command lion summarize column profiling, framed Unicode query-stats tree profiling with timing-heat folding, and a monotonic progress bar strictly inside @lionlang/ui and @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
 
 <a id="paired-bench-regression-and-bwc-matrix-design"></a>
 
