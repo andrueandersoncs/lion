@@ -28166,6 +28166,229 @@
     ]
   ],
   [
+    "define",
+    "autonomous_memory_lifecycle_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "hostPending"], 0],
+            ["=", ["object/get", "s", "contamPending"], 0],
+            ["=", ["object/get", "s", "untrustedPending"], 0],
+            ["=", ["object/get", "s", "storedHost"], 0],
+            ["=", ["object/get", "s", "rejectedContam"], 0],
+            ["=", ["object/get", "s", "untrustedAutoPromoted"], 0],
+            ["=", ["object/get", "s", "autoDemoted"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "hostPending"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "contamPending"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "untrustedPending"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "storedHost"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "rejectedContam"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "autoDemoted"], 0],
+            ["=", ["object/get", "s", "untrustedAutoPromoted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "hostPending"], ["number/add", ["object/get", "s", "hostPending"], 1]],
+              ["=", ["object/get", "s2", "contamPending"], ["object/get", "s", "contamPending"]],
+              ["=", ["object/get", "s2", "untrustedPending"], ["object/get", "s", "untrustedPending"]],
+              ["=", ["object/get", "s2", "storedHost"], ["object/get", "s", "storedHost"]],
+              ["=", ["object/get", "s2", "rejectedContam"], ["object/get", "s", "rejectedContam"]],
+              ["=", ["object/get", "s2", "untrustedAutoPromoted"], ["object/get", "s", "untrustedAutoPromoted"]],
+              ["=", ["object/get", "s2", "autoDemoted"], ["object/get", "s", "autoDemoted"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "hostPending"], 0],
+              ["=", ["object/get", "s2", "hostPending"], ["number/subtract", ["object/get", "s", "hostPending"], 1]],
+              ["=", ["object/get", "s2", "contamPending"], ["object/get", "s", "contamPending"]],
+              ["=", ["object/get", "s2", "untrustedPending"], ["object/get", "s", "untrustedPending"]],
+              ["=", ["object/get", "s2", "storedHost"], ["number/add", ["object/get", "s", "storedHost"], 1]],
+              ["=", ["object/get", "s2", "rejectedContam"], ["object/get", "s", "rejectedContam"]],
+              ["=", ["object/get", "s2", "untrustedAutoPromoted"], ["object/get", "s", "untrustedAutoPromoted"]],
+              ["=", ["object/get", "s2", "autoDemoted"], ["object/get", "s", "autoDemoted"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "hostPending"], ["object/get", "s", "hostPending"]],
+              ["=", ["object/get", "s2", "contamPending"], ["number/add", ["object/get", "s", "contamPending"], 1]],
+              ["=", ["object/get", "s2", "untrustedPending"], ["object/get", "s", "untrustedPending"]],
+              ["=", ["object/get", "s2", "storedHost"], ["object/get", "s", "storedHost"]],
+              ["=", ["object/get", "s2", "rejectedContam"], ["object/get", "s", "rejectedContam"]],
+              ["=", ["object/get", "s2", "untrustedAutoPromoted"], ["object/get", "s", "untrustedAutoPromoted"]],
+              ["=", ["object/get", "s2", "autoDemoted"], ["object/get", "s", "autoDemoted"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "contamPending"], 0],
+              ["=", ["object/get", "s2", "hostPending"], ["object/get", "s", "hostPending"]],
+              ["=", ["object/get", "s2", "contamPending"], ["number/subtract", ["object/get", "s", "contamPending"], 1]],
+              ["=", ["object/get", "s2", "untrustedPending"], ["object/get", "s", "untrustedPending"]],
+              ["=", ["object/get", "s2", "storedHost"], ["object/get", "s", "storedHost"]],
+              ["=", ["object/get", "s2", "rejectedContam"], ["number/add", ["object/get", "s", "rejectedContam"], 1]],
+              ["=", ["object/get", "s2", "untrustedAutoPromoted"], ["object/get", "s", "untrustedAutoPromoted"]],
+              ["=", ["object/get", "s2", "autoDemoted"], ["object/get", "s", "autoDemoted"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "hostPending"], ["object/get", "s", "hostPending"]],
+              ["=", ["object/get", "s2", "contamPending"], ["object/get", "s", "contamPending"]],
+              ["=", ["object/get", "s2", "untrustedPending"], ["number/add", ["object/get", "s", "untrustedPending"], 1]],
+              ["=", ["object/get", "s2", "storedHost"], ["object/get", "s", "storedHost"]],
+              ["=", ["object/get", "s2", "rejectedContam"], ["object/get", "s", "rejectedContam"]],
+              ["=", ["object/get", "s2", "untrustedAutoPromoted"], ["object/get", "s", "untrustedAutoPromoted"]],
+              ["=", ["object/get", "s2", "autoDemoted"], ["object/get", "s", "autoDemoted"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "storedHost"], 0],
+              ["=", ["object/get", "s2", "hostPending"], ["object/get", "s", "hostPending"]],
+              ["=", ["object/get", "s2", "contamPending"], ["object/get", "s", "contamPending"]],
+              ["=", ["object/get", "s2", "untrustedPending"], ["object/get", "s", "untrustedPending"]],
+              ["=", ["object/get", "s2", "storedHost"], ["number/subtract", ["object/get", "s", "storedHost"], 1]],
+              ["=", ["object/get", "s2", "rejectedContam"], ["object/get", "s", "rejectedContam"]],
+              ["=", ["object/get", "s2", "untrustedAutoPromoted"], ["object/get", "s", "untrustedAutoPromoted"]],
+              ["=", ["object/get", "s2", "autoDemoted"], ["number/add", ["object/get", "s", "autoDemoted"], 1]]
+            ]
+          ]
+        ],
+        "vars": {
+          "autoDemoted": "value/integer?",
+          "contamPending": "value/integer?",
+          "hostPending": "value/integer?",
+          "rejectedContam": "value/integer?",
+          "storedHost": "value/integer?",
+          "untrustedAutoPromoted": "value/integer?",
+          "untrustedPending": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "autonomous_memory_taint_bypass_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 4,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "untrustedPending"], 1],
+            ["=", ["object/get", "s", "untrustedAutoPromoted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["number/greaterThan", ["object/get", "s", "untrustedPending"], 0],
+            ["=", ["object/get", "s2", "untrustedPending"], ["number/subtract", ["object/get", "s", "untrustedPending"], 1]],
+            ["=", ["object/get", "s2", "untrustedAutoPromoted"], ["number/add", ["object/get", "s", "untrustedAutoPromoted"], 1]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "untrustedAutoPromoted"], 0]
+        ],
+        "vars": {
+          "untrustedAutoPromoted": "value/integer?",
+          "untrustedPending": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "autonomous_memory_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "emit_host"], ["=", ["object/get", "s", "phase"], 0]], { "phase": 1 }],
+        [["and", ["=", "act", "auto_store_host"], ["=", ["object/get", "s", "phase"], 1]], { "phase": 2 }],
+        [["and", ["=", "act", "auto_demote_noisy"], ["=", ["object/get", "s", "phase"], 2]], { "phase": 3 }],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "autonomous_memory_storage_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "emit_host", "auto_store_host", "auto_demote_noisy"],
+        "init": ["array/make", { "phase": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 1]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 2]],
+        "step": "autonomous_memory_step",
+        "wf": ["array/make", "auto_store_host"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "autonomous_memory_storage_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a2", "a1"],
+              ["and", ["=", "a1", 0], ["=", "a2", 1]],
+              ["and", ["=", "a1", 1], ["=", "a2", 2]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "emit_host", "auto_store_host", "auto_demote_noisy"],
+          "init": ["array/make", { "phase": 0 }],
+          "step": "autonomous_memory_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", ["object/get", "s", "phase"], 3], 2],
+            [["=", ["object/get", "s", "phase"], 2], 1],
+            ["else", 0]
+          ]
+        ],
+        "maxStates": 50
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -32432,6 +32655,46 @@
       "kind": ["quote", "TLA+ proof/refines"],
       "name": ["quote", "auto_drain_breaker_refines"],
       "valid": ["proof/valid?", "auto_drain_breaker_refines_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "TLA+ proof/invariant: autonomous memory lifecycle auto-stores host memories, auto-rejects contaminated traces, auto-demotes noisy guardrails, and keeps untrustedAutoPromoted === 0"
+      ],
+      "holds": ["=", ["object/get", "autonomous_memory_lifecycle_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "autonomous_memory_lifecycle_safety"],
+      "valid": ["proof/valid?", "autonomous_memory_lifecycle_safety"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Negative BMC catches injected MINJA taint-bypass bug auto-promoting an untrusted external proposal (untrustedAutoPromoted reaches 1)"
+      ],
+      "holds": ["and", ["=", ["object/get", "autonomous_memory_taint_bypass_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "autonomous_memory_taint_bypass_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "autonomous_memory_taint_bypass_bug_caught"],
+      "valid": ["=", ["object/get", "autonomous_memory_taint_bypass_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": [
+        "quote",
+        "Under WF(auto_store_host), every host-verified session memory reaches stored_active automatically with zero human approval actions"
+      ],
+      "holds": ["=", ["object/get", "autonomous_memory_storage_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "autonomous_memory_storage_liveness"],
+      "valid": ["proof/valid?", "autonomous_memory_storage_liveness"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Concrete 4-phase autonomous memory lifecycle (idle -> host_emitted -> stored_active -> auto_demoted) stuttering-refines abstract 3-state (inactive -> active -> retired) contract"
+      ],
+      "holds": ["=", ["object/get", "autonomous_memory_storage_refines", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "autonomous_memory_storage_refinement"],
+      "valid": ["proof/valid?", "autonomous_memory_storage_refines"]
     }
   ]
 ]

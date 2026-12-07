@@ -1601,6 +1601,10 @@
       "target": "packages/metrics/src/policy/agent-hook-schema.ts"
     },
     {
+      "spec": "specs/metrics/policy-autonomous-memory-storage.lion.json",
+      "target": "packages/metrics/src/policy/autonomous-memory-storage.ts"
+    },
+    {
       "spec": "specs/metrics/policy-bundled-asset-paths.lion.json",
       "target": "packages/metrics/src/policy/bundled-asset-paths.ts"
     },
@@ -3134,6 +3138,7 @@
     "packages/metrics/src/policy-types.ts",
     "packages/metrics/src/policy.ts",
     "packages/metrics/src/policy/agent-hook-schema.ts",
+    "packages/metrics/src/policy/autonomous-memory-storage.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/cli-flag-and-default-hygiene.ts",

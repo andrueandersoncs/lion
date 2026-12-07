@@ -12945,6 +12945,32 @@
                 ],
                 [
                   "define",
+                  "tm_guardrails",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "guardrailCount"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_procedures",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "proceduralCount"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
                   "tm_pending",
                   [
                     "object/get",
@@ -13164,6 +13190,22 @@
                       ],
                       [
                         "number/toString",
+                        "tm_guardrails"
+                      ],
+                      [
+                        "quote",
+                        " guardrail(s) · "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_procedures"
+                      ],
+                      [
+                        "quote",
+                        " strategy(ies) · "
+                      ],
+                      [
+                        "number/toString",
                         "tm_wfs"
                       ],
                       [
@@ -13181,7 +13223,7 @@
                     ],
                     "title": [
                       "quote",
-                      "Trace Memory & Proposals"
+                      "Autonomous Trace Memory"
                     ]
                   },
                   [
@@ -13357,12 +13399,16 @@
                         [
                           "string/concat",
                           [
+                            "quote",
+                            "Automatic storage active — verified worker guardrails, strategies, and held-out eval winners store automatically ("
+                          ],
+                          [
                             "number/toString",
                             "tm_pending"
                           ],
                           [
                             "quote",
-                            " pending operator approval proposal(s). Use lion_memory_approve with operatorToken to review."
+                            " quarantined untrusted proposals); noisy memories auto-demote after ≥3 outcomes."
                           ]
                         ]
                       ]
@@ -13370,211 +13416,241 @@
                     [
                       "else",
                       [
-                        "paginate_table",
-                        [
-                          "quote",
-                          "ops-ov-tm-props-table"
-                        ],
+                        "ui/stack",
                         {
-                          "columns": [
-                            "array/make",
-                            {
-                              "key": [
-                                "quote",
-                                "id"
-                              ],
-                              "label": [
-                                "quote",
-                                "Proposal"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "kind"
-                              ],
-                              "label": [
-                                "quote",
-                                "Kind"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "status"
-                              ],
-                              "label": [
-                                "quote",
-                                "Status"
-                              ]
-                            },
-                            {
-                              "key": [
-                                "quote",
-                                "actions"
-                              ],
-                              "label": [
-                                "quote",
-                                "Review"
-                              ]
-                            }
+                          "gap": [
+                            "quote",
+                            "sm"
                           ],
                           "id": [
                             "quote",
+                            "ops-ov-tm-quarantine-box"
+                          ]
+                        },
+                        [
+                          "ui/text",
+                          {
+                            "id": [
+                              "quote",
+                              "ops-ov-tm-quarantine-hdr"
+                            ],
+                            "tone": [
+                              "quote",
+                              "warn"
+                            ]
+                          },
+                          [
+                            "quote",
+                            "Untrusted external memory quarantine (MINJA taint guard) — autonomous Lion session memories store automatically without approval:"
+                          ]
+                        ],
+                        [
+                          "paginate_table",
+                          [
+                            "quote",
                             "ops-ov-tm-props-table"
                           ],
-                          "rowKey": [
-                            "quote",
-                            "id"
-                          ],
-                          "rows": [
-                            "array/map",
-                            "tm_props",
-                            [
-                              "lambda",
-                              [
-                                "pr"
-                              ],
-                              [
-                                "begin",
-                                [
-                                  "define",
-                                  "prid",
-                                  [
-                                    "object/get",
-                                    "pr",
-                                    [
-                                      "quote",
-                                      "id"
-                                    ]
-                                  ]
+                          {
+                            "columns": [
+                              "array/make",
+                              {
+                                "key": [
+                                  "quote",
+                                  "id"
                                 ],
-                                {
-                                  "actions": [
-                                    "ui/row",
-                                    {
-                                      "gap": [
-                                        "quote",
-                                        "sm"
-                                      ],
-                                      "id": [
-                                        "string/concat",
-                                        [
-                                          "quote",
-                                          "ov-tm-act-"
-                                        ],
-                                        "prid"
-                                      ]
-                                    },
-                                    [
-                                      "ui/button",
-                                      {
-                                        "action": {
-                                          "proposalId": "prid",
-                                          "type": [
-                                            "quote",
-                                            "approve-proposal"
-                                          ]
-                                        },
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "ov-tm-app-"
-                                          ],
-                                          "prid"
-                                        ],
-                                        "label": [
-                                          "quote",
-                                          "Approve"
-                                        ],
-                                        "tone": [
-                                          "quote",
-                                          "accent"
-                                        ],
-                                        "variant": [
-                                          "quote",
-                                          "ghost"
-                                        ]
-                                      }
-                                    ],
-                                    [
-                                      "ui/button",
-                                      {
-                                        "action": {
-                                          "proposalId": "prid",
-                                          "type": [
-                                            "quote",
-                                            "reject-proposal"
-                                          ]
-                                        },
-                                        "id": [
-                                          "string/concat",
-                                          [
-                                            "quote",
-                                            "ov-tm-rej-"
-                                          ],
-                                          "prid"
-                                        ],
-                                        "label": [
-                                          "quote",
-                                          "Reject"
-                                        ],
-                                        "tone": [
-                                          "quote",
-                                          "error"
-                                        ],
-                                        "variant": [
-                                          "quote",
-                                          "ghost"
-                                        ]
-                                      }
-                                    ]
-                                  ],
-                                  "id": [
-                                    "short_text",
+                                "label": [
+                                  "quote",
+                                  "Proposal"
+                                ]
+                              },
+                              {
+                                "key": [
+                                  "quote",
+                                  "kind"
+                                ],
+                                "label": [
+                                  "quote",
+                                  "Kind"
+                                ]
+                              },
+                              {
+                                "key": [
+                                  "quote",
+                                  "status"
+                                ],
+                                "label": [
+                                  "quote",
+                                  "Status"
+                                ]
+                              },
+                              {
+                                "key": [
+                                  "quote",
+                                  "actions"
+                                ],
+                                "label": [
+                                  "quote",
+                                  "Review"
+                                ]
+                              }
+                            ],
+                            "id": [
+                              "quote",
+                              "ops-ov-tm-props-table"
+                            ],
+                            "rowKey": [
+                              "quote",
+                              "id"
+                            ],
+                            "rows": [
+                              "array/map",
+                              "tm_props",
+                              [
+                                "lambda",
+                                [
+                                  "pr"
+                                ],
+                                [
+                                  "begin",
+                                  [
+                                    "define",
                                     "prid",
-                                    36
-                                  ],
-                                  "kind": [
-                                    "object/get",
-                                    "pr",
-                                    [
-                                      "quote",
-                                      "kind"
-                                    ]
-                                  ],
-                                  "status": [
-                                    "ui/badge",
-                                    {
-                                      "id": [
-                                        "string/concat",
-                                        [
-                                          "quote",
-                                          "ov-tm-st-"
-                                        ],
-                                        "prid"
-                                      ],
-                                      "tone": [
-                                        "quote",
-                                        "warn"
-                                      ]
-                                    },
                                     [
                                       "object/get",
                                       "pr",
                                       [
                                         "quote",
-                                        "status"
+                                        "id"
                                       ]
                                     ]
-                                  ]
-                                }
+                                  ],
+                                  {
+                                    "actions": [
+                                      "ui/row",
+                                      {
+                                        "gap": [
+                                          "quote",
+                                          "sm"
+                                        ],
+                                        "id": [
+                                          "string/concat",
+                                          [
+                                            "quote",
+                                            "ov-tm-act-"
+                                          ],
+                                          "prid"
+                                        ]
+                                      },
+                                      [
+                                        "ui/button",
+                                        {
+                                          "action": {
+                                            "proposalId": "prid",
+                                            "type": [
+                                              "quote",
+                                              "approve-proposal"
+                                            ]
+                                          },
+                                          "id": [
+                                            "string/concat",
+                                            [
+                                              "quote",
+                                              "ov-tm-app-"
+                                            ],
+                                            "prid"
+                                          ],
+                                          "label": [
+                                            "quote",
+                                            "Approve"
+                                          ],
+                                          "tone": [
+                                            "quote",
+                                            "accent"
+                                          ],
+                                          "variant": [
+                                            "quote",
+                                            "ghost"
+                                          ]
+                                        }
+                                      ],
+                                      [
+                                        "ui/button",
+                                        {
+                                          "action": {
+                                            "proposalId": "prid",
+                                            "type": [
+                                              "quote",
+                                              "reject-proposal"
+                                            ]
+                                          },
+                                          "id": [
+                                            "string/concat",
+                                            [
+                                              "quote",
+                                              "ov-tm-rej-"
+                                            ],
+                                            "prid"
+                                          ],
+                                          "label": [
+                                            "quote",
+                                            "Reject"
+                                          ],
+                                          "tone": [
+                                            "quote",
+                                            "error"
+                                          ],
+                                          "variant": [
+                                            "quote",
+                                            "ghost"
+                                          ]
+                                        }
+                                      ]
+                                    ],
+                                    "id": [
+                                      "short_text",
+                                      "prid",
+                                      36
+                                    ],
+                                    "kind": [
+                                      "object/get",
+                                      "pr",
+                                      [
+                                        "quote",
+                                        "kind"
+                                      ]
+                                    ],
+                                    "status": [
+                                      "ui/badge",
+                                      {
+                                        "id": [
+                                          "string/concat",
+                                          [
+                                            "quote",
+                                            "ov-tm-st-"
+                                          ],
+                                          "prid"
+                                        ],
+                                        "tone": [
+                                          "quote",
+                                          "warn"
+                                        ]
+                                      },
+                                      [
+                                        "object/get",
+                                        "pr",
+                                        [
+                                          "quote",
+                                          "status"
+                                        ]
+                                      ]
+                                    ]
+                                  }
+                                ]
                               ]
                             ]
-                          ]
-                        },
-                        10
+                          },
+                          10
+                        ]
                       ]
                     ]
                   ],

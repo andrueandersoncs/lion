@@ -44,10 +44,7 @@ import { load } from "../lion.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
-import {
-  curateOpsProposalOnSession,
-  selectPromptGuardrailsForTask,
-} from "../worker-memory-loop.ts";
+import { selectPromptGuardrailsForTask } from "../worker-memory-loop.ts";
 
 const intRange = (min: number, max: number) =>
   Arbitrary.schema(
@@ -597,7 +594,9 @@ describe("@lionlang/metrics JAZ Stage-2 statistical eval & spec-grammar guards",
             repoRoot: tmpDir,
             storePath,
           });
-          expect(snap.traceMemory?.pendingProposalCount).toBe(1);
+          // Verified host-attested eval winners auto-store with zero pending manual review
+          expect(snap.traceMemory?.pendingProposalCount).toBe(0);
+          expect(snap.traceMemory?.proceduralCount).toBeGreaterThanOrEqual(1);
 
           // Unapproved candidate fails closed in stageMetaOptimizeProposalToStore
           const rejected = await stageMetaOptimizeProposalToStore(
@@ -617,18 +616,9 @@ describe("@lionlang/metrics JAZ Stage-2 statistical eval & spec-grammar guards",
           );
           expect(rejected.staged).toBe(false);
 
-          // Operator approval promotes it cleanly into selectPromptGuardrailsForTask
+          // Verified winner is immediately active in selectPromptGuardrailsForTask with zero operator click
           const handle = await openSharedQueueSession(tmpDir, storePath);
           try {
-            await curateOpsProposalOnSession(
-              handle.session,
-              "jaz-op-tok",
-              "approved",
-              {
-                note: "approved in jaz-eval stage-7 test",
-                proposalId: staged0?.proposalId ?? "",
-              }
-            );
             const hits = await selectPromptGuardrailsForTask(
               handle.session.database,
               "meta-optimize calc_billing_net",

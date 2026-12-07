@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "autonomous-memory-storage",
+      "human",
+      "metrics",
+      "promoted",
+      "history/notes/autonomous-memory-storage.json",
+      "policy:autonomous-memory-storage-violation"
+    ]
+  ]
+]

@@ -7665,6 +7665,130 @@
     ]
   ],
   [
+    "define",
+    "autonomous_memory_storage_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?pend", "?contam", "?host", "?auto"],
+          [
+            "and",
+            ["schema/fits?", "?pend", "value/integer?"],
+            ["schema/fits?", "?contam", "value/integer?"],
+            ["schema/fits?", "?host", "value/integer?"],
+            ["schema/fits?", "?auto", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?pend", 0],
+            ["number/lessThanOrEqualTo", "?pend", 1],
+            ["number/greaterThanOrEqualTo", "?contam", 0],
+            ["number/lessThanOrEqualTo", "?contam", 1],
+            ["number/greaterThanOrEqualTo", "?host", 0],
+            ["number/lessThanOrEqualTo", "?host", 1],
+            ["number/greaterThanOrEqualTo", "?auto", 0],
+            ["number/lessThanOrEqualTo", "?auto", 1],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?pend", 1],
+                ["=", "?contam", 0],
+                ["or", ["=", "?host", 1], ["=", "?auto", 1]],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "cond",
+                      [["=", "?pend", 0], 0],
+                      [["=", "?contam", 1], 1],
+                      [["or", ["=", "?host", 1], ["=", "?auto", 1]], 2],
+                      ["else", 3]
+                    ],
+                    2
+                  ]
+                ]
+              ],
+              [
+                "and",
+                ["=", "?pend", 1],
+                ["=", "?contam", 1],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "cond",
+                      [["=", "?pend", 0], 0],
+                      [["=", "?contam", 1], 1],
+                      [["or", ["=", "?host", 1], ["=", "?auto", 1]], 2],
+                      ["else", 3]
+                    ],
+                    1
+                  ]
+                ]
+              ],
+              [
+                "and",
+                ["or", ["=", "?pend", 0], ["=", "?contam", 1], ["and", ["=", "?host", 0], ["=", "?auto", 0]]],
+                [
+                  "=",
+                  [
+                    "cond",
+                    [["=", "?pend", 0], 0],
+                    [["=", "?contam", 1], 1],
+                    [["or", ["=", "?host", 1], ["=", "?auto", 1]], 2],
+                    ["else", 3]
+                  ],
+                  2
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "autonomous_memory_auto_decay_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?applied", "?pass", "?bounce", "?demoted"],
+          [
+            "and",
+            ["schema/fits?", "?applied", "value/integer?"],
+            ["schema/fits?", "?pass", "value/integer?"],
+            ["schema/fits?", "?bounce", "value/integer?"],
+            ["schema/fits?", "?demoted", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?demoted", 0],
+                ["number/greaterThanOrEqualTo", "?applied", 3],
+                ["or", ["number/greaterThan", "?bounce", "?pass"], ["number/lessThan", ["number/multiply", "?pass", 10], ["number/multiply", "?applied", 4]]],
+                ["or", ["not", ["=", "?demoted", 0]], ["number/lessThan", "?applied", 3]]
+              ],
+              [
+                "and",
+                ["=", "?demoted", 0],
+                ["number/greaterThanOrEqualTo", "?applied", 3],
+                ["number/greaterThan", "?bounce", "?pass"],
+                ["not", ["and", ["=", "?demoted", 0], ["number/greaterThanOrEqualTo", "?applied", 3], ["or", ["number/greaterThan", "?bounce", "?pass"], ["number/lessThan", ["number/multiply", "?pass", 10], ["number/multiply", "?applied", 4]]]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -9655,6 +9779,60 @@
       "valid": [
         "proof/valid?",
         "auto_drain_circuit_breaker_sound_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Autonomous memory storage automatically approves uncontaminated host-verified memories with zero human approval, always auto-rejects contaminated proposals, and keeps untrusted non-auto-apply external proposals quarantined"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "autonomous_memory_storage_sound_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "autonomous_memory_storage_sound"
+      ],
+      "valid": [
+        "proof/valid?",
+        "autonomous_memory_storage_sound_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "Autonomous memory decay never auto-demotes already-demoted or under-sampled (<3) guardrails and always fires once applied >= 3 and bounces > passes"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "autonomous_memory_auto_decay_sound_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "autonomous_memory_auto_decay_sound"
+      ],
+      "valid": [
+        "proof/valid?",
+        "autonomous_memory_auto_decay_sound_proof"
       ]
     }
   ]

@@ -1,0 +1,31 @@
+[
+  "begin",
+  [
+    "relation",
+    "autonomous_memory_storage_violation",
+    ["subject", "detail"],
+    {
+      "certified": true,
+      "description": "Regression reintroducing manual human Approve/Reject curation gates for host-attested autonomous worker/contrastive/eval memories or removing Mission Control background memory reconciliation",
+      "key": ["subject", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "autonomous-memory-storage-violation",
+      "keep host-attested worker, contrastive, and held-out eval memories auto-storing directly into host_attested + l0_entry with background reconciliation in {subject} ({detail}); see policy/friction/autonomous-memory-storage.json"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "autonomous-memory-storage-violation",
+      "?subject",
+      "?detail"
+    ],
+    ["autonomous_memory_storage_violation", "?subject", "?detail"]
+  ]
+]

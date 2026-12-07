@@ -2,7 +2,7 @@
   "module": "metrics-worker-memory-loop-kernel",
   "target": "packages/metrics/src/worker-memory-loop-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified auto-distillation promotion, proposal-staging, and prompt guardrail-budget kernel closing Lion's live worker trace-to-memory loop.",
+  "description": "Formally verified autonomous memory storage, proposal reconciliation, noisy guardrail auto-decay, and prompt guardrail-budget kernel closing Lion's live worker trace-to-memory loop without manual human approval.",
   "functions": [
     {
       "name": "shouldAutoPromoteWorkerGuardrail",
@@ -27,7 +27,7 @@
     },
     {
       "name": "shouldStageWorkerProcedureProposal",
-      "doc": "Only clean, zero-bounce successful runs (ok && afi === 0 && changedFilesCount > 0) may stage a candidate procedural_memory curation_proposal (allowAutoApply = false).",
+      "doc": "Shape eligibility predicate for clean zero-bounce successful runs (ok && changedFilesCount > 0 && afi === 0); composed with isHostAttested in shouldAutoStoreWorkerProcedure for automatic memory storage.",
       "params": [
         ["ok", "boolean"],
         ["changedFilesCount", "number"],
@@ -39,6 +39,40 @@
         "ok",
         ["number/greaterThan", "changedFilesCount", 0],
         ["=", "afi", 0]
+      ]
+    },
+    {
+      "name": "shouldAutoStoreWorkerProcedure",
+      "doc": "Fail-closed autonomous storage guard: host-attested clean zero-bounce runs (isHostAttested && ok && changedFilesCount > 0 && afi === 0) store procedural_memory directly as host_attested + l0_entry with zero human approval.",
+      "params": [
+        ["ok", "boolean"],
+        ["changedFilesCount", "number"],
+        ["afi", "number"],
+        ["isHostAttested", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isHostAttested",
+        ["shouldStageWorkerProcedureProposal", "ok", "changedFilesCount", "afi"]
+      ]
+    },
+    {
+      "name": "shouldAutoStoreContrastiveProcedure",
+      "doc": "Fail-closed autonomous contrastive-repair storage guard: host-attested runs that bounced (>= 1) and subsequently passed with verified changes store procedural_memory directly as host_attested + l0_entry with zero human approval.",
+      "params": [
+        ["bounceCount", "number"],
+        ["ok", "boolean"],
+        ["changedFilesCount", "number"],
+        ["isHostAttested", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isHostAttested",
+        ["number/greaterThanOrEqualTo", "bounceCount", 1],
+        "ok",
+        ["number/greaterThan", "changedFilesCount", 0]
       ]
     },
     {
@@ -55,7 +89,7 @@
     },
     {
       "name": "shouldStageMetaOptimizeProposal",
-      "doc": "Fail-closed promotion bridge: only held-out-verified metaOptimize winners (promotionAllowed && deltaPassRateBps > 0 && hasCandidateId && isHostAttested) may stage a pending human-approved Mission Control curation_proposal.",
+      "doc": "Fail-closed autonomous promotion bridge: only host-attested held-out-verified metaOptimize/jaz-eval winners (promotionAllowed && deltaPassRateBps > 0 && hasCandidateId && isHostAttested) auto-store as active host_attested procedural_memory without manual human review.",
       "params": [
         ["promotionAllowed", "boolean"],
         ["deltaPassRateBps", "number"],
@@ -69,6 +103,49 @@
         ["number/greaterThan", "deltaPassRateBps", 0],
         "hasCandidateId",
         "isHostAttested"
+      ]
+    },
+    {
+      "name": "classifyPendingMemoryProposalAction",
+      "doc": "Deterministic autonomous reconciliation classifier for pending curation_proposal rows: contaminated traces always auto_reject, uncontaminated host-verified or allowAutoApply proposals auto_approve into active memory, and untrusted external non-auto-apply proposals stay keep_quarantined (MINJA defense).",
+      "params": [
+        ["isPending", "boolean"],
+        ["isContaminated", "boolean"],
+        ["isHostVerifiedOrigin", "boolean"],
+        ["allowAutoApply", "boolean"]
+      ],
+      "returns": "\"auto_approve\" | \"auto_reject\" | \"keep_quarantined\" | \"noop\"",
+      "body": [
+        "cond",
+        [["not", "isPending"], ["quote", "noop"]],
+        ["isContaminated", ["quote", "auto_reject"]],
+        [["or", "isHostVerifiedOrigin", "allowAutoApply"], ["quote", "auto_approve"]],
+        ["else", ["quote", "keep_quarantined"]]
+      ]
+    },
+    {
+      "name": "shouldAutoDemoteNoisyGuardrail",
+      "doc": "Self-healing memory decay guard: automatically demotes an active (not already demoted) guardrail/strategy once >= 3 observed applications show bounces > passes or < 40% pass rate.",
+      "params": [
+        ["appliedCount", "number"],
+        ["passAfterInject", "number"],
+        ["bounceAfterInject", "number"],
+        ["alreadyDemoted", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", "alreadyDemoted"],
+        ["number/greaterThanOrEqualTo", "appliedCount", 3],
+        [
+          "or",
+          ["number/greaterThan", "bounceAfterInject", "passAfterInject"],
+          [
+            "number/lessThan",
+            ["number/multiply", "passAfterInject", 10],
+            ["number/multiply", "appliedCount", 4]
+          ]
+        ]
       ]
     }
   ],
@@ -120,6 +197,56 @@
       ]
     },
     {
+      "name": "shouldAutoStoreWorkerProcedure never auto-stores untrusted, failed, empty-diff, or bounced runs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ok", "?changed", "?afi", "?host"],
+          [
+            "and",
+            ["schema/fits?", "?ok", "value/boolean?"],
+            ["schema/fits?", "?changed", "value/integer?"],
+            ["schema/fits?", "?afi", "value/integer?"],
+            ["schema/fits?", "?host", "value/boolean?"],
+            ["shouldAutoStoreWorkerProcedure", "?ok", "?changed", "?afi", "?host"],
+            [
+              "or",
+              ["not", "?host"],
+              ["not", "?ok"],
+              ["number/lessThanOrEqualTo", "?changed", 0],
+              ["not", ["=", "?afi", 0]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoStoreContrastiveProcedure never auto-stores untrusted, failed, empty-diff, or zero-bounce runs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?bounces", "?ok", "?changed", "?host"],
+          [
+            "and",
+            ["schema/fits?", "?bounces", "value/integer?"],
+            ["schema/fits?", "?ok", "value/boolean?"],
+            ["schema/fits?", "?changed", "value/integer?"],
+            ["schema/fits?", "?host", "value/boolean?"],
+            ["shouldAutoStoreContrastiveProcedure", "?bounces", "?ok", "?changed", "?host"],
+            [
+              "or",
+              ["not", "?host"],
+              ["number/lessThan", "?bounces", 1],
+              ["not", "?ok"],
+              ["number/lessThanOrEqualTo", "?changed", 0]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "clampPromptMemoryLimit always stays within [1, 8] and is idempotent",
       "goal": [
         "not",
@@ -159,6 +286,84 @@
               ["number/lessThanOrEqualTo", "?bps", 0],
               ["not", "?hasId"],
               ["not", "?host"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyPendingMemoryProposalAction auto-approves uncontaminated host-verified proposals, always rejects contaminated ones, and never auto-approves untrusted non-auto-apply proposals",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?pend", "?contam", "?host", "?auto"],
+          [
+            "and",
+            ["schema/fits?", "?pend", "value/boolean?"],
+            ["schema/fits?", "?contam", "value/boolean?"],
+            ["schema/fits?", "?host", "value/boolean?"],
+            ["schema/fits?", "?auto", "value/boolean?"],
+            [
+              "or",
+              [
+                "and",
+                ["not", "?pend"],
+                ["not", ["=", ["classifyPendingMemoryProposalAction", "?pend", "?contam", "?host", "?auto"], ["quote", "noop"]]]
+              ],
+              [
+                "and",
+                "?pend",
+                "?contam",
+                ["not", ["=", ["classifyPendingMemoryProposalAction", "?pend", "?contam", "?host", "?auto"], ["quote", "auto_reject"]]]
+              ],
+              [
+                "and",
+                "?pend",
+                ["not", "?contam"],
+                ["or", "?host", "?auto"],
+                ["not", ["=", ["classifyPendingMemoryProposalAction", "?pend", "?contam", "?host", "?auto"], ["quote", "auto_approve"]]]
+              ],
+              [
+                "and",
+                "?pend",
+                ["not", "?contam"],
+                ["not", "?host"],
+                ["not", "?auto"],
+                ["not", ["=", ["classifyPendingMemoryProposalAction", "?pend", "?contam", "?host", "?auto"], ["quote", "keep_quarantined"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoDemoteNoisyGuardrail never auto-demotes already-demoted or under-sampled guardrails and always fires when applied >= 3 and bounces > passes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?applied", "?pass", "?bounce", "?demoted"],
+          [
+            "and",
+            ["schema/fits?", "?applied", "value/integer?"],
+            ["schema/fits?", "?pass", "value/integer?"],
+            ["schema/fits?", "?bounce", "value/integer?"],
+            ["schema/fits?", "?demoted", "value/boolean?"],
+            [
+              "or",
+              [
+                "and",
+                ["shouldAutoDemoteNoisyGuardrail", "?applied", "?pass", "?bounce", "?demoted"],
+                ["or", "?demoted", ["number/lessThan", "?applied", 3]]
+              ],
+              [
+                "and",
+                ["not", "?demoted"],
+                ["number/greaterThanOrEqualTo", "?applied", 3],
+                ["number/greaterThan", "?bounce", "?pass"],
+                ["not", ["shouldAutoDemoteNoisyGuardrail", "?applied", "?pass", "?bounce", "?demoted"]]
+              ]
             ]
           ]
         ]

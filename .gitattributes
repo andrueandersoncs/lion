@@ -471,6 +471,7 @@ packages/metrics/src/policy-extensions.ts merge=lion-generated
 packages/metrics/src/policy-types.ts merge=lion-generated
 packages/metrics/src/policy.ts merge=lion-generated
 packages/metrics/src/policy/agent-hook-schema.ts merge=lion-generated
+packages/metrics/src/policy/autonomous-memory-storage.ts merge=lion-generated
 packages/metrics/src/policy/bundled-asset-paths.ts merge=lion-generated
 packages/metrics/src/policy/cli-docs-parity.ts merge=lion-generated
 packages/metrics/src/policy/cli-flag-and-default-hygiene.ts merge=lion-generated
