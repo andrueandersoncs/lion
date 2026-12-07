@@ -23,6 +23,7 @@ import { enqueueVelocityBottleneckTasksOnSession } from "./post-landing-closure.
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { captureQaVideoForTask } from "./qa-video-capture.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { drainPendingSessionBottlenecksOnSession } from "./session-bottleneck.ts";
 import { queryTaskProvenance } from "./work-provenance.ts";
 import { enqueueMergeItem, enqueueWorkTask, queryRows } from "./work-queue.ts";
 
@@ -30,6 +31,7 @@ export interface OpsZeroClickTickReport {
   readonly capturedQaVideos: readonly string[];
   readonly enqueuedGoalTasks: readonly string[];
   readonly enqueuedOrphanBranches: readonly string[];
+  readonly enqueuedSessionBottlenecks: readonly string[];
   readonly enqueuedVelocityTasks: readonly string[];
   readonly prunedBranches: readonly string[];
   readonly prunedMergeItems: number;
@@ -90,10 +92,11 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   const effectiveStorePath = storePath ?? resolveSharedProjectDbPath(repoRoot);
   const lastTick = ZERO_CLICK_LAST_TICK_BY_STORE.get(effectiveStorePath) ?? 0;
   if (!(force) && ((nowMs - lastTick) < DEFAULT_ZERO_CLICK_TICK_COOLDOWN_MS)) {
-    return { "capturedQaVideos": [], "enqueuedGoalTasks": [], "enqueuedOrphanBranches": [], "enqueuedVelocityTasks": [], "prunedBranches": [], "prunedMergeItems": 0 };
+    return { "capturedQaVideos": [], "enqueuedGoalTasks": [], "enqueuedOrphanBranches": [], "enqueuedSessionBottlenecks": [], "enqueuedVelocityTasks": [], "prunedBranches": [], "prunedMergeItems": 0 };
   }
   ZERO_CLICK_LAST_TICK_BY_STORE.set(effectiveStorePath, nowMs);
   const enqueuedVelocityTasks = [] as string[];
+  const enqueuedSessionBottlenecks = [] as string[];
   const enqueuedGoalTasks = [] as string[];
   const enqueuedOrphanBranches = [] as string[];
   const prunedBranches = [] as string[];
@@ -108,6 +111,16 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
       }
     }
   } catch (_velErr) {
+    undefined;
+  }
+  try {
+    {
+      const sbDrain = await withSharedQueueRetry(repoRoot, effectiveStorePath, (async (h: SharedQueueSessionHandle) => await drainPendingSessionBottlenecksOnSession(h.session, effectiveStorePath)));
+      for (const sid of sbDrain.enqueuedTaskIds) {
+        enqueuedSessionBottlenecks.push(sid);
+      }
+    }
+  } catch (_sbErr) {
     undefined;
   }
   try {
@@ -287,5 +300,5 @@ export const reconcileOpsZeroClickAutonomyTick = async (repoRoot: string, storeP
   } catch (_qaErr) {
     undefined;
   }
-  return { capturedQaVideos, enqueuedGoalTasks, enqueuedOrphanBranches, enqueuedVelocityTasks, prunedBranches, prunedMergeItems };
+  return { capturedQaVideos, enqueuedGoalTasks, enqueuedOrphanBranches, enqueuedSessionBottlenecks, enqueuedVelocityTasks, prunedBranches, prunedMergeItems };
 };

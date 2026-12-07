@@ -51,7 +51,10 @@
     "CoordAgentEventRecord": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly detail: string;\n  readonly eventId: string;\n  readonly eventKind: string;\n  readonly host: string;\n  readonly pathOrTool: string;\n  readonly recordedAtMs: number;\n  readonly taskId: string;\n}",
     "CoordAgentEventInput": "{\n  readonly agentId: string;\n  readonly branch?: string | undefined;\n  readonly detail?: string | undefined;\n  readonly eventId?: string | undefined;\n  readonly eventKind: string;\n  readonly host: string;\n  readonly pathOrTool?: string | undefined;\n  readonly recordedAtMs?: number | undefined;\n  readonly taskId?: string | undefined;\n}",
     "CoordIterationTimingRecord": "{\n  readonly branch: string;\n  readonly detail: string;\n  readonly durationMs: number;\n  readonly loopKind: string;\n  readonly ok: boolean;\n  readonly phase: string;\n  readonly recordedAtMs: number;\n  readonly source: string;\n  readonly timingId: string;\n}",
-    "CoordIterationTimingInput": "{\n  readonly branch?: string | undefined;\n  readonly detail?: string | undefined;\n  readonly durationMs: number;\n  readonly loopKind: string;\n  readonly ok?: boolean | undefined;\n  readonly phase: string;\n  readonly recordedAtMs?: number | undefined;\n  readonly source?: string | undefined;\n  readonly timingId?: string | undefined;\n}"
+    "CoordIterationTimingInput": "{\n  readonly branch?: string | undefined;\n  readonly detail?: string | undefined;\n  readonly durationMs: number;\n  readonly loopKind: string;\n  readonly ok?: boolean | undefined;\n  readonly phase: string;\n  readonly recordedAtMs?: number | undefined;\n  readonly source?: string | undefined;\n  readonly timingId?: string | undefined;\n}",
+    "CoordSessionPhaseSample": "{\n  readonly durationMs: number;\n  readonly loopKind: string;\n  readonly phase: string;\n}",
+    "CoordSessionCompletionRecord": "{\n  readonly branch: string;\n  readonly completedAtMs: number;\n  readonly completionId: string;\n  readonly enqueuedTaskId: string;\n  readonly sampleCount: number;\n  readonly sessionId: string;\n  readonly sessionKind: string;\n  readonly slowestDurationMs: number;\n  readonly slowestLoop: string;\n  readonly slowestPhase: string;\n  readonly taskId: string;\n  readonly totalDurationMs: number;\n}",
+    "CoordSessionCompletionInput": "{\n  readonly branch?: string | undefined;\n  readonly completedAtMs?: number | undefined;\n  readonly completionId?: string | undefined;\n  readonly explicitPhases?: readonly CoordSessionPhaseSample[] | undefined;\n  readonly sessionId: string;\n  readonly sessionKind: string;\n  readonly startedAtMs?: number | undefined;\n  readonly taskId?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -61,7 +64,7 @@
       "runtimeOnly": true,
       "value": [
         "quote",
-        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_iteration_timings (timing_id TEXT PRIMARY KEY, loop_kind TEXT NOT NULL, phase TEXT NOT NULL, duration_ms INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 1, branch TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL);"
+        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_iteration_timings (timing_id TEXT PRIMARY KEY, loop_kind TEXT NOT NULL, phase TEXT NOT NULL, duration_ms INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 1, branch TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_session_completions (completion_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, session_kind TEXT NOT NULL, branch TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', slowest_loop TEXT NOT NULL, slowest_phase TEXT NOT NULL, slowest_duration_ms INTEGER NOT NULL, total_duration_ms INTEGER NOT NULL DEFAULT 0, sample_count INTEGER NOT NULL DEFAULT 0, enqueued_task_id TEXT NOT NULL DEFAULT '', completed_at_ms INTEGER NOT NULL);"
       ]
     }
   ],
@@ -583,8 +586,39 @@
           "try-finally",
           [
             "begin",
+            ["define", "sRows", ["as", [".call", [".call", "db", "prepare", ["quote", "SELECT host, branch, task_id, started_at_ms FROM lion_agent_sessions WHERE agent_id = ?"]], "all", "agentId"], "readonly Record<string, unknown>[]"]],
             [".call", [".call", "db", "prepare", ["quote", "DELETE FROM lion_agent_locks WHERE agent_id = ?"]], "run", "agentId"],
-            [".call", [".call", "db", "prepare", ["quote", "UPDATE lion_agent_sessions SET status = ?, heartbeat_at_ms = ? WHERE agent_id = ?"]], "run", "nextStatus", "now", "agentId"]
+            [".call", [".call", "db", "prepare", ["quote", "UPDATE lion_agent_sessions SET status = ?, heartbeat_at_ms = ? WHERE agent_id = ?"]], "run", "nextStatus", "now", "agentId"],
+            [
+              "try",
+              [
+                "begin",
+                ["define", "sr", ["index", "sRows", 0]],
+                [
+                  "if",
+                  ["!=", "sr", ["undefined"]],
+                  [
+                    "begin",
+                    ["define", "sHost", ["ts/call", ["global", "String"], ["??", [".", "sr", "host"], ["quote", ""]]]],
+                    ["define", "sKind", ["cond", [["=", "sHost", ["quote", "worker"]], ["quote", "worker_session"]], ["else", ["quote", "interactive_session"]]]],
+                    [
+                      "recordCoordSessionCompletionOnDb",
+                      "db",
+                      {
+                        "branch": ["ts/call", ["global", "String"], ["??", [".", "sr", "branch"], ["quote", ""]]],
+                        "completedAtMs": "now",
+                        "sessionId": "agentId",
+                        "sessionKind": "sKind",
+                        "startedAtMs": ["ts/call", ["global", "Number"], ["??", [".", "sr", "started_at_ms"], 0]],
+                        "taskId": ["ts/call", ["global", "String"], ["??", [".", "sr", "task_id"], ["quote", ""]]]
+                      }
+                    ]
+                  ]
+                ]
+              ],
+              "_scErr",
+              ["undefined"]
+            ]
           ],
           [".call", "db", "close"]
         ]
@@ -983,6 +1017,240 @@
               ]
             ]
           ],
+          [".call", "db", "close"]
+        ]
+      ]
+    },
+    {
+      "name": "pickSlowestSessionSample",
+      "export": false,
+      "params": [["samples", "readonly CoordSessionPhaseSample[]"]],
+      "returns": "CoordSessionPhaseSample | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "pos", [".call", "samples", "filter", ["lambda", ["s"], ["and", [".call", ["global", "Number"], "isFinite", [".", "s", "durationMs"]], ["number/greaterThan", [".", "s", "durationMs"], 0]]]]],
+        ["if", ["=", [".", "pos", "length"], 0], ["return", ["undefined"]]],
+        ["define", "granular", [".call", "pos", "filter", ["lambda", ["s"], ["!=", [".", "s", "phase"], ["quote", "total"]]]]],
+        ["define", "pool", ["cond", [["number/greaterThan", [".", "granular", "length"], 0], "granular"], ["else", "pos"]]],
+        ["let", "best", ["index", "pool", 0], "CoordSessionPhaseSample | undefined"],
+        [
+          "for-of",
+          "cand",
+          "pool",
+          [
+            "if",
+            ["=", "best", ["undefined"]],
+            ["set!", "best", "cand"],
+            [
+              "begin",
+              ["define", "candKey", ["template", [".", "cand", "loopKind"], ["quote", ":"], [".", "cand", "phase"]]],
+              ["define", "bestKey", ["template", [".", "best", "loopKind"], ["quote", ":"], [".", "best", "phase"]]],
+              [
+                "if",
+                ["or", ["number/greaterThan", [".", "cand", "durationMs"], [".", "best", "durationMs"]], ["and", ["=", [".", "cand", "durationMs"], [".", "best", "durationMs"]], ["number/lessThan", [".call", "candKey", "localeCompare", "bestKey"], 0]]],
+                ["set!", "best", "cand"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "best"]
+      ]
+    },
+    {
+      "name": "recordCoordSessionCompletionOnDb",
+      "export": false,
+      "params": [
+        ["db", "RawCoordDb"],
+        ["input", "CoordSessionCompletionInput"]
+      ],
+      "returns": "CoordSessionCompletionRecord | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "completedAtMs", ["??", [".", "input", "completedAtMs"], [".call", ["global", "Date"], "now"]]],
+        ["define", "sRows", ["as", [".call", [".call", "db", "prepare", ["quote", "SELECT branch, task_id, started_at_ms FROM lion_agent_sessions WHERE agent_id = ?"]], "all", [".", "input", "sessionId"]], "readonly Record<string, unknown>[]"]],
+        ["define", "sr", ["index", "sRows", 0]],
+        ["define", "effBranch", ["cond", [["and", ["!=", [".", "input", "branch"], ["undefined"]], ["number/greaterThan", [".", [".", "input", "branch"], "length"], 0]], [".", "input", "branch"]], ["else", ["cond", [["!=", "sr", ["undefined"]], ["ts/call", ["global", "String"], ["??", [".", "sr", "branch"], ["quote", ""]]]], ["else", ["quote", ""]]]]]],
+        ["define", "effTaskId", ["cond", [["and", ["!=", [".", "input", "taskId"], ["undefined"]], ["number/greaterThan", [".", [".", "input", "taskId"], "length"], 0]], [".", "input", "taskId"]], ["else", ["cond", [["!=", "sr", ["undefined"]], ["ts/call", ["global", "String"], ["??", [".", "sr", "task_id"], ["quote", ""]]]], ["else", ["quote", ""]]]]]],
+        ["define", "rawStart", ["cond", [["and", ["!=", [".", "input", "startedAtMs"], ["undefined"]], ["number/greaterThan", [".", "input", "startedAtMs"], 0]], [".", "input", "startedAtMs"]], ["else", ["cond", [["!=", "sr", ["undefined"]], ["ts/call", ["global", "Number"], ["??", [".", "sr", "started_at_ms"], 0]]], ["else", 0]]]]],
+        ["define", "prevRows", ["as", [".call", [".call", "db", "prepare", ["quote", "SELECT MAX(completed_at_ms) AS last_done FROM lion_session_completions WHERE session_id = ?"]], "all", [".", "input", "sessionId"]], "readonly Record<string, unknown>[]"]],
+        ["define", "lastDone", ["cond", [["!=", ["index", "prevRows", 0], ["undefined"]], ["ts/call", ["global", "Number"], ["??", [".", ["index", "prevRows", 0], "last_done"], 0]]], ["else", 0]]],
+        ["define", "effStart", [".call", ["global", "Math"], "max", "rawStart", "lastDone"]],
+        ["define", "samples", ["as", ["array/make"], "CoordSessionPhaseSample[]"]],
+        [
+          "if",
+          ["and", ["!=", [".", "input", "explicitPhases"], ["undefined"]], ["number/greaterThan", [".", [".", "input", "explicitPhases"], "length"], 0]],
+          ["for-of", "ep", [".", "input", "explicitPhases"], [".call", "samples", "push", "ep"]],
+          [
+            "begin",
+            ["define", "winStart", ["cond", [["number/greaterThan", "effStart", 0], ["number/subtract", "effStart", 1000]], ["else", ["number/subtract", "completedAtMs", 3600000]]]],
+            ["define", "tRows", ["as", [".call", [".call", "db", "prepare", ["quote", "SELECT loop_kind, phase, duration_ms, branch, source, recorded_at_ms FROM lion_iteration_timings WHERE recorded_at_ms >= ? AND recorded_at_ms <= ? ORDER BY recorded_at_ms DESC LIMIT 200"]], "all", "winStart", ["number/add", "completedAtMs", 1000]], "readonly Record<string, unknown>[]"]],
+            ["define", "strippedSrc", ["cond", [[".call", [".", "input", "sessionId"], "startsWith", ["quote", "worker:"]], [".call", [".", "input", "sessionId"], "slice", 7]], ["else", [".", "input", "sessionId"]]]],
+            [
+              "for-of",
+              "tr",
+              "tRows",
+              [
+                "begin",
+                ["define", "tRec", ["ts/call", ["global", "Number"], ["??", [".", "tr", "recorded_at_ms"], 0]]],
+                ["if", ["and", ["number/greaterThan", "lastDone", 0], ["number/lessThanOrEqualTo", "tRec", "lastDone"]], ["continue"]],
+                ["define", "tBr", ["ts/call", ["global", "String"], ["??", [".", "tr", "branch"], ["quote", ""]]]],
+                ["define", "tSrc", ["ts/call", ["global", "String"], ["??", [".", "tr", "source"], ["quote", ""]]]],
+                ["define", "matches", ["or", ["=", "tSrc", [".", "input", "sessionId"]], ["=", "tSrc", "strippedSrc"], ["and", ["number/greaterThan", [".", "effBranch", "length"], 0], ["=", "tBr", "effBranch"]], ["=", [".", "effBranch", "length"], 0]]],
+                ["if", "matches", [".call", "samples", "push", { "durationMs": ["ts/call", ["global", "Number"], ["??", [".", "tr", "duration_ms"], 0]], "loopKind": ["ts/call", ["global", "String"], ["??", [".", "tr", "loop_kind"], ["quote", "inner_loop"]]], "phase": ["ts/call", ["global", "String"], ["??", [".", "tr", "phase"], ["quote", "total"]]] }]]
+              ]
+            ],
+            [
+              "if",
+              ["=", [".", "samples", "length"], 0],
+              [
+                "begin",
+                ["define", "eRows", ["as", [".call", [".call", "db", "prepare", ["quote", "SELECT event_kind, path_or_tool, recorded_at_ms FROM lion_agent_events WHERE agent_id = ? AND recorded_at_ms >= ? AND recorded_at_ms <= ? ORDER BY recorded_at_ms ASC LIMIT 200"]], "all", [".", "input", "sessionId"], "winStart", ["number/add", "completedAtMs", 1000]], "readonly Record<string, unknown>[]"]],
+                ["let", "prevTs", "effStart", "number"],
+                [
+                  "for-of",
+                  "er",
+                  "eRows",
+                  [
+                    "begin",
+                    ["define", "eTs", ["ts/call", ["global", "Number"], ["??", [".", "er", "recorded_at_ms"], 0]]],
+                    ["if", ["and", ["number/greaterThan", "prevTs", 0], ["number/greaterThan", "eTs", "prevTs"]], [
+                      "begin",
+                      ["define", "pTool", [".call", ["ts/call", ["global", "String"], ["??", [".", "er", "path_or_tool"], ["quote", ""]]], "trim"]],
+                      ["define", "eKind", [".call", ["ts/call", ["global", "String"], ["??", [".", "er", "event_kind"], ["quote", "turn"]]], "trim"]],
+                      ["define", "toolHead", ["??", ["index", [".call", "pTool", "split", ["quote", ":"]], 0], ["quote", ""]]],
+                      ["define", "phaseName", ["cond", [["number/greaterThan", [".", "toolHead", "length"], 0], "toolHead"], ["else", ["cond", [["number/greaterThan", [".", "eKind", "length"], 0], "eKind"], ["else", ["quote", "turn"]]]]]],
+                      [".call", "samples", "push", { "durationMs": ["number/subtract", "eTs", "prevTs"], "loopKind": ["quote", "interactive_session"], "phase": "phaseName" }]
+                    ]],
+                    ["set!", "prevTs", "eTs"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "slowest", ["pickSlowestSessionSample", "samples"]],
+        ["if", ["=", "slowest", ["undefined"]], ["return", ["undefined"]]],
+        ["define", "safeSlowMs", [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "round", [".", "slowest", "durationMs"]]]],
+        ["define", "wallMs", ["cond", [["and", ["number/greaterThan", "effStart", 0], ["number/greaterThan", "completedAtMs", "effStart"]], ["number/subtract", "completedAtMs", "effStart"]], ["else", "safeSlowMs"]]],
+        ["define", "totalDurationMs", [".call", ["global", "Math"], "max", "safeSlowMs", "wallMs"]],
+        ["define", "completionId", ["??", [".", "input", "completionId"], ["template", ["quote", "sc-"], "completedAtMs", ["quote", "-"], [".call", [".call", [".call", ["global", "Math"], "random"], "toString", 36], "slice", 2, 8]]]],
+        ["define", "slowLoop", [".call", [".", "slowest", "loopKind"], "slice", 0, 60]],
+        ["define", "slowPhase", [".call", [".", "slowest", "phase"], "slice", 0, 80]],
+        ["define", "sampleCount", [".", "samples", "length"]],
+        [".call", [".call", "db", "prepare", ["quote", "INSERT OR REPLACE INTO lion_session_completions (completion_id, session_id, session_kind, branch, task_id, slowest_loop, slowest_phase, slowest_duration_ms, total_duration_ms, sample_count, enqueued_task_id, completed_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)"]], "run", "completionId", [".call", [".", "input", "sessionId"], "slice", 0, 120], [".call", [".", "input", "sessionKind"], "slice", 0, 60], [".call", "effBranch", "slice", 0, 120], [".call", "effTaskId", "slice", 0, 120], "slowLoop", "slowPhase", "safeSlowMs", "totalDurationMs", "sampleCount", "completedAtMs"],
+        [".call", [".call", "db", "prepare", ["quote", "DELETE FROM lion_session_completions WHERE completion_id NOT IN (SELECT completion_id FROM lion_session_completions ORDER BY completed_at_ms DESC LIMIT 500)"]], "run"],
+        [
+          "return",
+          {
+            "branch": [".call", "effBranch", "slice", 0, 120],
+            "completedAtMs": "completedAtMs",
+            "completionId": "completionId",
+            "enqueuedTaskId": ["quote", ""],
+            "sampleCount": "sampleCount",
+            "sessionId": [".call", [".", "input", "sessionId"], "slice", 0, 120],
+            "sessionKind": [".call", [".", "input", "sessionKind"], "slice", 0, 60],
+            "slowestDurationMs": "safeSlowMs",
+            "slowestLoop": "slowLoop",
+            "slowestPhase": "slowPhase",
+            "taskId": [".call", "effTaskId", "slice", 0, 120],
+            "totalDurationMs": "totalDurationMs"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "recordCoordSessionCompletion",
+      "export": true,
+      "doc": "Records the slowest measured aspect of a completed session into lion_session_completions (<2ms ACID SQLite write) for automatic optimization queueing.",
+      "params": [
+        ["storePath", "string"],
+        ["input", "CoordSessionCompletionInput"]
+      ],
+      "returns": "CoordSessionCompletionRecord | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "db", ["openCoordSqlite", "storePath"]],
+        [
+          "try-finally",
+          ["return", ["recordCoordSessionCompletionOnDb", "db", "input"]],
+          [".call", "db", "close"]
+        ]
+      ]
+    },
+    {
+      "name": "readCoordSessionCompletions",
+      "export": true,
+      "doc": "Reads recent session completion slowest-aspect records from lion_session_completions ordered newest-first (optionally filtered to pending unqueued records).",
+      "params": [
+        ["storePath", "string"],
+        ["limit", "number", 50],
+        ["onlyPending", "boolean", false]
+      ],
+      "returns": "readonly CoordSessionCompletionRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["and", ["!=", "storePath", ["quote", ":memory:"]], ["not", ["existsSync", "storePath"]]], ["return", ["array/make"]]],
+        ["define", "safeLimit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 500, [".call", ["global", "Math"], "floor", "limit"]]]],
+        ["define", "db", ["openCoordSqlite", "storePath"]],
+        [
+          "try-finally",
+          [
+            "begin",
+            ["define", "sql", ["cond", ["onlyPending", ["quote", "SELECT completion_id, session_id, session_kind, branch, task_id, slowest_loop, slowest_phase, slowest_duration_ms, total_duration_ms, sample_count, enqueued_task_id, completed_at_ms FROM lion_session_completions WHERE enqueued_task_id = '' ORDER BY completed_at_ms ASC LIMIT ?"]], ["else", ["quote", "SELECT completion_id, session_id, session_kind, branch, task_id, slowest_loop, slowest_phase, slowest_duration_ms, total_duration_ms, sample_count, enqueued_task_id, completed_at_ms FROM lion_session_completions ORDER BY completed_at_ms DESC LIMIT ?"]]]],
+            ["define", "rows", ["as", [".call", [".call", "db", "prepare", "sql"], "all", "safeLimit"], "readonly Record<string, unknown>[]"]],
+            [
+              "return",
+              [
+                ".call",
+                "rows",
+                "map",
+                [
+                  "lambda",
+                  ["r"],
+                  {
+                    "branch": ["ts/call", ["global", "String"], ["??", [".", "r", "branch"], ["quote", ""]]],
+                    "completedAtMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "completed_at_ms"], 0]],
+                    "completionId": ["ts/call", ["global", "String"], ["??", [".", "r", "completion_id"], ["quote", ""]]],
+                    "enqueuedTaskId": ["ts/call", ["global", "String"], ["??", [".", "r", "enqueued_task_id"], ["quote", ""]]],
+                    "sampleCount": ["ts/call", ["global", "Number"], ["??", [".", "r", "sample_count"], 0]],
+                    "sessionId": ["ts/call", ["global", "String"], ["??", [".", "r", "session_id"], ["quote", ""]]],
+                    "sessionKind": ["ts/call", ["global", "String"], ["??", [".", "r", "session_kind"], ["quote", ""]]],
+                    "slowestDurationMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "slowest_duration_ms"], 0]],
+                    "slowestLoop": ["ts/call", ["global", "String"], ["??", [".", "r", "slowest_loop"], ["quote", ""]]],
+                    "slowestPhase": ["ts/call", ["global", "String"], ["??", [".", "r", "slowest_phase"], ["quote", ""]]],
+                    "taskId": ["ts/call", ["global", "String"], ["??", [".", "r", "task_id"], ["quote", ""]]],
+                    "totalDurationMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "total_duration_ms"], 0]]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [".call", "db", "close"]
+        ]
+      ]
+    },
+    {
+      "name": "markCoordSessionCompletionEnqueued",
+      "export": true,
+      "doc": "Marks a lion_session_completions row with the enqueued optimization task ID (or dedup:/skipped: resolution) so each completed session is processed exactly once.",
+      "params": [
+        ["storePath", "string"],
+        ["completionId", "string"],
+        ["enqueuedTaskId", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["and", ["!=", "storePath", ["quote", ":memory:"]], ["not", ["existsSync", "storePath"]]], ["return"]],
+        ["define", "db", ["openCoordSqlite", "storePath"]],
+        [
+          "try-finally",
+          [".call", [".call", "db", "prepare", ["quote", "UPDATE lion_session_completions SET enqueued_task_id = ? WHERE completion_id = ?"]], "run", [".call", "enqueuedTaskId", "slice", 0, 120], "completionId"],
           [".call", "db", "close"]
         ]
       ]

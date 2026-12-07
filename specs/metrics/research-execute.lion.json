@@ -38,6 +38,12 @@
       ]
     },
     {
+      "from": "@lionlang/cli/runtime",
+      "typeNames": [
+        "CoordSessionPhaseSample"
+      ]
+    },
+    {
       "from": "./agent-runner.ts",
       "names": [
         "runAgentPromptAsync"
@@ -51,6 +57,20 @@
       "names": [
         "cleanGitEnv",
         "gitEnvForCwd"
+      ]
+    },
+    {
+      "from": "./iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "names": [
+        "recordIterationTimingSafe"
+      ]
+    },
+    {
+      "from": "./session-bottleneck.ts",
+      "fromSpec": "specs/metrics/session-bottleneck.lion.json",
+      "names": [
+        "finalizeAndQueueSessionSlowestAspect"
       ]
     },
     {
@@ -5165,6 +5185,52 @@
         ],
         [
           "define",
+          "researchStartMs",
+          [".call", ["global", "Date"], "now"]
+        ],
+        [
+          "define",
+          "researchPhaseTotals",
+          ["new", "Map<string, number>"]
+        ],
+        [
+          "let",
+          "activeResearchPhase",
+          ["quote", ""],
+          "string"
+        ],
+        [
+          "let",
+          "activeResearchPhaseStartMs",
+          "researchStartMs",
+          "number"
+        ],
+        [
+          "define",
+          "flushResearchPhaseTiming",
+          [
+            "lambda",
+            [["nextPhase", "string"]],
+            [
+              "begin",
+              ["define", "nowPhaseMs", [".call", ["global", "Date"], "now"]],
+              [
+                "if",
+                ["number/greaterThan", [".", "activeResearchPhase", "length"], 0],
+                [
+                  "begin",
+                  ["define", "deltaPhaseMs", [".call", ["global", "Math"], "max", 0, ["number/subtract", "nowPhaseMs", "activeResearchPhaseStartMs"]]],
+                  [".call", "researchPhaseTotals", "set", "activeResearchPhase", ["number/add", ["??", [".call", "researchPhaseTotals", "get", "activeResearchPhase"], 0], "deltaPhaseMs"]],
+                  ["recordIterationTimingSafe", { "branch": "branchName", "detail": "slug", "durationMs": "deltaPhaseMs", "loopKind": ["quote", "research_session"], "ok": true, "phase": "activeResearchPhase", "source": "runId" }, { "branch": "branchName", "storePath": [".", "options", "storePath"] }]
+                ]
+              ],
+              ["set!", "activeResearchPhase", "nextPhase"],
+              ["set!", "activeResearchPhaseStartMs", "nowPhaseMs"]
+            ]
+          ]
+        ],
+        [
+          "define",
           "persistPhase",
           [
             "lambda",
@@ -5175,6 +5241,9 @@
               ]
             ],
             [
+              "begin",
+              ["flushResearchPhaseTiming", "phaseName"],
+              [
               "try",
               [
                 "block",
@@ -5291,6 +5360,7 @@
               [
                 "undefined"
               ]
+            ]
             ]
           ]
         ],
@@ -8815,6 +8885,27 @@
               "\n"
             ]
           ]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            ["flushResearchPhaseTiming", ["quote", ""]],
+            ["define", "phaseSamples", ["as", ["array/make"], "CoordSessionPhaseSample[]"]],
+            [
+              "for-of",
+              "entry",
+              [".call", "researchPhaseTotals", "entries"],
+              [
+                "if",
+                ["number/greaterThan", ["index", "entry", 1], 0],
+                [".call", "phaseSamples", "push", { "durationMs": ["index", "entry", 1], "loopKind": ["quote", "research_session"], "phase": ["index", "entry", 0] }]
+              ]
+            ],
+            ["ts/await", ["finalizeAndQueueSessionSlowestAspect", "repoRoot", [".", "options", "storePath"], { "branch": "branchName", "completedAtMs": [".call", ["global", "Date"], "now"], "explicitPhases": "phaseSamples", "sessionId": "runId", "sessionKind": ["quote", "research_session"], "startedAtMs": "researchStartMs" }]]
+          ],
+          "_resSlowErr",
+          ["undefined"]
         ],
         [
           "return",

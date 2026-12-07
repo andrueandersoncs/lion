@@ -8,7 +8,7 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
-import { type CoordAgentEventRecord, type CoordLockRecord, type CoordSessionRecord, type LionRuntimeSession, readCoordAgentEvents, readCoordSnapshot } from "@lionlang/cli/runtime";
+import { type CoordAgentEventRecord, type CoordLockRecord, type CoordSessionCompletionRecord, type CoordSessionRecord, type LionRuntimeSession, readCoordAgentEvents, readCoordSessionCompletions, readCoordSnapshot } from "@lionlang/cli/runtime";
 import { clampOpsPage, clampOpsPageSize, computeAlignedAutonomyIndexPct, computeOpsPageEnd, computeOpsPageStart, computeOpsTotalPages } from "./ops-autonomy-kernel.ts";
 import { captureQaVideoForTask, resolveSharedQaMediaDir } from "./qa-video-capture.ts";
 import { clampHttpByteRangeEnd, clampHttpByteRangeStart, isQaMediaFilenameAllowed } from "./qa-video-kernel.ts";
@@ -63,6 +63,7 @@ export interface OpsAutonomySnapshotSlice {
   readonly provenanceRows: readonly WorkTaskProvenanceRow[];
   readonly qaArtifacts: readonly WorkQaArtifactRow[];
   readonly qaMediaByTask: Readonly<Record<string, OpsQaMediaSummary>>;
+  readonly sessionCompletions?: readonly CoordSessionCompletionRecord[] | undefined;
 }
 
 export interface OpsAutonomyBaseStats {
@@ -164,6 +165,12 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
     iterationSpeed = readIterationSpeedSummary(storePath, 1000);
   } catch (_iterErr) {
     iterationSpeed = summarizeIterationSpeed([]);
+  }
+  let sessionCompletions: readonly CoordSessionCompletionRecord[] = [] as readonly CoordSessionCompletionRecord[];
+  try {
+    sessionCompletions = readCoordSessionCompletions(storePath, 25, false);
+  } catch (_scReadErr) {
+    sessionCompletions = [] as readonly CoordSessionCompletionRecord[];
   }
   try {
     {
@@ -291,7 +298,7 @@ export const collectOpsAutonomyData = async (session: LionRuntimeSession, storeP
     }
   }
   const goals: OpsGoalViewRow[] = (Array.from(mergedGoals.values())).map(((g) => ({ "currentValue": lookupLiveMetricValue(g.metricName, alignedAutonomyIndexPct, dimensions, stats.agentFrictionCount, latestSamples, iterationSpeed), "direction": g.direction, "feedbackCount": (fbCounts.get(g.goalId) ?? 0), "goalId": g.goalId, "kind": g.kind, "metricName": g.metricName, "status": g.status, "targetValue": g.targetValue, "title": g.title, "updatedMs": g.updatedMs })));
-  return { agentEvents, alignedAutonomyIndexPct, dimensions, featureWiring, goalFeedback, goals, iterationSpeed, liveLocks, liveSessions, metricSamples, provenanceByTask, provenanceRows, qaArtifacts, qaMediaByTask };
+  return { agentEvents, alignedAutonomyIndexPct, dimensions, featureWiring, goalFeedback, goals, iterationSpeed, liveLocks, liveSessions, metricSamples, provenanceByTask, provenanceRows, qaArtifacts, qaMediaByTask, sessionCompletions };
 };
 
 const mimeForQaMedia = (filename: string): string => {

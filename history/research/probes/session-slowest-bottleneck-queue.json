@@ -1,0 +1,42 @@
+[
+  {
+    "area": "metrics",
+    "case": "session-slowest-bottleneck-queue",
+    "program": [
+      "begin",
+      ["define", "coord", ["repo/read", ["quote", "packages/cli/src/agent-coord-sqlite.ts"]]],
+      ["define", "sbFiles", ["repo/files", ["quote", "packages/metrics/src/session-bottleneck.ts"]]],
+      ["define", "sb", ["cond", [["number/greaterThan", ["array/length", "sbFiles"], 0], ["repo/read", ["quote", "packages/metrics/src/session-bottleneck.ts"]]], ["else", ["quote", ""]]]],
+      ["define", "zc", ["repo/read", ["quote", "packages/metrics/src/ops-zero-click-autonomy.ts"]]],
+      ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
+      ["define", "rx", ["repo/read", ["quote", "packages/metrics/src/research-execute.ts"]]],
+      ["define", "agents", ["repo/read", ["quote", "AGENTS.md"]]],
+      ["define", "invFiles", ["repo/files", ["quote", "policy/invariants/session-bottleneck-autonomy.json"]]],
+      ["define", "polFiles", ["repo/files", ["quote", "packages/metrics/src/policy/session-bottleneck-autonomy.ts"]]],
+      ["define", "fFiles", ["repo/files", ["quote", "packages/metrics/ops/proofs/session-bottleneck.formal.lion.json"]]],
+      ["define", "tFiles", ["repo/files", ["quote", "packages/metrics/ops/proofs/session-bottleneck.tla.lion.json"]]],
+      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "coord", ["quote", ["lion_session_completions", "recordCoordSessionCompletion", "readCoordSessionCompletions", "markCoordSessionCompletionEnqueued"]]],
+            ["repo/includes-tokens?", "sb", ["quote", ["shouldQueueSessionSlowestAspect", "selectSlowestSessionPhase", "drainPendingSessionBottlenecksOnSession", "finalizeAndQueueSessionSlowestAspect"]]],
+            ["string/includes", "zc", ["quote", "drainPendingSessionBottlenecksOnSession"]],
+            ["string/includes", "mq", ["quote", "finalizeAndQueueSessionSlowestAspect"]],
+            ["string/includes", "rx", ["quote", "finalizeAndQueueSessionSlowestAspect"]],
+            ["repo/includes-tokens?", "agents", ["quote", ["slowest aspect", "session", "lion_session_completions"]]],
+            ["number/greaterThan", ["array/length", "invFiles"], 0],
+            ["number/greaterThan", ["array/length", "polFiles"], 0],
+            ["number/greaterThan", ["array/length", "fFiles"], 0],
+            ["number/greaterThan", ["array/length", "tFiles"], 0],
+            ["string/includes", "app", ["quote", "ops-session-bottlenecks-table"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

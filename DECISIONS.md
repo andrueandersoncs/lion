@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 697 questions have been decided, 436 records explain them, and of what the records assert, 2235 hold when Lion is run, 0 are broken, 872 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 698 questions have been decided, 437 records explain them, and of what the records assert, 2237 hold when Lion is run, 0 are broken, 873 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -703,6 +703,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`iteration-velocity-caching-design`](#iteration-velocity-caching-design) | `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache` | [Per-test closure caching, scoped proof-file reach, and multi-entry history report cache](#iteration-velocity-caching) |
 | 2026-12-07 | [`lion-cli-gates-time-quantity-sensitivity-design`](#lion-cli-gates-time-quantity-sensitivity-design) | `ratcheted-lion-cli-gates-and-native-stdlib` | [Enforce lion check/fmt/verify gates, retire @utc-* onto time/*, and dogfood quantity/*, proof/sensitivity, why, and --json](#lion-cli-gates-time-quantity-sensitivity) |
 | 2026-12-07 | [`worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`](#worker-sigterm-wip-checkpoint-and-active-worker-dedup-design) | `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup` | [Trap SIGTERM/SIGINT for child agy process-group forwarding and WIP checkpointing, and deduplicate Active Workers by highest live epoch with distinct managed worker IDs](#worker-sigterm-wip-checkpoint-and-active-worker-dedup) |
+| 2026-12-07 | [`session-slowest-bottleneck-queue-architecture`](#session-slowest-bottleneck-queue-architecture) | `universal-post-session-slowest-bottleneck-queueing` | [Post-session slowest-aspect auto-queueing: record and automatically queue the slowest aspect of every completed session for optimization](#session-slowest-bottleneck-queue) |
 
 <a id="program-representation"></a>
 
@@ -18047,3 +18048,34 @@ Recorded 2026-12-07 in `history/notes/worker-sigterm-wip-checkpoint-and-active-w
 - Stated, not checked by running Lion: decided `worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`: `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup`. "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`."
 - Holds when Lion is run: rule `worker-sigterm-wip-checkpoint-and-active-worker-dedup-invariant` holds. "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`."
 - Holds when Lion is run: `worker-sigterm-wip-checkpoint-and-active-worker-dedup-ready` is `supported`. "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`."
+
+<a id="session-slowest-bottleneck-queue-architecture"></a>
+
+## session-slowest-bottleneck-queue-architecture
+
+Now: `universal-post-session-slowest-bottleneck-queueing`.
+
+- 2026-12-07 `session-slowest-bottleneck-queue-architecture`: `universal-post-session-slowest-bottleneck-queueing` over `prose-only-agents-md-rule`, `static-sla-only-velocity-queueing`: "Record the slowest measured aspect of every completed session in lion_session_completions and automatically queue it for optimization in work/task with full provenance across interactive hooks, workers, merge-queue, research, and Mission Control Conductor" (`session-slowest-bottleneck-queue.json`)
+
+<a id="session-slowest-bottleneck-queue"></a>
+
+### Post-session slowest-aspect auto-queueing: record and automatically queue the slowest aspect of every completed session for optimization
+
+Recorded 2026-12-07 in `history/notes/session-slowest-bottleneck-queue.json`.
+
+**Context.** Operator established a standing Lion rule (to be codified in AGENTS.md): after every session completes, the slowest aspect of that session must automatically be queued for optimization so iteration velocity compounds across every interactive coding session, autonomous worker run, merge-queue cycle, and research session without relying on static SLA ceilings or manual clicks.
+
+**Decision.** Record the slowest measured aspect of every completed session in lion_session_completions and automatically queue it for optimization in work/task with full provenance across interactive hooks, workers, merge-queue, research, and Mission Control Conductor: add lion_session_completions plus recordCoordSessionCompletion/readCoordSessionCompletions/markCoordSessionCompletionEnqueued to specs/cli/agent-coord-sqlite.lion.json (triggered automatically inside releaseCoordSessionLocks for both interactive Stop hooks and worker sessions); create verified specs/metrics/session-bottleneck.lion.json with kernel-proved strict argmax, non-triviality floor, active-task deduplication, post-done -r<N> re-triggering, and anti-self-recursion guards; wire immediate draining into merge-queue-cli, research-execute, record-iteration --finalize-session, and ops-zero-click-autonomy Conductor; surface recent auto-queued session bottlenecks in Mission Control (zero buttons); add formal + define-then-enumerate + TLA+ proofs in packages/metrics/ops/proofs/session-bottleneck.{formal,tla}.lion.json; lock via policy/invariants/session-bottleneck-autonomy.json; and codify Goal #14 in docs-model/repo/agents.json (AGENTS.md + CLAUDE.md).
+
+**Consequences.** Every enumerated session completion boundary records its slowest aspect into lion_session_completions and automatically drains deduplicated optimization tasks into work/task, verified by Lion formal/TLA+/define-then-enumerate proofs, AST policy guard, Mission Control visibility, and AGENTS.md Goal #14.
+
+**Alternatives considered.**
+
+- Only add prose to AGENTS.md asking agents to manually remember to queue the slowest aspect after a session ends. Agents forget prose-only rituals under context pressure and automated worker/merge/research runs do not follow manual post-session checklists; the rule must be structurally enforced at every session completion boundary with zero clicks.
+- Only queue slow phases that cross static SLA thresholds (e.g. > 60s or > 90s). Leaves sessions whose slowest aspect is below static ceilings unoptimized instead of continuously compounding iteration speed by always queueing the #1 slowest aspect of every completed session.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `session-slowest-bottleneck-queue-architecture`: `universal-post-session-slowest-bottleneck-queueing`. "Record the slowest measured aspect of every completed session in lion_session_completions and automatically queue it for optimization in work/task with full provenance across interactive hooks, workers, merge-queue, research, and Mission Control Conductor"
+- Holds when Lion is run: rule `session-slowest-bottleneck-queue-invariant` holds. "Every enumerated session completion boundary records its slowest aspect into lion_session_completions and automatically drains deduplicated optimization tasks into work/task, verified by Lion formal/TLA+/define-then-enumerate proofs, AST policy guard, Mission Control visibility, and AGENTS.md Goal #14"
+- Holds when Lion is run: `session-slowest-bottleneck-queue` is `supported`. "Post-session slowest-aspect auto-queueing: record and automatically queue the slowest aspect of every completed session for optimization"

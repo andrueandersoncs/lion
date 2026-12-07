@@ -314,6 +314,7 @@
 - Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates. (`lion-cli-gates-enforced` is `enforced`)
 - Retire the legacy 8.5 KB skills/lion-research/assets/utc-minutes.json and utc-text.json macros onto compact native time/* compatibility shims in replay.mjs. (`retire-utc-macros-onto-time-stdlib` is `retired-with-shim`)
 - Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`. (`worker-sigterm-wip-checkpoint-and-active-worker-dedup-ready` is `supported`)
+- Post-session slowest-aspect auto-queueing: record and automatically queue the slowest aspect of every completed session for optimization (`session-slowest-bottleneck-queue` is `supported`)
 
 ### Documentation
 
@@ -486,6 +487,7 @@
 - Eliminate redundant multi-minute verification tails via three formally verified structural upgrades: a per-test-file shared content-addressed closure cache in affected --run, scoped new package data/proof file resolution in affected-new-files, and a multi-fingerprint shared history report cache with pre-history manifest sync in merge-main (`iteration-velocity-caching-design`: `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache` over `whole-tree-cache-only-and-single-slot-history-cache`, `bypass-precommit-or-merge-tests`)
 - Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates. (`lion-cli-gates-time-quantity-sensitivity-design`: `ratcheted-lion-cli-gates-and-native-stdlib` over `mass-reformat-historical-archives`, `keep-regex-scraping-and-utc-macros`)
 - Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`. (`worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`: `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup` over `abrupt-worker-exit-without-wip-checkpoint`, `ui-only-active-worker-deduplication`)
+- Record the slowest measured aspect of every completed session in lion_session_completions and automatically queue it for optimization in work/task with full provenance across interactive hooks, workers, merge-queue, research, and Mission Control Conductor (`session-slowest-bottleneck-queue-architecture`: `universal-post-session-slowest-bottleneck-queueing` over `prose-only-agents-md-rule`, `static-sla-only-velocity-queueing`)
 
 ### Rules
 
@@ -677,6 +679,7 @@
 - Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains (rule `iteration-velocity-caching-proofs-and-docs-rule`)
 - Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates. (rule `lion-cli-gates-time-quantity-sensitivity-invariant`)
 - Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`. (rule `worker-sigterm-wip-checkpoint-and-active-worker-dedup-invariant`)
+- Every enumerated session completion boundary records its slowest aspect into lion_session_completions and automatically drains deduplicated optimization tasks into work/task, verified by Lion formal/TLA+/define-then-enumerate proofs, AST policy guard, Mission Control visibility, and AGENTS.md Goal #14 (rule `session-slowest-bottleneck-queue-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
