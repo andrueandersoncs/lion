@@ -161,7 +161,10 @@
     {
       "from": "./ops-kernel.ts",
       "names": [
+        "classifyWorkerBranchStatus",
         "classifyWorkTaskLane",
+        "defaultMergeItemDiagnosticReason",
+        "isActiveMergeItemStatus",
         "opsQueueDisplayGroup",
         "workTaskLaneLabel"
       ],
@@ -676,30 +679,11 @@
           [
             "if",
             [
-              "or",
+              "isActiveMergeItemStatus",
               [
-                "=",
-                [
-                  ".",
-                  "mi",
-                  "status"
-                ],
-                [
-                  "quote",
-                  "queued"
-                ]
-              ],
-              [
-                "=",
-                [
-                  ".",
-                  "mi",
-                  "status"
-                ],
-                [
-                  "quote",
-                  "testing"
-                ]
+                ".",
+                "mi",
+                "status"
               ]
             ],
             [
@@ -1094,38 +1078,19 @@
                     "define",
                     "st",
                     [
-                      "as",
+                      "classifyWorkerBranchStatus",
                       [
-                        "if",
-                        [
-                          ".call",
-                          "activeBranches",
-                          "has",
-                          "b"
-                        ],
-                        [
-                          "quote",
-                          "active-lease"
-                        ],
-                        [
-                          "if",
-                          [
-                            ".call",
-                            "queuedBranches",
-                            "has",
-                            "b"
-                          ],
-                          [
-                            "quote",
-                            "queued-merge"
-                          ],
-                          [
-                            "quote",
-                            "orphan"
-                          ]
-                        ]
+                        ".call",
+                        "activeBranches",
+                        "has",
+                        "b"
                       ],
-                      "\"active-lease\" | \"orphan\" | \"queued-merge\""
+                      [
+                        ".call",
+                        "queuedBranches",
+                        "has",
+                        "b"
+                      ]
                     ]
                   ],
                   [
@@ -4478,13 +4443,31 @@
                   "define",
                   "diag",
                   [
-                    ".call",
-                    "rejByBranch",
-                    "get",
+                    "if",
                     [
-                      ".",
-                      "mi",
-                      "branch"
+                      "=",
+                      [
+                        ".",
+                        "mi",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "rejected"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "rejByBranch",
+                      "get",
+                      [
+                        ".",
+                        "mi",
+                        "branch"
+                      ]
+                    ],
+                    [
+                      "undefined"
                     ]
                   ]
                 ],
@@ -6031,6 +6014,38 @@
                         ]
                       ]
                     ]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "defaultReason",
+                  [
+                    "defaultMergeItemDiagnosticReason",
+                    [
+                      ".",
+                      "mi",
+                      "status"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "defaultReason",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "set!",
+                    "reason",
+                    "defaultReason"
                   ]
                 ]
               ]

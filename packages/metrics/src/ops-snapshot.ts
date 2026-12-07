@@ -22,7 +22,7 @@ import { sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 import { classifyTaskQaSurfacePreview, collectOpsAlignmentSnapshot, type OpsAlignmentSummary } from "./ops-alignment.ts";
 import { loadOpsEvalStatus, type OpsConductorStatus, type OpsDbHealth, type OpsSelfEvalStatus, readFrontierMatrix, readOpsConductorStatus, readOpsDbHealth } from "./ops-conductor.ts";
-import { classifyWorkTaskLane, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
+import { classifyWorkerBranchStatus, classifyWorkTaskLane, defaultMergeItemDiagnosticReason, isActiveMergeItemStatus, opsQueueDisplayGroup, type OpsTaskLane, workTaskLaneLabel } from "./ops-kernel.ts";
 import { type OpsInboxItem, type OpsResearchBudget, type OpsResearchRunReport, type OpsScoutLeadItem, type OpsWorkerRunReport, readLatestScoutLeads, readResearchBudget, readResearchInbox, readResearchRunReports, readWorkerLogTail, readWorkerRunReports } from "./ops-snapshot-readers.ts";
 import { collectGuardrailUtilityRows, type GuardrailUtilityRow } from "./worker-memory-loop.ts";
 import { resolveGitCommonDir } from "./git-env.ts";
@@ -269,7 +269,7 @@ export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] 
   }
   const queuedBranches = new Set<string>();
   for (const mi of mergeItems) {
-    if ((mi.status === "queued") || (mi.status === "testing")) {
+    if (isActiveMergeItemStatus(mi.status)) {
       queuedBranches.add(mi.branch);
     }
   }
@@ -303,7 +303,7 @@ export const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] 
             const cntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${b}`]);
             const parsedAhead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
             const ahead = Number.isFinite(parsedAhead) && (parsedAhead > 0) ? parsedAhead : 0;
-            const st = (activeBranches.has(b) ? "active-lease" : (queuedBranches.has(b) ? "queued-merge" : "orphan")) as "active-lease" | "orphan" | "queued-merge";
+            const st = classifyWorkerBranchStatus(activeBranches.has(b), queuedBranches.has(b));
             workerBranchDetails.push({ ahead, "branch": b, "status": st });
           }
         }
@@ -564,7 +564,7 @@ export const collectOpsSnapshot = async (options: {
       const dedupMerge = dedupeMergeItemsByBranch(qSnap.mergeItems.map(((mi: Record<string, unknown>) => ({ "baseSha": String((mi["base_sha"] ?? "")), "branch": String((mi["branch"] ?? "")), "epoch": Number((mi["epoch"] ?? 0)), "headSha": String((mi["head_sha"] ?? "")), "id": String((mi["id"] ?? "")), "status": String((mi["status"] ?? "queued")) }))));
       for (const mi of dedupMerge) {
         {
-          const diag = rejByBranch.get(mi.branch);
+          const diag = mi.status === "rejected" ? rejByBranch.get(mi.branch) : undefined;
           mergeItems.push({ "baseSha": mi.baseSha, "branch": mi.branch, "conflictedFiles": ((diag !== undefined) && (diag.conflictedFiles.length > 0) ? diag.conflictedFiles : undefined), "epoch": mi.epoch, "headSha": mi.headSha, "id": mi.id, "rejectionReason": ((diag !== undefined) && (diag.reason.length > 0) ? diag.reason : undefined), "status": mi.status });
         }
       }
@@ -697,6 +697,13 @@ export const collectOpsSnapshot = async (options: {
                 reason = `Merge/validation rejected (+${cAhead} commit${(cAhead === 1 ? ")" : "s)")}`;
               }
             }
+          }
+        }
+      } else {
+        {
+          const defaultReason = defaultMergeItemDiagnosticReason(mi.status);
+          if (defaultReason.length > 0) {
+            reason = defaultReason;
           }
         }
       }

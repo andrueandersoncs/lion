@@ -24601,6 +24601,96 @@
         ],
         [
           "define",
+          "is_active_merge_status",
+          [
+            "lambda",
+            [
+              "st"
+            ],
+            [
+              "or",
+              [
+                "=",
+                "st",
+                [
+                  "quote",
+                  "queued"
+                ]
+              ],
+              [
+                "=",
+                "st",
+                [
+                  "quote",
+                  "testing"
+                ]
+              ],
+              [
+                "=",
+                "st",
+                [
+                  "quote",
+                  "bisected"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "has_active_merge_for_branch",
+          [
+            "lambda",
+            [
+              "br"
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "find_or_null",
+                  "m_items",
+                  [
+                    "lambda",
+                    [
+                      "mi"
+                    ],
+                    [
+                      "and",
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "mi",
+                          [
+                            "quote",
+                            "branch"
+                          ]
+                        ],
+                        "br"
+                      ],
+                      [
+                        "is_active_merge_status",
+                        [
+                          "object/get",
+                          "mi",
+                          [
+                            "quote",
+                            "status"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                null
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "work_br_details",
           [
             "object/get",
@@ -24621,8 +24711,24 @@
                   "ahead": 0,
                   "branch": "b",
                   "status": [
-                    "quote",
-                    "orphan"
+                    "cond",
+                    [
+                      [
+                        "has_active_merge_for_branch",
+                        "b"
+                      ],
+                      [
+                        "quote",
+                        "queued-merge"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "orphan"
+                      ]
+                    ]
                   ]
                 }
               ]
@@ -25117,20 +25223,8 @@
                   [
                     "or",
                     [
-                      "=",
-                      "mst",
-                      [
-                        "quote",
-                        "queued"
-                      ]
-                    ],
-                    [
-                      "=",
-                      "mst",
-                      [
-                        "quote",
-                        "testing"
-                      ]
+                      "is_active_merge_status",
+                      "mst"
                     ],
                     [
                       "=",
@@ -26012,6 +26106,20 @@
                                 ]
                               ],
                               [
+                                [
+                                  "=",
+                                  "mst",
+                                  [
+                                    "quote",
+                                    "bisected"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "bisected (deferred)"
+                                ]
+                              ],
+                              [
                                 "else",
                                 "mst"
                               ]
@@ -26057,6 +26165,20 @@
                                   [
                                     "quote",
                                     "manual_only"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "warn"
+                                ]
+                              ],
+                              [
+                                [
+                                  "=",
+                                  "mst",
+                                  [
+                                    "quote",
+                                    "bisected"
                                   ]
                                 ],
                                 [
@@ -26154,6 +26276,20 @@
                                 [
                                   "quote",
                                   "Validating speculative batch"
+                                ]
+                              ],
+                              [
+                                [
+                                  "=",
+                                  "mst",
+                                  [
+                                    "quote",
+                                    "bisected"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "Bisected — deferred pending sibling conflict resolution"
                                 ]
                               ],
                               [
@@ -27169,13 +27305,62 @@
                           ],
                           [
                             "define",
-                            "st",
+                            "raw_st",
                             [
                               "object/get",
                               "bd",
                               [
                                 "quote",
                                 "status"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "st",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "raw_st",
+                                  [
+                                    "quote",
+                                    "active-lease"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "active-lease"
+                                ]
+                              ],
+                              [
+                                [
+                                  "or",
+                                  [
+                                    "=",
+                                    "raw_st",
+                                    [
+                                      "quote",
+                                      "queued-merge"
+                                    ]
+                                  ],
+                                  [
+                                    "has_active_merge_for_branch",
+                                    "br"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  "queued-merge"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "orphan"
+                                ]
                               ]
                             ]
                           ],

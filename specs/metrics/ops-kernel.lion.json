@@ -8,7 +8,8 @@
     "OpsTone": "\"ok\" | \"warn\" | \"error\" | \"accent\" | \"muted\"",
     "OpsQaMismatchKind": "\"none\" | \"wrong_intent\" | \"mental_model_gap\" | \"defect_regression\" | \"overengineered_scope\"",
     "OpsQaSurface": "\"ui\" | \"cli\" | \"user-facing\" | \"internal\"",
-    "OpsTaskLane": "\"urgent\" | \"roadmap\" | \"followup\""
+    "OpsTaskLane": "\"urgent\" | \"roadmap\" | \"followup\"",
+    "OpsWorkerBranchStatus": "\"active-lease\" | \"queued-merge\" | \"orphan\""
   },
   "constants": [
     {
@@ -4519,6 +4520,163 @@
           [
             "quote",
             "none"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isActiveMergeItemStatus",
+      "export": true,
+      "doc": "Returns true iff a work/merge_item status represents an active landing state (queued, testing, or bisected) whose branch must never be classified as an orphan.",
+      "params": [
+        [
+          "status",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "=",
+          "status",
+          [
+            "quote",
+            "queued"
+          ]
+        ],
+        [
+          "=",
+          "status",
+          [
+            "quote",
+            "testing"
+          ]
+        ],
+        [
+          "=",
+          "status",
+          [
+            "quote",
+            "bisected"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyWorkerBranchStatus",
+      "export": true,
+      "doc": "Fail-closed Mission Control worker branch status classifier: prefers active-lease, then queued-merge for any branch with an active queued/testing/bisected merge item, and classifies as orphan only when neither holds.",
+      "params": [
+        [
+          "hasActiveLease",
+          "boolean"
+        ],
+        [
+          "hasActiveMergeItem",
+          "boolean"
+        ]
+      ],
+      "returns": "OpsWorkerBranchStatus",
+      "body": [
+        "cond",
+        [
+          "hasActiveLease",
+          [
+            "quote",
+            "active-lease"
+          ]
+        ],
+        [
+          "hasActiveMergeItem",
+          [
+            "quote",
+            "queued-merge"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "orphan"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "defaultMergeItemDiagnosticReason",
+      "export": true,
+      "doc": "Deterministic default diagnostic reason for non-rejected merge-queue items in Mission Control, clearly labeling bisected items as deferred pending sibling conflict resolution.",
+      "params": [
+        [
+          "status",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            "status",
+            [
+              "quote",
+              "merged"
+            ]
+          ],
+          [
+            "quote",
+            "Landed on main"
+          ]
+        ],
+        [
+          [
+            "=",
+            "status",
+            [
+              "quote",
+              "queued"
+            ]
+          ],
+          [
+            "quote",
+            "Waiting for merge-queue"
+          ]
+        ],
+        [
+          [
+            "=",
+            "status",
+            [
+              "quote",
+              "testing"
+            ]
+          ],
+          [
+            "quote",
+            "Validating speculative batch"
+          ]
+        ],
+        [
+          [
+            "=",
+            "status",
+            [
+              "quote",
+              "bisected"
+            ]
+          ],
+          [
+            "quote",
+            "Bisected — deferred pending sibling conflict resolution"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            ""
           ]
         ]
       ]
@@ -9557,6 +9715,336 @@
                 ]
               ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isActiveMergeItemStatus accepts queued, testing, and bisected while rejecting merged and rejected",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isActiveMergeItemStatus",
+            [
+              "quote",
+              "queued"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isActiveMergeItemStatus",
+            [
+              "quote",
+              "testing"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isActiveMergeItemStatus",
+            [
+              "quote",
+              "bisected"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isActiveMergeItemStatus",
+            [
+              "quote",
+              "merged"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isActiveMergeItemStatus",
+            [
+              "quote",
+              "rejected"
+            ]
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "classifyWorkerBranchStatus never classifies branches with an active lease or active queued/testing/bisected merge item as orphan",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?lease",
+            "?activeMerge"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?lease",
+              "value/boolean?"
+            ],
+            [
+              "schema/fits?",
+              "?activeMerge",
+              "value/boolean?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                "?lease",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "classifyWorkerBranchStatus",
+                      "?lease",
+                      "?activeMerge"
+                    ],
+                    [
+                      "quote",
+                      "active-lease"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?lease"
+                ],
+                "?activeMerge",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "classifyWorkerBranchStatus",
+                      "?lease",
+                      "?activeMerge"
+                    ],
+                    [
+                      "quote",
+                      "queued-merge"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  "?lease"
+                ],
+                [
+                  "not",
+                  "?activeMerge"
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "classifyWorkerBranchStatus",
+                      "?lease",
+                      "?activeMerge"
+                    ],
+                    [
+                      "quote",
+                      "orphan"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "or",
+                  "?lease",
+                  "?activeMerge"
+                ],
+                [
+                  "=",
+                  [
+                    "classifyWorkerBranchStatus",
+                    "?lease",
+                    "?activeMerge"
+                  ],
+                  [
+                    "quote",
+                    "orphan"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "defaultMergeItemDiagnosticReason labels bisected items as deferred pending sibling conflict resolution and guards active merge branches from orphan",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "defaultMergeItemDiagnosticReason",
+            [
+              "quote",
+              "bisected"
+            ]
+          ],
+          [
+            "quote",
+            "Bisected — deferred pending sibling conflict resolution"
+          ]
+        ],
+        [
+          "=",
+          [
+            "defaultMergeItemDiagnosticReason",
+            [
+              "quote",
+              "queued"
+            ]
+          ],
+          [
+            "quote",
+            "Waiting for merge-queue"
+          ]
+        ],
+        [
+          "=",
+          [
+            "defaultMergeItemDiagnosticReason",
+            [
+              "quote",
+              "testing"
+            ]
+          ],
+          [
+            "quote",
+            "Validating speculative batch"
+          ]
+        ],
+        [
+          "=",
+          [
+            "defaultMergeItemDiagnosticReason",
+            [
+              "quote",
+              "merged"
+            ]
+          ],
+          [
+            "quote",
+            "Landed on main"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyWorkerBranchStatus",
+            false,
+            [
+              "isActiveMergeItemStatus",
+              [
+                "quote",
+                "queued"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "queued-merge"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyWorkerBranchStatus",
+            false,
+            [
+              "isActiveMergeItemStatus",
+              [
+                "quote",
+                "testing"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "queued-merge"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyWorkerBranchStatus",
+            false,
+            [
+              "isActiveMergeItemStatus",
+              [
+                "quote",
+                "bisected"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "queued-merge"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyWorkerBranchStatus",
+            false,
+            [
+              "isActiveMergeItemStatus",
+              [
+                "quote",
+                "rejected"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "orphan"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyWorkerBranchStatus",
+            false,
+            [
+              "isActiveMergeItemStatus",
+              [
+                "quote",
+                "merged"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "orphan"
           ]
         ]
       ]

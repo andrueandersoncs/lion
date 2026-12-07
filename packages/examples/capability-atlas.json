@@ -4853,6 +4853,23 @@
             "items": [
               {
                 "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "grammar-mcp-exhaustiveness",
+                "searchText": "grammar-mcp-exhaustiveness auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (2)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "unused-kernel-exports",
+                "searchText": "unused-kernel-exports auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (2)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (2)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
                 "name": "cli-flag-and-default-hygiene",
                 "searchText": "cli-flag-and-default-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
                 "tag": ""
@@ -4871,23 +4888,6 @@
               }
             ],
             "name": "Additional Policy Invariants (3)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "grammar-mcp-exhaustiveness",
-                "searchText": "grammar-mcp-exhaustiveness auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (2)",
-                "tag": ""
-              },
-              {
-                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
-                "name": "unused-kernel-exports",
-                "searchText": "unused-kernel-exports auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (2)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional Policy Invariants (2)"
           }
         ]
       ]
@@ -6206,7 +6206,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "683 Specs · 964 Theorems",
+                    "label": "683 Specs · 967 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6219,7 +6219,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 683 SPECS · 964 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 683 SPECS · 967 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -7039,7 +7039,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "683 declarative Lion specs (157 verified-kernel + 526 compiled-module) carrying 964 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "683 declarative Lion specs (157 verified-kernel + 526 compiled-module) carrying 967 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [

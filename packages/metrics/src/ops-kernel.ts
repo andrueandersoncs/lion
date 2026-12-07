@@ -52,6 +52,9 @@
  * - [prove] mergeQaSurfaces forms a commutative, idempotent, bounded join-semilattice over internal < user-facing < cli < ui (proved: true, proof/valid?: true)
  * - [prove] selectQaDiffMode prefers explicit paths, uses three_dot_diff when base != head, and never falls back to head_show when baseEqualsHead (proved: true, proof/valid?: true)
  * - [prove] selectQaPreviewPathSource strictly prefers explicit or inline write scopes over mentioned paths and prose (proved: true, proof/valid?: true)
+ * - [prove] isActiveMergeItemStatus accepts queued, testing, and bisected while rejecting merged and rejected (proved: true, proof/valid?: true)
+ * - [prove] classifyWorkerBranchStatus never classifies branches with an active lease or active queued/testing/bisected merge item as orphan (proved: true, proof/valid?: true)
+ * - [prove] defaultMergeItemDiagnosticReason labels bisected items as deferred pending sibling conflict resolution and guards active merge branches from orphan (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -63,6 +66,8 @@ export type OpsQaMismatchKind = "none" | "wrong_intent" | "mental_model_gap" | "
 export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
 export type OpsTaskLane = "urgent" | "roadmap" | "followup";
+
+export type OpsWorkerBranchStatus = "active-lease" | "queued-merge" | "orphan";
 
 export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "capture-qa-video", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "goal-feedback", "hill-climb-goal", "expedite-task", "unexpedite-task", "reset-auto-drain-breaker", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "set-page", "set-page-size", "upsert-goal", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "select-qa-item", "run-jaz-eval", "demote-guardrail"];
 
@@ -570,3 +575,29 @@ export const selectQaPreviewPathSource = (explicitScopeCount: number, inlineWrit
   }
   return "none";
 };
+
+/** Returns true iff a work/merge_item status represents an active landing state (queued, testing, or bisected) whose branch must never be classified as an orphan. */
+export const isActiveMergeItemStatus = (status: string): boolean =>
+  (status === "queued") || (status === "testing") || (status === "bisected");
+
+/** Fail-closed Mission Control worker branch status classifier: prefers active-lease, then queued-merge for any branch with an active queued/testing/bisected merge item, and classifies as orphan only when neither holds. */
+export const classifyWorkerBranchStatus = (hasActiveLease: boolean, hasActiveMergeItem: boolean): OpsWorkerBranchStatus => {
+  if (hasActiveLease) {
+    return "active-lease";
+  }
+  if (hasActiveMergeItem) {
+    return "queued-merge";
+  }
+  return "orphan";
+};
+
+const DEFAULT_MERGE_ITEM_DIAGNOSTIC_REASON_TABLE: Readonly<Record<string, string>> = {
+  "bisected": "Bisected — deferred pending sibling conflict resolution",
+  "merged": "Landed on main",
+  "queued": "Waiting for merge-queue",
+  "testing": "Validating speculative batch",
+};
+
+/** Deterministic default diagnostic reason for non-rejected merge-queue items in Mission Control, clearly labeling bisected items as deferred pending sibling conflict resolution. */
+export const defaultMergeItemDiagnosticReason = (status: string): string =>
+  DEFAULT_MERGE_ITEM_DIAGNOSTIC_REASON_TABLE[status] ?? "";
