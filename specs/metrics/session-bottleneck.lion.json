@@ -1,0 +1,523 @@
+{
+  "constants": [
+    {
+      "export": true,
+      "name": "MIN_SESSION_BOTTLENECK_MS",
+      "type": "number",
+      "value": 1000
+    },
+    {
+      "export": true,
+      "name": "MAX_SESSION_BOTTLENECKS_PER_DRAIN",
+      "type": "number",
+      "value": 3
+    },
+    {
+      "export": false,
+      "name": "REV_SUFFIX_DIGITS_RE",
+      "runtimeOnly": true,
+      "value": ["regex", "^[0-9]+$"]
+    },
+    {
+      "export": true,
+      "name": "ENUMERATED_SESSION_COMPLETION_BOUNDARIES",
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "conductor_drain"],
+        ["quote", "interactive_hook"],
+        ["quote", "merge_queue_session"],
+        ["quote", "research_session"],
+        ["quote", "worker_session"]
+      ]
+    }
+  ],
+  "description": "Formally verified post-session slowest-aspect selector and zero-click optimization enqueuer (AGENTS.md Goal #14): ensures after every completed session (interactive Stop hook, worker, merge-queue, research, or Conductor drain), its strict slowest measured aspect is automatically queued in work/task with full provenance, active-task deduplication, monotonic -r<N> post-done re-triggering, and anti-self-recursion termination.",
+  "functions": [
+    {
+      "body": [
+        "and",
+        ["number/greaterThan", "minMs", 0],
+        ["number/greaterThanOrEqualTo", "slowestDurationMs", "minMs"],
+        ["not", "hasActiveTask"],
+        "hasFreshCompletionAfterDone",
+        ["not", "isSelfOptimizingSameAspect"]
+      ],
+      "doc": "Returns true iff a completed session's slowest aspect should automatically enqueue an optimization task: meets non-triviality floor, has no active task for that aspect, completed after any prior done optimization, and is not self-recursing on the same aspect.",
+      "export": true,
+      "name": "shouldQueueSessionSlowestAspect",
+      "params": [
+        ["slowestDurationMs", "number"],
+        ["minMs", "number"],
+        ["hasActiveTask", "boolean"],
+        ["hasFreshCompletionAfterDone", "boolean"],
+        ["isSelfOptimizingSameAspect", "boolean"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": ["not", ["and", "candIsTotal", "hasGranularPhase"]],
+      "doc": "Returns true iff a candidate phase should be eligible for slowest-aspect selection (excludes aggregate total rows whenever any granular phase was measured).",
+      "export": true,
+      "name": "shouldPreferGranularPhase",
+      "params": [
+        ["candIsTotal", "boolean"],
+        ["hasGranularPhase", "boolean"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "or",
+        ["number/greaterThan", "candMs", "bestMs"],
+        ["and", ["=", "candMs", "bestMs"], "candTieBeforeBest"]
+      ],
+      "doc": "Strict deterministic argmax comparison with lexicographical tie-breaking so the slowest aspect is uniquely determined regardless of sample insertion order.",
+      "export": true,
+      "name": "shouldAdvanceSlowestCandidate",
+      "params": [
+        ["candMs", "number"],
+        ["bestMs", "number"],
+        ["candTieBeforeBest", "boolean"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "pos", [".call", "samples", "filter", ["lambda", ["s"], ["and", [".call", ["global", "Number"], "isFinite", [".", "s", "durationMs"]], ["number/greaterThan", [".", "s", "durationMs"], 0]]]]],
+        ["if", ["=", [".", "pos", "length"], 0], ["return", ["undefined"]]],
+        ["define", "hasGranular", [".call", "pos", "some", ["lambda", ["s"], ["!=", [".", "s", "phase"], ["quote", "total"]]]]],
+        ["let", "best", ["undefined"], "CoordSessionPhaseSample | undefined"],
+        [
+          "for-of",
+          "cand",
+          "pos",
+          [
+            "begin",
+            ["if", ["not", ["shouldPreferGranularPhase", ["=", [".", "cand", "phase"], ["quote", "total"]], "hasGranular"]], ["continue"]],
+            [
+              "if",
+              ["=", "best", ["undefined"]],
+              ["set!", "best", "cand"],
+              [
+                "begin",
+                ["define", "candKey", ["template", [".", "cand", "loopKind"], ["quote", ":"], [".", "cand", "phase"]]],
+                ["define", "bestKey", ["template", [".", "best", "loopKind"], ["quote", ":"], [".", "best", "phase"]]],
+                ["if", ["shouldAdvanceSlowestCandidate", [".", "cand", "durationMs"], [".", "best", "durationMs"], ["number/lessThan", [".call", "candKey", "localeCompare", "bestKey"], 0]], ["set!", "best", "cand"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "best"]
+      ],
+      "doc": "Selects the strict slowest measured phase of a session (excluding aggregate total rows whenever granular phases exist, with deterministic tie-breaking).",
+      "export": true,
+      "name": "selectSlowestSessionPhase",
+      "params": [["samples", "readonly CoordSessionPhaseSample[]"]],
+      "returns": "CoordSessionPhaseSample | undefined",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "slug", [".call", ["normalizeBranchSlug", ["template", "loopKind", ["quote", "-"], "phase"]], "slice", 0, 36]],
+        ["define", "base", ["template", ["quote", "speed-"], ["cond", [["number/greaterThan", [".", "slug", "length"], 0], "slug"], ["else", ["quote", "session"]]]]],
+        ["if", ["number/lessThanOrEqualTo", "doneCount", 0], ["return", "base"]],
+        ["return", ["template", "base", ["quote", "-r"], ["number/add", "doneCount", 1]]]
+      ],
+      "doc": "Builds the canonical deterministic speed-<loop>-<phase>[-r<N>] task ID for a session's slowest aspect.",
+      "export": true,
+      "name": "buildSessionBottleneckTaskId",
+      "params": [
+        ["loopKind", "string"],
+        ["phase", "string"],
+        ["doneCount", "number", 0]
+      ],
+      "returns": "string",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "trimmed", [".call", "sessionTaskId", "trim"]],
+        ["if", ["=", [".", "trimmed", "length"], 0], ["return", false]],
+        ["return", ["or", ["=", "trimmed", "baseId"], [".call", "trimmed", "startsWith", ["template", "baseId", ["quote", "-r"]]]]]
+      ],
+      "doc": "Returns true iff the completing session was already executing an optimization task for the exact same slowest aspect (prevents infinite self-requeue recursion).",
+      "export": true,
+      "name": "isSelfOptimizingAspectTask",
+      "params": [
+        ["sessionTaskId", "string"],
+        ["baseId", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "async": true,
+      "body": [
+        "begin",
+        ["define", "pending", ["readCoordSessionCompletions", "storePath", 50, true]],
+        ["define", "enqueuedTaskIds", ["as", ["array/make"], "string[]"]],
+        ["let", "deduplicated", 0, "number"],
+        ["let", "skippedFast", 0, "number"],
+        ["let", "skippedSelf", 0, "number"],
+        ["if", ["=", [".", "pending", "length"], 0], ["return", { "deduplicated": 0, "enqueuedTaskIds": "enqueuedTaskIds", "processed": 0, "skippedFast": 0, "skippedSelf": 0 }]],
+        ["define", "allTasks", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?status"], ["quote", "?at"]]]]]],
+        ["define", "activeByBase", ["new", "Map<string, string>"]],
+        ["define", "doneCountByBase", ["new", "Map<string, number>"]],
+        ["define", "latestDoneByBase", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "row",
+          "allTasks",
+          [
+            "begin",
+            ["define", "rid", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]],
+            ["if", ["not", [".call", "rid", "startsWith", ["quote", "speed-"]]], ["continue"]],
+            ["define", "rIdx", [".call", "rid", "lastIndexOf", ["quote", "-r"]]],
+            ["define", "base", ["cond", [["and", ["number/greaterThan", "rIdx", 6], [".call", "REV_SUFFIX_DIGITS_RE", "test", [".call", "rid", "slice", ["number/add", "rIdx", 2]]]], [".call", "rid", "slice", 0, "rIdx"]], ["else", "rid"]]],
+            ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "status"]], ["quote", ""]]]],
+            ["define", "atMs", ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "at"]], 0]]],
+            [
+              "if",
+              ["=", "st", ["quote", "done"]],
+              [
+                "begin",
+                [".call", "doneCountByBase", "set", "base", ["number/add", ["??", [".call", "doneCountByBase", "get", "base"], 0], 1]],
+                ["if", ["number/greaterThan", "atMs", ["??", [".call", "latestDoneByBase", "get", "base"], 0]], [".call", "latestDoneByBase", "set", "base", "atMs"]]
+              ],
+              [".call", "activeByBase", "set", "base", "rid"]
+            ]
+          ]
+        ],
+        ["let", "processed", 0, "number"],
+        [
+          "for-of",
+          "comp",
+          "pending",
+          [
+            "begin",
+            ["define", "baseId", ["buildSessionBottleneckTaskId", [".", "comp", "slowestLoop"], [".", "comp", "slowestPhase"], 0]],
+            ["define", "isSelf", ["isSelfOptimizingAspectTask", [".", "comp", "taskId"], "baseId"]],
+            ["define", "activeId", [".call", "activeByBase", "get", "baseId"]],
+            ["define", "hasActive", ["!=", "activeId", ["undefined"]]],
+            ["define", "doneCount", ["??", [".call", "doneCountByBase", "get", "baseId"], 0]],
+            ["define", "latestDone", ["??", [".call", "latestDoneByBase", "get", "baseId"], 0]],
+            ["define", "hasFresh", ["or", ["=", "doneCount", 0], ["number/greaterThan", [".", "comp", "completedAtMs"], "latestDone"]]],
+            [
+              "if",
+              ["number/lessThan", [".", "comp", "slowestDurationMs"], "MIN_SESSION_BOTTLENECK_MS"],
+              [
+                "begin",
+                ["markCoordSessionCompletionEnqueued", "storePath", [".", "comp", "completionId"], ["quote", "skipped:fast"]],
+                ["set!", "skippedFast", ["number/add", "skippedFast", 1]],
+                ["set!", "processed", ["number/add", "processed", 1]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              "isSelf",
+              [
+                "begin",
+                ["markCoordSessionCompletionEnqueued", "storePath", [".", "comp", "completionId"], ["quote", "skipped:self"]],
+                ["set!", "skippedSelf", ["number/add", "skippedSelf", 1]],
+                ["set!", "processed", ["number/add", "processed", 1]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              "hasActive",
+              [
+                "begin",
+                ["markCoordSessionCompletionEnqueued", "storePath", [".", "comp", "completionId"], ["template", ["quote", "dedup:"], ["??", "activeId", "baseId"]]],
+                ["set!", "deduplicated", ["number/add", "deduplicated", 1]],
+                ["set!", "processed", ["number/add", "processed", 1]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["not", "hasFresh"],
+              [
+                "begin",
+                ["markCoordSessionCompletionEnqueued", "storePath", [".", "comp", "completionId"], ["quote", "dedup:pre-done-stale"]],
+                ["set!", "deduplicated", ["number/add", "deduplicated", 1]],
+                ["set!", "processed", ["number/add", "processed", 1]],
+                ["continue"]
+              ]
+            ],
+            ["if", ["number/greaterThanOrEqualTo", [".", "enqueuedTaskIds", "length"], "MAX_SESSION_BOTTLENECKS_PER_DRAIN"], ["break"]],
+            ["if", ["not", ["shouldQueueSessionSlowestAspect", [".", "comp", "slowestDurationMs"], "MIN_SESSION_BOTTLENECK_MS", "hasActive", "hasFresh", "isSelf"]], ["continue"]],
+            ["define", "nextId", ["buildSessionBottleneckTaskId", [".", "comp", "slowestLoop"], [".", "comp", "slowestPhase"], "doneCount"]],
+            ["define", "secTenth", ["number/divide", [".call", ["global", "Math"], "round", ["number/divide", [".", "comp", "slowestDurationMs"], 100]], 10]],
+            ["define", "aspect", ["template", [".", "comp", "slowestLoop"], ["quote", ":"], [".", "comp", "slowestPhase"]]],
+            ["define", "brLabel", ["cond", [["number/greaterThan", [".", [".", "comp", "branch"], "length"], 0], [".", "comp", "branch"]], ["else", ["quote", "main"]]]],
+            [
+              "ts/await",
+              [
+                "enqueueWorkTask",
+                "session",
+                {
+                  "createdAtMs": [".call", ["global", "Date"], "now"],
+                  "id": "nextId",
+                  "magnitude": ["quote", "M"],
+                  "provenance": {
+                    "enqueuedBy": ["quote", "session-bottleneck-conductor"],
+                    "goalId": ["quote", "iteration-speed-fast"],
+                    "originKind": ["quote", "metric_hill_climb"],
+                    "originRef": ["template", ["quote", "session:"], [".", "comp", "sessionKind"], ["quote", ":"], [".", "comp", "sessionId"]],
+                    "rationale": ["template", ["quote", "Completed "], [".", "comp", "sessionKind"], ["quote", " ("], [".", "comp", "sessionId"], ["quote", " on "], "brLabel", ["quote", ") spent "], "secTenth", ["quote", "s in its slowest aspect "], "aspect"]
+                  },
+                  "title": ["template", ["quote", "Optimize slowest session aspect "], "aspect", ["quote", " ("], "secTenth", ["quote", "s in "], [".", "comp", "sessionKind"], ["quote", ") [qa:auto]"]]
+                }
+              ]
+            ],
+            ["markCoordSessionCompletionEnqueued", "storePath", [".", "comp", "completionId"], "nextId"],
+            [".call", "activeByBase", "set", "baseId", "nextId"],
+            [".call", "enqueuedTaskIds", "push", "nextId"],
+            ["set!", "processed", ["number/add", "processed", 1]]
+          ]
+        ],
+        ["return", { "deduplicated": "deduplicated", "enqueuedTaskIds": "enqueuedTaskIds", "processed": "processed", "skippedFast": "skippedFast", "skippedSelf": "skippedSelf" }]
+      ],
+      "doc": "Drains pending lion_session_completions into work/task + work/task_provenance (traced to iteration-speed-fast) with active-task deduplication, monotonic -r<N> post-done re-triggering, and anti-self-recursion termination.",
+      "export": true,
+      "name": "drainPendingSessionBottlenecksOnSession",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["storePath", "string"]
+      ],
+      "returns": "Promise<SessionBottleneckDrainReport>",
+      "runtimeOnly": true
+    },
+    {
+      "doc": "Fail-open one-call post-session hook on an already-open LionRuntimeSession: records the slowest aspect in lion_session_completions and drains pending bottlenecks with zero extra WAL replay.",
+      "export": true,
+      "name": "finalizeAndQueueSessionSlowestAspectOnSession",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["storePath", "string"],
+        ["input", "CoordSessionCompletionInput"]
+      ],
+      "returns": "Promise<SessionFinalizeReport>",
+      "runtimeOnly": true,
+      "async": true,
+      "body": [
+        "begin",
+        ["let", "completion", ["undefined"], "CoordSessionCompletionRecord | undefined"],
+        [
+          "try",
+          ["set!", "completion", ["recordCoordSessionCompletion", "storePath", "input"]],
+          "_recErr",
+          ["undefined"]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "drain", ["ts/await", ["drainPendingSessionBottlenecksOnSession", "session", "storePath"]]],
+            ["return", { "completion": "completion", "drain": "drain" }]
+          ],
+          "_drainErr",
+          ["return", { "completion": "completion", "drain": { "deduplicated": 0, "enqueuedTaskIds": ["as", ["array/make"], "string[]"], "processed": 0, "skippedFast": 0, "skippedSelf": 0 } }]
+        ]
+      ]
+    },
+    {
+      "async": true,
+      "body": [
+        "begin",
+        ["define", "effectiveStorePath", ["??", "storePath", ["resolveSharedProjectDbPath", "repoRoot"]]],
+        ["let", "completion", ["undefined"], "CoordSessionCompletionRecord | undefined"],
+        [
+          "try",
+          ["set!", "completion", ["recordCoordSessionCompletion", "effectiveStorePath", "input"]],
+          "_recErr",
+          ["undefined"]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [
+              "define",
+              "drain",
+              [
+                "ts/await",
+                [
+                  "withSharedQueueRetry",
+                  "repoRoot",
+                  "effectiveStorePath",
+                  [
+                    "ts/async-lambda",
+                    [["h", "SharedQueueSessionHandle"]],
+                    ["ts/await", ["drainPendingSessionBottlenecksOnSession", [".", "h", "session"], "effectiveStorePath"]]
+                  ]
+                ]
+              ]
+            ],
+            ["return", { "completion": "completion", "drain": "drain" }]
+          ],
+          "_drainErr",
+          ["return", { "completion": "completion", "drain": { "deduplicated": 0, "enqueuedTaskIds": ["as", ["array/make"], "string[]"], "processed": 0, "skippedFast": 0, "skippedSelf": 0 } }]
+        ]
+      ],
+      "doc": "Fail-open one-call post-session hook: records the slowest aspect of the completed session in lion_session_completions and immediately drains pending session bottlenecks into work/task.",
+      "export": true,
+      "name": "finalizeAndQueueSessionSlowestAspect",
+      "params": [
+        ["repoRoot", "string"],
+        ["storePath", "string | undefined"],
+        ["input", "CoordSessionCompletionInput"]
+      ],
+      "returns": "Promise<SessionFinalizeReport>",
+      "runtimeOnly": true
+    }
+  ],
+  "imports": [
+    {
+      "from": "@lionlang/cli/runtime",
+      "names": [
+        "markCoordSessionCompletionEnqueued",
+        "readCoordSessionCompletions",
+        "recordCoordSessionCompletion"
+      ],
+      "typeNames": [
+        "CoordSessionCompletionInput",
+        "CoordSessionCompletionRecord",
+        "CoordSessionPhaseSample",
+        "LionRuntimeSession"
+      ]
+    },
+    {
+      "from": "./merge-queue-recovery.ts",
+      "fromSpec": "specs/metrics/merge-queue-recovery.lion.json",
+      "names": ["normalizeBranchSlug"]
+    },
+    {
+      "from": "./project-db-collectors.ts",
+      "fromSpec": "specs/metrics/project-db-collectors.lion.json",
+      "names": ["resolveSharedProjectDbPath"]
+    },
+    {
+      "from": "./queue-cli.ts",
+      "fromSpec": "specs/metrics/queue-cli.lion.json",
+      "names": ["withSharedQueueRetry"],
+      "typeNames": ["SharedQueueSessionHandle"]
+    },
+    {
+      "from": "./work-queue.ts",
+      "fromSpec": "specs/metrics/work-queue.lion.json",
+      "names": ["enqueueWorkTask", "queryRows"]
+    }
+  ],
+  "interfaces": {
+    "SessionBottleneckDrainReport": "{\n  readonly deduplicated: number;\n  readonly enqueuedTaskIds: readonly string[];\n  readonly processed: number;\n  readonly skippedFast: number;\n  readonly skippedSelf: number;\n}",
+    "SessionFinalizeReport": "{\n  readonly completion: CoordSessionCompletionRecord | undefined;\n  readonly drain: SessionBottleneckDrainReport;\n}"
+  },
+  "module": "metrics-session-bottleneck",
+  "target": "packages/metrics/src/session-bottleneck.ts",
+  "theorems": [
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?ms", "value/integer?"],
+            ["?min", "value/integer?"],
+            ["?act", "value/boolean?"],
+            ["?fresh", "value/boolean?"],
+            ["?self", "value/boolean?"]
+          ],
+          [
+            "and",
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?min", 0],
+              ["number/lessThan", "?ms", "?min"],
+              "?act",
+              ["not", "?fresh"],
+              "?self"
+            ],
+            ["shouldQueueSessionSlowestAspect", "?ms", "?min", "?act", "?fresh", "?self"]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldQueueSessionSlowestAspect blocks sub-floor, active-duplicate, pre-done stale, and self-recursing sessions"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?ms", "value/integer?"], ["?min", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThan", "?min", 0],
+            ["number/greaterThanOrEqualTo", "?ms", "?min"],
+            ["not", ["shouldQueueSessionSlowestAspect", "?ms", "?min", false, true, false]]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldQueueSessionSlowestAspect ALWAYS queues every novel non-trivial completed session (even below static SLA ceilings)"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?isTot", "value/boolean?"], ["?hasGran", "value/boolean?"]],
+          [
+            "and",
+            "?isTot",
+            "?hasGran",
+            ["shouldPreferGranularPhase", "?isTot", "?hasGran"]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldPreferGranularPhase never allows aggregate total row to shadow granular session phases"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?c", "value/integer?"], ["?b", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThan", "?c", "?b"],
+            ["not", ["shouldAdvanceSlowestCandidate", "?c", "?b", false]]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldAdvanceSlowestCandidate strictly selects any candidate with higher duration"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?c", "value/integer?"], ["?b", "value/integer?"], ["?tie", "value/boolean?"]],
+          [
+            "and",
+            ["number/lessThan", "?c", "?b"],
+            ["shouldAdvanceSlowestCandidate", "?c", "?b", "?tie"]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldAdvanceSlowestCandidate never replaces a slower phase with a faster phase"
+    }
+  ],
+  "tier": "compiled-module"
+}

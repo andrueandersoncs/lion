@@ -1765,6 +1765,10 @@
       "target": "packages/metrics/src/policy/research-live-probes.ts"
     },
     {
+      "spec": "specs/metrics/policy-session-bottleneck-autonomy.lion.json",
+      "target": "packages/metrics/src/policy/session-bottleneck-autonomy.ts"
+    },
+    {
       "spec": "specs/metrics/policy-site-catalog-sync.lion.json",
       "target": "packages/metrics/src/policy/site-catalog-sync.ts"
     },
@@ -2079,6 +2083,10 @@
     {
       "spec": "specs/metrics/semantic-merge-engines.lion.json",
       "target": "packages/metrics/src/semantic-merge-engines.ts"
+    },
+    {
+      "spec": "specs/metrics/session-bottleneck.lion.json",
+      "target": "packages/metrics/src/session-bottleneck.ts"
     },
     {
       "spec": "specs/metrics/shared-merge-lock.lion.json",
@@ -3223,6 +3231,7 @@
     "packages/metrics/src/policy/research-comprehensiveness-proof.ts",
     "packages/metrics/src/policy/research-core-parity.ts",
     "packages/metrics/src/policy/research-live-probes.ts",
+    "packages/metrics/src/policy/session-bottleneck-autonomy.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
     "packages/metrics/src/policy/site-nav-hygiene.ts",
     "packages/metrics/src/policy/spec-default-call.ts",
@@ -3302,6 +3311,7 @@
     "packages/metrics/src/salesworlds.ts",
     "packages/metrics/src/scenario-qa.ts",
     "packages/metrics/src/semantic-merge-engines.ts",
+    "packages/metrics/src/session-bottleneck.ts",
     "packages/metrics/src/shared-merge-lock.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",

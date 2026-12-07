@@ -8,6 +8,7 @@
 import type { CoordIterationTimingInput } from "@lionlang/cli/runtime";
 import { readIterationSpeedSummary, recordIterationTimingsBatchSafe } from "./src/iteration-speed-telemetry.ts";
 import { resolveSharedProjectDbPath } from "./src/project-db-collectors.ts";
+import { finalizeAndQueueSessionSlowestAspect } from "./src/session-bottleneck.ts";
 import { assertKnownFlags, readArguments } from "./src/report.ts";
 import { REPOSITORY } from "./src/sources.ts";
 
@@ -35,10 +36,10 @@ export const parsePhasePairs = (rawPhases: string, loopKind: string, ok: boolean
   return out;
 };
 
-/** Parses CLI flags (--loop, --phase, --ms, --total-ms, --phases, --ok, --source, --detail, --branch, --store, --status, --json) and records or summarizes iteration speed timings. */
-export const runRecordIterationCli = (argv: readonly string[] = process.argv.slice(2)): number => {
-  const args = readArguments(argv, ["loop", "phase", "ms", "total-ms", "phases", "ok", "source", "detail", "branch", "store"]);
-  assertKnownFlags("record-iteration", args, ["status", "json"]);
+/** Parses CLI flags (--loop, --phase, --ms, --total-ms, --phases, --ok, --source, --detail, --branch, --store, --status, --json, --finalize-session, --session-id, --session-kind) and records, summarizes, or finalizes post-session slowest-aspect optimization tasks. */
+export const runRecordIterationCli = async (argv: readonly string[] = process.argv.slice(2)): Promise<number> => {
+  const args = readArguments(argv, ["loop", "phase", "ms", "total-ms", "phases", "ok", "source", "detail", "branch", "store", "session-id", "session-kind"]);
+  assertKnownFlags("record-iteration", args, ["status", "json", "finalize-session"]);
   const loopKind = args.option("loop") ?? "inner_loop";
   const phase = args.option("phase") ?? "total";
   const msRaw = args.option("ms");
@@ -54,6 +55,18 @@ export const runRecordIterationCli = (argv: readonly string[] = process.argv.sli
   const storePath = args.option("store");
   const statusOnly = args.flag("status");
   const asJson = args.flag("json");
+  const finalizeSession = args.flag("finalize-session");
+  const sessionId = args.option("session-id") ?? "cli-session";
+  const sessionKind = args.option("session-kind") ?? "interactive_session";
+  if (finalizeSession) {
+    const finRes = await finalizeAndQueueSessionSlowestAspect(REPOSITORY, storePath, { branch, sessionId, sessionKind });
+    if (asJson) {
+      console.log(JSON.stringify(finRes, null, 2));
+    } else {
+      console.log(`Finalized session ${sessionId} | enqueued=${finRes.drain.enqueuedTaskIds.join(",")}`);
+    }
+    return 0;
+  }
   if (statusOnly) {
     const targetStore = storePath ?? resolveSharedProjectDbPath(REPOSITORY);
     const summary = readIterationSpeedSummary(targetStore, 1000);
@@ -80,5 +93,5 @@ export const runRecordIterationCli = (argv: readonly string[] = process.argv.sli
 };
 
 if (import.meta.main) {
-  process.exitCode = runRecordIterationCli();
+  process.exitCode = await runRecordIterationCli();
 }

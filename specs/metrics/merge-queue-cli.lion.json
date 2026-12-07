@@ -233,6 +233,13 @@
       ]
     },
     {
+      "from": "./session-bottleneck.ts",
+      "fromSpec": "specs/metrics/session-bottleneck.lion.json",
+      "names": [
+        "finalizeAndQueueSessionSlowestAspectOnSession"
+      ]
+    },
+    {
       "from": "@lionlang/cli/runtime",
       "names": [
         "appendCoordAgentEvent"
@@ -2003,6 +2010,18 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "define",
+          "cycleStartMs",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
         [
           "let",
           "currentTargetSha",
@@ -5796,15 +5815,50 @@
                         ]
                       ],
                       [
-                        "ts/await",
+                        "begin",
                         [
-                          "enqueueVelocityBottleneckTasksOnSession",
+                          "ts/await",
                           [
-                            ".",
-                            "ch",
-                            "session"
-                          ],
-                          "iterSummary"
+                            "enqueueVelocityBottleneckTasksOnSession",
+                            [
+                              ".",
+                              "ch",
+                              "session"
+                            ],
+                            "iterSummary"
+                          ]
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "finalizeAndQueueSessionSlowestAspectOnSession",
+                            [
+                              ".",
+                              "ch",
+                              "session"
+                            ],
+                            "effectiveStorePath",
+                            {
+                              "branch": "targetBranch",
+                              "completedAtMs": [
+                                ".call",
+                                [
+                                  "global",
+                                  "Date"
+                                ],
+                                "now"
+                              ],
+                              "sessionId": [
+                                "quote",
+                                "merge-queue"
+                              ],
+                              "sessionKind": [
+                                "quote",
+                                "merge_queue_session"
+                              ],
+                              "startedAtMs": "cycleStartMs"
+                            }
+                          ]
                         ]
                       ]
                     ]

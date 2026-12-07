@@ -509,6 +509,7 @@
     ["ops_table","ops-goal-feedback-table"],
     ["ops_table","ops-iter-loops-table"],
     ["ops_table","ops-iter-bottlenecks-table"],
+    ["ops_table","ops-session-bottlenecks-table"],
     ["ops_table","ops-iter-runs-table"],
     ["ops_table","ops-live-sessions-table"],
     ["ops_table","ops-agent-events-table"],
@@ -563,6 +564,8 @@
     ["ops_table_pair_audit","ops-iter-loops-table","no_silent_snapshot_slice_cap","verified"],
     ["ops_table_pair_audit","ops-iter-bottlenecks-table","wrapped_in_paginate_table","verified"],
     ["ops_table_pair_audit","ops-iter-bottlenecks-table","no_silent_snapshot_slice_cap","verified"],
+    ["ops_table_pair_audit","ops-session-bottlenecks-table","wrapped_in_paginate_table","verified"],
+    ["ops_table_pair_audit","ops-session-bottlenecks-table","no_silent_snapshot_slice_cap","verified"],
     ["ops_table_pair_audit","ops-iter-runs-table","wrapped_in_paginate_table","verified"],
     ["ops_table_pair_audit","ops-iter-runs-table","no_silent_snapshot_slice_cap","verified"],
     ["ops_table_pair_audit","ops-live-sessions-table","wrapped_in_paginate_table","verified"],
@@ -658,7 +661,8 @@
     ["enqueue_site","packages/metrics/src/worker-followups.ts#1"],
     ["enqueue_site","packages/metrics/src/research-promote.ts#1"],
     ["enqueue_site","packages/metrics/src/post-landing-closure.ts#1"],
-    ["enqueue_site","packages/metrics/src/ops-zero-click-autonomy.ts#1"]
+    ["enqueue_site","packages/metrics/src/ops-zero-click-autonomy.ts#1"],
+    ["enqueue_site","packages/metrics/src/session-bottleneck.ts#1"]
   ],
   ["fact",
     ["prov_field","originKind"],
@@ -732,7 +736,12 @@
     ["enqueue_prov_pair_audit","packages/metrics/src/ops-zero-click-autonomy.ts#1","originRef","verified"],
     ["enqueue_prov_pair_audit","packages/metrics/src/ops-zero-click-autonomy.ts#1","enqueuedBy","verified"],
     ["enqueue_prov_pair_audit","packages/metrics/src/ops-zero-click-autonomy.ts#1","rationale","verified"],
-    ["enqueue_prov_pair_audit","packages/metrics/src/ops-zero-click-autonomy.ts#1","goalId","verified"]
+    ["enqueue_prov_pair_audit","packages/metrics/src/ops-zero-click-autonomy.ts#1","goalId","verified"],
+    ["enqueue_prov_pair_audit","packages/metrics/src/session-bottleneck.ts#1","originKind","verified"],
+    ["enqueue_prov_pair_audit","packages/metrics/src/session-bottleneck.ts#1","originRef","verified"],
+    ["enqueue_prov_pair_audit","packages/metrics/src/session-bottleneck.ts#1","enqueuedBy","verified"],
+    ["enqueue_prov_pair_audit","packages/metrics/src/session-bottleneck.ts#1","rationale","verified"],
+    ["enqueue_prov_pair_audit","packages/metrics/src/session-bottleneck.ts#1","goalId","verified"]
   ],
   ["rule",["unaccounted_enqueue_prov_pair","?s","?f"],["enqueue_site","?s"],["prov_field","?f"],["not",["enqueue_prov_pair_audit","?s","?f","?_v"]]],
   ["fact",

@@ -306,6 +306,7 @@
 - spec-unresolved-constant-kernel proves classifyUnresolvedIdentifier and shouldFlagUnresolvedIdentifier, and spec-unresolved-constants detects constant, camel_identifier, pascal_identifier, and forward_local bare strings across specs (`spec-unresolved-identifiers-ready` is `supported`)
 - Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing (`universal-post-landing-closure` is `supported`)
 - Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop (`zero-click-autonomy` is `supported`)
+- Post-session slowest-aspect auto-queueing: record and automatically queue the slowest aspect of every completed session for optimization (`session-slowest-bottleneck-queue` is `supported`)
 
 ### Documentation
 
@@ -474,6 +475,7 @@
 - Extend spec-unresolved-constant-kernel and spec-unresolved-constants to catch unresolved SCREAMING_SNAKE_CASE, camelCase, PascalCase, and same-enclosing-block forward-referenced local identifiers (`spec-unresolved-identifiers-design`: `unified-spec-unresolved-identifier-guard` over `delete-stray-file-point-fix-only`, `ban-all-lowercase-bare-strings-immediately`)
 - Run post-landing closure, QA surface classification, merge_landed event emission, and automatic velocity-bottleneck hill-climbing for every non-dry-run merged branch (`universal-post-landing-closure-design`: `universal-post-landing-closure-and-velocity-auto-enqueue` over `db-and-worker-only-closure`, `manual-followup-prompting`)
 - Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking (`zero-click-autonomy-architecture`: `zero-click-autonomous-mission-control` over `manual-operational-chore-buttons`, `forever-done-deduplication-requiring-clicks`)
+- Record the slowest measured aspect of every completed session in lion_session_completions and automatically queue it for optimization in work/task with full provenance across interactive hooks, workers, merge-queue, research, and Mission Control Conductor (`session-slowest-bottleneck-queue-architecture`: `universal-post-session-slowest-bottleneck-queueing` over `prose-only-agents-md-rule`, `static-sla-only-velocity-queueing`)
 
 ### Rules
 
@@ -659,6 +661,7 @@
 - Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant (rule `spec-unresolved-identifiers-proofs-rule`)
 - Every merged branch—whether queued via work/merge_item or passed via --branches, worker or interactive—runs depth<=1 post-landing closure, classifies QA surface via mergeQaSurfaces, emits merge_landed events to the shared Project DB, and auto-enqueues deduplicated speed-* bottleneck tasks when velocity falls below SLA (rule `universal-post-landing-closure-invariant`)
 - Mission Control contains zero operational-chore ui/button controls; the active Conductor automatically re-triggers velocity bottlenecks after completion, hill-climbs lagging active goals, captures QA videos for awaiting_qa tasks, self-recovers tripped auto-drain circuit breakers, queues/prunes orphan branches and closed merge items, and dispatches queued inbox research immediately (rule `zero-click-autonomy-invariant`)
+- Every enumerated session completion boundary records its slowest aspect into lion_session_completions and automatically drains deduplicated optimization tasks into work/task, verified by Lion formal/TLA+/define-then-enumerate proofs, AST policy guard, Mission Control visibility, and AGENTS.md Goal #14 (rule `session-slowest-bottleneck-queue-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
