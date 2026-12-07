@@ -29,6 +29,12 @@
       ]
     },
     {
+      "from": "@/modules/lib/encoding",
+      "names": [
+        "sha256Bytes"
+      ]
+    },
+    {
       "from": "@/logic/spine-kernel",
       "fromSpec": "specs/spine-kernel.lion.json",
       "names": [
@@ -227,59 +233,6 @@
             ["kv", "byteLength", [".", "bytes", "byteLength"]],
             ["kv", "compressed", false],
             ["kv", "version", ["as", "LEGACY_BLOCK_VERSION", "1"]]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "sha256Raw",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        ["bytes", "Uint8Array"],
-        ["label", "string"]
-      ],
-      "returns": "Effect.Effect<Uint8Array, LogicError>",
-      "body": [
-        ".call",
-        "Effect",
-        "tryPromise",
-        [
-          "object/spread",
-          [
-            "kv",
-            "catch",
-            [
-              "lambda",
-              ["err"],
-              ["corruptBlockError", "label", ["errorMessage", "err"]]
-            ]
-          ],
-          [
-            "kv",
-            "try",
-            [
-              "ts/async-lambda",
-              [],
-              [
-                "begin",
-                [
-                  "define",
-                  "digest",
-                  [
-                    "ts/await",
-                    [
-                      ".call",
-                      [".", [".", ["global", "globalThis"], "crypto"], "subtle"],
-                      "digest",
-                      ["quote", "SHA-256"],
-                      ["new", "Uint8Array", "bytes"]
-                    ]
-                  ]
-                ],
-                ["return", ["new", "Uint8Array", "digest"]]
-              ]
-            ]
           ]
         ]
       ]
@@ -1227,10 +1180,10 @@
         ["payloadBytes", "Uint8Array"],
         ["compressed", "boolean"]
       ],
-      "returns": "Effect.Effect<Uint8Array, LogicError>",
+      "returns": "Uint8Array",
       "body": [
-        "effect/gen",
-        ["define", "digest", ["yield*", ["sha256Raw", "payloadBytes", ["quote", "v2 block encode"]]]],
+        "begin",
+        ["define", "digest", ["sha256Bytes", "payloadBytes"]],
         ["define", "out", ["new", "Uint8Array", ["number/add", "LCB2_HEADER_BYTES", [".", "payloadBytes", "byteLength"]]]],
         ["set-index!", "out", 0, "LCB2_MAGIC_0"],
         ["set-index!", "out", 1, "LCB2_MAGIC_1"],
@@ -1282,7 +1235,7 @@
             ]
           ]
         ],
-        ["define", "framed", ["yield*", ["frameV2Block", "payloadBytes", "compressed"]]],
+        ["define", "framed", ["frameV2Block", "payloadBytes", "compressed"]],
         [
           "return",
           ["if", ["shouldAcceptCompressedBytes", [".", "framed", "byteLength"], [".", "rawBytes", "byteLength"]], "framed", "rawBytes"]
@@ -1307,7 +1260,7 @@
           ["return", ["yield*", [".call", "Effect", "fail", ["corruptBlockError", "label", ["quote", "invalid v2 flag"]]]]]
         ],
         ["define", "payload", [".call", "bytes", "subarray", "LCB2_HEADER_BYTES"]],
-        ["define", "actualDigest", ["yield*", ["sha256Raw", "payload", "label"]]],
+        ["define", "actualDigest", ["sha256Bytes", "payload"]],
         [
           "if",
           ["not", ["digestsMatch", "bytes", "actualDigest"]],

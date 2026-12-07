@@ -9,9 +9,10 @@
 import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
-import { decodeWire, encodeWire } from "@/evaluation/wire";
+import { decodeWire } from "@/evaluation/wire";
 import type { LogicDatabase, RelationSpine } from "@/logic/database";
-import { canonicalJson, sha256Hex } from "@/logic/envelope";
+import { canonicalWireJson } from "@/logic/envelope";
+import { sha256Utf8 } from "@/modules/lib/encoding";
 import { type Tuple, TupleSet } from "@/logic/model";
 import { clampChunkBounds, compareKeys, DEFAULT_MIN_CHUNK, DEFAULT_TARGET_CHUNK, HASH_BASE, HASH_MOD, shouldSplitChunk } from "@/logic/prolly-kernel";
 import { databaseSnapshotParts, loadDatabase, type SnapshotOptions, snapshotWriter } from "@/logic/snapshot";
@@ -439,9 +440,13 @@ const isBoundary = (key: string, level: number, chunkLen: number, minChunk: numb
 const missingBlockError = (hash: string): LogicError =>
   prollyOpError("read", `missing ${hash}`);
 
+/** Computes the canonical SHA-256 content hash of a serialized Prolly tree node. */
+export const hashProllyNode = (node: ProllyNode): string =>
+  sha256Utf8(JSON.stringify(node));
+
 const putNode = (node: ProllyNode, store: BlockStore): Effect.Effect<string, LogicError> =>
   Effect.gen(function* () {
-  const hash = yield* sha256Hex(JSON.stringify(node));
+  const hash = hashProllyNode(node);
   const exists = yield* store.has(hash);
   if (!(exists)) {
     yield* store.put(hash, node);
@@ -807,20 +812,20 @@ export const diffProllyTrees = (before: ProllyRoot, after: ProllyRoot, store: Bl
 const encodeDatabaseStructure = (database: LogicDatabase, goal: (item: unknown) => unknown, out: ProllyEntry[]): void => {
   const parts = databaseSnapshotParts(database, goal);
   for (const rel of parts.relations) {
-    out.push({ "key": `${rel.custom ? "2z:rel:" : "0:rel:"}${rel.name}`, "value": canonicalJson(encodeWire(rel.form)) });
+    out.push({ "key": `${rel.custom ? "2z:rel:" : "0:rel:"}${rel.name}`, "value": canonicalWireJson(rel.form) });
   }
   for (const { form, group } of parts.schemas) {
-    out.push({ "key": `1:schema:${group.join(",")}`, "value": canonicalJson(encodeWire(form)) });
+    out.push({ "key": `1:schema:${group.join(",")}`, "value": canonicalWireJson(form) });
   }
   for (const { form, name } of parts.definitions) {
-    out.push({ "key": `2:def:${name}`, "value": canonicalJson(encodeWire(form)) });
+    out.push({ "key": `2:def:${name}`, "value": canonicalWireJson(form) });
   }
   for (const rule of parts.rules) {
-    const encoded = canonicalJson(encodeWire(rule));
+    const encoded = canonicalWireJson(rule);
     out.push({ "key": `3:rule:${encoded}`, "value": encoded });
   }
   for (const invariant of parts.invariants) {
-    const encoded = canonicalJson(encodeWire(invariant));
+    const encoded = canonicalWireJson(invariant);
     out.push({ "key": `5:inv:${encoded}`, "value": encoded });
   }
 };
@@ -831,7 +836,7 @@ const encodeDatabaseFacts = (database: LogicDatabase, goal: (item: unknown) => u
     const spine = database.spines.get(name);
     const tuples = (spine !== undefined) && !(database.hydratedSpines.has(name)) ? ((yield* spine.scan())).map((({ tuple }) => tuple)) : rows.values();
     for (const tuple of tuples) {
-      out.push({ "key": `4:fact:${name}\u0000${valueKey(tuple)}`, "value": JSON.stringify(encodeWire([name, ...(tuple.map(goal))])) });
+      out.push({ "key": `4:fact:${name}\u0000${valueKey(tuple)}`, "value": canonicalWireJson([name, ...(tuple.map(goal))]) });
     }
   }
 });
@@ -925,17 +930,17 @@ export const loadDatabaseFromProlly = (root: ProllyRoot, store: BlockStore, envi
   return database;
 });
 
-const verifyBlock = (hash: string, node: ProllyNode | undefined): Effect.Effect<ProllyNode, LogicError> =>
-  Effect.gen(function* () {
+/** Verifies a Prolly block's SHA-256 content hash against its expected digest, failing closed with LogicError on missing or tampered blocks. */
+export const verifyProllyBlock = (hash: string, node: ProllyNode | undefined): Effect.Effect<ProllyNode, LogicError> => {
   if (node === undefined) {
-    return yield* Effect.fail(missingBlockError(hash));
+    return Effect.fail(missingBlockError(hash));
   }
-  const actual = yield* sha256Hex(JSON.stringify(node));
+  const actual = hashProllyNode(node);
   if (actual !== hash) {
-    return yield* Effect.fail(prollyOpError("verify", `Corrupt Prolly ${hash}`));
+    return Effect.fail(prollyOpError("verify", `corrupt block ${hash}`));
   }
-  return node;
-});
+  return Effect.succeed(node);
+};
 
 const findMissingHashes = (pending: readonly string[], store: BlockStore): Effect.Effect<string[], LogicError> =>
   Effect.gen(function* () {
@@ -965,7 +970,7 @@ const fetchSyncLevel = (missing: readonly string[], store: BlockStore, fetchRemo
   const internals: (readonly [string, ProllyNode])[] = [];
   const nextLevel: string[] = [];
   for (const hash of missing) {
-    const node = yield* verifyBlock(hash, received[hash]);
+    const node = yield* verifyProllyBlock(hash, received[hash]);
     if (node.kind === "leaf") {
       yield* store.put(hash, node);
     } else {

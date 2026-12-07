@@ -11,7 +11,8 @@ import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { proveGoal, verifyProof } from "@/logic/proof";
 import { DeferredCall, isPlainObject, LogicForm, LogicVariable } from "@/logic/terms";
-import { classifyVerdictCode, meetsRequireProven } from "@/logic/verify-kernel";
+import { classifyVerdictCode, meetsRequireProven, selectReleaseCertHashMode } from "@/logic/verify-kernel";
+import { sha256Utf8 } from "@/modules/lib/encoding";
 import { proofSpecLogicError, proofSpecMsg } from "@/logic/solver";
 
 const VERDICT_NAMES: readonly string[] = ["failed", "incomplete", "assumed", "fuzzed", "proven"];
@@ -23,8 +24,8 @@ const SAMPLE_STRINGS: readonly string[] = ["", "a", "ab", "test", "0"];
 const verifySpecError = (caller: string, detail: string) =>
   Effect.fail(proofSpecLogicError(caller, "verification", detail));
 
-/** Deterministic pure 64-bit modular hex digest for interface-split proof cache keys and release certificates. */
-export const fnvHash = (text: string): string => {
+/** Legacy v1 64-bit modular hex digest retained privately solely for backward read compatibility when verifying v1 release certificates. */
+const legacyFnv64V1 = (text: string): string => {
   let h1 = 2_166_136_261;
   let h2 = 3_735_928_559;
   for (let i = 0; i < text.length; i += 1) {
@@ -225,8 +226,24 @@ export const verifyFunction = (database: LogicDatabase, spec: unknown) =>
 
 /** Packages artifact hash, interface/code hashes, and kernel-replayable proof certificates into a standalone release certificate. */
 export const createReleaseCertificate = (artifactText: string, entries: readonly { readonly name: string; readonly codeHash: string; readonly interfaceHash: string; readonly verdict: string; readonly proof?: unknown; readonly unsatCore?: readonly unknown[] }[]): Record<string, unknown> => {
-  const artifactHash = fnvHash(artifactText);
-  return { "kind": "lion-release-certificate", "version": 1, artifactHash, entries };
+  const artifactHash = sha256Utf8(artifactText);
+  return { "kind": "lion-release-certificate", "version": 2, "hashAlgorithm": "sha256", artifactHash, entries };
+};
+
+const verifyReleaseCertArtifactHash = (certificate: Record<string, unknown>, artifactText: string | undefined, failures: string[]): void => {
+  const certVersion = (typeof certificate.version) === "number" ? (certificate.version as number) : 0;
+  const hashMode = selectReleaseCertHashMode(certVersion);
+  if (hashMode === "unsupported") {
+    failures.push(proofSpecMsg("proof/verify", "version", String(certVersion)));
+    return;
+  }
+  if (artifactText === undefined) {
+    return;
+  }
+  const expectedHash = hashMode === "sha256" ? sha256Utf8(artifactText) : legacyFnv64V1(artifactText);
+  if (expectedHash !== certificate.artifactHash) {
+    failures.push("Artifact hash mismatch.");
+  }
 };
 
 /** Independently replays every kernel proof inside a release certificate and checks artifact hash integrity without trusting the build machine. */
@@ -235,9 +252,7 @@ export const verifyReleaseCertificate = (certificate: unknown, artifactText?: st
     return { "valid": false, "checked": 0, "failures": ["Malformed release certificate."] };
   }
   const failures = [] as string[];
-  if ((artifactText !== undefined) && (fnvHash(artifactText) !== certificate.artifactHash)) {
-    failures.push("Artifact hash mismatch.");
-  }
+  verifyReleaseCertArtifactHash(certificate, artifactText, failures);
   let checked = 0;
   for (const entry of certificate.entries as readonly Record<string, unknown>[]) {
     {

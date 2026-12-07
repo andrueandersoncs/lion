@@ -28,11 +28,13 @@
       "from": "@/logic/snapshot-write",
       "names": [
         "databaseSnapshotParts",
+        "formatLionProgram",
         "formatSnapshot",
         "saveDatabase",
         "snapshotWriter"
       ],
       "typeNames": [
+        "FormatLionProgramOptions",
         "SnapshotOptions"
       ]
     }

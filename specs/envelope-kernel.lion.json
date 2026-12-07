@@ -94,6 +94,49 @@
       ]
     },
     {
+      "name": "selectEnvelopeHashMode",
+      "doc": "Maps a ProofEnvelope format version to its canonical payload hashing mode: v2 -> v2-single-pass, v1 -> v1-compat, anything else -> unsupported.",
+      "params": [
+        [
+          "version",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            "version",
+            2
+          ],
+          [
+            "quote",
+            "v2-single-pass"
+          ]
+        ],
+        [
+          [
+            "=",
+            "version",
+            1
+          ],
+          [
+            "quote",
+            "v1-compat"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unsupported"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "envelopeIsValid",
       "doc": "Fail-closed verdict: an envelope is valid iff hashValid is true and neither signatureValid nor proofValid is false.",
       "params": [
@@ -299,6 +342,106 @@
                 },
                 "b": 2
               }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectEnvelopeHashMode routes v2 to single-pass, v1 to legacy compat, and fails closed on all other versions",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?v"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?v",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "=",
+                  "?v",
+                  2
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectEnvelopeHashMode",
+                      "?v"
+                    ],
+                    [
+                      "quote",
+                      "v2-single-pass"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  "?v",
+                  1
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectEnvelopeHashMode",
+                      "?v"
+                    ],
+                    [
+                      "quote",
+                      "v1-compat"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "?v",
+                    1
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "?v",
+                    2
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "selectEnvelopeHashMode",
+                      "?v"
+                    ],
+                    [
+                      "quote",
+                      "unsupported"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ]

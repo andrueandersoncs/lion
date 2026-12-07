@@ -5,7 +5,6 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join as joinPath, resolve as resolvePath } from "node:path";
@@ -13,9 +12,11 @@ import { analyze, flattenAnalysis, pathToPointer } from "@lionlang/core/analysis
 import { extractHoles, lint } from "@lionlang/core/analysis/lint";
 import { makeEnvironment } from "@lionlang/core/evaluation/environment";
 import { run } from "@lionlang/core/evaluation/evaluate";
-import { readJson, writeJson } from "@lionlang/core/evaluation/reading";
+import { readJson } from "@lionlang/core/evaluation/reading";
 import { LogicDatabase } from "@lionlang/core/logic/database";
-import { createReleaseCertificate, fnvHash, verifyFunction, verifyReleaseCertificate } from "@lionlang/core/logic/verify";
+import { formatLionProgram } from "@lionlang/core/logic/snapshot";
+import { createReleaseCertificate, verifyFunction, verifyReleaseCertificate } from "@lionlang/core/logic/verify";
+import { sha256Utf8 } from "@lionlang/core/modules/lib/encoding";
 import { stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { LionEnvironmentService } from "@lionlang/core/services/evaluation";
@@ -65,7 +66,7 @@ const parseJsonSync = (raw: string): unknown =>
   Effect.runSync(readJson(raw));
 
 const sha8 = (value: unknown): string =>
-  (((createHash("sha256")).update(JSON.stringify(value))).digest("hex")).slice(0, 8);
+  (sha256Utf8(JSON.stringify(value))).slice(0, 8);
 
 const stripDocs = (node: unknown): unknown => {
   if (Array.isArray(node)) {
@@ -361,7 +362,7 @@ const saveRejectedEdit = (workDir: string, incomingForm: unknown): string => {
     }
   }
   const rejectedPath = joinPath(rejDir, `edit-${seq}.json`);
-  writeFileSync(rejectedPath, `${writeJson(incomingForm)}\n`, "utf8");
+  writeFileSync(rejectedPath, formatLionProgram(incomingForm, { "mode": "canonical" }), "utf8");
   return rejectedPath;
 };
 
@@ -696,4 +697,4 @@ export const installSkills = (options: {
 };
 
 export const contentHashForLive = (text: string): string =>
-  fnvHash(text);
+  sha256Utf8(text);

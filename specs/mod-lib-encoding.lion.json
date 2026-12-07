@@ -85,6 +85,33 @@
       ]
     },
     {
+      "name": "UTF8_ENCODER",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "TextEncoder"
+      ]
+    },
+    {
+      "name": "UTF8_DECODER_FATAL",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "TextDecoder",
+        "utf-8",
+        [
+          "object/spread",
+          [
+            "kv",
+            "fatal",
+            true
+          ]
+        ]
+      ]
+    },
+    {
       "name": "BASE64_PATTERN",
       "export": false,
       "afterFunctions": true,
@@ -130,31 +157,90 @@
       ]
     },
     {
-      "name": "sha256Sync",
-      "doc": "Computes lowercase 64-character hex SHA-256 of UTF-8 `text`.",
+      "name": "bytesToHex",
+      "doc": "Encodes raw bytes as a lowercase hexadecimal string.",
       "runtimeOnly": true,
       "params": [
         [
-          "text",
-          "string"
+          "bytes",
+          "Uint8Array"
         ]
       ],
       "returns": "string",
       "body": [
         "begin",
         [
-          "define",
-          "input",
+          "let",
+          "out",
+          ""
+        ],
+        [
+          "for",
           [
-            ".call",
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
             [
-              "new",
-              "TextEncoder"
-            ],
-            "encode",
-            "text"
+              ".",
+              "bytes",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "assign",
+            "out",
+            "+=",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  "??",
+                  [
+                    "index",
+                    "bytes",
+                    "i"
+                  ],
+                  0
+                ],
+                "toString",
+                16
+              ],
+              "padStart",
+              2,
+              "0"
+            ]
           ]
         ],
+        [
+          "return",
+          "out"
+        ]
+      ]
+    },
+    {
+      "name": "sha256Bytes",
+      "doc": "Computes the raw 32-byte FIPS 180-4 SHA-256 digest of arbitrary binary bytes without UTF-8 decoding.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "input",
+          "Uint8Array"
+        ]
+      ],
+      "returns": "Uint8Array",
+      "body": [
+        "begin",
         [
           "define",
           "bitLen",
@@ -169,7 +255,7 @@
               [
                 ".",
                 "input",
-                "length"
+                "byteLength"
               ]
             ],
             [
@@ -197,7 +283,7 @@
                   [
                     ".",
                     "input",
-                    "length"
+                    "byteLength"
                   ],
                   9
                 ],
@@ -228,7 +314,7 @@
           [
             ".",
             "input",
-            "length"
+            "byteLength"
           ],
           128
         ],
@@ -929,46 +1015,151 @@
           ]
         ],
         [
-          "return",
+          "define",
+          "out",
           [
-            ".call",
-            [
-              ".call",
-              [
-                "array/make",
-                "h0",
-                "h1",
-                "h2",
-                "h3",
-                "h4",
-                "h5",
-                "h6",
-                "h7"
-              ],
-              "map",
-              [
-                "lambda",
-                [
-                  "word"
-                ],
-                [
-                  ".call",
-                  [
-                    ".call",
-                    "word",
-                    "toString",
-                    16
-                  ],
-                  "padStart",
-                  8,
-                  "0"
-                ]
-              ]
-            ],
-            "join",
-            ""
+            "new",
+            "Uint8Array",
+            32
           ]
+        ],
+        [
+          "define",
+          "outView",
+          [
+            "new",
+            "DataView",
+            [
+              ".",
+              "out",
+              "buffer"
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "outView",
+          "setUint32",
+          0,
+          "h0",
+          false
+        ],
+        [
+          ".call",
+          "outView",
+          "setUint32",
+          4,
+          "h1",
+          false
+        ],
+        [
+          ".call",
+          "outView",
+          "setUint32",
+          8,
+          "h2",
+          false
+        ],
+        [
+          ".call",
+          "outView",
+          "setUint32",
+          12,
+          "h3",
+          false
+        ],
+        [
+          ".call",
+          "outView",
+          "setUint32",
+          16,
+          "h4",
+          false
+        ],
+        [
+          ".call",
+          "outView",
+          "setUint32",
+          20,
+          "h5",
+          false
+        ],
+        [
+          ".call",
+          "outView",
+          "setUint32",
+          24,
+          "h6",
+          false
+        ],
+        [
+          ".call",
+          "outView",
+          "setUint32",
+          28,
+          "h7",
+          false
+        ],
+        [
+          "return",
+          "out"
         ]
+      ]
+    },
+    {
+      "name": "sha256HexBytes",
+      "doc": "Computes lowercase 64-character hex SHA-256 of arbitrary raw bytes without UTF-8 decoding.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "input",
+          "Uint8Array"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "bytesToHex",
+        [
+          "sha256Bytes",
+          "input"
+        ]
+      ]
+    },
+    {
+      "name": "sha256Utf8",
+      "doc": "Computes lowercase 64-character hex SHA-256 of UTF-8 `text`.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "sha256HexBytes",
+        [
+          ".call",
+          "UTF8_ENCODER",
+          "encode",
+          "text"
+        ]
+      ]
+    },
+    {
+      "name": "sha256Sync",
+      "doc": "Computes lowercase 64-character hex SHA-256 of UTF-8 `text` (alias of `sha256Utf8`).",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "sha256Utf8",
+        "text"
       ]
     },
     {
@@ -1112,10 +1303,7 @@
         "bytesToBase64",
         [
           ".call",
-          [
-            "new",
-            "TextEncoder"
-          ],
+          "UTF8_ENCODER",
           "encode",
           "text"
         ]
@@ -1182,19 +1370,7 @@
               "return",
               [
                 ".call",
-                [
-                  "new",
-                  "TextDecoder",
-                  "utf-8",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "fatal",
-                      true
-                    ]
-                  ]
-                ],
+                "UTF8_DECODER_FATAL",
                 "decode",
                 [
                   "base64ToBytes",

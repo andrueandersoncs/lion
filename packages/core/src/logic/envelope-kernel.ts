@@ -4,6 +4,7 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] sortCanonicalValue produces identical sorted keys and values regardless of input key insertion order for all integers (proved: true, proof/valid?: true)
+ * - [prove] selectEnvelopeHashMode routes v2 to single-pass, v1 to legacy compat, and fails closed on all other versions (proved: true, proof/valid?: true)
  * - [prove] envelopeIsValid and envelopeFailureReason agree across all fail-closed hash/signature/proof combinations (proved: true, proof/valid?: true)
  */
 
@@ -18,6 +19,17 @@ export const sortCanonicalValue = (item: unknown): unknown => {
     return (([...(Object.keys((item as unknown as Record<string, unknown>)))].sort() as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, k: unknown) => ({ ...((acc as unknown as Record<string, unknown>)), [(k as unknown as string)]: sortCanonicalValue(ownGet(item, (k as unknown as string), null)) })), {  });
   }
   return item;
+};
+
+/** Maps a ProofEnvelope format version to its canonical payload hashing mode: v2 -> v2-single-pass, v1 -> v1-compat, anything else -> unsupported. */
+export const selectEnvelopeHashMode = (version: number): string => {
+  if (version === 2) {
+    return "v2-single-pass";
+  }
+  if (version === 1) {
+    return "v1-compat";
+  }
+  return "unsupported";
 };
 
 /** Fail-closed verdict: an envelope is valid iff hashValid is true and neither signatureValid nor proofValid is false. */

@@ -26,8 +26,7 @@
     {
       "from": "@/evaluation/wire",
       "names": [
-        "decodeWire",
-        "encodeWire"
+        "decodeWire"
       ]
     },
     {
@@ -40,8 +39,13 @@
     {
       "from": "@/logic/envelope",
       "names": [
-        "canonicalJson",
-        "sha256Hex"
+        "canonicalWireJson"
+      ]
+    },
+    {
+      "from": "@/modules/lib/encoding",
+      "names": [
+        "sha256Utf8"
       ]
     },
     {
@@ -3462,6 +3466,31 @@
       ]
     },
     {
+      "name": "hashProllyNode",
+      "doc": "Computes the canonical SHA-256 content hash of a serialized Prolly tree node.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "node",
+          "ProllyNode"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "sha256Utf8",
+        [
+          ".call",
+          [
+            "global",
+            "JSON"
+          ],
+          "stringify",
+          "node"
+        ]
+      ]
+    },
+    {
       "name": "putNode",
       "export": false,
       "runtimeOnly": true,
@@ -3482,19 +3511,8 @@
           "define",
           "hash",
           [
-            "yield*",
-            [
-              "sha256Hex",
-              [
-                ".call",
-                [
-                  "global",
-                  "JSON"
-                ],
-                "stringify",
-                "node"
-              ]
-            ]
+            "hashProllyNode",
+            "node"
           ]
         ],
         [
@@ -7178,14 +7196,11 @@
                 "kv",
                 "value",
                 [
-                  "canonicalJson",
+                  "canonicalWireJson",
                   [
-                    "encodeWire",
-                    [
-                      ".",
-                      "rel",
-                      "form"
-                    ]
+                    ".",
+                    "rel",
+                    "form"
                   ]
                 ]
               ]
@@ -7234,11 +7249,8 @@
                 "kv",
                 "value",
                 [
-                  "canonicalJson",
-                  [
-                    "encodeWire",
-                    "form"
-                  ]
+                  "canonicalWireJson",
+                  "form"
                 ]
               ]
             ]
@@ -7281,11 +7293,8 @@
                 "kv",
                 "value",
                 [
-                  "canonicalJson",
-                  [
-                    "encodeWire",
-                    "form"
-                  ]
+                  "canonicalWireJson",
+                  "form"
                 ]
               ]
             ]
@@ -7303,11 +7312,8 @@
             "define",
             "encoded",
             [
-              "canonicalJson",
-              [
-                "encodeWire",
-                "rule"
-              ]
+              "canonicalWireJson",
+              "rule"
             ]
           ],
           [
@@ -7348,11 +7354,8 @@
             "define",
             "encoded",
             [
-              "canonicalJson",
-              [
-                "encodeWire",
-                "invariant"
-              ]
+              "canonicalWireJson",
+              "invariant"
             ]
           ],
           [
@@ -7529,25 +7532,17 @@
                   "kv",
                   "value",
                   [
-                    ".call",
+                    "canonicalWireJson",
                     [
-                      "global",
-                      "JSON"
-                    ],
-                    "stringify",
-                    [
-                      "encodeWire",
+                      "array/make",
+                      "name",
                       [
-                        "array/make",
-                        "name",
+                        "spread",
                         [
-                          "spread",
-                          [
-                            ".call",
-                            "tuple",
-                            "map",
-                            "goal"
-                          ]
+                          ".call",
+                          "tuple",
+                          "map",
+                          "goal"
                         ]
                       ]
                     ]
@@ -8389,8 +8384,9 @@
       ]
     },
     {
-      "name": "verifyBlock",
-      "export": false,
+      "name": "verifyProllyBlock",
+      "doc": "Verifies a Prolly block's SHA-256 content hash against its expected digest, failing closed with LogicError on missing or tampered blocks.",
+      "export": true,
       "runtimeOnly": true,
       "params": [
         [
@@ -8404,7 +8400,7 @@
       ],
       "returns": "Effect.Effect<ProllyNode, LogicError>",
       "body": [
-        "effect/gen",
+        "begin",
         [
           "if",
           [
@@ -8415,20 +8411,14 @@
             ]
           ],
           [
-            "begin",
+            "return",
             [
-              "return",
+              ".call",
+              "Effect",
+              "fail",
               [
-                "yield*",
-                [
-                  ".call",
-                  "Effect",
-                  "fail",
-                  [
-                    "missingBlockError",
-                    "hash"
-                  ]
-                ]
+                "missingBlockError",
+                "hash"
               ]
             ]
           ]
@@ -8437,19 +8427,8 @@
           "define",
           "actual",
           [
-            "yield*",
-            [
-              "sha256Hex",
-              [
-                ".call",
-                [
-                  "global",
-                  "JSON"
-                ],
-                "stringify",
-                "node"
-              ]
-            ]
+            "hashProllyNode",
+            "node"
           ]
         ],
         [
@@ -8463,30 +8442,24 @@
             ]
           ],
           [
-            "begin",
+            "return",
             [
-              "return",
+              ".call",
+              "Effect",
+              "fail",
               [
-                "yield*",
+                "prollyOpError",
                 [
-                  ".call",
-                  "Effect",
-                  "fail",
+                  "quote",
+                  "verify"
+                ],
+                [
+                  "template",
                   [
-                    "prollyOpError",
-                    [
-                      "quote",
-                      "verify"
-                    ],
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Corrupt Prolly "
-                      ],
-                      "hash"
-                    ]
-                  ]
+                    "quote",
+                    "corrupt block "
+                  ],
+                  "hash"
                 ]
               ]
             ]
@@ -8494,7 +8467,12 @@
         ],
         [
           "return",
-          "node"
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            "node"
+          ]
         ]
       ]
     },
@@ -8645,7 +8623,7 @@
             [
               "yield*",
               [
-                "verifyBlock",
+                "verifyProllyBlock",
                 "hash",
                 [
                   "index",

@@ -10,6 +10,7 @@
     "program": [
       "begin",
       ["define", "src", ["repo/read", "packages/core/src/logic/object-store.ts"]],
+      ["define", "prollySrc", ["repo/read", "packages/core/src/logic/prolly.ts"]],
       [
         "cond",
         [
@@ -22,8 +23,12 @@
             ],
             [
               "boolean/and",
-              ["string/matches?", "src", ["quote", "retiredAtMs"]],
-              ["string/matches?", "src", ["quote", "Corrupt Prolly block"]]
+              [
+                "boolean/and",
+                ["string/matches?", "src", ["quote", "retiredAtMs"]],
+                ["string/matches?", "src", ["quote", "verifyProllyBlock"]]
+              ],
+              ["string/matches?", "prollySrc", ["quote", "corrupt block"]]
             ]
           ],
           ["quote", "works"]

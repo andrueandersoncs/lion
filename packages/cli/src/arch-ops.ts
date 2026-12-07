@@ -11,6 +11,8 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { type ArchCatalogSnapshot, type ArchitectureDiffBlastRadiusReport, checkDirectionalSchemaCompat, computeArchitectureDiffBlastRadius, renderArchitectureDiffMarkdown, type SchemaCompatCheckResult } from "./arch-diff.ts";
 import { classifyReflexionEdgeStatus, effectiveSnippetCap, isDeclarativeCommutativeHead, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
+import { sortCanonicalValue } from "@lionlang/core/logic/envelope-kernel";
+import { formatLionProgram } from "@lionlang/core/logic/snapshot";
 import { buildShareEnvelopeJson, exceedsShareUrlBudget, extractShareFragmentPayload, formatShareUrl, fromBase64Url, isValidShareWord, toBase64Url, validateShareEnvelope } from "@lionlang/ui/share-codec";
 
 export interface CodeAnchorRecord {
@@ -556,25 +558,13 @@ export const verifyAnchorsInRepo = (options: { readonly denyDir?: string | undef
 
 /** Canonically sorts pure declarative commutative fact/relation/rule blocks while strictly preserving imperative define/set!/begin statement order. */
 export const canonicalizeDeclarativeForm = (program: unknown): unknown => {
-  const sortObjKeys = (val: unknown): unknown => {
-  if (Array.isArray(val)) {
-    return val.map(((x) => sortObjKeys(x)));
-  }
-  if ((typeof (val) === "object" && (val) !== null && !Array.isArray(val)) && !(((val) === null))) {
-    const rec = val as Record<string, unknown>;
-    const sortedKeys = (Object.keys(rec)).sort();
-    const entries = sortedKeys.map(((k) => [k, sortObjKeys((rec)[k])]));
-    return Object.fromEntries(entries);
-  }
-  return val;
-};
   if (!(Array.isArray(program)) || (program[0] !== "begin")) {
-    return sortObjKeys(program);
+    return sortCanonicalValue(program);
   }
   const items = program.slice(1);
   const allDeclarative = items.every(((it) => (typeof (it) === "string") || (Array.isArray(it) && (typeof (it[0]) === "string") && isDeclarativeCommutativeHead(it[0]))));
   const normForm = (f: unknown): unknown => {
-  const s = sortObjKeys(f);
+  const s = sortCanonicalValue(f);
   if (Array.isArray(s) && (s[0] === "fact")) {
     {
       const rows = s.slice(1);
@@ -622,42 +612,8 @@ export const canonicalizeDeclarativeForm = (program: unknown): unknown => {
 };
 
 /** Formats a Lion JSON program into a deterministic, diff-friendly canonical one-fact-per-line string. */
-export const formatCanonicalLionJson = (program: unknown): string => {
-  const canon = canonicalizeDeclarativeForm(program);
-  if (Array.isArray(canon) && (canon[0] === "begin")) {
-    {
-      const lines = ["[", "  \"begin\","];
-      const forms = canon.slice(1);
-      let i = 0;
-      while (i < (forms).length) {
-        {
-          const f = forms[i];
-          const comma = (i + 1) < (forms).length ? "," : "";
-          if (Array.isArray(f) && (f[0] === "fact") && ((f).length > 2)) {
-            {
-              (lines).push("  [\"fact\",");
-              let j = 1;
-              while (j < (f).length) {
-                {
-                  const fc = (j + 1) < (f).length ? "," : "";
-                  (lines).push(`    ${JSON.stringify(f[j])}${fc}`);
-                  j += 1;
-                }
-              }
-              (lines).push(`  ]${comma}`);
-            }
-          } else {
-            (lines).push(`  ${JSON.stringify(f)}${comma}`);
-          }
-          i += 1;
-        }
-      }
-      (lines).push("]");
-      return `${lines.join("\n")}\n`;
-    }
-  }
-  return `${JSON.stringify(canon, null, 2)}\n`;
-};
+export const formatCanonicalLionJson = (program: unknown): string =>
+  formatLionProgram(canonicalizeDeclarativeForm(program), { "mode": "canonical" });
 
 /** Splits a Lion architecture program into separated canonical model.json and evidence.json programs. */
 export const splitModelAndEvidence = (program: unknown): { readonly evidence: unknown; readonly model: unknown } => {
