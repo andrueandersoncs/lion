@@ -512,6 +512,41 @@ export class LsmSpine {
 });
   }
 
+  /** Returns the aggregate numeric `[min, max]` zone bounds for column `position` across the memtable and all flushed SST runs, or `undefined` if no numeric bounds are available or any run lacks a zone map for `position`. */
+  columnZoneBounds(position: number): SpineZoneMap | undefined {
+    const colKey = `${position}`;
+    let hasAny = false;
+    let minVal = Number.POSITIVE_INFINITY;
+    let maxVal = Number.NEGATIVE_INFINITY;
+    for (const row of this.memtable.values()) {
+      if (row.weight <= 0) {
+        continue;
+      }
+      const val = row.tuple[position];
+      if (!(isNumber(val))) {
+        return undefined;
+      }
+      const num = toNearest(val);
+      if (!(Number.isFinite(num))) {
+        return undefined;
+      }
+      hasAny = true;
+      minVal = Math.min(minVal, num);
+      maxVal = Math.max(maxVal, num);
+    }
+    for (const run of this.runs) {
+      const meta = this.runMeta.get(run.hash);
+      const zm = meta === undefined ? undefined : meta.zoneMaps[colKey];
+      if (zm === undefined) {
+        return undefined;
+      }
+      hasAny = true;
+      minVal = Math.min(minVal, zm.min);
+      maxVal = Math.max(maxVal, zm.max);
+    }
+    return hasAny ? { "max": maxVal, "min": minVal } : undefined;
+  }
+
   /** Restores an `LsmSpine` from a persisted `SpineManifest` in O(1) without reading tuples. */
   static loadManifest(manifest: SpineManifest, backing: BlockStore, options: SpineOptions = {  }): LsmSpine {
     const spine = new LsmSpine(backing, options);

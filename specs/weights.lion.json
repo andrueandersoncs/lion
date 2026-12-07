@@ -31,6 +31,12 @@
       ]
     },
     {
+      "from": "@/logic/self-join-aggregate",
+      "names": [
+        "trySelfJoinAggregateRule"
+      ]
+    },
+    {
       "from": "@/logic/window-segment-tree",
       "names": [
         "tryWindowTreeRule"
@@ -75,6 +81,7 @@
         "depthOf",
         "derivedRow",
         "each",
+        "ensure",
         "inventedBy",
         "justify",
         "keeping",
@@ -14903,7 +14910,7 @@
     },
     {
       "name": "tryFastRule",
-      "doc": "Attempts threshold-gated partitioned sort-merge ASOF join or fanout-16 Window Segment Tree execution for a flat rule. Returns true if handled.",
+      "doc": "Attempts threshold-gated partitioned sort-merge ASOF join, fanout-16 Window Segment Tree, or single-pass SelfJoinAggregate execution for a flat rule. Returns true if handled.",
       "export": false,
       "runtimeOnly": true,
       "params": [
@@ -14943,6 +14950,40 @@
               ["weigh", "run", "relName", "row", ["valueKey", "row"], 0, 1]
             ],
             ["return", [".call", "Effect", "succeed", true]]
+          ]
+        ],
+        ["define", "sjaPlan", [".", "rule", "selfJoinAggregate"]],
+        [
+          "if",
+          ["and", ["not", ["=", "sjaPlan", ["undefined"]]], ["=", [".", [".", "rule", "body"], "length"], 3], ["instanceof", ["index", [".", "rule", "body"], 0], "Atom"]],
+          [
+            "return",
+            [
+              ".call",
+              "Effect",
+              "andThen",
+              ["ensure", [".", "run", "model"], [".", ["as", ["index", [".", "rule", "body"], 0], "Atom"], "relation"]],
+              [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  ["define", "sjaRows", ["trySelfJoinAggregateRule", "sjaPlan", [".", [".", "rule", "body"], "length"], "getRows"]],
+                  ["if", ["=", "sjaRows", ["undefined"]], ["return", false]],
+                  ["set-prop!", [".", "run", "support"], "fastAggregateUsed", true],
+                  ["define", "relName", [".", [".", [".", "rule", "head"], "relation"], "name"]],
+                  [
+                    "for-of",
+                    "row",
+                    "sjaRows",
+                    ["define", "problem", ["rowProblem", "rule", "row"]],
+                    ["if", ["not", ["=", "problem", ["undefined"]]], ["throw", "problem"]],
+                    ["weigh", "run", "relName", "row", ["valueKey", "row"], 0, 1]
+                  ],
+                  ["return", true]
+                ]
+              ]
+            ]
           ]
         ],
         ["return", [".call", "Effect", "succeed", false]]

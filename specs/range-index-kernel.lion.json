@@ -334,9 +334,168 @@
           "end"
         ]
       ]
+    },
+    {
+      "name": "invertMonotoneOp",
+      "doc": "Returns the comparison operator obtained after inverting one pure strictly monotone arithmetic wrapper (`number/add`, `number/subtract`, `number/multiply`, `number/divide`), flipping direction for order-reversing steps and returning undefined for non-monotone or zero-factor operations.",
+      "nullAsUndefined": true,
+      "params": [
+        ["cmpOp", "string"],
+        ["arithOp", "string"],
+        ["argIsLeft", "boolean"],
+        ["constSign", "number"]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "arithOp", ["quote", "number/add"]],
+          "cmpOp"
+        ],
+        [
+          ["value/equals?", "arithOp", ["quote", "number/subtract"]],
+          ["cond", ["argIsLeft", "cmpOp"], ["else", ["flipComparisonOp", "cmpOp"]]]
+        ],
+        [
+          ["value/equals?", "arithOp", ["quote", "number/multiply"]],
+          [
+            "cond",
+            [["number/greaterThan", "constSign", 0], "cmpOp"],
+            [["number/lessThan", "constSign", 0], ["flipComparisonOp", "cmpOp"]],
+            ["else", null]
+          ]
+        ],
+        [
+          ["value/equals?", "arithOp", ["quote", "number/divide"]],
+          [
+            "cond",
+            [["not", "argIsLeft"], null],
+            [["number/greaterThan", "constSign", 0], "cmpOp"],
+            [["number/lessThan", "constSign", 0], ["flipComparisonOp", "cmpOp"]],
+            ["else", null]
+          ]
+        ],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "isRangeContradictoryCmp",
+      "doc": "True when tightened lower/upper bounds with comparison sign `cmpLoHi = cmp(lower, upper)` admit no matching value (EmptyResultPullup).",
+      "params": [
+        ["cmpLoHi", "number"],
+        ["hasLower", "boolean"],
+        ["lowerInclusive", "boolean"],
+        ["hasUpper", "boolean"],
+        ["upperInclusive", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "hasLower",
+        "hasUpper",
+        [
+          "or",
+          ["number/greaterThan", "cmpLoHi", 0],
+          [
+            "and",
+            ["=", "cmpLoHi", 0],
+            ["or", ["not", "lowerInclusive"], ["not", "upperInclusive"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldUseKeyedRange",
+      "doc": "True when a SortedColumnIndex range slice of `rangeCount` entries is strictly smaller than an equality hash bucket of `bucketCount` rows.",
+      "params": [
+        ["rangeCount", "number"],
+        ["bucketCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "rangeCount", 0],
+        ["number/greaterThan", "bucketCount", 0],
+        ["number/lessThan", "rangeCount", "bucketCount"]
+      ]
     }
   ],
   "theorems": [
+    {
+      "name": "invertMonotoneOp flips iff decreasing, rejects zero-factor and right-hand division, and linear preimage inversion is an exact equivalence",
+      "goal": [
+        "and",
+        ["value/equals?", ["invertMonotoneOp", ["quote", "number/greaterThan"], ["quote", "number/add"], true, 1], ["quote", "number/greaterThan"]],
+        ["value/equals?", ["invertMonotoneOp", ["quote", "number/greaterThan"], ["quote", "number/subtract"], true, 1], ["quote", "number/greaterThan"]],
+        ["value/equals?", ["invertMonotoneOp", ["quote", "number/greaterThan"], ["quote", "number/subtract"], false, 1], ["quote", "number/lessThan"]],
+        ["value/equals?", ["invertMonotoneOp", ["quote", "number/greaterThan"], ["quote", "number/multiply"], true, 1], ["quote", "number/greaterThan"]],
+        ["value/equals?", ["invertMonotoneOp", ["quote", "number/greaterThan"], ["quote", "number/multiply"], true, -1], ["quote", "number/lessThan"]],
+        ["=", ["invertMonotoneOp", ["quote", "number/greaterThan"], ["quote", "number/multiply"], true, 0], null],
+        ["value/equals?", ["invertMonotoneOp", ["quote", "number/lessThanOrEqualTo"], ["quote", "number/divide"], true, -1], ["quote", "number/greaterThanOrEqualTo"]],
+        ["=", ["invertMonotoneOp", ["quote", "number/lessThanOrEqualTo"], ["quote", "number/divide"], false, 1], null],
+        ["=", ["invertMonotoneOp", ["quote", "number/lessThanOrEqualTo"], ["quote", "number/divide"], true, 0], null],
+        [
+          "not",
+          [
+            "exists",
+            ["?x"],
+            [
+              "and",
+              ["schema/fits?", "?x", "value/integer?"],
+              [
+                "or",
+                [
+                  "and",
+                  ["number/greaterThan", ["number/add", ["number/multiply", "?x", 2], 10], 19990],
+                  ["number/lessThanOrEqualTo", "?x", 9990]
+                ],
+                [
+                  "and",
+                  ["number/lessThanOrEqualTo", ["number/add", ["number/multiply", "?x", 2], 10], 19990],
+                  ["number/greaterThan", "?x", 9990]
+                ],
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", ["number/subtract", 100, ["number/multiply", "?x", 2]], 20],
+                  ["number/greaterThan", "?x", 40]
+                ],
+                [
+                  "and",
+                  ["number/lessThan", ["number/subtract", 100, ["number/multiply", "?x", 2]], 20],
+                  ["number/lessThanOrEqualTo", "?x", 40]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isRangeContradictoryCmp detects empty intervals and shouldUseKeyedRange never selects ranges larger than the equality bucket",
+      "goal": [
+        "and",
+        ["=", ["isRangeContradictoryCmp", 1, true, true, true, true], true],
+        ["=", ["isRangeContradictoryCmp", 0, true, false, true, true], true],
+        ["=", ["isRangeContradictoryCmp", 0, true, true, true, false], true],
+        ["=", ["isRangeContradictoryCmp", 0, true, true, true, true], false],
+        ["=", ["isRangeContradictoryCmp", -1, true, false, true, false], false],
+        ["=", ["isRangeContradictoryCmp", 1, false, true, true, true], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?r", "?b"],
+            [
+              "and",
+              ["schema/fits?", "?r", "value/integer?"],
+              ["schema/fits?", "?b", "value/integer?"],
+              ["shouldUseKeyedRange", "?r", "?b"],
+              ["or", ["number/lessThan", "?r", 0], ["number/greaterThanOrEqualTo", "?r", "?b"]]
+            ]
+          ]
+        ]
+      ]
+    },
     {
       "name": "matchesRangeCmp accepts exact boundary values iff the bound is inclusive",
       "goal": [

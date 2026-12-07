@@ -3102,6 +3102,18 @@
               "eager",
               "boolean",
               false
+            ],
+            [
+              "boundPositions?",
+              "readonly number[]"
+            ],
+            [
+              "boundValues?",
+              "readonly unknown[]"
+            ],
+            [
+              "maxCount?",
+              "number"
             ]
           ],
           "returns": "readonly Tuple[] | undefined",
@@ -3328,7 +3340,10 @@
                 ".call",
                 "idx",
                 "lookupRange",
-                "bounds"
+                "bounds",
+                "boundPositions",
+                "boundValues",
+                "maxCount"
               ]
             ]
           ]
@@ -16679,8 +16694,8 @@
           "Atom"
         ],
         [
-          "positionsLength",
-          "number"
+          "found",
+          "Found"
         ],
         [
           "tuples",
@@ -16716,14 +16731,6 @@
                 ".",
                 "atom",
                 "plain"
-              ]
-            ],
-            [
-              "not",
-              [
-                "=",
-                "positionsLength",
-                0
               ]
             ],
             [
@@ -16768,31 +16775,120 @@
           ]
         ],
         [
-          "return",
+          "if",
+          [
+            "=",
+            "bounds",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "positions",
+          [
+            ".",
+            "found",
+            "positions"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "positions",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              ".call",
+              "tuples",
+              "lookupRange",
+              "bounds",
+              "eager"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxMatches",
           [
             "cond",
             [
               [
-                "=",
-                "bounds",
+                ".call",
                 [
-                  "undefined"
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                [
+                  ".",
+                  "found",
+                  "tuples"
                 ]
               ],
               [
-                "undefined"
+                ".",
+                [
+                  ".",
+                  "found",
+                  "tuples"
+                ],
+                "length"
               ]
             ],
             [
               "else",
               [
-                ".call",
+                ".",
                 "tuples",
-                "lookupRange",
-                "bounds",
-                "eager"
+                "size"
               ]
             ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "maxMatches",
+            0
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "tuples",
+            "lookupRange",
+            "bounds",
+            "eager",
+            "positions",
+            [
+              ".",
+              "found",
+              "known"
+            ],
+            "maxMatches"
           ]
         ]
       ]
@@ -16963,15 +17059,7 @@
                 [
                   "rangeCandidates",
                   "atom",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "found",
-                      "positions"
-                    ],
-                    "length"
-                  ],
+                  "found",
                   "tuples",
                   "vars",
                   "body",

@@ -2452,6 +2452,49 @@
           ]
         },
         {
+          "doc": "Returns the aggregate numeric `[min, max]` zone bounds for column `position` across the memtable and all flushed SST runs, or `undefined` if no numeric bounds are available or any run lacks a zone map for `position`.",
+          "name": "columnZoneBounds",
+          "params": [
+            [
+              "position",
+              "number"
+            ]
+          ],
+          "returns": "SpineZoneMap | undefined",
+          "body": [
+            "begin",
+            ["define", "colKey", ["template", "", "position", ""]],
+            ["let", "hasAny", false],
+            ["let", "minVal", [".", ["global", "Number"], "POSITIVE_INFINITY"]],
+            ["let", "maxVal", [".", ["global", "Number"], "NEGATIVE_INFINITY"]],
+            [
+              "for-of",
+              "row",
+              [".call", [".", "this", "memtable"], "values"],
+              ["if", ["number/lessThanOrEqualTo", [".", "row", "weight"], 0], ["continue"]],
+              ["define", "val", ["index", [".", "row", "tuple"], "position"]],
+              ["if", ["not", ["isNumber", "val"]], ["return", ["undefined"]]],
+              ["define", "num", ["toNearest", "val"]],
+              ["if", ["not", [".call", ["global", "Number"], "isFinite", "num"]], ["return", ["undefined"]]],
+              ["set!", "hasAny", true],
+              ["set!", "minVal", [".call", ["global", "Math"], "min", "minVal", "num"]],
+              ["set!", "maxVal", [".call", ["global", "Math"], "max", "maxVal", "num"]]
+            ],
+            [
+              "for-of",
+              "run",
+              [".", "this", "runs"],
+              ["define", "meta", [".call", [".", "this", "runMeta"], "get", [".", "run", "hash"]]],
+              ["define", "zm", ["cond", [["=", "meta", ["undefined"]], ["undefined"]], ["else", ["index", [".", "meta", "zoneMaps"], "colKey"]]]],
+              ["if", ["=", "zm", ["undefined"]], ["return", ["undefined"]]],
+              ["set!", "hasAny", true],
+              ["set!", "minVal", [".call", ["global", "Math"], "min", "minVal", [".", "zm", "min"]]],
+              ["set!", "maxVal", [".call", ["global", "Math"], "max", "maxVal", [".", "zm", "max"]]]
+            ],
+            ["return", ["cond", ["hasAny", { "max": "maxVal", "min": "minVal" }], ["else", ["undefined"]]]]
+          ]
+        },
+        {
           "doc": "Restores an `LsmSpine` from a persisted `SpineManifest` in O(1) without reading tuples.",
           "modifiers": "static",
           "name": "loadManifest",

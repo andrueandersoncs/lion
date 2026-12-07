@@ -35,6 +35,15 @@
       ]
     },
     {
+      "from": "@/logic/self-join-aggregate",
+      "names": [
+        "detectSelfJoinAggregate"
+      ],
+      "typeNames": [
+        "SelfJoinAggregatePlan"
+      ]
+    },
+    {
       "from": "@/logic/symbols",
       "names": [
         "isInductiveSchema",
@@ -81,7 +90,7 @@
     }
   ],
   "interfaces": {
-    "CompiledRule": "{\n  /** Head positions that hold an aggregate; empty for an ordinary rule. */\n  readonly aggregates: readonly number[];\n  readonly body: readonly Literal[];\n  /**\n   * The rule's evaluated head and goals, before compiling, so a snapshot can\n   * write the rule back out. Rules made by the query rewrite leave it out.\n   */\n  readonly definition?: readonly unknown[];\n  /**\n   * Set for a rule the query rewrite makes to say which arguments a\n   * goal-directed query asks a relation about.\n   */\n  readonly demand?: true;\n  /**\n   * Set for an equality rule: a head that says two values are the same,\n   * held as the two arguments of `head`, a call of `EQUALITY`. It adds no\n   * row. While the relations its body reads are derived, it makes an\n   * unknown the rules there invented take the value it equals.\n   */\n  readonly equates?: true;\n  /**\n   * Set for the rule that reads a relation's facts as candidates of its\n   * merge, which the relation's declaration, or the rules that aggregate\n   * into it, make. A snapshot writes the declaration and the rules, and not\n   * this rule.\n   */\n  readonly given?: true;\n  readonly head: Atom;\n  /**\n   * Set for a rule the rules that aggregate into a relation make: the rule\n   * that reads its facts as candidates.\n   */\n  readonly implied?: true;\n  /**\n   * Set for a rule whose head says `exists`. Such a rule adds every\n   * relation call of its head at once, for each answer of its body, and\n   * only when the head does not hold already.\n   */\n  readonly invents?: Invention;\n  /**\n   * Equal for rule forms a snapshot would write the same way, so adding a\n   * rule the database already holds changes nothing. Alternatives of one `or`\n   * share it. Undefined for rules that hold a value with no written form,\n   * such as a lambda that calls itself, and for rules made by the query\n   * rewrite.\n   */\n  readonly key?: string;\n  /** The rendered `rule` form. Alternatives of one `or` share it. */\n  readonly source: unknown;\n  /**\n   * The rule as written, when the merge a relation's rules aggregate with\n   * made its head give a candidate of that merge.\n   */\n  readonly written?: CompiledRule;\n}",
+    "CompiledRule": "{\n  /** Head positions that hold an aggregate; empty for an ordinary rule. */\n  readonly aggregates: readonly number[];\n  readonly body: readonly Literal[];\n  /**\n   * The rule's evaluated head and goals, before compiling, so a snapshot can\n   * write the rule back out. Rules made by the query rewrite leave it out.\n   */\n  readonly definition?: readonly unknown[];\n  /**\n   * Set for a rule the query rewrite makes to say which arguments a\n   * goal-directed query asks a relation about.\n   */\n  readonly demand?: true;\n  /**\n   * Set for an equality rule: a head that says two values are the same,\n   * held as the two arguments of `head`, a call of `EQUALITY`. It adds no\n   * row. While the relations its body reads are derived, it makes an\n   * unknown the rules there invented take the value it equals.\n   */\n  readonly equates?: true;\n  /**\n   * Set for the rule that reads a relation's facts as candidates of its\n   * merge, which the relation's declaration, or the rules that aggregate\n   * into it, make. A snapshot writes the declaration and the rules, and not\n   * this rule.\n   */\n  readonly given?: true;\n  readonly head: Atom;\n  /**\n   * Set for a rule the rules that aggregate into a relation make: the rule\n   * that reads its facts as candidates.\n   */\n  readonly implied?: true;\n  /**\n   * Set for a rule whose head says `exists`. Such a rule adds every\n   * relation call of its head at once, for each answer of its body, and\n   * only when the head does not hold already.\n   */\n  readonly invents?: Invention;\n  /**\n   * Equal for rule forms a snapshot would write the same way, so adding a\n   * rule the database already holds changes nothing. Alternatives of one `or`\n   * share it. Undefined for rules that hold a value with no written form,\n   * such as a lambda that calls itself, and for rules made by the query\n   * rewrite.\n   */\n  readonly key?: string;\n  /** The rendered `rule` form. Alternatives of one `or` share it. */\n  readonly source: unknown;\n  /** Optional compiled single-pass `min != max` plan for key-grouped self-join inequality rules. */\n  readonly selfJoinAggregate?: SelfJoinAggregatePlan;\n  /**\n   * The rule as written, when the merge a relation's rules aggregate with\n   * made its head give a candidate of that merge.\n   */\n  readonly written?: CompiledRule;\n}",
     "Invention": "{\n  /**\n   * The head's relation calls as a body, with the variables `exists` lists\n   * free: an answer of the rule's body that has a match of it already holds\n   * the head, and invents nothing.\n   */\n  readonly check: readonly Literal[];\n  /** What `exists` says holds: a relation call, or an `and` of them. */\n  readonly goal: unknown;\n  /**\n   * Every relation call of the head, the first being the rule's `head`,\n   * with the unknown that `some` names in place of each listed variable.\n   */\n  readonly heads: readonly Atom[];\n  /** The variables `exists` lists, without the `?`. */\n  readonly names: readonly string[];\n}",
     "CompiledQuery": "{\n  /** The goal's alternatives, each in the order the engine runs it. */\n  readonly bodies: readonly (readonly Literal[])[];\n  /** The variables an answer can bind, in the order the goal mentions them. */\n  readonly outputs: readonly string[];\n}",
     "private:Plan": "{\n  readonly body: readonly Literal[];\n  readonly bound: ReadonlySet<string>;\n}",
@@ -8891,17 +8900,85 @@
                                 "call"
                               ],
                               [
-                                "makeRule",
-                                "call",
-                                "literals",
+                                "begin",
                                 [
-                                  "object/spread",
+                                  "define",
+                                  "aggs",
                                   [
-                                    "kv",
-                                    "aggregates",
+                                    "aggregatesOf",
+                                    "call"
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "sja",
+                                  [
+                                    "cond",
                                     [
-                                      "aggregatesOf",
-                                      "call"
+                                      [
+                                        "=",
+                                        [
+                                          ".",
+                                          "aggs",
+                                          "length"
+                                        ],
+                                        0
+                                      ],
+                                      [
+                                        "detectSelfJoinAggregate",
+                                        "call",
+                                        "literals"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "undefined"
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "return",
+                                  [
+                                    "makeRule",
+                                    "call",
+                                    "literals",
+                                    [
+                                      "cond",
+                                      [
+                                        [
+                                          "=",
+                                          "sja",
+                                          [
+                                            "undefined"
+                                          ]
+                                        ],
+                                        [
+                                          "object/spread",
+                                          [
+                                            "kv",
+                                            "aggregates",
+                                            "aggs"
+                                          ]
+                                        ]
+                                      ],
+                                      [
+                                        "else",
+                                        [
+                                          "object/spread",
+                                          [
+                                            "kv",
+                                            "aggregates",
+                                            "aggs"
+                                          ],
+                                          [
+                                            "kv",
+                                            "selfJoinAggregate",
+                                            "sja"
+                                          ]
+                                        ]
+                                      ]
                                     ]
                                   ]
                                 ]

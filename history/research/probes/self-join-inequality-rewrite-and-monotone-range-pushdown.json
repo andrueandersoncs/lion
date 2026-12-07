@@ -1,0 +1,68 @@
+[
+  {
+    "area": "logic",
+    "case": "self-join-aggregate-rewrite-spec-and-hook",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/logic/*self-join*.ts"]],
+      ["define", "compile", ["repo/read", "packages/core/src/logic/compile.ts"]],
+      ["define", "weights", ["repo/read", "packages/core/src/logic/weights.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "files"], 0],
+            ["string/includes", "compile", "selfJoinAggregate"],
+            ["string/includes", "weights", "trySelfJoinAggregateRule"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "logic",
+    "case": "monotone-preimage-and-bound-key-range-seek",
+    "program": [
+      "begin",
+      ["define", "range", ["repo/read", "packages/core/src/logic/range-index.ts"]],
+      ["define", "model", ["repo/read", "packages/core/src/logic/model.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "range", "monotonePreimage"],
+            ["boolean/not", ["string/includes", "model", "(positionsLength !== 0)"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "logic",
+    "case": "spine-dynamic-minmax-zone-pushdown-and-empty-pullup",
+    "program": [
+      "begin",
+      ["define", "pushdown", ["repo/read", "packages/core/src/logic/spine-pushdown.ts"]],
+      ["define", "spine", ["repo/read", "packages/core/src/logic/spine.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "pushdown", "zoneMayOverlap"],
+            ["string/includes", "pushdown", "rangeLookup"],
+            ["string/includes", "spine", "columnZoneBounds"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
