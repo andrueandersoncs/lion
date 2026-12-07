@@ -405,10 +405,13 @@ export const latestVersion = (folder) => versionsOf(folder).length;
 
 // ------------------------------------------------------------------- quotes
 
-const SINGLE_QUOTES = /[‘’‚‛′]/g;
-const DOUBLE_QUOTES = /[“”„‟″]/g;
-const DASHES = /[‐-―−]/g;
-const ELLIPSIS = /…/g;
+// Canonical typographic quote/dash/ellipsis normalizer — parity-enforced
+// with `@lionlang/core/modules/string` and `skills/lion-research/scripts/check-quotes.mjs`
+// via `policy/invariants/research-core-parity.json` (zero workspace imports).
+const SINGLE_QUOTES = /[\u2018\u2019\u201a\u201b\u2032]/g;
+const DOUBLE_QUOTES = /[\u201c\u201d\u201e\u201f\u2033]/g;
+const DASHES = /[\u2010-\u2015\u2212]/g;
+const ELLIPSIS = /\u2026/g;
 const WHITESPACE = /\s+/g;
 
 /**

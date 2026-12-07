@@ -15,19 +15,16 @@
     {
       "from": "./types.ts",
       "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    },
+    {
+      "from": "../../../../research/probes/safe-runner.mjs",
+      "names": ["collectCitedResearchSources"]
     }
   ],
   "interfaces": {
     "ResearchProbeWriteAudit": "{\n  readonly file: string;\n  readonly guarded: boolean;\n  readonly writesSources: boolean;\n}"
   },
   "constants": [
-    {
-      "name": "CITED_SOURCE_RE",
-      "export": false,
-      "type": "RegExp",
-      "runtimeOnly": true,
-      "value": ["regex", "research\\/sources\\/[A-Za-z0-9._-]+\\.txt", "g"]
-    },
     {
       "name": "DIRECT_SOURCES_WRITE_RE",
       "export": false,
@@ -135,27 +132,7 @@
             ["if", [".", "audit", "writesSources"], ["array/push!", "atoms", ["array/make", ["quote", "research_probe_write_guard"], ["array/make", ["quote", "quote"], [".", "audit", "file"]], [".", "audit", "guarded"]]]]
           ]
         ],
-        ["define", "cited", ["new", "Set<string>"]],
-        ["define", "stepsDir", ["join", "repoRoot", ["quote", "research/steps"]]],
-        [
-          "if",
-          ["existsSync", "stepsDir"],
-          [
-            "for-of",
-            "ent",
-            ["readdirSync", "stepsDir", { "withFileTypes": true }],
-            [
-              "if",
-              ["and", [".call", "ent", "isFile"], [".call", [".", "ent", "name"], "endsWith", ["quote", ".json"]]],
-              [
-                "block",
-                ["define", "txt", ["readFileSync", ["join", "stepsDir", [".", "ent", "name"]], ["quote", "utf8"]]],
-                ["define", "matches", [".call", "txt", "match", "CITED_SOURCE_RE"]],
-                ["if", ["not", ["value/null?", "matches"]], ["for-of", "m", "matches", ["set/add!", "cited", "m"]]]
-              ]
-            ]
-          ]
-        ],
+        ["define", "cited", ["collectCitedResearchSources", "repoRoot", { "includeModel": false }]],
         [
           "for-of",
           "srcRel",

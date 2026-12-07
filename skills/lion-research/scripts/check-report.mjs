@@ -17,7 +17,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { isMain } from "./lion.mjs";
 
 export const JUDGING_WORDS = new Set([
   "clearly",
@@ -385,9 +385,6 @@ const runCli = () => {
   process.exit(result.ok ? 0 : 1);
 };
 
-if (
-  process.argv[1] !== undefined &&
-  fileURLToPath(import.meta.url) === process.argv[1]
-) {
+if (isMain(import.meta.url)) {
   runCli();
 }

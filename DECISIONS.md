@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 661 questions have been decided, 413 records explain them, and of what the records assert, 2129 hold when Lion is run, 0 are broken, 836 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 662 questions have been decided, 414 records explain them, and of what the records assert, 2134 hold when Lion is run, 0 are broken, 837 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -667,6 +667,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`verification-config-overlays-and-metamorphic-oracles-design`](#verification-config-overlays-and-metamorphic-oracles-design) | `declarative-overlays-plan-verifier-and-metamorphic-oracles` | [Declarative JSON verification config overlays, per-pass plan verifier, and NoREC/TLP metamorphic Datalog oracles](#verification-config-overlays-and-metamorphic-oracles) |
 | 2026-12-06 | [`duckbox-summarize-and-visual-plan-profiler-design`](#duckbox-summarize-and-visual-plan-profiler-design) | `duckbox-summarize-and-visual-plan-profiler-outer-packages` | [DuckBox table renderer, lion summarize column profiler, framed Unicode query-stats tree, and monotonic progress bar in @lionlang/ui and @lionlang/cli](#duckbox-summarize-and-visual-plan-profiler) |
 | 2026-12-06 | [`paired-bench-regression-and-bwc-matrix-design`](#paired-bench-regression-and-bwc-matrix-design) | `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms` | [Paired alternating median benchmark regression confirmation, cross-version wire/Prolly BWC matrix, declarative API spec, and cooperative maxMs interrupts](#paired-bench-regression-and-bwc-matrix) |
+| 2026-12-06 | [`skills-dedup-and-grounded-text-primitives-design`](#skills-dedup-and-grounded-text-primitives-design) | `skills-eval-grade-lib-extracted` | [Consolidate skills eval graders, safe-runner probe helpers, and synced typographic quote normalization](#skills-dedup-and-grounded-text-primitives) |
 
 <a id="program-representation"></a>
 
@@ -17118,3 +17119,37 @@ Recorded 2026-12-06 in `history/notes/paired-bench-regression-and-bwc-matrix.jso
 - Holds when Lion is run: `paired-alternating-median-bench-confirmation` is `supported`. "paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach)"
 - Holds when Lion is run: `cross-version-wire-and-prolly-bwc-matrix` is `supported`. "a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/"
 - Holds when Lion is run: `declarative-api-spec-and-cooperative-max-ms` is `supported`. "a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli"
+
+<a id="skills-dedup-and-grounded-text-primitives-design"></a>
+
+## skills-dedup-and-grounded-text-primitives-design
+
+Now: `skills-eval-grade-lib-extracted`.
+
+- 2026-12-06 `skills-dedup-and-grounded-text-primitives-design`: `skills-eval-grade-lib-extracted` over `workspace-imports-in-skills`, `five-copy-pasted-graders`: "Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders)" (`skills-dedup-and-grounded-text-primitives.json`)
+
+<a id="skills-dedup-and-grounded-text-primitives"></a>
+
+### Consolidate skills eval graders, safe-runner probe helpers, and synced typographic quote normalization
+
+Recorded 2026-12-06 in `history/notes/skills-dedup-and-grounded-text-primitives.json`.
+
+**Context.** Pillar 10 (`skills-dedup-and-grounded-text-primitives`) of the `code-redundancy` architectural audit identified five copy-pasted ~207-LOC eval graders under `skills/lion-research/evals/`, a broken symlink `isMain` check in `check-report.mjs`, an incomplete 6-var `cleanGitEnv` in `replay.mjs`, duplicated probe header/timing boilerplate and `collectCitedResearchSources` scanning, and unsynced typographic quote normalization across standalone skills, `@lionlang/site-runtime`, and `@lionlang/agent`.
+
+**Decision.** Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders), keep published skills standalone with symlink-safe check-report.mjs isMain and 15-var replay.mjs cleanGitEnv, unify research/probes/safe-runner.mjs helpers (`probeHeader`, `measureMs`, `collectCitedResearchSources` reuse), and sync typographic quote normalization across standalone skills, site-runtime, and @lionlang/agent under `policy/invariants/research-core-parity.json`.
+
+**Consequences.** Collapses 5 copy-pasted 207-LOC eval graders (~1,038 LOC) into one standalone `skills/lion-research/evals/grade-lib.mjs` plus 5 thin ~20-LOC wrappers; keeps `skills/lion-research` and `skills/lion-reasoning` 100% standalone (zero `@lionlang/*` or cross-skill imports) while enforcing typographic quote normalization parity across `@lionlang/core/modules/string`, both skills, `@lionlang/agent/grounding`, and `@lionlang/site-runtime/research-markdown` via `policy/invariants/research-core-parity.json` and formally verified `research-core-parity-kernel.ts`; adds `probeHeader`, `measureMs`, and `measureMsAsync` to `research/probes/safe-runner.mjs` and reuses `collectCitedResearchSources` in `policy/immutable-research-sources.ts`.
+
+**Alternatives considered.**
+
+- Import @lionlang/* workspace packages directly inside skills/lion-research and skills/lion-reasoning. Breaks standalone zero-dependency installs via `npx skills add` and isolated `skill-eval` copies (rejected by code-redundancy candidate `merge-standalone-skills-via-workspace-imports`).
+- Leave 5 copy-pasted 207-LOC grade.mjs files, 6-var replay.mjs cleanGitEnv, broken check-report.mjs symlink guard, and unsynced typographic quote normalizers. Preserves ~800 redundant LOC and lets quote normalization drift silently across core, skills, agent, and site-runtime.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `skills-dedup-and-grounded-text-primitives-design`: `skills-eval-grade-lib-extracted`. "Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders)"
+- Holds when Lion is run: rule `skills-dedup-and-grounded-text-primitives-invariant` holds. "Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders)"
+- Holds when Lion is run: `skills-eval-grade-lib-extracted` is `supported`. "Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders)"
+- Holds when Lion is run: `safe-runner-helpers-and-policy-reuse` is `supported`. "unify research/probes/safe-runner.mjs helpers"
+- Holds when Lion is run: `typographic-quote-normalizer-synced-and-gated` is `supported`. "sync typographic quote normalization across standalone skills, site-runtime, and @lionlang/agent"
+- Holds when Lion is run: `skills-standalone-and-git-env-fixed` is `supported`. "keep published skills standalone with symlink-safe check-report.mjs isMain and 15-var replay.mjs cleanGitEnv"

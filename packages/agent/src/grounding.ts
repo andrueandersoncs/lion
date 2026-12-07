@@ -8,6 +8,7 @@
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { JournaledDatabase } from "@lionlang/core/logic/journal";
 import { safeStdlib } from "@lionlang/core/modules";
+import { normalizeText } from "@lionlang/core/modules/string";
 import { Effect } from "effect";
 import { groundingMeetsFloor } from "./runtime-kernel.ts";
 
@@ -176,10 +177,14 @@ export const annotateGroundedMarkdown = (markdown: string, records: readonly Sen
   return output;
 };
 
-/** Strips inline `[^id]` footnote markers and collapses whitespace for verbatim quote comparison and entailment scoring. */
+/** Applies canonical NFKC + typographic quote/dash/ellipsis + whitespace normalization shared with @lionlang/core/modules/string. */
+export const normalizeGroundingQuote = (text: string): string =>
+  normalizeText(text);
+
+/** Strips inline `[^id]` footnote markers and applies canonical typographic quote/dash/ellipsis and whitespace normalization for verbatim quote comparison and entailment scoring. */
 export const stripCitationMarkers = (text: string): string => {
   const noCite = text.replace(/\[\^[A-Za-z0-9_.:-]+\]/g, "");
-  return (noCite.replace(/\s+/g, " ")).trim();
+  return normalizeText(noCite);
 };
 
 /** Aggregates sentence grounding records and produces the annotated markdown summary. */

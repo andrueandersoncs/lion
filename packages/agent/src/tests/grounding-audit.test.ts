@@ -8,7 +8,11 @@
  */
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { annotateGroundedMarkdown } from "../grounding.ts";
+import {
+  annotateGroundedMarkdown,
+  normalizeGroundingQuote,
+  stripCitationMarkers,
+} from "../grounding.ts";
 import { createAgentHost } from "../runtime.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
@@ -201,5 +205,59 @@ describe("Wave 2 @lionlang/agent sentence-level entailment grounding audit", () 
         expect(reAnnotated).toBe(audit.annotatedMarkdown);
       }),
     { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "matches typographic curly quotes, em-dashes, and ellipses against ASCII sentences at zero scorer cost",
+    {
+      seatCount: intBetween(10, 500),
+    },
+    ({ seatCount }) =>
+      Effect.promise(async () => {
+        const host = await Effect.runPromise(createAgentHost());
+        const typographicClaim = `\u201cKestrel\u2019s\u201d board \u2014 approved ${seatCount} seats\u2026`;
+        const asciiSentence = `"Kestrel's" board - approved ${seatCount} seats...`;
+        expect(normalizeGroundingQuote(typographicClaim)).toBe(asciiSentence);
+        expect(stripCitationMarkers(`${asciiSentence} [^fact_typo]`)).toBe(
+          asciiSentence
+        );
+
+        const commitRes = host.commitMemory([
+          "begin",
+          [
+            "relation",
+            "standing_fact",
+            ["fact_id", "claim", "entity", "slot", "value"],
+          ],
+          [
+            "fact",
+            [
+              "standing_fact",
+              "fact_typo",
+              typographicClaim,
+              "Kestrel",
+              "seats",
+              seatCount,
+            ],
+          ],
+        ]);
+        expect(commitRes.ok).toBe(true);
+
+        let scorerCalls = 0;
+        const audit = await host.auditSentenceGrounding(
+          `${asciiSentence} [^fact_typo]`,
+          {
+            scorer: () => {
+              scorerCalls += 1;
+              return 0;
+            },
+          }
+        );
+        expect(scorerCalls).toBe(0);
+        expect(audit.allGrounded).toBe(true);
+        expect(audit.records[0]?.tag).toBe("grounded");
+        expect(audit.records[0]?.verifiedByFormalProof).toBe(true);
+      }),
+    { arbitrary: { runs: 10 } }
   );
 });

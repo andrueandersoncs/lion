@@ -21,7 +21,11 @@ const CITED_SOURCE_RE = /research\/sources\/[A-Za-z0-9._-]+\.txt/g;
  * Collects every `research/sources/*.txt` path cited anywhere in
  * `research/steps/*.json` or `research/model.json`.
  */
-export const collectCitedResearchSources = (repoRoot = process.cwd()) => {
+export const collectCitedResearchSources = (
+  repoRoot = process.cwd(),
+  options = {}
+) => {
+  const includeModel = options.includeModel !== false;
   const cited = new Set();
   const scanText = (text) => {
     const matches = text.match(CITED_SOURCE_RE);
@@ -40,10 +44,91 @@ export const collectCitedResearchSources = (repoRoot = process.cwd()) => {
     }
   }
   const modelPath = join(repoRoot, "research", "model.json");
-  if (existsSync(modelPath)) {
+  if (includeModel && existsSync(modelPath)) {
     scanText(readFileSync(modelPath, "utf8"));
   }
   return cited;
+};
+
+const readPackageVersion = (repoRoot, relPath) => {
+  const full = join(repoRoot, relPath);
+  if (!existsSync(full)) {
+    return "unknown";
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(full, "utf8"));
+    return typeof parsed?.version === "string" ? parsed.version : "unknown";
+  } catch {
+    return "unknown";
+  }
+};
+
+/**
+ * Collects a consistent probe provenance header (short git HEAD commit,
+ * `@lionlang/core` and `@lionlang/cli` versions, and ISO date).
+ */
+export const probeHeader = (repoRoot = process.cwd(), options = {}) => {
+  let commit = "unknown";
+  try {
+    commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    commit = "unknown";
+  }
+  const coreVersion = readPackageVersion(
+    repoRoot,
+    "packages/core/package.json"
+  );
+  const cliVersion = readPackageVersion(repoRoot, "packages/cli/package.json");
+  const day = options.day ?? new Date().toISOString().slice(0, 10);
+  const line = options.title
+    ? `${options.title} — HEAD ${commit} (@lionlang/core@${coreVersion}), ${day}`
+    : `@lionlang/cli ${cliVersion} built at commit ${commit} (core ${coreVersion}), ${day}`;
+  return { cliVersion, commit, coreVersion, day, line };
+};
+
+const summarizeSamples = (samples, result) => {
+  const sorted = [...samples].sort((a, b) => a - b);
+  const medianMs = sorted[Math.floor(sorted.length / 2)] ?? 0;
+  const minMs = sorted[0] ?? 0;
+  const maxMs = sorted.at(-1) ?? 0;
+  return {
+    maxMs,
+    medianMs,
+    minMs,
+    ms: Number(medianMs.toFixed(2)),
+    result,
+    samples,
+  };
+};
+
+/** Times a synchronous function over `runs` iterations and returns median/min/max ms. */
+export const measureMs = (fn, runs = 1) => {
+  const count = Math.max(1, Math.floor(runs));
+  const samples = [];
+  let result;
+  for (let i = 0; i < count; i += 1) {
+    const t0 = performance.now();
+    result = fn(i);
+    samples.push(performance.now() - t0);
+  }
+  return summarizeSamples(samples, result);
+};
+
+/** Times an async function over `runs` iterations and returns median/min/max ms. */
+export const measureMsAsync = async (fn, runs = 1) => {
+  const count = Math.max(1, Math.floor(runs));
+  const samples = [];
+  let result;
+  for (let i = 0; i < count; i += 1) {
+    const t0 = performance.now();
+    result = await fn(i);
+    samples.push(performance.now() - t0);
+  }
+  return summarizeSamples(samples, result);
 };
 
 const parseSnapshotArg = (argv) => {
@@ -163,14 +248,10 @@ export const runToolSurvey = (usageScript, commands, searches) => {
     console.error(`Usage: node ${usageScript} <source id>`);
     process.exit(1);
   }
-  const version = (p) => JSON.parse(readFileSync(p, "utf8")).version;
-  const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
-    encoding: "utf8",
-  }).trim();
-  const day = new Date().toISOString().slice(0, 10);
+  const header = probeHeader(process.cwd());
   const shown = (word) => (PLAIN_SHELL_WORD.test(word) ? word : `'${word}'`);
   const parts = [
-    `Lion's own tools and searches of the repository, run for the self-improvement research run with @lionlang/cli ${version("packages/cli/package.json")} built at commit ${commit} (core ${version("packages/core/package.json")}), ${day}.`,
+    `Lion's own tools and searches of the repository, run for the self-improvement research run with ${header.line}.`,
   ];
   for (const { shows, run: command } of commands) {
     parts.push(

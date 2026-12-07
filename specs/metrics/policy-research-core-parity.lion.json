@@ -1,572 +1,25 @@
 {
-  "description": "Modular policy extension ensuring every relation declared in `skills/lion-research/assets/core.json` is also declared with matching arity in `research/steps/00-core.json` so repository research models never drift behind the `lion-research` skill's canonical core vocabulary. Auto-discovered by `packages/metrics/src/policy/extensions.ts` with zero edits to any shared registry file.",
-  "functions": [
-    {
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            [
-              "not",
-              [
-                ".call",
-                [
-                  "global",
-                  "Array"
-                ],
-                "isArray",
-                "program"
-              ]
-            ],
-            [
-              "not",
-              [
-                "=",
-                [
-                  "index",
-                  "program",
-                  0
-                ],
-                [
-                  "quote",
-                  "begin"
-                ]
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                "array/make"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "seen",
-          [
-            "new",
-            "Map<string, number>"
-          ]
-        ],
-        [
-          "for-of",
-          "form",
-          [
-            ".call",
-            "program",
-            "slice",
-            1
-          ],
-          [
-            "block",
-            [
-              "if",
-              [
-                "and",
-                [
-                  "and",
-                  [
-                    "and",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Array"
-                      ],
-                      "isArray",
-                      "form"
-                    ],
-                    [
-                      "=",
-                      [
-                        "index",
-                        "form",
-                        0
-                      ],
-                      [
-                        "quote",
-                        "relation"
-                      ]
-                    ]
-                  ],
-                  [
-                    "=",
-                    [
-                      "typeof",
-                      [
-                        "index",
-                        "form",
-                        1
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "string"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Array"
-                  ],
-                  "isArray",
-                  [
-                    "index",
-                    "form",
-                    2
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  ".call",
-                  "seen",
-                  "set",
-                  [
-                    "index",
-                    "form",
-                    1
-                  ],
-                  [
-                    ".",
-                    [
-                      "index",
-                      "form",
-                      2
-                    ],
-                    "length"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            [
-              ".call",
-              [
-                "array/make",
-                [
-                  "spread",
-                  [
-                    ".call",
-                    "seen",
-                    "entries"
-                  ]
-                ]
-              ],
-              "sort",
-              [
-                "lambda",
-                [
-                  "__p0",
-                  "__p1"
-                ],
-                [
-                  "begin",
-                  [
-                    "define",
-                    "a",
-                    [
-                      "index",
-                      "__p0",
-                      0
-                    ]
-                  ],
-                  [
-                    "define",
-                    "b",
-                    [
-                      "index",
-                      "__p1",
-                      0
-                    ]
-                  ],
-                  [
-                    "return",
-                    [
-                      "cond",
-                      [
-                        [
-                          "number/lessThan",
-                          "a",
-                          "b"
-                        ],
-                        -1
-                      ],
-                      [
-                        "else",
-                        [
-                          "ts/call",
-                          [
-                            "global",
-                            "Number"
-                          ],
-                          [
-                            "number/greaterThan",
-                            "a",
-                            "b"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            "map",
-            [
-              "lambda",
-              [
-                "__p0"
-              ],
-              [
-                "begin",
-                [
-                  "define",
-                  "name",
-                  [
-                    "index",
-                    "__p0",
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "arity",
-                  [
-                    "index",
-                    "__p0",
-                    1
-                  ]
-                ],
-                [
-                  "return",
-                  {
-                    "arity": "arity",
-                    "name": "name"
-                  }
-                ]
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": true,
-      "name": "extractDeclaredRelations",
-      "params": [
-        [
-          "program",
-          "unknown"
-        ]
-      ],
-      "returns": "readonly DeclaredRelation[]",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "full",
-          [
-            "join",
-            "repoRoot",
-            "relPath"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "existsSync",
-              "full"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                "array/make"
-              ]
-            ]
-          ]
-        ],
-        [
-          "try",
-          [
-            "block",
-            [
-              "return",
-              [
-                "extractDeclaredRelations",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "JSON"
-                  ],
-                  "parse",
-                  [
-                    "readFileSync",
-                    "full",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ],
-          "_err",
-          [
-            "block",
-            [
-              "return",
-              [
-                "array/make"
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "readRelationsFromFile",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ],
-        [
-          "relPath",
-          "string"
-        ]
-      ],
-      "returns": "readonly DeclaredRelation[]",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "atoms",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "unknown[]"
-          ]
-        ],
-        [
-          "for-of",
-          "rel",
-          [
-            "readRelationsFromFile",
-            "repoRoot",
-            "SKILL_CORE_REL"
-          ],
-          [
-            "block",
-            [
-              ".call",
-              "atoms",
-              "push",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "skill_research_core_relation"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "quote"
-                  ],
-                  [
-                    ".",
-                    "rel",
-                    "name"
-                  ]
-                ],
-                [
-                  ".",
-                  "rel",
-                  "arity"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "rel",
-          [
-            "readRelationsFromFile",
-            "repoRoot",
-            "REPO_CORE_REL"
-          ],
-          [
-            "block",
-            [
-              ".call",
-              "atoms",
-              "push",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "repo_research_core_relation"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "quote"
-                  ],
-                  [
-                    ".",
-                    "rel",
-                    "name"
-                  ]
-                ],
-                [
-                  ".",
-                  "rel",
-                  "arity"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "atoms"
-        ]
-      ],
-      "export": true,
-      "name": "collectResearchCoreParityAtoms",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ]
-      ],
-      "returns": "readonly unknown[]",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "cond",
-        [
-          [
-            "=",
-            [
-              ".",
-              "violation",
-              "kind"
-            ],
-            [
-              "quote",
-              "research-core-relation-drift"
-            ]
-          ],
-          [
-            "template",
-            [
-              "quote",
-              "sync relation `"
-            ],
-            [
-              ".",
-              "violation",
-              "subject"
-            ],
-            [
-              "quote",
-              "` in `"
-            ],
-            "REPO_CORE_REL",
-            [
-              "quote",
-              "` with `"
-            ],
-            "SKILL_CORE_REL",
-            [
-              "quote",
-              "` ("
-            ],
-            [
-              ".",
-              "violation",
-              "detail"
-            ],
-            [
-              "quote",
-              ")"
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            "undefined"
-          ]
-        ]
-      ],
-      "export": true,
-      "name": "formatResearchCoreParityHint",
-      "params": [
-        [
-          "violation",
-          "PolicyViolationHintInput"
-        ]
-      ],
-      "returns": "string | undefined",
-      "runtimeOnly": true
-    }
-  ],
   "module": "metrics-policy-research-core-parity",
   "target": "packages/metrics/src/policy/research-core-parity.ts",
-  "theorems": [],
   "tier": "compiled-module",
+  "description": "Modular policy extension ensuring every relation declared in `skills/lion-research/assets/core.json` matches `research/steps/00-core.json`, every typographic quote normalizer surface stays synced with canonical `@lionlang/core/modules/string`, and published standalone skill scripts carry zero workspace or cross-skill imports. Auto-discovered by `packages/metrics/src/policy/extensions.ts`.",
   "imports": [
     {
       "from": "node:fs",
-      "names": [
-        "existsSync",
-        "readFileSync"
-      ]
+      "names": ["existsSync", "readdirSync", "readFileSync"]
     },
     {
       "from": "node:path",
-      "names": [
-        "join"
-      ]
+      "names": ["join", "relative"]
+    },
+    {
+      "from": "../research-core-parity-kernel.ts",
+      "fromSpec": "specs/metrics/policy-research-core-parity-kernel.lion.json",
+      "names": ["isCanonicalTypographicSource", "isStandaloneSkillScript"]
     },
     {
       "from": "./types.ts",
-      "typeNames": [
-        "PolicyExtensionSpec",
-        "PolicyViolationHintInput"
-      ]
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
     }
   ],
   "interfaces": {
@@ -574,46 +27,395 @@
   },
   "constants": [
     {
-      "export": false,
       "name": "SKILL_CORE_REL",
-      "runtimeOnly": true,
-      "value": [
-        "quote",
-        "skills/lion-research/assets/core.json"
-      ]
-    },
-    {
       "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "skills/lion-research/assets/core.json"]
+    },
+    {
       "name": "REPO_CORE_REL",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "research/steps/00-core.json"]
+    },
+    {
+      "name": "SINGLE_QUOTES_SIG",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "SINGLE_QUOTES = /[\\u2018\\u2019\\u201a\\u201b\\u2032]/g"]
+    },
+    {
+      "name": "DOUBLE_QUOTES_SIG",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "DOUBLE_QUOTES = /[\\u201c\\u201d\\u201e\\u201f\\u2033]/g"]
+    },
+    {
+      "name": "DASHES_SIG",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "DASHES = /[\\u2010-\\u2015\\u2212]/g"]
+    },
+    {
+      "name": "ELLIPSIS_SIG",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "ELLIPSIS = /\\u2026/g"]
+    },
+    {
+      "name": "WHITESPACE_SIG",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "WHITESPACE = /\\s+/g"]
+    },
+    {
+      "name": "WORKSPACE_IMPORT_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "(?:from\\s+|import\\(\\s*)[\"'`]@lionlang\\/", ""]
+    },
+    {
+      "name": "CROSS_SKILL_IMPORT_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "from\\s+[\"'`][^\"'`]*\\.\\.\\/lion-(?:reasoning|research)\\/", ""]
+    },
+    {
+      "name": "REGEX_NORMALIZER_SURFACES",
+      "export": false,
+      "type": "readonly (readonly [string, string])[]",
       "runtimeOnly": true,
       "value": [
-        "quote",
-        "research/steps/00-core.json"
+        "array/make",
+        ["array/make", ["quote", "packages/core/src/modules/string.ts"], ["quote", "export const normalizeText"]],
+        ["array/make", ["quote", "skills/lion-research/scripts/check-quotes.mjs"], ["quote", "export const normalize"]],
+        ["array/make", ["quote", "skills/lion-reasoning/scripts/lib.mjs"], ["quote", "export const normalize"]]
       ]
     },
     {
-      "export": true,
-      "name": "researchCoreParityExtension",
+      "name": "CORE_IMPORT_NORMALIZER_SURFACES",
+      "export": false,
+      "type": "readonly string[]",
       "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "packages/agent/src/grounding.ts"],
+        ["quote", "packages/site-runtime/src/research-markdown.ts"]
+      ]
+    },
+    {
+      "name": "STANDALONE_SKILL_DIRS",
+      "export": false,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "skills/lion-research/scripts"],
+        ["quote", "skills/lion-research/evals"],
+        ["quote", "skills/lion-reasoning/scripts"]
+      ]
+    },
+    {
+      "name": "REPO_ONLY_SKILL_SCRIPTS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        ["array/make", ["quote", "skills/lion-research/scripts/live-probes.mjs"]]
+      ]
+    },
+    {
+      "name": "researchCoreParityExtension",
+      "export": true,
+      "afterFunctions": true,
       "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
       "value": {
-        "collectAtoms": [
-          "lambda",
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectResearchCoreParityAtoms", "repoRoot"]],
+        "formatHint": "formatResearchCoreParityHint",
+        "name": ["quote", "research-core-parity"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "extractDeclaredRelations",
+      "export": true,
+      "params": [["program", "unknown"]],
+      "returns": "readonly DeclaredRelation[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", "program"]], ["not", ["=", ["index", "program", 0], ["quote", "begin"]]]],
+          ["return", ["array/make"]]
+        ],
+        ["define", "seen", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "form",
+          [".call", "program", "slice", 1],
           [
-            "repoRoot"
-          ],
-          [
-            "collectResearchCoreParityAtoms",
-            "repoRoot"
+            "if",
+            [
+              "and",
+              [".call", ["global", "Array"], "isArray", "form"],
+              ["=", ["index", "form", 0], ["quote", "relation"]],
+              ["=", ["typeof", ["index", "form", 1]], ["quote", "string"]],
+              [".call", ["global", "Array"], "isArray", ["index", "form", 2]]
+            ],
+            [".call", "seen", "set", ["index", "form", 1], [".", ["index", "form", 2], "length"]]
           ]
         ],
-        "formatHint": "formatResearchCoreParityHint",
-        "name": [
-          "quote",
-          "research-core-parity"
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              ["array/make", ["spread", [".call", "seen", "entries"]]],
+              "sort",
+              [
+                "lambda",
+                ["__p0", "__p1"],
+                [
+                  "begin",
+                  ["define", "a", ["index", "__p0", 0]],
+                  ["define", "b", ["index", "__p1", 0]],
+                  ["return", ["cond", [["number/lessThan", "a", "b"], -1], ["else", ["ts/call", ["global", "Number"], ["number/greaterThan", "a", "b"]]]]]
+                ]
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              ["__p0"],
+              { "arity": ["index", "__p0", 1], "name": ["index", "__p0", 0] }
+            ]
+          ]
         ]
-      },
-      "afterFunctions": true
+      ]
+    },
+    {
+      "name": "readRelationsFromFile",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["relPath", "string"]
+      ],
+      "returns": "readonly DeclaredRelation[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "full", ["join", "repoRoot", "relPath"]],
+        ["if", ["not", ["existsSync", "full"]], ["return", ["array/make"]]],
+        [
+          "try",
+          ["return", ["extractDeclaredRelations", [".call", ["global", "JSON"], "parse", ["readFileSync", "full", ["quote", "utf8"]]]]],
+          "_err",
+          ["return", ["array/make"]]
+        ]
+      ]
+    },
+    {
+      "name": "checkCanonicalTypographicSurface",
+      "export": true,
+      "doc": "Checks whether a standalone or canonical source file defines all 5 canonical typographic normalizer regexes and its expected export.",
+      "params": [
+        ["sourceText", "string"],
+        ["requiredExport", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "isCanonicalTypographicSource",
+        [".call", "sourceText", "includes", "SINGLE_QUOTES_SIG"],
+        [".call", "sourceText", "includes", "DOUBLE_QUOTES_SIG"],
+        [".call", "sourceText", "includes", "DASHES_SIG"],
+        [".call", "sourceText", "includes", "ELLIPSIS_SIG"],
+        [".call", "sourceText", "includes", "WHITESPACE_SIG"],
+        [".call", "sourceText", "includes", "requiredExport"]
+      ]
+    },
+    {
+      "name": "checkCoreNormalizerConsumer",
+      "export": true,
+      "doc": "Checks whether a workspace consumer imports and calls normalizeText from @lionlang/core/modules/string.",
+      "params": [["sourceText", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "and",
+        [".call", "sourceText", "includes", ["quote", "@lionlang/core/modules/string"]],
+        [".call", "sourceText", "includes", ["quote", "normalizeText("]]
+      ]
+    },
+    {
+      "name": "auditStandaloneSkillScript",
+      "export": true,
+      "doc": "Returns true iff a published skill script has zero workspace (@lionlang/*) or cross-skill sibling imports.",
+      "params": [["sourceText", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "isStandaloneSkillScript",
+        [".call", "WORKSPACE_IMPORT_RE", "test", "sourceText"],
+        [".call", "CROSS_SKILL_IMPORT_RE", "test", "sourceText"]
+      ]
+    },
+    {
+      "name": "walkSkillMjsFiles",
+      "export": false,
+      "params": [
+        ["dir", "string"],
+        ["out", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "dir"]], ["return"]],
+        [
+          "for-of",
+          "ent",
+          ["readdirSync", "dir", { "withFileTypes": true }],
+          [
+            "block",
+            ["define", "full", ["join", "dir", [".", "ent", "name"]]],
+            [
+              "if",
+              [".call", "ent", "isDirectory"],
+              ["walkSkillMjsFiles", "full", "out"],
+              ["if", ["and", [".call", "ent", "isFile"], [".call", [".", "ent", "name"], "endsWith", ["quote", ".mjs"]]], [".call", "out", "push", "full"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectTypographicParityAtoms",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["atoms", "unknown[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "entry",
+          "REGEX_NORMALIZER_SURFACES",
+          [
+            "block",
+            ["define", "relPath", ["index", "entry", 0]],
+            ["define", "requiredExport", ["index", "entry", 1]],
+            ["define", "full", ["join", "repoRoot", "relPath"]],
+            ["define", "ok", ["and", ["existsSync", "full"], ["checkCanonicalTypographicSurface", ["readFileSync", "full", ["quote", "utf8"]], "requiredExport"]]],
+            [".call", "atoms", "push", ["array/make", ["quote", "typographic_normalizer_surface"], ["array/make", ["quote", "quote"], "relPath"], "ok"]]
+          ]
+        ],
+        [
+          "for-of",
+          "relPath",
+          "CORE_IMPORT_NORMALIZER_SURFACES",
+          [
+            "block",
+            ["define", "full", ["join", "repoRoot", "relPath"]],
+            ["define", "ok", ["and", ["existsSync", "full"], ["checkCoreNormalizerConsumer", ["readFileSync", "full", ["quote", "utf8"]]]]],
+            [".call", "atoms", "push", ["array/make", ["quote", "typographic_normalizer_surface"], ["array/make", ["quote", "quote"], "relPath"], "ok"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectStandaloneSkillAtoms",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["atoms", "unknown[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "files", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "dirRel",
+          "STANDALONE_SKILL_DIRS",
+          ["walkSkillMjsFiles", ["join", "repoRoot", "dirRel"], "files"]
+        ],
+        [".call", "files", "sort"],
+        [
+          "for-of",
+          "absPath",
+          "files",
+          [
+            "block",
+            ["define", "relPath", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+            ["if", [".call", "REPO_ONLY_SKILL_SCRIPTS", "has", "relPath"], ["continue"]],
+            ["define", "ok", ["auditStandaloneSkillScript", ["readFileSync", "absPath", ["quote", "utf8"]]]],
+            [".call", "atoms", "push", ["array/make", ["quote", "skill_standalone_script"], ["array/make", ["quote", "quote"], "relPath"], "ok"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectResearchCoreParityAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "rel",
+          ["readRelationsFromFile", "repoRoot", "SKILL_CORE_REL"],
+          [".call", "atoms", "push", ["array/make", ["quote", "skill_research_core_relation"], ["array/make", ["quote", "quote"], [".", "rel", "name"]], [".", "rel", "arity"]]]
+        ],
+        [
+          "for-of",
+          "rel",
+          ["readRelationsFromFile", "repoRoot", "REPO_CORE_REL"],
+          [".call", "atoms", "push", ["array/make", ["quote", "repo_research_core_relation"], ["array/make", ["quote", "quote"], [".", "rel", "name"]], [".", "rel", "arity"]]]
+        ],
+        ["collectTypographicParityAtoms", "repoRoot", "atoms"],
+        ["collectStandaloneSkillAtoms", "repoRoot", "atoms"],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatResearchCoreParityHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["=", [".", "violation", "kind"], ["quote", "research-core-relation-drift"]],
+          ["template", ["quote", "sync relation `"], [".", "violation", "subject"], ["quote", "` in `"], "REPO_CORE_REL", ["quote", "` with `"], "SKILL_CORE_REL", ["quote", "` ("], [".", "violation", "detail"], ["quote", ")"]]
+        ],
+        [
+          ["=", [".", "violation", "kind"], ["quote", "typographic-normalizer-drift"]],
+          ["template", ["quote", "sync typographic quote/dash/ellipsis normalizer in `"], [".", "violation", "subject"], ["quote", "` with `@lionlang/core/modules/string` ("], [".", "violation", "detail"], ["quote", ")"]]
+        ],
+        [
+          ["=", [".", "violation", "kind"], ["quote", "skill-standalone-import"]],
+          ["template", ["quote", "remove workspace (`@lionlang/*`) or sibling skill import from `"], [".", "violation", "subject"], ["quote", "` ("], [".", "violation", "detail"], ["quote", ")"]]
+        ],
+        ["else", ["undefined"]]
+      ]
     }
-  ]
+  ],
+  "theorems": []
 }
