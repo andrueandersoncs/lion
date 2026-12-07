@@ -78,9 +78,25 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "agent_hook_schema_problem"
+      ],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "allow_post_vitest_chain"
       ],
       1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "allowed_bootstrap_duplicate_export"
+      ],
+      3
     ],
     [
       "locked_policy_relation_arity",
@@ -294,6 +310,14 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "bootstrap_exempt_metrics_cli"
+      ],
+      1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "bootstrap_reaches"
       ],
       2
@@ -342,22 +366,6 @@
       "locked_policy_relation_arity",
       [
         "quote",
-        "code_guarantee_error"
-      ],
-      3
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "code_guarantee_limit"
-      ],
-      2
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
         "code/file_hash"
       ],
       2
@@ -383,6 +391,22 @@
       [
         "quote",
         "code/spec_target"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "code_guarantee_error"
+      ],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "code_guarantee_limit"
       ],
       2
     ],
@@ -478,6 +502,22 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "doc/guideline"
+      ],
+      4
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "doc/page"
+      ],
+      4
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "doc_cli_mentions"
       ],
       1
@@ -497,22 +537,6 @@
         "doc_stdlib_entry"
       ],
       1
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "doc/guideline"
-      ],
-      4
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
-        "doc/page"
-      ],
-      4
     ],
     [
       "locked_policy_relation_arity",
@@ -710,6 +734,46 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "grammar_dangling_ref"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "grammar_missing_form_option"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "grammar_missing_special_form"
+      ],
+      1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "grammar_purity_table_single_source"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "grandfathered_unused_kernel_export"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "guarantee_error"
       ],
       3
@@ -870,9 +934,49 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "kernel_export"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "kernel_internal_call"
+      ],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "kernel_prod_call"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "kernel_reachable"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "layer_violation"
       ],
       4
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "legacy_bypassing_metrics_cli"
+      ],
+      1
     ],
     [
       "locked_policy_relation_arity",
@@ -966,6 +1070,30 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "mcp_dual_registry_drift"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "mcp_handler_tool_declared"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "mcp_handler_undeclared_arg"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "mcp_tool"
       ],
       1
@@ -977,6 +1105,14 @@
         "message"
       ],
       1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "metrics_cli_argv_audit"
+      ],
+      3
     ],
     [
       "locked_policy_relation_arity",
@@ -1702,6 +1838,14 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "skill_standalone_script"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "source_file"
       ],
       4
@@ -1833,6 +1977,14 @@
         "spec_totals"
       ],
       4
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "spec_unresolved_constant"
+      ],
+      2
     ],
     [
       "locked_policy_relation_arity",
@@ -2014,6 +2166,14 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "typographic_normalizer_surface"
+      ],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "unbounded_test_sleep"
       ],
       2
@@ -2057,6 +2217,14 @@
         "unstated"
       ],
       1
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "unused_kernel_export"
+      ],
+      2
     ],
     [
       "locked_policy_relation_arity",
@@ -2206,14 +2374,6 @@
       "locked_policy_relation_arity",
       [
         "quote",
-        "work/friction_event"
-      ],
-      6
-    ],
-    [
-      "locked_policy_relation_arity",
-      [
-        "quote",
         "work/expedite_streak"
       ],
       3
@@ -2222,7 +2382,7 @@
       "locked_policy_relation_arity",
       [
         "quote",
-        "work/intent_signal"
+        "work/friction_event"
       ],
       6
     ],
@@ -2230,9 +2390,9 @@
       "locked_policy_relation_arity",
       [
         "quote",
-        "work/task_expedite"
+        "work/intent_signal"
       ],
-      4
+      6
     ],
     [
       "locked_policy_relation_arity",
@@ -2409,6 +2569,14 @@
         "work/task"
       ],
       5
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "work/task_expedite"
+      ],
+      4
     ],
     [
       "locked_policy_relation_arity",

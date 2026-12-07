@@ -3,6 +3,8 @@
  * Linear arithmetic Farkas and cutting-plane proof certificate construction and independent verification.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] combineRelation is commutative and strict inequality dominates non-strict inequality (proved: true, proof/valid?: true)
+ * - [prove] splitLowBound and splitHighBound satisfy integer dichotomy sum -1 for all integers (proved: true, proof/valid?: true)
  */
 
 import { type CertRelation, combineRelation, isFalseConstant, isValidMultiplier, splitHighBound, splitLowBound, tightenConstant } from "@/logic/certificate-kernel";

@@ -640,7 +640,7 @@
       "nullAsUndefined": true,
       "params": [
         [
-          "proof",
+          "value",
           "unknown"
         ]
       ],
@@ -652,7 +652,7 @@
             "not",
             [
               "isPlainObject",
-              "proof"
+              "value"
             ]
           ],
           null
@@ -666,7 +666,7 @@
               "inner",
               [
                 "object/get",
-                "proof",
+                "value",
                 "proof",
                 null
               ]
@@ -680,7 +680,7 @@
                     "value/equals?",
                     [
                       "object/get",
-                      "proof",
+                      "value",
                       "proved",
                       false
                     ],
@@ -695,7 +695,7 @@
               ],
               [
                 "else",
-                "proof"
+                "value"
               ]
             ]
           ]

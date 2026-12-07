@@ -3,6 +3,9 @@
  * Verified zero-solver proof-kernel certificate verifier for `proof/transport` (refinement and bijection equivalence transport).
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isInvariantSourceKind accepts only inductive-invariant and k-induction (proved: true, proof/valid?: true)
+ * - [prove] hasReplayableRefinementFields accepts symbolic or full finite witnesses and rejects count-only refinements (proved: true, proof/valid?: true)
+ * - [prove] verifyTransportCertificate accepts valid refinement and equivalence certificates and rejects forged or failing subproofs (proved: true, proof/valid?: true)
  */
 
 import { unwrapInnerProof } from "@/logic/proof-kernel";

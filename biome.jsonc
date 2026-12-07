@@ -207,6 +207,7 @@
       "!packages/core/src/logic/maintain.ts",
       "!packages/core/src/logic/model.ts",
       "!packages/core/src/logic/object-store.ts",
+      "!packages/core/src/logic/obligation-ir.ts",
       "!packages/core/src/logic/ontology-kernel.ts",
       "!packages/core/src/logic/ontology.ts",
       "!packages/core/src/logic/pdr-kernel.ts",

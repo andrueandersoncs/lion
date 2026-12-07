@@ -16,13 +16,13 @@ import { detectIeJoinBlock, IEJOIN_THRESHOLD, type IeJoinBlock, ieJoinMatchesFor
 import { type InductionProof, proveByInduction } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic-kernel";
-import { numberSym } from "@/logic/polynomial";
+import { propagateEGraphCongruence } from "@/logic/obligation-ir";
 import { relationNotDeclaredMsg } from "@/logic/query-options";
 import { extractRangeBounds, type RangeBounds, SortedColumnIndex } from "@/logic/range-index";
-import { type Constraint, enumerate, fixAll, solve as solveConstraints, SOLVER_BY_UNKNOWN_SUFFIX, SOLVER_RECURSION_REASON, solverInfiniteAnswersMsg, solverLimitMsg, solverUndecidedWaitMsg, type Sort, sortsFor, variable } from "@/logic/solver";
+import { type Constraint, enumerate, fixAll, solve as solveConstraints, SOLVER_BY_UNKNOWN_SUFFIX, SOLVER_RECURSION_REASON, solverInfiniteAnswersMsg, solverLimitMsg, solverUndecidedWaitMsg, type Sort, sortsFor } from "@/logic/solver";
 import { mentioned, questionWhileDerivingMsg, reads, strataOf, type Stratum } from "@/logic/strata";
 import { type Context as SymbolicContext, formulaOf, members, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
-import { and, type Cases, concrete as concreteOf, equal, FALSE, type Formula, isInductiveSchema, leavesOf, MOST_WAYS, not, or, product, type Sym, TRUE } from "@/logic/symbols";
+import { and, type Cases, concrete as concreteOf, FALSE, type Formula, isInductiveSchema, leavesOf, MOST_WAYS, or, product, type Sym, TRUE } from "@/logic/symbols";
 import { answerKey as termAnswerKey, Atom, callsOf, compareValues, DeferredCall, getOrSet, type Goal, instantiate, invoke, isData, isForm, isGroundValue, isQuestion, isRelational, type LionFunction, LogicForm, LogicValue, LogicVariable, lowerBound, memoWeak, type MergeKind, mergeLabel, patternParts, projectKey, type RelationInfo, replaceVariables, rewriteUnknowns, sameValue, show, stripRenameSuffix, termVariables, Unknown, valueChildren, valueKey } from "@/logic/terms";
 import type { Support } from "@/logic/weights";
 import type { Rational } from "@/numbers/exact";
@@ -291,23 +291,6 @@ const explained = (model: Model, question: LogicForm, vars: Vars): LogicEffect<u
   const [atom] = question.parts as [Atom];
   return Effect.flatMap(Effect.forEach(atom.args, ((arg) => hasUnbound(arg, vars) ? Effect.succeed(substitute(arg, vars)) : term(model, arg, vars))), ((args) => explain(new Atom(atom.relation, args))));
 }));
-
-const formatOptimizeResult = (direction: "min" | "max", bounds: unknown): Record<string, unknown> => {
-  const rec = (bounds ?? {  }) as Record<string, unknown>;
-  const base = { direction, "kind": "optimize" } as const;
-  if (rec.satisfiable === false) {
-    return { ...(base), "status": "infeasible", ...((rec.proof === undefined ? {  } : { "proof": rec.proof })) };
-  }
-  const isMin = direction === "min";
-  const optimal = isMin ? rec.min : rec.max;
-  const witness = isMin ? rec.witnessMin : rec.witnessMax;
-  const witnessField = witness === undefined ? {  } : { witness };
-  if ((optimal === null) || (optimal === undefined)) {
-    return { ...(base), "status": "unbounded", ...(witnessField) };
-  }
-  const proof = isMin ? rec.minProof : rec.maxProof;
-  return { ...(base), "inclusive": (isMin ? rec.minInclusive : rec.maxInclusive) === true, optimal, "status": "optimal", ...(witnessField), ...((proof === undefined ? {  } : { proof })) };
-};
 
 /** What an `assuming` gives for an answer: its changes with the values of the arguments of the facts they state, asked of the database as it would be after them, with the variables the answer bound in place in its expression and in the rules and invariants it holds. Every other variable of those is their own. */
 const assumed = (model: Model, question: LogicForm, vars: Vars): LogicEffect<unknown> =>
@@ -602,37 +585,6 @@ const joined = (a: Formula, b: Formula): Formula | string => {
   }
 };
 
-const ackermannCongruenceFormula = (apps: ReadonlyMap<
-    string,
-    {
-      readonly args: readonly Sym[];
-      readonly fn: string;
-      readonly varName: string;
-    }
-  >): Formula => {
-  const list = [...(apps.values())];
-  let out: Formula = TRUE;
-  for (let i = 0; i < list.length; i += 1) {
-    const a = list[i];
-    if (a === undefined) {
-      continue;
-    }
-    for (let j = i + 1; j < list.length; j += 1) {
-      const b = list[j];
-      if (((b === undefined) || (a.fn !== b.fn)) || (a.args.length !== b.args.length)) {
-        continue;
-      }
-      let argsEq: Formula = TRUE;
-      for (let k = 0; k < a.args.length; k += 1) {
-        argsEq = and(argsEq, equal((a.args[k] as Sym), (b.args[k] as Sym)));
-      }
-      const resEq = equal(numberSym(variable(a.varName)), numberSym(variable(b.varName)));
-      out = and(out, or(not(argsEq), resEq));
-    }
-  }
-  return out;
-};
-
 /** What a solver step's goals make for one shape of each variable it types. A goal the solver cannot work out on the symbols waits, and so does every goal that needs a variable such a goal defines. */
 const choiceOf = (step: Solved, goals: readonly Literal[], shapes: readonly (readonly [string, Cases[number]])[], base: SymbolicContext) =>
   Effect.gen(function* () {
@@ -669,11 +621,7 @@ const choiceOf = (step: Solved, goals: readonly Literal[], shapes: readonly (rea
     }
   }
   if ((context.euf !== undefined) && (context.euf.apps.size >= 2)) {
-    const cong = ackermannCongruenceFormula(context.euf.apps);
-    const combined = joined(formula, cong);
-    if ((typeof combined) !== "string") {
-      formula = combined;
-    }
+    formula = propagateEGraphCongruence(formula, context.euf.apps, context.definitions, context.sorts);
   }
   return { "definitions": context.definitions, "formula": formula.map(((conj) => withDefinitions(conj, context.definitions))), symbols, waiting } satisfies Choice;
 });
@@ -2421,8 +2369,8 @@ export class Model {
     options?: unknown
   ) => LogicEffect<unknown>;
 
-  /** Computes exact symbolic/relational interval bounds for a numeric target. */
-  bounds?: (target: unknown, goal: unknown, vars: Vars) => LogicEffect<unknown>;
+  /** Computes exact symbolic/relational interval bounds (or single-direction optimize projection) for a numeric target. */
+  bounds?: (target: unknown, goal: unknown, vars: Vars, optimizeDirection?: "min" | "max") => LogicEffect<unknown>;
 
   /** Computes all-derivations sensitivity & minimal retraction cut-sets for a goal. */
   sensitivity?: (goal: unknown, vars: Vars) => LogicEffect<unknown>;
@@ -2456,7 +2404,7 @@ const FORM_TERMS: Readonly<
     string,
     (model: Model, form: LogicForm, vars: Vars) => LogicEffect<unknown>
   >
-> = { "assuming": (model, form, vars) => assumed(model, form, vars), "find": (model, form, vars) => findAll(model, form, vars), "query": (model, q, vars) => withHome(model, q, vars, "query", ((runQuery) => runQuery(q.parts[0], q.parts[1], vars))), "proof/bounds": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => bounds(q.parts[0], q.parts[1], vars))), "proof/optimize": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => Effect.map(bounds(q.parts[1], q.parts[2], vars), ((res) => formatOptimizeResult((q.parts[0] === "max" ? "max" : "min"), res))))), "proof/prove": (model, q, vars) => withHome(model, q, vars, "prove", ((prove) => q.parts.length > 1 ? Effect.flatMap(term(model, q.parts[1], vars), ((opts) => prove(q.parts[0], vars, opts))) : prove(q.parts[0], vars))), "proof/sensitivity": (model, q, vars) => withHome(model, q, vars, "sensitivity", ((sensitivity) => sensitivity(q.parts[0], vars))), "some": (model, form, vars) => unknownOf(model, form, vars), "why": (model, form, vars) => explained(model, form, vars) };
+> = { "assuming": (model, form, vars) => assumed(model, form, vars), "find": (model, form, vars) => findAll(model, form, vars), "query": (model, q, vars) => withHome(model, q, vars, "query", ((runQuery) => runQuery(q.parts[0], q.parts[1], vars))), "proof/bounds": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => bounds(q.parts[0], q.parts[1], vars))), "proof/optimize": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => bounds(q.parts[1], q.parts[2], vars, (q.parts[0] === "max" ? "max" : "min")))), "proof/prove": (model, q, vars) => withHome(model, q, vars, "prove", ((prove) => q.parts.length > 1 ? Effect.flatMap(term(model, q.parts[1], vars), ((opts) => prove(q.parts[0], vars, opts))) : prove(q.parts[0], vars))), "proof/sensitivity": (model, q, vars) => withHome(model, q, vars, "sensitivity", ((sensitivity) => sensitivity(q.parts[0], vars))), "some": (model, form, vars) => unknownOf(model, form, vars), "why": (model, form, vars) => explained(model, form, vars) };
 
 /** A model with no rows, for terms that ask no question. */
 let nothingDerived: Model | undefined;

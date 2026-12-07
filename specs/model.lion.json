@@ -102,9 +102,9 @@
       ]
     },
     {
-      "from": "@/logic/polynomial",
+      "from": "@/logic/obligation-ir",
       "names": [
-        "numberSym"
+        "propagateEGraphCongruence"
       ]
     },
     {
@@ -134,8 +134,7 @@
         "solverInfiniteAnswersMsg",
         "solverLimitMsg",
         "solverUndecidedWaitMsg",
-        "sortsFor",
-        "variable"
+        "sortsFor"
       ],
       "typeNames": [
         "Constraint",
@@ -172,12 +171,10 @@
       "names": [
         "and",
         "concrete as concreteOf",
-        "equal",
         "FALSE",
         "isInductiveSchema",
         "leavesOf",
         "MOST_WAYS",
-        "not",
         "or",
         "product",
         "TRUE"
@@ -532,71 +529,56 @@
                   "bounds"
                 ],
                 [
-                  ".call",
-                  "Effect",
-                  "map",
+                  "bounds",
                   [
-                    "bounds",
+                    "index",
                     [
-                      "index",
-                      [
-                        ".",
-                        "q",
-                        "parts"
-                      ],
-                      1
+                      ".",
+                      "q",
+                      "parts"
                     ],
-                    [
-                      "index",
-                      [
-                        ".",
-                        "q",
-                        "parts"
-                      ],
-                      2
-                    ],
-                    "vars"
+                    1
                   ],
                   [
-                    "lambda",
+                    "index",
                     [
-                      "res"
+                      ".",
+                      "q",
+                      "parts"
                     ],
+                    2
+                  ],
+                  "vars",
+                  [
+                    "cond",
                     [
-                      "formatOptimizeResult",
                       [
-                        "cond",
+                        "=",
                         [
+                          "index",
                           [
-                            "=",
-                            [
-                              "index",
-                              [
-                                ".",
-                                "q",
-                                "parts"
-                              ],
-                              0
-                            ],
-                            [
-                              "quote",
-                              "max"
-                            ]
+                            ".",
+                            "q",
+                            "parts"
                           ],
-                          [
-                            "quote",
-                            "max"
-                          ]
+                          0
                         ],
                         [
-                          "else",
-                          [
-                            "quote",
-                            "min"
-                          ]
+                          "quote",
+                          "max"
                         ]
                       ],
-                      "res"
+                      [
+                        "quote",
+                        "max"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "min"
+                      ]
                     ]
                   ]
                 ]
@@ -4052,9 +4034,9 @@
         },
         {
           "name": "bounds",
-          "doc": "Computes exact symbolic/relational interval bounds for a numeric target.",
+          "doc": "Computes exact symbolic/relational interval bounds (or single-direction optimize projection) for a numeric target.",
           "optional": true,
-          "type": "(target: unknown, goal: unknown, vars: Vars) => LogicEffect<unknown>"
+          "type": "(target: unknown, goal: unknown, vars: Vars, optimizeDirection?: \"min\" | \"max\") => LogicEffect<unknown>"
         },
         {
           "name": "sensitivity",
@@ -5834,364 +5816,6 @@
                         "relation"
                       ],
                       "args"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "formatOptimizeResult",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "direction",
-          "\"min\" | \"max\""
-        ],
-        [
-          "bounds",
-          "unknown"
-        ]
-      ],
-      "returns": "Record<string, unknown>",
-      "body": [
-        "begin",
-        [
-          "define",
-          "rec",
-          [
-            "as",
-            [
-              "??",
-              "bounds",
-              [
-                "object/spread"
-              ]
-            ],
-            "Record<string, unknown>"
-          ]
-        ],
-        [
-          "define",
-          "base",
-          [
-            "as",
-            [
-              "object/spread",
-              [
-                "kv",
-                "direction",
-                "direction"
-              ],
-              [
-                "kv",
-                "kind",
-                "optimize"
-              ]
-            ],
-            "const"
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "rec",
-              "satisfiable"
-            ],
-            false
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "object/spread",
-                [
-                  "...",
-                  "base"
-                ],
-                [
-                  "kv",
-                  "status",
-                  "infeasible"
-                ],
-                [
-                  "...",
-                  [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        [
-                          ".",
-                          "rec",
-                          "proof"
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      [
-                        "object/spread"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "object/spread",
-                        [
-                          "kv",
-                          "proof",
-                          [
-                            ".",
-                            "rec",
-                            "proof"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "isMin",
-          [
-            "=",
-            "direction",
-            [
-              "quote",
-              "min"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "optimal",
-          [
-            "cond",
-            [
-              "isMin",
-              [
-                ".",
-                "rec",
-                "min"
-              ]
-            ],
-            [
-              "else",
-              [
-                ".",
-                "rec",
-                "max"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "witness",
-          [
-            "cond",
-            [
-              "isMin",
-              [
-                ".",
-                "rec",
-                "witnessMin"
-              ]
-            ],
-            [
-              "else",
-              [
-                ".",
-                "rec",
-                "witnessMax"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "witnessField",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "witness",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "object/spread"
-              ]
-            ],
-            [
-              "else",
-              [
-                "object/spread",
-                [
-                  "kv",
-                  "witness",
-                  "witness"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "=",
-              "optimal",
-              [
-                "null"
-              ]
-            ],
-            [
-              "=",
-              "optimal",
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "object/spread",
-                [
-                  "...",
-                  "base"
-                ],
-                [
-                  "kv",
-                  "status",
-                  "unbounded"
-                ],
-                [
-                  "...",
-                  "witnessField"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "proof",
-          [
-            "cond",
-            [
-              "isMin",
-              [
-                ".",
-                "rec",
-                "minProof"
-              ]
-            ],
-            [
-              "else",
-              [
-                ".",
-                "rec",
-                "maxProof"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "object/spread",
-            [
-              "...",
-              "base"
-            ],
-            [
-              "kv",
-              "inclusive",
-              [
-                "=",
-                [
-                  "cond",
-                  [
-                    "isMin",
-                    [
-                      ".",
-                      "rec",
-                      "minInclusive"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      ".",
-                      "rec",
-                      "maxInclusive"
-                    ]
-                  ]
-                ],
-                true
-              ]
-            ],
-            [
-              "kv",
-              "optimal",
-              "optimal"
-            ],
-            [
-              "kv",
-              "status",
-              [
-                "quote",
-                "optimal"
-              ]
-            ],
-            [
-              "...",
-              "witnessField"
-            ],
-            [
-              "...",
-              [
-                "cond",
-                [
-                  [
-                    "=",
-                    "proof",
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "object/spread"
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "proof",
-                      "proof"
                     ]
                   ]
                 ]
@@ -10004,311 +9628,6 @@
       ]
     },
     {
-      "name": "ackermannCongruenceFormula",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "apps",
-          "ReadonlyMap<\n    string,\n    {\n      readonly args: readonly Sym[];\n      readonly fn: string;\n      readonly varName: string;\n    }\n  >"
-        ]
-      ],
-      "returns": "Formula",
-      "body": [
-        "begin",
-        [
-          "define",
-          "list",
-          [
-            "array/make",
-            [
-              "spread",
-              [
-                ".call",
-                "apps",
-                "values"
-              ]
-            ]
-          ]
-        ],
-        [
-          "let",
-          "out",
-          "TRUE",
-          "Formula"
-        ],
-        [
-          "for",
-          [
-            "let",
-            "i",
-            0
-          ],
-          [
-            "number/lessThan",
-            "i",
-            [
-              ".",
-              "list",
-              "length"
-            ]
-          ],
-          [
-            "assign",
-            "i",
-            "+=",
-            1
-          ],
-          [
-            "define",
-            "a",
-            [
-              "index",
-              "list",
-              "i"
-            ]
-          ],
-          [
-            "if",
-            [
-              "=",
-              "a",
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "begin",
-              [
-                "continue"
-              ]
-            ]
-          ],
-          [
-            "for",
-            [
-              "let",
-              "j",
-              [
-                "number/add",
-                "i",
-                1
-              ]
-            ],
-            [
-              "number/lessThan",
-              "j",
-              [
-                ".",
-                "list",
-                "length"
-              ]
-            ],
-            [
-              "assign",
-              "j",
-              "+=",
-              1
-            ],
-            [
-              "define",
-              "b",
-              [
-                "index",
-                "list",
-                "j"
-              ]
-            ],
-            [
-              "if",
-              [
-                "or",
-                [
-                  "or",
-                  [
-                    "=",
-                    "b",
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  [
-                    "not",
-                    [
-                      "=",
-                      [
-                        ".",
-                        "a",
-                        "fn"
-                      ],
-                      [
-                        ".",
-                        "b",
-                        "fn"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "a",
-                        "args"
-                      ],
-                      "length"
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "b",
-                        "args"
-                      ],
-                      "length"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "let",
-              "argsEq",
-              "TRUE",
-              "Formula"
-            ],
-            [
-              "for",
-              [
-                "let",
-                "k",
-                0
-              ],
-              [
-                "number/lessThan",
-                "k",
-                [
-                  ".",
-                  [
-                    ".",
-                    "a",
-                    "args"
-                  ],
-                  "length"
-                ]
-              ],
-              [
-                "assign",
-                "k",
-                "+=",
-                1
-              ],
-              [
-                "set!",
-                "argsEq",
-                [
-                  "ts/call",
-                  "and",
-                  "argsEq",
-                  [
-                    "equal",
-                    [
-                      "as",
-                      [
-                        "index",
-                        [
-                          ".",
-                          "a",
-                          "args"
-                        ],
-                        "k"
-                      ],
-                      "Sym"
-                    ],
-                    [
-                      "as",
-                      [
-                        "index",
-                        [
-                          ".",
-                          "b",
-                          "args"
-                        ],
-                        "k"
-                      ],
-                      "Sym"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "resEq",
-              [
-                "equal",
-                [
-                  "numberSym",
-                  [
-                    "variable",
-                    [
-                      ".",
-                      "a",
-                      "varName"
-                    ]
-                  ]
-                ],
-                [
-                  "numberSym",
-                  [
-                    "variable",
-                    [
-                      ".",
-                      "b",
-                      "varName"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "set!",
-              "out",
-              [
-                "ts/call",
-                "and",
-                "out",
-                [
-                  "ts/call",
-                  "or",
-                  [
-                    "ts/call",
-                    "not",
-                    "argsEq"
-                  ],
-                  "resEq"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "out"
-        ]
-      ]
-    },
-    {
       "name": "choiceOf",
       "doc": "What a solver step's goals make for one shape of each variable it types. A goal the solver cannot work out on the symbols waits, and so does every goal that needs a variable such a goal defines.",
       "export": false,
@@ -10866,10 +10185,11 @@
           [
             "begin",
             [
-              "define",
-              "cong",
+              "set!",
+              "formula",
               [
-                "ackermannCongruenceFormula",
+                "propagateEGraphCongruence",
+                "formula",
                 [
                   ".",
                   [
@@ -10878,37 +10198,16 @@
                     "euf"
                   ],
                   "apps"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "combined",
-              [
-                "joined",
-                "formula",
-                "cong"
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
+                ],
                 [
-                  "=",
-                  [
-                    "typeof",
-                    "combined"
-                  ],
-                  "string"
-                ]
-              ],
-              [
-                "begin",
+                  ".",
+                  "context",
+                  "definitions"
+                ],
                 [
-                  "set!",
-                  "formula",
-                  "combined"
+                  ".",
+                  "context",
+                  "sorts"
                 ]
               ]
             ]

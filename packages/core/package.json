@@ -92,6 +92,7 @@
     "./logic/maintain": "./dist/logic/maintain.mjs",
     "./logic/model": "./dist/logic/model.mjs",
     "./logic/object-store": "./dist/logic/object-store.mjs",
+    "./logic/obligation-ir": "./dist/logic/obligation-ir.mjs",
     "./logic/ontology": "./dist/logic/ontology.mjs",
     "./logic/ontology-kernel": "./dist/logic/ontology-kernel.mjs",
     "./logic/pdr": "./dist/logic/pdr.mjs",

@@ -3,6 +3,7 @@
  * DPLL(T) SMT solver combining CDCL SAT with LIA/LRA, EUF, ADTs, arrays, and E-matching theories.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isFalseConstantConstraint accepts all non-positive strict inequalities and rejects positive constants (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
