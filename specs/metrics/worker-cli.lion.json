@@ -5,12 +5,6 @@
   "description": "Autonomous parallel worker pool CLI (bun run worker) spawning N isolated git branch worktrees, claiming tasks with OCC retries and TTL heartbeats, running agy/lion/cmd agents, enqueuing merge items, and optionally draining the speculative merge queue.",
   "imports": [
     {
-      "from": "node:child_process",
-      "names": [
-        "spawnSync"
-      ]
-    },
-    {
       "from": "node:fs",
       "names": [
         "existsSync",
@@ -304,6 +298,18 @@
       "names": [
         "recordIterationTimingSafe"
       ]
+    },
+    {
+      "from": "./worker-signal-checkpoint.ts",
+      "fromSpec": "specs/metrics/worker-signal-checkpoint.lion.json",
+      "names": [
+        "finalizeWorkerWorktreeCommit",
+        "installWorkerSignalTraps"
+      ],
+      "typeNames": [
+        "ActiveWorkerWorktreeEntry",
+        "WorkerSignalShutdownInfo"
+      ]
     }
   ],
   "types": {
@@ -311,8 +317,8 @@
   },
   "interfaces": {
     "WorkerTaskOutcome": "{\n  readonly afi?: number | undefined;\n  readonly agentId: string;\n  readonly blogUrls?: readonly string[] | undefined;\n  readonly branch: string;\n  readonly costUsd?: number | undefined;\n  readonly enqueuedFollowups?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly missingDeliverables?: readonly string[] | undefined;\n  readonly ok: boolean;\n  readonly reportPath?: string | undefined;\n  readonly resumedFromBranch?: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly stalePaths?: readonly string[] | undefined;\n  readonly taskId: string;\n  readonly tokens?: number | undefined;\n  readonly turns: number;\n  readonly verificationGate?: WorkerVerificationGateResult | undefined;\n  readonly wipSaved?: boolean | undefined;\n}",
-    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json?: boolean | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexClient?: RexClient | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly verifyTask?: WorkerVerifierExecutor | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
-    "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly hotReloadRequested?: boolean | undefined;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly staleCount?: number | undefined;\n  readonly storePath: string;\n  readonly targetBranch: string;\n  readonly totalTokens?: number | undefined;\n  readonly watchWaves?: number | undefined;\n}",
+    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly exitOnSignal?: boolean | undefined;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json?: boolean | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once?: boolean | undefined;\n  readonly onSignalShutdown?: ((info: WorkerSignalShutdownInfo) => void) | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexClient?: RexClient | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly verifyTask?: WorkerVerifierExecutor | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
+    "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly hotReloadRequested?: boolean | undefined;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly staleCount?: number | undefined;\n  readonly storePath: string;\n  readonly targetBranch: string;\n  readonly terminatedBySignal?: \"SIGINT\" | \"SIGTERM\" | undefined;\n  readonly totalTokens?: number | undefined;\n  readonly watchWaves?: number | undefined;\n}",
     "WorkerCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly effort?: string | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly help: boolean;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly model: string;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noHotReload?: boolean | undefined;\n  readonly once: boolean;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout: string;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch: string;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly watch: boolean;\n  readonly workerPrefix?: string | undefined;\n}"
   },
   "constants": [
@@ -826,6 +832,10 @@
         [
           "options",
           "WorkerPoolOptions"
+        ],
+        [
+          "activeWorktrees",
+          "Map<string, ActiveWorkerWorktreeEntry> | undefined = undefined"
         ]
       ],
       "returns": "Promise<WorkerTaskOutcome>",
@@ -1006,6 +1016,28 @@
               }
             ]
           ]
+        ],
+        [
+          "define",
+          "wtEntry",
+          {
+            "agentId": "agentId",
+            "branch": "branch",
+            "checkpointed": false,
+            "epoch": [".", "receipt", "epoch"],
+            "taskId": [".", "receipt", "taskId"],
+            "workerLogPath": [
+              "join",
+              ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"],
+              ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", ".log"]]
+            ],
+            "wtDir": "wtDir"
+          }
+        ],
+        [
+          "if",
+          ["!=", "activeWorktrees", ["undefined"]],
+          [".call", "activeWorktrees", "set", "branch", "wtEntry"]
         ],
         [
           "define",
@@ -5407,279 +5439,22 @@
             ],
             [
               "define",
-              "stDirtyRes",
-              [
-                "spawnSync",
-                [
-                  "quote",
-                  "git"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "status"
-                  ],
-                  [
-                    "quote",
-                    "--porcelain"
-                  ],
-                  [
-                    "quote",
-                    "-uall"
-                  ]
-                ],
-                {
-                  "cwd": "wtDir",
-                  "encoding": [
-                    "quote",
-                    "utf8"
-                  ],
-                  "env": [
-                    "cleanGitEnv"
-                  ]
-                }
-              ]
+              "finCommit",
+              ["finalizeWorkerWorktreeCommit", "wtEntry", "ok"]
             ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "=",
-                  [
-                    ".",
-                    "stDirtyRes",
-                    "status"
-                  ],
-                  0
-                ],
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "stDirtyRes",
-                        "stdout"
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ],
-                    "length"
-                  ],
-                  0
-                ]
-              ],
-              [
-                "block",
-                [
-                  "gitInDir",
-                  "wtDir",
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "add"
-                    ],
-                    [
-                      "quote",
-                      "-A"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "commitMsg",
-                  [
-                    "if",
-                    "ok",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "chore(worker): "
-                      ],
-                      [
-                        ".",
-                        "receipt",
-                        "taskId"
-                      ],
-                      [
-                        "quote",
-                        " (epoch "
-                      ],
-                      [
-                        ".",
-                        "receipt",
-                        "epoch"
-                      ],
-                      [
-                        "quote",
-                        ")"
-                      ]
-                    ],
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "wip(worker): "
-                      ],
-                      [
-                        ".",
-                        "receipt",
-                        "taskId"
-                      ],
-                      [
-                        "quote",
-                        " (epoch "
-                      ],
-                      [
-                        ".",
-                        "receipt",
-                        "epoch"
-                      ],
-                      [
-                        "quote",
-                        ", partial)"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "cRes",
-                  [
-                    "gitInDir",
-                    "wtDir",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "commit"
-                      ],
-                      [
-                        "quote",
-                        "--no-verify"
-                      ],
-                      [
-                        "quote",
-                        "-m"
-                      ],
-                      "commitMsg"
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  "ok",
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        ".",
-                        "cRes",
-                        "ok"
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "ok",
-                        false
-                      ],
-                      [
-                        "set!",
-                        "errMsg",
-                        [
-                          "template",
-                          [
-                            "quote",
-                            "worker-commit-failed:"
-                          ],
-                          [
-                            ".call",
-                            [
-                              ".",
-                              "cRes",
-                              "stderr"
-                            ],
-                            "slice",
-                            0,
-                            180
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      ".",
-                      "cRes",
-                      "ok"
-                    ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "wipSaved",
-                        true
-                      ],
-                      [
-                        ".call",
-                        [
-                          ".",
-                          [
-                            "global",
-                            "process"
-                          ],
-                          "stderr"
-                        ],
-                        "write",
-                        [
-                          "template",
-                          [
-                            "quote",
-                            "["
-                          ],
-                          "agentId",
-                          [
-                            "quote",
-                            "] saved partial WIP checkpoint on branch "
-                          ],
-                          "branch",
-                          [
-                            "quote",
-                            " ("
-                          ],
-                          [
-                            ".",
-                            "changedFiles",
-                            "length"
-                          ],
-                          [
-                            "quote",
-                            " file(s))\n"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
+            ["set!", "ok", [".", "finCommit", "ok"]],
+            ["set!", "wipSaved", [".", "finCommit", "wipSaved"]],
+            ["if", ["!=", [".", "finCommit", "errMsg"], ["undefined"]], ["set!", "errMsg", [".", "finCommit", "errMsg"]]]
           ],
           "wipErr",
           [
             "undefined"
           ]
+        ],
+        [
+          "if",
+          ["!=", "activeWorktrees", ["undefined"]],
+          [".call", "activeWorktrees", "delete", "branch"]
         ],
         [
           "set!",
@@ -7502,7 +7277,7 @@
     },
     {
       "name": "runWorkerPool",
-      "doc": "Runs N parallel autonomous worker loops over isolated git worktrees backed by the shared SQLite Project DB, optionally draining the speculative merge queue afterward.",
+      "doc": "Runs N parallel autonomous worker loops over isolated git worktrees backed by the shared SQLite Project DB, committing chore(worker): deliverables or trapping SIGTERM/SIGINT to forward child agy process groups and commit wip(worker): checkpoints before exiting, and optionally draining the speculative merge queue afterward.",
       "export": true,
       "async": true,
       "params": [
@@ -8476,6 +8251,42 @@
           "boolean"
         ],
         [
+          "define",
+          "activeWorktrees",
+          ["new", "Map<string, ActiveWorkerWorktreeEntry>"]
+        ],
+        [
+          "let",
+          "signalHandled",
+          false,
+          "boolean"
+        ],
+        [
+          "let",
+          "terminatedBySignal",
+          ["undefined"],
+          "\"SIGINT\" | \"SIGTERM\" | undefined"
+        ],
+        [
+          "define",
+          "uninstallSignals",
+          [
+            "installWorkerSignalTraps",
+            "activeWorktrees",
+            [".", "options", "exitOnSignal"],
+            [".", "options", "onSignalShutdown"],
+            [
+              "lambda",
+              [["sig", "\"SIGINT\" | \"SIGTERM\""]],
+              [
+                "block",
+                ["set!", "signalHandled", true],
+                ["set!", "terminatedBySignal", "sig"]
+              ]
+            ]
+          ]
+        ],
+        [
           ".call",
           "osc7501",
           "reportAgentPhase",
@@ -8497,14 +8308,16 @@
           ]
         ],
         [
-          "while",
-          true,
+          "try-finally",
           [
-            "assign",
-            "watchWaves",
-            "+=",
-            1
-          ],
+            "while",
+            ["not", "signalHandled"],
+            [
+              "assign",
+              "watchWaves",
+              "+=",
+              1
+            ],
           [
             "define",
             "beforeWave",
@@ -8555,6 +8368,11 @@
                         "handled",
                         0,
                         "limitPerWorker",
+                        [
+                          "if",
+                          "signalHandled",
+                          ["break"]
+                        ],
                         [
                           "define",
                           "nowMs",
@@ -8818,7 +8636,8 @@
                                 "magnitude"
                               ],
                               "ttlMs",
-                              "options"
+                              "options",
+                              "activeWorktrees"
                             ]
                           ]
                         ],
@@ -9236,6 +9055,8 @@
             ]
           ]
         ],
+          ["ts/call", "uninstallSignals"]
+        ],
         [
           "define",
           "completed",
@@ -9395,6 +9216,7 @@
             "staleCount": "staleCount",
             "storePath": "storePath",
             "targetBranch": "targetBranch",
+            "terminatedBySignal": "terminatedBySignal",
             "totalTokens": "totalTokens",
             "watchWaves": "watchWaves"
           }
@@ -9549,6 +9371,7 @@
                   "args",
                   "exitOnHotReload"
                 ],
+                "exitOnSignal": true,
                 "integrityMode": [
                   ".",
                   "args",
@@ -10052,6 +9875,23 @@
         "WorkerTraceRunInput",
         "WorkerVerificationGateResult",
         "WorkerVerifierExecutor"
+      ]
+    },
+    {
+      "from": "./worker-signal-checkpoint.ts",
+      "names": [
+        "classifySignalKillTarget",
+        "collectDescendantProcesses",
+        "commitWorkerWipCheckpoint",
+        "forwardTerminationToChildGroups",
+        "parsePsProcessTable",
+        "resolveSignalExitCode",
+        "selectSignalForwardTargets",
+        "shouldTrapWorkerSignal"
+      ],
+      "typeNames": [
+        "ActiveWorkerWorktreeEntry",
+        "WorkerSignalShutdownInfo"
       ]
     }
   ],

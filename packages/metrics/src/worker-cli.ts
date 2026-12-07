@@ -7,7 +7,6 @@
  * - [invariant] worker-cli heartbeat deduplication state machine preserves bounded suppression and tick conservation (proved: true, proof/valid?: true)
  */
 
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -37,11 +36,13 @@ import { formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace
 import { shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";
 import { appendCoordAgentEvent, releaseCoordSessionLocks, upsertCoordSession } from "@lionlang/cli/runtime";
 import { recordIterationTimingSafe } from "./iteration-speed-telemetry.ts";
+import { type ActiveWorkerWorktreeEntry, finalizeWorkerWorktreeCommit, installWorkerSignalTraps, type WorkerSignalShutdownInfo } from "./worker-signal-checkpoint.ts";
 
 export { screenCheating } from "./failure-analysis.ts";
 export { appendWorkerLogLine, buildWorkerPrompt, DEFAULT_HEARTBEAT_SUMMARY_EVERY, formatWorkerHeartbeatLogLine, nextHeartbeatSuppressedCount, normalizeWorkerGateLabel, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
 export { buildAutoDistilledWorkerMemoryProgram } from "./worker-memory-loop.ts";
 export { buildWorkerRunTraceIngestProgram, formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerTraceRunInput, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
+export { type ActiveWorkerWorktreeEntry, classifySignalKillTarget, collectDescendantProcesses, commitWorkerWipCheckpoint, forwardTerminationToChildGroups, parsePsProcessTable, resolveSignalExitCode, selectSignalForwardTargets, shouldTrapWorkerSignal, type WorkerSignalShutdownInfo } from "./worker-signal-checkpoint.ts";
 
 export interface WorkerTaskOutcome {
   readonly afi?: number | undefined;
@@ -77,6 +78,7 @@ export interface WorkerPoolOptions {
   readonly effort?: string | undefined;
   readonly executeTask?: WorkerTaskExecutor | undefined;
   readonly exitOnHotReload?: boolean | undefined;
+  readonly exitOnSignal?: boolean | undefined;
   readonly integrityMode?: WorkerIntegrityMode | undefined;
   readonly json?: boolean | undefined;
   readonly lionModelAdapter?: ModelAdapter | undefined;
@@ -89,6 +91,7 @@ export interface WorkerPoolOptions {
   readonly model?: string | undefined;
   readonly noDefaultValidate?: boolean | undefined;
   readonly once?: boolean | undefined;
+  readonly onSignalShutdown?: ((info: WorkerSignalShutdownInfo) => void) | undefined;
   readonly pollMs?: number | undefined;
   readonly printTimeout?: string | undefined;
   readonly regenCmd?: string | undefined;
@@ -120,6 +123,7 @@ export interface WorkerPoolReport {
   readonly staleCount?: number | undefined;
   readonly storePath: string;
   readonly targetBranch: string;
+  readonly terminatedBySignal?: "SIGINT" | "SIGTERM" | undefined;
   readonly totalTokens?: number | undefined;
   readonly watchWaves?: number | undefined;
 }
@@ -200,7 +204,7 @@ export const buildWorkerSelfRepairPrompt = (taskId: string, taskTitle: string | 
   return `Self-repair continuation pass ${passNum}/${maxRepairs} for queued task \`${taskId}\` (${taskTitle ?? taskId}).\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n${repairDiag}${handoffSection}\n${actionGuidance}`;
 };
 
-const executeSingleClaimedTask = async (repoRoot: string, storePath: string, targetBranch: string, agentId: string, receipt: WorkLeaseReceipt, taskTitle: string | undefined, magnitude: string, ttlMs: number, options: WorkerPoolOptions): Promise<WorkerTaskOutcome> => {
+const executeSingleClaimedTask = async (repoRoot: string, storePath: string, targetBranch: string, agentId: string, receipt: WorkLeaseReceipt, taskTitle: string | undefined, magnitude: string, ttlMs: number, options: WorkerPoolOptions, activeWorktrees: Map<string, ActiveWorkerWorktreeEntry> | undefined = undefined): Promise<WorkerTaskOutcome> => {
   const baseSha = resolveGitSha(repoRoot, targetBranch);
   const branch = `worker/${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}`;
   const wtDir = mkdtempSync(join(tmpdir(), "lion-worker-wt-"));
@@ -211,6 +215,10 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       await withSharedQueueRetry(repoRoot, storePath, (async (s) => await releaseWorkLease(s, { agentId, "epoch": receipt.epoch, "taskId": receipt.taskId })));
       return { agentId, branch, "epoch": receipt.epoch, "error": `worktree-add-failed:${addRes.stderr}`, "mergedQueued": false, "ok": false, "taskId": receipt.taskId, "turns": 0 };
     }
+  }
+  const wtEntry = { agentId, branch, "checkpointed": false, "epoch": receipt.epoch, "taskId": receipt.taskId, "workerLogPath": join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.log`), wtDir };
+  if (activeWorktrees !== undefined) {
+    activeWorktrees.set(branch, wtEntry);
   }
   const hbMs = clampHeartbeatMs(ttlMs);
   let hbInFlight: boolean = false;
@@ -553,30 +561,18 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       if (changedFiles.length === 0) {
         changedFiles = (collectChangedRepoPaths(wtDir, baseSha)).filter(((p: string) => !(p.endsWith(".building.json"))));
       }
-      const stDirtyRes = spawnSync("git", ["status", "--porcelain", "-uall"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-      if ((stDirtyRes.status === 0) && (((stDirtyRes.stdout ?? "")).length > 0)) {
-        {
-          gitInDir(wtDir, ["add", "-A"]);
-          const commitMsg = ok ? `chore(worker): ${receipt.taskId} (epoch ${receipt.epoch})` : `wip(worker): ${receipt.taskId} (epoch ${receipt.epoch}, partial)`;
-          const cRes = gitInDir(wtDir, ["commit", "--no-verify", "-m", commitMsg]);
-          if (ok) {
-            if (!(cRes.ok)) {
-              {
-                ok = false;
-                errMsg = `worker-commit-failed:${cRes.stderr.slice(0, 180)}`;
-              }
-            }
-          } else if (cRes.ok) {
-            {
-              wipSaved = true;
-              process.stderr.write(`[${agentId}] saved partial WIP checkpoint on branch ${branch} (${changedFiles.length} file(s))\n`);
-            }
-          }
-        }
+      const finCommit = finalizeWorkerWorktreeCommit(wtEntry, ok);
+      ok = finCommit.ok;
+      wipSaved = finCommit.wipSaved;
+      if (finCommit.errMsg !== undefined) {
+        errMsg = finCommit.errMsg;
       }
     }
   } catch (wipErr) {
     undefined;
+  }
+  if (activeWorktrees !== undefined) {
+    activeWorktrees.delete(branch);
   }
   workerStopped = true;
   const workerTotalMs = Date.now() - taskStartMs;
@@ -716,7 +712,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   return { afi, agentId, blogUrls, branch, costUsd, "epoch": receipt.epoch, "error": errMsg, headSha, "mergedQueued": false, missingDeliverables, "ok": false, reportPath, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, tokens, turns, verificationGate, wipSaved };
 };
 
-/** Runs N parallel autonomous worker loops over isolated git worktrees backed by the shared SQLite Project DB, optionally draining the speculative merge queue afterward. */
+/** Runs N parallel autonomous worker loops over isolated git worktrees backed by the shared SQLite Project DB, committing chore(worker): deliverables or trapping SIGTERM/SIGINT to forward child agy process groups and commit wip(worker): checkpoints before exiting, and optionally draining the speculative merge queue afterward. */
 export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<WorkerPoolReport> => {
   const repoRoot = options.repoRoot ?? REPOSITORY;
   const targetBranch = options.targetBranch ?? "main";
@@ -770,13 +766,24 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   const bootHeadRes = gitInDir(repoRoot, ["rev-parse", "HEAD"]);
   const bootHeadSha = bootHeadRes.ok ? bootHeadRes.stdout : "";
   let hotReloadRequested: boolean = false;
+  const activeWorktrees = new Map<string, ActiveWorkerWorktreeEntry>();
+  let signalHandled: boolean = false;
+  let terminatedBySignal: "SIGINT" | "SIGTERM" | undefined = undefined;
+  const uninstallSignals = installWorkerSignalTraps(activeWorktrees, options.exitOnSignal, options.onSignalShutdown, ((sig: "SIGINT" | "SIGTERM") => {
+  signalHandled = true;
+  terminatedBySignal = sig;
+}));
   osc7501.reportAgentPhase("inferring", `Worker pool (${concurrency} slot(s))`);
-  while (true) {
-    watchWaves += 1;
-    const beforeWave = outcomes.length;
-    const slotSettlements = await Promise.allSettled(slotIndices.map((async (slot) => {
+  try {
+    while (!(signalHandled)) {
+      watchWaves += 1;
+      const beforeWave = outcomes.length;
+      const slotSettlements = await Promise.allSettled(slotIndices.map((async (slot) => {
   const agentId = `${prefix}-${slot}`;
   for (let handled = 0; handled < limitPerWorker; handled += 1) {
+    if (signalHandled) {
+      break;
+    }
     const nowMs = options.clockNowMs ?? Date.now();
     const claimed = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   const rec = await claimNextClaimableWork(s, { agentId, "maxRetries": 8, nowMs, "scopeLocks": cliScopeLocks, ttlMs });
@@ -796,7 +803,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
       break;
     }
     osc7501.reportSubagent(agentId, "inferring", `${claimed.receipt.taskId}#e${claimed.receipt.epoch}`);
-    const outcome = await executeSingleClaimedTask(repoRoot, storePath, targetBranch, agentId, claimed.receipt, claimed.title, claimed.magnitude, ttlMs, options);
+    const outcome = await executeSingleClaimedTask(repoRoot, storePath, targetBranch, agentId, claimed.receipt, claimed.title, claimed.magnitude, ttlMs, options, activeWorktrees);
     osc7501.reportSubagent(agentId, (outcome.ok ? "completed" : "error"), claimed.receipt.taskId);
     outcomes.push(outcome);
     pruneLiveFleetStateOnExit(repoRoot, (outcome.ok ? [outcome.taskId] : []), [agentId], storePath);
@@ -805,47 +812,50 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
     }
   }
 })));
-    for (const settled of slotSettlements) {
-      if ((settled.status === "rejected") && (options.json !== true)) {
-        process.stderr.write(`[worker] slot failed (isolated): ${String(settled.reason)}\n`);
+      for (const settled of slotSettlements) {
+        if ((settled.status === "rejected") && (options.json !== true)) {
+          process.stderr.write(`[worker] slot failed (isolated): ${String(settled.reason)}\n`);
+        }
       }
-    }
-    const waveAdded = outcomes.length - beforeWave;
-    if (waveAdded > 0) {
-      recordLiveFleetWaveSnapshot(repoRoot, watchWaves, concurrency, outcomes, {  }, storePath);
-    }
-    if (shouldDrainMerge && ((waveAdded > 0) || ((watchWaves === 1) && !(watchMode)))) {
-      await drainMergeNow();
-    }
-    if (!(watchMode) && ((options.once === true) || (waveAdded === 0) || !(shouldDrainMerge))) {
-      break;
-    }
-    if (!(watchMode)) {
-      continue;
-    }
-    if (options.exitOnHotReload === true) {
-      {
-        const ffUpgrade = tryAutoFastForwardCheckout(repoRoot, targetBranch, 0, true, bootHeadSha);
-        if (shouldTriggerHotReload(true, (ffUpgrade.upgraded || (computeCodeFingerprint(repoRoot, WORKER_WATCHED_PATHS) !== bootFingerprint)), 0, 0, 3)) {
-          {
-            hotReloadRequested = true;
-            process.stderr.write("[worker] Host code upgrade detected at wave boundary — hot-reloading cleanly...\n");
-            break;
+      const waveAdded = outcomes.length - beforeWave;
+      if (waveAdded > 0) {
+        recordLiveFleetWaveSnapshot(repoRoot, watchWaves, concurrency, outcomes, {  }, storePath);
+      }
+      if (shouldDrainMerge && ((waveAdded > 0) || ((watchWaves === 1) && !(watchMode)))) {
+        await drainMergeNow();
+      }
+      if (!(watchMode) && ((options.once === true) || (waveAdded === 0) || !(shouldDrainMerge))) {
+        break;
+      }
+      if (!(watchMode)) {
+        continue;
+      }
+      if (options.exitOnHotReload === true) {
+        {
+          const ffUpgrade = tryAutoFastForwardCheckout(repoRoot, targetBranch, 0, true, bootHeadSha);
+          if (shouldTriggerHotReload(true, (ffUpgrade.upgraded || (computeCodeFingerprint(repoRoot, WORKER_WATCHED_PATHS) !== bootFingerprint)), 0, 0, 3)) {
+            {
+              hotReloadRequested = true;
+              process.stderr.write("[worker] Host code upgrade detected at wave boundary — hot-reloading cleanly...\n");
+              break;
+            }
           }
         }
       }
-    }
-    if (waveAdded === 0) {
-      {
-        idlePolls += 1;
-        if ((maxIdle > 0) && (idlePolls >= maxIdle)) {
-          break;
+      if (waveAdded === 0) {
+        {
+          idlePolls += 1;
+          if ((maxIdle > 0) && (idlePolls >= maxIdle)) {
+            break;
+          }
+          await sleepWatchMs(pollMs);
         }
-        await sleepWatchMs(pollMs);
+      } else {
+        idlePolls = 0;
       }
-    } else {
-      idlePolls = 0;
     }
+  } finally {
+    uninstallSignals();
   }
   const completed = (outcomes.filter(((o) => o.ok))).length;
   let totalTokens: number = 0;
@@ -858,7 +868,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   }
   pruneLiveFleetStateOnExit(repoRoot, (outcomes.filter(((o) => o.ok))).map(((o) => o.taskId)), slotIndices.map(((slot) => `${prefix}-${slot}`)), storePath);
   osc7501.clearAll();
-  return { completed, concurrency, "failed": (outcomes.length - completed), hotReloadRequested, mergeReport, outcomes, staleCount, storePath, targetBranch, totalTokens, watchWaves };
+  return { completed, concurrency, "failed": (outcomes.length - completed), hotReloadRequested, mergeReport, outcomes, staleCount, storePath, targetBranch, terminatedBySignal, totalTokens, watchWaves };
 };
 
 /** Executes bun run worker CLI with strict unknown-flag validation. */
@@ -876,7 +886,7 @@ export const runWorkerCli = async (args: WorkerCliOptions): Promise<WorkerPoolRe
       return undefined;
     }
   }
-  const report = await runWorkerPool({ "autoPush": args.autoPush, "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "effort": args.effort, "exitOnHotReload": args.exitOnHotReload, "integrityMode": args.integrityMode, "json": args.json, "maxAttempts": args.maxAttempts, "maxIdlePolls": args.maxIdlePolls, "maxRepairs": args.maxRepairs, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "maxVerifierRounds": args.maxVerifierRounds, "model": args.model, "noDefaultValidate": args.noDefaultValidate, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "regenCmd": args.regenCmd, "repoRoot": args.repoRoot, "rex": args.rex, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "verifierModel": args.verifierModel, "watch": args.watch, "workerPrefix": args.workerPrefix });
+  const report = await runWorkerPool({ "autoPush": args.autoPush, "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "effort": args.effort, "exitOnHotReload": args.exitOnHotReload, "exitOnSignal": true, "integrityMode": args.integrityMode, "json": args.json, "maxAttempts": args.maxAttempts, "maxIdlePolls": args.maxIdlePolls, "maxRepairs": args.maxRepairs, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "maxVerifierRounds": args.maxVerifierRounds, "model": args.model, "noDefaultValidate": args.noDefaultValidate, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "regenCmd": args.regenCmd, "repoRoot": args.repoRoot, "rex": args.rex, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "verifierModel": args.verifierModel, "watch": args.watch, "workerPrefix": args.workerPrefix });
   if (args.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {

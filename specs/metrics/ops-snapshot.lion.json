@@ -211,6 +211,18 @@
         "auditMemorySurface",
         "readCoordSnapshot"
       ]
+    },
+    {
+      "from": "./ops-active-workers.ts",
+      "fromSpec": "specs/metrics/ops-active-workers.lion.json",
+      "names": [
+        "dedupeActiveWorkers",
+        "dedupeManagedProcesses"
+      ],
+      "typeNames": [
+        "OpsLiveWorkerItem",
+        "OpsManagedProcess"
+      ]
     }
   ],
   "interfaces": {
@@ -219,12 +231,10 @@
     "OpsMergeItem": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly branchExists?: boolean | undefined;\n  readonly commitsAhead?: number | undefined;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly reason?: string | undefined;\n  readonly rejectionReason?: string | undefined;\n  readonly status: string;\n  readonly supersededByMerged?: boolean | undefined;\n}",
     "OpsTelemetryItem": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
     "OpsFrictionItem": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: string;\n  readonly summary: string;\n  readonly turn: number;\n}",
-    "OpsManagedProcess": "{\n  readonly command: string;\n  readonly exitCode: number | null;\n  readonly id: string;\n  readonly kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  readonly logLines: readonly string[];\n  readonly pid: number | undefined;\n  readonly startedAt: string;\n  readonly status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly total: number;\n}",
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}",
     "OpsWorkerBranchDetail": "{\n  readonly ahead: number;\n  readonly branch: string;\n  readonly status: \"active-lease\" | \"orphan\" | \"queued-merge\";\n}",
     "OpsBranchSummary": "{\n  readonly researchBranchDetails?: readonly ResearchBranchDetail[] | undefined;\n  readonly researchBranches: readonly string[];\n  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;\n  readonly workerBranches: readonly string[];\n}",
-    "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly avgCacheHitPct: number;\n  readonly avgModelMs: number;\n  readonly avgReconcileMs: number;\n  readonly avgToolMs: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly demotedGuardrailCount: number;\n  readonly flaggedDemoteCount: number;\n  readonly guardrailCount: number;\n  readonly guardrailUtility: readonly GuardrailUtilityRow[];\n  readonly latencySampleCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly totalParallelReadCalls: number;\n  readonly totalParallelReadWaves: number;\n  readonly traceCount: number;\n}",
     "OpsSnapshot": "{\n  readonly alignment?: OpsAlignmentSummary | undefined;\n  readonly autonomyData?: OpsAutonomySnapshotSlice | undefined;\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly dbHealth?: OpsDbHealth | undefined;\n  readonly expediteMaxStreak?: number | undefined;\n  readonly expediteStreak?: number | undefined;\n  readonly expediteYielding?: boolean | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
@@ -6101,21 +6111,13 @@
         ],
         [
           "define",
-          "liveWorkers",
+          "rawLiveWorkers",
           [
             "as",
             [
               "array/make"
             ],
             "OpsLiveWorkerItem[]"
-          ]
-        ],
-        [
-          "define",
-          "seenWorkerTasks",
-          [
-            "new",
-            "Set<string>"
           ]
         ],
         [
@@ -6127,324 +6129,60 @@
           ]
         ],
         [
+          "define",
+          "terminalHbEpochByTask",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
           "for-of",
           "hbr",
           "hbRows",
           [
             "block",
-            [
-              "define",
-              "ph",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "hbr",
-                    [
-                      "quote",
-                      "phase"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "stopped"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "tid",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "hbr",
-                    [
-                      "quote",
-                      "task"
-                    ]
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "hbEpoch",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "hbr",
-                    [
-                      "quote",
-                      "epoch"
-                    ]
-                  ],
-                  1
-                ]
-              ]
-            ],
-            [
-              "define",
-              "rawPid",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "??",
-                  [
-                    "index",
-                    "hbr",
-                    [
-                      "quote",
-                      "pid"
-                    ]
-                  ],
-                  0
-                ]
-              ]
-            ],
-            [
-              "define",
-              "pidOpt",
-              [
-                "if",
-                [
-                  "number/greaterThan",
-                  "rawPid",
-                  0
-                ],
-                "rawPid",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "alive",
-              [
-                "if",
-                [
-                  "!=",
-                  "pidOpt",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "isLocalPidAlive",
-                  "pidOpt"
-                ],
-                true
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                "alive"
-              ],
-              [
-                "block",
-                [
-                  "if",
-                  [
-                    "number/greaterThan",
-                    "hbEpoch",
-                    [
-                      "??",
-                      [
-                        ".call",
-                        "deadHbEpochByTask",
-                        "get",
-                        "tid"
-                      ],
-                      -1
-                    ]
-                  ],
-                  [
-                    ".call",
-                    "deadHbEpochByTask",
-                    "set",
-                    "tid",
-                    "hbEpoch"
-                  ]
-                ],
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "ph",
-                [
-                  "quote",
-                  "stopped"
-                ]
-              ],
-              [
-                "continue"
-              ]
-            ],
-            [
-              "define",
-              "tst",
-              [
-                ".call",
-                "taskStatusById",
-                "get",
-                "tid"
-              ]
-            ],
-            [
-              "if",
-              [
-                "or",
-                [
-                  "=",
-                  "tst",
-                  [
-                    "quote",
-                    "done"
-                  ]
-                ],
-                [
-                  "=",
-                  [
-                    ".call",
-                    "taskExpiredById",
-                    "get",
-                    "tid"
-                  ],
-                  true
-                ]
-              ],
-              [
-                "continue"
-              ]
-            ],
+            ["define", "ph", ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "phase"]], ["quote", "stopped"]]]],
+            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "task"]], ["quote", ""]]]],
+            ["define", "hbEpoch", ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "epoch"]], 1]]],
+            ["define", "rawPid", ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "pid"]], 0]]],
+            ["define", "pidOpt", ["if", ["number/greaterThan", "rawPid", 0], "rawPid", ["undefined"]]],
+            ["define", "alive", ["if", ["!=", "pidOpt", ["undefined"]], ["isLocalPidAlive", "pidOpt"], true]],
+            ["if", ["or", ["not", "alive"], ["=", "ph", ["quote", "stopped"]]], ["if", ["number/greaterThan", "hbEpoch", ["??", [".call", "terminalHbEpochByTask", "get", "tid"], -1]], [".call", "terminalHbEpochByTask", "set", "tid", "hbEpoch"]]],
+            ["if", ["not", "alive"], ["block", ["if", ["number/greaterThan", "hbEpoch", ["??", [".call", "deadHbEpochByTask", "get", "tid"], -1]], [".call", "deadHbEpochByTask", "set", "tid", "hbEpoch"]], ["continue"]]],
+            ["if", ["=", "ph", ["quote", "stopped"]], ["continue"]],
+            ["define", "tst", [".call", "taskStatusById", "get", "tid"]],
+            ["if", ["or", ["=", "tst", ["quote", "done"]], ["=", "tst", ["quote", "awaiting_qa"]], ["=", "tst", ["quote", "quarantined"]], ["=", [".call", "taskExpiredById", "get", "tid"], true]], ["continue"]],
             [
               ".call",
-              "seenWorkerTasks",
-              "add",
-              "tid"
-            ],
-            [
-              ".call",
-              "liveWorkers",
+              "rawLiveWorkers",
               "push",
               {
-                "agentId": [
-                  "ts/call",
-                  [
-                    "global",
-                    "String"
-                  ],
-                  [
-                    "??",
-                    [
-                      "index",
-                      "hbr",
-                      [
-                        "quote",
-                        "agent"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "worker"
-                    ]
-                  ]
-                ],
+                "agentId": ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "agent"]], ["quote", "worker"]]],
                 "alive": true,
-                "branch": [
-                  "ts/call",
-                  [
-                    "global",
-                    "String"
-                  ],
-                  [
-                    "??",
-                    [
-                      "index",
-                      "hbr",
-                      [
-                        "quote",
-                        "branch"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ]
-                ],
+                "branch": ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "branch"]], ["quote", ""]]],
                 "epoch": "hbEpoch",
-                "logTail": [
-                  "readWorkerLogTail",
-                  "repoRoot",
-                  "tid",
-                  "hbEpoch",
-                  80,
-                  "resolvedStore"
-                ],
+                "logTail": ["readWorkerLogTail", "repoRoot", "tid", "hbEpoch", 80, "resolvedStore"],
                 "phase": "ph",
                 "pid": "pidOpt",
-                "source": [
-                  "quote",
-                  "heartbeat"
-                ],
+                "source": ["quote", "heartbeat"],
                 "taskId": "tid",
-                "updatedAtMs": [
-                  "ts/call",
-                  [
-                    "global",
-                    "Number"
-                  ],
-                  [
-                    "??",
-                    [
-                      "index",
-                      "hbr",
-                      [
-                        "quote",
-                        "updated_at"
-                      ]
-                    ],
-                    0
-                  ]
-                ]
+                "updatedAtMs": ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "updated_at"]], 0]]
               }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "filteredLiveWorkers",
+          [
+            ".call",
+            "rawLiveWorkers",
+            "filter",
+            [
+              "lambda",
+              [["w", "OpsLiveWorkerItem"]],
+              ["number/greaterThan", [".", "w", "epoch"], ["??", [".call", "terminalHbEpochByTask", "get", [".", "w", "taskId"]], -1]]
             ]
           ]
         ],
@@ -6456,261 +6194,37 @@
             "if",
             [
               "and",
-              [
-                "=",
-                [
-                  ".",
-                  "ti",
-                  "status"
-                ],
-                [
-                  "quote",
-                  "claimed"
-                ]
-              ],
-              [
-                "not",
-                [
-                  ".",
-                  "ti",
-                  "hasExpiredLease"
-                ]
-              ],
-              [
-                "!=",
-                [
-                  ".",
-                  "ti",
-                  "leaseAgent"
-                ],
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "not",
-                [
-                  ".call",
-                  "seenWorkerTasks",
-                  "has",
-                  [
-                    ".",
-                    "ti",
-                    "id"
-                  ]
-                ]
-              ],
-              [
-                "number/lessThan",
-                [
-                  "??",
-                  [
-                    ".call",
-                    "deadHbEpochByTask",
-                    "get",
-                    [
-                      ".",
-                      "ti",
-                      "id"
-                    ]
-                  ],
-                  -1
-                ],
-                [
-                  "??",
-                  [
-                    ".",
-                    "ti",
-                    "leaseEpoch"
-                  ],
-                  1
-                ]
-              ]
+              ["=", [".", "ti", "status"], ["quote", "claimed"]],
+              ["not", [".", "ti", "hasExpiredLease"]],
+              ["!=", [".", "ti", "leaseAgent"], ["undefined"]],
+              ["number/lessThan", ["??", [".call", "deadHbEpochByTask", "get", [".", "ti", "id"]], -1], ["??", [".", "ti", "leaseEpoch"], 1]]
             ],
             [
               "block",
-              [
-                "define",
-                "ep",
-                [
-                  "??",
-                  [
-                    ".",
-                    "ti",
-                    "leaseEpoch"
-                  ],
-                  1
-                ]
-              ],
-              [
-                "define",
-                "matchedBranch",
-                [
-                  ".call",
-                  [
-                    ".",
-                    "branches",
-                    "workerBranches"
-                  ],
-                  "find",
-                  [
-                    "lambda",
-                    [
-                      [
-                        "b",
-                        "string"
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "b",
-                      "includes",
-                      [
-                        ".",
-                        "ti",
-                        "id"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
+              ["define", "ep", ["??", [".", "ti", "leaseEpoch"], 1]],
+              ["define", "matchedBranch", [".call", [".", "branches", "workerBranches"], "find", ["lambda", [["b", "string"]], [".call", "b", "includes", [".", "ti", "id"]]]]],
               [
                 ".call",
-                "seenWorkerTasks",
-                "add",
-                [
-                  ".",
-                  "ti",
-                  "id"
-                ]
-              ],
-              [
-                ".call",
-                "liveWorkers",
+                "filteredLiveWorkers",
                 "push",
                 {
-                  "agentId": [
-                    ".",
-                    "ti",
-                    "leaseAgent"
-                  ],
+                  "agentId": [".", "ti", "leaseAgent"],
                   "alive": true,
-                  "branch": [
-                    "??",
-                    "matchedBranch",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "worker/"
-                      ],
-                      [
-                        ".",
-                        "ti",
-                        "id"
-                      ],
-                      [
-                        "quote",
-                        "-e"
-                      ],
-                      "ep"
-                    ]
-                  ],
+                  "branch": ["??", "matchedBranch", ["template", ["quote", "worker/"], [".", "ti", "id"], ["quote", "-e"], "ep"]],
                   "epoch": "ep",
-                  "logTail": [
-                    "readWorkerLogTail",
-                    "repoRoot",
-                    [
-                      ".",
-                      "ti",
-                      "id"
-                    ],
-                    "ep",
-                    80,
-                    "resolvedStore"
-                  ],
-                  "phase": [
-                    "quote",
-                    "running"
-                  ],
-                  "pid": [
-                    "undefined"
-                  ],
-                  "source": [
-                    "quote",
-                    "lease"
-                  ],
-                  "taskId": [
-                    ".",
-                    "ti",
-                    "id"
-                  ],
-                  "updatedAtMs": [
-                    ".",
-                    "ti",
-                    "createdAt"
-                  ]
+                  "logTail": ["readWorkerLogTail", "repoRoot", [".", "ti", "id"], "ep", 80, "resolvedStore"],
+                  "phase": ["quote", "running"],
+                  "pid": ["undefined"],
+                  "source": ["quote", "lease"],
+                  "taskId": [".", "ti", "id"],
+                  "updatedAtMs": [".", "ti", "createdAt"]
                 }
               ]
             ]
           ]
         ],
-        [
-          ".call",
-          "liveWorkers",
-          "sort",
-          [
-            "lambda",
-            [
-              [
-                "a",
-                "OpsLiveWorkerItem"
-              ],
-              [
-                "b",
-                "OpsLiveWorkerItem"
-              ]
-            ],
-            [
-              ".call",
-              [
-                "template",
-                [
-                  ".",
-                  "a",
-                  "agentId"
-                ],
-                [
-                  "quote",
-                  ":"
-                ],
-                [
-                  ".",
-                  "a",
-                  "taskId"
-                ]
-              ],
-              "localeCompare",
-              [
-                "template",
-                [
-                  ".",
-                  "b",
-                  "agentId"
-                ],
-                [
-                  "quote",
-                  ":"
-                ],
-                [
-                  ".",
-                  "b",
-                  "taskId"
-                ]
-              ]
-            ]
-          ]
-        ],
+        ["define", "dedupedProcesses", ["dedupeManagedProcesses", ["??", [".", "options", "processes"], ["array/make"]]]],
+        ["define", "liveWorkers", ["dedupeActiveWorkers", "filteredLiveWorkers", "dedupedProcesses"]],
         [
           "define",
           "dbRevision",
@@ -7227,17 +6741,7 @@
             "mergeItems": "enrichedMergeItems",
             "milestones": "milestones",
             "pendingChildApprovals": "pendingChildApprovals",
-            "processes": [
-              "??",
-              [
-                ".",
-                "options",
-                "processes"
-              ],
-              [
-                "array/make"
-              ]
-            ],
+            "processes": "dedupedProcesses",
             "researchRuns": [
               ".call",
               [
@@ -7382,6 +6886,19 @@
   ],
   "theorems": [],
   "reExports": [
+    {
+      "from": "./ops-active-workers.ts",
+      "names": [
+        "dedupeActiveWorkers",
+        "dedupeManagedProcesses",
+        "shouldReplaceLiveWorkerEntry",
+        "shouldReplaceManagedProcess"
+      ],
+      "typeNames": [
+        "OpsLiveWorkerItem",
+        "OpsManagedProcess"
+      ]
+    },
     {
       "from": "./hot-reload.ts",
       "names": [
