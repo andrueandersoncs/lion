@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 677 questions have been decided, 421 records explain them, and of what the records assert, 2163 hold when Lion is run, 0 are broken, 852 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 678 questions have been decided, 422 records explain them, and of what the records assert, 2165 hold when Lion is run, 0 are broken, 853 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -683,6 +683,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`merge-queue-qa-settlement-parity-design`](#merge-queue-qa-settlement-parity-design) | `merge-queue-branch-scoped-qa-settlement` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 | 2026-12-07 | [`ops-qa-gate-classification-parity-design`](#ops-qa-gate-classification-parity-design) | `unified-qa-gate-classification-parity` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 | 2026-12-07 | [`unified-git-worktree-fs-and-agent-runner-design`](#unified-git-worktree-fs-and-agent-runner-design) | `unified-15-var-git-env-and-atomic-fs` | [Unify 15-var cleanGitEnv, git/atomic-FS helpers, verified worktree lifecycle, SubQ pricing, and agent runtime types](#unified-git-worktree-fs-and-agent-runner) |
+| 2026-12-07 | [`unified-core-lexical-search-and-query-stats-design`](#unified-core-lexical-search-and-query-stats-design) | `unified-lexical-index-and-observer-query-stats` | [Unified core LexicalIndex, active WAND pruning, wired spine range lookup, and observer-backed query stats](#unified-core-lexical-search-and-query-stats) |
 
 <a id="program-representation"></a>
 
@@ -17473,3 +17474,33 @@ Recorded 2026-12-07 in `history/notes/unified-git-worktree-fs-and-agent-runner.j
 - Holds when Lion is run: `verified-worktree-lifecycle-and-isolated-commit-runner` is `supported`. "Introduce formally verified worktree-lifecycle-kernel.ts, worktree-lifecycle-tla.lion.json, and worktree-lifecycle.ts (`withTempWorktree`, `ensureWorktreeDepsInstalled`, `removeWorktreeCleanly`, `runIsolatedAgainstCommit`) unifying worktree lifecycles and cross-commit CLI runners"
 - Holds when Lion is run: `jaz-subq-pricing-and-agent-runner-unified` is `supported`. "Eliminate the 10x-20x SubQ pricing drift in jaz-eval-cli.ts by importing SUBQ_SAVANT_PRICING_PER_MILLION from @lionlang/agent/models"
 - Holds when Lion is run: `agent-runtime-interfaces-and-tool-catalog-deduped` is `supported`. "Deduplicate agent runtime-helpers.ts interfaces against context-helpers.ts and single-source tool descriptions between DEFAULT_TOOL_CATALOG and AGENT_TOOL_SCHEMAS"
+
+<a id="unified-core-lexical-search-and-query-stats-design"></a>
+
+## unified-core-lexical-search-and-query-stats-design
+
+Now: `unified-lexical-index-and-observer-query-stats`.
+
+- 2026-12-07 `unified-core-lexical-search-and-query-stats-design`: `unified-lexical-index-and-observer-query-stats` over `dual-search-engines-and-parallel-stats-loop`: "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop." (`unified-core-lexical-search-and-query-stats.json`)
+
+<a id="unified-core-lexical-search-and-query-stats"></a>
+
+### Unified core LexicalIndex, active WAND pruning, wired spine range lookup, and observer-backed query stats
+
+Recorded 2026-12-07 in `history/notes/unified-core-lexical-search-and-query-stats.json`.
+
+**Context.** The code-redundancy audit identified Pillar 3 (unified-core-lexical-search-and-query-stats): fts.ts and search-index.ts implement parallel inverted-index engines with incompatible tokenizeText exports, search-index.ts hardcodes floor=0 making WAND pruning vacuous and lacks WeakMap caching and spine guards, levenshteinOsa duplicates edit-distance-kernel.ts, datomic.ts duplicates copyOf as buildShellDatabase and runs a parallel queryDatabaseWithStats loop that bypasses all query optimizations, and journal.ts duplicates checkpoint construction and ignores store.blockStore in MerkleTracker.
+
+**Decision.** Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop.
+
+**Consequences.** Flips cap-cr-core-lexical-search-and-stats to true, eliminates dual tokenizeText and dead WAND floor=0, gives query(..., { stats: true }) the exact same optimized execution plan as normal queries (including magic sets, Generic Join, range indexes, and spilled LsmSpine/LazyProllySpine pushdown), preserves exact integer exact-tfidf determinism and thin compatibility re-exports for @lionlang/core/logic/{fts,search-index}, and verifies zero performance regression via measure/bench/scale.
+
+**Alternatives considered.**
+
+- Keep fts.ts and search-index.ts as separate inverted-index engines and retain queryDatabaseWithStats, buildShellDatabase, cloneDatabase, and separate MerkleTracker blockStore. Maintains dual incompatible tokenizeText implementations, dead WAND floor=0 pruning, uncached searchRelation, duplicated Levenshtein/OSA DP loops, duplicated database cloning/checkpoint builders, and a parallel stats execution loop that bypasses magic sets, Generic Join, Free Join cover, SortedColumnIndex, and LsmSpine pushdown.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-core-lexical-search-and-query-stats-design`: `unified-lexical-index-and-observer-query-stats`. "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop."
+- Holds when Lion is run: rule `unified-core-lexical-search-and-query-stats-invariant` holds. "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop."
+- Holds when Lion is run: `unified-core-lexical-search-and-query-stats` is `supported`. "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop."
