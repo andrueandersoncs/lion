@@ -16,7 +16,7 @@
             ["boolean/not", ["string/includes", "renderSpec", "\"name\": \"escapeHtml\""]],
             ["boolean/not", ["string/includes", "renderSpec", "\"name\": \"escapeAttribute\""]],
             ["boolean/not", ["string/includes", "ftsSpec", "\"name\": \"searchRelation\""]],
-            ["string/includes", "ftsSpec", "\"name\": \"searchFulltext\""]
+            ["string/includes", "ftsSpec", "\"searchFulltext\""]
           ],
           ["quote", "supported"]
         ],

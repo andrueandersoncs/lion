@@ -773,14 +773,36 @@
         {
           "name": "blockStore",
           "modifiers": "readonly",
-          "type": "BlockStore",
-          "init": [
-            "new",
-            "MemoryBlockStore"
-          ]
+          "type": "BlockStore"
         }
       ],
       "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            [
+              "blockStore?",
+              "BlockStore"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "blockStore",
+              [
+                "??",
+                "blockStore",
+                [
+                  "new",
+                  "MemoryBlockStore"
+                ]
+              ]
+            ]
+          ]
+        },
         {
           "name": "invalidate",
           "params": [],
@@ -1027,10 +1049,7 @@
         {
           "name": "_merkle",
           "modifiers": "protected readonly",
-          "init": [
-            "new",
-            "MerkleTracker"
-          ]
+          "type": "MerkleTracker"
         },
         {
           "name": "store",
@@ -1103,6 +1122,20 @@
               "this",
               "_idempotency",
               "idempotency"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "_merkle",
+              [
+                "new",
+                "MerkleTracker",
+                [
+                  ".",
+                  "store",
+                  "blockStore"
+                ]
+              ]
             ]
           ]
         },
@@ -2173,12 +2206,16 @@
                               0
                             ],
                             [
-                              "cloneDatabase",
+                              "copyOf",
                               [
                                 ".",
                                 "this",
                                 "_database"
-                              ]
+                              ],
+                              [
+                                "array/make"
+                              ],
+                              "clone"
                             ]
                           ],
                           [
@@ -3400,12 +3437,16 @@
                               0
                             ],
                             [
-                              "cloneDatabase",
+                              "copyOf",
                               [
                                 ".",
                                 "this",
                                 "_database"
-                              ]
+                              ],
+                              [
+                                "array/make"
+                              ],
+                              "clone"
                             ]
                           ],
                           [
@@ -3444,12 +3485,16 @@
                                 0
                               ],
                               [
-                                "cloneDatabase",
+                                "copyOf",
                                 [
                                   ".",
                                   "this",
                                   "_database"
-                                ]
+                                ],
+                                [
+                                  "array/make"
+                                ],
+                                "clone"
                               ]
                             ],
                             [
@@ -3674,11 +3719,11 @@
         },
         {
           "modifiers": "private",
-          "name": "writeCheckpoint",
+          "name": "buildCheckpointSnapshot",
           "params": [
             [
               "options",
-              "CompactOptions",
+              "{ readonly idempotency?: Readonly<Record<string, IdempotencyRecord>>; readonly txHistory?: unknown }",
               {}
             ]
           ],
@@ -3721,82 +3766,19 @@
                   "define",
                   "idempotency",
                   [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        [
-                          "map/size",
-                          [
-                            ".",
-                            "this",
-                            "_idempotency"
-                          ]
-                        ],
-                        0
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Object"
-                        ],
-                        "fromEntries",
-                        [
-                          ".",
-                          "this",
-                          "_idempotency"
-                        ]
-                      ]
-                    ]
+                    ".",
+                    "options",
+                    "idempotency"
                   ]
                 ],
                 [
                   "define",
                   "txHistory",
                   [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        [
-                          ".",
-                          "options",
-                          "retainHistory"
-                        ],
-                        true
-                      ],
-                      [
-                        "encodeWire",
-                        [
-                          ".",
-                          [
-                            ".",
-                            "this",
-                            "_database"
-                          ],
-                          "txLog"
-                        ]
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "undefined"
-                      ]
-                    ]
+                    ".",
+                    "options",
+                    "txHistory"
                   ]
-                ],
-                [
-                  "let-decl",
-                  "checkpoint",
-                  "JournalCheckpoint"
                 ],
                 [
                   "if",
@@ -3841,8 +3823,7 @@
                       ]
                     ],
                     [
-                      "set!",
-                      "checkpoint",
+                      "return",
                       [
                         "object/spread",
                         [
@@ -3934,44 +3915,237 @@
                         ]
                       ]
                     ]
-                  ],
+                  ]
+                ],
+                [
+                  "define",
+                  "prollyRoot",
                   [
-                    "begin",
+                    "yield*",
                     [
-                      "define",
-                      "prollyRoot",
+                      "snapshotDatabaseToProlly",
                       [
-                        "yield*",
+                        ".",
+                        "this",
+                        "_database"
+                      ],
+                      [
+                        ".",
                         [
-                          "snapshotDatabaseToProlly",
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "blockStore"
+                      ],
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "isBound",
+                          "isBound"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
                           [
-                            ".",
-                            "this",
-                            "_database"
-                          ],
-                          [
-                            ".",
+                            "=",
+                            "idempotency",
                             [
-                              ".",
-                              "this",
-                              "store"
-                            ],
-                            "blockStore"
+                              "undefined"
+                            ]
                           ],
+                          [
+                            "object/spread"
+                          ]
+                        ],
+                        [
+                          "else",
                           [
                             "object/spread",
                             [
                               "kv",
-                              "isBound",
-                              "isBound"
+                              "idempotency",
+                              "idempotency"
                             ]
                           ]
                         ]
                       ]
                     ],
                     [
-                      "set!",
-                      "checkpoint",
+                      "kv",
+                      "prollyRoot",
+                      "prollyRoot"
+                    ],
+                    [
+                      "kv",
+                      "revision",
+                      [
+                        ".",
+                        "this",
+                        "_revision"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "timestampMs",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ]
+                    ],
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            "txHistory",
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "txHistory",
+                              "txHistory"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "writeCheckpoint",
+          "params": [
+            [
+              "options",
+              "CompactOptions",
+              {}
+            ]
+          ],
+          "returns": "Effect.Effect<JournalCheckpoint, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "idempotency",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "map/size",
+                          [
+                            ".",
+                            "this",
+                            "_idempotency"
+                          ]
+                        ],
+                        0
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "fromEntries",
+                        [
+                          ".",
+                          "this",
+                          "_idempotency"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "txHistory",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "retainHistory"
+                        ],
+                        true
+                      ],
+                      [
+                        "encodeWire",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ],
+                          "txLog"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "checkpoint",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "buildCheckpointSnapshot",
                       [
                         "object/spread",
                         [
@@ -4001,32 +4175,6 @@
                                 ]
                               ]
                             ]
-                          ]
-                        ],
-                        [
-                          "kv",
-                          "prollyRoot",
-                          "prollyRoot"
-                        ],
-                        [
-                          "kv",
-                          "revision",
-                          [
-                            ".",
-                            "this",
-                            "_revision"
-                          ]
-                        ],
-                        [
-                          "kv",
-                          "timestampMs",
-                          [
-                            ".call",
-                            [
-                              "global",
-                              "Date"
-                            ],
-                            "now"
                           ]
                         ],
                         [
@@ -4251,12 +4399,16 @@
                     "define",
                     "forkedDb",
                     [
-                      "cloneDatabase",
+                      "copyOf",
                       [
                         ".",
                         "this",
                         "_database"
-                      ]
+                      ],
+                      [
+                        "array/make"
+                      ],
+                      "clone"
                     ]
                   ],
                   [
@@ -4791,33 +4943,6 @@
                   ],
                   [
                     "define",
-                    "isBound",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "name",
-                          "string"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "Object"
-                        ],
-                        "hasOwn",
-                        [
-                          ".",
-                          "this",
-                          "environment"
-                        ],
-                        "name"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
                     "prevCheckpoint",
                     [
                       "yield*",
@@ -4887,173 +5012,16 @@
                     ]
                   ],
                   [
-                    "let-decl",
+                    "define",
                     "checkpoint",
-                    "JournalCheckpoint"
-                  ],
-                  [
-                    "if",
                     [
-                      "=",
+                      "yield*",
                       [
-                        ".",
-                        [
-                          ".",
-                          "this",
-                          "store"
-                        ],
-                        "blockStore"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "snapshot",
-                        [
-                          "yield*",
-                          [
-                            "saveDatabase",
-                            [
-                              ".",
-                              "this",
-                              "_database"
-                            ],
-                            {
-                              "isBound": "isBound"
-                            }
-                          ]
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "checkpoint",
+                        ".call",
+                        "this",
+                        "buildCheckpointSnapshot",
                         [
                           "object/spread",
-                          [
-                            "kv",
-                            "revision",
-                            [
-                              ".",
-                              "this",
-                              "_revision"
-                            ]
-                          ],
-                          [
-                            "kv",
-                            "snapshot",
-                            [
-                              "encodeWire",
-                              "snapshot"
-                            ]
-                          ],
-                          [
-                            "kv",
-                            "timestampMs",
-                            [
-                              ".call",
-                              [
-                                "global",
-                                "Date"
-                              ],
-                              "now"
-                            ]
-                          ],
-                          [
-                            "...",
-                            [
-                              "cond",
-                              [
-                                [
-                                  "=",
-                                  "scrubbedTxHistory",
-                                  [
-                                    "undefined"
-                                  ]
-                                ],
-                                [
-                                  "object/spread"
-                                ]
-                              ],
-                              [
-                                "else",
-                                [
-                                  "object/spread",
-                                  [
-                                    "kv",
-                                    "txHistory",
-                                    "scrubbedTxHistory"
-                                  ]
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "prollyRoot",
-                        [
-                          "yield*",
-                          [
-                            "snapshotDatabaseToProlly",
-                            [
-                              ".",
-                              "this",
-                              "_database"
-                            ],
-                            [
-                              ".",
-                              [
-                                ".",
-                                "this",
-                                "store"
-                              ],
-                              "blockStore"
-                            ],
-                            {
-                              "isBound": "isBound"
-                            }
-                          ]
-                        ]
-                      ],
-                      [
-                        "set!",
-                        "checkpoint",
-                        [
-                          "object/spread",
-                          [
-                            "kv",
-                            "prollyRoot",
-                            "prollyRoot"
-                          ],
-                          [
-                            "kv",
-                            "revision",
-                            [
-                              ".",
-                              "this",
-                              "_revision"
-                            ]
-                          ],
-                          [
-                            "kv",
-                            "timestampMs",
-                            [
-                              ".call",
-                              [
-                                "global",
-                                "Date"
-                              ],
-                              "now"
-                            ]
-                          ],
                           [
                             "...",
                             [
@@ -6509,27 +6477,6 @@
           "return",
           "best"
         ]
-      ]
-    },
-    {
-      "name": "cloneDatabase",
-      "doc": "Shallow-clones a `LogicDatabase`'s base relations, schemas, persisted definitions, facts, rules, and invariants without snapshot serialization.",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "source",
-          "LogicDatabase"
-        ]
-      ],
-      "returns": "LogicDatabase",
-      "body": [
-        "copyOf",
-        "source",
-        [
-          "array/make"
-        ],
-        true
       ]
     },
     {

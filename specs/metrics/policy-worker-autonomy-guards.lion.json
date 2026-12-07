@@ -203,7 +203,7 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/core/src/logic/journal.ts"],
-          ["array/make", ["quote", "restoreDatabaseSnapshot"], ["quote", "cloneDatabase"], ["quote", "spines.size === 0"]],
+          ["array/make", ["quote", "restoreDatabaseSnapshot"], ["quote", "copyOf"], ["quote", "spines.size === 0"]],
           ["quote", "JournaledDatabase must restore in-memory snapshots on rollback instead of replaying the full WAL"],
           "findings"
         ],

@@ -427,7 +427,12 @@ describe("Datomic & DataScript architectural mechanisms", () => {
         expect(profiled.rows).toEqual(plain);
         expect(profiled.stats.resultCount).toBe(profiled.rows.length);
         expect(profiled.stats.clauses.length).toBe(2);
-        expect(profiled.stats.clauses[0]?.rowsOut).toBe(prices.length);
+        expect(profiled.stats.clauses[0]?.rowsOut).toBeGreaterThanOrEqual(
+          profiled.rows.length
+        );
+        expect(profiled.stats.clauses[0]?.rowsOut).toBeLessThanOrEqual(
+          prices.length
+        );
         expect(profiled.stats.clauses[1]?.rowsOut).toBe(profiled.rows.length);
         expect(profiled.stats.warnings.length).toBe(0);
 

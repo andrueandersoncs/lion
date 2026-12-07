@@ -2,7 +2,7 @@
   "module": "edit-distance-kernel",
   "target": "packages/core/src/evaluation/edit-distance-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified bounded Levenshtein edit distance, length-pruning cutoff, and deterministic nearest-name selection kernel.",
+  "description": "Verified bounded Optimal String Alignment (OSA) edit distance, length/row-min pruning cutoff, and deterministic nearest-name selection kernel.",
   "functions": [
     {
       "name": "bareSuggestionMaxEdits",
@@ -113,6 +113,45 @@
       ]
     },
     {
+      "name": "osaCellCost",
+      "doc": "Applies the Optimal String Alignment adjacent-transposition transition (`transDiag + 1`) when `canTranspose` holds.",
+      "export": false,
+      "params": [
+        [
+          "baseCost",
+          "number"
+        ],
+        [
+          "transDiag",
+          "number"
+        ],
+        [
+          "canTranspose",
+          "boolean"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          "canTranspose",
+          [
+            "number/min",
+            "baseCost",
+            [
+              "number/add",
+              "transDiag",
+              1
+            ]
+          ]
+        ],
+        [
+          "else",
+          "baseCost"
+        ]
+      ]
+    },
+    {
       "name": "initDistanceRow",
       "doc": "Builds the initial Wagner-Fischer row `[0, 1, ..., len]`.",
       "export": false,
@@ -164,13 +203,77 @@
       ]
     },
     {
+      "name": "rowMinValue",
+      "doc": "Tail-recursively computes the minimum value in a DP row for early cutoff pruning.",
+      "export": false,
+      "params": [
+        [
+          "row",
+          "readonly number[]"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "best",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "number/greaterThanOrEqualTo",
+            "idx",
+            [
+              "array/length",
+              "row"
+            ]
+          ],
+          "best"
+        ],
+        [
+          "else",
+          [
+            "rowMinValue",
+            "row",
+            [
+              "number/add",
+              "idx",
+              1
+            ],
+            [
+              "number/min",
+              "best",
+              [
+                "array/at",
+                "row",
+                "idx",
+                "best"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "editRowStep",
-      "doc": "Computes one row of the Wagner-Fischer table for character `aChar` against `b`.",
+      "doc": "Computes one row of the OSA Wagner-Fischer table for character `aChar` against `b`.",
       "export": false,
       "params": [
         [
           "aChar",
           "string"
+        ],
+        [
+          "prevAChar",
+          "string"
+        ],
+        [
+          "i",
+          "number"
         ],
         [
           "b",
@@ -179,6 +282,10 @@
         [
           "bLen",
           "number"
+        ],
+        [
+          "prev2Row",
+          "readonly number[]"
         ],
         [
           "prevRow",
@@ -228,7 +335,7 @@
             ],
             [
               "define",
-              "cost",
+              "baseCost",
               [
                 "editCellCost",
                 [
@@ -256,10 +363,72 @@
               ]
             ],
             [
+              "define",
+              "canTranspose",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  "i",
+                  1
+                ],
+                [
+                  "number/greaterThan",
+                  "j",
+                  1
+                ],
+                [
+                  "string/equals?",
+                  "aChar",
+                  [
+                    "string/slice",
+                    "b",
+                    [
+                      "number/subtract",
+                      "j",
+                      2
+                    ],
+                    [
+                      "number/subtract",
+                      "j",
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "string/equals?",
+                  "prevAChar",
+                  "bChar"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "cost",
+              [
+                "osaCellCost",
+                "baseCost",
+                [
+                  "array/at",
+                  "prev2Row",
+                  [
+                    "number/subtract",
+                    "j",
+                    2
+                  ],
+                  0
+                ],
+                "canTranspose"
+              ]
+            ],
+            [
               "editRowStep",
               "aChar",
+              "prevAChar",
+              "i",
               "b",
               "bLen",
+              "prev2Row",
               "prevRow",
               [
                 "number/add",
@@ -282,7 +451,7 @@
     },
     {
       "name": "editDistanceLoop",
-      "doc": "Iterates rows `1..aLen` of the Wagner-Fischer DP table.",
+      "doc": "Iterates rows `1..aLen` of the OSA DP table with early row-minimum cutoff past `limit`.",
       "export": false,
       "params": [
         [
@@ -300,6 +469,10 @@
         [
           "bLen",
           "number"
+        ],
+        [
+          "prev2Row",
+          "readonly number[]"
         ],
         [
           "prevRow",
@@ -324,9 +497,17 @@
             "aLen"
           ],
           [
-            "array/at",
-            "prevRow",
-            "bLen",
+            "number/min",
+            [
+              "array/at",
+              "prevRow",
+              "bLen",
+              [
+                "number/add",
+                "limit",
+                1
+              ]
+            ],
             [
               "number/add",
               "limit",
@@ -354,12 +535,47 @@
             ],
             [
               "define",
+              "prevAChar",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "i",
+                    1
+                  ],
+                  [
+                    "string/slice",
+                    "a",
+                    [
+                      "number/subtract",
+                      "i",
+                      2
+                    ],
+                    [
+                      "number/subtract",
+                      "i",
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
               "nextRow",
               [
                 "editRowStep",
                 "aChar",
+                "prevAChar",
+                "i",
                 "b",
                 "bLen",
+                "prev2Row",
                 "prevRow",
                 1,
                 "i",
@@ -370,18 +586,42 @@
               ]
             ],
             [
-              "editDistanceLoop",
-              "a",
-              "aLen",
-              "b",
-              "bLen",
-              "nextRow",
+              "cond",
               [
-                "number/add",
-                "i",
-                1
+                [
+                  "number/greaterThan",
+                  [
+                    "rowMinValue",
+                    "nextRow",
+                    1,
+                    "i"
+                  ],
+                  "limit"
+                ],
+                [
+                  "number/add",
+                  "limit",
+                  1
+                ]
               ],
-              "limit"
+              [
+                "else",
+                [
+                  "editDistanceLoop",
+                  "a",
+                  "aLen",
+                  "b",
+                  "bLen",
+                  "prevRow",
+                  "nextRow",
+                  [
+                    "number/add",
+                    "i",
+                    1
+                  ],
+                  "limit"
+                ]
+              ]
             ]
           ]
         ]
@@ -389,7 +629,7 @@
     },
     {
       "name": "editDistance",
-      "doc": "Levenshtein edit distance between `a` and `b`, returning `limit + 1` early when `|len(a) - len(b)| > limit`.",
+      "doc": "Bounded Optimal String Alignment (OSA) edit distance (insert, delete, substitute, adjacent transposition) between `a` and `b`, returning `limit + 1` early when length difference or row minimum exceeds `limit`.",
       "params": [
         [
           "a",
@@ -406,56 +646,73 @@
       ],
       "returns": "number",
       "body": [
-        "begin",
+        "cond",
         [
-          "define",
-          "aLen",
           [
-            "string/length",
-            "a"
-          ]
-        ],
-        [
-          "define",
-          "bLen",
-          [
-            "string/length",
+            "string/equals?",
+            "a",
             "b"
-          ]
+          ],
+          0
         ],
         [
-          "cond",
+          "else",
           [
+            "begin",
             [
-              "exceedsEditLimit",
+              "define",
               "aLen",
-              "bLen",
-              "limit"
+              [
+                "string/length",
+                "a"
+              ]
             ],
             [
-              "number/add",
-              "limit",
-              1
-            ]
-          ],
-          [
-            "else",
-            [
-              "editDistanceLoop",
-              "a",
-              "aLen",
-              "b",
+              "define",
               "bLen",
               [
-                "initDistanceRow",
-                "bLen",
-                0,
+                "string/length",
+                "b"
+              ]
+            ],
+            [
+              "cond",
+              [
                 [
-                  "array/make"
+                  "exceedsEditLimit",
+                  "aLen",
+                  "bLen",
+                  "limit"
+                ],
+                [
+                  "number/add",
+                  "limit",
+                  1
                 ]
               ],
-              1,
-              "limit"
+              [
+                "else",
+                [
+                  "editDistanceLoop",
+                  "a",
+                  "aLen",
+                  "b",
+                  "bLen",
+                  [
+                    "array/make"
+                  ],
+                  [
+                    "initDistanceRow",
+                    "bLen",
+                    0,
+                    [
+                      "array/make"
+                    ]
+                  ],
+                  1,
+                  "limit"
+                ]
+              ]
             ]
           ]
         ]
@@ -936,7 +1193,7 @@
       ]
     },
     {
-      "name": "editCellCost obeys match <= mismatch <= match + 1 and is bounded above by all three transition costs for all integers",
+      "name": "editCellCost and osaCellCost obey match <= mismatch <= match + 1 and transposition never increases cost",
       "kind": "prove",
       "goal": [
         "not",
@@ -945,7 +1202,8 @@
           [
             "?d",
             "?u",
-            "?l"
+            "?l",
+            "?t"
           ],
           [
             "and",
@@ -962,6 +1220,11 @@
             [
               "schema/fits?",
               "?l",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?t",
               "value/integer?"
             ],
             [
@@ -1048,6 +1311,43 @@
                   "?l",
                   1
                 ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "osaCellCost",
+                  "?d",
+                  "?t",
+                  true
+                ],
+                "?d"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "osaCellCost",
+                  "?d",
+                  "?t",
+                  true
+                ],
+                [
+                  "number/add",
+                  "?t",
+                  1
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "osaCellCost",
+                    "?d",
+                    "?t",
+                    false
+                  ],
+                  "?d"
+                ]
               ]
             ]
           ]
@@ -1055,7 +1355,7 @@
       ]
     },
     {
-      "name": "editDistance satisfies identity, symmetry, pruning cutoff, and nearestNameInSorted deterministic selection",
+      "name": "editDistance satisfies identity, symmetry, adjacent transposition, row-min cutoff, and nearestNameInSorted deterministic selection",
       "kind": "prove",
       "goal": [
         "and",
@@ -1093,8 +1393,48 @@
           "=",
           [
             "editDistance",
+            "recieve",
+            "receive",
+            2
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "editDistance",
+            "receive",
+            "recieve",
+            2
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "editDistance",
+            "ab",
+            "ba",
+            1
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "editDistance",
             "a",
             "abcd",
+            2
+          ],
+          3
+        ],
+        [
+          "=",
+          [
+            "editDistance",
+            "abcd",
+            "wxyz",
             2
           ],
           3
