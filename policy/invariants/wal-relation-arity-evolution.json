@@ -345,6 +345,11 @@
     ["locked_policy_relation_arity", ["quote", "research_assumption"], 2],
     [
       "locked_policy_relation_arity",
+      ["quote", "research_autonomy_pipeline_problem"],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
       ["quote", "research_comp_frame_relation"],
       3
     ],

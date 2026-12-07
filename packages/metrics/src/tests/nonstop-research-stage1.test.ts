@@ -194,7 +194,7 @@ describe("Stage-1 nonstop research foundations", () => {
         const cReplay = compareStepNames(a, b);
         const cViewer = compareResearchStepFiles(a, b);
         expect(signOf(cReplay)).toBe(signOf(cViewer));
-        expect(signOf(compareStepNames(b, a))).toBe(-signOf(cReplay));
+        expect(signOf(compareStepNames(b, a))).toBe(signOf(-cReplay));
         if (n1 < n2) {
           expect(cReplay).toBeLessThan(0);
         } else if (n1 > n2) {

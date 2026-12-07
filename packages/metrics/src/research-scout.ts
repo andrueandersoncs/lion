@@ -12,6 +12,7 @@ import { DEFAULT_ANN_PREFIX } from "@lionlang/cli/vector-ann";
 import { Effect } from "effect";
 import { buildScoutDedupIndex, checkAndIndexScoutLead, collectKnownResearchSources } from "./repo-search-ann.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
+import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
 import { computeExploreQuota, computeFrontierPriority, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { canonicalizeUrl, classifyDomainFromTag, isDuplicateSourceUrl, minIntervalMsForHost } from "./research-scout-kernel.ts";
 import { classifyTriageOutcome, tier0FilterLead } from "./research-triage-kernel.ts";
@@ -254,7 +255,9 @@ export const loadFrontierLocalData = (repoRoot: string): {
       for (const item of inbox.items || []) {
         {
           const st = String((item["status"] || "pending"));
-          if ((st === "staged") || (st === "merged")) {
+          const hasBr = (String((item["branchName"] || ""))).length > 0;
+          const hasRun = (String((item["runId"] || ""))).length > 0;
+          if (!(isInboxLeadPendingResearch(st, hasBr, hasRun))) {
             continue;
           }
           inboxCount += 1;
@@ -265,6 +268,36 @@ export const loadFrontierLocalData = (repoRoot: string): {
     }
   }
   const knownUrls = collectKnownResearchUrls(repoRoot);
+  const latestHarvestPath = join(repoRoot, ".cache/research-scout/latest-harvest.json");
+  if (existsSync(latestHarvestPath)) {
+    try {
+      {
+        const harvestRaw = JSON.parse(readFileSync(latestHarvestPath, "utf8")) as { readonly leads?: readonly Record<string, unknown>[] };
+        const seenLeadUrls = new Set<string>();
+        const seenLeadIds = new Set<string>();
+        for (const ex of leads) {
+          {
+            seenLeadUrls.add(ex.url);
+            seenLeadIds.add(ex.id);
+          }
+        }
+        for (const hl of harvestRaw.leads || []) {
+          {
+            const hUrl = canonicalizeUrl(String((hl["url"] || "")));
+            const hId = String((hl["id"] || `harvest-${shortHash(hUrl)}`));
+            if ((hUrl.length === 0) || isDuplicateSourceUrl(hUrl, knownUrls) || seenLeadUrls.has(hUrl) || seenLeadIds.has(hId)) {
+              continue;
+            }
+            seenLeadUrls.add(hUrl);
+            seenLeadIds.add(hId);
+            leads.push({ "channel": String((hl["channel"] || "scout-harvest")), "domain": String((hl["domain"] || "pl_compilers")), "id": hId, "isInbox": false, "level": String((hl["level"] || "system")), "leverageScore": Number((hl["leverageScore"] || 0.72)), "noveltyScore": Number((hl["noveltyScore"] || 0.75)), "outOfModelMass": Number((hl["outOfModelMass"] || 0.35)), "published": String((hl["published"] || "")), "summary": String((hl["summary"] || "")), "title": String((hl["title"] || hUrl)), "url": hUrl });
+          }
+        }
+      }
+    } catch (_hErr) {
+      undefined;
+    }
+  }
   const totalNiches = domains.size * levels.size;
   const coveredNiches = exploredKeys.size;
   return { leads, "status": { coveredNiches, "domainsCount": domains.size, "exploredNicheKeys": (Array.from(exploredKeys)).sort(), inboxCount, "knownSourceUrlsCount": knownUrls.length, "levelsCount": levels.size, "seedDirectionsCount": seedCount, totalNiches, "uncoveredNiches": (totalNiches > coveredNiches ? (totalNiches - coveredNiches) : 0), "uxCatalogCount": uxCount } };

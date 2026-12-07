@@ -14,6 +14,7 @@ import type { ModelAdapter } from "@lionlang/agent/runtime";
 import { type AgentRunnerKind, resolveRunnerKind } from "./agent-runner.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
+import { isInboxLeadPendingResearch } from "./research-autonomy-kernel.ts";
 import { DEFAULT_RESEARCH_MODEL, executeAutonomousResearchLead, parseRelatedUrlsText } from "./research-execute.ts";
 import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
@@ -578,7 +579,7 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
           {
             const rawInbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
             const inboxItems = rawInbox.items ?? [];
-            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : inboxItems.find(((it: Record<string, unknown>) => (String((it["status"] ?? "")) !== "staged") && (String((it["status"] ?? "")) !== "queued") && (String((it["status"] ?? "")) !== "merged")));
+            const picked = targetLeadId.length > 0 ? inboxItems.find(((it: Record<string, unknown>) => String((it["id"] ?? "")) === targetLeadId)) : inboxItems.find(((it: Record<string, unknown>) => isInboxLeadPendingResearch(String((it["status"] ?? "")), ((String((it["branchName"] ?? ""))).length > 0), ((String((it["runId"] ?? ""))).length > 0))));
             if (picked !== undefined) {
               {
                 targetUrl = String((picked["url"] ?? ""));

@@ -33,6 +33,11 @@
       "names": ["assertKnownFlags", "readArguments", "table"]
     },
     {
+      "from": "./research-autonomy-kernel.ts",
+      "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
+      "names": ["isInboxLeadPendingResearch"]
+    },
+    {
       "from": "./research-frontier-kernel.ts",
       "names": ["computeExploreQuota", "computeFrontierPriority", "nicheKey", "selectFrontierBatch"]
     },
@@ -459,7 +464,9 @@
               [
                 "block",
                 ["define", "st", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "status"]], ["quote", "pending"]]]],
-                ["if", ["or", ["=", "st", ["quote", "staged"]], ["=", "st", ["quote", "merged"]]], ["continue"]],
+                ["define", "hasBr", ["number/greaterThan", [".", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "branchName"]], ["quote", ""]]], "length"], 0]],
+                ["define", "hasRun", ["number/greaterThan", [".", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "runId"]], ["quote", ""]]], "length"], 0]],
+                ["if", ["not", ["isInboxLeadPendingResearch", "st", "hasBr", "hasRun"]], ["continue"]],
                 ["set!", "inboxCount", ["number/add", "inboxCount", 1]],
                 ["define", "url", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "url"]], ["quote", ""]]]]],
                 [
@@ -486,6 +493,64 @@
           ]
         ],
         ["define", "knownUrls", ["collectKnownResearchUrls", "repoRoot"]],
+        ["define", "latestHarvestPath", ["ts/call", "join", "repoRoot", ["quote", ".cache/research-scout/latest-harvest.json"]]],
+        [
+          "if",
+          ["ts/call", "existsSync", "latestHarvestPath"],
+          [
+            "try",
+            [
+              "block",
+              ["define", "harvestRaw", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", "readFileSync", "latestHarvestPath", ["quote", "utf8"]]], "{ readonly leads?: readonly Record<string, unknown>[] }"]],
+              ["define", "seenLeadUrls", ["new", "Set<string>"]],
+              ["define", "seenLeadIds", ["new", "Set<string>"]],
+              [
+                "for-of",
+                "ex",
+                "leads",
+                [
+                  "block",
+                  [".call", "seenLeadUrls", "add", [".", "ex", "url"]],
+                  [".call", "seenLeadIds", "add", [".", "ex", "id"]]
+                ]
+              ],
+              [
+                "for-of",
+                "hl",
+                ["or", [".", "harvestRaw", "leads"], ["array/make"]],
+                [
+                  "block",
+                  ["define", "hUrl", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "hl", ["quote", "url"]], ["quote", ""]]]]],
+                  ["define", "hId", ["ts/call", ["global", "String"], ["or", ["index", "hl", ["quote", "id"]], ["template", ["quote", "harvest-"], ["shortHash", "hUrl"]]]]],
+                  ["if", ["or", ["=", [".", "hUrl", "length"], 0], ["isDuplicateSourceUrl", "hUrl", "knownUrls"], [".call", "seenLeadUrls", "has", "hUrl"], [".call", "seenLeadIds", "has", "hId"]], ["continue"]],
+                  [".call", "seenLeadUrls", "add", "hUrl"],
+                  [".call", "seenLeadIds", "add", "hId"],
+                  [
+                    ".call",
+                    "leads",
+                    "push",
+                    {
+                      "channel": ["ts/call", ["global", "String"], ["or", ["index", "hl", ["quote", "channel"]], ["quote", "scout-harvest"]]],
+                      "domain": ["ts/call", ["global", "String"], ["or", ["index", "hl", ["quote", "domain"]], ["quote", "pl_compilers"]]],
+                      "id": "hId",
+                      "isInbox": false,
+                      "level": ["ts/call", ["global", "String"], ["or", ["index", "hl", ["quote", "level"]], ["quote", "system"]]],
+                      "leverageScore": ["ts/call", ["global", "Number"], ["or", ["index", "hl", ["quote", "leverageScore"]], 0.72]],
+                      "noveltyScore": ["ts/call", ["global", "Number"], ["or", ["index", "hl", ["quote", "noveltyScore"]], 0.75]],
+                      "outOfModelMass": ["ts/call", ["global", "Number"], ["or", ["index", "hl", ["quote", "outOfModelMass"]], 0.35]],
+                      "published": ["ts/call", ["global", "String"], ["or", ["index", "hl", ["quote", "published"]], ["quote", ""]]],
+                      "summary": ["ts/call", ["global", "String"], ["or", ["index", "hl", ["quote", "summary"]], ["quote", ""]]],
+                      "title": ["ts/call", ["global", "String"], ["or", ["index", "hl", ["quote", "title"]], "hUrl"]],
+                      "url": "hUrl"
+                    }
+                  ]
+                ]
+              ]
+            ],
+            "_hErr",
+            ["undefined"]
+          ]
+        ],
         ["define", "totalNiches", ["number/multiply", [".", "domains", "size"], [".", "levels", "size"]]],
         ["define", "coveredNiches", [".", "exploredKeys", "size"]],
         [

@@ -112,6 +112,13 @@
       ]
     },
     {
+      "from": "./research-watchdog.ts",
+      "fromSpec": "specs/metrics/research-watchdog.lion.json",
+      "names": [
+        "reconcileZombieResearchRuns"
+      ]
+    },
+    {
       "from": "./work-queue.ts",
       "names": [
         "advanceWorkClock",
@@ -2834,7 +2841,7 @@
                     ],
                     "status": [
                       "quote",
-                      "queued"
+                      "pending"
                     ],
                     "title": "title",
                     "url": "finalUrl"
@@ -5810,6 +5817,24 @@
           "changed",
           false,
           "boolean"
+        ],
+        [
+          "try",
+          [
+            "block",
+            ["define", "wdRes", ["reconcileZombieResearchRuns", "repoRoot", "storePath"]],
+            [
+              "if",
+              ["or", ["number/greaterThan", [".", [".", "wdRes", "recoveredRuns"], "length"], 0], ["number/greaterThan", [".", [".", "wdRes", "prunedWorktrees"], "length"], 0]],
+              [
+                "block",
+                ["clearOpsBranchCache"],
+                ["set!", "changed", true]
+              ]
+            ]
+          ],
+          "_wdErr",
+          ["undefined"]
         ],
         [
           "define",

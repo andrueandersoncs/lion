@@ -1,0 +1,480 @@
+{
+  "description": "Autonomous research harvest-freshness scheduler adapter and fail-closed zombie research run watchdog with WIP checkpointing, orphan .cache/research-worktrees cleanup, and idempotent ledger spend accounting.",
+  "functions": [
+    {
+      "body": [
+        "begin",
+        ["define", "harvestPath", ["join", "repoRoot", ["quote", ".cache/research-scout/latest-harvest.json"]]],
+        ["if", ["not", ["existsSync", "harvestPath"]], ["return", { "cachedLeadCount": 0, "harvestAgeMs": -1 }]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "harvestPath", ["quote", "utf8"]]], "{ readonly harvestedAt?: string; readonly leads?: readonly unknown[] }"]],
+            ["define", "leadsCount", ["cond", [[".call", ["global", "Array"], "isArray", [".", "raw", "leads"]], [".", [".", "raw", "leads"], "length"]], ["else", 0]]],
+            ["define", "parsedMs", ["cond", [["=", ["typeof", [".", "raw", "harvestedAt"]], ["quote", "string"]], [".call", ["global", "Date"], "parse", [".", "raw", "harvestedAt"]]], ["else", -1]]],
+            ["define", "mtimeMs", [".", ["statSync", "harvestPath"], "mtimeMs"]],
+            ["define", "tsMs", ["cond", [["and", [".call", ["global", "Number"], "isFinite", "parsedMs"], ["number/greaterThan", "parsedMs", 0]], "parsedMs"], ["else", "mtimeMs"]]],
+            ["define", "rawAge", ["number/subtract", "nowMs", "tsMs"]],
+            ["return", { "cachedLeadCount": "leadsCount", "harvestAgeMs": ["cond", [["number/greaterThan", "rawAge", 0], "rawAge"], ["else", 0]] }]
+          ],
+          "_err",
+          ["return", { "cachedLeadCount": 0, "harvestAgeMs": -1 }]
+        ]
+      ],
+      "doc": "Reads .cache/research-scout/latest-harvest.json and returns its age in ms (-1 when absent/corrupt) plus cached lead count.",
+      "export": true,
+      "name": "readResearchHarvestAgeMs",
+      "params": [
+        ["repoRoot", "string"],
+        ["nowMs", "number", [".call", ["global", "Date"], "now"]]
+      ],
+      "returns": "{ readonly cachedLeadCount: number; readonly harvestAgeMs: number }",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "nowMs", ["??", [".", "options", "nowMs"], [".call", ["global", "Date"], "now"]]],
+        ["define", "freshnessMs", ["??", [".", "options", "harvestFreshnessMs"], "DEFAULT_HARVEST_FRESHNESS_MS"]],
+        ["define", "pendingInbox", [".call", [".", "options", "inboxItems"], "filter", ["lambda", [["i", "OpsInboxItem"]], ["isInboxLeadPendingResearch", ["??", [".", "i", "status"], ["quote", ""]], ["and", ["!=", [".", "i", "branchName"], ["undefined"]], ["number/greaterThan", [".", [".", "i", "branchName"], "length"], 0]], ["and", ["!=", [".", "i", "runId"], ["undefined"]], ["number/greaterThan", [".", [".", "i", "runId"], "length"], 0]]]]]],
+        ["define", "pendingCount", [".", "pendingInbox", "length"]],
+        ["define", "harvestInfo", ["readResearchHarvestAgeMs", [".", "options", "repoRoot"], "nowMs"]],
+        ["define", "harvestAgeMs", ["??", [".", "options", "harvestAgeMsOverride"], [".", "harvestInfo", "harvestAgeMs"]]],
+        ["let", "dailyDeepDiveCap", 2, "number"],
+        [
+          "try",
+          [
+            "block",
+            ["define", "charter", ["loadResearchCharter", [".", "options", "repoRoot"]]],
+            ["set!", "dailyDeepDiveCap", [".", [".", "charter", "schedule"], "dailyDeepDiveCap"]]
+          ],
+          "_chErr",
+          ["undefined"]
+        ],
+        ["define", "dateCompact", ["cond", [["number/greaterThan", [".", [".", [".", "options", "budget"], "dateCompact"], "length"], 0], [".", [".", "options", "budget"], "dateCompact"]], ["else", ["todayCompactUtc"]]]],
+        ["let", "dailyDeepDivesToday", 0, "number"],
+        [
+          "try",
+          [
+            "block",
+            ["define", "entries", ["loadResearchLedger", ["defaultResearchLedgerPath", [".", "options", "repoRoot"]]]],
+            ["for-of", "e", "entries", ["if", ["=", [".", "e", "dateCompact"], "dateCompact"], ["set!", "dailyDeepDivesToday", ["number/add", "dailyDeepDivesToday", 1]]]]
+          ],
+          "_ledErr",
+          ["undefined"]
+        ],
+        ["let", "eligibleLeadCount", ["number/add", "pendingCount", [".", "harvestInfo", "cachedLeadCount"]], "number"],
+        [
+          "try",
+          [
+            "block",
+            ["define", "local", ["loadFrontierLocalData", [".", "options", "repoRoot"]]],
+            ["if", ["number/greaterThan", [".", [".", "local", "leads"], "length"], "eligibleLeadCount"], ["set!", "eligibleLeadCount", [".", [".", "local", "leads"], "length"]]]
+          ],
+          "_locErr",
+          ["undefined"]
+        ],
+        ["define", "bd", [".", "options", "budget"]],
+        ["define", "needsHarvest", ["shouldRefreshResearchHarvest", "pendingCount", [".", "options", "uncoveredNiches"], [".", "options", "runningResearch"], [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"], "harvestAgeMs", "freshnessMs"]],
+        ["define", "actionKind", ["selectScheduledResearchAction", "pendingCount", [".", "options", "uncoveredNiches"], [".", "options", "runningResearch"], [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"], "harvestAgeMs", "freshnessMs", "eligibleLeadCount", "dailyDeepDivesToday", "dailyDeepDiveCap"]],
+        [
+          "if",
+          ["=", "actionKind", ["quote", "scout"]],
+          [
+            "return",
+            {
+              "args": ["array/make", ["quote", "run"], ["quote", "research-scout"], ["quote", "harvest"], ["quote", "--limit"], ["quote", "5"]],
+              "dailyDeepDiveCap": "dailyDeepDiveCap",
+              "dailyDeepDivesToday": "dailyDeepDivesToday",
+              "eligibleLeadCount": "eligibleLeadCount",
+              "harvestAgeMs": "harvestAgeMs",
+              "kind": ["quote", "scout"],
+              "leadId": ["undefined"],
+              "needsHarvest": "needsHarvest",
+              "pendingInboxCount": "pendingCount"
+            }
+          ]
+        ],
+        [
+          "if",
+          ["=", "actionKind", ["quote", "execute"]],
+          [
+            "block",
+            ["define", "firstPending", ["index", "pendingInbox", 0]],
+            ["define", "execArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], [".", "options", "researchRunner"], ["quote", "--model"], [".", "options", "researchModel"]]],
+            ["if", ["!=", "firstPending", ["undefined"]], [".call", "execArgs", "push", ["quote", "--lead-id"], [".", "firstPending", "id"]]],
+            ["if", ["and", ["!=", [".", "options", "storePath"], ["undefined"]], ["number/greaterThan", [".", [".", "options", "storePath"], "length"], 0]], [".call", "execArgs", "push", ["quote", "--store"], [".", "options", "storePath"]]],
+            [
+              "return",
+              {
+                "args": "execArgs",
+                "dailyDeepDiveCap": "dailyDeepDiveCap",
+                "dailyDeepDivesToday": "dailyDeepDivesToday",
+                "eligibleLeadCount": "eligibleLeadCount",
+                "harvestAgeMs": "harvestAgeMs",
+                "kind": ["quote", "research"],
+                "leadId": ["cond", [["!=", "firstPending", ["undefined"]], [".", "firstPending", "id"]], ["else", ["undefined"]]],
+                "needsHarvest": "needsHarvest",
+                "pendingInboxCount": "pendingCount"
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "args": ["array/make"],
+            "dailyDeepDiveCap": "dailyDeepDiveCap",
+            "dailyDeepDivesToday": "dailyDeepDivesToday",
+            "eligibleLeadCount": "eligibleLeadCount",
+            "harvestAgeMs": "harvestAgeMs",
+            "kind": ["quote", "none"],
+            "leadId": ["undefined"],
+            "needsHarvest": "needsHarvest",
+            "pendingInboxCount": "pendingCount"
+          }
+        ]
+      ],
+      "doc": "Plans the next zero-click autonomous research spawn (none | scout | research) using harvest freshness, disjoint pending inbox leads (forwarding --lead-id), harvested + frontier eligible leads, daily caps, and charter budgets.",
+      "export": true,
+      "name": "planOpsScheduledResearchAction",
+      "params": [["options", "OpsResearchScheduleInput"]],
+      "returns": "OpsScheduledResearchPlan",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["if", ["number/lessThanOrEqualTo", "pid", 0], ["return", false]],
+        [
+          "try",
+          [
+            "block",
+            [".call", ["global", "process"], "kill", "pid", 0],
+            ["return", true]
+          ],
+          "err",
+          [
+            "block",
+            ["define", "code", ["?.", ["as", "err", "{ readonly code?: string }"], "code"]],
+            ["return", ["=", "code", ["quote", "EPERM"]]]
+          ]
+        ]
+      ],
+      "doc": "Default OS PID liveness probe using process.kill(pid, 0) (treats EPERM as alive and ESRCH as dead).",
+      "export": false,
+      "name": "defaultIsPidAlive",
+      "params": [["pid", "number"]],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "inboxPath", ["join", "repoRoot", ["quote", "research/inbox.json"]]],
+        ["if", ["not", ["existsSync", "inboxPath"]], ["return"]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "inboxPath", ["quote", "utf8"]]], "{ readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number }"]],
+            ["define", "items", ["??", [".", "parsed", "items"], ["array/make"]]],
+            ["let", "touched", false, "boolean"],
+            [
+              "define",
+              "nextItems",
+              [
+                ".call",
+                "items",
+                "map",
+                [
+                  "lambda",
+                  [["it", "Record<string, unknown>"]],
+                  [
+                    "begin",
+                    ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]]],
+                    ["define", "same", ["or", ["and", ["number/greaterThan", [".", "leadId", "length"], 0], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "id"]], ["quote", ""]]], "leadId"]], ["and", ["number/greaterThan", [".", "branchName", "length"], 0], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "branchName"]], ["quote", ""]]], "branchName"]], ["and", ["number/greaterThan", [".", "url", "length"], 0], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "url"]], ["quote", ""]]], "url"]]]],
+                    [
+                      "if",
+                      ["and", "same", ["=", "st", ["quote", "running"]]],
+                      [
+                        "begin",
+                        ["set!", "touched", true],
+                        ["return", ["object/spread", "it", { "status": ["quote", "failed"] }]]
+                      ]
+                    ],
+                    ["return", "it"]
+                  ]
+                ]
+              ]
+            ],
+            ["if", "touched", ["writeFileSync", "inboxPath", ["template", [".call", ["global", "JSON"], "stringify", { "description": ["??", [".", "parsed", "description"], ["quote", "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."]], "items": "nextItems", "version": ["??", [".", "parsed", "version"], 1] }, null, 2], ["quote", "\n"]], ["quote", "utf8"]]]
+          ],
+          "_inbErr",
+          ["undefined"]
+        ]
+      ],
+      "doc": "Marks a matching running inbox entry as failed when its owning research run is recovered as a zombie.",
+      "export": false,
+      "name": "markZombieInboxFailed",
+      "params": [
+        ["repoRoot", "string"],
+        ["leadId", "string"],
+        ["branchName", "string"],
+        ["url", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "checkAlive", ["??", "isPidAliveFn", "defaultIsPidAlive"]],
+        ["define", "sharedDir", ["resolveSharedResearchRunsDir", "repoRoot", "storePath"]],
+        ["define", "legacyDir", ["join", "repoRoot", ["quote", ".cache/research-runs"]]],
+        ["define", "dirs", ["cond", [["=", "sharedDir", "legacyDir"], ["array/make", "sharedDir"]], ["else", ["array/make", "sharedDir", "legacyDir"]]]],
+        ["define", "ledgerPath", ["defaultResearchLedgerPath", "repoRoot"]],
+        ["define", "recordedIds", ["new", "Set<string>"]],
+        [
+          "try",
+          [
+            "for-of",
+            "le",
+            ["loadResearchLedger", "ledgerPath"],
+            [".call", "recordedIds", "add", [".", "le", "id"]]
+          ],
+          "_lrErr",
+          ["undefined"]
+        ],
+        ["define", "aliveRunIds", ["new", "Set<string>"]],
+        ["define", "seenRunIds", ["new", "Set<string>"]],
+        ["define", "recoveredRuns", ["as", ["array/make"], "string[]"]],
+        ["define", "prunedWorktrees", ["as", ["array/make"], "string[]"]],
+        ["let", "recordedLedgerCents", 0, "number"],
+        ["define", "nowIso", [".call", ["new", "Date", "nowMs"], "toISOString"]],
+        [
+          "for-of",
+          "dir",
+          "dirs",
+          [
+            "block",
+            ["if", ["not", ["existsSync", "dir"]], ["continue"]],
+            ["define", "files", [".call", ["readdirSync", "dir"], "filter", ["lambda", [["f", "string"]], [".call", "f", "endsWith", ["quote", ".json"]]]]],
+            [
+              "for-of",
+              "f",
+              "files",
+              [
+                "block",
+                ["define", "fullPath", ["join", "dir", "f"]],
+                [
+                  "try",
+                  [
+                    "block",
+                    ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "fullPath", ["quote", "utf8"]]], "Record<string, unknown>"]],
+                    ["define", "runId", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "id"]], [".call", "f", "slice", 0, -5]]]],
+                    ["if", [".call", "seenRunIds", "has", "runId"], ["continue"]],
+                    [".call", "seenRunIds", "add", "runId"],
+                    ["define", "phase", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "phase"]], ["quote", ""]]]],
+                    ["define", "completedAt", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "completedAt"]], ["quote", ""]]]],
+                    ["define", "isTerm", ["or", ["isTerminalResearchPhase", "phase"], ["and", ["number/greaterThan", [".", "completedAt", "length"], 0], ["=", ["index", "raw", ["quote", "ok"]], true]]]],
+                    ["define", "ownerPid", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "pid"]], 0]]],
+                    ["define", "pidAlive", ["and", ["number/greaterThan", "ownerPid", 0], ["checkAlive", "ownerPid"]]],
+                    ["define", "updStr", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "updatedAt"]], ["??", ["index", "raw", ["quote", "startedAt"]], ["quote", ""]]]]],
+                    ["define", "updParsed", ["cond", [["number/greaterThan", [".", "updStr", "length"], 0], [".call", ["global", "Date"], "parse", "updStr"]], ["else", 0]]],
+                    ["define", "mtimeMs", [".", ["statSync", "fullPath"], "mtimeMs"]],
+                    ["define", "tsMs", ["cond", [["and", [".call", ["global", "Number"], "isFinite", "updParsed"], ["number/greaterThan", "updParsed", 0]], "updParsed"], ["else", "mtimeMs"]]],
+                    ["define", "ageMs", [".call", ["global", "Math"], "max", 0, ["number/subtract", "nowMs", "tsMs"]]],
+                    ["define", "cls", ["classifyResearchRunLiveness", "isTerm", "ownerPid", "pidAlive", "ageMs", "DEFAULT_RESEARCH_STALE_TIMEOUT_MS"]],
+                    [
+                      "if",
+                      ["=", "cls", ["quote", "alive"]],
+                      [
+                        "block",
+                        [".call", "aliveRunIds", "add", "runId"],
+                        ["continue"]
+                      ]
+                    ],
+                    ["if", ["!=", "cls", ["quote", "zombie"]], ["continue"]],
+                    ["define", "slug", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "slug"]], "runId"]]],
+                    ["define", "branchName", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "branchName"]], ["quote", ""]]]],
+                    ["define", "leadId", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "leadId"]], ["quote", ""]]]],
+                    ["define", "url", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "url"]], ["quote", ""]]]],
+                    ["define", "domain", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "domain"]], ["quote", "pl_compilers"]]]],
+                    ["define", "level", ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "level"]], ["quote", "system"]]]],
+                    ["define", "tokens", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "tokens"]], 0]]],
+                    ["define", "costUsd", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "costUsd"]], 0]]],
+                    ["define", "rawCostCents", ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "costCents"]], 0]]],
+                    ["define", "estCents", ["cond", [["number/greaterThan", "rawCostCents", 0], [".call", ["global", "Math"], "round", "rawCostCents"]], ["else", ["estimateResearchRunCostCents", "costUsd", 0, 0, 0, "tokens", 400]]]],
+                    ["let", "wipSaved", ["=", ["index", "raw", ["quote", "wipSaved"]], true], "boolean"],
+                    ["define", "wtDir", ["join", "repoRoot", ["quote", ".cache/research-worktrees"], "runId"]],
+                    [
+                      "if",
+                      ["existsSync", "wtDir"],
+                      [
+                        "block",
+                        ["define", "stRes", ["gitExec", "wtDir", ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-uall"]]]],
+                        [
+                          "if",
+                          ["and", [".", "stRes", "ok"], ["number/greaterThan", [".", [".call", [".", "stRes", "stdout"], "trim"], "length"], 0]],
+                          [
+                            "block",
+                            ["gitExec", "wtDir", ["array/make", ["quote", "add"], ["quote", "-A"]]],
+                            ["define", "cRes", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): crash-recovered checkpoint for "], "slug"]]]],
+                            ["if", [".", "cRes", "ok"], ["set!", "wipSaved", true]]
+                          ]
+                        ],
+                        ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "wtDir"]],
+                        ["rmSync", "wtDir", { "force": true, "recursive": true }],
+                        [".call", "prunedWorktrees", "push", "runId"]
+                      ]
+                    ],
+                    ["define", "alreadyRecorded", ["or", ["=", ["index", "raw", ["quote", "ledgerRecorded"]], true], [".call", "recordedIds", "has", "runId"]]],
+                    ["define", "dateCompact", ["cond", [["and", ["number/greaterThanOrEqualTo", [".", "runId", "length"], 8], ["=", [".", [".call", [".call", "runId", "slice", 0, 8], "replace", ["new", "RegExp", ["quote", "[^0-9]"], ["quote", "g"]], ["quote", ""]], "length"], 8]], [".call", "runId", "slice", 0, 8]], ["else", ["todayCompactUtc"]]]],
+                    [
+                      "if",
+                      ["not", "alreadyRecorded"],
+                      [
+                        "try",
+                        [
+                          "block",
+                          ["recordResearchLedgerEntry", "ledgerPath", { "branchName": "branchName", "channel": ["quote", "watchdog-recovered"], "costCents": "estCents", "dateCompact": "dateCompact", "domain": "domain", "id": "runId", "level": "level", "outcome": ["quote", "discard_branch"], "promoted": false, "tokens": "tokens", "weekKey": ["isoWeekKeyFromDateCompact", "dateCompact"] }, 500],
+                          [".call", "recordedIds", "add", "runId"],
+                          ["set!", "recordedLedgerCents", ["number/add", "recordedLedgerCents", "estCents"]]
+                        ],
+                        "_recErr",
+                        ["undefined"]
+                      ]
+                    ],
+                    ["define", "errNote", ["template", ["quote", "recovered-zombie-run (owner dead/stale in phase "], ["cond", [["number/greaterThan", [".", "phase", "length"], 0], "phase"], ["else", ["quote", "unknown"]]], ["quote", ")"]]],
+                    ["define", "updated", ["object/spread", "raw", { "completedAt": "nowIso", "costCents": "estCents", "error": "errNote", "ledgerRecorded": true, "ok": false, "phase": ["quote", "failed"], "updatedAt": "nowIso", "verdictSummary": ["template", ["quote", "Recovered zombie research run from phase "], ["cond", [["number/greaterThan", [".", "phase", "length"], 0], "phase"], ["else", ["quote", "unknown"]]]], "wipSaved": "wipSaved" }]],
+                    ["mkdirSync", "dir", { "recursive": true }],
+                    ["writeFileSync", "fullPath", ["template", [".call", ["global", "JSON"], "stringify", "updated", null, 2], ["quote", "\n"]], ["quote", "utf8"]],
+                    ["markZombieInboxFailed", "repoRoot", "leadId", "branchName", "url"],
+                    [".call", "recoveredRuns", "push", "runId"]
+                  ],
+                  "_parseErr",
+                  ["undefined"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "wtRoot", ["join", "repoRoot", ["quote", ".cache/research-worktrees"]]],
+        [
+          "if",
+          ["existsSync", "wtRoot"],
+          [
+            "try",
+            [
+              "for-of",
+              "entry",
+              ["readdirSync", "wtRoot"],
+              [
+                "block",
+                ["define", "wtPath", ["join", "wtRoot", "entry"]],
+                ["define", "isManaged", ["and", ["number/greaterThanOrEqualTo", [".", "entry", "length"], 10], ["not", [".call", "entry", "includes", ["quote", ".."]]], ["not", [".call", "entry", "includes", ["quote", "/"]]], ["not", [".call", "entry", "includes", ["quote", " "]]]]],
+                ["define", "hasAlive", [".call", "aliveRunIds", "has", "entry"]],
+                ["define", "wtAgeMs", [".call", ["global", "Math"], "max", 0, ["number/subtract", "nowMs", [".", ["statSync", "wtPath"], "mtimeMs"]]]],
+                [
+                  "if",
+                  ["shouldPruneOrphanResearchWorktree", "isManaged", "hasAlive", "wtAgeMs", "DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS"],
+                  [
+                    "block",
+                    ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "wtPath"]],
+                    ["rmSync", "wtPath", { "force": true, "recursive": true }],
+                    [".call", "prunedWorktrees", "push", "entry"]
+                  ]
+                ]
+              ]
+            ],
+            "_wtErr",
+            ["undefined"]
+          ]
+        ],
+        ["return", { "prunedWorktrees": "prunedWorktrees", "recordedLedgerCents": "recordedLedgerCents", "recoveredRuns": "recoveredRuns" }]
+      ],
+      "doc": "Fail-closed watchdog that detects crashed or stale non-terminal research runs, checkpoints WIP edits, removes orphaned .cache/research-worktrees checkouts, records spend idempotently in ledger.json, marks reports failed, and unlocks stuck running inbox leads.",
+      "export": true,
+      "name": "reconcileZombieResearchRuns",
+      "params": [
+        ["repoRoot", "string"],
+        ["storePath", "string | undefined", ["undefined"]],
+        ["nowMs", "number", [".call", ["global", "Date"], "now"]],
+        ["isPidAliveFn", "((pid: number) => boolean) | undefined", ["undefined"]]
+      ],
+      "returns": "ResearchWatchdogReport",
+      "runtimeOnly": true
+    }
+  ],
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "mkdirSync", "readdirSync", "readFileSync", "rmSync", "statSync", "writeFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./hot-reload.ts",
+      "fromSpec": "specs/metrics/hot-reload.lion.json",
+      "names": ["gitExec"]
+    },
+    {
+      "from": "./ops-snapshot-readers.ts",
+      "fromSpec": "specs/metrics/ops-snapshot-readers.lion.json",
+      "typeNames": ["OpsInboxItem", "OpsResearchBudget"]
+    },
+    {
+      "from": "./research-autonomy-kernel.ts",
+      "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
+      "names": [
+        "classifyResearchRunLiveness",
+        "DEFAULT_HARVEST_FRESHNESS_MS",
+        "DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS",
+        "DEFAULT_RESEARCH_STALE_TIMEOUT_MS",
+        "isInboxLeadPendingResearch",
+        "isTerminalResearchPhase",
+        "selectScheduledResearchAction",
+        "shouldPruneOrphanResearchWorktree",
+        "shouldRefreshResearchHarvest"
+      ]
+    },
+    {
+      "from": "./research-ledger.ts",
+      "fromSpec": "specs/metrics/research-ledger.lion.json",
+      "names": ["defaultResearchLedgerPath", "isoWeekKeyFromDateCompact", "loadResearchLedger", "recordResearchLedgerEntry"]
+    },
+    {
+      "from": "./research-quality-kernel.ts",
+      "fromSpec": "specs/metrics/research-quality-kernel.lion.json",
+      "names": ["estimateResearchRunCostCents"]
+    },
+    {
+      "from": "./research-runner.ts",
+      "fromSpec": "specs/metrics/research-runner.lion.json",
+      "names": ["loadResearchCharter", "todayCompactUtc"]
+    },
+    {
+      "from": "./research-scout.ts",
+      "fromSpec": "specs/metrics/research-scout.lion.json",
+      "names": ["loadFrontierLocalData"]
+    },
+    {
+      "from": "./research-self-review.ts",
+      "fromSpec": "specs/metrics/research-self-review.lion.json",
+      "names": ["resolveSharedResearchRunsDir"]
+    }
+  ],
+  "interfaces": {
+    "OpsResearchScheduleInput": "{\n  readonly budget: OpsResearchBudget;\n  readonly harvestAgeMsOverride?: number | undefined;\n  readonly harvestFreshnessMs?: number | undefined;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly nowMs?: number | undefined;\n  readonly repoRoot: string;\n  readonly researchModel: string;\n  readonly researchRunner: string;\n  readonly runningResearch: number;\n  readonly storePath?: string | undefined;\n  readonly uncoveredNiches: number;\n}",
+    "OpsScheduledResearchPlan": "{\n  readonly args: readonly string[];\n  readonly dailyDeepDiveCap: number;\n  readonly dailyDeepDivesToday: number;\n  readonly eligibleLeadCount: number;\n  readonly harvestAgeMs: number;\n  readonly kind: \"none\" | \"research\" | \"scout\";\n  readonly leadId: string | undefined;\n  readonly needsHarvest: boolean;\n  readonly pendingInboxCount: number;\n}",
+    "ResearchWatchdogReport": "{\n  readonly prunedWorktrees: readonly string[];\n  readonly recordedLedgerCents: number;\n  readonly recoveredRuns: readonly string[];\n}"
+  },
+  "module": "metrics-research-watchdog",
+  "target": "packages/metrics/src/research-watchdog.ts",
+  "theorems": [],
+  "tier": "compiled-module"
+}

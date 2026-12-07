@@ -13,6 +13,7 @@
     { "from": "./agent-runner.ts", "names": ["resolveRunnerKind"], "typeNames": ["AgentRunnerKind"] },
     { "from": "./git-env.ts", "names": ["gitEnvForCwd"] },
     { "from": "./report.ts", "names": ["assertKnownFlags", "readArguments", "table"] },
+    { "from": "./research-autonomy-kernel.ts", "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json", "names": ["isInboxLeadPendingResearch"] },
     { "from": "./research-execute.ts", "names": ["DEFAULT_RESEARCH_MODEL", "executeAutonomousResearchLead", "parseRelatedUrlsText"] },
     {
       "from": "./research-frontier-kernel.ts",
@@ -949,7 +950,7 @@
                   "block",
                   ["define", "rawInbox", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "inboxPath", ["quote", "utf8"]]], "{ readonly items?: readonly Record<string, unknown>[] }"]],
                   ["define", "inboxItems", ["??", [".", "rawInbox", "items"], ["array/make"]]],
-                  ["define", "picked", ["if", ["number/greaterThan", [".", "targetLeadId", "length"], 0], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "id"]], ["quote", ""]]], "targetLeadId"]]], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["and", ["!=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], ["quote", "staged"]], ["!=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], ["quote", "queued"]], ["!=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], ["quote", "merged"]]]]]]],
+                  ["define", "picked", ["if", ["number/greaterThan", [".", "targetLeadId", "length"], 0], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "id"]], ["quote", ""]]], "targetLeadId"]]], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["isInboxLeadPendingResearch", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], ["number/greaterThan", [".", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "branchName"]], ["quote", ""]]], "length"], 0], ["number/greaterThan", [".", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "runId"]], ["quote", ""]]], "length"], 0]]]]]],
                   [
                     "if",
                     ["!=", "picked", ["undefined"]],

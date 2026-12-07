@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 694 questions have been decided, 433 records explain them, and of what the records assert, 2220 hold when Lion is run, 0 are broken, 869 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 695 questions have been decided, 434 records explain them, and of what the records assert, 2222 hold when Lion is run, 0 are broken, 870 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -700,6 +700,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`spec-unresolved-identifiers-design`](#spec-unresolved-identifiers-design) | `unified-spec-unresolved-identifier-guard` | [Fail closed on unresolved camelCase, PascalCase, and forward-local spec identifiers](#spec-unresolved-identifiers) |
 | 2026-12-07 | [`universal-post-landing-closure-design`](#universal-post-landing-closure-design) | `universal-post-landing-closure-and-velocity-auto-enqueue` | [Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing](#universal-post-landing-closure) |
 | 2026-12-07 | [`zero-click-autonomy-architecture`](#zero-click-autonomy-architecture) | `zero-click-autonomous-mission-control` | [Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop](#zero-click-autonomy) |
+| 2026-12-07 | [`research-autonomy-pipeline-design`](#research-autonomy-pipeline-design) | `verified-autonomous-research-pipeline` | [Unblock and harden Mission Control autonomous research pipeline](#research-autonomy-pipeline) |
 
 <a id="program-representation"></a>
 
@@ -17942,3 +17943,34 @@ Recorded 2026-12-07 in `history/notes/zero-click-autonomy.json`.
 - Stated, not checked by running Lion: decided `zero-click-autonomy-architecture`: `zero-click-autonomous-mission-control`. "Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking"
 - Holds when Lion is run: rule `zero-click-autonomy-invariant` holds. "Mission Control contains zero operational-chore ui/button controls; the active Conductor automatically re-triggers velocity bottlenecks after completion, hill-climbs lagging active goals, captures QA videos for awaiting_qa tasks, self-recovers tripped auto-drain circuit breakers, queues/prunes orphan branches and closed merge items, and dispatches queued inbox research immediately"
 - Holds when Lion is run: `zero-click-autonomy` is `supported`. "Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop"
+
+<a id="research-autonomy-pipeline-design"></a>
+
+## research-autonomy-pipeline-design
+
+Now: `verified-autonomous-research-pipeline`.
+
+- 2026-12-07 `research-autonomy-pipeline-design`: `verified-autonomous-research-pipeline` over `harvest-only-empty-inbox-deadlock`, `dead-end-scout-harvest-cache`, `overloaded-queued-inbox-status`, `unmonitored-zombie-research-runs`, `unenforced-live-per-run-budgets`: "Eliminate all five structural autonomous research pipeline failure classes in Mission Control with formally verified Lion kernels, TLA+ progress/safety models, zombie watchdog recovery, and live charter budget enforcement" (`research-autonomy-pipeline.json`)
+
+<a id="research-autonomy-pipeline"></a>
+
+### Unblock and harden Mission Control autonomous research pipeline
+
+Recorded 2026-12-07 in `history/notes/research-autonomy-pipeline.json`.
+
+**Context.** Live inspection of running Mission Control revealed five structural failure classes blocking 24/7 autonomous research: (1) decideOpsScheduledResearchSpawn called unconditional shouldAutoHarvestResearchInbox whenever inbox was empty and uncovered MAP-Elites niches existed, causing an infinite harvest-only deadlock that never ran research-runner execute; (2) research-scout harvest wrote .cache/research-scout/latest-harvest.json which loadFrontierLocalData never read; (3) add-inbox-lead wrote status 'queued' colliding with merge-queue terminal status 'queued', causing research-runner.ts to skip direct inbox pickup and silently drop relatedUrls/notes while risking re-dispatch of finished merge-queued runs; (4) crashed research runs left frozen reports in lion-research-runs/, orphaned .cache/research-worktrees/* checkouts, and unrecorded spend in ledger.json; and (5) research-execute.ts never passed maxBudgetUsd or maxTurns to runAgentPromptAsync, allowing single runs to exceed charter per-run and daily caps.
+
+**Decision.** Eliminate all five structural autonomous research pipeline failure classes in Mission Control with formally verified Lion kernels, TLA+ progress/safety models, zombie watchdog recovery, and live charter budget enforcement: add verified-kernel specs/metrics/research-autonomy-kernel.lion.json and compiled-module specs/metrics/research-watchdog.lion.json; wire freshness-gated planOpsScheduledResearchAction and reconcileZombieResearchRuns into ops-server.lion.json and ops-server-helpers.lion.json; ingest latest-harvest.json in research-scout.lion.json; separate inbox 'pending' from terminal 'queued_merge' across ops-server-helpers.lion.json, research-runner.lion.json, and research-execute.lion.json while forwarding --lead-id; persist owner PID/heartbeat, SIGTERM cleanup, and live maxBudgetUsd/maxTurns enforcement in research-execute.lion.json; ship comprehensive Lion formal/TLA+ proofs in packages/metrics/ops/proofs/research-autonomy-pipeline.{formal,tla}.lion.json, modular policy/invariants/research-autonomy-pipeline.json, property-based tests, updated guidelines, and live blog post.
+
+**Consequences.** Mission Control autonomously refreshes stale research harvests, feeds latest-harvest leads into frontier execution, dispatches pending inbox leads with preserved relatedUrls/notes using disjoint 'pending' vs 'queued_merge' statuses, recovers zombie research runs with WIP checkpoints, orphan worktree cleanup and idempotent ledger recording, enforces live per-run maxBudgetUsd/maxTurns caps, and proves all properties in Lion formal specs, TLA+, and policy/invariants/research-autonomy-pipeline.json.
+
+**Alternatives considered.**
+
+- Manually clear stuck research worktrees or re-add a manual Run Research Cycle button in Mission Control. Violates Zero-Click Autonomy and leaves all five underlying structural failure classes (harvest-only deadlock, dead-end scout leads, inbox 'queued' state collision, zombie research runs without watchdog/ledger recovery, and unenforced live per-run budgets) intact.
+- Skip external scout harvesting completely when the human inbox is empty. Deprives the 9x6 MAP-Elites frontier of fresh external leads from arXiv, OpenAlex, GitHub, HN, and Lobsters instead of bounding harvest freshness and feeding harvested leads directly into scheduled deep dives.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-autonomy-pipeline-design`: `verified-autonomous-research-pipeline`. "Eliminate all five structural autonomous research pipeline failure classes in Mission Control with formally verified Lion kernels, TLA+ progress/safety models, zombie watchdog recovery, and live charter budget enforcement"
+- Holds when Lion is run: rule `research-autonomy-pipeline-invariant` holds. "Mission Control autonomously refreshes stale research harvests, feeds latest-harvest leads into frontier execution, dispatches pending inbox leads with preserved relatedUrls/notes using disjoint 'pending' vs 'queued_merge' statuses, recovers zombie research runs with WIP checkpoints, orphan worktree cleanup and idempotent ledger recording, enforces live per-run maxBudgetUsd/maxTurns caps, and proves all properties in Lion formal specs, TLA+, and policy/invariants/research-autonomy-pipeline.json"
+- Holds when Lion is run: `research-autonomy-pipeline-ready` is `supported`. "Unblock and harden Mission Control autonomous research pipeline"

@@ -1,0 +1,78 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "autonomous-research-pipeline-hardening",
+      "2026-12-07",
+      "Unblocking Mission Control's 24/7 Autonomous Research Pipeline with Formal Proofs & TLA+",
+      "Eliminates all five structural failure classes in Lion Mission Control's autonomous research loop: freshness-bounded harvest-to-execute transitions, automatic ingestion of harvested scout leads, disjoint inbox lifecycle states ('pending' vs 'queued_merge') preserving relatedUrls/notes, PID/staleness zombie recovery with WIP checkpointing and idempotent ledger spend accounting, and live per-run maxBudgetUsd/maxTurns enforcement — backed by 7 verified Lion kernel theorems, 10 formal/TLA+ proofs, and a standalone modular policy invariant.",
+      [
+        "quote",
+        ["mission-control", "autonomous-research", "formal-verification", "tla+", "watchdog", "zero-click"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Auditing a live Mission Control instance revealed why 24/7 autonomous research stalled in practice: five interacting structural defects formed a silent deadlock. When the human inbox was empty and uncovered MAP-Elites niches remained, the scheduler called unconditional `shouldAutoHarvestResearchInbox`, looping `research-scout harvest` every 60 minutes forever without ever invoking `research-runner execute`; meanwhile `loadFrontierLocalData` ignored `.cache/research-scout/latest-harvest.json`, `status: \"queued\"` collided between newly submitted inbox leads and finished merge-queued runs (dropping `relatedUrls` and `notes`), crashed runs left orphaned `.cache/research-worktrees/*` checkouts with unrecorded ledger spend, and `research-execute.ts` never forwarded `maxBudgetUsd` or `maxTurns` to the headless agent runtime.",
+              "Rather than adding manual override buttons or ad-hoc patches, we eliminated all five failure classes at the specification boundary with two new declarative Lion specs (`specs/metrics/research-autonomy-kernel.lion.json` and `specs/metrics/research-watchdog.lion.json`), 10 formal/TLA+ proofs, and a standalone modular policy invariant (`policy/invariants/research-autonomy-pipeline.json`) — adding 0 LOC to `@lionlang/core` and 0 handwritten host LOC."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Failure Classes Eliminated",
+                "note": "Harvest deadlock, dead-end scout leads, inbox status collision, zombie runs, unenforced live budgets",
+                "value": "5 / 5 proved"
+              },
+              {
+                "label": "Verified Kernel & TLA+ Proofs",
+                "note": "7 verified-kernel theorems + 6 formal/SMT/comprehensiveness + 4 TLA+ safety/BMC/liveness/refines",
+                "value": "17 / 17 proved"
+              },
+              {
+                "label": "Host & Core LOC Impact",
+                "note": "ops-server.ts kept at 748 LOC (< 750 ceiling); 100% declarative Lion specs",
+                "value": "0 host / 0 core"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Freshness-Bounded Harvest-to-Execute & Live Scout Lead Ingestion"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`selectScheduledResearchAction` in `specs/metrics/research-autonomy-kernel.lion.json` gates external feed harvesting on `isResearchHarvestStale` (default 6-hour freshness window). On a stale/missing cache with an empty inbox, Mission Control refreshes `research-scout harvest` once (with 5-minute failure backoff so offline runs never spin), ingests `.cache/research-scout/latest-harvest.json` directly into `loadFrontierLocalData`, and immediately chains the next tick into `research-runner execute` under charter daily/weekly caps. A negative TLA+ `proof/bmc` counterexample reproduces the legacy harvest-forever deadlock while weak-fairness `proof/liveness` proves deterministic `stale_harvest ~> fresh_harvest ~> research_executed` convergence."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"is_stale\", [\"lambda\", [\"age\", \"fresh\"], [\"or\", [\"number/lessThanOrEqualTo\", \"fresh\", 0], [\"number/lessThan\", \"age\", 0], [\"number/greaterThanOrEqualTo\", \"age\", \"fresh\"]]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?age\", \"value/integer?\"], [\"?fresh\", \"value/integer?\"]], [\"and\", [\"number/greaterThan\", \"?fresh\", 0], [\"number/greaterThanOrEqualTo\", \"?age\", 0], [\"number/lessThan\", \"?age\", \"?fresh\"], [\"is_stale\", \"?age\", \"?fresh\"]]]]]],\n  [\"proof/valid?\", \"cert\"]\n]",
+            "kind": "code",
+            "label": "Kernel-verified harvest freshness bound breaking the scout-only deadlock",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Disjoint Inbox States, Zombie Watchdog & Live Charter Budgets"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "**Disjoint inbox states**: `add-inbox-lead` now records `status: \"pending\"`, `research-execute` transitions the lead to `\"running\"` and maps terminal landing phases through `inboxStatusFromTerminalPhase` (`\"queued\"` → `\"queued_merge\"`), and `planOpsScheduledResearchAction` forwards `--lead-id` directly so `relatedUrls` and `notes` are always preserved while finished merge-queued leads can never re-trigger.",
+              "**Zombie watchdog & live budget enforcement**: `research-execute` now persists `pid`, `startedAt`, `updatedAt`, and `ledgerRecorded`, traps `SIGTERM`/`SIGINT` for clean WIP checkpointing, and passes `maxBudgetUsd` (`computeRemainingRunBudgetCents`) and bounded `maxTurns` to every agent pass. On every active Conductor tick, `reconcileZombieResearchRuns` recovers dead-PID or stale legacy runs by checkpointing dirty worktrees, pruning orphaned `.cache/research-worktrees/*` directories, recording spend idempotently to `ledger.json`, and unlocking stuck `\"running\"` inbox leads."
+            ]
+          }
+        ]
+      ]
+    ]
+  ]
+]

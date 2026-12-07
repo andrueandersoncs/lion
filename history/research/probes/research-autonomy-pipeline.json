@@ -1,0 +1,61 @@
+[
+  {
+    "area": "metrics",
+    "case": "research-autonomy-pipeline-ready",
+    "program": [
+      "begin",
+      ["define", "kernFiles", ["repo/files", "packages/metrics/src/research-autonomy-kernel.ts"]],
+      ["define", "wdFiles", ["repo/files", "packages/metrics/src/research-watchdog.ts"]],
+      ["define", "formalFiles", ["repo/files", "packages/metrics/ops/proofs/research-autonomy-pipeline.formal.lion.json"]],
+      ["define", "tlaFiles", ["repo/files", "packages/metrics/ops/proofs/research-autonomy-pipeline.tla.lion.json"]],
+      ["define", "invFiles", ["repo/files", "policy/invariants/research-autonomy-pipeline.json"]],
+      ["define", "blogFiles", ["repo/files", "docs/blog/autonomous-research-pipeline-hardening.html"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "kernFiles"], 0],
+            ["number/greaterThan", ["array/length", "wdFiles"], 0],
+            ["number/greaterThan", ["array/length", "formalFiles"], 0],
+            ["number/greaterThan", ["array/length", "tlaFiles"], 0],
+            ["number/greaterThan", ["array/length", "invFiles"], 0],
+            ["number/greaterThan", ["array/length", "blogFiles"], 0]
+          ],
+          [
+            "begin",
+            ["define", "kern", ["repo/read", "packages/metrics/src/research-autonomy-kernel.ts"]],
+            ["define", "wd", ["repo/read", "packages/metrics/src/research-watchdog.ts"]],
+            ["define", "srv", ["repo/read-closure", "packages/metrics/src/ops-server.ts"]],
+            ["define", "scout", ["repo/read", "packages/metrics/src/research-scout.ts"]],
+            ["define", "runner", ["repo/read", "packages/metrics/src/research-runner.ts"]],
+            ["define", "exec", ["repo/read", "packages/metrics/src/research-execute.ts"]],
+            ["define", "formal", ["repo/read", "packages/metrics/ops/proofs/research-autonomy-pipeline.formal.lion.json"]],
+            ["define", "tla", ["repo/read", "packages/metrics/ops/proofs/research-autonomy-pipeline.tla.lion.json"]],
+            ["define", "inv", ["repo/read", "policy/invariants/research-autonomy-pipeline.json"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["repo/includes-tokens?", "kern", ["quote", ["selectScheduledResearchAction", "isInboxLeadPendingResearch", "inboxStatusFromTerminalPhase", "classifyResearchRunLiveness", "computeRemainingRunBudgetCents"]]],
+                  ["repo/includes-tokens?", "wd", ["quote", ["planOpsScheduledResearchAction", "reconcileZombieResearchRuns"]]],
+                  ["repo/includes-tokens?", "srv", ["quote", ["planOpsScheduledResearchAction", "reconcileZombieResearchRuns", "isInboxLeadPendingResearch"]]],
+                  ["string/includes", "scout", ["quote", "latest-harvest.json"]],
+                  ["string/includes", "runner", ["quote", "isInboxLeadPendingResearch"]],
+                  ["repo/includes-tokens?", "exec", ["quote", ["computeRemainingRunBudgetCents", "inboxStatusFromTerminalPhase", "maxBudgetUsd", "maxTurns"]]],
+                  ["string/includes", "formal", ["quote", "res_autonomy:comprehensiveness_all_five_classes"]],
+                  ["string/includes", "tla", ["quote", "tla:research_autonomy_refines"]],
+                  ["string/includes", "inv", ["quote", "research_autonomy_pipeline_problem"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

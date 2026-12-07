@@ -73,6 +73,18 @@
       ]
     },
     {
+      "from": "./research-autonomy-kernel.ts",
+      "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
+      "names": [
+        "computeRemainingRunBudgetCents",
+        "DEFAULT_RESEARCH_MAX_TURNS",
+        "DEFAULT_RESEARCH_REPAIR_MAX_TURNS",
+        "DEFAULT_RESEARCH_REVIEW_MAX_TURNS",
+        "inboxStatusFromTerminalPhase",
+        "shouldRunFollowupResearchPass"
+      ]
+    },
+    {
       "from": "./research-ledger.ts",
       "names": [
         "defaultResearchLedgerPath",
@@ -163,7 +175,7 @@
     "ResearchAuditMetrics": "{\n  readonly candidatesCount: number;\n  readonly checks: ResearchQualityChecks;\n  readonly closedObligationsCount: number;\n  readonly detailLog: readonly string[];\n  readonly externalPublishersCount: number;\n  readonly liveCapProbesCount: number;\n  readonly reportBytes: number;\n  readonly scorecard: ResearchQualityScorecard;\n}",
     "AutonomousResearchAgentOutcome": "{\n  readonly cacheReadTokens?: number | undefined;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly inputTokens?: number | undefined;\n  readonly ok: boolean;\n  readonly outputTokens?: number | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
     "AutonomousResearchRunOptions": "{\n  readonly autoLand?: boolean | undefined;\n  readonly charter: ResearchExecutionCharter;\n  readonly critic?: boolean | undefined;\n  readonly dateCompact: string;\n  readonly deepReview?: boolean | undefined;\n  readonly domain?: string | undefined;\n  readonly drainMergeNow?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly landResearchBranch?: ResearchLandHook | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly mergeValidateCmd?: string | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultMergeValidate?: boolean | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly reviewerModel?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
-    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly phase?: \"agent\" | \"failed\" | \"landed\" | \"merged\" | \"prefetch\" | \"queued\" | \"queued_merge\" | \"repair\" | \"review\" | \"staged\" | \"verify\" | undefined;\n  readonly prefix: string;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly selfReview?: ResearchSelfReviewReport | undefined;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
+    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly autoPromotedCount?: number | undefined;\n  readonly branchDeleted?: boolean | undefined;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly landedOnMain?: boolean | undefined;\n  readonly leadId: string;\n  readonly ledgerRecorded?: boolean | undefined;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly merged?: boolean | undefined;\n  readonly mergedSha?: string | undefined;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly phase?: \"agent\" | \"failed\" | \"landed\" | \"merged\" | \"prefetch\" | \"queued\" | \"queued_merge\" | \"repair\" | \"review\" | \"staged\" | \"verify\" | undefined;\n  readonly pid?: number | undefined;\n  readonly prefix: string;\n  readonly promotedTaskIds?: readonly string[] | undefined;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly selfReview?: ResearchSelfReviewReport | undefined;\n  readonly selfReviewApproved?: boolean | undefined;\n  readonly selfReviewDepthScore?: number | undefined;\n  readonly selfReviewSummary?: string | undefined;\n  readonly selfReviewVerdict?: string | undefined;\n  readonly slug: string;\n  readonly startedAt?: string | undefined;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly updatedAt?: string | undefined;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
   },
   "constants": [
     {
@@ -5165,6 +5177,36 @@
         ],
         [
           "define",
+          "startedAt",
+          [".call", ["new", "Date"], "toISOString"]
+        ],
+        [
+          "let",
+          "ledgerRecorded",
+          false,
+          "boolean"
+        ],
+        [
+          "define",
+          "dailyRemainingCents",
+          [".call", ["global", "Math"], "max", 0, ["number/subtract", [".", [".", "charter", "budget"], "dailyMaxCents"], [".", "ledgerSnap", "spentTodayCents"]]]
+        ],
+        [
+          "define",
+          "weeklyRemainingCents",
+          [".call", ["global", "Math"], "max", 0, ["number/subtract", [".", [".", "charter", "budget"], "weeklyMaxCents"], [".", "ledgerSnap", "spentWeekCents"]]]
+        ],
+        [
+          "define",
+          "remainingBudgetCents",
+          [
+            "lambda",
+            [],
+            ["computeRemainingRunBudgetCents", [".", [".", "charter", "budget"], "perRunMaxCents"], "dailyRemainingCents", "weeklyRemainingCents", [".call", ["global", "Math"], "round", ["number/multiply", "totalCostUsd", 100]]]
+          ]
+        ],
+        [
+          "define",
           "persistPhase",
           [
             "lambda",
@@ -5198,7 +5240,7 @@
                       "quote",
                       ""
                     ],
-                    "costCents": 0,
+                    "costCents": ["cond", [["number/greaterThan", "totalCostUsd", 0], [".call", ["global", "Math"], "round", ["number/multiply", "totalCostUsd", 100]]], ["else", 0]],
                     "costUsd": "totalCostUsd",
                     "digestPath": "digestRel",
                     "domain": [
@@ -5214,6 +5256,7 @@
                       "options",
                       "leadId"
                     ],
+                    "ledgerRecorded": "ledgerRecorded",
                     "level": [
                       ".",
                       "meta",
@@ -5230,6 +5273,7 @@
                     ],
                     "ok": "ok",
                     "phase": "phaseName",
+                    "pid": [".", ["global", "process"], "pid"],
                     "prefix": "prefix",
                     "promotedTaskIds": "promotedTaskIds",
                     "relatedUrls": "relatedUrls",
@@ -5237,6 +5281,7 @@
                     "reportMarkdown": "reportMarkdown",
                     "reportPath": "reportPath",
                     "slug": "slug",
+                    "startedAt": "startedAt",
                     "title": [
                       ".",
                       "meta",
@@ -5244,6 +5289,7 @@
                     ],
                     "tokens": "totalTokens",
                     "turns": "totalTurns",
+                    "updatedAt": [".call", ["new", "Date"], "toISOString"],
                     "url": [
                       ".",
                       "meta",
@@ -5294,6 +5340,58 @@
             ]
           ]
         ],
+        [
+          "define",
+          "onTermSignal",
+          [
+            "lambda",
+            [],
+            [
+              "try",
+              [
+                "block",
+                ["set!", "errMsg", ["quote", "interrupted-by-signal"]],
+                [
+                  "if",
+                  ["existsSync", "wtDir"],
+                  [
+                    "block",
+                    ["define", "sigSt", ["gitExec", "wtDir", ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-uall"]]]],
+                    [
+                      "if",
+                      ["and", [".", "sigSt", "ok"], ["number/greaterThan", [".", [".call", [".", "sigSt", "stdout"], "trim"], "length"], 0]],
+                      [
+                        "block",
+                        ["gitExec", "wtDir", ["array/make", ["quote", "add"], ["quote", "-A"]]],
+                        ["define", "sigCom", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["template", ["quote", "wip(research): signal-checkpoint for "], "slug"]]]],
+                        ["if", [".", "sigCom", "ok"], ["set!", "wipSaved", true]]
+                      ]
+                    ],
+                    ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "wtDir"]],
+                    ["rmSync", "wtDir", { "force": true, "recursive": true }]
+                  ]
+                ],
+                ["define", "sigCents", ["estimateResearchRunCostCents", "totalCostUsd", "totalInputTokens", "totalOutputTokens", "totalCacheReadTokens", "totalTokens", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"]]],
+                [
+                  "if",
+                  ["not", "ledgerRecorded"],
+                  [
+                    "block",
+                    ["recordResearchLedgerEntry", "ledgerPath", { "branchName": "branchName", "channel": ["quote", "autonomous-execute"], "costCents": "sigCents", "dateCompact": "dateCompact", "domain": [".", "meta", "domain"], "id": "runId", "level": [".", "meta", "level"], "outcome": ["quote", "discard_branch"], "promoted": false, "tokens": "totalTokens", "weekKey": ["isoWeekKeyFromDateCompact", "dateCompact"] }, 500],
+                    ["set!", "ledgerRecorded", true]
+                  ]
+                ],
+                ["ts/call", "persistPhase", ["quote", "failed"]],
+                ["updateInboxLeadStatus", "repoRoot", [".", "options", "leadId"], [".", "options", "url"], "meta", ["quote", "failed"], "branchName", ["quote", "0/12"]]
+              ],
+              "_sigErr",
+              ["undefined"]
+            ]
+          ]
+        ],
+        [".call", ["global", "process"], "once", ["quote", "SIGTERM"], "onTermSignal"],
+        [".call", ["global", "process"], "once", ["quote", "SIGINT"], "onTermSignal"],
+        ["updateInboxLeadStatus", "repoRoot", [".", "options", "leadId"], [".", "options", "url"], "meta", ["quote", "running"], "branchName", ["quote", "0/12"]],
         [
           "try",
           [
@@ -5510,6 +5608,10 @@
                   [
                     "modelOverride",
                     "string | undefined = undefined"
+                  ],
+                  [
+                    "maxTurnsOverride",
+                    "number | undefined = undefined"
                   ]
                 ],
                 [
@@ -5577,6 +5679,9 @@
                       "DEFAULT_RESEARCH_MODEL"
                     ]
                   ],
+                  ["define", "passBudgetCents", ["ts/call", "remainingBudgetCents"]],
+                  ["define", "passMaxBudgetUsd", ["cond", [["number/greaterThan", "passBudgetCents", 0], ["number/divide", "passBudgetCents", 100]], ["else", 0.01]]],
+                  ["define", "passMaxTurns", ["??", "maxTurnsOverride", ["if", "isRepair", "DEFAULT_RESEARCH_REPAIR_MAX_TURNS", "DEFAULT_RESEARCH_MAX_TURNS"]]],
                   [
                     ".call",
                     [
@@ -5600,6 +5705,16 @@
                         " ("
                       ],
                       "modelId",
+                      [
+                        "quote",
+                        ", budget=$"
+                      ],
+                      "passMaxBudgetUsd",
+                      [
+                        "quote",
+                        ", maxTurns="
+                      ],
+                      "passMaxTurns",
                       [
                         "quote",
                         ") "
@@ -5640,6 +5755,8 @@
                               "url"
                             ]
                           },
+                          "maxBudgetUsd": "passMaxBudgetUsd",
+                          "maxTurns": "passMaxTurns",
                           "model": "modelId",
                           "onProgress": [
                             "lambda",
@@ -6174,12 +6291,16 @@
             [
               "if",
               [
-                "=",
-                "dec1",
+                "and",
                 [
-                  "quote",
-                  "run_repair"
-                ]
+                  "=",
+                  "dec1",
+                  [
+                    "quote",
+                    "run_repair"
+                  ]
+                ],
+                ["shouldRunFollowupResearchPass", ["ts/call", "remainingBudgetCents"], 25]
               ],
               [
                 "block",
@@ -6707,7 +6828,8 @@
                         "queueSummary"
                       ],
                       false,
-                      "reviewerModel"
+                      "reviewerModel",
+                      "DEFAULT_RESEARCH_REVIEW_MAX_TURNS"
                     ]
                   ]
                 ],
@@ -6855,12 +6977,16 @@
                 [
                   "if",
                   [
-                    "=",
-                    "revDec",
+                    "and",
                     [
-                      "quote",
-                      "run_revision"
-                    ]
+                      "=",
+                      "revDec",
+                      [
+                        "quote",
+                        "run_revision"
+                      ]
+                    ],
+                    ["shouldRunFollowupResearchPass", ["ts/call", "remainingBudgetCents"], 25]
                   ],
                   [
                     "block",
@@ -6953,7 +7079,8 @@
                             "allBlockers"
                           ],
                           true,
-                          "reviewerModel"
+                          "reviewerModel",
+                          "DEFAULT_RESEARCH_REVIEW_MAX_TURNS"
                         ]
                       ]
                     ],
@@ -8462,6 +8589,78 @@
           ]
         ],
         [
+          ".call",
+          ["global", "process"],
+          "off",
+          ["quote", "SIGTERM"],
+          "onTermSignal"
+        ],
+        [
+          ".call",
+          ["global", "process"],
+          "off",
+          ["quote", "SIGINT"],
+          "onTermSignal"
+        ],
+        [
+          "if",
+          ["not", "ledgerRecorded"],
+          [
+            "try",
+            [
+              "block",
+              [
+                "recordResearchLedgerEntry",
+                "ledgerPath",
+                {
+                  "branchName": "branchName",
+                  "channel": [
+                    "quote",
+                    "autonomous-execute"
+                  ],
+                  "costCents": "costCents",
+                  "dateCompact": "dateCompact",
+                  "domain": [
+                    ".",
+                    "meta",
+                    "domain"
+                  ],
+                  "id": "runId",
+                  "level": [
+                    ".",
+                    "meta",
+                    "level"
+                  ],
+                  "outcome": [
+                    "if",
+                    "ok",
+                    [
+                      "quote",
+                      "promote_to_deep_dive"
+                    ],
+                    [
+                      "quote",
+                      "discard_branch"
+                    ]
+                  ],
+                  "promoted": "ok",
+                  "tokens": "totalTokens",
+                  "weekKey": [
+                    "isoWeekKeyFromDateCompact",
+                    "dateCompact"
+                  ]
+                },
+                500
+              ],
+              ["set!", "ledgerRecorded", true]
+            ],
+            "ledErr",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
           "define",
           "finalReport",
           {
@@ -8507,6 +8706,7 @@
               "options",
               "leadId"
             ],
+            "ledgerRecorded": "ledgerRecorded",
             "level": [
               ".",
               "meta",
@@ -8538,6 +8738,7 @@
             ],
             "ok": "ok",
             "phase": "terminalPhase",
+            "pid": [".", ["global", "process"], "pid"],
             "prefix": "prefix",
             "promotedTaskIds": "promotedTaskIds",
             "relatedUrls": "relatedUrls",
@@ -8601,6 +8802,7 @@
               ]
             ],
             "slug": "slug",
+            "startedAt": "startedAt",
             "title": [
               ".",
               "meta",
@@ -8608,6 +8810,7 @@
             ],
             "tokens": "totalTokens",
             "turns": "totalTurns",
+            "updatedAt": [".call", ["new", "Date"], "toISOString"],
             "url": [
               ".",
               "meta",
@@ -8661,55 +8864,6 @@
           ]
         ],
         [
-          "try",
-          [
-            "recordResearchLedgerEntry",
-            "ledgerPath",
-            {
-              "branchName": "branchName",
-              "channel": [
-                "quote",
-                "autonomous-execute"
-              ],
-              "costCents": "costCents",
-              "dateCompact": "dateCompact",
-              "domain": [
-                ".",
-                "meta",
-                "domain"
-              ],
-              "id": "runId",
-              "level": [
-                ".",
-                "meta",
-                "level"
-              ],
-              "outcome": [
-                "if",
-                "ok",
-                [
-                  "quote",
-                  "promote_to_deep_dive"
-                ],
-                [
-                  "quote",
-                  "discard_branch"
-                ]
-              ],
-              "promoted": "ok",
-              "tokens": "totalTokens",
-              "weekKey": [
-                "isoWeekKeyFromDateCompact",
-                "dateCompact"
-              ]
-            }
-          ],
-          "ledErr",
-          [
-            "undefined"
-          ]
-        ],
-        [
           "updateInboxLeadStatus",
           "repoRoot",
           [
@@ -8723,7 +8877,7 @@
             "url"
           ],
           "meta",
-          "terminalPhase",
+          ["inboxStatusFromTerminalPhase", "terminalPhase"],
           "branchName",
           [
             "template",
