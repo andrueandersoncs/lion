@@ -1,0 +1,42 @@
+{
+  "version": "0.27.0",
+  "minor": 27,
+  "frozenAt": "2026-12-06",
+  "description": "Frozen minor-release BWC fixture for Lion 0.27.x covering wire v1, wire DAG v1, snapshot persistence, and LCB2 v2 columnar dict/RLE/delta + deflate-raw Prolly blocks.",
+  "wireCases": [
+    {
+      "name": "v0.27 exact rational cancellation and nested structure",
+      "wire": {
+        "ratio": { "$lion/rational": ["355", "113"] },
+        "zero": 0,
+        "meta": { "version": "0.27.0", "exact": true }
+      }
+    }
+  ],
+  "wireDagCases": [],
+  "snapshotCases": [
+    {
+      "name": "v0.27 negated filter snapshot with exact rational threshold",
+      "snapshot": [
+        "begin",
+        ["relation", "item", ["id", "score"]],
+        ["relation", "blocked", ["id"]],
+        ["relation", "ok_item", ["id"]],
+        ["fact", ["item", "i1", 10], ["item", "i2", 20], ["blocked", "i1"]],
+        ["rule", ["ok_item", "?id"], ["item", "?id", "?s"], ["number/greaterThan", "?s", 5], ["not", ["blocked", "?id"]]]
+      ],
+      "query": ["query", ["ok_item", "?id"]],
+      "expected": [{ "id": "i2" }]
+    }
+  ],
+  "prollyCases": [
+    {
+      "name": "v0.27 LCB2 v2 columnar dict/RLE/delta + deflate-raw leaf block",
+      "kind": "v2-columnar-block",
+      "blockBase64": "TENCMgIB7fQ53YLgRT+gVGrk4Vm4GBIUV1AE0Oloy4ekDD+9ZZTd1MuKGlEUheF32eMT8FwrqVeRGog6kGWXjW3aQOO7h38lncsk4yaom0L92epX1lvsL+eXmLdvcVz3Mcf1fIwU168rT27j6Xi7nvaRprIsj/T+psPxfNtFited203Kvn2qH/Pgn5/8P7z7+x5O+1vM27goUtx31zWW9P4j8FKK0+HbT7wP9FgeSwo9cyZe7vMmUgio2HC4yYzCqIzG6IzBmBifGV8iRabIFJkiU2SKTJEpMkWmyBSFolAUikJRKApFoSgUhaJQVIpKUSkqRaWoFJWiUlSKStEoGkWjaBSNolE0ikbRKBpFp+gUnaJTdIpO0Sk6RafoFINiUAyKQTEoBsWgGBSDYlBMFFPmFHm6HI4xx8vzaeVKsMY8lRRXxfzrErG7//4HhWzEMrFMLBPLxDKxTCwTy8QyWUamkW1kHFlH5pF9ZCBZSCaSjWQkWUlmkp1kKFlKppKtZCxZS+aSvWQwWUwmk81kNFlNZpPdZDhZTqaT7WQ8WU/mk/1kQFlQJpQNZURZUWaUHWVIWVKmlC1lTFlT5pQ9ZVBZVCaVTWVUWVWwPlK8xlxS3P9g/OtKn39c4h/fAQ==",
+      "expectedCount": 72,
+      "expectedFirstKey": "row:000",
+      "expectedLastKey": "row:071"
+    }
+  ]
+}

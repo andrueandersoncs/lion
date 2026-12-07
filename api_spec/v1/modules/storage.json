@@ -1,0 +1,71 @@
+{
+  "module": "storage",
+  "package": "@lionlang/core",
+  "description": "Content-addressed Prolly B-tree storage and versioned v1/v2 columnar block codec.",
+  "symbols": [
+    {
+      "name": "MemoryBlockStore",
+      "subpath": "./logic/prolly",
+      "kind": "class",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Pure in-memory content-addressed Prolly BlockStore."
+    },
+    {
+      "name": "buildProllyTree",
+      "subpath": "./logic/prolly",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Builds a history-independent content-addressed Prolly B-tree from sorted entries."
+    },
+    {
+      "name": "readProllyEntries",
+      "subpath": "./logic/prolly",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Reads all key-value entries from a Prolly root in sorted order."
+    },
+    {
+      "name": "diffProllyTrees",
+      "subpath": "./logic/prolly",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Computes structural O(diff) deltas between two content-addressed Prolly roots."
+    },
+    {
+      "name": "columnarBlockCodec",
+      "subpath": "./logic/columnar-block-codec",
+      "kind": "constant",
+      "since": "0.27.0",
+      "lifecycle": "stable",
+      "notes": "Version-tagged v2 columnar dict/RLE/delta + deflate-raw codec with full v1 row-JSON decode compatibility."
+    },
+    {
+      "name": "v1BlockCodec",
+      "subpath": "./logic/columnar-block-codec",
+      "kind": "constant",
+      "since": "0.27.0",
+      "lifecycle": "stable",
+      "notes": "Legacy v1 UTF-8 JSON Prolly block encoder that decodes both v1 and v2 blocks for BWC verification."
+    },
+    {
+      "name": "decodeProllyBlock",
+      "subpath": "./logic/columnar-block-codec",
+      "kind": "function",
+      "since": "0.27.0",
+      "lifecycle": "stable",
+      "notes": "Decodes both v2 LCB2 columnar blocks (verifying embedded SHA-256) and legacy v1 UTF-8 JSON Prolly blocks."
+    },
+    {
+      "name": "inspectProllyBlock",
+      "subpath": "./logic/columnar-block-codec",
+      "kind": "function",
+      "since": "0.27.0",
+      "lifecycle": "stable",
+      "notes": "Inspects serialized Prolly block bytes for format version (1 or 2), compression status, and byte length."
+    }
+  ]
+}

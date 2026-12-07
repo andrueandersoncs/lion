@@ -101,6 +101,14 @@
       ]
     },
     {
+      "from": "./execution-limits-kernel.ts",
+      "fromSpec": "specs/cli/execution-limits-kernel.lion.json",
+      "names": [
+        "buildExecutionLimits",
+        "validateExecutionLimits"
+      ]
+    },
+    {
       "from": "./arch-diff.ts",
       "fromSpec": "specs/cli/arch-diff.lion.json",
       "names": [
@@ -772,6 +780,39 @@
       ]
     },
     {
+      "name": "maxMsFlag",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Flag",
+          "Int",
+          [
+            "quote",
+            "max-ms"
+          ]
+        ],
+        "pipe",
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Cooperative wall-clock time limit in milliseconds per request"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
+      ]
+    },
+    {
       "name": "maxFactsFlag",
       "export": false,
       "afterFunctions": true,
@@ -1134,6 +1175,7 @@
               ]
             ],
             "maxFacts": "maxFactsFlag",
+            "maxMs": "maxMsFlag",
             "maxSteps": "maxStepsFlag",
             "maxTenants": [
               ".call",
@@ -1715,6 +1757,20 @@
                 ],
                 [
                   "define",
+                  "maxMsVal",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "maxMs"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
                   "maxFactsVal",
                   [
                     ".call",
@@ -1729,42 +1785,53 @@
                 ],
                 [
                   "define",
+                  "serveLimitErr",
+                  [
+                    "validateExecutionLimits",
+                    "maxStepsVal",
+                    "maxMsVal",
+                    "maxFactsVal"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "value/undefined?",
+                      "serveLimitErr"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "CliError.UserError",
+                          {
+                            "cause": [
+                              "new",
+                              "Error",
+                              "serveLimitErr"
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
                   "limitsObj",
                   [
-                    "as",
-                    {},
-                    "Record<string, number>"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      "value/undefined?",
-                      "maxStepsVal"
-                    ]
-                  ],
-                  [
-                    "set-prop!",
-                    "limitsObj",
-                    "maxSteps",
-                    "maxStepsVal"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      "value/undefined?",
-                      "maxFactsVal"
-                    ]
-                  ],
-                  [
-                    "set-prop!",
-                    "limitsObj",
-                    "maxFacts",
+                    "buildExecutionLimits",
+                    "maxStepsVal",
+                    "maxMsVal",
                     "maxFactsVal"
                   ]
                 ],
@@ -2148,20 +2215,10 @@
                 [
                   "if",
                   [
-                    "or",
+                    "not",
                     [
-                      "not",
-                      [
-                        "value/undefined?",
-                        "maxStepsVal"
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "value/undefined?",
-                        "maxFactsVal"
-                      ]
+                      "value/undefined?",
+                      "limitsObj"
                     ]
                   ],
                   [
@@ -2539,6 +2596,7 @@
           ],
           {
             "maxFacts": "maxFactsFlag",
+            "maxMs": "maxMsFlag",
             "maxSteps": "maxStepsFlag",
             "operatorToken": "operatorTokenFlag",
             "readOnly": "serveReadOnlyFlag",
@@ -2668,6 +2726,20 @@
                 ],
                 [
                   "define",
+                  "maxMsVal",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "maxMs"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
                   "maxFactsVal",
                   [
                     ".call",
@@ -2682,6 +2754,58 @@
                 ],
                 [
                   "define",
+                  "mcpLimitErr",
+                  [
+                    "validateExecutionLimits",
+                    "maxStepsVal",
+                    "maxMsVal",
+                    "maxFactsVal"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "value/undefined?",
+                      "mcpLimitErr"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "CliError.UserError",
+                          {
+                            "cause": [
+                              "new",
+                              "Error",
+                              "mcpLimitErr"
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "mcpLimits",
+                  [
+                    "buildExecutionLimits",
+                    "maxStepsVal",
+                    "maxMsVal",
+                    "maxFactsVal"
+                  ]
+                ],
+                [
+                  "define",
                   "mcpOpts",
                   [
                     "as",
@@ -2692,71 +2816,17 @@
                 [
                   "if",
                   [
-                    "or",
+                    "not",
                     [
-                      "not",
-                      [
-                        "value/undefined?",
-                        "maxStepsVal"
-                      ]
-                    ],
-                    [
-                      "not",
-                      [
-                        "value/undefined?",
-                        "maxFactsVal"
-                      ]
+                      "value/undefined?",
+                      "mcpLimits"
                     ]
                   ],
                   [
-                    "block",
-                    [
-                      "define",
-                      "lim",
-                      [
-                        "as",
-                        {},
-                        "Record<string, number>"
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "not",
-                        [
-                          "value/undefined?",
-                          "maxStepsVal"
-                        ]
-                      ],
-                      [
-                        "set-prop!",
-                        "lim",
-                        "maxSteps",
-                        "maxStepsVal"
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "not",
-                        [
-                          "value/undefined?",
-                          "maxFactsVal"
-                        ]
-                      ],
-                      [
-                        "set-prop!",
-                        "lim",
-                        "maxFacts",
-                        "maxFactsVal"
-                      ]
-                    ],
-                    [
-                      "set-prop!",
-                      "mcpOpts",
-                      "limits",
-                      "lim"
-                    ]
+                    "set-prop!",
+                    "mcpOpts",
+                    "limits",
+                    "mcpLimits"
                   ]
                 ],
                 [

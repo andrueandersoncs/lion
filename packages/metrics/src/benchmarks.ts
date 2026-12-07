@@ -7,6 +7,7 @@
 
 import { Effect } from "effect";
 import { evaluate, type Lion } from "./lion.ts";
+import { alternatingSideForSlot, classifyPairedVerdict, computeConfirmationRunCount, CONFIRMATION_TARGET_MS, DEFAULT_INITIAL_PAIR_RUNS, DEFAULT_REGRESSION_THRESHOLD_RATIO, isValidMaxMsBudget, MAX_CONFIRMATION_RUNS, MIN_CONFIRMATION_RUNS, type PairedVerdict, shouldTriggerConfirmation } from "./paired-bench-kernel.ts";
 import { computeStudentTLcb, selectBestByStudentTLcb, type StudentTCandidateInput, type StudentTSelectionResult } from "./yardstick-fidelity.ts";
 
 export interface Benchmark {
@@ -14,6 +15,13 @@ export interface Benchmark {
   readonly goalDirected?: false;
   readonly name: string;
   readonly program: unknown;
+}
+
+export interface BenchmarkRunOptions {
+  /** Cooperative wall-clock interrupt budget in milliseconds. */
+  readonly maxMs?: number | undefined;
+  /** Override repetition count (default 5). */
+  readonly runs?: number | undefined;
 }
 
 export interface BenchmarkTimingStats {
@@ -24,6 +32,33 @@ export interface BenchmarkTimingStats {
   readonly samples: readonly number[];
   readonly standardErrorMs: number;
   readonly upperConfidenceMs: number;
+}
+
+export interface PairedBenchmarkOptions {
+  readonly initialRuns?: number | undefined;
+  readonly maxConfirmationRuns?: number | undefined;
+  readonly maxMs?: number | undefined;
+  readonly minConfirmationRuns?: number | undefined;
+  readonly regressionThreshold?: number | undefined;
+  readonly targetConfirmationMs?: number | undefined;
+}
+
+export interface PairedBenchmarkMeasurement {
+  readonly baselineMedianMs: number;
+  readonly baselineStats: BenchmarkTimingStats;
+  readonly candidateMedianMs: number;
+  readonly candidateStats: BenchmarkTimingStats;
+  readonly ratio: number;
+  readonly runs: number;
+}
+
+export interface PairedBenchmarkComparison {
+  readonly confirmationRuns: number;
+  readonly confirmed?: PairedBenchmarkMeasurement;
+  readonly initial: PairedBenchmarkMeasurement;
+  readonly regressionThreshold: number;
+  readonly triggeredConfirmation: boolean;
+  readonly verdict: PairedVerdict;
 }
 
 const FACTS = 20_000;
@@ -40,7 +75,7 @@ const RULE_CLAIMS = 20;
 
 const FIB = ["lambda", ["n"], ["cond", [["number/lessThan", "n", 2], "n"], ["else", ["number/add", ["fib", ["number/subtract", "n", 1]], ["fib", ["number/subtract", "n", 2]]]]]];
 
-const RUNS = 3;
+const RUNS = 5;
 
 const range = (length: number): number[] =>
   Array.from({ length }, ((_, index) => index));
@@ -57,23 +92,35 @@ const roads = (): unknown[][] => {
   return (range(3000)).map((() => ["road", next(1000), next(1000), (1 + next(9))]));
 };
 
-const once = (lion: Lion, __p1: Benchmark): Effect.Effect<number | undefined> => {
+const once = (lion: Lion, __p1: Benchmark, maxMs: number | undefined): Effect.Effect<number | undefined> => {
   const goalDirected = __p1.goalDirected;
   const program = __p1.program;
+  const runOpts = (goalDirected === false ? { goalDirected } : {  }) as Record<string, unknown>;
+  if ((maxMs !== undefined) && isValidMaxMsBudget(maxMs)) {
+    runOpts.maxMs = maxMs;
+  }
   return Effect.gen(function* () {
   const started = performance.now();
-  const outcome = yield* evaluate(lion, program, (goalDirected === false ? { goalDirected } : {  }));
+  const outcome = yield* evaluate(lion, program, runOpts);
   return outcome.ok ? (performance.now() - started) : undefined;
 });
 };
 
-/** Times a benchmark over RUNS repetitions and returns median plus one-sided 95% Student-t lower/upper confidence bounds instead of raw Math.min outliers. */
-export const timeOfWithStats = (lion: Lion, benchmark: Benchmark): Effect.Effect<BenchmarkTimingStats | undefined> =>
+const toBenchmarkTimingStats = (samples: readonly number[]): BenchmarkTimingStats => {
+  const stats = computeStudentTLcb(samples, false);
+  return { "lowerConfidenceMs": stats.lowerConfidenceBound, "meanMs": stats.mean, "medianMs": stats.median, "n": stats.n, samples, "standardErrorMs": stats.standardError, "upperConfidenceMs": stats.upperConfidenceBound };
+};
+
+/** Times a benchmark over RUNS repetitions (default 5) with optional cooperative maxMs budget and returns median plus one-sided 95% Student-t lower/upper confidence bounds instead of raw Math.min outliers. */
+export const timeOfWithStats = (lion: Lion, benchmark: Benchmark, options: BenchmarkRunOptions | undefined): Effect.Effect<BenchmarkTimingStats | undefined> =>
   Effect.gen(function* () {
+  const opts = options ?? {  };
+  const runCount = opts.runs ?? RUNS;
+  const maxMs = opts.maxMs;
   const samples = [] as number[];
-  for (let run = 0; run < RUNS; run += 1) {
+  for (let run = 0; run < runCount; run += 1) {
     {
-      const time = yield* once(lion, benchmark);
+      const time = yield* once(lion, benchmark, maxMs);
       if (time === undefined) {
         {
           return undefined;
@@ -82,16 +129,96 @@ export const timeOfWithStats = (lion: Lion, benchmark: Benchmark): Effect.Effect
       samples.push(time);
     }
   }
-  const stats = computeStudentTLcb(samples, false);
-  return { "lowerConfidenceMs": stats.lowerConfidenceBound, "meanMs": stats.mean, "medianMs": stats.median, "n": stats.n, samples, "standardErrorMs": stats.standardError, "upperConfidenceMs": stats.upperConfidenceBound };
+  return toBenchmarkTimingStats(samples);
 });
 
-/** Returns the robust median timing across RUNS repetitions (replacing lucky Math.min outliers). */
-export const timeOf = (lion: Lion, benchmark: Benchmark): Effect.Effect<number | undefined> =>
+/** Returns the robust median timing across RUNS repetitions (replacing lucky Math.min outliers) with optional cooperative maxMs wall-clock limit. */
+export const timeOf = (lion: Lion, benchmark: Benchmark, options: BenchmarkRunOptions | undefined): Effect.Effect<number | undefined> =>
   Effect.gen(function* () {
-  const stats = yield* timeOfWithStats(lion, benchmark);
+  const stats = yield* timeOfWithStats(lion, benchmark, options);
   return stats === undefined ? undefined : stats.medianMs;
 });
+
+/** Summarizes paired baseline and candidate timing samples using robust medians, Student-t confidence bounds, and candidate/baseline latency ratio. */
+export const summarizePairedTimings = (baselineSamples: readonly number[], candidateSamples: readonly number[]): PairedBenchmarkMeasurement => {
+  const baselineStats = toBenchmarkTimingStats(baselineSamples);
+  const candidateStats = toBenchmarkTimingStats(candidateSamples);
+  const baseMed = baselineStats.medianMs;
+  const candMed = candidateStats.medianMs;
+  const ratio = baseMed <= 0 ? 1 : (candMed / baseMed);
+  return { "baselineMedianMs": baseMed, baselineStats, "candidateMedianMs": candMed, candidateStats, ratio, "runs": baselineSamples.length };
+};
+
+const runAlternatingPairs = (sampleBaseline: (pairIndex: number) => Effect.Effect<number | undefined>, sampleCandidate: (pairIndex: number) => Effect.Effect<number | undefined>, startPairIndex: number, pairCount: number, baselineSamples: number[], candidateSamples: number[]): Effect.Effect<boolean> =>
+  Effect.gen(function* () {
+  for (let offset = 0; offset < pairCount; offset += 1) {
+    {
+      const pairIdx = startPairIndex + offset;
+      for (let slot = 0; slot < 2; slot += 1) {
+        {
+          const side = alternatingSideForSlot(pairIdx, slot);
+          if (side === "baseline") {
+            {
+              const t = yield* sampleBaseline(pairIdx);
+              if (t === undefined) {
+                return false;
+              }
+              baselineSamples.push(t);
+            }
+          } else {
+            {
+              const t = yield* sampleCandidate(pairIdx);
+              if (t === undefined) {
+                return false;
+              }
+              candidateSamples.push(t);
+            }
+          }
+        }
+      }
+    }
+  }
+  return true;
+});
+
+/** Runs fast alternating AB/BA paired median screening (default 5 runs) and escalates to 30-100 alternating confirmationRuns strictly when initial ratio exceeds regressionThreshold (honoring caveat dk-c-bench-ci-duration-and-bwc-fixture-churn). */
+export const comparePairedBenchmarkSamplers = (sampleBaseline: (pairIndex: number) => Effect.Effect<number | undefined>, sampleCandidate: (pairIndex: number) => Effect.Effect<number | undefined>, options: PairedBenchmarkOptions | undefined): Effect.Effect<PairedBenchmarkComparison | undefined> =>
+  Effect.gen(function* () {
+  const opts = options ?? {  };
+  const initialRuns = opts.initialRuns ?? DEFAULT_INITIAL_PAIR_RUNS;
+  const threshold = opts.regressionThreshold ?? DEFAULT_REGRESSION_THRESHOLD_RATIO;
+  const targetMs = opts.targetConfirmationMs ?? CONFIRMATION_TARGET_MS;
+  const minConfirm = opts.minConfirmationRuns ?? MIN_CONFIRMATION_RUNS;
+  const maxConfirm = opts.maxConfirmationRuns ?? MAX_CONFIRMATION_RUNS;
+  const baselineSamples = [] as number[];
+  const candidateSamples = [] as number[];
+  const initOk = yield* runAlternatingPairs(sampleBaseline, sampleCandidate, 0, initialRuns, baselineSamples, candidateSamples);
+  if (!(initOk)) {
+    return undefined;
+  }
+  const initial = summarizePairedTimings(baselineSamples, candidateSamples);
+  const triggered = shouldTriggerConfirmation(initial.ratio, threshold);
+  if (!(triggered)) {
+    return { "confirmationRuns": 0, initial, "regressionThreshold": threshold, "triggeredConfirmation": false, "verdict": classifyPairedVerdict(initial.ratio, initial.ratio, threshold, 0, false) };
+  }
+  const rawConfirmRuns = computeConfirmationRunCount(initial.baselineMedianMs, initial.candidateMedianMs, targetMs);
+  const boundedConfirmRuns = Math.max(minConfirm, Math.min(maxConfirm, rawConfirmRuns));
+  const extraPairs = Math.max(0, (boundedConfirmRuns - initialRuns));
+  const confirmOk = yield* runAlternatingPairs(sampleBaseline, sampleCandidate, initialRuns, extraPairs, baselineSamples, candidateSamples);
+  if (!(confirmOk)) {
+    return undefined;
+  }
+  const confirmed = summarizePairedTimings(baselineSamples, candidateSamples);
+  const confirmationRuns = confirmed.runs;
+  return { confirmationRuns, confirmed, initial, "regressionThreshold": threshold, "triggeredConfirmation": true, "verdict": classifyPairedVerdict(initial.ratio, confirmed.ratio, threshold, confirmationRuns, true) };
+});
+
+/** Compares baseline and candidate Lion evaluators on one benchmark using alternating AB/BA paired medians with automatic 30-100 confirmation runs on suspected regressions and optional cooperative maxMs wall-clock interrupts. */
+export const comparePairedBenchmark = (baselineLion: Lion, candidateLion: Lion, benchmark: Benchmark, options: PairedBenchmarkOptions | undefined): Effect.Effect<PairedBenchmarkComparison | undefined> => {
+  const opts = options ?? {  };
+  const maxMs = opts.maxMs;
+  return comparePairedBenchmarkSamplers(((_pairIndex) => once(baselineLion, benchmark, maxMs)), ((_pairIndex) => once(candidateLion, benchmark, maxMs)), options);
+};
 
 /** Selects the best benchmark candidate by conservative 95% Student-t confidence bound (minimizing latency upper confidence bound rather than lucky minimum samples). */
 export const selectBestBenchmarkCandidate = (candidates: readonly StudentTCandidateInput[]): StudentTSelectionResult =>

@@ -18,6 +18,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { contentHashForLive, verifyProgramFile } from "./ast-tools.ts";
+import { buildExecutionLimits, validateExecutionLimits } from "./execution-limits-kernel.ts";
 import { computeArchitectureDiffBlastRadius, contractReportToCatalogSnapshot, renderArchitectureDiffMarkdown } from "./arch-diff.ts";
 import { type CsvDialectOptions, ingestContractSpecFromFile, ingestCsvText, ingestFromDirectory, type IngestionManifest, type IngestionReport } from "./ingest.ts";
 import { formatJsonParseErrorWithCaret } from "./span-caret.ts";
@@ -102,6 +103,8 @@ const operatorTokenFlag = (Flag.String("operator-token")).pipe(Flag.withDescript
 
 const maxStepsFlag = (Flag.Int("max-steps")).pipe(Flag.withDescription("Maximum evaluation steps per request"), Flag.optional);
 
+const maxMsFlag = (Flag.Int("max-ms")).pipe(Flag.withDescription("Cooperative wall-clock time limit in milliseconds per request"), Flag.optional);
+
 const maxFactsFlag = (Flag.Int("max-facts")).pipe(Flag.withDescription("Maximum base facts allowed in the database"), Flag.optional);
 
 const serveReadOnlyFlag = (Flag.Boolean("read-only")).pipe(Flag.withDescription("Disallow all persistent database mutations"), Flag.withDefault(false));
@@ -112,7 +115,7 @@ const replicaFlag = (Flag.Boolean("replica")).pipe(Flag.withDescription("Run as 
 
 const scopeDomainFlag = (Flag.String("scope-domain")).pipe(Flag.withDescription("Pin reads and ui:// MCP resources to one domain via native Lion db/filter isolation"), Flag.optional);
 
-export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Flag.Boolean("allow-insecure-no-auth")).pipe(Flag.withDefault(false)), "scopeDomain": scopeDomainFlag, "authToken": (Flag.String("auth-token")).pipe(Flag.optional), "cacheDir": (Flag.String("cache-dir")).pipe(Flag.optional), "compactEvery": (Flag.Int("compact-every")).pipe(Flag.withDefault(0)), "corsOrigins": (Flag.String("cors-origin")).pipe(Flag.withDescription("Exact browser Origin to allow via CORS (repeatable; never \"*\")"), Flag.atLeast(0)), "groupCommitMs": (Flag.Int("group-commit-ms")).pipe(Flag.withDefault(0)), "host": (Flag.String("host")).pipe(Flag.withDefault("127.0.0.1")), "idleMs": (Flag.Int("idle-ms")).pipe(Flag.withDefault(60_000)), "live": (Flag.String("live")).pipe(Flag.optional), "maxBodyBytes": (Flag.Int("max-body-bytes")).pipe(Flag.optional), "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "maxTenants": (Flag.Int("max-tenants")).pipe(Flag.withDefault(128)), "multiTenant": (Flag.Boolean("multi-tenant")).pipe(Flag.withDefault(false)), "peerSyncMs": (Flag.Int("peer-sync-ms")).pipe(Flag.withDefault(5000)), "peers": (Flag.String("peer")).pipe(Flag.atLeast(0)), "port": (Flag.Int("port")).pipe(Flag.withDefault(4100)), "quorumNode": (Flag.String("quorum-node")).pipe(Flag.optional), "quorumPeers": (Flag.String("quorum-peer")).pipe(Flag.atLeast(0)), "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "spillThreshold": (Flag.Int("spill-threshold")).pipe(Flag.withDefault(0)), "store": storeFlag, "syncMs": (Flag.Int("sync-ms")).pipe(Flag.withDefault(1000)) }, ((args) => (Effect.gen(function* () {
+export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Flag.Boolean("allow-insecure-no-auth")).pipe(Flag.withDefault(false)), "scopeDomain": scopeDomainFlag, "authToken": (Flag.String("auth-token")).pipe(Flag.optional), "cacheDir": (Flag.String("cache-dir")).pipe(Flag.optional), "compactEvery": (Flag.Int("compact-every")).pipe(Flag.withDefault(0)), "corsOrigins": (Flag.String("cors-origin")).pipe(Flag.withDescription("Exact browser Origin to allow via CORS (repeatable; never \"*\")"), Flag.atLeast(0)), "groupCommitMs": (Flag.Int("group-commit-ms")).pipe(Flag.withDefault(0)), "host": (Flag.String("host")).pipe(Flag.withDefault("127.0.0.1")), "idleMs": (Flag.Int("idle-ms")).pipe(Flag.withDefault(60_000)), "live": (Flag.String("live")).pipe(Flag.optional), "maxBodyBytes": (Flag.Int("max-body-bytes")).pipe(Flag.optional), "maxFacts": maxFactsFlag, "maxMs": maxMsFlag, "maxSteps": maxStepsFlag, "maxTenants": (Flag.Int("max-tenants")).pipe(Flag.withDefault(128)), "multiTenant": (Flag.Boolean("multi-tenant")).pipe(Flag.withDefault(false)), "peerSyncMs": (Flag.Int("peer-sync-ms")).pipe(Flag.withDefault(5000)), "peers": (Flag.String("peer")).pipe(Flag.atLeast(0)), "port": (Flag.Int("port")).pipe(Flag.withDefault(4100)), "quorumNode": (Flag.String("quorum-node")).pipe(Flag.optional), "quorumPeers": (Flag.String("quorum-peer")).pipe(Flag.atLeast(0)), "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "spillThreshold": (Flag.Int("spill-threshold")).pipe(Flag.withDefault(0)), "store": storeFlag, "syncMs": (Flag.Int("sync-ms")).pipe(Flag.withDefault(1000)) }, ((args) => (Effect.gen(function* () {
   if ((args.port < 1) || (args.port > 65_535)) {
     return yield* Effect.fail(new CliError.UserError({ "cause": new Error("Port must be between 1 and 65535.") }));
   }
@@ -141,14 +144,13 @@ export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Fla
     }
   }
   const maxStepsVal = Option.getOrUndefined(args.maxSteps);
+  const maxMsVal = Option.getOrUndefined(args.maxMs);
   const maxFactsVal = Option.getOrUndefined(args.maxFacts);
-  const limitsObj = {  } as Record<string, number>;
-  if (!(((maxStepsVal) === undefined))) {
-    limitsObj.maxSteps = maxStepsVal;
+  const serveLimitErr = validateExecutionLimits(maxStepsVal, maxMsVal, maxFactsVal);
+  if (!(((serveLimitErr) === undefined))) {
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error(serveLimitErr) }));
   }
-  if (!(((maxFactsVal) === undefined))) {
-    limitsObj.maxFacts = maxFactsVal;
-  }
+  const limitsObj = buildExecutionLimits(maxStepsVal, maxMsVal, maxFactsVal);
   const serverOpts = { "host": args.host, "port": args.port } as Record<string, unknown>;
   if (args.allowInsecureNoAuth) {
     serverOpts.allowInsecureNoAuth = true;
@@ -194,7 +196,7 @@ export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Fla
       }
     }
   }
-  if (!(((maxStepsVal) === undefined)) || !(((maxFactsVal) === undefined))) {
+  if (!(((limitsObj) === undefined))) {
     serverOpts.limits = limitsObj;
   }
   if (!(((opened) === undefined))) {
@@ -236,26 +238,23 @@ export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Fla
   return yield* Effect.never;
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with --store, --replica, --multi-tenant, --group-commit-ms, --compact-every, --peer gossip, and --auth-token)"));
 
-export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "operatorToken": operatorTokenFlag, "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "scopeDomain": scopeDomainFlag, "store": storeFlag }, ((args) => (Effect.gen(function* () {
+export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxMs": maxMsFlag, "maxSteps": maxStepsFlag, "operatorToken": operatorTokenFlag, "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "scopeDomain": scopeDomainFlag, "store": storeFlag }, ((args) => (Effect.gen(function* () {
   const storeSpec = Option.getOrUndefined(args.store);
   if (args.replica && ((storeSpec) === undefined)) {
     return yield* Effect.fail(new CliError.UserError({ "cause": new Error("--replica requires --store <path-or-s3-url>.") }));
   }
   const opened = (storeSpec) === undefined ? undefined : (yield* (openStoreFromSpec(storeSpec, { "replica": args.replica })).pipe(Effect.mapError(toUserError)));
   const maxStepsVal = Option.getOrUndefined(args.maxSteps);
+  const maxMsVal = Option.getOrUndefined(args.maxMs);
   const maxFactsVal = Option.getOrUndefined(args.maxFacts);
+  const mcpLimitErr = validateExecutionLimits(maxStepsVal, maxMsVal, maxFactsVal);
+  if (!(((mcpLimitErr) === undefined))) {
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error(mcpLimitErr) }));
+  }
+  const mcpLimits = buildExecutionLimits(maxStepsVal, maxMsVal, maxFactsVal);
   const mcpOpts = {  } as Record<string, unknown>;
-  if (!(((maxStepsVal) === undefined)) || !(((maxFactsVal) === undefined))) {
-    {
-      const lim = {  } as Record<string, number>;
-      if (!(((maxStepsVal) === undefined))) {
-        lim.maxSteps = maxStepsVal;
-      }
-      if (!(((maxFactsVal) === undefined))) {
-        lim.maxFacts = maxFactsVal;
-      }
-      mcpOpts.limits = lim;
-    }
+  if (!(((mcpLimits) === undefined))) {
+    mcpOpts.limits = mcpLimits;
   }
   if (!(((opened) === undefined))) {
     {

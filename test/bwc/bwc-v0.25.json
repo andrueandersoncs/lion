@@ -1,0 +1,54 @@
+{
+  "version": "0.25.0",
+  "minor": 25,
+  "frozenAt": "2026-12-06",
+  "description": "Frozen minor-release BWC fixture for Lion 0.25.x covering lossless wire v1 rationals/escaped records, snapshot v1 programs, and v1 Prolly leaf canonical hashing.",
+  "wireCases": [
+    {
+      "name": "v0.25 exact rational and escaped record",
+      "wire": {
+        "amount": { "$lion/rational": ["1", "3"] },
+        "bigint": { "$lion/rational": ["9007199254740993", "1"] },
+        "escaped": { "$lion/escaped": { "$lion/rational": "literal-tag" } },
+        "tags": ["bwc", "v0.25"]
+      }
+    }
+  ],
+  "wireDagCases": [],
+  "snapshotCases": [
+    {
+      "name": "v0.25 relation facts and recursive reachability snapshot",
+      "snapshot": [
+        "begin",
+        ["relation", "edge", ["from", "to"]],
+        ["relation", "reach", ["from", "to"]],
+        ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
+        ["rule", ["reach", "?x", "?y"], ["edge", "?x", "?y"]],
+        ["rule", ["reach", "?x", "?z"], ["reach", "?x", "?y"], ["edge", "?y", "?z"]]
+      ],
+      "query": ["query", ["reach", "a", "?to"]],
+      "expected": [{ "to": "b" }, { "to": "c" }]
+    }
+  ],
+  "prollyCases": [
+    {
+      "name": "v0.25 v1 Prolly leaf canonical SHA-256 and decode",
+      "kind": "v1-leaf-hash",
+      "node": {
+        "kind": "leaf",
+        "entries": [
+          {
+            "key": "fact:order:1",
+            "value": "{\"id\":1,\"total\":{\"$lion/rational\":[\"1\",\"3\"]}}"
+          },
+          {
+            "key": "fact:order:2",
+            "value": "{\"id\":2,\"total\":42}"
+          }
+        ]
+      },
+      "expectedSha256": "cbf85a8ada5783491588c2675a8bcfdccc21d9502bdfbd5886692a479aea3547",
+      "expectedCount": 2
+    }
+  ]
+}

@@ -20,6 +20,7 @@ import cliPackageJson from "../package.json";
 import { buildAnchorCommand, buildArtifactCommand, buildFmtCommand, formatDiffCliOutput, loadGitBaseText } from "./arch-commands.ts";
 import { abortCommand, checkCertificateCommand, docCommand, doneCommand, editCommand, findCommand, holesCommand, mergeFileCommand, moveCommand, refsCommand, renameCommand, skillCommand, verifyCommand, viewCommand } from "./ast-commands.ts";
 import { diffDatabases, inspectDatabase } from "./db-diff-ops.ts";
+import { buildExecutionLimits, validateExecutionLimits } from "./execution-limits-kernel.ts";
 import { hookCommand, hooksCommand } from "./hook-commands.ts";
 import { memoryCommand } from "./memory-commands.ts";
 import { contractDiffCommand, ingestCommand, mcpCommand, ossieCommand, schemaCommand, serveCommand, traceCommand } from "./runtime-commands.ts";
@@ -56,6 +57,10 @@ const checkDatabase = (Flag.String("database")).pipe(Flag.withDescription("Lion 
 const bindFlag = (Flag.String("bind")).pipe(Flag.withAlias("b"), Flag.withDescription("Bind a top-level name to a JSON value, as name=<json> (repeatable; exact numbers preserved)"), Flag.atLeast(0));
 
 const bindFileFlag = (Flag.String("bind-file")).pipe(Flag.withDescription("Bind a top-level name to the JSON value in a file, as name=<path> (repeatable; exact numbers preserved)"), Flag.atLeast(0));
+
+const evalMaxStepsFlag = (Flag.Int("max-steps")).pipe(Flag.withDescription("Maximum cooperative evaluation steps per program"), Flag.optional);
+
+const evalMaxMsFlag = (Flag.Int("max-ms")).pipe(Flag.withDescription("Cooperative wall-clock time limit in milliseconds per program evaluation"), Flag.optional);
 
 const host = (Flag.String("host")).pipe(Flag.withDescription("Host address for the graph editor"), Flag.withDefault("127.0.0.1"));
 
@@ -222,13 +227,20 @@ const readBaselineModelForLink = (link: boolean, gitRef: string | undefined, bef
   return yield* (Effect.try((() => JSON.parse(rawBase)))).pipe(Effect.orElseSucceed((() => undefined)));
 });
 
-const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, database, "readOnly": readOnlyFlag, "bind": bindFlag, "bindFile": bindFileFlag }, Effect.fn((function* (__p0) {
+const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, database, "readOnly": readOnlyFlag, "bind": bindFlag, "bindFile": bindFileFlag, "maxSteps": evalMaxStepsFlag, "maxMs": evalMaxMsFlag }, Effect.fn((function* (__p0) {
   const fileList = __p0.files;
   const inline = __p0.eval;
   const database = __p0.database;
   const readOnly = __p0.readOnly;
   const bind = __p0.bind;
   const bindFile = __p0.bindFile;
+  const maxStepsVal = Option.getOrUndefined(__p0.maxSteps);
+  const maxMsVal = Option.getOrUndefined(__p0.maxMs);
+  const limitErr = validateExecutionLimits(maxStepsVal, maxMsVal, undefined);
+  if (limitErr !== undefined) {
+    return yield* Effect.fail(new Error(limitErr));
+  }
+  const execLimits = buildExecutionLimits(maxStepsVal, maxMsVal, undefined);
   const path = Option.getOrUndefined(database);
   const __d4 = path === undefined ? { "existed": false, "store": new LogicDatabase() } : (yield* readDatabase(path));
   const existed = __d4.existed;
@@ -242,7 +254,7 @@ const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, databas
       const label = __item5[0];
       const text = __item5[1];
       const program = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(text, cause.message, label)))));
-      result = yield* (run(program, { ...(stdlib), ...(bindings) }, { "database": store })).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
+      result = yield* (run(program, { ...(stdlib), ...(bindings) }, (execLimits === undefined ? { "database": store } : { "database": store, "limits": execLimits }))).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
     }
   }
   yield* Console.log((yield* writeJson(result, 2)));

@@ -5,10 +5,16 @@
  */
 import { Cause, Effect, Exit } from "effect";
 
+export interface RunLimits {
+  readonly maxDurationMs?: number;
+  readonly maxFacts?: number;
+  readonly maxSteps?: number;
+}
+
 type Run = (
   program: unknown,
   environment: Record<string, unknown>,
-  options?: { readonly database?: unknown }
+  options?: { readonly database?: unknown; readonly limits?: RunLimits }
 ) => Effect.Effect<unknown, unknown>;
 
 /** What the tools use of one version of the evaluator. */
@@ -92,7 +98,24 @@ export interface RunOptions {
   readonly environment?: Readonly<Record<string, unknown>>;
   /** False to turn goal-directed queries off in a new database. */
   readonly goalDirected?: boolean;
+  /** Cooperative execution limits (`maxSteps`, `maxDurationMs`, `maxFacts`). */
+  readonly limits?: RunLimits;
+  /** Cooperative wall-clock interrupt budget in milliseconds (mapped to `limits.maxDurationMs`). */
+  readonly maxMs?: number;
 }
+
+const resolveRunLimits = (options: RunOptions): RunLimits | undefined => {
+  if (options.limits === undefined && options.maxMs === undefined) {
+    return undefined;
+  }
+  if (options.maxMs === undefined) {
+    return options.limits;
+  }
+  return {
+    ...options.limits,
+    maxDurationMs: options.limits?.maxDurationMs ?? options.maxMs,
+  };
+};
 
 /** A new, empty logic database of this version. */
 export const newDatabase = (lion: Lion, goalDirected = true): unknown =>
@@ -128,16 +151,18 @@ export const evaluate = (
   program: unknown,
   options: RunOptions = {}
 ): Effect.Effect<Outcome> =>
-  Effect.suspend(() =>
-    lion.run(
+  Effect.suspend(() => {
+    const resolvedLimits = resolveRunLimits(options);
+    const database =
+      options.database ?? newDatabase(lion, options.goalDirected ?? true);
+    return lion.run(
       program,
       { ...lion.stdlib, ...options.environment },
-      {
-        database:
-          options.database ?? newDatabase(lion, options.goalDirected ?? true),
-      }
-    )
-  ).pipe(
+      resolvedLimits === undefined
+        ? { database }
+        : { database, limits: resolvedLimits }
+    );
+  }).pipe(
     Effect.exit,
     Effect.map(
       (exit): Outcome =>

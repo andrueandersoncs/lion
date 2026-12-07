@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 659 questions have been decided, 411 records explain them, and of what the records assert, 2119 hold when Lion is run, 0 are broken, 834 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 660 questions have been decided, 412 records explain them, and of what the records assert, 2124 hold when Lion is run, 0 are broken, 835 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -665,6 +665,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`ops-qa-surface-precision-design`](#ops-qa-surface-precision-design) | `ops-qa-surface-precision` | [Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification](#ops-qa-inspector-and-surface-precision) |
 | 2026-12-06 | [`agent-trace-memory-stage9-design`](#agent-trace-memory-stage9-design) | `stage9-agent-latency-modularity-and-closed-loop-guardrail-decay` | [Stage 9: Agent spec modularity, verified parallel read-only shell & line-sliced reads, per-phase latency telemetry, contrastive bounce-to-fix distillation, and guardrail utility/auto-decay in Mission Control](#agent-trace-memory-stage9) |
 | 2026-12-06 | [`verification-config-overlays-and-metamorphic-oracles-design`](#verification-config-overlays-and-metamorphic-oracles-design) | `declarative-overlays-plan-verifier-and-metamorphic-oracles` | [Declarative JSON verification config overlays, per-pass plan verifier, and NoREC/TLP metamorphic Datalog oracles](#verification-config-overlays-and-metamorphic-oracles) |
+| 2026-12-06 | [`paired-bench-regression-and-bwc-matrix-design`](#paired-bench-regression-and-bwc-matrix-design) | `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms` | [Paired alternating median benchmark regression confirmation, cross-version wire/Prolly BWC matrix, declarative API spec, and cooperative maxMs interrupts](#paired-bench-regression-and-bwc-matrix) |
 
 <a id="program-representation"></a>
 
@@ -17048,3 +17049,37 @@ Recorded 2026-12-06 in `history/notes/verification-config-overlays-and-metamorph
 - Holds when Lion is run: `declarative-test-config-overlays` is `supported`. "declarative JSON verification config overlays in test/configs/"
 - Holds when Lion is run: `per-pass-plan-and-roundtrip-verifier` is `supported`. "per-pass plan and wire/statement round-trip verification"
 - Holds when Lion is run: `metamorphic-norec-tlp-datalog-oracles` is `supported`. "SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics"
+
+<a id="paired-bench-regression-and-bwc-matrix-design"></a>
+
+## paired-bench-regression-and-bwc-matrix-design
+
+Now: `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms`.
+
+- 2026-12-06 `paired-bench-regression-and-bwc-matrix-design`: `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms` over `unconditional-100-run-bench-and-per-commit-bwc-churn`, `in-core-bench-bwc-and-api-tooling`: "implement paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach), a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/, a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC" (`paired-bench-regression-and-bwc-matrix.json`)
+
+<a id="paired-bench-regression-and-bwc-matrix"></a>
+
+### Paired alternating median benchmark regression confirmation, cross-version wire/Prolly BWC matrix, declarative API spec, and cooperative maxMs interrupts
+
+Recorded 2026-12-06 in `history/notes/paired-bench-regression-and-bwc-matrix.json`.
+
+**Context.** DuckDB deep research (research/runs/duckdb/report.md) ranked paired-bench-regression-and-bwc-matrix as a Stage-1 repo-tooling adoption (corroborated across DuckDB and hyperfine) with caveat dk-c-bench-ci-duration-and-bwc-fixture-churn requiring fast 5-run paired medians by default, 30-100 alternating confirmation runs only when exceeding the regression threshold, and compact golden BWC fixtures frozen once per minor release.
+
+**Decision.** We will implement paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach), a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/, a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC.
+
+**Consequences.** Adds a formally verified paired-bench/BWC/API lifecycle kernel (specs/metrics/paired-bench-kernel.lion.json), a CLI execution-limits kernel (specs/cli/execution-limits-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/paired-bench-bwc-tla.lion.json), paired alternating median confirmation in benchmarks.ts and bench.ts, frozen minor-release BWC fixtures under test/bwc/ verified by packages/metrics/src/bwc-matrix.ts and bun run bwc, declarative versioned API lifecycle specs under api_spec/v1/ verified by packages/metrics/src/api-spec-verifier.ts, and cooperative --max-ms wall-clock interrupt flags across lion, lion serve, lion mcp, and metrics runners with 0 @lionlang/core LOC, flipping all three DuckDB paired-bench/BWC/API-spec capability probes to true.
+
+**Alternatives considered.**
+
+- Run 30 to 100 confirmation iterations unconditionally on every benchmark workload and add ad-hoc BWC fixtures per commit. Violates dk-c-bench-ci-duration-and-bwc-fixture-churn: unconditional 30-100 runs bloat CI duration on non-regressing workloads, and uncurated per-commit BWC fixtures accumulate churn.
+- Embed paired benchmark runners, BWC fixture loaders, or API lifecycle checkers inside @lionlang/core. Unnecessarily grows @lionlang/core LOC and violates the zero-core-bloat boundary; @lionlang/core already provides ExecutionLimits.maxDurationMs, so paired benchmarking, BWC replay, declarative api_spec verification, and CLI --max-ms wiring belong strictly in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core changes.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `paired-bench-regression-and-bwc-matrix-design`: `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms`. "implement paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach), a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/, a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `paired-bench-regression-and-bwc-matrix-invariant` holds. "implement paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach), a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/, a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC"
+- Holds when Lion is run: `paired-bench-kernel-and-tla` is `supported`. "formal Lion proofs, a TLA+ behavioral model"
+- Holds when Lion is run: `paired-alternating-median-bench-confirmation` is `supported`. "paired alternating median benchmark regression confirmation (5 fast screening pairs with 30-100 alternating confirmation runs on threshold breach)"
+- Holds when Lion is run: `cross-version-wire-and-prolly-bwc-matrix` is `supported`. "a cross-version wire/Prolly BWC replay matrix with frozen minor-release fixtures in test/bwc/"
+- Holds when Lion is run: `declarative-api-spec-and-cooperative-max-ms` is `supported`. "a declarative versioned public API lifecycle spec under api_spec/v1/, and cooperative maxMs wall-clock interrupt checks in @lionlang/metrics and @lionlang/cli"

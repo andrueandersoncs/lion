@@ -1,0 +1,47 @@
+{
+  "module": "evaluation",
+  "package": "@lionlang/core",
+  "description": "Core Lion JSON evaluator, reader/writer, and cooperative ExecutionLimits sandbox surface.",
+  "symbols": [
+    {
+      "name": "run",
+      "subpath": "./evaluation/evaluate",
+      "kind": "function",
+      "since": "0.24.0",
+      "lifecycle": "stable",
+      "notes": "Evaluates a Lion JSON program inside an optional LogicDatabase and cooperative ExecutionLimits."
+    },
+    {
+      "name": "readJson",
+      "subpath": "./evaluation/reading",
+      "kind": "function",
+      "since": "0.24.0",
+      "lifecycle": "stable",
+      "notes": "Parses JSON text into exact Lion values preserving arbitrary-precision integers and decimals."
+    },
+    {
+      "name": "writeJson",
+      "subpath": "./evaluation/reading",
+      "kind": "function",
+      "since": "0.24.0",
+      "lifecycle": "stable",
+      "notes": "Serializes Lion values to formatted JSON text."
+    },
+    {
+      "name": "ExecutionMeter",
+      "subpath": "./evaluation/sandbox",
+      "kind": "class",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Cooperative step (maxSteps), wall-clock (maxDurationMs / CLI --max-ms), and base-fact (maxFacts) meter."
+    },
+    {
+      "name": "countBaseFacts",
+      "subpath": "./evaluation/sandbox",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Counts base facts in a LogicDatabase for maxFacts enforcement."
+    }
+  ]
+}

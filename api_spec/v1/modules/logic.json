@@ -1,0 +1,47 @@
+{
+  "module": "logic",
+  "package": "@lionlang/core",
+  "description": "Datalog LogicDatabase, declarative snapshot persistence, and Draft 2020-12 JSON Schema generation.",
+  "symbols": [
+    {
+      "name": "LogicDatabase",
+      "subpath": "./logic/database",
+      "kind": "class",
+      "since": "0.24.0",
+      "lifecycle": "stable",
+      "notes": "In-memory Datalog relation, rule, schema, and invariant database."
+    },
+    {
+      "name": "loadDatabase",
+      "subpath": "./logic/snapshot",
+      "kind": "function",
+      "since": "0.24.0",
+      "lifecycle": "stable",
+      "notes": "Rebuilds a LogicDatabase by evaluating a snapshot Lion program."
+    },
+    {
+      "name": "saveDatabase",
+      "subpath": "./logic/snapshot",
+      "kind": "function",
+      "since": "0.24.0",
+      "lifecycle": "stable",
+      "notes": "Serializes a LogicDatabase as a deterministic Lion snapshot program."
+    },
+    {
+      "name": "formatSnapshot",
+      "subpath": "./logic/snapshot",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Formats snapshot program parts canonically."
+    },
+    {
+      "name": "lionProgramJsonSchema",
+      "subpath": "./logic/json-schema",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Emits a Draft 2020-12 JSON Schema for constrained decoding of valid Lion programs."
+    }
+  ]
+}

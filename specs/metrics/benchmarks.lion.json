@@ -358,6 +358,57 @@
           ]
         ],
         [
+          "define",
+          "runOpts",
+          [
+            "as",
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  "goalDirected",
+                  false
+                ],
+                {
+                  "goalDirected": "goalDirected"
+                }
+              ],
+              [
+                "else",
+                {}
+              ]
+            ],
+            "Record<string, unknown>"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "maxMs",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "isValidMaxMsBudget",
+              "maxMs"
+            ]
+          ],
+          [
+            "set-prop!",
+            "runOpts",
+            "maxMs",
+            "maxMs"
+          ]
+        ],
+        [
           "return",
           [
             "effect/gen",
@@ -382,23 +433,7 @@
                   "evaluate",
                   "lion",
                   "program",
-                  [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "goalDirected",
-                        false
-                      ],
-                      {
-                        "goalDirected": "goalDirected"
-                      }
-                    ],
-                    [
-                      "else",
-                      {}
-                    ]
-                  ]
+                  "runOpts"
                 ]
               ]
             ],
@@ -446,6 +481,10 @@
         [
           "__p1",
           "Benchmark"
+        ],
+        [
+          "maxMs",
+          "number | undefined"
         ]
       ],
       "returns": "Effect.Effect<number | undefined>",
@@ -453,80 +492,7 @@
     },
     {
       "body": [
-        "effect/gen",
-        [
-          "define",
-          "samples",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "number[]"
-          ]
-        ],
-        [
-          "for",
-          [
-            "let",
-            "run",
-            0
-          ],
-          [
-            "number/lessThan",
-            "run",
-            "RUNS"
-          ],
-          [
-            "set!",
-            "run",
-            [
-              "number/add",
-              "run",
-              1
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
-              "time",
-              [
-                "yield*",
-                [
-                  "once",
-                  "lion",
-                  "benchmark"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "time",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "samples",
-              "push",
-              "time"
-            ]
-          ]
-        ],
+        "begin",
         [
           "define",
           "stats",
@@ -573,7 +539,134 @@
           }
         ]
       ],
-      "doc": "Times a benchmark over RUNS repetitions and returns median plus one-sided 95% Student-t lower/upper confidence bounds instead of raw Math.min outliers.",
+      "export": false,
+      "name": "toBenchmarkTimingStats",
+      "params": [
+        [
+          "samples",
+          "readonly number[]"
+        ]
+      ],
+      "returns": "BenchmarkTimingStats",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "opts",
+          [
+            "??",
+            "options",
+            {}
+          ]
+        ],
+        [
+          "define",
+          "runCount",
+          [
+            "??",
+            [
+              ".",
+              "opts",
+              "runs"
+            ],
+            "RUNS"
+          ]
+        ],
+        [
+          "define",
+          "maxMs",
+          [
+            ".",
+            "opts",
+            "maxMs"
+          ]
+        ],
+        [
+          "define",
+          "samples",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "number[]"
+          ]
+        ],
+        [
+          "for",
+          [
+            "let",
+            "run",
+            0
+          ],
+          [
+            "number/lessThan",
+            "run",
+            "runCount"
+          ],
+          [
+            "set!",
+            "run",
+            [
+              "number/add",
+              "run",
+              1
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "time",
+              [
+                "yield*",
+                [
+                  "once",
+                  "lion",
+                  "benchmark",
+                  "maxMs"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "time",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "samples",
+              "push",
+              "time"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "toBenchmarkTimingStats",
+            "samples"
+          ]
+        ]
+      ],
+      "doc": "Times a benchmark over RUNS repetitions (default 5) with optional cooperative maxMs budget and returns median plus one-sided 95% Student-t lower/upper confidence bounds instead of raw Math.min outliers.",
       "export": true,
       "name": "timeOfWithStats",
       "params": [
@@ -584,6 +677,10 @@
         [
           "benchmark",
           "Benchmark"
+        ],
+        [
+          "options",
+          "BenchmarkRunOptions | undefined"
         ]
       ],
       "returns": "Effect.Effect<BenchmarkTimingStats | undefined>",
@@ -600,7 +697,8 @@
             [
               "timeOfWithStats",
               "lion",
-              "benchmark"
+              "benchmark",
+              "options"
             ]
           ]
         ],
@@ -631,7 +729,7 @@
           ]
         ]
       ],
-      "doc": "Returns the robust median timing across RUNS repetitions (replacing lucky Math.min outliers).",
+      "doc": "Returns the robust median timing across RUNS repetitions (replacing lucky Math.min outliers) with optional cooperative maxMs wall-clock limit.",
       "export": true,
       "name": "timeOf",
       "params": [
@@ -642,9 +740,671 @@
         [
           "benchmark",
           "Benchmark"
+        ],
+        [
+          "options",
+          "BenchmarkRunOptions | undefined"
         ]
       ],
       "returns": "Effect.Effect<number | undefined>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "baselineStats",
+          [
+            "toBenchmarkTimingStats",
+            "baselineSamples"
+          ]
+        ],
+        [
+          "define",
+          "candidateStats",
+          [
+            "toBenchmarkTimingStats",
+            "candidateSamples"
+          ]
+        ],
+        [
+          "define",
+          "baseMed",
+          [
+            ".",
+            "baselineStats",
+            "medianMs"
+          ]
+        ],
+        [
+          "define",
+          "candMed",
+          [
+            ".",
+            "candidateStats",
+            "medianMs"
+          ]
+        ],
+        [
+          "define",
+          "ratio",
+          [
+            "cond",
+            [
+              [
+                "number/lessThanOrEqualTo",
+                "baseMed",
+                0
+              ],
+              1
+            ],
+            [
+              "else",
+              [
+                "number/divide",
+                "candMed",
+                "baseMed"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "baselineMedianMs": "baseMed",
+            "baselineStats": "baselineStats",
+            "candidateMedianMs": "candMed",
+            "candidateStats": "candidateStats",
+            "ratio": "ratio",
+            "runs": [
+              ".",
+              "baselineSamples",
+              "length"
+            ]
+          }
+        ]
+      ],
+      "doc": "Summarizes paired baseline and candidate timing samples using robust medians, Student-t confidence bounds, and candidate/baseline latency ratio.",
+      "export": true,
+      "name": "summarizePairedTimings",
+      "params": [
+        [
+          "baselineSamples",
+          "readonly number[]"
+        ],
+        [
+          "candidateSamples",
+          "readonly number[]"
+        ]
+      ],
+      "returns": "PairedBenchmarkMeasurement",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "effect/gen",
+        [
+          "for-range",
+          "offset",
+          0,
+          "pairCount",
+          [
+            "block",
+            [
+              "define",
+              "pairIdx",
+              [
+                "number/add",
+                "startPairIndex",
+                "offset"
+              ]
+            ],
+            [
+              "for-range",
+              "slot",
+              0,
+              2,
+              [
+                "block",
+                [
+                  "define",
+                  "side",
+                  [
+                    "alternatingSideForSlot",
+                    "pairIdx",
+                    "slot"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "side",
+                    [
+                      "quote",
+                      "baseline"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "t",
+                      [
+                        "yield*",
+                        [
+                          "sampleBaseline",
+                          "pairIdx"
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        "t",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "return",
+                        false
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "baselineSamples",
+                      "push",
+                      "t"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "t",
+                      [
+                        "yield*",
+                        [
+                          "sampleCandidate",
+                          "pairIdx"
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        "t",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "return",
+                        false
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "candidateSamples",
+                      "push",
+                      "t"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          true
+        ]
+      ],
+      "export": false,
+      "name": "runAlternatingPairs",
+      "params": [
+        [
+          "sampleBaseline",
+          "(pairIndex: number) => Effect.Effect<number | undefined>"
+        ],
+        [
+          "sampleCandidate",
+          "(pairIndex: number) => Effect.Effect<number | undefined>"
+        ],
+        [
+          "startPairIndex",
+          "number"
+        ],
+        [
+          "pairCount",
+          "number"
+        ],
+        [
+          "baselineSamples",
+          "number[]"
+        ],
+        [
+          "candidateSamples",
+          "number[]"
+        ]
+      ],
+      "returns": "Effect.Effect<boolean>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "opts",
+          [
+            "??",
+            "options",
+            {}
+          ]
+        ],
+        [
+          "define",
+          "initialRuns",
+          [
+            "??",
+            [
+              ".",
+              "opts",
+              "initialRuns"
+            ],
+            "DEFAULT_INITIAL_PAIR_RUNS"
+          ]
+        ],
+        [
+          "define",
+          "threshold",
+          [
+            "??",
+            [
+              ".",
+              "opts",
+              "regressionThreshold"
+            ],
+            "DEFAULT_REGRESSION_THRESHOLD_RATIO"
+          ]
+        ],
+        [
+          "define",
+          "targetMs",
+          [
+            "??",
+            [
+              ".",
+              "opts",
+              "targetConfirmationMs"
+            ],
+            "CONFIRMATION_TARGET_MS"
+          ]
+        ],
+        [
+          "define",
+          "minConfirm",
+          [
+            "??",
+            [
+              ".",
+              "opts",
+              "minConfirmationRuns"
+            ],
+            "MIN_CONFIRMATION_RUNS"
+          ]
+        ],
+        [
+          "define",
+          "maxConfirm",
+          [
+            "??",
+            [
+              ".",
+              "opts",
+              "maxConfirmationRuns"
+            ],
+            "MAX_CONFIRMATION_RUNS"
+          ]
+        ],
+        [
+          "define",
+          "baselineSamples",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "number[]"
+          ]
+        ],
+        [
+          "define",
+          "candidateSamples",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "number[]"
+          ]
+        ],
+        [
+          "define",
+          "initOk",
+          [
+            "yield*",
+            [
+              "runAlternatingPairs",
+              "sampleBaseline",
+              "sampleCandidate",
+              0,
+              "initialRuns",
+              "baselineSamples",
+              "candidateSamples"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "initOk"
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "initial",
+          [
+            "summarizePairedTimings",
+            "baselineSamples",
+            "candidateSamples"
+          ]
+        ],
+        [
+          "define",
+          "triggered",
+          [
+            "shouldTriggerConfirmation",
+            [
+              ".",
+              "initial",
+              "ratio"
+            ],
+            "threshold"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "triggered"
+          ],
+          [
+            "return",
+            {
+              "confirmationRuns": 0,
+              "initial": "initial",
+              "regressionThreshold": "threshold",
+              "triggeredConfirmation": false,
+              "verdict": [
+                "classifyPairedVerdict",
+                [
+                  ".",
+                  "initial",
+                  "ratio"
+                ],
+                [
+                  ".",
+                  "initial",
+                  "ratio"
+                ],
+                "threshold",
+                0,
+                false
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "rawConfirmRuns",
+          [
+            "computeConfirmationRunCount",
+            [
+              ".",
+              "initial",
+              "baselineMedianMs"
+            ],
+            [
+              ".",
+              "initial",
+              "candidateMedianMs"
+            ],
+            "targetMs"
+          ]
+        ],
+        [
+          "define",
+          "boundedConfirmRuns",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            "minConfirm",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "min",
+              "maxConfirm",
+              "rawConfirmRuns"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "extraPairs",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "number/subtract",
+              "boundedConfirmRuns",
+              "initialRuns"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "confirmOk",
+          [
+            "yield*",
+            [
+              "runAlternatingPairs",
+              "sampleBaseline",
+              "sampleCandidate",
+              "initialRuns",
+              "extraPairs",
+              "baselineSamples",
+              "candidateSamples"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "confirmOk"
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "confirmed",
+          [
+            "summarizePairedTimings",
+            "baselineSamples",
+            "candidateSamples"
+          ]
+        ],
+        [
+          "define",
+          "confirmationRuns",
+          [
+            ".",
+            "confirmed",
+            "runs"
+          ]
+        ],
+        [
+          "return",
+          {
+            "confirmationRuns": "confirmationRuns",
+            "confirmed": "confirmed",
+            "initial": "initial",
+            "regressionThreshold": "threshold",
+            "triggeredConfirmation": true,
+            "verdict": [
+              "classifyPairedVerdict",
+              [
+                ".",
+                "initial",
+                "ratio"
+              ],
+              [
+                ".",
+                "confirmed",
+                "ratio"
+              ],
+              "threshold",
+              "confirmationRuns",
+              true
+            ]
+          }
+        ]
+      ],
+      "doc": "Runs fast alternating AB/BA paired median screening (default 5 runs) and escalates to 30-100 alternating confirmationRuns strictly when initial ratio exceeds regressionThreshold (honoring caveat dk-c-bench-ci-duration-and-bwc-fixture-churn).",
+      "export": true,
+      "name": "comparePairedBenchmarkSamplers",
+      "params": [
+        [
+          "sampleBaseline",
+          "(pairIndex: number) => Effect.Effect<number | undefined>"
+        ],
+        [
+          "sampleCandidate",
+          "(pairIndex: number) => Effect.Effect<number | undefined>"
+        ],
+        [
+          "options",
+          "PairedBenchmarkOptions | undefined"
+        ]
+      ],
+      "returns": "Effect.Effect<PairedBenchmarkComparison | undefined>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "opts",
+          [
+            "??",
+            "options",
+            {}
+          ]
+        ],
+        [
+          "define",
+          "maxMs",
+          [
+            ".",
+            "opts",
+            "maxMs"
+          ]
+        ],
+        [
+          "return",
+          [
+            "comparePairedBenchmarkSamplers",
+            [
+              "lambda",
+              [
+                "_pairIndex"
+              ],
+              [
+                "once",
+                "baselineLion",
+                "benchmark",
+                "maxMs"
+              ]
+            ],
+            [
+              "lambda",
+              [
+                "_pairIndex"
+              ],
+              [
+                "once",
+                "candidateLion",
+                "benchmark",
+                "maxMs"
+              ]
+            ],
+            "options"
+          ]
+        ]
+      ],
+      "doc": "Compares baseline and candidate Lion evaluators on one benchmark using alternating AB/BA paired medians with automatic 30-100 confirmation runs on suspected regressions and optional cooperative maxMs wall-clock interrupts.",
+      "export": true,
+      "name": "comparePairedBenchmark",
+      "params": [
+        [
+          "baselineLion",
+          "Lion"
+        ],
+        [
+          "candidateLion",
+          "Lion"
+        ],
+        [
+          "benchmark",
+          "Benchmark"
+        ],
+        [
+          "options",
+          "PairedBenchmarkOptions | undefined"
+        ]
+      ],
+      "returns": "Effect.Effect<PairedBenchmarkComparison | undefined>",
       "runtimeOnly": true
     },
     {
@@ -687,6 +1447,24 @@
       ]
     },
     {
+      "from": "./paired-bench-kernel.ts",
+      "names": [
+        "alternatingSideForSlot",
+        "classifyPairedVerdict",
+        "computeConfirmationRunCount",
+        "CONFIRMATION_TARGET_MS",
+        "DEFAULT_INITIAL_PAIR_RUNS",
+        "DEFAULT_REGRESSION_THRESHOLD_RATIO",
+        "isValidMaxMsBudget",
+        "MAX_CONFIRMATION_RUNS",
+        "MIN_CONFIRMATION_RUNS",
+        "shouldTriggerConfirmation"
+      ],
+      "typeNames": [
+        "PairedVerdict"
+      ]
+    },
+    {
       "from": "./yardstick-fidelity.ts",
       "names": [
         "computeStudentTLcb",
@@ -700,7 +1478,11 @@
   ],
   "interfaces": {
     "Benchmark": "{\n  /** False to time full evaluation instead of a goal-directed query. */\n  readonly goalDirected?: false;\n  readonly name: string;\n  readonly program: unknown;\n}",
-    "BenchmarkTimingStats": "{\n  readonly lowerConfidenceMs: number;\n  readonly meanMs: number;\n  readonly medianMs: number;\n  readonly n: number;\n  readonly samples: readonly number[];\n  readonly standardErrorMs: number;\n  readonly upperConfidenceMs: number;\n}"
+    "BenchmarkRunOptions": "{\n  /** Cooperative wall-clock interrupt budget in milliseconds. */\n  readonly maxMs?: number | undefined;\n  /** Override repetition count (default 5). */\n  readonly runs?: number | undefined;\n}",
+    "BenchmarkTimingStats": "{\n  readonly lowerConfidenceMs: number;\n  readonly meanMs: number;\n  readonly medianMs: number;\n  readonly n: number;\n  readonly samples: readonly number[];\n  readonly standardErrorMs: number;\n  readonly upperConfidenceMs: number;\n}",
+    "PairedBenchmarkOptions": "{\n  readonly initialRuns?: number | undefined;\n  readonly maxConfirmationRuns?: number | undefined;\n  readonly maxMs?: number | undefined;\n  readonly minConfirmationRuns?: number | undefined;\n  readonly regressionThreshold?: number | undefined;\n  readonly targetConfirmationMs?: number | undefined;\n}",
+    "PairedBenchmarkMeasurement": "{\n  readonly baselineMedianMs: number;\n  readonly baselineStats: BenchmarkTimingStats;\n  readonly candidateMedianMs: number;\n  readonly candidateStats: BenchmarkTimingStats;\n  readonly ratio: number;\n  readonly runs: number;\n}",
+    "PairedBenchmarkComparison": "{\n  readonly confirmationRuns: number;\n  readonly confirmed?: PairedBenchmarkMeasurement;\n  readonly initial: PairedBenchmarkMeasurement;\n  readonly regressionThreshold: number;\n  readonly triggeredConfirmation: boolean;\n  readonly verdict: PairedVerdict;\n}"
   },
   "constants": [
     {
@@ -4191,7 +4973,7 @@
       "export": false,
       "name": "RUNS",
       "runtimeOnly": true,
-      "value": 3
+      "value": 5
     }
   ]
 }

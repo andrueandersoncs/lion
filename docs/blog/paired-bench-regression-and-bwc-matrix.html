@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paired Alternating Median Benchmark Confirmation, Cross-Version Wire/Prolly BWC Matrix, Declarative API Spec, and Cooperative --max-ms Interrupts — Lion Blog</title>
+    <meta name="description" content="Lion now ships DuckDB-inspired paired alternating AB/BA median benchmark confirmation (5 fast screening runs escalating to 30-100 runs on regression suspicion), a cross-version wire/DAG/snapshot/Prolly BWC replay matrix in test/bwc/, a live-checked declarative api_spec/v1/ lifecycle spec, and cooperative --max-ms wall-clock interrupts across @lionlang/cli and @lionlang/metrics — with 0 @lionlang/core LOC.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/paired-bench-regression-and-bwc-matrix.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/paired-bench-regression-and-bwc-matrix.html">
+    <meta property="og:title" content="Paired Alternating Median Benchmark Confirmation, Cross-Version Wire/Prolly BWC Matrix, Declarative API Spec, and Cooperative --max-ms Interrupts">
+    <meta property="og:description" content="Lion now ships DuckDB-inspired paired alternating AB/BA median benchmark confirmation (5 fast screening runs escalating to 30-100 runs on regression suspicion), a cross-version wire/DAG/snapshot/Prolly BWC replay matrix in test/bwc/, a live-checked declarative api_spec/v1/ lifecycle spec, and cooperative --max-ms wall-clock interrupts across @lionlang/cli and @lionlang/metrics — with 0 @lionlang/core LOC.">
+    <meta property="article:published_time" content="2026-12-06">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Paired Alternating Median Benchmark Confirmation, Cross-Version Wire/Prolly BWC Matrix, Declarative API Spec, and Cooperative --max-ms Interrupts">
+    <meta name="twitter:description" content="Lion now ships DuckDB-inspired paired alternating AB/BA median benchmark confirmation (5 fast screening runs escalating to 30-100 runs on regression suspicion), a cross-version wire/DAG/snapshot/Prolly BWC replay matrix in test/bwc/, a live-checked declarative api_spec/v1/ lifecycle spec, and cooperative --max-ms wall-clock interrupts across @lionlang/cli and @lionlang/metrics — with 0 @lionlang/core LOC.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=1db9f59132">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article > * { min-width: 0; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; word-break: break-word; white-space: break-spaces; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=1db9f59132"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/paired-bench-regression-and-bwc-matrix.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+<nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Paired Alternating Median Benchmark Confirmation, Cross-Version Wire/Prolly BWC Matrix, Declarative API Spec, and Cooperative --max-ms Interrupts</h1>
+        <p class="blog-lead">Lion now ships DuckDB-inspired paired alternating AB/BA median benchmark confirmation (5 fast screening runs escalating to 30-100 runs on regression suspicion), a cross-version wire/DAG/snapshot/Prolly BWC replay matrix in test/bwc/, a live-checked declarative api_spec/v1/ lifecycle spec, and cooperative --max-ms wall-clock interrupts across @lionlang/cli and @lionlang/metrics — with 0 @lionlang/core LOC.</p>
+        <div class="blog-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">benchmarking</span><span class="blog-tag">bwc</span><span class="blog-tag">api-spec</span><span class="blog-tag">duckdb</span><span class="blog-tag">cli</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Paired%20Alternating%20Median%20Benchmark%20Confirmation%2C%20Cross-Version%20Wire%2FProlly%20BWC%20Matrix%2C%20Declarative%20API%20Spec%2C%20and%20Cooperative%20--max-ms%20Interrupts&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fpaired-bench-regression-and-bwc-matrix.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/paired-bench-regression-and-bwc-matrix.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<div data-ui-key="" data-ui-kind="prose"><p>In our deep research audit of DuckDB (<code>research/runs/duckdb/report.md</code>), one high-impact repo-tooling gap stood out: <code>packages/metrics/src/benchmarks.ts</code> ran only <code>RUNS = 3</code> un-alternated timings, Lion lacked frozen cross-version backward-compatibility (BWC) replay fixtures for its wire/Prolly codecs and a declarative versioned <code>api_spec/</code> lifecycle contract, and <code>@lionlang/cli</code> exposed <code>--max-steps</code> and <code>--max-facts</code> on <code>lion serve</code> / <code>lion mcp</code> without exposing cooperative <code>--max-ms</code> wall-clock interrupts.</p><p>We implemented all four pillars strictly inside <code>@lionlang/metrics</code>, <code>@lionlang/cli</code>, <code>test/bwc/</code>, and <code>api_spec/v1/</code> with <strong>0 lines added to <code>@lionlang/core</code></strong>, backed by two kernel-checked Lion specs (<code>specs/metrics/paired-bench-kernel.lion.json</code> with 7 theorems and <code>specs/cli/execution-limits-kernel.lion.json</code> with 2 theorems) and a TLA+ behavioral model (<code>packages/metrics/src/paired-bench-bwc-tla.lion.json</code>) verified across all 14 <code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code>, <code>proof/invariant</code>, negative <code>proof/bmc</code>, <code>proof/refines</code>, and <code>proof/liveness</code> (<code>wf</code>) obligations.</p></div>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">[30, 100] runs (10x-33x depth)</div><div class="blog-metric-label">Paired Confirmation Band</div><div class="blog-metric-note">5 fast AB/BA screening pairs by default; 30-100 alternating confirmationRuns only on threshold breach</div></div>
+<div class="blog-metric"><div class="blog-metric-value">3 fixtures / 10 cases + fail-closed</div><div class="blog-metric-label">Cross-Version BWC Matrix</div><div class="blog-metric-note">Frozen minor-release fixtures (v0.25, v0.26, v0.27) across wire v1, wire DAG v1, snapshots, Prolly trees &amp; LCB2 v2 blocks</div></div>
+<div class="blog-metric"><div class="blog-metric-value">5 modules / 30 symbols (0 drift)</div><div class="blog-metric-label">Declarative API Spec v1</div><div class="blog-metric-note">Live-verified against @lionlang/core package.json exports and @lionlang/cli cooperative --max-ms flags</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 @lionlang/core LOC</div><div class="blog-metric-label">Core Engine Footprint</div><div class="blog-metric-note">Reuses @lionlang/core ExecutionLimits.maxDurationMs strictly from @lionlang/cli and @lionlang/metrics</div></div>
+</div>
+<h2 id="1-paired-alternating-median-benchmark-regression-confirmation">1. Paired Alternating Median Benchmark Regression Confirmation</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/metrics/paired-bench-kernel.lion.json</code> formally proves the core scheduling and decision invariants: <code>alternatingSideForSlot</code> enforces strict AB/BA alternation on even/odd pairs so systematic GC or thermal drift cancels out, <code>clampConfirmationRuns</code> and <code>computeConfirmationRunCount</code> target 3.0s on the faster side in multiples of 5 clamped to <code>[30, 100]</code>, and <code>isConfirmedRegression</code> never fires below <code>MIN_CONFIRMATION_RUNS = 30</code>.</p><p>To honor research caveat <code>dk-c-bench-ci-duration-and-bwc-fixture-churn</code>, <code>comparePairedBenchmark</code> and <code>bun run bench --against &lt;ref&gt; --paired</code> execute only 5 fast alternating screening pairs by default and escalate to <code>30-100</code> confirmation runs exclusively on workloads whose initial median ratio exceeds <code>--threshold</code> (default <code>1.10</code>), separating noisy <code>false-alarm</code> spikes from <code>confirmed-regression</code> findings.</p></div>
+<h2 id="2-cross-version-wire-snapshot-and-prolly-lcb2-bwc-replay-matrix">2. Cross-Version Wire, Snapshot, and Prolly/LCB2 BWC Replay Matrix</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>test/bwc/bwc-v0.25.json</code>, <code>bwc-v0.26.json</code>, and <code>bwc-v0.27.json</code> freeze one compact golden artifact per minor release (enforced by <code>checkBwcFixtureHygiene</code> to prevent fixture churn). <code>bun run bwc</code> (<code>specs/metrics/bwc-matrix.lion.json</code>) replays every fixture across lossless wire v1 (<code>Exact</code> rationals, arbitrary-precision integers, <code>$lion/escaped</code> records, <code>ScalarsetAtom</code>), bounded acyclic <code>$lion/dag</code> v1 documents, database snapshot load/query/save round-trips, deterministic Prolly Merkle tree roots, and LCB2 v2 columnar compressed leaf blocks — plus fail-closed rejection checks on corrupt rationals, unknown DAG versions, and tampered LCB2 bytes.</p></div>
+<h2 id="3-declarative-api-spec-v1-lifecycle-contract-cooperative-max-ms-interrupts">3. Declarative api_spec/v1/ Lifecycle Contract &amp; Cooperative --max-ms Interrupts</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>api_spec/v1/metadata.json</code> and <code>api_spec/v1/modules/*.json</code> declare Lion's public evaluation, wire, logic, storage, and CLI surface with semver <code>since</code> versions and monotone lifecycle states (<code>unstable -&gt; stable -&gt; deprecated -&gt; removed</code>). <code>verifyApiSpec</code> enforces <code>isApiLifecycleTransitionValid</code> and verifies every non-removed symbol directly against <code>@lionlang/core/package.json</code> exports and live source declarations — catching symbol renames or drift immediately.</p><p>On the CLI and metrics boundary, <code>specs/cli/execution-limits-kernel.lion.json</code> validates strictly positive integer budgets and maps <code>--max-ms</code> directly to <code>@lionlang/core</code>'s cooperative <code>ExecutionLimits.maxDurationMs</code> across <code>lion --max-ms</code>, <code>lion serve --max-ms</code>, <code>lion mcp --max-ms</code>, <code>bun run bench --max-ms</code>, and <code>bun run bwc --max-ms</code>.</p></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Runnable Lion proof verifying the [30, 100] confirmation-run band</div><div class="code-block"><pre><code data-highlight="lion">[
+  &quot;begin&quot;,
+  [&quot;define&quot;, &quot;clamp&quot;, [&quot;lambda&quot;, [&quot;n&quot;], [&quot;cond&quot;, [[&quot;number/lessThan&quot;, &quot;n&quot;, 30], 30], [[&quot;number/greaterThan&quot;, &quot;n&quot;, 100], 100], [&quot;else&quot;, &quot;n&quot;]]]],
+  [&quot;proof/prove&quot;, [&quot;not&quot;, [&quot;exists&quot;, [&quot;?x&quot;], [&quot;and&quot;, [&quot;schema/fits?&quot;, &quot;?x&quot;, &quot;value/integer?&quot;], [&quot;or&quot;, [&quot;number/lessThan&quot;, [&quot;clamp&quot;, &quot;?x&quot;], 30], [&quot;number/greaterThan&quot;, [&quot;clamp&quot;, &quot;?x&quot;], 100]]]]]]
+]</code></pre></div></div>
+<div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Verification Gate</th><th>Command / Scope</th><th>Measured Result</th></tr></thead><tbody>
+<tr><td>Cross-version BWC &amp; API spec</td><td><code>bun run bwc</code></td><td><strong>PASS: 3 fixtures / 10 cases, corruption-fail-closed=true; API Spec v1 5 modules / 30 symbols</strong></td></tr>
+<tr><td>Formal &amp; TLA+ model</td><td><code>paired-bench-bwc-tla.lion.json</code></td><td><strong>14/14 checks valid (prove, smt, bounds, invariant, negative BMC trace=3, refines, WF liveness)</strong></td></tr>
+<tr><td>Property-based &amp; live CLI tests</td><td><code>vitest run paired-bench-and-bwc.test.ts execution-limits.test.ts</code></td><td><strong>100% passing including live <code>--max-ms 1</code> cooperative interrupt</strong></td></tr>
+</tbody></table></div>
+<h2 id="caveats-tradeoffs-social-summary">Caveats, Tradeoffs &amp; Social Summary</h2>
+<ul class="blog-list">
+<li><strong>CI budget &amp; fixture-churn gate (<code>dk-c-bench-ci-duration-and-bwc-fixture-churn</code>):</strong> Fast 5-run paired medians stay the default, escalating to 30-100 alternating confirmation runs only on suspected regressions, and <code>checkBwcFixtureHygiene</code> enforces at most one compact golden fixture per minor release.</li>
+<li><strong>Process isolation preserved:</strong> <code>bun run bench --against &lt;ref&gt;</code> preserves isolated per-commit child processes by default (<code>bench-against-commit-process</code>) while <code>--paired</code> enables alternating AB/BA confirmation with <code>--max-ms</code>.</li>
+<li><strong>Twitter/X Summary:</strong> Shipped DuckDB-inspired paired alternating median benchmark regression confirmation (5 fast pairs -&gt; 30-100 runs on suspicion), cross-version wire/Prolly/LCB2 BWC replay matrix (<code>test/bwc/</code>), live-checked <code>api_spec/v1/</code> lifecycle contract, and cooperative <code>--max-ms</code> interrupts across <code>@lionlang/cli</code> &amp; <code>@lionlang/metrics</code> — 0 <code>@lionlang/core</code> LOC, 9 kernel theorems, and full TLA+ safety/BMC/WF-liveness/refinement proofs.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Paired%20Alternating%20Median%20Benchmark%20Confirmation%2C%20Cross-Version%20Wire%2FProlly%20BWC%20Matrix%2C%20Declarative%20API%20Spec%2C%20and%20Cooperative%20--max-ms%20Interrupts&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fpaired-bench-regression-and-bwc-matrix.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+<footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

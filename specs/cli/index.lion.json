@@ -1794,6 +1794,14 @@
       ]
     },
     {
+      "from": "./execution-limits-kernel.ts",
+      "fromSpec": "specs/cli/execution-limits-kernel.lion.json",
+      "names": [
+        "buildExecutionLimits",
+        "validateExecutionLimits"
+      ]
+    },
+    {
       "from": "./hook-commands.ts",
       "names": [
         "hookCommand",
@@ -2335,6 +2343,70 @@
     },
     {
       "export": false,
+      "name": "evalMaxStepsFlag",
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Flag",
+          "Int",
+          [
+            "quote",
+            "max-steps"
+          ]
+        ],
+        "pipe",
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Maximum cooperative evaluation steps per program"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
+      ]
+    },
+    {
+      "export": false,
+      "name": "evalMaxMsFlag",
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Flag",
+          "Int",
+          [
+            "quote",
+            "max-ms"
+          ]
+        ],
+        "pipe",
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Cooperative wall-clock time limit in milliseconds per program evaluation"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
+      ]
+    },
+    {
+      "export": false,
       "name": "evaluateCommand",
       "runtimeOnly": true,
       "value": [
@@ -2353,7 +2425,9 @@
             "database": "database",
             "readOnly": "readOnlyFlag",
             "bind": "bindFlag",
-            "bindFile": "bindFileFlag"
+            "bindFile": "bindFileFlag",
+            "maxSteps": "evalMaxStepsFlag",
+            "maxMs": "evalMaxMsFlag"
           },
           [
             ".call",
@@ -2418,6 +2492,87 @@
                     ".",
                     "__p0",
                     "bindFile"
+                  ]
+                ],
+                [
+                  "define",
+                  "maxStepsVal",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "__p0",
+                      "maxSteps"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "maxMsVal",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "__p0",
+                      "maxMs"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "limitErr",
+                  [
+                    "validateExecutionLimits",
+                    "maxStepsVal",
+                    "maxMsVal",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "limitErr",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "Error",
+                          "limitErr"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "execLimits",
+                  [
+                    "buildExecutionLimits",
+                    "maxStepsVal",
+                    "maxMsVal",
+                    [
+                      "undefined"
+                    ]
                   ]
                 ],
                 [
@@ -2598,9 +2753,28 @@
                                 "bindings"
                               ]
                             ],
-                            {
-                              "database": "store"
-                            }
+                            [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "execLimits",
+                                  [
+                                    "undefined"
+                                  ]
+                                ],
+                                {
+                                  "database": "store"
+                                }
+                              ],
+                              [
+                                "else",
+                                {
+                                  "database": "store",
+                                  "limits": "execLimits"
+                                }
+                              ]
+                            ]
                           ],
                           "pipe",
                           [
