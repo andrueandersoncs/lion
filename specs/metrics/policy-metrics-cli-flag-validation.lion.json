@@ -2,7 +2,7 @@
   "module": "metrics-policy-cli-flag-validation",
   "target": "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension ensuring every packages/metrics/*.ts CLI entrypoint using readArguments validates unknown flags via assertKnownFlags or unknownFlags.",
+  "description": "Modular policy extension ensuring every packages/metrics/*.ts CLI entrypoint parses process.argv through readArguments (directly or via delegated src helper) and validates unknown flags via assertKnownFlags or unknownFlags.",
   "imports": [
     {
       "from": "node:fs",
@@ -19,7 +19,9 @@
         "forEachChild",
         "isCallExpression",
         "isIdentifier",
+        "isImportDeclaration",
         "isPropertyAccessExpression",
+        "isStringLiteral",
         "ScriptKind",
         "ScriptTarget"
       ],
@@ -31,7 +33,7 @@
     }
   ],
   "interfaces": {
-    "CliFlagValidationAudit": "{\n  readonly file: string;\n  readonly usesReadArguments: boolean;\n  readonly validated: boolean;\n}"
+    "CliFlagValidationAudit": "{\n  readonly file: string;\n  readonly readsProcessArgv: boolean;\n  readonly usesReadArguments: boolean;\n  readonly validated: boolean;\n}"
   },
   "constants": [
     {
@@ -55,7 +57,7 @@
     {
       "name": "auditCliFlagValidationSource",
       "export": true,
-      "doc": "Audits a metrics CLI entrypoint source to check whether it calls readArguments and validates unknown flags via assertKnownFlags or unknownFlags.",
+      "doc": "Audits a metrics CLI entrypoint source to check whether it reads process.argv, calls readArguments, and validates unknown flags via assertKnownFlags or unknownFlags.",
       "params": [
         ["relPath", "string"],
         ["sourceText", "string"]
@@ -69,6 +71,7 @@
           "sf",
           ["createSourceFile", "relPath", "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]
         ],
+        ["let", "readsProcessArgv", false],
         ["let", "usesReadArguments", false],
         ["let", "validated", false],
         ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
@@ -79,6 +82,17 @@
             "block",
             ["define", "node", [".call", "stack", "pop"]],
             ["if", ["=", "node", ["undefined"]], ["continue"]],
+            [
+              "if",
+              [
+                "and",
+                ["isPropertyAccessExpression", "node"],
+                ["isIdentifier", [".", "node", "expression"]],
+                ["value/equals?", [".", [".", "node", "expression"], "text"], ["quote", "process"]],
+                ["value/equals?", [".", [".", "node", "name"], "text"], ["quote", "argv"]]
+              ],
+              ["assign", "readsProcessArgv", "=", true]
+            ],
             [
               "if",
               ["isCallExpression", "node"],
@@ -117,7 +131,61 @@
             ]
           ]
         ],
-        ["return", { "file": "relPath", "usesReadArguments": "usesReadArguments", "validated": "validated" }]
+        [
+          "return",
+          {
+            "file": "relPath",
+            "readsProcessArgv": "readsProcessArgv",
+            "usesReadArguments": "usesReadArguments",
+            "validated": "validated"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "auditDelegatedSrcImports",
+      "export": false,
+      "params": [
+        ["metricsDir", "string"],
+        ["relPath", "string"],
+        ["sourceText", "string"]
+      ],
+      "returns": "{ readonly usesReadArguments: boolean; readonly validated: boolean }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "sf",
+          ["createSourceFile", "relPath", "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]
+        ],
+        ["let", "usesReadArguments", false],
+        ["let", "validated", false],
+        [
+          "for-of",
+          "stmt",
+          [".", "sf", "statements"],
+          [
+            "block",
+            [
+              "if",
+              [
+                "or",
+                ["not", ["isImportDeclaration", "stmt"]],
+                ["not", ["isStringLiteral", [".", "stmt", "moduleSpecifier"]]]
+              ],
+              ["continue"]
+            ],
+            ["define", "spec", [".", [".", "stmt", "moduleSpecifier"], "text"]],
+            ["if", ["not", [".call", "spec", "startsWith", ["quote", "./src/"]]], ["continue"]],
+            ["define", "depPath", ["join", "metricsDir", "spec"]],
+            ["if", ["not", ["existsSync", "depPath"]], ["continue"]],
+            ["define", "depAudit", ["auditCliFlagValidationSource", "spec", ["readFileSync", "depPath", ["quote", "utf8"]]]],
+            ["if", [".", "depAudit", "usesReadArguments"], ["assign", "usesReadArguments", "=", true]],
+            ["if", [".", "depAudit", "validated"], ["assign", "validated", "=", true]]
+          ]
+        ],
+        ["return", { "usesReadArguments": "usesReadArguments", "validated": "validated" }]
       ]
     },
     {
@@ -147,7 +215,8 @@
                   "and",
                   [".call", "entry", "isFile"],
                   [".call", [".", "entry", "name"], "endsWith", ["quote", ".ts"]],
-                  ["not", [".call", [".", "entry", "name"], "endsWith", ["quote", ".d.ts"]]]
+                  ["not", [".call", [".", "entry", "name"], "endsWith", ["quote", ".d.ts"]]],
+                  ["not", ["value/equals?", [".", "entry", "name"], ["quote", "vitest.config.ts"]]]
                 ]
               ]
             ],
@@ -168,9 +237,21 @@
             ["define", "relPath", ["template", ["quote", "packages/metrics/"], [".", "entry", "name"]]],
             ["define", "text", ["readFileSync", ["join", "metricsDir", [".", "entry", "name"]], ["quote", "utf8"]]],
             ["define", "audit", ["auditCliFlagValidationSource", "relPath", "text"]],
+            ["let", "usesReadArguments", [".", "audit", "usesReadArguments"]],
+            ["let", "validated", [".", "audit", "validated"]],
             [
               "if",
-              [".", "audit", "usesReadArguments"],
+              ["and", [".", "audit", "readsProcessArgv"], ["not", "usesReadArguments"]],
+              [
+                "block",
+                ["define", "delegated", ["auditDelegatedSrcImports", "metricsDir", "relPath", "text"]],
+                ["if", [".", "delegated", "usesReadArguments"], ["assign", "usesReadArguments", "=", true]],
+                ["if", [".", "delegated", "validated"], ["assign", "validated", "=", true]]
+              ]
+            ],
+            [
+              "if",
+              "usesReadArguments",
               [
                 "stmt",
                 [
@@ -180,9 +261,24 @@
                   [
                     "array/make",
                     ["quote", "metrics_cli_flag_validation"],
-                    ["array/make", ["quote", "quote"], [".", "audit", "file"]],
-                    [".", "audit", "validated"]
+                    ["array/make", ["quote", "quote"], "relPath"],
+                    "validated"
                   ]
+                ]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "metrics_cli_argv_audit"],
+                  ["array/make", ["quote", "quote"], "relPath"],
+                  [".", "audit", "readsProcessArgv"],
+                  "usesReadArguments"
                 ]
               ]
             ]
@@ -204,6 +300,14 @@
           [
             "template",
             ["quote", "call `assertKnownFlags(\"<cli>\", args, KNOWN_FLAGS)` or `args.unknownFlags(...)` in "],
+            [".", "violation", "subject"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "metrics-cli-bypasses-read-arguments"]],
+          [
+            "template",
+            ["quote", "parse process.argv via `readArguments(...)` + `assertKnownFlags(...)` in "],
             [".", "violation", "subject"]
           ]
         ],

@@ -1,0 +1,918 @@
+{
+  "module": "metrics-policy-grammar-mcp-exhaustiveness",
+  "target": "packages/metrics/src/policy/grammar-mcp-exhaustiveness.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension enforcing single-source core JSON Schema grammar exhaustiveness (zero dangling $defs refs, full SPECIAL_FORM_NAMES and FORM_OPTIONS coverage, calm-kernel lint purity derivation) and MCP tool/handler argument exhaustiveness across packages/cli.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "@lionlang/core/logic/json-schema",
+      "names": ["lionProgramJsonSchema"],
+      "typeNames": ["JsonSchema"]
+    },
+    {
+      "from": "@lionlang/core/logic/query-options",
+      "names": ["FORM_OPTIONS"]
+    },
+    {
+      "from": "@lionlang/core/schemas/evaluation",
+      "names": ["SPECIAL_FORM_NAMES"]
+    },
+    {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "forEachChild",
+        "isCallExpression",
+        "isCaseClause",
+        "isIdentifier",
+        "isObjectLiteralExpression",
+        "isPropertyAccessExpression",
+        "isPropertyAssignment",
+        "isStringLiteral",
+        "isVariableDeclaration",
+        "ScriptKind",
+        "ScriptTarget"
+      ],
+      "typeNames": ["Node", "ObjectLiteralExpression"]
+    },
+    {
+      "from": "../grammar-mcp-exhaustiveness-kernel.ts",
+      "names": [
+        "isDanglingDefsRef",
+        "isSchemaSurfaceMissing",
+        "isUndeclaredHandlerArg"
+      ]
+    },
+    {
+      "from": "../policy-ast-helpers.ts",
+      "names": ["propNameText"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "PROGRAM_MODES",
+      "export": false,
+      "type": "readonly (\"full\" | \"mutation\" | \"query\")[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "full"],
+        ["quote", "query"],
+        ["quote", "mutation"]
+      ]
+    },
+    {
+      "name": "grammarMcpExhaustivenessExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          [["repoRoot", "string"]],
+          ["collectGrammarMcpExhaustivenessAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatGrammarMcpExhaustivenessHint",
+        "name": ["quote", "grammar-mcp-exhaustiveness"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectSchemaRefs",
+      "export": true,
+      "doc": "Collects every $ref string appearing anywhere inside a JSON Schema tree.",
+      "params": [["schema", "unknown"]],
+      "returns": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "refs", ["new", "Set<string>"]],
+        ["define", "stack", ["as", ["array/make", "schema"], "unknown[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "cur", [".call", "stack", "pop"]],
+            ["if", ["or", ["=", "cur", ["null"]], ["not", ["value/equals?", ["typeof", "cur"], ["quote", "object"]]]], ["continue"]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", "cur"],
+              [
+                "block",
+                ["for-of", "item", "cur", ["stmt", [".call", "stack", "push", "item"]]],
+                ["continue"]
+              ]
+            ],
+            ["define", "rec", ["as", "cur", "Record<string, unknown>"]],
+            [
+              "if",
+              ["value/equals?", ["typeof", ["index", "rec", ["quote", "$ref"]]], ["quote", "string"]],
+              ["stmt", [".call", "refs", "add", ["as", ["index", "rec", ["quote", "$ref"]], "string"]]]
+            ],
+            ["for-of", "val", [".call", ["global", "Object"], "values", "rec"], ["stmt", [".call", "stack", "push", "val"]]]
+          ]
+        ],
+        ["return", "refs"]
+      ]
+    },
+    {
+      "name": "findDanglingSchemaRefs",
+      "export": true,
+      "doc": "Returns sorted unresolved #/$defs/ references in a compiled JSON Schema using isDanglingDefsRef.",
+      "params": [["schema", "JsonSchema"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "rawDefs", ["index", "schema", ["quote", "$defs"]]],
+        [
+          "define",
+          "defKeys",
+          [
+            "new",
+            "Set<string>",
+            [
+              "cond",
+              [
+                ["and", ["not", ["=", "rawDefs", ["null"]]], ["value/equals?", ["typeof", "rawDefs"], ["quote", "object"]]],
+                [".call", ["global", "Object"], "keys", ["as", "rawDefs", "Record<string, unknown>"]]
+              ],
+              ["else", ["array/make"]]
+            ]
+          ]
+        ],
+        ["define", "dangling", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "ref",
+          ["collectSchemaRefs", "schema"],
+          [
+            "block",
+            ["define", "defName", [".call", "ref", "slice", 8]],
+            ["if", ["isDanglingDefsRef", "ref", [".call", "defKeys", "has", "defName"]], ["stmt", [".call", "dangling", "push", "ref"]]]
+          ]
+        ],
+        ["return", [".call", "dangling", "sort"]]
+      ]
+    },
+    {
+      "name": "extractConstStrings",
+      "export": false,
+      "params": [["node", "unknown"]],
+      "returns": "Set<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["new", "Set<string>"]],
+        ["define", "stack", ["as", ["array/make", "node"], "unknown[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "cur", [".call", "stack", "pop"]],
+            ["if", ["or", ["=", "cur", ["null"]], ["not", ["value/equals?", ["typeof", "cur"], ["quote", "object"]]]], ["continue"]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", "cur"],
+              [
+                "block",
+                ["for-of", "item", "cur", ["stmt", [".call", "stack", "push", "item"]]],
+                ["continue"]
+              ]
+            ],
+            ["define", "rec", ["as", "cur", "Record<string, unknown>"]],
+            [
+              "if",
+              ["value/equals?", ["typeof", ["index", "rec", ["quote", "const"]]], ["quote", "string"]],
+              ["stmt", [".call", "out", "add", ["as", ["index", "rec", ["quote", "const"]], "string"]]]
+            ],
+            ["for-of", "val", [".call", ["global", "Object"], "values", "rec"], ["stmt", [".call", "stack", "push", "val"]]]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "extractObjectPropertyNames",
+      "export": false,
+      "params": [["defNode", "unknown"]],
+      "returns": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "names", ["new", "Set<string>"]],
+        ["define", "stack", ["as", ["array/make", "defNode"], "unknown[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "cur", [".call", "stack", "pop"]],
+            ["if", ["or", ["=", "cur", ["null"]], ["not", ["value/equals?", ["typeof", "cur"], ["quote", "object"]]]], ["continue"]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", "cur"],
+              [
+                "block",
+                ["for-of", "item", "cur", ["stmt", [".call", "stack", "push", "item"]]],
+                ["continue"]
+              ]
+            ],
+            ["define", "rec", ["as", "cur", "Record<string, unknown>"]],
+            ["define", "props", ["index", "rec", ["quote", "properties"]]],
+            [
+              "if",
+              ["and", ["not", ["=", "props", ["null"]]], ["value/equals?", ["typeof", "props"], ["quote", "object"]]],
+              [
+                "for-of",
+                "key",
+                [".call", ["global", "Object"], "keys", ["as", "props", "Record<string, unknown>"]],
+                ["stmt", [".call", "names", "add", "key"]]
+              ]
+            ],
+            ["for-of", "val", [".call", ["global", "Object"], "values", "rec"], ["stmt", [".call", "stack", "push", "val"]]]
+          ]
+        ],
+        ["return", "names"]
+      ]
+    },
+    {
+      "name": "auditFormOptionsCoverage",
+      "export": false,
+      "params": [
+        ["defs", "Record<string, unknown>"],
+        ["atoms", "unknown[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "pairs",
+          [
+            "as",
+            [
+              "array/make",
+              ["array/make", ["quote", "query"], ["quote", "QueryOptions"], [".", [".", "FORM_OPTIONS", "query"], "names"]],
+              ["array/make", ["quote", "relation"], ["quote", "RelationOptions"], [".", [".", "FORM_OPTIONS", "relation"], "names"]],
+              ["array/make", ["quote", "define"], ["quote", "FormDefine"], [".", [".", "FORM_OPTIONS", "define"], "names"]],
+              ["array/make", ["quote", "invariant"], ["quote", "FormInvariant"], [".", [".", "FORM_OPTIONS", "invariant"], "names"]]
+            ],
+            "readonly (readonly [string, string, readonly string[]])[]"
+          ]
+        ],
+        [
+          "for-of",
+          "pair",
+          "pairs",
+          [
+            "block",
+            ["define", "formName", ["index", "pair", 0]],
+            ["define", "defName", ["index", "pair", 1]],
+            ["define", "expectedOpts", ["index", "pair", 2]],
+            ["define", "presentProps", ["extractObjectPropertyNames", ["index", "defs", "defName"]]],
+            [
+              "for-of",
+              "opt",
+              "expectedOpts",
+              [
+                "if",
+                ["isSchemaSurfaceMissing", true, [".call", "presentProps", "has", "opt"]],
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "atoms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "grammar_missing_form_option"],
+                      ["array/make", ["quote", "quote"], "formName"],
+                      ["array/make", ["quote", "quote"], "opt"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditCoreGrammarAtoms",
+      "export": true,
+      "doc": "Audits compiled core JSON Schemas across all modes for dangling $defs refs, special-form exhaustiveness, form-option exhaustiveness, and calm-kernel lint derivation.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "mode",
+          "PROGRAM_MODES",
+          [
+            "block",
+            ["define", "schema", ["lionProgramJsonSchema", { "mode": "mode" }]],
+            [
+              "for-of",
+              "ref",
+              ["findDanglingSchemaRefs", "schema"],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "grammar_dangling_ref"],
+                    ["array/make", ["quote", "quote"], "mode"],
+                    ["array/make", ["quote", "quote"], "ref"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", "mode", ["quote", "full"]],
+              [
+                "block",
+                ["define", "defs", ["as", ["??", ["index", "schema", ["quote", "$defs"]], {}], "Record<string, unknown>"]],
+                ["define", "coveredHeads", ["extractConstStrings", "defs"]],
+                [
+                  "for-of",
+                  "form",
+                  "SPECIAL_FORM_NAMES",
+                  [
+                    "if",
+                    ["isSchemaSurfaceMissing", true, [".call", "coveredHeads", "has", "form"]],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "atoms",
+                        "push",
+                        [
+                          "array/make",
+                          ["quote", "grammar_missing_special_form"],
+                          ["array/make", ["quote", "quote"], "form"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["stmt", ["auditFormOptionsCoverage", "defs", "atoms"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "lintPath", ["join", "repoRoot", ["quote", "packages/core/src/analysis/lint.ts"]]],
+        [
+          "if",
+          ["existsSync", "lintPath"],
+          [
+            "block",
+            ["define", "lintSrc", ["readFileSync", "lintPath", ["quote", "utf8"]]],
+            ["define", "usesCalm", [".call", "lintSrc", "includes", ["quote", "calm-kernel"]]],
+            [
+              "stmt",
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "grammar_purity_table_single_source"],
+                  ["array/make", ["quote", "quote"], ["quote", "packages/core/src/analysis/lint.ts"]],
+                  "usesCalm"
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "extractObjectLiteralProperty",
+      "export": false,
+      "params": [
+        ["obj", "ObjectLiteralExpression"],
+        ["key", "string"]
+      ],
+      "returns": "Node | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "prop",
+          [".", "obj", "properties"],
+          [
+            "if",
+            [
+              "and",
+              ["isPropertyAssignment", "prop"],
+              ["value/equals?", ["propNameText", [".", "prop", "name"]], "key"]
+            ],
+            ["return", [".", "prop", "initializer"]]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "extractInlineMcpToolSchemas",
+      "export": true,
+      "doc": "Extracts MCP tool names and inputSchema.properties keys from inline TypeScript object literals (e.g. mcp-protocol.ts or citation-ingest.ts).",
+      "params": [
+        ["fileName", "string"],
+        ["sourceText", "string"]
+      ],
+      "returns": "ReadonlyMap<string, ReadonlySet<string>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "sf", ["createSourceFile", "fileName", "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]],
+        ["define", "schemas", ["new", "Map<string, ReadonlySet<string>>"]],
+        ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "node", [".call", "stack", "pop"]],
+            ["if", ["=", "node", ["undefined"]], ["continue"]],
+            [
+              "if",
+              ["isObjectLiteralExpression", "node"],
+              [
+                "block",
+                ["define", "nameInit", ["extractObjectLiteralProperty", "node", ["quote", "name"]]],
+                ["define", "inputInit", ["extractObjectLiteralProperty", "node", ["quote", "inputSchema"]]],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["not", ["=", "nameInit", ["undefined"]]],
+                    ["isStringLiteral", "nameInit"],
+                    [".call", [".", "nameInit", "text"], "startsWith", ["quote", "lion_"]],
+                    ["not", ["=", "inputInit", ["undefined"]]],
+                    ["isObjectLiteralExpression", "inputInit"]
+                  ],
+                  [
+                    "block",
+                    ["define", "propsInit", ["extractObjectLiteralProperty", "inputInit", ["quote", "properties"]]],
+                    ["define", "propSet", ["new", "Set<string>"]],
+                    [
+                      "if",
+                      ["and", ["not", ["=", "propsInit", ["undefined"]]], ["isObjectLiteralExpression", "propsInit"]],
+                      [
+                        "for-of",
+                        "prop",
+                        [".", "propsInit", "properties"],
+                        [
+                          "block",
+                          ["if", ["not", ["isPropertyAssignment", "prop"]], ["continue"]],
+                          ["define", "pName", ["propNameText", [".", "prop", "name"]]],
+                          ["if", ["not", ["=", "pName", ["undefined"]]], ["stmt", [".call", "propSet", "add", "pName"]]]
+                        ]
+                      ]
+                    ],
+                    ["stmt", [".call", "schemas", "set", [".", "nameInit", "text"], "propSet"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                "forEachChild",
+                "node",
+                ["lambda", [["child", "Node"]], ["begin", ["stmt", [".call", "stack", "push", "child"]]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "schemas"]
+      ]
+    },
+    {
+      "name": "parseMcpToolsJsonSchemas",
+      "export": true,
+      "doc": "Parses packages/cli/src/mcp-tools.json into a map of tool name to declared inputSchema.properties keys.",
+      "params": [["jsonText", "string"]],
+      "returns": "ReadonlyMap<string, ReadonlySet<string>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "schemas", ["new", "Map<string, ReadonlySet<string>>"]],
+        ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "jsonText"], "readonly { readonly name?: string; readonly inputSchema?: { readonly properties?: Record<string, unknown> } }[]"]],
+        [
+          "for-of",
+          "tool",
+          "parsed",
+          [
+            "if",
+            ["value/equals?", ["typeof", [".", "tool", "name"]], ["quote", "string"]],
+            [
+              "block",
+              ["define", "inputSchema", [".", "tool", "inputSchema"]],
+              [
+                "define",
+                "props",
+                [
+                  "cond",
+                  [["=", "inputSchema", ["undefined"]], {}],
+                  ["else", ["??", [".", "inputSchema", "properties"], {}]]
+                ]
+              ],
+              ["stmt", [".call", "schemas", "set", [".", "tool", "name"], ["new", "Set<string>", [".call", ["global", "Object"], "keys", "props"]]]]
+            ]
+          ]
+        ],
+        ["return", "schemas"]
+      ]
+    },
+    {
+      "name": "collectArgsReadsInNode",
+      "export": false,
+      "params": [["root", "Node"]],
+      "returns": "{ readonly args: Set<string>; readonly callees: Set<string> }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["new", "Set<string>"]],
+        ["define", "callees", ["new", "Set<string>"]],
+        ["define", "stack", ["as", ["array/make", "root"], "Node[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "cur", [".call", "stack", "pop"]],
+            ["if", ["=", "cur", ["undefined"]], ["continue"]],
+            [
+              "if",
+              [
+                "and",
+                ["isPropertyAccessExpression", "cur"],
+                ["isIdentifier", [".", "cur", "expression"]],
+                ["value/equals?", [".", [".", "cur", "expression"], "text"], ["quote", "args"]]
+              ],
+              ["stmt", [".call", "args", "add", [".", [".", "cur", "name"], "text"]]]
+            ],
+            [
+              "if",
+              ["and", ["isCallExpression", "cur"], ["isIdentifier", [".", "cur", "expression"]]],
+              ["stmt", [".call", "callees", "add", [".", [".", "cur", "expression"], "text"]]]
+            ],
+            [
+              "stmt",
+              [
+                "forEachChild",
+                "cur",
+                ["lambda", [["child", "Node"]], ["begin", ["stmt", [".call", "stack", "push", "child"]]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "args": "args", "callees": "callees" }]
+      ]
+    },
+    {
+      "name": "extractMcpHandlerArgRequirements",
+      "export": true,
+      "doc": "Parses packages/cli/src/mcp.ts AST to map every dispatched case \"lion_...\" tool name to all args.<prop> fields read directly or via dispatch*Tool helpers.",
+      "params": [
+        ["fileName", "string"],
+        ["sourceText", "string"]
+      ],
+      "returns": "ReadonlyMap<string, ReadonlySet<string>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "sf", ["createSourceFile", "fileName", "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]],
+        ["define", "helpers", ["new", "Map<string, ReadonlySet<string>>"]],
+        ["define", "cases", ["new", "Map<string, { readonly args: Set<string>; readonly callees: Set<string> }>"]],
+        ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "node", [".call", "stack", "pop"]],
+            ["if", ["=", "node", ["undefined"]], ["continue"]],
+            [
+              "if",
+              [
+                "and",
+                ["isVariableDeclaration", "node"],
+                ["isIdentifier", [".", "node", "name"]],
+                [".call", [".", [".", "node", "name"], "text"], "startsWith", ["quote", "dispatch"]],
+                ["not", ["=", [".", "node", "initializer"], ["undefined"]]]
+              ],
+              ["stmt", [".call", "helpers", "set", [".", [".", "node", "name"], "text"], [".", ["collectArgsReadsInNode", [".", "node", "initializer"]], "args"]]]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["isCaseClause", "node"],
+                ["isStringLiteral", [".", "node", "expression"]],
+                [".call", [".", [".", "node", "expression"], "text"], "startsWith", ["quote", "lion_"]]
+              ],
+              ["stmt", [".call", "cases", "set", [".", [".", "node", "expression"], "text"], ["collectArgsReadsInNode", "node"]]]
+            ],
+            [
+              "stmt",
+              [
+                "forEachChild",
+                "node",
+                ["lambda", [["child", "Node"]], ["begin", ["stmt", [".call", "stack", "push", "child"]]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "result", ["new", "Map<string, ReadonlySet<string>>"]],
+        [
+          "for-of",
+          "entry",
+          [".call", "cases", "entries"],
+          [
+            "block",
+            ["define", "toolName", ["index", "entry", 0]],
+            ["define", "info", ["index", "entry", 1]],
+            ["define", "merged", ["new", "Set<string>", [".", "info", "args"]]],
+            [
+              "for-of",
+              "callee",
+              [".", "info", "callees"],
+              [
+                "block",
+                ["define", "helperArgs", [".call", "helpers", "get", "callee"]],
+                [
+                  "if",
+                  ["not", ["=", "helperArgs", ["undefined"]]],
+                  ["for-of", "prop", "helperArgs", ["stmt", [".call", "merged", "add", "prop"]]]
+                ]
+              ]
+            ],
+            ["stmt", [".call", "result", "set", "toolName", "merged"]]
+          ]
+        ],
+        ["return", "result"]
+      ]
+    },
+    {
+      "name": "auditDualRegistryParity",
+      "export": false,
+      "params": [
+        ["jsonSchemas", "ReadonlyMap<string, ReadonlySet<string>>"],
+        ["protoSchemas", "ReadonlyMap<string, ReadonlySet<string>>"],
+        ["atoms", "unknown[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "entry",
+          [".call", "protoSchemas", "entries"],
+          [
+            "block",
+            ["define", "toolName", ["index", "entry", 0]],
+            ["define", "protoProps", ["index", "entry", 1]],
+            ["define", "jsonProps", [".call", "jsonSchemas", "get", "toolName"]],
+            ["if", ["=", "jsonProps", ["undefined"]], ["continue"]],
+            [
+              "for-of",
+              "prop",
+              "protoProps",
+              [
+                "if",
+                ["not", [".call", "jsonProps", "has", "prop"]],
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "atoms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "mcp_dual_registry_drift"],
+                      ["array/make", ["quote", "quote"], "toolName"],
+                      ["array/make", ["quote", "quote"], "prop"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "prop",
+              "jsonProps",
+              [
+                "if",
+                ["not", [".call", "protoProps", "has", "prop"]],
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "atoms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "mcp_dual_registry_drift"],
+                      ["array/make", ["quote", "quote"], "toolName"],
+                      ["array/make", ["quote", "quote"], "prop"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditMcpExhaustivenessAtoms",
+      "export": true,
+      "doc": "Audits MCP tool definitions against packages/cli/src/mcp.ts dispatch cases and handler arg accesses, plus dual-registry parity while mcp-tools.json exists.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "mcpPath", ["join", "repoRoot", ["quote", "packages/cli/src/mcp.ts"]]],
+        ["if", ["not", ["existsSync", "mcpPath"]], ["return", ["array/make"]]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "jsonPath", ["join", "repoRoot", ["quote", "packages/cli/src/mcp-tools.json"]]],
+        ["define", "protoPath", ["join", "repoRoot", ["quote", "packages/cli/src/mcp-protocol.ts"]]],
+        ["define", "citationPath", ["join", "repoRoot", ["quote", "packages/cli/src/citation-ingest.ts"]]],
+        ["define", "hasJson", ["existsSync", "jsonPath"]],
+        ["define", "hasProto", ["existsSync", "protoPath"]],
+        [
+          "define",
+          "jsonSchemas",
+          [
+            "cond",
+            ["hasJson", ["parseMcpToolsJsonSchemas", ["readFileSync", "jsonPath", ["quote", "utf8"]]]],
+            ["else", ["new", "Map<string, ReadonlySet<string>>"]]
+          ]
+        ],
+        [
+          "define",
+          "protoSchemas",
+          [
+            "cond",
+            ["hasProto", ["extractInlineMcpToolSchemas", ["quote", "packages/cli/src/mcp-protocol.ts"], ["readFileSync", "protoPath", ["quote", "utf8"]]]],
+            ["else", ["new", "Map<string, ReadonlySet<string>>"]]
+          ]
+        ],
+        ["define", "activeSchemas", ["new", "Map<string, ReadonlySet<string>>"]],
+        [
+          "for-of",
+          "entry",
+          [".call", ["cond", ["hasJson", "jsonSchemas"], ["else", "protoSchemas"]], "entries"],
+          ["stmt", [".call", "activeSchemas", "set", ["index", "entry", 0], ["index", "entry", 1]]]
+        ],
+        [
+          "if",
+          ["existsSync", "citationPath"],
+          [
+            "for-of",
+            "entry",
+            [".call", ["extractInlineMcpToolSchemas", ["quote", "packages/cli/src/citation-ingest.ts"], ["readFileSync", "citationPath", ["quote", "utf8"]]], "entries"],
+            ["stmt", [".call", "activeSchemas", "set", ["index", "entry", 0], ["index", "entry", 1]]]
+          ]
+        ],
+        ["define", "handlerReqs", ["extractMcpHandlerArgRequirements", ["quote", "packages/cli/src/mcp.ts"], ["readFileSync", "mcpPath", ["quote", "utf8"]]]],
+        [
+          "for-of",
+          "entry",
+          [".call", "handlerReqs", "entries"],
+          [
+            "block",
+            ["define", "toolName", ["index", "entry", 0]],
+            ["define", "readArgs", ["index", "entry", 1]],
+            ["define", "declaredProps", [".call", "activeSchemas", "get", "toolName"]],
+            [
+              "stmt",
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "mcp_handler_tool_declared"],
+                  ["array/make", ["quote", "quote"], "toolName"],
+                  ["not", ["=", "declaredProps", ["undefined"]]]
+                ]
+              ]
+            ],
+            ["if", ["=", "declaredProps", ["undefined"]], ["continue"]],
+            [
+              "for-of",
+              "arg",
+              "readArgs",
+              [
+                "if",
+                ["isUndeclaredHandlerArg", true, [".call", "declaredProps", "has", "arg"]],
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "atoms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "mcp_handler_undeclared_arg"],
+                      ["array/make", ["quote", "quote"], "toolName"],
+                      ["array/make", ["quote", "quote"], "arg"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["and", "hasJson", "hasProto"], ["stmt", ["auditDualRegistryParity", "jsonSchemas", "protoSchemas", "atoms"]]],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "collectGrammarMcpExhaustivenessAtoms",
+      "export": true,
+      "doc": "Collects all core grammar JSON Schema and MCP tool/handler exhaustiveness Datalog atoms.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "array/make",
+        ["spread", ["auditCoreGrammarAtoms", "repoRoot"]],
+        ["spread", ["auditMcpExhaustivenessAtoms", "repoRoot"]]
+      ]
+    },
+    {
+      "name": "formatGrammarMcpExhaustivenessHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "grammar-dangling-schema-ref"]],
+          ["template", ["quote", "define missing JSON Schema $defs entry "], [".", "violation", "subject"], ["quote", " in specs/json-schema.lion.json (mode: "], [".", "violation", "detail"], ["quote", ")"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "grammar-missing-special-form"]],
+          ["template", ["quote", "add special form `"], [".", "violation", "subject"], ["quote", "` to SPECIAL_FORM_DEFS in specs/json-schema.lion.json so JSON Schema stays exhaustive with SPECIAL_FORM_NAMES"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "grammar-missing-form-option"]],
+          ["template", ["quote", "derive form option `"], [".", "violation", "subject"], ["quote", "` from FORM_OPTIONS in specs/json-schema.lion.json"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "grammar-duplicated-purity-table"]],
+          ["template", ["quote", "derive purity/linear-drop tables in "], [".", "violation", "subject"], ["quote", " from calm-kernel instead of duplicating operator lists"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "mcp-undeclared-handler-tool"]],
+          ["template", ["quote", "register dispatched MCP tool `"], [".", "violation", "subject"], ["quote", "` in the active MCP tool definition schema"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "mcp-undeclared-handler-arg"]],
+          ["template", ["quote", "declare MCP handler argument `"], [".", "violation", "subject"], ["quote", "` in inputSchema.properties so validateToolArguments does not reject it"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "mcp-dual-registry-drift"]],
+          ["template", ["quote", "sync drifted MCP tool schema property `"], [".", "violation", "subject"], ["quote", "` across mcp-tools.json and specs/cli/mcp-protocol.lion.json"]]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

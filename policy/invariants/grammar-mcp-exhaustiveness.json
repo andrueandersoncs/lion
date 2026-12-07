@@ -1,0 +1,150 @@
+[
+  "begin",
+  [
+    "relation",
+    "grammar_dangling_ref",
+    ["mode", "ref"],
+    {
+      "certified": true,
+      "description": "Unresolved #/$defs/ reference emitted by lionProgramJsonSchema in the given mode",
+      "key": ["mode", "ref"]
+    }
+  ],
+  [
+    "relation",
+    "grammar_missing_special_form",
+    ["form"],
+    {
+      "certified": true,
+      "description": "Special form declared in SPECIAL_FORM_NAMES missing from lionProgramJsonSchema full mode $defs",
+      "key": ["form"]
+    }
+  ],
+  [
+    "relation",
+    "grammar_missing_form_option",
+    ["form", "option"],
+    {
+      "certified": true,
+      "description": "Form option declared in FORM_OPTIONS missing from the corresponding JSON Schema $defs entry",
+      "key": ["form", "option"]
+    }
+  ],
+  [
+    "relation",
+    "grammar_purity_table_single_source",
+    ["file", "uses_calm_kernel"],
+    {
+      "certified": true,
+      "description": "Whether core static analysis derives effect/purity tables from calm-kernel rather than hand-duplicating them",
+      "key": ["file"]
+    }
+  ],
+  [
+    "relation",
+    "mcp_handler_tool_declared",
+    ["tool", "declared"],
+    {
+      "certified": true,
+      "description": "Whether every lion_* tool dispatched in packages/cli/src/mcp.ts is declared in the active MCP tool registry",
+      "key": ["tool"]
+    }
+  ],
+  [
+    "relation",
+    "mcp_handler_undeclared_arg",
+    ["tool", "arg"],
+    {
+      "certified": true,
+      "description": "MCP handler args.<prop> read in packages/cli/src/mcp.ts absent from the tool's declared inputSchema.properties",
+      "key": ["tool", "arg"]
+    }
+  ],
+  [
+    "relation",
+    "mcp_dual_registry_drift",
+    ["tool", "prop"],
+    {
+      "certified": true,
+      "description": "Schema property mismatch between packages/cli/src/mcp-tools.json and packages/cli/src/mcp-protocol.ts while both coexist",
+      "key": ["tool", "prop"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "grammar-dangling-schema-ref",
+      "define missing JSON Schema $defs entry {subject} in specs/json-schema.lion.json ({detail})"
+    ],
+    [
+      "policy_hint",
+      "grammar-missing-special-form",
+      "add special form `{subject}` to SPECIAL_FORM_DEFS in specs/json-schema.lion.json ({detail})"
+    ],
+    [
+      "policy_hint",
+      "grammar-missing-form-option",
+      "derive form option `{subject}` from FORM_OPTIONS in specs/json-schema.lion.json ({detail})"
+    ],
+    [
+      "policy_hint",
+      "grammar-duplicated-purity-table",
+      "derive purity/linear-drop tables in {subject} from calm-kernel instead of duplicating operator lists ({detail})"
+    ],
+    [
+      "policy_hint",
+      "mcp-undeclared-handler-tool",
+      "register dispatched MCP tool `{subject}` in the active MCP tool definition schema ({detail})"
+    ],
+    [
+      "policy_hint",
+      "mcp-undeclared-handler-arg",
+      "declare MCP handler argument `{subject}` in inputSchema.properties so validateToolArguments does not reject it ({detail})"
+    ],
+    [
+      "policy_hint",
+      "mcp-dual-registry-drift",
+      "sync drifted MCP tool schema property `{subject}` across mcp-tools.json and specs/cli/mcp-protocol.lion.json ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "grammar-dangling-schema-ref", "?ref", "?detail"],
+    ["grammar_dangling_ref", "?mode", "?ref"],
+    ["=", "?detail", ["string/concat", "unresolved JSON Schema $ref in mode ", "?mode"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "grammar-missing-special-form", "?form", "missing from lionProgramJsonSchema full mode"],
+    ["grammar_missing_special_form", "?form"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "grammar-missing-form-option", "?subject", "missing from compiled JSON Schema $defs"],
+    ["grammar_missing_form_option", "?form", "?opt"],
+    ["=", "?subject", ["string/concat", "?form", ".", "?opt"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "grammar-duplicated-purity-table", "?file", "does not import calm-kernel"],
+    ["grammar_purity_table_single_source", "?file", false]
+  ],
+  [
+    "rule",
+    ["policy_violation", "mcp-undeclared-handler-tool", "?tool", "dispatched in mcp.ts without tool schema"],
+    ["mcp_handler_tool_declared", "?tool", false]
+  ],
+  [
+    "rule",
+    ["policy_violation", "mcp-undeclared-handler-arg", "?subject", "handler reads args property missing from inputSchema.properties"],
+    ["mcp_handler_undeclared_arg", "?tool", "?arg"],
+    ["=", "?subject", ["string/concat", "?tool", ".", "?arg"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "mcp-dual-registry-drift", "?subject", "property differs between mcp-tools.json and mcp-protocol.ts"],
+    ["mcp_dual_registry_drift", "?tool", "?prop"],
+    ["=", "?subject", ["string/concat", "?tool", ".", "?prop"]]
+  ]
+]

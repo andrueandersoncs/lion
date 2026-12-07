@@ -1,0 +1,164 @@
+[
+  {
+    "area": "metrics",
+    "case": "unused-kernel-exports-policy-gate",
+    "program": [
+      "begin",
+      ["define", "inv", ["repo/files", "policy/invariants/unused-kernel-exports.json"]],
+      ["define", "kern", ["repo/files", "specs/metrics/unused-kernel-exports-kernel.lion.json"]],
+      ["define", "col", ["repo/files", "packages/metrics/src/policy/unused-kernel-exports.ts"]],
+      ["define", "tst", ["repo/files", "packages/metrics/src/tests/policy-unused-kernel-exports.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "inv"], 0],
+            ["number/greaterThan", ["array/length", "kern"], 0],
+            ["number/greaterThan", ["array/length", "col"], 0],
+            ["number/greaterThan", ["array/length", "tst"], 0]
+          ],
+          [
+            "begin",
+            ["define", "invSrc", ["repo/read", "policy/invariants/unused-kernel-exports.json"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "invSrc", "unused_kernel_export"],
+                  ["string/includes", "invSrc", "kernel_reachable"],
+                  ["string/includes", "invSrc", "grandfathered_unused_kernel_export"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "duplicate-tooling-exports-generated-and-root-clis",
+    "program": [
+      "begin",
+      ["define", "col", ["repo/files", "packages/metrics/src/policy/duplicate-tooling-exports.ts"]],
+      ["define", "inv", ["repo/files", "policy/invariants/duplicate-tooling-exports.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "col"], 0],
+            ["number/greaterThan", ["array/length", "inv"], 0]
+          ],
+          [
+            "begin",
+            ["define", "colSrc", ["repo/read", "packages/metrics/src/policy/duplicate-tooling-exports.ts"]],
+            ["define", "invSrc", ["repo/read", "policy/invariants/duplicate-tooling-exports.json"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["boolean/not", ["string/includes", "colSrc", "GENERATED_MARKER"]],
+                  ["string/includes", "colSrc", "TOOLING_CLI_ROOTS"],
+                  ["string/includes", "invSrc", "allowed_bootstrap_duplicate_export"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-cli-bypass-read-arguments-gate",
+    "program": [
+      "begin",
+      ["define", "inv", ["repo/files", "policy/invariants/metrics-cli-flag-validation.json"]],
+      ["define", "col", ["repo/files", "packages/metrics/src/policy/metrics-cli-flag-validation.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "inv"], 0],
+            ["number/greaterThan", ["array/length", "col"], 0]
+          ],
+          [
+            "begin",
+            ["define", "invSrc", ["repo/read", "policy/invariants/metrics-cli-flag-validation.json"]],
+            ["define", "colSrc", ["repo/read", "packages/metrics/src/policy/metrics-cli-flag-validation.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "invSrc", "metrics-cli-bypasses-read-arguments"],
+                  ["string/includes", "invSrc", "bootstrap_exempt_metrics_cli"],
+                  ["string/includes", "invSrc", "packages/metrics/extract.ts"],
+                  ["string/includes", "colSrc", "metrics_cli_argv_audit"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "grammar-mcp-exhaustiveness-policy-gate",
+    "program": [
+      "begin",
+      ["define", "inv", ["repo/files", "policy/invariants/grammar-mcp-exhaustiveness.json"]],
+      ["define", "kern", ["repo/files", "specs/metrics/grammar-mcp-exhaustiveness-kernel.lion.json"]],
+      ["define", "col", ["repo/files", "packages/metrics/src/policy/grammar-mcp-exhaustiveness.ts"]],
+      ["define", "tst", ["repo/files", "packages/metrics/src/tests/policy-grammar-mcp-exhaustiveness.test.ts"]],
+      ["define", "mcpProto", ["repo/files", "packages/cli/src/mcp-protocol.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "inv"], 0],
+            ["number/greaterThan", ["array/length", "kern"], 0],
+            ["number/greaterThan", ["array/length", "col"], 0],
+            ["number/greaterThan", ["array/length", "tst"], 0],
+            ["number/greaterThan", ["array/length", "mcpProto"], 0]
+          ],
+          [
+            "begin",
+            ["define", "invSrc", ["repo/read", "policy/invariants/grammar-mcp-exhaustiveness.json"]],
+            ["define", "mcpSrc", ["repo/read", "packages/cli/src/mcp-protocol.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "invSrc", "grammar-dangling-schema-ref"],
+                  ["string/includes", "invSrc", "mcp-undeclared-handler-arg"],
+                  ["string/includes", "mcpSrc", "orphanGraceMs"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

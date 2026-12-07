@@ -1,0 +1,92 @@
+{
+  "module": "metrics-unused-kernel-exports-kernel",
+  "target": "packages/metrics/src/unused-kernel-exports-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified decision kernel classifying production TypeScript source paths, pass-through barrel paths, and monotonic unused verified-kernel export violations.",
+  "functions": [
+    {
+      "name": "isProductionTsPath",
+      "doc": "Returns true iff relPath is a non-test, non-declaration TypeScript source path eligible as a production caller.",
+      "params": [["relPath", "string"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "or",
+          ["string/endsWith", "relPath", ["quote", ".ts"]],
+          ["string/endsWith", "relPath", ["quote", ".tsx"]]
+        ],
+        ["not", ["string/endsWith", "relPath", ["quote", ".d.ts"]]],
+        ["not", ["string/endsWith", "relPath", ["quote", ".test.ts"]]],
+        ["not", ["string/endsWith", "relPath", ["quote", ".test.tsx"]]],
+        ["not", ["string/endsWith", "relPath", ["quote", ".spec.ts"]]],
+        ["not", ["string/includes", "relPath", ["quote", "/tests/"]]],
+        ["not", ["string/includes", "relPath", ["quote", "/__tests__/"]]]
+      ]
+    },
+    {
+      "name": "isBarrelReexportPath",
+      "doc": "Returns true iff relPath is a barrel or index re-export entrypoint whose bare pass-through export lines must not count as production calls.",
+      "params": [["relPath", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/endsWith", "relPath", ["quote", "/barrel.ts"]],
+        ["string/endsWith", "relPath", ["quote", "/index.ts"]]
+      ]
+    },
+    {
+      "name": "isExportUnreachableViolation",
+      "doc": "Returns true iff a verified-kernel export is unreachable from production callers and not in the shrink-only legacy baseline.",
+      "params": [
+        ["reachable", "boolean"],
+        ["grandfathered", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", ["not", "reachable"], ["not", "grandfathered"]]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isExportUnreachableViolation fires exclusively when an export is neither reachable nor grandfathered",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?reach", "?legacy"],
+          [
+            "and",
+            ["in", "?reach", ["quote", [true, false]]],
+            ["in", "?legacy", ["quote", [true, false]]],
+            [
+              "!=",
+              ["isExportUnreachableViolation", "?reach", "?legacy"],
+              ["and", ["not", "?reach"], ["not", "?legacy"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isProductionTsPath accepts production modules and rejects tests, specs, and declarations",
+      "goal": [
+        "and",
+        ["=", ["isProductionTsPath", ["quote", "packages/core/src/logic/calm.ts"]], true],
+        ["=", ["isProductionTsPath", ["quote", "packages/repl/src/App.tsx"]], true],
+        ["=", ["isProductionTsPath", ["quote", "packages/core/src/logic/calm.test.ts"]], false],
+        ["=", ["isProductionTsPath", ["quote", "packages/core/src/tests/calm.ts"]], false],
+        ["=", ["isProductionTsPath", ["quote", "packages/core/src/types.d.ts"]], false],
+        ["=", ["isProductionTsPath", ["quote", "packages/core/src/foo.spec.ts"]], false]
+      ]
+    },
+    {
+      "name": "isBarrelReexportPath matches barrel.ts and index.ts entrypoints only",
+      "goal": [
+        "and",
+        ["=", ["isBarrelReexportPath", ["quote", "packages/core/src/barrel.ts"]], true],
+        ["=", ["isBarrelReexportPath", ["quote", "packages/ui/src/index.ts"]], true],
+        ["=", ["isBarrelReexportPath", ["quote", "packages/core/src/logic/calm.ts"]], false]
+      ]
+    }
+  ]
+}
