@@ -507,8 +507,11 @@ describe("10s Live QA verification cards, closed-loop principle proposals, self-
               {
                 changedFiles: ["packages/metrics/ops/app.lion.json"],
                 commitSha: "abc1234567",
+                commitSubject: `feat(ops): upgrade QA card ${slug}`,
+                diffPreview: "+qa card diff",
                 diffStat: "1 file changed, 24 insertions(+)",
                 epoch: 1,
+                fileStat: " packages/metrics/ops/app.lion.json | 24 ++++",
                 landedMs: Date.now(),
                 surface: "ui",
                 taskId: `ui-${slug}`,

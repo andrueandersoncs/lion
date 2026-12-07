@@ -52,7 +52,9 @@
         ["quote", "packages/metrics/src/ops-alignment.ts"],
         ["quote", "packages/metrics/src/ops-conductor.ts"],
         ["quote", "packages/metrics/src/ops-kernel.ts"],
+        ["quote", "packages/metrics/src/ops-server-helpers.ts"],
         ["quote", "packages/metrics/src/ops-server.ts"],
+        ["quote", "packages/metrics/src/ops-snapshot-readers.ts"],
         ["quote", "packages/metrics/src/ops-snapshot.ts"],
         ["quote", "packages/metrics/src/ops-ui.ts"],
         ["quote", "packages/metrics/src/queue-cli.ts"]
@@ -88,7 +90,7 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "res", ["spawnSync", ["quote", "git"], ["array/make", ["spread", "args"]], { "cwd": "cwd", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }]],
+        ["define", "res", ["spawnSync", ["quote", "git"], ["array/make", ["spread", "args"]], { "cwd": "cwd", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 16777216 }]],
         ["return", { "ok": ["=", [".", "res", "status"], 0], "stderr": [".call", ["??", [".", "res", "stderr"], ["quote", ""]], "trim"], "stdout": [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"] }]
       ]
     },
@@ -601,7 +603,8 @@
       "body": [
         "begin",
         ["define", "ffRes", ["if", ["and", "enabled", "exitOnHotReload", ["=", "runningProcs", 0]], ["tryAutoFastForwardCheckout", "repoRoot", ["quote", "main"], "runningProcs", true, "bootHeadSha"], { "fromSha": ["quote", ""], "reason": ["quote", "skipped"], "toSha": ["quote", ""], "upgraded": false }]],
-        ["define", "codeChanged", ["or", [".", "ffRes", "upgraded"], ["!=", ["computeCodeFingerprint", "repoRoot", "OPS_WATCHED_PATHS"], "bootFingerprint"]]],
+        ["define", "checkoutPending", ["and", "enabled", "exitOnHotReload", ["number/greaterThan", "runningProcs", 0], [".", ["inspectCheckoutUpgradeState", "repoRoot", ["quote", "main"], "bootHeadSha"], "canFastForward"]]],
+        ["define", "codeChanged", ["or", [".", "ffRes", "upgraded"], "checkoutPending", ["!=", ["computeCodeFingerprint", "repoRoot", "OPS_WATCHED_PATHS"], "bootFingerprint"]]],
         ["define", "shouldReload", ["and", "enabled", "exitOnHotReload", "codeChanged", ["shouldTriggerHotReload", true, "codeChanged", "runningProcs", 0, 3]]],
         ["return", { "codeChanged": "codeChanged", "ffUpgraded": [".", "ffRes", "upgraded"], "shouldReload": "shouldReload" }]
       ]

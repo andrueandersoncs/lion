@@ -561,6 +561,1110 @@
       "body": [
         "begin",
         [
+          ".call",
+          "socket",
+          "write",
+          [
+            "template",
+            [
+              "quote",
+              "HTTP/1.1 "
+            ],
+            "status",
+            [
+              "quote",
+              " "
+            ],
+            "reason",
+            [
+              "quote",
+              "\r\nConnection: close\r\n\r\n"
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "socket",
+          "destroy"
+        ]
+      ],
+      "export": false,
+      "name": "rejectWsUpgrade",
+      "params": [
+        [
+          "socket",
+          "Duplex"
+        ],
+        [
+          "status",
+          "number"
+        ],
+        [
+          "reason",
+          "string"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "rawSessionId",
+          [
+            ".",
+            [
+              "splitFederatedId",
+              "sessionId"
+            ],
+            "rawId"
+          ]
+        ],
+        [
+          "define",
+          "rawBlockId",
+          [
+            ".",
+            [
+              "splitFederatedId",
+              "blockId"
+            ],
+            "rawId"
+          ]
+        ],
+        [
+          "define",
+          "acceptKey",
+          [
+            "computeWsAcceptKey",
+            "wsKey"
+          ]
+        ],
+        [
+          ".call",
+          "socket",
+          "write",
+          [
+            "string/concat",
+            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ",
+            "acceptKey",
+            "\r\nSec-WebSocket-Protocol: ",
+            "REX_DATA_SUBPROTOCOL",
+            "\r\n\r\n"
+          ]
+        ],
+        [
+          ".call",
+          "activePtySockets",
+          "add",
+          "socket"
+        ],
+        [
+          "let",
+          "closed",
+          false
+        ],
+        [
+          "let",
+          "upstream",
+          [
+            "as",
+            null,
+            "RexDataStreamHandle | null"
+          ]
+        ],
+        [
+          "define",
+          "sendPtyFrame",
+          [
+            "lambda",
+            [
+              [
+                "frameType",
+                "number"
+              ],
+              [
+                "payloadUtf8",
+                "string"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "or",
+                  "closed",
+                  [
+                    ".",
+                    "socket",
+                    "destroyed"
+                  ]
+                ],
+                [
+                  "return"
+                ]
+              ],
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    ".call",
+                    "socket",
+                    "write",
+                    [
+                      "encodeWsFrame",
+                      2,
+                      [
+                        "encodeBridgePtyFrame",
+                        "frameType",
+                        "payloadUtf8"
+                      ],
+                      false
+                    ]
+                  ]
+                ],
+                "_err",
+                [
+                  "block"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "pushSnapshotOnce",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "begin",
+              [
+                "let",
+                "screen",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "mirrorCache",
+                    "get",
+                    "mirrorKey"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "if",
+                "connected",
+                [
+                  "block",
+                  [
+                    "try",
+                    [
+                      "block",
+                      [
+                        "define",
+                        "captured",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "client",
+                            "captureTerminalFormat",
+                            "rawSessionId",
+                            "rawBlockId",
+                            [
+                              "quote",
+                              "vt"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "screen",
+                        [
+                          "sanitizePtyDeltaChunk",
+                          "captured"
+                        ]
+                      ]
+                    ],
+                    "_err",
+                    [
+                      "block",
+                      [
+                        "set!",
+                        "screen",
+                        [
+                          "sanitizePtyDeltaChunk",
+                          "screen"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "screen",
+                    [
+                      "sanitizePtyDeltaChunk",
+                      "screen"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "screen",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "sendPtyFrame",
+                  "REX_BRIDGE_PTY_FRAME_SNAPSHOT",
+                  "screen"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cleanup",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "if",
+                "closed",
+                [
+                  "return"
+                ]
+              ],
+              [
+                "set!",
+                "closed",
+                true
+              ],
+              [
+                "ts/opt-mcall",
+                "upstream",
+                "close"
+              ],
+              [
+                "set!",
+                "upstream",
+                null
+              ],
+              [
+                ".call",
+                "activePtySockets",
+                "delete",
+                "socket"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "handleClientInput",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "rawJson",
+                "string"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "define",
+                    "msg",
+                    [
+                      "as",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "parse",
+                        "rawJson"
+                      ],
+                      "{ readonly approved?: boolean; readonly data?: string; readonly type?: string }"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "msg",
+                          "type"
+                        ],
+                        [
+                          "quote",
+                          "input"
+                        ]
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "data",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "msg",
+                        "data"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "decision",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "conductor",
+                        "proposeWrite",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "pty-ws-"
+                          ],
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Date"
+                            ],
+                            "now"
+                          ]
+                        ],
+                        "blockId",
+                        "data",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "msg",
+                            "approved"
+                          ],
+                          true
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        ".",
+                        "decision",
+                        "allowed"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "sendPtyFrame",
+                        "REX_BRIDGE_PTY_FRAME_MODE",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "stringify",
+                          {
+                            "decision": "decision",
+                            "error": [
+                              "quote",
+                              "unsafe_rex_write"
+                            ],
+                            "type": [
+                              "quote",
+                              "write_denied"
+                            ]
+                          }
+                        ]
+                      ],
+                      [
+                        "return"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    "connected",
+                    [
+                      "block",
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          "client",
+                          "writeTerminal",
+                          "rawSessionId",
+                          "rawBlockId",
+                          "data"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "sendPtyFrame",
+                        "REX_BRIDGE_PTY_FRAME_DELTA",
+                        [
+                          "sanitizePtyDeltaChunk",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "\r\n\u001b[38;2;56;189;248m>\u001b[0m "
+                            ],
+                            [
+                              ".call",
+                              "data",
+                              "trim"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "_err",
+                [
+                  "block"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "decoder",
+          [
+            "createWsFrameDecoder",
+            "REX_DATA_MAX_BYTES",
+            [
+              "lambda",
+              [
+                [
+                  "opcode",
+                  "number"
+                ],
+                [
+                  "payload",
+                  "Buffer"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "=",
+                    "opcode",
+                    9
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "socket",
+                      "write",
+                      [
+                        "encodeWsFrame",
+                        10,
+                        "payload",
+                        false
+                      ]
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "opcode",
+                    8
+                  ],
+                  [
+                    "block",
+                    [
+                      "cleanup"
+                    ],
+                    [
+                      ".call",
+                      "socket",
+                      "end"
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "opcode",
+                    1
+                  ],
+                  [
+                    ".call",
+                    [
+                      "handleClientInput",
+                      [
+                        ".call",
+                        "payload",
+                        "toString",
+                        [
+                          "quote",
+                          "utf8"
+                        ]
+                      ]
+                    ],
+                    "catch",
+                    [
+                      "lambda",
+                      [],
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "lambda",
+              [],
+              [
+                "begin",
+                [
+                  "cleanup"
+                ],
+                [
+                  ".call",
+                  "socket",
+                  "destroy"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "socket",
+          "on",
+          [
+            "quote",
+            "data"
+          ],
+          [
+            "lambda",
+            [
+              [
+                "chunk",
+                "Buffer"
+              ]
+            ],
+            [
+              ".call",
+              "decoder",
+              "push",
+              "chunk"
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "socket",
+          "on",
+          [
+            "quote",
+            "close"
+          ],
+          "cleanup"
+        ],
+        [
+          ".call",
+          "socket",
+          "on",
+          [
+            "quote",
+            "error"
+          ],
+          "cleanup"
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "head",
+              "byteLength"
+            ],
+            0
+          ],
+          [
+            ".call",
+            "decoder",
+            "push",
+            "head"
+          ]
+        ],
+        [
+          "let",
+          "ticketIssued",
+          false
+        ],
+        [
+          "let",
+          "wsHandshakeOk",
+          false
+        ],
+        [
+          "let",
+          "fallbackReason",
+          [
+            "quote",
+            ""
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            "connected",
+            [
+              "=",
+              "tier",
+              [
+                "quote",
+                "tier2-live"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "try",
+              [
+                "block",
+                [
+                  "define",
+                  "ticketRes",
+                  [
+                    "as",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "client",
+                        "callApi",
+                        [
+                          "quote",
+                          "data.connect"
+                        ],
+                        {
+                          "block_id": "rawBlockId",
+                          "data_ref_id": [
+                            "quote",
+                            "terminal"
+                          ],
+                          "session_id": "rawSessionId",
+                          "subprotocol": "REX_DATA_SUBPROTOCOL"
+                        }
+                      ]
+                    ],
+                    "{ readonly ticket?: string }"
+                  ]
+                ],
+                [
+                  "define",
+                  "ticket",
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          "?.",
+                          "ticketRes",
+                          "ticket"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "as",
+                      [
+                        ".",
+                        "ticketRes",
+                        "ticket"
+                      ],
+                      "string"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "ticketIssued",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "ticket",
+                      "length"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "if",
+                  "ticketIssued",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "endpoint",
+                      [
+                        "??",
+                        "dataEndpoint",
+                        {
+                          "socketPath": [
+                            "defaultRexSocketPath"
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "upstream",
+                      [
+                        "ts/await",
+                        [
+                          "openRexDataStream",
+                          {
+                            "endpoint": "endpoint",
+                            "flushIntervalMs": "REX_PTY_FLUSH_INTERVAL_MS",
+                            "onChunk": [
+                              "lambda",
+                              [
+                                [
+                                  "chunk",
+                                  "string"
+                                ]
+                              ],
+                              [
+                                "sendPtyFrame",
+                                "REX_BRIDGE_PTY_FRAME_DELTA",
+                                "chunk"
+                              ]
+                            ],
+                            "onClose": [
+                              "lambda",
+                              [
+                                [
+                                  "reason",
+                                  "string"
+                                ]
+                              ],
+                              [
+                                "if",
+                                [
+                                  "not",
+                                  "closed"
+                                ],
+                                [
+                                  "sendPtyFrame",
+                                  "REX_BRIDGE_PTY_FRAME_MODE",
+                                  [
+                                    ".call",
+                                    [
+                                      "global",
+                                      "JSON"
+                                    ],
+                                    "stringify",
+                                    {
+                                      "block_id": "blockId",
+                                      "mode": [
+                                        "quote",
+                                        "tier1-vt-snapshot"
+                                      ],
+                                      "reason": "reason",
+                                      "session_id": "sessionId",
+                                      "tier": [
+                                        "quote",
+                                        "tier1-documented"
+                                      ],
+                                      "transport": [
+                                        "quote",
+                                        "sse-vt-snapshot"
+                                      ],
+                                      "type": [
+                                        "quote",
+                                        "mode"
+                                      ]
+                                    }
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "onGhosttySnapshot": [
+                              "lambda",
+                              [],
+                              [
+                                ".call",
+                                [
+                                  "pushSnapshotOnce"
+                                ],
+                                "catch",
+                                [
+                                  "lambda",
+                                  [],
+                                  "undefined"
+                                ]
+                              ]
+                            ],
+                            "subprotocol": "REX_DATA_SUBPROTOCOL",
+                            "ticket": "ticket"
+                          }
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "wsHandshakeOk",
+                      true
+                    ]
+                  ]
+                ]
+              ],
+              "err",
+              [
+                "block",
+                [
+                  "set!",
+                  "wsHandshakeOk",
+                  false
+                ],
+                [
+                  "set!",
+                  "fallbackReason",
+                  [
+                    "if",
+                    [
+                      "instanceof",
+                      "err",
+                      "Error"
+                    ],
+                    [
+                      ".",
+                      "err",
+                      "message"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "err"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "transport",
+          [
+            "classifyPtyTransportState",
+            "connected",
+            "tier",
+            "ticketIssued",
+            "wsHandshakeOk",
+            "wsHandshakeOk"
+          ]
+        ],
+        [
+          "define",
+          "mode",
+          [
+            "chooseVtStreamMode",
+            "connected",
+            "tier",
+            "ticketIssued",
+            "wsHandshakeOk"
+          ]
+        ],
+        [
+          "sendPtyFrame",
+          "REX_BRIDGE_PTY_FRAME_MODE",
+          [
+            ".call",
+            [
+              "global",
+              "JSON"
+            ],
+            "stringify",
+            {
+              "block_id": "blockId",
+              "chunkCapBytes": "REX_PTY_CHUNK_MAX_BYTES",
+              "flushIntervalMs": "REX_PTY_FLUSH_INTERVAL_MS",
+              "mode": "mode",
+              "reason": "fallbackReason",
+              "session_id": "sessionId",
+              "targetLatencyMs": "REX_PTY_TARGET_LATENCY_MS",
+              "ticketIssued": "ticketIssued",
+              "tier": "tier",
+              "transport": "transport",
+              "type": [
+                "quote",
+                "mode"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "transport",
+              [
+                "quote",
+                "binary-pty-live"
+              ]
+            ]
+          ],
+          [
+            "ts/await",
+            [
+              "pushSnapshotOnce"
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "attachPtySocketSession",
+      "params": [
+        [
+          "socket",
+          "Duplex"
+        ],
+        [
+          "head",
+          "Buffer"
+        ],
+        [
+          "wsKey",
+          "string"
+        ],
+        [
+          "sessionId",
+          "string"
+        ],
+        [
+          "blockId",
+          "string"
+        ],
+        [
+          "mirrorKey",
+          "string"
+        ],
+        [
+          "connected",
+          "boolean"
+        ],
+        [
+          "tier",
+          "\"tier1-documented\" | \"tier2-live\""
+        ],
+        [
+          "client",
+          "RexClient"
+        ],
+        [
+          "conductor",
+          "RexWorkspaceConductor"
+        ],
+        [
+          "mirrorCache",
+          "Map<string, string>"
+        ],
+        [
+          "activePtySockets",
+          "Set<Duplex>"
+        ],
+        [
+          "dataEndpoint",
+          "RexDataEndpoint | undefined"
+        ]
+      ],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "async": true
+    },
+    {
+      "body": [
+        "begin",
+        [
           "define",
           "host",
           [
@@ -647,24 +1751,6 @@
         ],
         [
           "define",
-          "client",
-          [
-            "??",
-            [
-              ".",
-              "options",
-              "client"
-            ],
-            [
-              "createRexClient",
-              {
-                "autostart": false
-              }
-            ]
-          ]
-        ],
-        [
-          "define",
           "conductor",
           [
             "??",
@@ -689,6 +1775,14 @@
           [
             "new",
             "Set<ServerResponse>"
+          ]
+        ],
+        [
+          "define",
+          "activePtySockets",
+          [
+            "new",
+            "Set<Duplex>"
           ]
         ],
         [
@@ -731,141 +1825,18 @@
           ]
         ],
         [
-          "define",
-          "buildStatePayload",
+          "let",
+          "triggerBroadcast",
           [
-            "ts/async-lambda",
-            [],
+            "as",
             [
-              "begin",
+              "lambda",
+              [],
               [
-                "define",
-                "state",
-                [
-                  "ts/await",
-                  [
-                    ".call",
-                    "conductor",
-                    "getCanvasState"
-                  ]
-                ]
-              ],
-              [
-                "return",
-                [
-                  "object/spread",
-                  [
-                    "...",
-                    "state"
-                  ],
-                  [
-                    "prop",
-                    "apiRevision",
-                    "lastApiRev"
-                  ],
-                  [
-                    "prop",
-                    "connected",
-                    "lastConnected"
-                  ],
-                  [
-                    "prop",
-                    "mirrors",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Object"
-                      ],
-                      "fromEntries",
-                      "mirrorCache"
-                    ]
-                  ],
-                  [
-                    "prop",
-                    "tier",
-                    "lastTier"
-                  ]
-                ]
+                "undefined"
               ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "broadcastState",
-          [
-            "ts/async-lambda",
-            [],
-            [
-              "begin",
-              [
-                "if",
-                [
-                  "=",
-                  [
-                    ".",
-                    "sseClients",
-                    "size"
-                  ],
-                  0
-                ],
-                [
-                  "block",
-                  [
-                    "return"
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "payload",
-                [
-                  "ts/await",
-                  [
-                    "buildStatePayload"
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "frame",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "event: state\ndata: "
-                  ],
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "JSON"
-                    ],
-                    "stringify",
-                    "payload"
-                  ],
-                  [
-                    "quote",
-                    "\n\n"
-                  ]
-                ]
-              ],
-              [
-                "for-of",
-                "res",
-                "sseClients",
-                [
-                  "block",
-                  [
-                    ".call",
-                    "res",
-                    "write",
-                    "frame"
-                  ]
-                ]
-              ]
-            ]
+            ],
+            "() => void"
           ]
         ],
         [
@@ -1171,1013 +2142,360 @@
         ],
         [
           "define",
-          "seedDemoWorkspace",
+          "federation",
+          [
+            "createRexFederationRegistry",
+            [
+              "object/spread",
+              {
+                "cacheMirror": "cacheMirror",
+                "conductor": "conductor",
+                "onEvent": [
+                  "lambda",
+                  [],
+                  [
+                    "triggerBroadcast"
+                  ]
+                ]
+              },
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "options",
+                      "activeServer"
+                    ],
+                    {
+                      "activeServer": [
+                        ".",
+                        "options",
+                        "activeServer"
+                      ]
+                    }
+                  ],
+                  [
+                    "else",
+                    {}
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "options",
+                      "client"
+                    ],
+                    {
+                      "client": [
+                        ".",
+                        "options",
+                        "client"
+                      ]
+                    }
+                  ],
+                  [
+                    "else",
+                    {}
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "options",
+                      "clientFactory"
+                    ],
+                    {
+                      "clientFactory": [
+                        ".",
+                        "options",
+                        "clientFactory"
+                      ]
+                    }
+                  ],
+                  [
+                    "else",
+                    {}
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "options",
+                      "dataEndpoint"
+                    ],
+                    {
+                      "dataEndpoint": [
+                        ".",
+                        "options",
+                        "dataEndpoint"
+                      ]
+                    }
+                  ],
+                  [
+                    "else",
+                    {}
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "options",
+                      "seedDemoIfNoServer"
+                    ],
+                    {
+                      "seedDemoIfNoServer": true
+                    }
+                  ],
+                  [
+                    "else",
+                    {}
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "options",
+                      "servers"
+                    ],
+                    {
+                      "servers": [
+                        ".",
+                        "options",
+                        "servers"
+                      ]
+                    }
+                  ],
+                  [
+                    "else",
+                    {}
+                  ]
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "options",
+                      "streamEvents"
+                    ],
+                    {
+                      "streamEvents": true
+                    }
+                  ],
+                  [
+                    "else",
+                    {}
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "buildStatePayload",
           [
             "ts/async-lambda",
             [],
             [
               "begin",
               [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertSession",
-                  {
-                    "host": [
-                      "quote",
-                      "localhost"
-                    ],
-                    "id": [
-                      "quote",
-                      "session:lion-demo"
-                    ],
-                    "label": [
-                      "quote",
-                      "lion-workspace"
-                    ]
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertWindow",
-                  {
-                    "active": true,
-                    "id": [
-                      "quote",
-                      "window:main"
-                    ],
-                    "label": [
-                      "quote",
-                      "workspace"
-                    ],
-                    "session_id": [
-                      "quote",
-                      "session:lion-demo"
-                    ]
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertBlock",
-                  {
-                    "id": [
-                      "quote",
-                      "block:lion-agent-1"
-                    ],
-                    "kind": [
-                      "quote",
-                      "none"
-                    ],
-                    "label": [
-                      "quote",
-                      "lion-agent-worker"
-                    ],
-                    "msg": [
-                      "quote",
-                      "Running property-based verification suite"
-                    ],
-                    "owner": [
-                      "quote",
-                      "lion"
-                    ],
-                    "process": [
-                      "quote",
-                      "bun"
-                    ],
-                    "pwd": [
-                      "quote",
-                      "~/lion"
-                    ],
-                    "session_id": [
-                      "quote",
-                      "session:lion-demo"
-                    ],
-                    "status": [
-                      "quote",
-                      "working"
-                    ],
-                    "window_id": [
-                      "quote",
-                      "window:main"
-                    ]
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertBlock",
-                  {
-                    "id": [
-                      "quote",
-                      "block:lion-subagent-2"
-                    ],
-                    "kind": [
-                      "quote",
-                      "permission"
-                    ],
-                    "label": [
-                      "quote",
-                      "lion-subagent-verify"
-                    ],
-                    "msg": [
-                      "quote",
-                      "Approve deploying verified migration spec?"
-                    ],
-                    "owner": [
-                      "quote",
-                      "lion"
-                    ],
-                    "process": [
-                      "quote",
-                      "lion"
-                    ],
-                    "pwd": [
-                      "quote",
-                      "~/lion/specs"
-                    ],
-                    "session_id": [
-                      "quote",
-                      "session:lion-demo"
-                    ],
-                    "status": [
-                      "quote",
-                      "blocked"
-                    ],
-                    "window_id": [
-                      "quote",
-                      "window:main"
-                    ]
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertBlock",
-                  {
-                    "id": [
-                      "quote",
-                      "block:user-ops-ssh"
-                    ],
-                    "kind": [
-                      "quote",
-                      "none"
-                    ],
-                    "label": [
-                      "quote",
-                      "prod-ssh"
-                    ],
-                    "msg": [
-                      "quote",
-                      ""
-                    ],
-                    "owner": [
-                      "quote",
-                      "user"
-                    ],
-                    "process": [
-                      "quote",
-                      "ssh"
-                    ],
-                    "pwd": [
-                      "quote",
-                      "~"
-                    ],
-                    "session_id": [
-                      "quote",
-                      "session:lion-demo"
-                    ],
-                    "status": [
-                      "quote",
-                      "idle"
-                    ],
-                    "window_id": [
-                      "quote",
-                      "window:main"
-                    ]
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertCanvasTile",
-                  {
-                    "block_id": [
-                      "quote",
-                      "block:lion-agent-1"
-                    ],
-                    "group_id": [
-                      "quote",
-                      "lion-agents"
-                    ],
-                    "h": 220,
-                    "id": [
-                      "quote",
-                      "tile:block:lion-agent-1"
-                    ],
-                    "session_id": [
-                      "quote",
-                      "session:lion-demo"
-                    ],
-                    "tile_kind": [
-                      "quote",
-                      "rex-terminal"
-                    ],
-                    "title": [
-                      "quote",
-                      "lion-agent-worker (bun)"
-                    ],
-                    "w": 340,
-                    "x": 40,
-                    "y": 60
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertCanvasTile",
-                  {
-                    "block_id": [
-                      "quote",
-                      "block:lion-subagent-2"
-                    ],
-                    "group_id": [
-                      "quote",
-                      "lion-agents"
-                    ],
-                    "h": 220,
-                    "id": [
-                      "quote",
-                      "tile:block:lion-subagent-2"
-                    ],
-                    "session_id": [
-                      "quote",
-                      "session:lion-demo"
-                    ],
-                    "tile_kind": [
-                      "quote",
-                      "rex-terminal"
-                    ],
-                    "title": [
-                      "quote",
-                      "lion-subagent-verify (blocked)"
-                    ],
-                    "w": 340,
-                    "x": 430,
-                    "y": 60
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertCanvasTile",
-                  {
-                    "block_id": [
-                      "quote",
-                      "block:user-ops-ssh"
-                    ],
-                    "group_id": [
-                      "quote",
-                      "ops"
-                    ],
-                    "h": 210,
-                    "id": [
-                      "quote",
-                      "tile:block:user-ops-ssh"
-                    ],
-                    "session_id": [
-                      "quote",
-                      "session:lion-demo"
-                    ],
-                    "tile_kind": [
-                      "quote",
-                      "rex-terminal"
-                    ],
-                    "title": [
-                      "quote",
-                      "prod-ssh (protected user pane)"
-                    ],
-                    "w": 320,
-                    "x": 40,
-                    "y": 330
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertCanvasTile",
-                  {
-                    "block_id": [
-                      "quote",
-                      ""
-                    ],
-                    "group_id": [
-                      "quote",
-                      "lion-proofs"
-                    ],
-                    "h": 180,
-                    "id": [
-                      "quote",
-                      "tile:lion-proof:conductor"
-                    ],
-                    "session_id": [
-                      "quote",
-                      "session:lion-demo"
-                    ],
-                    "tile_kind": [
-                      "quote",
-                      "lion-node"
-                    ],
-                    "title": [
-                      "quote",
-                      "Lion Conductor Invariants (proof/valid? = true)"
-                    ],
-                    "w": 340,
-                    "x": 430,
-                    "y": 330
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertCanvasEdge",
-                  {
-                    "from_tile": [
-                      "quote",
-                      "tile:block:lion-subagent-2"
-                    ],
-                    "id": [
-                      "quote",
-                      "edge:subagent-proof"
-                    ],
-                    "label": [
-                      "quote",
-                      "OSC 7501 blocked/permission"
-                    ],
-                    "to_tile": [
-                      "quote",
-                      "tile:lion-proof:conductor"
-                    ]
-                  }
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertCanvasEdge",
-                  {
-                    "from_tile": [
-                      "quote",
-                      "tile:block:user-ops-ssh"
-                    ],
-                    "id": [
-                      "quote",
-                      "edge:ssh-guard"
-                    ],
-                    "label": [
-                      "quote",
-                      "unsafe_rex_write guarded"
-                    ],
-                    "to_tile": [
-                      "quote",
-                      "tile:lion-proof:conductor"
-                    ]
-                  }
-                ]
-              ],
-              [
-                "cacheMirror",
-                [
-                  "quote",
-                  "session:lion-demo/block:lion-agent-1"
-                ],
-                [
-                  "quote",
-                  "\u001b[38;2;56;189;248m$\u001b[0m bun run test --filter=@lionlang/rex\r\n\u001b[38;2;52;211;153m✓\u001b[0m osc-kernel.test.ts \u001b[2m(12 properties)\u001b[0m\r\n\u001b[38;2;52;211;153m✓\u001b[0m vt-kernel.test.ts \u001b[2m(4 theorems)\u001b[0m\r\n\u001b[38;2;147;197;253m●\u001b[0m Running live verification..."
-                ]
-              ],
-              [
-                "cacheMirror",
-                [
-                  "quote",
-                  "session:lion-demo/block:lion-subagent-2"
-                ],
-                [
-                  "quote",
-                  "\u001b[38;2;251;191;36m[OSC 7501]\u001b[0m \u001b[1mstate=blocked:kind=permission\u001b[0m\r\nWaiting for human approval: \u001b[38;2;196;181;253mApprove deploying verified migration spec?\u001b[0m"
-                ]
-              ],
-              [
-                "cacheMirror",
-                [
-                  "quote",
-                  "session:lion-demo/block:user-ops-ssh"
-                ],
-                [
-                  "quote",
-                  "\u001b[38;2;248;113;113mops@prod-eu-1\u001b[0m:\u001b[38;2;96;165;250m~\u001b[0m$ uptime\r\n 11:55:01 up 42 days, load avg: \u001b[38;2;52;211;153m0.14\u001b[0m, 0.18, 0.12"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "syncWindowBlocks",
-          [
-            "ts/async-lambda",
-            [
-              [
-                "sid",
-                "string"
-              ],
-              [
-                "sessionLabel",
-                "string"
-              ],
-              [
-                "w",
-                "{\n      readonly blocks?: readonly {\n        readonly block_id?: string;\n        readonly id?: string;\n        readonly label?: string;\n        readonly pwd?: string;\n      }[];\n      readonly label?: string;\n      readonly layers?: readonly {\n        readonly blocks?: readonly {\n          readonly block_id?: string;\n          readonly id?: string;\n          readonly label?: string;\n          readonly pwd?: string;\n        }[];\n      }[];\n      readonly window_id?: string;\n    }"
-              ],
-              [
-                "activeWindowId",
-                "string | undefined"
-              ],
-              [
-                "startIndex",
-                "number"
-              ]
-            ],
-            [
-              "begin",
-              [
                 "define",
-                "wid",
+                "state",
                 [
-                  "??",
+                  "ts/await",
                   [
-                    ".",
-                    "w",
-                    "window_id"
-                  ],
-                  [
-                    "template",
-                    "sid",
-                    [
-                      "quote",
-                      ":w0"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "conductor",
-                  "upsertWindow",
-                  {
-                    "active": [
-                      "=",
-                      "wid",
-                      "activeWindowId"
-                    ],
-                    "id": "wid",
-                    "label": [
-                      "??",
-                      [
-                        ".",
-                        "w",
-                        "label"
-                      ],
-                      [
-                        "quote",
-                        "tab"
-                      ]
-                    ],
-                    "session_id": "sid"
-                  }
-                ]
-              ],
-              [
-                "define",
-                "layerBlocks",
-                [
-                  ".call",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "w",
-                      "layers"
-                    ],
-                    [
-                      "array/make"
-                    ]
-                  ],
-                  "flatMap",
-                  [
-                    "lambda",
-                    [
-                      "l"
-                    ],
-                    [
-                      "??",
-                      [
-                        ".",
-                        "l",
-                        "blocks"
-                      ],
-                      [
-                        "array/make"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "allBlocks",
-                [
-                  "cond",
-                  [
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "layerBlocks",
-                        "length"
-                      ],
-                      0
-                    ],
-                    "layerBlocks"
-                  ],
-                  [
-                    "else",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "w",
-                        "blocks"
-                      ],
-                      [
-                        "array/make"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "let",
-                "tileIndex",
-                "startIndex"
-              ],
-              [
-                "for-of",
-                "b",
-                "allBlocks",
-                [
-                  "block",
-                  [
-                    "define",
-                    "bid",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "b",
-                        "block_id"
-                      ],
-                      [
-                        ".",
-                        "b",
-                        "id"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      "bid"
-                    ],
-                    [
-                      "block",
-                      [
-                        "continue"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "label",
-                    [
-                      "??",
-                      [
-                        ".",
-                        "b",
-                        "label"
-                      ],
-                      [
-                        ".call",
-                        "bid",
-                        "slice",
-                        -8
-                      ]
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      ".call",
-                      "conductor",
-                      "upsertBlock",
-                      {
-                        "id": "bid",
-                        "kind": [
-                          "quote",
-                          "none"
-                        ],
-                        "label": "label",
-                        "msg": [
-                          "quote",
-                          ""
-                        ],
-                        "owner": [
-                          "cond",
-                          [
-                            [
-                              ".call",
-                              "label",
-                              "startsWith",
-                              [
-                                "quote",
-                                "lion-"
-                              ]
-                            ],
-                            [
-                              "quote",
-                              "lion"
-                            ]
-                          ],
-                          [
-                            "else",
-                            [
-                              "quote",
-                              "user"
-                            ]
-                          ]
-                        ],
-                        "process": [
-                          "quote",
-                          "shell"
-                        ],
-                        "pwd": [
-                          "??",
-                          [
-                            ".",
-                            "b",
-                            "pwd"
-                          ],
-                          [
-                            "quote",
-                            ""
-                          ]
-                        ],
-                        "session_id": "sid",
-                        "status": [
-                          "quote",
-                          "idle"
-                        ],
-                        "window_id": "wid"
-                      }
-                    ]
-                  ],
-                  [
-                    "define",
-                    "existingState",
-                    [
-                      "ts/await",
-                      [
-                        ".call",
-                        "conductor",
-                        "getCanvasState"
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "tileId",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "tile:"
-                      ],
-                      "bid"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        ".call",
-                        [
-                          ".",
-                          "existingState",
-                          "tiles"
-                        ],
-                        "some",
-                        [
-                          "lambda",
-                          [
-                            [
-                              "t",
-                              "RexCanvasTileFact"
-                            ]
-                          ],
-                          [
-                            "=",
-                            [
-                              ".",
-                              "t",
-                              "id"
-                            ],
-                            "tileId"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "ts/await",
-                        [
-                          ".call",
-                          "conductor",
-                          "upsertCanvasTile",
-                          {
-                            "block_id": "bid",
-                            "group_id": "sessionLabel",
-                            "h": 220,
-                            "id": "tileId",
-                            "session_id": "sid",
-                            "tile_kind": [
-                              "quote",
-                              "rex-terminal"
-                            ],
-                            "title": [
-                              "template",
-                              "sessionLabel",
-                              [
-                                "quote",
-                                " / "
-                              ],
-                              "label"
-                            ],
-                            "w": 340,
-                            "x": [
-                              "number/add",
-                              40,
-                              [
-                                "number/multiply",
-                                [
-                                  "number/remainder",
-                                  "tileIndex",
-                                  3
-                                ],
-                                380
-                              ]
-                            ],
-                            "y": [
-                              "number/add",
-                              60,
-                              [
-                                "number/multiply",
-                                [
-                                  ".call",
-                                  [
-                                    "global",
-                                    "Math"
-                                  ],
-                                  "floor",
-                                  [
-                                    "number/divide",
-                                    "tileIndex",
-                                    3
-                                  ]
-                                ],
-                                260
-                              ]
-                            ]
-                          }
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "tileIndex",
-                    [
-                      "number/add",
-                      "tileIndex",
-                      1
-                    ]
+                    ".call",
+                    "conductor",
+                    "getCanvasState"
                   ]
                 ]
               ],
               [
                 "return",
-                "tileIndex"
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    "state"
+                  ],
+                  [
+                    "prop",
+                    "activeHostId",
+                    [
+                      ".call",
+                      "federation",
+                      "getActiveHostId"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "apiRevision",
+                    "lastApiRev"
+                  ],
+                  [
+                    "prop",
+                    "connected",
+                    "lastConnected"
+                  ],
+                  [
+                    "prop",
+                    "hosts",
+                    [
+                      ".call",
+                      "federation",
+                      "getHostViews",
+                      "state"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "mirrors",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "fromEntries",
+                      "mirrorCache"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "tier",
+                    "lastTier"
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
           "define",
-          "syncSessionIntoConductor",
+          "broadcastState",
           [
             "ts/async-lambda",
-            [
-              [
-                "s",
-                "{\n      readonly id?: string;\n      readonly label?: string;\n      readonly session_id?: string;\n    }"
-              ],
-              [
-                "startIndex",
-                "number"
-              ]
-            ],
+            [],
             [
               "begin",
-              [
-                "define",
-                "sid",
-                [
-                  "??",
-                  [
-                    ".",
-                    "s",
-                    "session_id"
-                  ],
-                  [
-                    ".",
-                    "s",
-                    "id"
-                  ]
-                ]
-              ],
               [
                 "if",
                 [
-                  "not",
-                  "sid"
+                  "=",
+                  [
+                    ".",
+                    "sseClients",
+                    "size"
+                  ],
+                  0
                 ],
                 [
                   "block",
                   [
-                    "return",
-                    "startIndex"
+                    "return"
                   ]
                 ]
               ],
               [
-                "ts/await",
+                "define",
+                "payload",
                 [
-                  ".call",
-                  "conductor",
-                  "upsertSession",
-                  {
-                    "host": [
-                      "quote",
-                      "localhost"
-                    ],
-                    "id": "sid",
-                    "label": [
-                      "??",
-                      [
-                        ".",
-                        "s",
-                        "label"
-                      ],
-                      "sid"
-                    ]
-                  }
+                  "ts/await",
+                  [
+                    "buildStatePayload"
+                  ]
                 ]
               ],
               [
-                "let",
-                "tileIndex",
-                "startIndex"
-              ],
-              [
-                "try",
+                "define",
+                "frame",
                 [
-                  "block",
+                  "template",
                   [
-                    "define",
-                    "inspected",
-                    [
-                      "as",
-                      [
-                        "ts/await",
-                        [
-                          ".call",
-                          "client",
-                          "inspectSession",
-                          "sid"
-                        ]
-                      ],
-                      "{\n        readonly active_window_id?: string;\n        readonly windows?: readonly {\n          readonly blocks?: readonly {\n            readonly block_id?: string;\n            readonly id?: string;\n            readonly label?: string;\n            readonly pwd?: string;\n          }[];\n          readonly label?: string;\n          readonly layers?: readonly {\n            readonly blocks?: readonly {\n              readonly block_id?: string;\n              readonly id?: string;\n              readonly label?: string;\n              readonly pwd?: string;\n            }[];\n          }[];\n          readonly window_id?: string;\n        }[];\n      }"
-                    ]
+                    "quote",
+                    "event: state\ndata: "
                   ],
                   [
-                    "for-of",
-                    "w",
+                    ".call",
                     [
-                      "??",
-                      [
-                        ".",
-                        "inspected",
-                        "windows"
-                      ],
-                      [
-                        "array/make"
-                      ]
+                      "global",
+                      "JSON"
                     ],
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "tileIndex",
-                        [
-                          "ts/await",
-                          [
-                            "syncWindowBlocks",
-                            "sid",
-                            [
-                              "??",
-                              [
-                                ".",
-                                "s",
-                                "label"
-                              ],
-                              "sid"
-                            ],
-                            "w",
-                            [
-                              ".",
-                              "inspected",
-                              "active_window_id"
-                            ],
-                            "tileIndex"
-                          ]
-                        ]
-                      ]
-                    ]
+                    "stringify",
+                    "payload"
+                  ],
+                  [
+                    "quote",
+                    "\n\n"
                   ]
-                ],
-                "_err",
-                [
-                  "block"
                 ]
               ],
               [
-                "return",
-                "tileIndex"
+                "for-of",
+                "res",
+                "sseClients",
+                [
+                  "block",
+                  [
+                    ".call",
+                    "res",
+                    "write",
+                    "frame"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "set!",
+          "triggerBroadcast",
+          [
+            "lambda",
+            [],
+            [
+              ".call",
+              [
+                "broadcastState"
+              ],
+              "catch",
+              [
+                "lambda",
+                [],
+                [
+                  "undefined"
+                ]
               ]
             ]
           ]
@@ -2192,13 +2510,13 @@
               "begin",
               [
                 "define",
-                "ver",
+                "summary",
                 [
                   "ts/await",
                   [
                     ".call",
-                    "client",
-                    "version"
+                    "federation",
+                    "syncAllHosts"
                   ]
                 ]
               ],
@@ -2207,193 +2525,126 @@
                 "lastApiRev",
                 [
                   ".",
-                  "ver",
+                  "summary",
                   "apiRevision"
                 ]
               ],
               [
-                "define",
-                "sockOk",
+                "set!",
+                "lastConnected",
                 [
-                  "verifyRexSocketOwnership",
+                  ".",
+                  "summary",
+                  "connected"
+                ]
+              ],
+              [
+                "set!",
+                "lastTier",
+                [
+                  ".",
+                  "summary",
+                  "tier"
+                ]
+              ],
+              [
+                "ts/await",
+                [
+                  "broadcastState"
+                ]
+              ],
+              [
+                "return",
+                "summary"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "switchHost",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "serverArg",
+                "string"
+              ],
+              [
+                "label",
+                "string | undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "res",
+                [
+                  "ts/await",
                   [
-                    "defaultRexSocketPath"
+                    ".call",
+                    "federation",
+                    "registerAndSwitchHost",
+                    "serverArg",
+                    "label"
                   ]
                 ]
               ],
               [
-                "try",
+                "if",
                 [
-                  "block",
+                  "and",
                   [
-                    "define",
-                    "listed",
-                    [
-                      "as",
-                      [
-                        "ts/await",
-                        [
-                          ".call",
-                          "client",
-                          "listSessions"
-                        ]
-                      ],
-                      "{\n        readonly sessions?: readonly {\n          readonly id?: string;\n          readonly label?: string;\n          readonly session_id?: string;\n        }[];\n      }"
-                    ]
+                    ".",
+                    "res",
+                    "ok"
                   ],
                   [
-                    "define",
-                    "sessions",
-                    [
-                      "??",
-                      [
-                        "?.",
-                        "listed",
-                        "sessions"
-                      ],
-                      [
-                        "array/make"
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "lastConnected",
-                    true
-                  ],
-                  [
-                    "define",
-                    "tier",
-                    [
-                      "chooseRexAttachmentTier",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "ver",
-                          "apiRevision"
-                        ],
-                        0
-                      ],
-                      "sockOk",
-                      "REX_SUPPORTED_MIN_API_REV",
-                      "REX_SUPPORTED_MAX_API_REV"
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "lastTier",
-                    [
-                      "cond",
-                      [
-                        [
-                          "=",
-                          "tier",
-                          [
-                            "quote",
-                            "tier2-live"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "tier2-live"
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "quote",
-                          "tier1-documented"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "let",
-                    "tileIndex",
-                    0
-                  ],
-                  [
-                    "for-of",
-                    "s",
-                    "sessions",
-                    [
-                      "block",
-                      [
-                        "set!",
-                        "tileIndex",
-                        [
-                          "ts/await",
-                          [
-                            "syncSessionIntoConductor",
-                            "s",
-                            "tileIndex"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "sessions",
-                          "length"
-                        ],
-                        0
-                      ],
-                      [
-                        ".",
-                        "options",
-                        "seedDemoIfNoServer"
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "ts/await",
-                        [
-                          "seedDemoWorkspace"
-                        ]
-                      ]
-                    ]
+                    ".",
+                    "res",
+                    "host"
                   ]
                 ],
-                "_err",
                 [
                   "block",
                   [
                     "set!",
+                    "lastApiRev",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "res",
+                        "host"
+                      ],
+                      "apiRevision"
+                    ]
+                  ],
+                  [
+                    "set!",
                     "lastConnected",
-                    false
+                    [
+                      ".",
+                      [
+                        ".",
+                        "res",
+                        "host"
+                      ],
+                      "connected"
+                    ]
                   ],
                   [
                     "set!",
                     "lastTier",
                     [
-                      "quote",
-                      "tier1-documented"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
                       ".",
-                      "options",
-                      "seedDemoIfNoServer"
-                    ],
-                    [
-                      "block",
                       [
-                        "ts/await",
-                        [
-                          "seedDemoWorkspace"
-                        ]
-                      ]
+                        ".",
+                        "res",
+                        "host"
+                      ],
+                      "tier"
                     ]
                   ]
                 ]
@@ -2406,11 +2657,46 @@
               ],
               [
                 "return",
-                {
-                  "apiRevision": "lastApiRev",
-                  "connected": "lastConnected",
-                  "tier": "lastTier"
-                }
+                "res"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "removeHost",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "hostId",
+                "string"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "res",
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "federation",
+                    "removeHost",
+                    "hostId"
+                  ]
+                ]
+              ],
+              [
+                "ts/await",
+                [
+                  "broadcastState"
+                ]
+              ],
+              [
+                "return",
+                "res"
               ]
             ]
           ]
@@ -2419,76 +2705,6 @@
           "ts/await",
           [
             "syncFromRex"
-          ]
-        ],
-        [
-          "let",
-          "eventSub",
-          [
-            "null"
-          ]
-        ],
-        [
-          "if",
-          [
-            ".",
-            "options",
-            "streamEvents"
-          ],
-          [
-            "block",
-            [
-              "set!",
-              "eventSub",
-              [
-                "streamRexEvents",
-                {
-                  "allSessions": true,
-                  "binary": [
-                    ".",
-                    "client",
-                    "binary"
-                  ]
-                },
-                [
-                  "lambda",
-                  [
-                    "ev"
-                  ],
-                  [
-                    "begin",
-                    [
-                      ".call",
-                      [
-                        ".call",
-                        [
-                          ".call",
-                          "conductor",
-                          "ingestRexEvent",
-                          "ev"
-                        ],
-                        "then",
-                        [
-                          "lambda",
-                          [],
-                          [
-                            "broadcastState"
-                          ]
-                        ]
-                      ],
-                      "catch",
-                      [
-                        "lambda",
-                        [],
-                        [
-                          "undefined"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
           ]
         ],
         [
@@ -2521,9 +2737,24 @@
             [
               "begin",
               [
+                "define",
+                "target",
+                [
+                  ".call",
+                  "federation",
+                  "resolveBlockTarget",
+                  "sessionId",
+                  "blockId"
+                ]
+              ],
+              [
                 "let",
                 "effectiveTier",
-                "lastTier"
+                [
+                  ".",
+                  "target",
+                  "tier"
+                ]
               ],
               [
                 "let",
@@ -2542,7 +2773,11 @@
                       "tier2-live"
                     ]
                   ],
-                  "lastConnected"
+                  [
+                    ".",
+                    "target",
+                    "connected"
+                  ]
                 ],
                 [
                   "block",
@@ -2559,19 +2794,31 @@
                             "ts/await",
                             [
                               ".call",
-                              "client",
+                              [
+                                ".",
+                                "target",
+                                "client"
+                              ],
                               "callApi",
                               [
                                 "quote",
                                 "data.connect"
                               ],
                               {
-                                "block_id": "blockId",
+                                "block_id": [
+                                  ".",
+                                  "target",
+                                  "rawBlockId"
+                                ],
                                 "data_ref_id": [
                                   "quote",
                                   "terminal"
                                 ],
-                                "session_id": "sessionId",
+                                "session_id": [
+                                  ".",
+                                  "target",
+                                  "rawSessionId"
+                                ],
                                 "subprotocol": [
                                   "quote",
                                   "rex.data.terminal.v1"
@@ -2685,7 +2932,11 @@
                     ],
                     [
                       "if",
-                      "lastConnected",
+                      [
+                        ".",
+                        "target",
+                        "connected"
+                      ],
                       [
                         "block",
                         [
@@ -2699,10 +2950,22 @@
                                 "ts/await",
                                 [
                                   ".call",
-                                  "client",
+                                  [
+                                    ".",
+                                    "target",
+                                    "client"
+                                  ],
                                   "captureTerminalFormat",
-                                  "sessionId",
-                                  "blockId",
+                                  [
+                                    ".",
+                                    "target",
+                                    "rawSessionId"
+                                  ],
+                                  [
+                                    ".",
+                                    "target",
+                                    "rawBlockId"
+                                  ],
                                   [
                                     "quote",
                                     "vt"
@@ -2746,10 +3009,22 @@
                                     "ts/await",
                                     [
                                       ".call",
-                                      "client",
+                                      [
+                                        ".",
+                                        "target",
+                                        "client"
+                                      ],
                                       "captureTerminalFormat",
-                                      "sessionId",
-                                      "blockId",
+                                      [
+                                        ".",
+                                        "target",
+                                        "rawSessionId"
+                                      ],
+                                      [
+                                        ".",
+                                        "target",
+                                        "rawBlockId"
+                                      ],
                                       [
                                         "quote",
                                         "text"
@@ -2774,7 +3049,7 @@
                                   ]
                                 ]
                               ],
-                              "_err",
+                              "_err2",
                               [
                                 "block",
                                 [
@@ -2811,7 +3086,11 @@
                       "mode",
                       [
                         "chooseVtStreamMode",
-                        "lastConnected",
+                        [
+                          ".",
+                          "target",
+                          "connected"
+                        ],
                         "effectiveTier",
                         "ticketIssued",
                         "hasVtPayload"
@@ -2839,6 +3118,11 @@
                             "format": [
                               "quote",
                               "vt"
+                            ],
+                            "host_id": [
+                              ".",
+                              "target",
+                              "hostId"
                             ],
                             "mode": "mode",
                             "screen": "screen",
@@ -2875,19 +3159,16 @@
                     "lambda",
                     [],
                     [
-                      "begin",
+                      ".call",
                       [
-                        ".call",
+                        "pushSnapshot"
+                      ],
+                      "catch",
+                      [
+                        "lambda",
+                        [],
                         [
-                          "pushSnapshot"
-                        ],
-                        "catch",
-                        [
-                          "lambda",
-                          [],
-                          [
-                            "undefined"
-                          ]
+                          "undefined"
                         ]
                       ]
                     ]
@@ -2948,6 +3229,17 @@
             ],
             [
               "begin",
+              [
+                "define",
+                "target",
+                [
+                  ".call",
+                  "federation",
+                  "resolveBlockTarget",
+                  "sessionId",
+                  "blockId"
+                ]
+              ],
               [
                 "define",
                 "reqUrl",
@@ -3045,7 +3337,11 @@
               ],
               [
                 "if",
-                "lastConnected",
+                [
+                  ".",
+                  "target",
+                  "connected"
+                ],
                 [
                   "block",
                   [
@@ -3059,10 +3355,22 @@
                           "ts/await",
                           [
                             ".call",
-                            "client",
+                            [
+                              ".",
+                              "target",
+                              "client"
+                            ],
                             "captureTerminalFormat",
-                            "sessionId",
-                            "blockId",
+                            [
+                              ".",
+                              "target",
+                              "rawSessionId"
+                            ],
+                            [
+                              ".",
+                              "target",
+                              "rawBlockId"
+                            ],
                             "requestedFormat"
                           ]
                         ]
@@ -3125,17 +3433,34 @@
                 {
                   "block_id": "blockId",
                   "format": "requestedFormat",
+                  "host_id": [
+                    ".",
+                    "target",
+                    "hostId"
+                  ],
                   "mode": [
                     "chooseVtStreamMode",
-                    "lastConnected",
-                    "lastTier",
+                    [
+                      ".",
+                      "target",
+                      "connected"
+                    ],
+                    [
+                      ".",
+                      "target",
+                      "tier"
+                    ],
                     false,
                     "hasVtPayload"
                   ],
                   "ok": true,
                   "screen": "screen",
                   "session_id": "sessionId",
-                  "tier": "lastTier"
+                  "tier": [
+                    ".",
+                    "target",
+                    "tier"
+                  ]
                 }
               ]
             ]
@@ -3172,6 +3497,17 @@
               "begin",
               [
                 "define",
+                "target",
+                [
+                  ".call",
+                  "federation",
+                  "resolveBlockTarget",
+                  "sessionId",
+                  "blockId"
+                ]
+              ],
+              [
+                "define",
                 "body",
                 [
                   "as",
@@ -3191,7 +3527,7 @@
                       ]
                     ]
                   ],
-                  "{\n      readonly approved?: boolean;\n      readonly data?: string;\n    }"
+                  "{ readonly approved?: boolean; readonly data?: string }"
                 ]
               ],
               [
@@ -3270,6 +3606,11 @@
                         "quote",
                         "unsafe_rex_write"
                       ],
+                      "host_id": [
+                        ".",
+                        "target",
+                        "hostId"
+                      ],
                       "ok": false
                     }
                   ],
@@ -3280,17 +3621,33 @@
               ],
               [
                 "if",
-                "lastConnected",
+                [
+                  ".",
+                  "target",
+                  "connected"
+                ],
                 [
                   "block",
                   [
                     "ts/await",
                     [
                       ".call",
-                      "client",
+                      [
+                        ".",
+                        "target",
+                        "client"
+                      ],
                       "writeTerminal",
-                      "sessionId",
-                      "blockId",
+                      [
+                        ".",
+                        "target",
+                        "rawSessionId"
+                      ],
+                      [
+                        ".",
+                        "target",
+                        "rawBlockId"
+                      ],
                       "data"
                     ]
                   ]
@@ -3345,6 +3702,11 @@
                 200,
                 {
                   "decision": "decision",
+                  "host_id": [
+                    ".",
+                    "target",
+                    "hostId"
+                  ],
                   "ok": true
                 }
               ]
@@ -3600,18 +3962,45 @@
                 [
                   "block",
                   [
+                    "define",
+                    "target",
+                    [
+                      ".call",
+                      "federation",
+                      "resolveBlockTarget",
+                      "sessionId",
+                      "blockId"
+                    ]
+                  ],
+                  [
                     "if",
-                    "lastConnected",
+                    [
+                      ".",
+                      "target",
+                      "connected"
+                    ],
                     [
                       "block",
                       [
                         "ts/await",
                         [
                           ".call",
-                          "client",
+                          [
+                            ".",
+                            "target",
+                            "client"
+                          ],
                           "focusBlock",
-                          "sessionId",
-                          "blockId"
+                          [
+                            ".",
+                            "target",
+                            "rawSessionId"
+                          ],
+                          [
+                            ".",
+                            "target",
+                            "rawBlockId"
+                          ]
                         ]
                       ]
                     ]
@@ -4159,6 +4548,268 @@
         ],
         [
           "define",
+          "handleHostSwitchPost",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "req",
+                "IncomingMessage"
+              ],
+              [
+                "res",
+                "ServerResponse"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "body",
+                [
+                  "as",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "parse",
+                    [
+                      "ts/await",
+                      [
+                        "readBodyBounded",
+                        "req",
+                        "REX_CONTROL_MAX_BYTES"
+                      ]
+                    ]
+                  ],
+                  "{ readonly host_id?: string; readonly label?: string; readonly server?: string }"
+                ]
+              ],
+              [
+                "define",
+                "targetServer",
+                [
+                  "??",
+                  [
+                    ".",
+                    "body",
+                    "server"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "body",
+                      "host_id"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "result",
+                [
+                  "ts/await",
+                  [
+                    "switchHost",
+                    "targetServer",
+                    [
+                      ".",
+                      "body",
+                      "label"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "state",
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "conductor",
+                    "getCanvasState"
+                  ]
+                ]
+              ],
+              [
+                "sendJson",
+                "res",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "result",
+                      "ok"
+                    ],
+                    200
+                  ],
+                  [
+                    "else",
+                    400
+                  ]
+                ],
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    "result"
+                  ],
+                  [
+                    "prop",
+                    "attentionNeeded",
+                    [
+                      ".",
+                      "state",
+                      "attentionNeeded"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "revision",
+                    [
+                      ".",
+                      "state",
+                      "revision"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "handleHostRemovePost",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "req",
+                "IncomingMessage"
+              ],
+              [
+                "res",
+                "ServerResponse"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "body",
+                [
+                  "as",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "parse",
+                    [
+                      "ts/await",
+                      [
+                        "readBodyBounded",
+                        "req",
+                        "REX_CONTROL_MAX_BYTES"
+                      ]
+                    ]
+                  ],
+                  "{ readonly host_id?: string }"
+                ]
+              ],
+              [
+                "define",
+                "result",
+                [
+                  "ts/await",
+                  [
+                    "removeHost",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "body",
+                        "host_id"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "state",
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "conductor",
+                    "getCanvasState"
+                  ]
+                ]
+              ],
+              [
+                "sendJson",
+                "res",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "result",
+                      "ok"
+                    ],
+                    200
+                  ],
+                  [
+                    "else",
+                    400
+                  ]
+                ],
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    "result"
+                  ],
+                  [
+                    "prop",
+                    "attentionNeeded",
+                    [
+                      ".",
+                      "state",
+                      "attentionNeeded"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "revision",
+                    [
+                      ".",
+                      "state",
+                      "revision"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "dispatchAuthedRoute",
           [
             "ts/async-lambda",
@@ -4200,6 +4851,125 @@
                     " "
                   ],
                   "pathname"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "routeKey",
+                  [
+                    "quote",
+                    "GET /rex/hosts"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "st",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "conductor",
+                        "getCanvasState"
+                      ]
+                    ]
+                  ],
+                  [
+                    "sendJson",
+                    "res",
+                    200,
+                    {
+                      "activeHostId": [
+                        ".call",
+                        "federation",
+                        "getActiveHostId"
+                      ],
+                      "attentionNeeded": [
+                        ".",
+                        "st",
+                        "attentionNeeded"
+                      ],
+                      "hosts": [
+                        ".call",
+                        "federation",
+                        "getHostViews",
+                        "st"
+                      ],
+                      "ok": true,
+                      "revision": [
+                        ".",
+                        "st",
+                        "revision"
+                      ]
+                    }
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "=",
+                    "routeKey",
+                    [
+                      "quote",
+                      "POST /rex/host"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "routeKey",
+                    [
+                      "quote",
+                      "POST /rex/hosts/select"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "ts/await",
+                    [
+                      "handleHostSwitchPost",
+                      "req",
+                      "res"
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "routeKey",
+                  [
+                    "quote",
+                    "POST /rex/hosts/remove"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "ts/await",
+                    [
+                      "handleHostRemovePost",
+                      "req",
+                      "res"
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
                 ]
               ],
               [
@@ -5061,6 +5831,598 @@
           "LOOPBACK_HTTP_MAX_CONNECTIONS"
         ],
         [
+          ".call",
+          "server",
+          "on",
+          [
+            "quote",
+            "upgrade"
+          ],
+          [
+            "lambda",
+            [
+              [
+                "req",
+                "IncomingMessage"
+              ],
+              [
+                "socket",
+                "Duplex"
+              ],
+              [
+                "head",
+                "Buffer"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "url",
+                [
+                  "new",
+                  "URL",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "req",
+                      "url"
+                    ],
+                    [
+                      "quote",
+                      "/"
+                    ]
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "http://"
+                    ],
+                    "host"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "pathname",
+                [
+                  ".",
+                  "url",
+                  "pathname"
+                ]
+              ],
+              [
+                "define",
+                "hostHdr",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "req",
+                          "headers"
+                        ],
+                        "host"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "req",
+                      "headers"
+                    ],
+                    "host"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "originHdr",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "req",
+                          "headers"
+                        ],
+                        "origin"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "req",
+                      "headers"
+                    ],
+                    "origin"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "rawSecFetch",
+                [
+                  "index",
+                  [
+                    ".",
+                    "req",
+                    "headers"
+                  ],
+                  [
+                    "quote",
+                    "sec-fetch-site"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "secFetchSite",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "rawSecFetch"
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  "rawSecFetch",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "rawWsProto",
+                [
+                  "index",
+                  [
+                    ".",
+                    "req",
+                    "headers"
+                  ],
+                  [
+                    "quote",
+                    "sec-websocket-protocol"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "wsProtoHdr",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "rawWsProto"
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  "rawWsProto",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "rawWsKey",
+                [
+                  "index",
+                  [
+                    ".",
+                    "req",
+                    "headers"
+                  ],
+                  [
+                    "quote",
+                    "sec-websocket-key"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "wsKey",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "rawWsKey"
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ]
+                  ],
+                  "rawWsKey",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "hostOk",
+                [
+                  "isExactLoopbackHostHeader",
+                  "hostHdr",
+                  "boundPort"
+                ]
+              ],
+              [
+                "define",
+                "crossSite",
+                [
+                  "isCrossSiteFetchMetadata",
+                  "secFetchSite"
+                ]
+              ],
+              [
+                "define",
+                "hasOrigin",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".call",
+                      "originHdr",
+                      "trim"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "define",
+                "originSame",
+                [
+                  "and",
+                  "hasOrigin",
+                  [
+                    "isSameLoopbackOrigin",
+                    "originHdr",
+                    "boundPort"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "originAllowedCors",
+                [
+                  "and",
+                  "hasOrigin",
+                  [
+                    "isAllowedCorsOrigin",
+                    "originHdr",
+                    "allowedCors"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "bearerTok",
+                [
+                  "extractToken",
+                  "req"
+                ]
+              ],
+              [
+                "define",
+                "subprotoTok",
+                [
+                  "extractWsAuthTokenFromSubprotocol",
+                  "wsProtoHdr"
+                ]
+              ],
+              [
+                "define",
+                "presentedTok",
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "bearerTok",
+                      "length"
+                    ],
+                    0
+                  ],
+                  "bearerTok",
+                  "subprotoTok"
+                ]
+              ],
+              [
+                "define",
+                "tokenOk",
+                [
+                  "tokensMatch",
+                  "authToken",
+                  "presentedTok"
+                ]
+              ],
+              [
+                "define",
+                "verdict",
+                [
+                  "classifyLoopbackHttpAdmission",
+                  "hostOk",
+                  "crossSite",
+                  "hasOrigin",
+                  "originSame",
+                  "originAllowedCors",
+                  true,
+                  "tokenOk"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "verdict",
+                    [
+                      "quote",
+                      "admit"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "rejectWsUpgrade",
+                    "socket",
+                    [
+                      "loopbackAdmissionStatusCode",
+                      "verdict"
+                    ],
+                    "verdict"
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "ptyMatch",
+                [
+                  ".call",
+                  "pathname",
+                  "match",
+                  "BLOCK_PTY_WS_RE"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "ptyMatch",
+                  null
+                ],
+                [
+                  "block",
+                  [
+                    "rejectWsUpgrade",
+                    "socket",
+                    404,
+                    [
+                      "quote",
+                      "Not Found"
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "wsKey",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "not",
+                    [
+                      "hasTerminalV1Subprotocol",
+                      "wsProtoHdr"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "rejectWsUpgrade",
+                    "socket",
+                    400,
+                    [
+                      "quote",
+                      "Bad Request"
+                    ]
+                  ],
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "sessionId",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "decodeURIComponent"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "ptyMatch",
+                      1
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "blockId",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "decodeURIComponent"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "ptyMatch",
+                      2
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "mirrorKey",
+                [
+                  "template",
+                  "sessionId",
+                  [
+                    "quote",
+                    "/"
+                  ],
+                  "blockId"
+                ]
+              ],
+              [
+                "define",
+                "target",
+                [
+                  ".call",
+                  "federation",
+                  "resolveBlockTarget",
+                  "sessionId",
+                  "blockId"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "attachPtySocketSession",
+                  "socket",
+                  "head",
+                  "wsKey",
+                  "sessionId",
+                  "blockId",
+                  "mirrorKey",
+                  [
+                    ".",
+                    "target",
+                    "connected"
+                  ],
+                  [
+                    ".",
+                    "target",
+                    "tier"
+                  ],
+                  [
+                    ".",
+                    "target",
+                    "client"
+                  ],
+                  "conductor",
+                  "mirrorCache",
+                  "activePtySockets",
+                  [
+                    ".",
+                    "options",
+                    "dataEndpoint"
+                  ]
+                ],
+                "catch",
+                [
+                  "lambda",
+                  [],
+                  [
+                    ".call",
+                    "socket",
+                    "destroy"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "ts/await",
           [
             "listenHttpServer",
@@ -5101,9 +6463,9 @@
               [
                 "begin",
                 [
-                  "ts/opt-mcall",
-                  "eventSub",
-                  "stop"
+                  ".call",
+                  "federation",
+                  "dispose"
                 ],
                 [
                   "for-of",
@@ -5121,6 +6483,24 @@
                 [
                   ".call",
                   "sseClients",
+                  "clear"
+                ],
+                [
+                  "for-of",
+                  "sock",
+                  "activePtySockets",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "sock",
+                      "destroy"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "activePtySockets",
                   "clear"
                 ],
                 [
@@ -5166,7 +6546,14 @@
                 ":"
               ],
               "boundPort"
-            ]
+            ],
+            "activeHostId": [
+              ".",
+              "federation",
+              "getActiveHostId"
+            ],
+            "removeHost": "removeHost",
+            "switchHost": "switchHost"
           }
         ]
       ],
@@ -6360,25 +7747,77 @@
             "block",
             [
               "define",
+              "parsedServers",
+              [
+                "parseServerFlagList",
+                [
+                  ".",
+                  "opts",
+                  "server"
+                ]
+              ]
+            ],
+            [
+              "define",
               "bridge",
               [
                 "ts/await",
                 [
                   "startRexBridge",
-                  {
-                    "host": [
-                      ".",
-                      "opts",
-                      "host"
-                    ],
-                    "port": [
-                      ".",
-                      "opts",
-                      "port"
-                    ],
-                    "seedDemoIfNoServer": true,
-                    "streamEvents": true
-                  }
+                  [
+                    "object/spread",
+                    {
+                      "host": [
+                        ".",
+                        "opts",
+                        "host"
+                      ],
+                      "port": [
+                        ".",
+                        "opts",
+                        "port"
+                      ],
+                      "seedDemoIfNoServer": true,
+                      "streamEvents": true
+                    },
+                    [
+                      "...",
+                      [
+                        "cond",
+                        [
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "parsedServers",
+                              "length"
+                            ],
+                            0
+                          ],
+                          {
+                            "activeServer": [
+                              "index",
+                              "parsedServers",
+                              [
+                                "number/subtract",
+                                [
+                                  ".",
+                                  "parsedServers",
+                                  "length"
+                                ],
+                                1
+                              ]
+                            ],
+                            "servers": "parsedServers"
+                          }
+                        ],
+                        [
+                          "else",
+                          {}
+                        ]
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -6394,11 +7833,17 @@
                   ],
                   "stringify",
                   {
+                    "activeHostId": [
+                      ".call",
+                      "bridge",
+                      "activeHostId"
+                    ],
                     "authToken": [
                       ".",
                       "bridge",
                       "authToken"
                     ],
+                    "servers": "parsedServers",
                     "url": [
                       ".",
                       "bridge",
@@ -6706,14 +8151,19 @@
       ]
     },
     {
+      "from": "node:stream",
+      "typeNames": [
+        "Duplex"
+      ]
+    },
+    {
       "from": "./client.ts",
       "names": [
         "createRexClient",
         "defaultRexSocketPath",
         "removeRexLuaConfig",
         "setupRexLuaConfig",
-        "verifyRexLiveContracts",
-        "verifyRexSocketOwnership"
+        "verifyRexLiveContracts"
       ],
       "typeNames": [
         "RexClient"
@@ -6727,12 +8177,6 @@
       "typeNames": [
         "RexCanvasEdgeFact",
         "RexCanvasTileFact"
-      ]
-    },
-    {
-      "from": "./events.ts",
-      "names": [
-        "streamRexEvents"
       ]
     },
     {
@@ -6778,11 +8222,60 @@
         "REX_VT_BUFFER_MAX_BYTES",
         "stripUnsafeOsc52"
       ]
+    },
+    {
+      "from": "./pty-stream-kernel.ts",
+      "names": [
+        "classifyPtyTransportState",
+        "extractWsAuthTokenFromSubprotocol",
+        "hasTerminalV1Subprotocol",
+        "REX_BRIDGE_PTY_FRAME_DELTA",
+        "REX_BRIDGE_PTY_FRAME_MODE",
+        "REX_BRIDGE_PTY_FRAME_SNAPSHOT",
+        "REX_DATA_SUBPROTOCOL",
+        "REX_PTY_CHUNK_MAX_BYTES",
+        "REX_PTY_FLUSH_INTERVAL_MS",
+        "REX_PTY_TARGET_LATENCY_MS"
+      ]
+    },
+    {
+      "from": "./pty-stream-transport.ts",
+      "names": [
+        "computeWsAcceptKey",
+        "createWsFrameDecoder",
+        "encodeBridgePtyFrame",
+        "encodeWsFrame",
+        "openRexDataStream",
+        "sanitizePtyDeltaChunk"
+      ],
+      "typeNames": [
+        "RexDataEndpoint",
+        "RexDataStreamHandle"
+      ]
+    },
+    {
+      "from": "./federation-kernel.ts",
+      "names": [
+        "parseServerFlagList",
+        "splitFederatedId"
+      ],
+      "typeNames": [
+        "RexFederatedHostView"
+      ]
+    },
+    {
+      "from": "./federation-registry.ts",
+      "names": [
+        "createRexFederationRegistry"
+      ],
+      "typeNames": [
+        "RexHostSwitchResult"
+      ]
     }
   ],
   "interfaces": {
-    "RexBridgeOptions": "{\n  readonly authToken?: string;\n  readonly client?: RexClient;\n  readonly conductor?: RexWorkspaceConductor;\n  readonly corsOrigins?: readonly string[];\n  readonly host?: string;\n  readonly port?: number;\n  readonly seedDemoIfNoServer?: boolean;\n  readonly streamEvents?: boolean;\n}",
-    "RexBridgeHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly conductor: RexWorkspaceConductor;\n  readonly host: string;\n  readonly port: number;\n  readonly syncFromRex: () => Promise<{\n    readonly apiRevision: number | null;\n    readonly connected: boolean;\n    readonly tier: \"tier1-documented\" | \"tier2-live\";\n  }>;\n  readonly url: string;\n}",
+    "RexBridgeOptions": "{\n  readonly activeServer?: string;\n  readonly authToken?: string;\n  readonly client?: RexClient;\n  readonly clientFactory?: (server?: string) => RexClient;\n  readonly conductor?: RexWorkspaceConductor;\n  readonly corsOrigins?: readonly string[];\n  readonly dataEndpoint?: RexDataEndpoint;\n  readonly host?: string;\n  readonly port?: number;\n  readonly seedDemoIfNoServer?: boolean;\n  readonly servers?: readonly string[];\n  readonly streamEvents?: boolean;\n}",
+    "RexBridgeHandle": "{\n  readonly activeHostId: () => string;\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly conductor: RexWorkspaceConductor;\n  readonly host: string;\n  readonly port: number;\n  readonly removeHost: (hostId: string) => Promise<RexHostSwitchResult>;\n  readonly switchHost: (serverArg: string, label?: string) => Promise<RexHostSwitchResult>;\n  readonly syncFromRex: () => Promise<{\n    readonly activeHostId: string;\n    readonly apiRevision: number | null;\n    readonly connected: boolean;\n    readonly hosts: readonly RexFederatedHostView[];\n    readonly tier: \"tier1-documented\" | \"tier2-live\";\n  }>;\n  readonly url: string;\n}",
     "RexCliActionOptions": "{\n  readonly action: string;\n  readonly bridgeUrl: string;\n  readonly configPath?: string;\n  readonly host: string;\n  readonly port: number;\n  readonly server?: string;\n  readonly skipReload: boolean;\n}"
   },
   "constants": [
@@ -6793,6 +8286,16 @@
       "value": [
         "regex",
         "^\\/rex\\/block\\/([^/]+)\\/([^/]+)\\/(format|write|focus|stream)$",
+        ""
+      ]
+    },
+    {
+      "export": false,
+      "name": "BLOCK_PTY_WS_RE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^\\/rex\\/block\\/([^/]+)\\/([^/]+)\\/pty$",
         ""
       ]
     }

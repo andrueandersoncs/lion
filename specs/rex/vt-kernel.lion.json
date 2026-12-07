@@ -113,6 +113,45 @@
       ]
     },
     {
+      "name": "stripRexNonceControlSequences",
+      "doc": "Splits off in-band Rex nonce-tagged APC control sequences (ESC _ rex1:<nonce>... ST/BEL) while preserving every other VT100/ANSI byte in order.",
+      "params": [
+        ["raw", "string"],
+        ["channelNonceHex", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["value/equals?", ["string/length", "channelNonceHex"], 0], "raw"],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "marker", ["string/concat", "\u001b_rex1:", "channelNonceHex"]],
+            [
+              "cond",
+              [["not", ["string/includes", "raw", "marker"]], "raw"],
+              [
+                "else",
+                [
+                  "begin",
+                  ["define", "parts", ["string/split", "raw", "marker"]],
+                  ["define", "head", ["array/at", "parts", 0]],
+                  ["define", "rest", ["array/slice", "parts", 1]],
+                  [
+                    "define",
+                    "cleaned",
+                    ["array/map", "rest", ["lambda", ["seg"], ["stripAfterOscTerminator", "seg"]]]
+                  ],
+                  ["string/concat", "head", ["string/join", "cleaned", ""]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "chooseVtStreamMode",
       "doc": "Selects the VT100 rendering transport mode: tier2-vt-live when connected on Tier 2 with a data ticket and VT payload, tier1-vt-snapshot when connected otherwise, and demo-vt when offline.",
       "params": [
@@ -203,6 +242,15 @@
         ["=", ["shouldForwardVtKeystroke", "lion", "ssh", true, true], false],
         ["=", ["shouldForwardVtKeystroke", "user", "sudo", true, true], false],
         ["=", ["shouldForwardVtKeystroke", "lion", "bun", true, false], false]
+      ]
+    },
+    {
+      "name": "stripRexNonceControlSequences removes matching nonce control messages and preserves ANSI VT bytes",
+      "goal": [
+        "and",
+        ["=", ["stripRexNonceControlSequences", "A\u001b_rex1:abcd;resize=80x24\u001b\\B", "abcd"], "AB"],
+        ["=", ["stripRexNonceControlSequences", "A\u001b_rex1:other;x\u001b\\B", "abcd"], "A\u001b_rex1:other;x\u001b\\B"],
+        ["=", ["stripRexNonceControlSequences", "\u001b[38;2;52;211;153mOK\u001b[0m", "abcd"], "\u001b[38;2;52;211;153mOK\u001b[0m"]
       ]
     }
   ]

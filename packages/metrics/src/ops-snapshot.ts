@@ -12,7 +12,7 @@ import { readCoordSnapshot } from "../../cli/src/agent-coord-sqlite.ts";
 import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec, isLocalPidAlive } from "./hot-reload.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
+import { openSharedQueueSession, queryQueueStatus, queryWallClockExpiredLeaseTaskIds, type SharedQueueSessionHandle } from "./queue-cli.ts";
 import { inspectResearchBranchDetail, type ResearchBranchDetail } from "./research-land.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -467,6 +467,9 @@ export const collectOpsSnapshot = async (options: {
         leaseByTask.set(String((l["task_id"] ?? "")), { "agent": String((l["agent_id"] ?? "")), "epoch": Number((l["epoch"] ?? 0)) });
       }
       const expiredSet = new Set<string>();
+      for (const wt of await queryWallClockExpiredLeaseTaskIds(handle.session)) {
+        expiredSet.add(wt);
+      }
       const expiredLeaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
       for (const el of qSnap.expiredLeases) {
         {
@@ -682,30 +685,36 @@ export const collectOpsSnapshot = async (options: {
   }
   const liveWorkers = [] as OpsLiveWorkerItem[];
   const seenWorkerTasks = new Set<string>();
+  const deadHbEpochByTask = new Map<string, number>();
   for (const hbr of hbRows) {
     {
       const ph = String((hbr["phase"] ?? "stopped"));
-      if (ph === "stopped") {
-        continue;
-      }
       const tid = String((hbr["task"] ?? ""));
-      const tst = taskStatusById.get(tid);
-      if ((tst === "done") || (taskExpiredById.get(tid) === true)) {
-        continue;
-      }
+      const hbEpoch = Number((hbr["epoch"] ?? 1));
       const rawPid = Number((hbr["pid"] ?? 0));
       const pidOpt = rawPid > 0 ? rawPid : undefined;
       const alive = pidOpt !== undefined ? isLocalPidAlive(pidOpt) : true;
       if (!(alive)) {
+        {
+          if (hbEpoch > (deadHbEpochByTask.get(tid) ?? -1)) {
+            deadHbEpochByTask.set(tid, hbEpoch);
+          }
+          continue;
+        }
+      }
+      if (ph === "stopped") {
         continue;
       }
-      const hbEpoch = Number((hbr["epoch"] ?? 1));
+      const tst = taskStatusById.get(tid);
+      if ((tst === "done") || (taskExpiredById.get(tid) === true)) {
+        continue;
+      }
       seenWorkerTasks.add(tid);
       liveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": hbEpoch, "logTail": readWorkerLogTail(repoRoot, tid, hbEpoch, 80, resolvedStore), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
     }
   }
   for (const ti of tasks) {
-    if ((ti.status === "claimed") && !(ti.hasExpiredLease) && (ti.leaseAgent !== undefined) && !(seenWorkerTasks.has(ti.id))) {
+    if ((ti.status === "claimed") && !(ti.hasExpiredLease) && (ti.leaseAgent !== undefined) && !(seenWorkerTasks.has(ti.id)) && ((deadHbEpochByTask.get(ti.id) ?? -1) < (ti.leaseEpoch ?? 1))) {
       {
         const ep = ti.leaseEpoch ?? 1;
         const matchedBranch = branches.workerBranches.find(((b: string) => b.includes(ti.id)));

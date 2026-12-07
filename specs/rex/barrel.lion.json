@@ -175,10 +175,63 @@
           "RexBlockFact",
           "RexCanvasEdgeFact",
           "RexCanvasTileFact",
+          "RexFederatedAttentionItem",
+          "RexHostFact",
           "RexSessionFact",
           "RexWindowFact",
           "RexWorkspaceSnapshot",
           "RexWriteDecision"
+        ]
+      },
+      {
+        "from": "./federation-kernel.ts",
+        "reExportNames": [
+          "REX_HOST_CLUSTER_GAP_X",
+          "REX_HOST_CLUSTER_HEADER_HEIGHT",
+          "REX_HOST_CLUSTER_PADDING",
+          "REX_HOST_CLUSTER_STRIDE_X",
+          "REX_HOST_ID_DELIMITER",
+          "REX_HOST_TILE_GAP",
+          "REX_HOST_TILE_HEIGHT",
+          "REX_HOST_TILE_WIDTH",
+          "REX_LOCAL_HOST_ID",
+          "REX_MAX_FEDERATED_HOSTS",
+          "REX_MAX_SERVER_TARGET_LEN",
+          "canRegisterFederatedHost",
+          "computeHostClusterBoxes",
+          "filterTilesByHost",
+          "formatServerCliFlag",
+          "hostClusterOriginX",
+          "hostClusterOriginY",
+          "isValidRexServerTarget",
+          "makeFederatedId",
+          "normalizeRexHostId",
+          "parseServerFlagList",
+          "pickHostAccentColor",
+          "resolveTileHostId",
+          "splitFederatedId"
+        ],
+        "reExportTypeNames": [
+          "RexClusterAttentionInput",
+          "RexClusterTileInput",
+          "RexFederatedHostView",
+          "RexFederatedIdParts",
+          "RexHostClusterBox"
+        ]
+      },
+      {
+        "from": "./federation-registry.ts",
+        "reExportNames": [
+          "createRexFederationRegistry",
+          "seedFederatedDemoWorkspace"
+        ],
+        "reExportTypeNames": [
+          "RexFederationRegistry",
+          "RexFederationRegistryOptions",
+          "RexFederationSyncSummary",
+          "RexHostRecord",
+          "RexHostSwitchResult",
+          "RexResolvedBlockTarget"
         ]
       },
       {
@@ -227,6 +280,7 @@
         "reExportNames": [
           "REX_CANVAS_STYLES",
           "REX_OFFLINE_DEMO_EDGES",
+          "REX_OFFLINE_DEMO_HOSTS",
           "REX_OFFLINE_DEMO_TILES",
           "rexStatusDotClass"
         ],
@@ -252,21 +306,87 @@
           "hasUnsafeOsc52",
           "isVtPayloadWithinCap",
           "shouldForwardVtKeystroke",
+          "stripRexNonceControlSequences",
           "stripUnsafeOsc52"
+        ]
+      },
+      {
+        "from": "./pty-stream-kernel.ts",
+        "reExportNames": [
+          "REX_BRIDGE_PTY_FRAME_DELTA",
+          "REX_BRIDGE_PTY_FRAME_MODE",
+          "REX_BRIDGE_PTY_FRAME_SNAPSHOT",
+          "REX_DATA_HELLO_BYTES",
+          "REX_DATA_HELLO_OPCODE",
+          "REX_DATA_REJECT_BYTES",
+          "REX_DATA_RESUME_BYTES",
+          "REX_DATA_RESUME_OPCODE",
+          "REX_DATA_SUBPROTOCOL",
+          "REX_DATA_TICKET_BYTES",
+          "REX_DATA_WELCOME_BYTES",
+          "REX_GHOSTTY_SNAPSHOT_MAGIC",
+          "REX_PTY_CHUNK_MAX_BYTES",
+          "REX_PTY_FLUSH_INTERVAL_MS",
+          "REX_PTY_TARGET_LATENCY_MS",
+          "REX_WS_AUTH_SUBPROTOCOL_PREFIX",
+          "classifyDataRejectReason",
+          "classifyPtyTransportState",
+          "extractWsAuthTokenFromSubprotocol",
+          "hasTerminalV1Subprotocol",
+          "isGhosttySnapshotPrefix",
+          "isPtyChunkWithin64KiB",
+          "isSub50MsFlushWindow",
+          "isValidDataTicketByteLen",
+          "isValidRejectFrame",
+          "isValidWelcomeFrameLen",
+          "shouldCoalescePtyFlush"
+        ],
+        "reExportTypeNames": [
+          "RexPtyTransportState"
+        ]
+      },
+      {
+        "from": "./pty-stream-transport.ts",
+        "reExportNames": [
+          "buildRexDataHelloFrame",
+          "buildRexDataResumeFrame",
+          "computeWsAcceptKey",
+          "createWsFrameDecoder",
+          "decodeNextWsFrame",
+          "decodeRexDataTicket",
+          "encodeBridgePtyFrame",
+          "encodeWsFrame",
+          "openRexDataStream",
+          "parseRexDataHandshakeReply",
+          "sanitizePtyDeltaChunk"
+        ],
+        "reExportTypeNames": [
+          "RexDataEndpoint",
+          "RexDataHandshakeReply",
+          "RexDataStreamChunkMeta",
+          "RexDataStreamHandle",
+          "RexDataStreamOptions",
+          "WsDecodeStep",
+          "WsFrameDecoder",
+          "WsFrameHeader"
         ]
       },
       {
         "from": "./canvas-controller.ts",
         "reExportNames": [
           "REX_XTERM_DARK_THEME",
+          "buildBridgePtyWsProtocols",
+          "buildBridgePtyWsUrl",
           "createRexCanvasController",
+          "decodeBridgePtyBinaryFrame",
           "formatVtModeBadge",
           "normalizeBridgeBaseUrl"
         ],
         "reExportTypeNames": [
           "RexCanvasAttentionEntry",
           "RexCanvasController",
-          "RexCanvasControllerSnapshot"
+          "RexCanvasControllerSnapshot",
+          "RexCanvasFederatedAttentionEntry"
         ]
       },
       {

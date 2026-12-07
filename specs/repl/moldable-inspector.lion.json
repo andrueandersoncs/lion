@@ -27,6 +27,12 @@
       ]
     },
     {
+      "from": "./typed-hole-preview",
+      "names": [
+        "isTypedHoleValue"
+      ]
+    },
+    {
       "from": "./ui-helpers",
       "names": [
         "ui"
@@ -1236,6 +1242,27 @@
           [
             "quote",
             "—"
+          ]
+        ],
+        [
+          [
+            "isTypedHoleValue",
+            "value"
+          ],
+          [
+            "template",
+            "?",
+            [
+              ".",
+              "value",
+              "label"
+            ],
+            " : ",
+            [
+              ".",
+              "value",
+              "expectedType"
+            ]
           ]
         ],
         [

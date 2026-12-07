@@ -1,6 +1,6 @@
+import { describe, expect, it } from "@effect/vitest";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
-import { describe, expect, it } from "vitest";
 import { createDynamicDocWorkbenchState } from "../dynamic-doc-workbench";
 import { analyzeSource } from "../parse";
 import {
@@ -30,6 +30,7 @@ const makeSampleEditor = (
   return {
     evaluation: {
       error: status === "failed" ? "InvalidFunctionCallError" : null,
+      holeReport: null,
       rendered: status === "succeeded" ? "3" : "",
       result: status === "succeeded" ? 3 : null,
       revision: 1,
@@ -45,6 +46,7 @@ const makeSampleEditor = (
     },
     graphProjection: projection,
     graphStale: false,
+    holePreview: false,
     jev: { active: false, configured: false },
     live: false,
     projection,
@@ -87,116 +89,104 @@ const EMPTY_LIVE_SERVER: LiveServerStateSnapshot = {
 };
 
 describe("@lionlang/repl @lionlang/ui formal verification", () => {
-  it("all REPL @lionlang/ui views pass formal verifyUiTree and post-lowering HTML/ARIA checks across dialog and evaluation states", async () => {
-    const cases = await Effect.runPromise(
-      Arbitrary.sampleEffect(
-        Arbitrary.all({
-          activeDialog: element([
-            "none",
-            "palette",
-            "mutation",
-            "jev",
-            "delete",
-            "unsaved",
-            "conflict",
-            "server",
-            "dynamic-doc",
-          ] as const),
-          evalStatus: element([
-            "idle",
-            "running",
-            "succeeded",
-            "failed",
-          ] as const),
-          stale: element([false, true]),
-        }),
-        { count: 24 }
-      )
-    );
+  it.effect.prop(
+    "all REPL @lionlang/ui views pass formal verifyUiTree and post-lowering HTML/ARIA checks across dialog and evaluation states",
+    {
+      activeDialog: element([
+        "none",
+        "palette",
+        "mutation",
+        "jev",
+        "delete",
+        "unsaved",
+        "conflict",
+        "server",
+        "dynamic-doc",
+      ] as const),
+      evalStatus: element(["idle", "running", "succeeded", "failed"] as const),
+      stale: Schema.Boolean,
+    },
+    ({ activeDialog, evalStatus, stale }) =>
+      Effect.gen(function* () {
+        const editor = makeSampleEditor(evalStatus, stale);
+        const evalTree = buildEvaluationBodyUi(editor, 0);
+        const evalReport = yield* verifyUiTree(evalTree, {
+          viewId: "repl-eval",
+        });
+        expect(evalReport.violations).toEqual([]);
+        expect(evalReport.hardPassed).toBe(true);
 
-    for (const { activeDialog, evalStatus, stale } of cases) {
-      await Effect.runPromise(
-        Effect.gen(function* () {
-          const editor = makeSampleEditor(evalStatus, stale);
-          const evalTree = buildEvaluationBodyUi(editor, 0);
-          const evalReport = yield* verifyUiTree(evalTree, {
-            viewId: "repl-eval",
+        const islandTree = buildGraphIslandUi(stale);
+        const islandReport = yield* verifyUiTree(islandTree, {
+          viewId: "repl-island",
+        });
+        expect(islandReport.unverifiedBoundaries.length).toBe(1);
+        expect(islandReport.hardPassed).toBe(true);
+
+        const diagTree = buildDiagnosticsUi(editor);
+        if (diagTree) {
+          const diagReport = yield* verifyUiTree(diagTree, {
+            viewId: "repl-diag",
           });
-          expect(evalReport.violations).toEqual([]);
-          expect(evalReport.hardPassed).toBe(true);
+          expect(diagReport.hardPassed).toBe(true);
+        }
 
-          const islandTree = buildGraphIslandUi(stale);
-          const islandReport = yield* verifyUiTree(islandTree, {
-            viewId: "repl-island",
-          });
-          expect(islandReport.unverifiedBoundaries.length).toBe(1);
-          expect(islandReport.hardPassed).toBe(true);
-
-          const diagTree = buildDiagnosticsUi(editor);
-          if (diagTree) {
-            const diagReport = yield* verifyUiTree(diagTree, {
-              viewId: "repl-diag",
-            });
-            expect(diagReport.hardPassed).toBe(true);
-          }
-
-          const overlaysTree = buildReplOverlaysUi({
-            conflictOpen: activeDialog === "conflict",
-            deleteOpen: activeDialog === "delete",
-            dynamicDoc: createDynamicDocWorkbenchState(),
-            dynamicDocOpen: activeDialog === "dynamic-doc",
-            editor,
-            jevKeyError: null,
-            jevKeyInput: "",
-            jevKeyOpen: activeDialog === "jev",
-            liveServer: EMPTY_LIVE_SERVER,
-            mutation:
-              activeDialog === "mutation"
-                ? {
-                    key: "",
-                    mode: "replace",
-                    needsPropertyKey: false,
-                    source: "42",
-                  }
-                : null,
-            mutationError: null,
-            paletteCommands: [
-              {
-                group: "Run",
-                id: "run-current",
-                label: "Run current revision",
-                shortcut: "⌘⏎",
-              },
-            ],
-            paletteOpen: activeDialog === "palette",
-            paletteQuery: "",
-            proofTraceStep: 0,
-            runAfterJevKey: false,
-            serverOpen: activeDialog === "server",
-            serverPanel: {
-              activeTab: "connect",
-              newBranchName: "",
-              ontology: {
-                answerQuestion: "Total qty",
-                joinFrom: "",
-                joinTo: "",
-                ossieImportYaml: "",
-                searchQuery: "vendor",
-                showOssieImport: false,
-              },
-              peerUrl: "",
+        const overlaysTree = buildReplOverlaysUi({
+          conflictOpen: activeDialog === "conflict",
+          deleteOpen: activeDialog === "delete",
+          dynamicDoc: createDynamicDocWorkbenchState(),
+          dynamicDocOpen: activeDialog === "dynamic-doc",
+          editor,
+          jevKeyError: null,
+          jevKeyInput: "",
+          jevKeyOpen: activeDialog === "jev",
+          liveServer: EMPTY_LIVE_SERVER,
+          mutation:
+            activeDialog === "mutation"
+              ? {
+                  key: "",
+                  mode: "replace",
+                  needsPropertyKey: false,
+                  source: "42",
+                }
+              : null,
+          mutationError: null,
+          paletteCommands: [
+            {
+              group: "Run",
+              id: "run-current",
+              label: "Run current revision",
+              shortcut: "⌘⏎",
             },
-            toast: stale ? { id: "1", message: "Saved", tone: "ok" } : null,
-            unsavedOpen: activeDialog === "unsaved",
-          });
+          ],
+          paletteOpen: activeDialog === "palette",
+          paletteQuery: "",
+          proofTraceStep: 0,
+          runAfterJevKey: false,
+          serverOpen: activeDialog === "server",
+          serverPanel: {
+            activeTab: "connect",
+            newBranchName: "",
+            ontology: {
+              answerQuestion: "Total qty",
+              joinFrom: "",
+              joinTo: "",
+              ossieImportYaml: "",
+              searchQuery: "vendor",
+              showOssieImport: false,
+            },
+            peerUrl: "",
+          },
+          toast: stale ? { id: "1", message: "Saved", tone: "ok" } : null,
+          unsavedOpen: activeDialog === "unsaved",
+        });
 
-          const overlayReport = yield* verifyUiTree(overlaysTree, {
-            viewId: `repl-overlays-${activeDialog}`,
-          });
-          expect(overlayReport.violations).toEqual([]);
-          expect(overlayReport.hardPassed).toBe(true);
-        })
-      );
-    }
-  });
+        const overlayReport = yield* verifyUiTree(overlaysTree, {
+          viewId: `repl-overlays-${activeDialog}`,
+        });
+        expect(overlayReport.violations).toEqual([]);
+        expect(overlayReport.hardPassed).toBe(true);
+      }),
+    { arbitrary: { runs: 24 } }
+  );
 });

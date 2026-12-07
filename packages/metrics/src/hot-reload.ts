@@ -39,13 +39,13 @@ export interface SupervisedHotReloadOptions {
   readonly maxCrashes?: number | undefined;
 }
 
-export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts"];
+export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server-helpers.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot-readers.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts"];
 
 export const WORKER_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/agent-runner.ts", "packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/queue-cli.ts", "packages/metrics/src/worker-cli.ts", "packages/metrics/src/worker-followups.ts", "packages/metrics/src/worker-procedure-kernel.ts"];
 
 /** Executes a git command synchronously in cwd using sanitized cleanGitEnv and returns trimmed stdout/stderr. */
 export const gitExec = (cwd: string, args: readonly string[]): { readonly ok: boolean; readonly stderr: string; readonly stdout: string } => {
-  const res = spawnSync("git", [...(args)], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
+  const res = spawnSync("git", [...(args)], { cwd, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
   return { "ok": (res.status === 0), "stderr": ((res.stderr ?? "")).trim(), "stdout": ((res.stdout ?? "")).trim() };
 };
 
@@ -364,7 +364,8 @@ export const tryAutoFastForwardCheckout = (repoRoot: string, targetBranch = "mai
 /** Checks whether a clean main checkout can safely auto-fast-forward and whether Mission Control should exit with HOT_RELOAD_EXIT_CODE for zero-downtime supervised restart. */
 export const evaluateOpsHotReloadTick = (repoRoot: string, bootFingerprint: string, bootHeadSha: string, runningProcs: number, enabled: boolean, exitOnHotReload: boolean): { readonly codeChanged: boolean; readonly ffUpgraded: boolean; readonly shouldReload: boolean } => {
   const ffRes = enabled && exitOnHotReload && (runningProcs === 0) ? tryAutoFastForwardCheckout(repoRoot, "main", runningProcs, true, bootHeadSha) : { "fromSha": "", "reason": "skipped", "toSha": "", "upgraded": false };
-  const codeChanged = ffRes.upgraded || (computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS) !== bootFingerprint);
+  const checkoutPending = enabled && exitOnHotReload && (runningProcs > 0) && (inspectCheckoutUpgradeState(repoRoot, "main", bootHeadSha)).canFastForward;
+  const codeChanged = ffRes.upgraded || checkoutPending || (computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS) !== bootFingerprint);
   const shouldReload = enabled && exitOnHotReload && codeChanged && shouldTriggerHotReload(true, codeChanged, runningProcs, 0, 3);
   return { codeChanged, "ffUpgraded": ffRes.upgraded, shouldReload };
 };

@@ -14,8 +14,10 @@ import { parseOpsArgs } from "../../ops.ts";
 import { parseWorkerArgs } from "../../worker.ts";
 import {
   computeCodeFingerprint,
+  evaluateOpsHotReloadTick,
   loadOrPreserveOpsToken,
   loadPersistedOpsAutonomy,
+  OPS_WATCHED_PATHS,
   savePersistedOpsAutonomy,
 } from "../hot-reload.ts";
 import {
@@ -32,6 +34,7 @@ import {
 import {
   HOT_RELOAD_EXIT_CODE,
   shouldAdvanceWorkClock,
+  shouldPauseConductorSpawnsForHotReload,
   shouldTriggerHotReload,
 } from "../ops-kernel.ts";
 import { startOpsServer } from "../ops-server.ts";
@@ -40,6 +43,7 @@ import {
   runOpsFormalVerification,
 } from "../ops-ui.ts";
 import { withSharedQueueRetry } from "../queue-cli.ts";
+import { formatNoPlannedResearchLeadError } from "../research-runner.ts";
 import { enqueueMergeItem, enqueueWorkTask, queryRows } from "../work-queue.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
@@ -492,6 +496,9 @@ describe("Self-updating autonomy, CPU-spin elimination, and crash-safe merge rec
       "hot_reload_zero_drop_safety",
       "hot_reload_kills_active_worker_bug_caught",
       "hot_reload_self_upgrade_liveness",
+      "hot_reload_drain_safety",
+      "hot_reload_starvation_bug_caught",
+      "hot_reload_drain_liveness",
       "merge_testing_crash_recovery_safety",
       "merge_testing_crash_recovery_liveness",
     ]) {
@@ -504,4 +511,115 @@ describe("Self-updating autonomy, CPU-spin elimination, and crash-safe merge rec
       expect(c.valid).toBe(true);
     }
   });
+
+  it.prop(
+    "shouldPauseConductorSpawnsForHotReload, evaluateOpsHotReloadTick checkoutPending detection, and formatNoPlannedResearchLeadError prevent starvation and report charter blocks truthfully",
+    {
+      allowance: Arbitrary.schema(
+        Schema.Literals([
+          "allow",
+          "block_daily_cap",
+          "block_weekly_cap",
+          "block_circuit_breaker",
+        ])
+      ),
+      autoUpgrade: Arbitrary.schema(Schema.Boolean),
+      codeChanged: Arbitrary.schema(Schema.Boolean),
+      exitOnHotReload: Arbitrary.schema(Schema.Boolean),
+      slug: slugArb,
+      spentToday: intBetween(0, 5000),
+      spentWeek: intBetween(0, 20_000),
+    },
+    ({
+      allowance,
+      autoUpgrade,
+      codeChanged,
+      exitOnHotReload,
+      slug,
+      spentToday,
+      spentWeek,
+    }) => {
+      expect(
+        shouldPauseConductorSpawnsForHotReload(
+          codeChanged,
+          autoUpgrade,
+          exitOnHotReload
+        )
+      ).toBe(codeChanged && autoUpgrade && exitOnHotReload);
+
+      const errMsg = formatNoPlannedResearchLeadError(
+        allowance,
+        spentToday,
+        spentWeek,
+        allowance === "allow" ? 1 : 0
+      );
+      if (allowance === "allow") {
+        expect(errMsg).toBe(
+          "No eligible research lead found in inbox or frontier."
+        );
+      } else {
+        expect(errMsg).toContain(allowance);
+        expect(errMsg).toContain(`spentToday=${spentToday}c`);
+        expect(errMsg).toContain(`spentWeek=${spentWeek}c`);
+      }
+
+      // Live temp repo check: advancing refs/heads/main while runningProcs > 0
+      // must surface codeChanged=true (checkoutPending) without mutating HEAD,
+      // then fast-forward and request reload as soon as runningProcs drops to 0.
+      const { bareDir, repoDir } = initTempRepoWithOrigin(
+        `lion-hr-drain-${slug}-`
+      );
+      const baseDir = join(bareDir, "..");
+      try {
+        const bootHeadSha = resolveGitSha(repoDir, "HEAD");
+        const bootFp = computeCodeFingerprint(repoDir, OPS_WATCHED_PATHS);
+        const sideBranch = `side-${slug}`;
+        expect(gitExec(repoDir, ["checkout", "-b", sideBranch]).ok).toBe(true);
+        const nextSha = gitCommitFile(
+          repoDir,
+          "README.md",
+          `# upgraded ${slug}\n`,
+          `upgrade ${slug}`
+        );
+        expect(gitExec(repoDir, ["checkout", "main"]).ok).toBe(true);
+        // Simulate merge-queue / sibling worktree fast-forwarding refs/heads/main
+        // while main's working tree still matches bootHeadSha.
+        expect(
+          gitExec(repoDir, ["update-ref", "refs/heads/main", nextSha]).ok
+        ).toBe(true);
+
+        const busyTick = evaluateOpsHotReloadTick(
+          repoDir,
+          bootFp,
+          bootHeadSha,
+          1,
+          true,
+          true
+        );
+        expect(busyTick.codeChanged).toBe(true);
+        expect(busyTick.ffUpgraded).toBe(false);
+        expect(busyTick.shouldReload).toBe(false);
+        // Working tree must remain untouched at bootHeadSha while busy.
+        expect(gitExec(repoDir, ["diff", "--quiet", bootHeadSha]).ok).toBe(
+          true
+        );
+
+        const idleTick = evaluateOpsHotReloadTick(
+          repoDir,
+          bootFp,
+          bootHeadSha,
+          0,
+          true,
+          true
+        );
+        expect(idleTick.ffUpgraded).toBe(true);
+        expect(idleTick.codeChanged).toBe(true);
+        expect(idleTick.shouldReload).toBe(true);
+        expect(resolveGitSha(repoDir, "HEAD")).toBe(nextSha);
+      } finally {
+        rmSync(baseDir, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 6 } }
+  );
 });

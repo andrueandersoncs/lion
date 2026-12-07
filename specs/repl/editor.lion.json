@@ -2383,6 +2383,20 @@
                       "Open dynamic document notes (gradual enrichment)"
                     ]
                   },
+                  {
+                    "group": [
+                      "quote",
+                      "Run"
+                    ],
+                    "id": [
+                      "quote",
+                      "toggle-hole-preview"
+                    ],
+                    "label": [
+                      "quote",
+                      "Toggle opt-in Typed Hole Preview mode"
+                    ]
+                  },
                   [
                     "object/spread",
                     [
@@ -2850,6 +2864,59 @@
                   ],
                   [
                     "render"
+                  ],
+                  [
+                    "break"
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "toggle-hole-preview"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "editor",
+                    "setHolePreview",
+                    [
+                      "not",
+                      [
+                        ".",
+                        "editor",
+                        "holePreview"
+                      ]
+                    ]
+                  ],
+                  [
+                    "showToast",
+                    [
+                      "cond",
+                      [
+                        [
+                          ".",
+                          "editor",
+                          "holePreview"
+                        ],
+                        [
+                          "quote",
+                          "Opt-in Typed Hole Preview enabled"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "Opt-in Typed Hole Preview disabled (exact core mode)"
+                        ]
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "ok"
+                    ]
                   ],
                   [
                     "break"
@@ -5218,6 +5285,201 @@
                 ]
               ]
             ],
+            "hole-jump": [
+              "lambda",
+              [
+                "action"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "ptr",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "action",
+                      "pointer"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "target",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "editor",
+                        "projection"
+                      ],
+                      "nodes"
+                    ],
+                    "find",
+                    [
+                      "lambda",
+                      [
+                        "n"
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "n",
+                          "pointer"
+                        ],
+                        "ptr"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  "target",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "editor",
+                      "setSelectedId",
+                      [
+                        ".",
+                        "target",
+                        "id"
+                      ]
+                    ],
+                    [
+                      "showToast",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Selected hole at "
+                        ],
+                        [
+                          "or",
+                          "ptr",
+                          [
+                            "quote",
+                            "/"
+                          ]
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "ok"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "hole-fill": [
+              "lambda",
+              [
+                "action"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "ptr",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "action",
+                      "pointer"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "lit",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "action",
+                      "source"
+                    ],
+                    [
+                      "quote",
+                      "null"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "updated",
+                  [
+                    "fillHoleAtPointer",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "editor",
+                        "snapshot"
+                      ],
+                      "sourceText"
+                    ],
+                    "ptr",
+                    "lit"
+                  ]
+                ],
+                [
+                  "if",
+                  "updated",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "editor",
+                      "replaceSource",
+                      "updated"
+                    ],
+                    [
+                      "showToast",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Filled hole at "
+                        ],
+                        [
+                          "or",
+                          "ptr",
+                          [
+                            "quote",
+                            "/"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " with "
+                        ],
+                        "lit"
+                      ],
+                      [
+                        "quote",
+                        "ok"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
             "proof-trace-step": [
               "lambda",
               [
@@ -6009,6 +6271,10 @@
             [
               "spread",
               "MOLDABLE_DEMO_PRESETS"
+            ],
+            [
+              "spread",
+              "TYPED_HOLE_DEMO_PRESETS"
             ]
           ],
           [
@@ -6116,6 +6382,28 @@
                       ".",
                       "preset",
                       "source"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "preset",
+                        "id"
+                      ],
+                      "startsWith",
+                      [
+                        "quote",
+                        "holes-"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "editor",
+                      "setHolePreview",
+                      true
                     ]
                   ],
                   [
@@ -6385,6 +6673,110 @@
           "append",
           "liveSpan",
           "liveInput"
+        ],
+        [
+          "define",
+          "holesLabel",
+          [
+            "createEl",
+            [
+              "quote",
+              "label"
+            ],
+            [
+              "quote",
+              "repl-live-toggle"
+            ],
+            {
+              "for": [
+                "quote",
+                "typed-hole-preview"
+              ],
+              "title": [
+                "quote",
+                "Opt-in typed hole membranes isolating incomplete or failing expressions (0 core LOC)"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "holesSpan",
+          [
+            "createEl",
+            [
+              "quote",
+              "span"
+            ]
+          ]
+        ],
+        [
+          "set-prop!",
+          "holesSpan",
+          "textContent",
+          [
+            "quote",
+            "Holes"
+          ]
+        ],
+        [
+          "define",
+          "holesInput",
+          [
+            "createEl",
+            [
+              "quote",
+              "input"
+            ],
+            [
+              "quote",
+              "repl-switch-input"
+            ],
+            {
+              "aria-label": [
+                "quote",
+                "Opt-in typed hole preview"
+              ],
+              "id": [
+                "quote",
+                "typed-hole-preview"
+              ],
+              "type": [
+                "quote",
+                "checkbox"
+              ]
+            }
+          ]
+        ],
+        [
+          ".call",
+          "holesInput",
+          "addEventListener",
+          [
+            "quote",
+            "change"
+          ],
+          [
+            "lambda",
+            [],
+            [
+              ".call",
+              "editor",
+              "setHolePreview",
+              [
+                ".",
+                "holesInput",
+                "checked"
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "holesLabel",
+          "append",
+          "holesSpan",
+          "holesInput"
         ],
         [
           "define",
@@ -6688,6 +7080,7 @@
           "notesBtn",
           "jevBtn",
           "liveLabel",
+          "holesLabel",
           "jevBadge",
           "jevKeyBtn",
           "runBtn",
@@ -8192,6 +8585,28 @@
                 [
                   ".",
                   "ed",
+                  "holePreview"
+                ],
+                [
+                  "block",
+                  [
+                    "addBadge",
+                    [
+                      "quote",
+                      "Hole Preview · Opt-in"
+                    ],
+                    [
+                      "quote",
+                      "repl-badge-secondary"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".",
+                  "ed",
                   "graphStale"
                 ],
                 [
@@ -9541,6 +9956,83 @@
                           ],
                           [
                             "prop",
+                            "activeHostId",
+                            [
+                              ".",
+                              "rc",
+                              "activeHostId"
+                            ]
+                          ],
+                          [
+                            "prop",
+                            "attentionNeeded",
+                            [
+                              ".",
+                              "rc",
+                              "attentionNeeded"
+                            ]
+                          ],
+                          [
+                            "prop",
+                            "hostFilter",
+                            [
+                              ".",
+                              "rc",
+                              "hostFilter"
+                            ]
+                          ],
+                          [
+                            "prop",
+                            "hostSwitchError",
+                            [
+                              ".",
+                              "rc",
+                              "hostSwitchError"
+                            ]
+                          ],
+                          [
+                            "prop",
+                            "hosts",
+                            [
+                              ".",
+                              "rc",
+                              "hosts"
+                            ]
+                          ],
+                          [
+                            "prop",
+                            "onHostFilterChange",
+                            [
+                              "lambda",
+                              [
+                                "hostFilter"
+                              ],
+                              [
+                                ".call",
+                                "rexCanvas",
+                                "setHostFilter",
+                                "hostFilter"
+                              ]
+                            ]
+                          ],
+                          [
+                            "prop",
+                            "onSwitchHost",
+                            [
+                              "lambda",
+                              [
+                                "serverOrHostId"
+                              ],
+                              [
+                                ".call",
+                                "rexCanvas",
+                                "switchHost",
+                                "serverOrHostId"
+                              ]
+                            ]
+                          ],
+                          [
+                            "prop",
                             "revision",
                             [
                               ".",
@@ -9917,6 +10409,12 @@
               ],
               [
                 "set-prop!",
+                "holesLabel",
+                "hidden",
+                "isJev"
+              ],
+              [
+                "set-prop!",
                 "jevBadge",
                 "hidden",
                 [
@@ -9978,6 +10476,20 @@
                 ]
               ],
               [
+                "set-prop!",
+                "holesInput",
+                "checked",
+                [
+                  "=",
+                  [
+                    ".",
+                    "ed",
+                    "holePreview"
+                  ],
+                  true
+                ]
+              ],
+              [
                 "define",
                 "isRunning",
                 [
@@ -10024,15 +10536,31 @@
                     "or",
                     "isRunning",
                     [
-                      ".",
-                      "ed",
-                      "graphStale"
+                      "!=",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "ed",
+                          "projection"
+                        ],
+                        "revision"
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "ed",
+                          "snapshot"
+                        ],
+                        "revision"
+                      ]
                     ]
                   ],
                   [
                     "not",
                     [
-                      "=",
+                      "shouldAllowPreviewRun",
                       [
                         ".",
                         [
@@ -10043,8 +10571,13 @@
                         "status"
                       ],
                       [
-                        "quote",
-                        "valid"
+                        "=",
+                        [
+                          ".",
+                          "ed",
+                          "holePreview"
+                        ],
+                        true
                       ]
                     ]
                   ]
@@ -10775,6 +11308,19 @@
       ]
     },
     {
+      "from": "./typed-hole-kernel",
+      "names": [
+        "shouldAllowPreviewRun"
+      ]
+    },
+    {
+      "from": "./typed-hole-preview",
+      "names": [
+        "fillHoleAtPointer",
+        "TYPED_HOLE_DEMO_PRESETS"
+      ]
+    },
+    {
       "from": "./repl-ui",
       "names": [
         "buildDiagnosticsUi",
@@ -10827,7 +11373,7 @@
     }
   ],
   "interfaces": {
-    "private:ActionPayload": "{\n  readonly action?: string;\n  readonly field?: string;\n  readonly mode?: string;\n  readonly presetId?: string;\n  readonly searchId?: string;\n  readonly source?: string;\n  readonly step?: number;\n  readonly suggestionId?: string;\n  readonly type: string;\n  readonly viewId?: string;\n}",
+    "private:ActionPayload": "{\n  readonly action?: string;\n  readonly field?: string;\n  readonly mode?: string;\n  readonly pointer?: string;\n  readonly presetId?: string;\n  readonly searchId?: string;\n  readonly source?: string;\n  readonly step?: number;\n  readonly suggestionId?: string;\n  readonly type: string;\n  readonly viewId?: string;\n}",
     "MountedReplApp": "{\n  readonly dispose: () => void;\n}"
   },
   "constants": [

@@ -1,0 +1,108 @@
+[
+  {
+    "area": "packages",
+    "case": "rex-wave5-federation-kernel-and-datalog-attention-needed",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/rex/src"]],
+      ["define", "hasKernel", ["array/includes?", "files", "packages/rex/src/federation-kernel.ts"]],
+      [
+        "cond",
+        [
+          "hasKernel",
+          [
+            "begin",
+            ["define", "kExports", ["repo/exports", "packages/rex/src/federation-kernel.ts"]],
+            ["define", "condJson", ["repo/read", "packages/rex/src/conductor.json"]],
+            ["define", "condTs", ["repo/read", "packages/rex/src/conductor.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "kExports", "REX_MAX_FEDERATED_HOSTS"],
+                  ["array/includes?", "kExports", "isValidRexServerTarget"],
+                  ["array/includes?", "kExports", "normalizeRexHostId"],
+                  ["array/includes?", "kExports", "makeFederatedId"],
+                  ["array/includes?", "kExports", "splitFederatedId"],
+                  ["array/includes?", "kExports", "hostClusterOriginX"],
+                  ["array/includes?", "kExports", "computeHostClusterBoxes"],
+                  ["repo/includes-tokens?", "condJson", ["quote", ["rex_host", "attention_needed", "rex_session"]]],
+                  ["repo/includes-tokens?", "condTs", ["quote", ["getAttentionNeeded", "upsertHost", "setActiveHost", "attentionNeeded"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "packages",
+    "case": "rex-wave5-bridge-live-server-switching-and-canvas-clustering",
+    "program": [
+      "begin",
+      ["define", "bridgeSrc", ["repo/read", "packages/rex/src/bridge.ts"]],
+      ["define", "regSrc", ["repo/read", "packages/rex/src/federation-registry.ts"]],
+      ["define", "eventsSrc", ["repo/read", "packages/rex/src/events.ts"]],
+      ["define", "canvasSrc", ["repo/read", "packages/rex/src/canvas-element.ts"]],
+      ["define", "ctrlSrc", ["repo/read", "packages/rex/src/canvas-controller.ts"]],
+      ["define", "replUiSrc", ["repo/read", "packages/repl/src/editor/rex-canvas-ui.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "bridgeSrc", ["quote", ["/rex/hosts", "/rex/host", "splitFederatedId", "createRexFederationRegistry", "parseServerFlagList"]]],
+            ["repo/includes-tokens?", "regSrc", ["quote", ["makeFederatedId", "hostClusterOriginX", "registerAndSwitchHost", "resolveBlockTarget"]]],
+            ["repo/includes-tokens?", "eventsSrc", ["quote", ["server", "isValidRexServerTarget"]]],
+            ["repo/includes-tokens?", "ctrlSrc", ["quote", ["switchHost", "setHostFilter", "attentionNeeded", "activeHostId"]]],
+            ["repo/includes-tokens?", "canvasSrc", ["quote", ["computeHostClusterBoxes", "data-host-clusters", "data-server-input", "data-host-pill"]]],
+            ["repo/includes-tokens?", "replUiSrc", ["quote", ["attentionNeeded", "activeHostId"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "packages",
+    "case": "rex-wave5-federation-tla-proofs-tests-and-blog",
+    "program": [
+      "begin",
+      ["define", "rexFiles", ["repo/files", "packages/rex"]],
+      ["define", "blogFiles", ["repo/files", "docs-model/blog"]],
+      ["define", "hasTla", ["array/includes?", "rexFiles", "packages/rex/federation-tla.lion.json"]],
+      ["define", "hasTest", ["array/includes?", "rexFiles", "packages/rex/src/tests/federation.test.ts"]],
+      ["define", "hasBlog", ["array/includes?", "blogFiles", "docs-model/blog/rex-wave5-multi-host-federation.json"]],
+      [
+        "cond",
+        [
+          ["and", "hasTla", "hasTest", "hasBlog"],
+          [
+            "begin",
+            ["define", "tlaSrc", ["repo/read", "packages/rex/federation-tla.lion.json"]],
+            ["define", "testSrc", ["repo/read", "packages/rex/src/tests/federation.test.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["repo/includes-tokens?", "tlaSrc", ["quote", ["proof/prove", "proof/smt", "proof/invariant", "proof/bmc", "proof/liveness", "proof/refines"]]],
+                  ["repo/includes-tokens?", "testSrc", ["quote", ["it.prop", "it.effect.prop", "federation-tla.lion.json"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

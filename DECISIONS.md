@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 652 questions have been decided, 405 records explain them, and of what the records assert, 2091 hold when Lion is run, 0 are broken, 827 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 658 questions have been decided, 410 records explain them, and of what the records assert, 2114 hold when Lion is run, 0 are broken, 833 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -657,6 +657,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`dogfood-agent-resilience-and-self-repair-handoff`](#dogfood-agent-resilience-and-self-repair-handoff) | `fix-dogfood-eval-regression-ready` | [Fix @lionlang/agent format-repair context drop, parallel tool-step starvation, and amnesiac worker self-repair behind proc-eval regressions](#fix-dogfood-eval-regression) |
 | 2026-12-06 | [`ops-proof-cache-and-merge-driver-design`](#ops-proof-cache-and-merge-driver-design) | `content-hash-single-flight-cache-and-ast-union-merge-driver` | [Cross-worker content-hash cache and AST-union merge driver for ops formal-spec and tla-model](#ops-proof-cache-and-merge-driver) |
 | 2026-12-06 | [`ops-eval-window-and-m-friction-design`](#ops-eval-window-and-m-friction-design) | `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination` | [Require rolling-window or multi-failure proc-eval drops and eliminate top M-task bounce causes](#ops-eval-window-and-m-friction) |
+| 2026-12-06 | [`rex-wave5-binary-pty-streaming-design`](#rex-wave5-binary-pty-streaming-design) | `spec-extracted-binary-pty-streaming-over-rex-data-v1` | [Wave 5: real-time binary PTY streaming (data.connect / rex.data.terminal.v1) for <lion-rex-canvas>](#rex-wave5-binary-pty-streaming) |
+| 2026-12-06 | [`typed-hole-live-incomplete-eval-design`](#typed-hole-live-incomplete-eval-design) | `opt-in-repl-typed-hole-membranes` | [Opt-in typed hole membranes for live incomplete evaluation in @lionlang/repl](#typed-hole-live-incomplete-eval) |
+| 2026-12-06 | [`csv-sniffer-and-rejects-relation-ingest-design`](#csv-sniffer-and-rejects-relation-ingest-design) | `cli-csv-sniffer-rejects-and-unicode-span-caret` | [Multi-phase CSV/TSV sniffer, queryable ingest_reject relation, and Unicode span-caret diagnostics in @lionlang/cli](#csv-sniffer-and-rejects-relation-ingest) |
+| 2026-12-06 | [`rex-wave5-multi-host-federation-design`](#rex-wave5-multi-host-federation-design) | `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed` | [Wave 5: multi-host Rex canvas federation with live --server <host> switching and per-host clustering](#rex-wave5-multi-host-federation) |
+| 2026-12-06 | [`ops-qa-change-inspector-design`](#ops-qa-change-inspector-design) | `ops-qa-change-inspector-and-diff-api` | [Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification](#ops-qa-inspector-and-surface-precision) |
+| 2026-12-06 | [`ops-qa-surface-precision-design`](#ops-qa-surface-precision-design) | `ops-qa-surface-precision` | [Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification](#ops-qa-inspector-and-surface-precision) |
 | 2026-12-06 | [`agent-trace-memory-stage9-design`](#agent-trace-memory-stage9-design) | `stage9-agent-latency-modularity-and-closed-loop-guardrail-decay` | [Stage 9: Agent spec modularity, verified parallel read-only shell & line-sliced reads, per-phase latency telemetry, contrastive bounce-to-fix distillation, and guardrail utility/auto-decay in Mission Control](#agent-trace-memory-stage9) |
 
 <a id="program-representation"></a>
@@ -16787,6 +16793,185 @@ Recorded 2026-12-06 in `history/notes/ops-eval-window-and-m-friction.json`.
 - Stated, not checked by running Lion: decided `ops-eval-window-and-m-friction-design`: `rolling-window-multi-failure-proc-eval-and-honest-m-task-bounce-elimination`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
 - Holds when Lion is run: rule `ops-eval-window-and-m-friction-invariant` holds. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
 - Holds when Lion is run: `ops-eval-window-and-m-friction-ready` is `supported`. "Require rolling-window or multi-failure proc-eval drops in Mission Control self-eval while preserving single-run quality sensitivity, and eliminate top M-task bounce causes (compound-command misattribution, missing pre-check bun run fix, and Spec DSL traps)."
+
+<a id="rex-wave5-binary-pty-streaming-design"></a>
+
+## rex-wave5-binary-pty-streaming-design
+
+Now: `spec-extracted-binary-pty-streaming-over-rex-data-v1`.
+
+- 2026-12-06 `rex-wave5-binary-pty-streaming-design`: `spec-extracted-binary-pty-streaming-over-rex-data-v1` over `high-frequency-sse-format-vt-polling`, `query-token-ws-auth-with-third-party-deps`: "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/" (`rex-wave5-binary-pty-streaming.json`)
+
+<a id="rex-wave5-binary-pty-streaming"></a>
+
+### Wave 5: real-time binary PTY streaming (data.connect / rex.data.terminal.v1) for <lion-rex-canvas>
+
+Recorded 2026-12-06 in `history/notes/rex-wave5-binary-pty-streaming.json`.
+
+**Context.** Wave 4 introduced interactive xterm.js terminal tiles inside <lion-rex-canvas>'s opaque ui/island, but its bridge stream endpoint discarded the data.connect ticket and polled com.superlogical.terminal.format (?format=vt) once per second (1 Hz), resetting xterm.js on every tick. Wave 5 upgrades the bridge and <lion-rex-canvas> to true sub-50ms real-time binary PTY streaming over Rex's ticketed /api/data (rex.data.terminal.v1) channel.
+
+**Decision.** Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/, adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering, enforcing single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback, and verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post.
+
+**Consequences.** Upgrades <lion-rex-canvas> terminal tiles from 1 Hz full-reset SSE snapshots to sub-50ms incremental binary PTY streaming over Rex's ticketed data.connect / rex.data.terminal.v1 channel with 0 new npm dependencies, 0 new handwritten host files in @lionlang/rex, 0 @lionlang/core changes, 0 JournaledDatabase writes on PTY frames, and 6 kernel-verified Lion formal & TLA+ proofs.
+
+**Alternatives considered.**
+
+- Keep 1 Hz SSE ?format=vt polling in <lion-rex-canvas> and shorten the poll interval to 50ms. 20 Hz subprocess `rex api call block.method` polling wastes CPU, loses incremental cursor/TUI state on full-screen `term.reset()`, and bypasses Rex's ticketed `/api/data` `rex.data.terminal.v1` binary stream.
+- Add third-party WebSocket npm dependencies or pass bridge bearer tokens in WebSocket query strings (?token=). Adding npm packages breaks frozen-lockfile minimal dependency hygiene, and query-string tokens violate the verified `loopback-http-guard-hardening-invariant`; spec-extracted RFC 6455 framing + `Sec-WebSocket-Protocol` bearer auth preserves 0 new deps and 4-predicate loopback security.
+- Write live PTY output chunks into JournaledDatabase. Violates the 1,800x–3,600x journal isolation boundary and causes unbounded journal churn during 60fps terminal output.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `rex-wave5-binary-pty-streaming-design`: `spec-extracted-binary-pty-streaming-over-rex-data-v1`. "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/"
+- Holds when Lion is run: rule `rex-wave5-binary-pty-streaming-invariant` holds. "enforcing single-use tickets, 64 KiB per-chunk caps, OSC-52 stripping, sub-50ms flush windows, 4-predicate loopback WebSocket admission, unsafe_rex_write input gating, zero JournaledDatabase writes on PTY frames, and clean Tier-1 SSE fallback"
+- Holds when Lion is run: `rex-wave5-binary-pty-kernel-and-transport` is `supported`. "Wave 5 extracts verified pty-stream-kernel and pty-stream-transport specs in specs/rex/"
+- Holds when Lion is run: `rex-wave5-bridge-and-canvas-pty-upgrade` is `supported`. "adds a loopback-guarded RFC 6455 /rex/block/:session/:block/pty WebSocket upgrade in bridge backed by Rex's ticketed data.connect /api/data (rex.data.terminal.v1) channel and upgrades <lion-rex-canvas> xterm.js tiles to incremental sub-50ms binary delta rendering"
+- Holds when Lion is run: `rex-wave5-tla-formal-proofs-and-docs` is `supported`. "verifies the protocol with packages/rex/pty-stream-tla.lion.json, property-based tests, and a live website blog post"
+
+<a id="typed-hole-live-incomplete-eval-design"></a>
+
+## typed-hole-live-incomplete-eval-design
+
+Now: `opt-in-repl-typed-hole-membranes`.
+
+- 2026-12-06 `typed-hole-live-incomplete-eval-design`: `opt-in-repl-typed-hole-membranes` over `core-embedded-modal-hole-semantics`, `always-on-silent-ast-rewriting`: "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models." (`typed-hole-live-incomplete-eval.json`)
+
+<a id="typed-hole-live-incomplete-eval"></a>
+
+### Opt-in typed hole membranes for live incomplete evaluation in @lionlang/repl
+
+Recorded 2026-12-06 in `history/notes/typed-hole-live-incomplete-eval.json`.
+
+**Context.** Our moldable-ux research run identified Hazel's typed-hole live incomplete evaluation model as an opt-in REPL preview adoption, gated on mux-c-hole-semantics-core-complexity so hole membranes live strictly in an editor AST-lowering layer in @lionlang/repl without adding complexity to @lionlang/core.
+
+**Decision.** Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models.
+
+**Consequences.** Promotes moldable-ux research candidate typed-hole-live-incomplete-eval to built status (flipping live capability probe cap-mux-typed-hole-membranes automatically) with zero @lionlang/core changes, formally verified opt-in AST-lowering membranes, live partial evaluation and scope inspection in @lionlang/repl, Lion formal-spec and TLA+ models, and property-based test coverage.
+
+**Alternatives considered.**
+
+- Embed full Hazel contextual modal and gradual type-theoretic hole semantics directly inside @lionlang/core evaluation rules. Violates Lion's core minimality invariant and the mux-c-hole-semantics-core-complexity gate from our moldable-ux research, which explicitly requires 0 @lionlang/core LOC and restricts hole membranes to an opt-in REPL AST-lowering preview layer.
+- Enable hole lowering unconditionally for every REPL run and silently rewrite the canonical Lion JSON document. Breaks mental-model honesty and exact deterministic Lion evaluation by hiding invalid expressions during normal runs instead of gating incomplete-program evaluation behind an explicit opt-in preview toggle that leaves canonical source intact.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `typed-hole-live-incomplete-eval-design`: `opt-in-repl-typed-hole-membranes`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: rule `typed-hole-live-incomplete-eval-invariant` holds. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: `typed-hole-kernel-safety` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: `typed-hole-preview-engine` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: `typed-hole-repl-wiring` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+- Holds when Lion is run: `typed-hole-formal-and-tla-models` is `supported`. "Extract a formally verified typed-hole membrane kernel (specs/repl/typed-hole-kernel.lion.json) and opt-in AST-lowering preview evaluator and UI inspector (specs/repl/typed-hole-preview.lion.json), wire an explicit opt-in Hole Preview mode into @lionlang/repl without touching @lionlang/core, and ship Lion formal-spec and TLA+ behavioral models."
+
+<a id="csv-sniffer-and-rejects-relation-ingest-design"></a>
+
+## csv-sniffer-and-rejects-relation-ingest-design
+
+Now: `cli-csv-sniffer-rejects-and-unicode-span-caret`.
+
+- 2026-12-06 `csv-sniffer-and-rejects-relation-ingest-design`: `cli-csv-sniffer-rejects-and-unicode-span-caret` over `core-engine-csv-sniffer-bloat`, `abort-or-silent-drop-csv-ingest`: "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests." (`csv-sniffer-and-rejects-relation-ingest.json`)
+
+<a id="csv-sniffer-and-rejects-relation-ingest"></a>
+
+### Multi-phase CSV/TSV sniffer, queryable ingest_reject relation, and Unicode span-caret diagnostics in @lionlang/cli
+
+Recorded 2026-12-06 in `history/notes/csv-sniffer-and-rejects-relation-ingest.json`.
+
+**Context.** lion ingest previously only parsed json and jsonl sources and lacked a queryable ingest_reject relation for malformed row inspection, while CLI JSON parse and analysis errors lacked DuckDB-style Unicode grapheme-width source-span caret diagnostics. Research run duckdb ranked csv-sniffer-and-rejects-relation-ingest as a Stage-1 outer-package adoption gated by dk-c-csv-sniffer-misinference-and-dirty-input.
+
+**Decision.** Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests. Specifically, add specs/cli/csv-sniffer-kernel.lion.json, specs/cli/csv-sniffer.lion.json, and specs/cli/span-caret.lion.json, integrate them into specs/cli/ingest.lion.json, packages/cli/src/ingest-rules.json, specs/cli/index.lion.json, and specs/cli/runtime-commands.lion.json.
+
+**Consequences.** Extends lion ingest in @lionlang/cli to sniff and parse CSV/TSV files without aborting, records every malformed or schema-violating row as queryable ingest_reject facts alongside ingest_finding completeness facts, formats Unicode grapheme-width source-span caret diagnostics for CLI JSON parse, analysis, and CSV errors, and flips both DuckDB capability probes (cap-dk-csv-sniffer-rejects-ingest and cap-dk-span-caret-diagnostics) to true with 0 @lionlang/core LOC delta.
+
+**Alternatives considered.**
+
+- Add CSV/TSV sniffing or caret formatting directly inside @lionlang/core. Violates the DuckDB research caveat gate (dk-c-csv-sniffer-misinference-and-dirty-input) requiring 0 @lionlang/core LOC delta and keeping heuristic file-format sniffing strictly inside @lionlang/cli.
+- Silently drop malformed CSV/TSV rows or abort the entire lion ingest run on the first bad row. Breaks non-aborting declarative ingestion completeness and hides data loss; routing every rejected row into queryable ingest_reject facts alongside ingest_finding ensures zero silent drops.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `csv-sniffer-and-rejects-relation-ingest-design`: `cli-csv-sniffer-rejects-and-unicode-span-caret`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: rule `csv-sniffer-and-rejects-relation-ingest-invariant` holds. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `csv-sniffer-multi-phase-and-rejects-relation-supported` is `supported`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `span-caret-unicode-diagnostics-supported` is `supported`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `csv-sniffer-formal-and-tla-verified` is `supported`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+- Holds when Lion is run: `csv-sniffer-caveat-gates-honored` is `supported`. "Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests."
+
+<a id="rex-wave5-multi-host-federation-design"></a>
+
+## rex-wave5-multi-host-federation-design
+
+Now: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed`.
+
+- 2026-12-06 `rex-wave5-multi-host-federation-design`: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed` over `separate-per-host-bridges-and-tabs`, `unprefixed-shared-ids-with-collision-risk`, `server-side-lua-host-state`: "Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json" (`rex-wave5-multi-host-federation.json`)
+
+<a id="rex-wave5-multi-host-federation"></a>
+
+### Wave 5: multi-host Rex canvas federation with live --server <host> switching and per-host clustering
+
+Recorded 2026-12-06 in `history/notes/rex-wave5-multi-host-federation.json`.
+
+**Context.** Prior Rex waves connected <lion-rex-canvas> to a single local Rex server, ignored --server <host> in `lion rex bridge`, lacked per-host visual clustering, and derived attention_queue without joining rex_session host provenance. Operators supervising agents across local laptops and remote build/GPU hosts need live --server <host> host-switching and per-host clustering inside one shared Datalog attention_needed canvas.
+
+**Decision.** Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json and extends packages/rex/src/conductor.json with rex_host and derived attention_needed Datalog rules, upgrades bridge, events, canvas-controller, <lion-rex-canvas>, and @lionlang/repl with live --server <host> host-switching and per-host visual clustering, enforcing fail-closed --server target validation, <=16 bounded host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster coordinates, mental-model-honest live host-switching over loopback-guarded /rex/host routes, and one shared Datalog attention_needed relation across local and remote Rex servers, and verifies the protocol with packages/rex/federation-tla.lion.json, property-based tests, updated CLI docs, and a live website blog post.
+
+**Consequences.** Unifies local and remote Rex servers onto one Datalog attention_needed infinite canvas with live --server <host> host-switching, deterministic non-overlapping per-host cluster frames, collision-free host-scoped routing for writes/focus/VT/PTY streams, 0 new npm dependencies, 0 @lionlang/core changes, and kernel-verified Lion formal & TLA+ proofs.
+
+**Alternatives considered.**
+
+- Run one separate Rex bridge and separate <lion-rex-canvas> tab per remote host. Fragments the operator's mental model across tabs, breaks unified Datalog attention_needed prioritization across local and remote hosts, and prevents cross-host counterfactual assuming simulations.
+- Store remote sessions with unprefixed session_id / block_id in a shared conductor. Causes silent key collisions whenever two Rex servers emit overlapping session or block IDs (for example default/s1 or block-1), corrupting unsafe_rex_write ownership checks and attention_needed provenance.
+- Pass unvalidated --server strings directly to child_process / rex CLI or keep host state in server-side Lua. Allows CLI option injection (leading `-`) or shell metacharacters and breaks Lion's single-source-of-truth JournaledDatabase provenance and loopback HTTP hardening.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `rex-wave5-multi-host-federation-design`: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed`. "Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json"
+- Holds when Lion is run: rule `rex-wave5-multi-host-federation-invariant` holds. "enforcing fail-closed --server target validation, <=16 bounded host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster coordinates, mental-model-honest live host-switching over loopback-guarded /rex/host routes, and one shared Datalog attention_needed relation across local and remote Rex servers"
+- Holds when Lion is run: `rex-wave5-federation-kernel-and-datalog-attention-needed` is `supported`. "Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json and extends packages/rex/src/conductor.json with rex_host and derived attention_needed Datalog rules"
+- Holds when Lion is run: `rex-wave5-bridge-live-server-switching-and-canvas-clustering` is `supported`. "upgrades bridge, events, canvas-controller, <lion-rex-canvas>, and @lionlang/repl with live --server <host> host-switching and per-host visual clustering"
+- Holds when Lion is run: `rex-wave5-federation-tla-proofs-tests-and-blog` is `supported`. "verifies the protocol with packages/rex/federation-tla.lion.json, property-based tests, updated CLI docs, and a live website blog post"
+
+<a id="ops-qa-change-inspector-design"></a>
+
+## ops-qa-change-inspector-design
+
+Now: `ops-qa-change-inspector-and-diff-api`.
+
+- 2026-12-06 `ops-qa-change-inspector-design`: `ops-qa-change-inspector-and-diff-api` over `alphabetical-name-only-qa-summary`: "upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json" (`ops-qa-inspector-and-surface-precision.json`)
+
+<a id="ops-qa-inspector-and-surface-precision"></a>
+
+### Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification
+
+Recorded 2026-12-06 in `history/notes/ops-qa-inspector-and-surface-precision.json`.
+
+**Context.** During live QA of Mission Control #queue, a human operator reported being unable to see what actual changes awaiting_qa items pointed to, while two backend-only ops commits (proof cache/merge driver and eval-window kernel) falsely paused in awaiting_qa. Root causes: inspectLandedQaCommit sliced the first 6 alphabetical paths from git show --name-only (always capturing root boilerplate like .gitattributes, AGENTS.md, CHANGELOG.md), Mission Control lacked an inline diff/walkthrough viewer, and classifyQaSurfaceFromPath over-matched all packages/metrics/ops/* and ops-* backend specs as ui.
+
+**Decision.** Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done; upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json; Raise gitExec maxBuffer to 16 MB and exclude massive generated HTML/bundle files from /api/ops/qa-diff patches so large worker commits never fail with ENOBUFS 404s; and verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post.
+
+**Consequences.** Eliminates false-positive awaiting_qa interruptions from backend ops/proof commits and solves the human live-QA mental_model_gap by showing UI/CLI-ranked diffs, commit summaries, and 1-click diff/walkthrough/playground links right inside Mission Control #queue, with 0 LOC added to @lionlang/core.
+
+**Alternatives considered.**
+
+- Keep alphabetical git show --name-only truncation and ask operators to run raw git show commands manually. Caught as genuine human live-QA friction (mental_model_gap): boilerplate root files (.gitattributes, AGENTS.md, CHANGELOG.md, CLAUDE.md, DECISIONS.md, biome.jsonc) displace real UI/CLI paths, hide what actually changed, and break verification target inference.
+- Leave packages/metrics/ops/* and ops-* backend plumbing classified as UI surface. Backend proof cache, merge driver, conductor, and kernel changes trigger false-positive awaiting_qa prompts that violate Minimal Human Intervention.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-qa-surface-precision-design`: `ops-qa-surface-precision`. "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done"
+- Stated, not checked by running Lion: decided `ops-qa-change-inspector-design`: `ops-qa-change-inspector-and-diff-api`. "upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json"
+- Holds when Lion is run: rule `ops-qa-inspector-and-surface-precision-invariant` holds. "verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post"
+- Holds when Lion is run: `ops-qa-surface-precision` is `supported`. "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done"
+- Holds when Lion is run: `ops-qa-change-inspector-and-diff-api` is `supported`. "upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json"
+- Holds when Lion is run: `ops-qa-inspector-proofs-and-docs` is `supported`. "verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post"
+- Holds when Lion is run: `ops-qa-diff-large-commit-buffer-safe` is `fixed`. "Raise gitExec maxBuffer to 16 MB and exclude massive generated HTML/bundle files from /api/ops/qa-diff patches so large worker commits never fail with ENOBUFS 404s"
+
+<a id="ops-qa-surface-precision-design"></a>
+
+## ops-qa-surface-precision-design
+
+Now: `ops-qa-surface-precision`.
+
+- 2026-12-06 `ops-qa-surface-precision-design`: `ops-qa-surface-precision` over `broad-ops-prefix-qa-gating`: "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done" (`ops-qa-inspector-and-surface-precision.json`)
 
 <a id="agent-trace-memory-stage9-design"></a>
 

@@ -8,6 +8,7 @@
       "from": "./canvas-kernel.ts",
       "names": [
         "REX_OFFLINE_DEMO_EDGES",
+        "REX_OFFLINE_DEMO_HOSTS",
         "REX_OFFLINE_DEMO_TILES"
       ],
       "typeNames": [
@@ -20,16 +21,47 @@
       "names": [
         "isSafeRexWriteTarget"
       ]
+    },
+    {
+      "from": "./pty-stream-kernel.ts",
+      "names": [
+        "REX_DATA_SUBPROTOCOL",
+        "REX_WS_AUTH_SUBPROTOCOL_PREFIX"
+      ]
+    },
+    {
+      "from": "./federation-kernel.ts",
+      "names": [
+        "canRegisterFederatedHost",
+        "isValidRexServerTarget",
+        "normalizeRexHostId",
+        "REX_LOCAL_HOST_ID",
+        "splitFederatedId"
+      ],
+      "typeNames": [
+        "RexFederatedHostView"
+      ]
     }
   ],
   "interfaces": {
     "RexCanvasAttentionEntry": "{\n  readonly block_id: string;\n  readonly msg: string;\n  readonly priority: number;\n  readonly reason: string;\n  readonly session_id: string;\n}",
-    "RexCanvasControllerSnapshot": "{\n  readonly apiRevision: number | null;\n  readonly attentionQueue: readonly RexCanvasAttentionEntry[];\n  readonly bridgeUrl: string | null;\n  readonly connected: boolean;\n  readonly edges: readonly RexCanvasEdgeView[];\n  readonly revision: number;\n  readonly simulationNote: string | null;\n  readonly tier: \"tier1-documented\" | \"tier2-live\";\n  readonly tiles: readonly RexCanvasTileView[];\n}",
-    "RexCanvasController": "{\n  readonly dispose: () => void;\n  readonly focusBlock: (sessionId: string, blockId: string) => Promise<void>;\n  readonly getState: () => RexCanvasControllerSnapshot;\n  readonly persistLayout: (tiles: readonly RexCanvasTileView[]) => Promise<void>;\n  readonly sendWrite: (sessionId: string, blockId: string, text: string, approved: boolean) => Promise<{ readonly allowed: boolean; readonly reasons?: readonly string[] }>;\n  readonly simulateApproval: () => Promise<string>;\n  readonly subscribe: (listener: () => void) => () => void;\n  readonly sync: () => Promise<void>;\n}",
+    "RexCanvasControllerSnapshot": "{\n  readonly activeHostId: string;\n  readonly apiRevision: number | null;\n  readonly attentionNeeded: readonly RexCanvasFederatedAttentionEntry[];\n  readonly attentionQueue: readonly RexCanvasAttentionEntry[];\n  readonly bridgeUrl: string | null;\n  readonly connected: boolean;\n  readonly edges: readonly RexCanvasEdgeView[];\n  readonly hostFilter: string;\n  readonly hostSwitchError: string | null;\n  readonly hosts: readonly RexFederatedHostView[];\n  readonly revision: number;\n  readonly simulationNote: string | null;\n  readonly tier: \"tier1-documented\" | \"tier2-live\";\n  readonly tiles: readonly RexCanvasTileView[];\n}",
+    "RexCanvasController": "{\n  readonly dispose: () => void;\n  readonly focusBlock: (sessionId: string, blockId: string) => Promise<void>;\n  readonly getState: () => RexCanvasControllerSnapshot;\n  readonly persistLayout: (tiles: readonly RexCanvasTileView[]) => Promise<void>;\n  readonly removeHost: (hostId: string) => Promise<void>;\n  readonly sendWrite: (sessionId: string, blockId: string, text: string, approved: boolean) => Promise<{ readonly allowed: boolean; readonly reasons?: readonly string[] }>;\n  readonly setHostFilter: (hostFilter: string) => void;\n  readonly simulateApproval: () => Promise<string>;\n  readonly subscribe: (listener: () => void) => () => void;\n  readonly switchHost: (serverOrHostId: string, label?: string) => Promise<{ readonly activeHostId: string; readonly error?: string; readonly ok: boolean }>;\n  readonly sync: () => Promise<void>;\n}",
     "private:BridgeBlockShape": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly msg: string;\n  readonly owner: \"lion\" | \"user\";\n  readonly process: string;\n  readonly session_id: string;\n  readonly status: string;\n}",
-    "private:BridgePayloadShape": "{\n  readonly apiRevision?: number | null;\n  readonly attentionQueue?: readonly RexCanvasAttentionEntry[];\n  readonly blocks?: readonly BridgeBlockShape[];\n  readonly connected?: boolean;\n  readonly edges?: readonly RexCanvasEdgeView[];\n  readonly mirrors?: Readonly<Record<string, string>>;\n  readonly revision?: number;\n  readonly tier?: \"tier1-documented\" | \"tier2-live\";\n  readonly tiles?: readonly RexCanvasTileView[];\n}"
+    "private:BridgePayloadShape": "{\n  readonly activeHostId?: string;\n  readonly apiRevision?: number | null;\n  readonly attentionNeeded?: readonly RexCanvasFederatedAttentionEntry[];\n  readonly attentionQueue?: readonly RexCanvasAttentionEntry[];\n  readonly blocks?: readonly BridgeBlockShape[];\n  readonly connected?: boolean;\n  readonly edges?: readonly RexCanvasEdgeView[];\n  readonly hosts?: readonly RexFederatedHostView[];\n  readonly mirrors?: Readonly<Record<string, string>>;\n  readonly revision?: number;\n  readonly sessions?: readonly { readonly host?: string; readonly id: string }[];\n  readonly tier?: \"tier1-documented\" | \"tier2-live\";\n  readonly tiles?: readonly RexCanvasTileView[];\n}",
+    "RexCanvasFederatedAttentionEntry": "{\n  readonly block_id: string;\n  readonly host_id: string;\n  readonly msg: string;\n  readonly priority: number;\n  readonly reason: string;\n  readonly session_id: string;\n}"
   },
   "constants": [
+    {
+      "name": "HTTP_SCHEME_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^http",
+        "i"
+      ]
+    },
     {
       "name": "TRAILING_SLASHES_RE",
       "export": false,
@@ -121,6 +153,229 @@
       ]
     },
     {
+      "name": "buildBridgePtyWsUrl",
+      "doc": "Converts a bridge HTTP(S) base URL into the canonical WS(S) /rex/block/:session/:block/pty endpoint with zero query-string token leakage.",
+      "export": true,
+      "params": [
+        [
+          "bridgeUrl",
+          "string"
+        ],
+        [
+          "sessionId",
+          "string"
+        ],
+        [
+          "blockId",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "base",
+          [
+            "normalizeBridgeBaseUrl",
+            "bridgeUrl"
+          ]
+        ],
+        [
+          "define",
+          "wsBase",
+          [
+            ".call",
+            "base",
+            "replace",
+            "HTTP_SCHEME_RE",
+            [
+              "quote",
+              "ws"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            "wsBase",
+            [
+              "quote",
+              "/rex/block/"
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "encodeURIComponent"
+              ],
+              "sessionId"
+            ],
+            [
+              "quote",
+              "/"
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "encodeURIComponent"
+              ],
+              "blockId"
+            ],
+            [
+              "quote",
+              "/pty"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildBridgePtyWsProtocols",
+      "doc": "Builds RFC 6455 Sec-WebSocket-Protocol offers carrying rex.data.terminal.v1 and optional lion.auth.<token>.",
+      "export": true,
+      "params": [
+        [
+          "token",
+          "string | undefined"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "=",
+              [
+                "typeof",
+                "token"
+              ],
+              [
+                "quote",
+                "string"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "token",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "array/make",
+            "REX_DATA_SUBPROTOCOL",
+            [
+              "string/concat",
+              "REX_WS_AUTH_SUBPROTOCOL_PREFIX",
+              "token"
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "array/make",
+            "REX_DATA_SUBPROTOCOL"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "decodeBridgePtyBinaryFrame",
+      "doc": "Decodes a bridge-to-browser binary PTY WebSocket frame [frameType, ...utf8Payload].",
+      "export": true,
+      "params": [
+        [
+          "bytes",
+          "Uint8Array"
+        ]
+      ],
+      "returns": "{ readonly frameType: number; readonly text: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "bytes",
+              "byteLength"
+            ],
+            0
+          ],
+          [
+            "return",
+            {
+              "frameType": 0,
+              "text": [
+                "quote",
+                ""
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "frameType",
+          [
+            "??",
+            [
+              "index",
+              "bytes",
+              0
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "decoder",
+          [
+            "new",
+            "TextDecoder",
+            [
+              "quote",
+              "utf-8"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "text",
+          [
+            ".call",
+            "decoder",
+            "decode",
+            [
+              ".call",
+              "bytes",
+              "subarray",
+              1
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "frameType": "frameType",
+            "text": "text"
+          }
+        ]
+      ]
+    },
+    {
       "name": "formatVtModeBadge",
       "export": true,
       "params": [
@@ -135,6 +390,13 @@
         [
           "tier",
           "\"tier1-documented\" | \"tier2-live\""
+        ],
+        [
+          "transport",
+          "\"binary-pty-live\" | \"sse-vt-snapshot\" | \"demo-vt\" | undefined",
+          [
+            "undefined"
+          ]
         ]
       ],
       "returns": "string",
@@ -143,25 +405,47 @@
         "cond",
         [
           [
-            "value/equals?",
-            "mode",
+            "or",
             [
-              "quote",
-              "tier2-vt-live"
+              "value/equals?",
+              "transport",
+              [
+                "quote",
+                "binary-pty-live"
+              ]
+            ],
+            [
+              "value/equals?",
+              "mode",
+              [
+                "quote",
+                "tier2-vt-live"
+              ]
             ]
           ],
           [
             "quote",
-            "VT · Live"
+            "PTY · Live"
           ]
         ],
         [
           [
-            "value/equals?",
-            "mode",
+            "or",
             [
-              "quote",
-              "tier1-vt-snapshot"
+              "value/equals?",
+              "transport",
+              [
+                "quote",
+                "sse-vt-snapshot"
+              ]
+            ],
+            [
+              "value/equals?",
+              "mode",
+              [
+                "quote",
+                "tier1-vt-snapshot"
+              ]
             ]
           ],
           [
@@ -201,7 +485,7 @@
           ],
           [
             "quote",
-            "VT · Live"
+            "PTY · Live"
           ]
         ],
         [
@@ -249,7 +533,57 @@
           [
             "as",
             {
+              "activeHostId": "REX_LOCAL_HOST_ID",
               "apiRevision": null,
+              "attentionNeeded": [
+                "array/make",
+                {
+                  "block_id": [
+                    "quote",
+                    "block:lion-subagent-2"
+                  ],
+                  "host_id": [
+                    "quote",
+                    "local"
+                  ],
+                  "msg": [
+                    "quote",
+                    "Approve deploying verified migration spec?"
+                  ],
+                  "priority": 1,
+                  "reason": [
+                    "quote",
+                    "blocked_permission"
+                  ],
+                  "session_id": [
+                    "quote",
+                    "session:lion-demo"
+                  ]
+                },
+                {
+                  "block_id": [
+                    "quote",
+                    "prod-eu-1::block:deploy-gate"
+                  ],
+                  "host_id": [
+                    "quote",
+                    "prod-eu-1"
+                  ],
+                  "msg": [
+                    "quote",
+                    "prod-eu-1: confirm canary promotion?"
+                  ],
+                  "priority": 2,
+                  "reason": [
+                    "quote",
+                    "blocked_auth_or_question"
+                  ],
+                  "session_id": [
+                    "quote",
+                    "prod-eu-1::session:gpu-deploy"
+                  ]
+                }
+              ],
               "attentionQueue": [
                 "array/make",
                 {
@@ -270,6 +604,25 @@
                     "quote",
                     "session:lion-demo"
                   ]
+                },
+                {
+                  "block_id": [
+                    "quote",
+                    "prod-eu-1::block:deploy-gate"
+                  ],
+                  "msg": [
+                    "quote",
+                    "prod-eu-1: confirm canary promotion?"
+                  ],
+                  "priority": 2,
+                  "reason": [
+                    "quote",
+                    "blocked_auth_or_question"
+                  ],
+                  "session_id": [
+                    "quote",
+                    "prod-eu-1::session:gpu-deploy"
+                  ]
                 }
               ],
               "bridgeUrl": [
@@ -279,6 +632,12 @@
               ],
               "connected": false,
               "edges": "REX_OFFLINE_DEMO_EDGES",
+              "hostFilter": [
+                "quote",
+                "all"
+              ],
+              "hostSwitchError": null,
+              "hosts": "REX_OFFLINE_DEMO_HOSTS",
               "revision": 1,
               "simulationNote": null,
               "tier": [
@@ -421,6 +780,52 @@
               ],
               [
                 "define",
+                "sessionHostById",
+                [
+                  "new",
+                  "Map<string, string>"
+                ]
+              ],
+              [
+                "for-of",
+                "s",
+                [
+                  "??",
+                  [
+                    ".",
+                    "payload",
+                    "sessions"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "s",
+                    "host"
+                  ],
+                  [
+                    ".call",
+                    "sessionHostById",
+                    "set",
+                    [
+                      ".",
+                      "s",
+                      "id"
+                    ],
+                    [
+                      ".",
+                      "s",
+                      "host"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
                 "mirrors",
                 [
                   "??",
@@ -452,7 +857,10 @@
                   [
                     "lambda",
                     [
-                      "t"
+                      [
+                        "t",
+                        ""
+                      ]
                     ],
                     [
                       "begin",
@@ -514,14 +922,63 @@
                         ]
                       ],
                       [
+                        "define",
+                        "resolvedHost",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "t",
+                            "host_id"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".call",
+                              "sessionHostById",
+                              "get",
+                              [
+                                ".",
+                                "t",
+                                "session_id"
+                              ]
+                            ],
+                            [
+                              ".",
+                              [
+                                "splitFederatedId",
+                                [
+                                  ".",
+                                  "t",
+                                  "session_id"
+                                ]
+                              ],
+                              "hostId"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        [
+                          ".",
+                          "merged",
+                          "host_id"
+                        ],
+                        "resolvedHost"
+                      ],
+                      [
                         "if",
                         "blk",
                         [
                           "block",
                           [
-                            "set-prop!",
-                            "merged",
-                            "owner",
+                            "set!",
+                            [
+                              ".",
+                              "merged",
+                              "owner"
+                            ],
                             [
                               ".",
                               "blk",
@@ -529,9 +986,12 @@
                             ]
                           ],
                           [
-                            "set-prop!",
-                            "merged",
-                            "process",
+                            "set!",
+                            [
+                              ".",
+                              "merged",
+                              "process"
+                            ],
                             [
                               ".",
                               "blk",
@@ -539,9 +999,12 @@
                             ]
                           ],
                           [
-                            "set-prop!",
-                            "merged",
-                            "status",
+                            "set!",
+                            [
+                              ".",
+                              "merged",
+                              "status"
+                            ],
                             [
                               ".",
                               "blk",
@@ -549,9 +1012,12 @@
                             ]
                           ],
                           [
-                            "set-prop!",
-                            "merged",
-                            "statusKind",
+                            "set!",
+                            [
+                              ".",
+                              "merged",
+                              "statusKind"
+                            ],
                             [
                               ".",
                               "blk",
@@ -559,9 +1025,12 @@
                             ]
                           ],
                           [
-                            "set-prop!",
-                            "merged",
-                            "statusMsg",
+                            "set!",
+                            [
+                              ".",
+                              "merged",
+                              "statusMsg"
+                            ],
                             [
                               ".",
                               "blk",
@@ -584,7 +1053,7 @@
                         [
                           "not",
                           [
-                            "value/equals?",
+                            "=",
                             "mVal",
                             [
                               "undefined"
@@ -592,22 +1061,99 @@
                           ]
                         ],
                         [
-                          "set-prop!",
-                          "merged",
-                          "screen",
+                          "set!",
+                          [
+                            ".",
+                            "merged",
+                            "screen"
+                          ],
                           "mVal"
                         ]
                       ],
                       [
-                        "return",
+                        "as",
                         [
                           "as",
+                          "merged",
+                          "unknown"
+                        ],
+                        "RexCanvasTileView"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "rawAttn",
+                [
+                  "??",
+                  [
+                    ".",
+                    "payload",
+                    "attentionQueue"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "derivedAttnNeeded",
+                [
+                  "??",
+                  [
+                    ".",
+                    "payload",
+                    "attentionNeeded"
+                  ],
+                  [
+                    ".call",
+                    "rawAttn",
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "item",
+                          ""
+                        ]
+                      ],
+                      [
+                        "object/spread",
+                        [
+                          "...",
+                          "item"
+                        ],
+                        [
+                          "prop",
+                          "host_id",
                           [
-                            "as",
-                            "merged",
-                            "unknown"
-                          ],
-                          "RexCanvasTileView"
+                            "??",
+                            [
+                              ".call",
+                              "sessionHostById",
+                              "get",
+                              [
+                                ".",
+                                "item",
+                                "session_id"
+                              ]
+                            ],
+                            [
+                              ".",
+                              [
+                                "splitFederatedId",
+                                [
+                                  ".",
+                                  "item",
+                                  "session_id"
+                                ]
+                              ],
+                              "hostId"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -618,6 +1164,19 @@
                 "set!",
                 "state",
                 {
+                  "activeHostId": [
+                    "??",
+                    [
+                      ".",
+                      "payload",
+                      "activeHostId"
+                    ],
+                    [
+                      ".",
+                      "state",
+                      "activeHostId"
+                    ]
+                  ],
                   "apiRevision": [
                     "??",
                     [
@@ -627,17 +1186,8 @@
                     ],
                     null
                   ],
-                  "attentionQueue": [
-                    "??",
-                    [
-                      ".",
-                      "payload",
-                      "attentionQueue"
-                    ],
-                    [
-                      "array/make"
-                    ]
-                  ],
+                  "attentionNeeded": "derivedAttnNeeded",
+                  "attentionQueue": "rawAttn",
                   "bridgeUrl": [
                     ".",
                     "state",
@@ -661,6 +1211,25 @@
                     ],
                     [
                       "array/make"
+                    ]
+                  ],
+                  "hostFilter": [
+                    ".",
+                    "state",
+                    "hostFilter"
+                  ],
+                  "hostSwitchError": null,
+                  "hosts": [
+                    "??",
+                    [
+                      ".",
+                      "payload",
+                      "hosts"
+                    ],
+                    [
+                      ".",
+                      "state",
+                      "hosts"
                     ]
                   ],
                   "revision": [
@@ -2216,6 +2785,1057 @@
                           "undefined"
                         ]
                       ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "setHostFilter": [
+              "lambda",
+              [
+                [
+                  "nextFilter",
+                  "string"
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "set!",
+                  "state",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "assign",
+                    {},
+                    "state",
+                    {
+                      "hostFilter": [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              ".",
+                              "nextFilter",
+                              "length"
+                            ],
+                            0
+                          ],
+                          [
+                            "quote",
+                            "all"
+                          ]
+                        ],
+                        [
+                          "else",
+                          "nextFilter"
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "notify"
+                ]
+              ]
+            ],
+            "switchHost": [
+              "ts/async-lambda",
+              [
+                [
+                  "serverOrHostId",
+                  "string"
+                ],
+                [
+                  "label",
+                  "string | undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "trimmed",
+                  [
+                    ".call",
+                    "serverOrHostId",
+                    "trim"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "isValidRexServerTarget",
+                      "trimmed"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "errMsg",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Invalid --server target: "
+                        ],
+                        "serverOrHostId"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "state",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "assign",
+                        {},
+                        "state",
+                        {
+                          "hostSwitchError": "errMsg"
+                        }
+                      ]
+                    ],
+                    [
+                      "notify"
+                    ],
+                    [
+                      "return",
+                      {
+                        "activeHostId": [
+                          ".",
+                          "state",
+                          "activeHostId"
+                        ],
+                        "error": "errMsg",
+                        "ok": false
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "options",
+                      "bridgeUrl"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "normId",
+                      [
+                        "normalizeRexHostId",
+                        "trimmed"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "exists",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "state",
+                          "hosts"
+                        ],
+                        "some",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "h",
+                              ""
+                            ]
+                          ],
+                          [
+                            "=",
+                            [
+                              ".",
+                              "h",
+                              "id"
+                            ],
+                            "normId"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          "canRegisterFederatedHost",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "state",
+                              "hosts"
+                            ],
+                            "length"
+                          ],
+                          "exists"
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "define",
+                          "errMsg",
+                          [
+                            "quote",
+                            "Maximum federated host limit (16) reached"
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "state",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Object"
+                            ],
+                            "assign",
+                            {},
+                            "state",
+                            {
+                              "hostSwitchError": "errMsg"
+                            }
+                          ]
+                        ],
+                        [
+                          "notify"
+                        ],
+                        [
+                          "return",
+                          {
+                            "activeHostId": [
+                              ".",
+                              "state",
+                              "activeHostId"
+                            ],
+                            "error": "errMsg",
+                            "ok": false
+                          }
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "nextHosts",
+                      [
+                        "cond",
+                        [
+                          "exists",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "state",
+                              "hosts"
+                            ],
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "h",
+                                  ""
+                                ]
+                              ],
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "Object"
+                                ],
+                                "assign",
+                                {},
+                                "h",
+                                {
+                                  "active": [
+                                    "=",
+                                    [
+                                      ".",
+                                      "h",
+                                      "id"
+                                    ],
+                                    "normId"
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "array/make",
+                            [
+                              "spread",
+                              [
+                                ".call",
+                                [
+                                  ".",
+                                  "state",
+                                  "hosts"
+                                ],
+                                "map",
+                                [
+                                  "lambda",
+                                  [
+                                    [
+                                      "h",
+                                      ""
+                                    ]
+                                  ],
+                                  [
+                                    ".call",
+                                    [
+                                      "global",
+                                      "Object"
+                                    ],
+                                    "assign",
+                                    {},
+                                    "h",
+                                    {
+                                      "active": false
+                                    }
+                                  ]
+                                ]
+                              ]
+                            ],
+                            {
+                              "active": true,
+                              "apiRevision": null,
+                              "attentionCount": 0,
+                              "connected": false,
+                              "id": "normId",
+                              "label": [
+                                "??",
+                                "label",
+                                "normId"
+                              ],
+                              "serverArg": [
+                                "cond",
+                                [
+                                  [
+                                    "=",
+                                    "normId",
+                                    "REX_LOCAL_HOST_ID"
+                                  ],
+                                  "REX_LOCAL_HOST_ID"
+                                ],
+                                [
+                                  "else",
+                                  "trimmed"
+                                ]
+                              ],
+                              "sessionsCount": 0,
+                              "tier": [
+                                "quote",
+                                "tier1-documented"
+                              ],
+                              "tileCount": 0
+                            }
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "state",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "assign",
+                        {},
+                        "state",
+                        {
+                          "activeHostId": "normId",
+                          "hostSwitchError": null,
+                          "hosts": "nextHosts",
+                          "revision": [
+                            "number/add",
+                            [
+                              ".",
+                              "state",
+                              "revision"
+                            ],
+                            1
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "notify"
+                    ],
+                    [
+                      "return",
+                      {
+                        "activeHostId": "normId",
+                        "ok": true
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "base",
+                  [
+                    "normalizeBridgeBaseUrl",
+                    [
+                      ".",
+                      "options",
+                      "bridgeUrl"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "res",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "fetch"
+                        ],
+                        [
+                          "template",
+                          "base",
+                          [
+                            "quote",
+                            "/rex/host"
+                          ]
+                        ],
+                        {
+                          "body": [
+                            ".call",
+                            [
+                              "global",
+                              "JSON"
+                            ],
+                            "stringify",
+                            [
+                              "object/spread",
+                              {
+                                "server": "trimmed"
+                              },
+                              [
+                                "...",
+                                [
+                                  "cond",
+                                  [
+                                    "label",
+                                    {
+                                      "label": "label"
+                                    }
+                                  ],
+                                  [
+                                    "else",
+                                    {}
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "headers": [
+                            "authHeaders"
+                          ],
+                          "method": [
+                            "quote",
+                            "POST"
+                          ]
+                        }
+                      ],
+                      "catch",
+                      [
+                        "lambda",
+                        [],
+                        null
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    "res"
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "errMsg",
+                      [
+                        "quote",
+                        "Bridge unreachable during --server switch"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "state",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "assign",
+                        {},
+                        "state",
+                        {
+                          "hostSwitchError": "errMsg"
+                        }
+                      ]
+                    ],
+                    [
+                      "notify"
+                    ],
+                    [
+                      "return",
+                      {
+                        "activeHostId": [
+                          ".",
+                          "state",
+                          "activeHostId"
+                        ],
+                        "error": "errMsg",
+                        "ok": false
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "body",
+                  [
+                    "as",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "res",
+                        "json"
+                      ]
+                    ],
+                    "{ readonly activeHostId?: string; readonly attentionNeeded?: readonly RexCanvasFederatedAttentionEntry[]; readonly error?: string; readonly hosts?: readonly RexFederatedHostView[]; readonly ok?: boolean; readonly revision?: number }"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "not",
+                      [
+                        ".",
+                        "res",
+                        "ok"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "body",
+                          "ok"
+                        ],
+                        true
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "errMsg",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "body",
+                          "error"
+                        ],
+                        [
+                          "quote",
+                          "Failed to switch Rex host"
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "state",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "assign",
+                        {},
+                        "state",
+                        {
+                          "hostSwitchError": "errMsg"
+                        }
+                      ]
+                    ],
+                    [
+                      "notify"
+                    ],
+                    [
+                      "return",
+                      {
+                        "activeHostId": [
+                          ".",
+                          "state",
+                          "activeHostId"
+                        ],
+                        "error": "errMsg",
+                        "ok": false
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "nextActive",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "body",
+                      "activeHostId"
+                    ],
+                    [
+                      ".",
+                      "state",
+                      "activeHostId"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "state",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "assign",
+                    {},
+                    "state",
+                    {
+                      "activeHostId": "nextActive",
+                      "attentionNeeded": [
+                        "??",
+                        [
+                          ".",
+                          "body",
+                          "attentionNeeded"
+                        ],
+                        [
+                          ".",
+                          "state",
+                          "attentionNeeded"
+                        ]
+                      ],
+                      "hostSwitchError": null,
+                      "hosts": [
+                        "??",
+                        [
+                          ".",
+                          "body",
+                          "hosts"
+                        ],
+                        [
+                          ".",
+                          "state",
+                          "hosts"
+                        ]
+                      ],
+                      "revision": [
+                        "??",
+                        [
+                          ".",
+                          "body",
+                          "revision"
+                        ],
+                        [
+                          ".",
+                          "state",
+                          "revision"
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "notify"
+                ],
+                [
+                  "return",
+                  {
+                    "activeHostId": "nextActive",
+                    "ok": true
+                  }
+                ]
+              ]
+            ],
+            "removeHost": [
+              "ts/async-lambda",
+              [
+                [
+                  "hostId",
+                  "string"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "=",
+                    "hostId",
+                    "REX_LOCAL_HOST_ID"
+                  ],
+                  [
+                    "return"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "options",
+                      "bridgeUrl"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "nextHosts",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "state",
+                          "hosts"
+                        ],
+                        "filter",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "h",
+                              ""
+                            ]
+                          ],
+                          [
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "h",
+                                "id"
+                              ],
+                              "hostId"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "nextActive",
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              ".",
+                              "state",
+                              "activeHostId"
+                            ],
+                            "hostId"
+                          ],
+                          "REX_LOCAL_HOST_ID"
+                        ],
+                        [
+                          "else",
+                          [
+                            ".",
+                            "state",
+                            "activeHostId"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "nextFilter",
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              ".",
+                              "state",
+                              "hostFilter"
+                            ],
+                            "hostId"
+                          ],
+                          [
+                            "quote",
+                            "all"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            ".",
+                            "state",
+                            "hostFilter"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "state",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "assign",
+                        {},
+                        "state",
+                        {
+                          "activeHostId": "nextActive",
+                          "hostFilter": "nextFilter",
+                          "hosts": "nextHosts"
+                        }
+                      ]
+                    ],
+                    [
+                      "notify"
+                    ],
+                    [
+                      "return"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "base",
+                  [
+                    "normalizeBridgeBaseUrl",
+                    [
+                      ".",
+                      "options",
+                      "bridgeUrl"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "res",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "fetch"
+                        ],
+                        [
+                          "template",
+                          "base",
+                          [
+                            "quote",
+                            "/rex/hosts/remove"
+                          ]
+                        ],
+                        {
+                          "body": [
+                            ".call",
+                            [
+                              "global",
+                              "JSON"
+                            ],
+                            "stringify",
+                            {
+                              "host_id": "hostId"
+                            }
+                          ],
+                          "headers": [
+                            "authHeaders"
+                          ],
+                          "method": [
+                            "quote",
+                            "POST"
+                          ]
+                        }
+                      ],
+                      "catch",
+                      [
+                        "lambda",
+                        [],
+                        null
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    "res",
+                    [
+                      ".",
+                      "res",
+                      "ok"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "body",
+                      [
+                        "as",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "res",
+                            "json"
+                          ]
+                        ],
+                        "{ readonly activeHostId?: string; readonly hosts?: readonly RexFederatedHostView[]; readonly revision?: number }"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "nextFilter",
+                      [
+                        "cond",
+                        [
+                          [
+                            "=",
+                            [
+                              ".",
+                              "state",
+                              "hostFilter"
+                            ],
+                            "hostId"
+                          ],
+                          [
+                            "quote",
+                            "all"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            ".",
+                            "state",
+                            "hostFilter"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "state",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "assign",
+                        {},
+                        "state",
+                        {
+                          "activeHostId": [
+                            "??",
+                            [
+                              ".",
+                              "body",
+                              "activeHostId"
+                            ],
+                            "REX_LOCAL_HOST_ID"
+                          ],
+                          "hostFilter": "nextFilter",
+                          "hosts": [
+                            "??",
+                            [
+                              ".",
+                              "body",
+                              "hosts"
+                            ],
+                            [
+                              ".",
+                              "state",
+                              "hosts"
+                            ]
+                          ],
+                          "revision": [
+                            "??",
+                            [
+                              ".",
+                              "body",
+                              "revision"
+                            ],
+                            [
+                              ".",
+                              "state",
+                              "revision"
+                            ]
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "notify"
                     ]
                   ]
                 ]

@@ -15,6 +15,7 @@ import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
 import { acquireSharedWriteLock, isTransientWalFenceError, openRepoBrain, releasePidLockFile } from "./mcp-repo.ts";
 import { computeSharedQueueBackoffMs, SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS } from "./merge-queue-lock-kernel.ts";
+import { isLeaseWallClockExpired } from "./ops-kernel.ts";
 import { assertSafeProjectDbWritePath, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
@@ -333,6 +334,29 @@ export const formatQueueWatchFrame = (snap: QueueStatusSnapshot, tick: number): 
 
 export const sleepWatchMs = (ms: number): Promise<void> =>
   new Promise(((resolve) => setTimeout(resolve, ms)));
+
+/** Returns the set of task IDs whose latest (maximum expires_at) work/lease row has expired in real wall-clock time (>= 1e12 and <= wallNowMs), breaking the stale work/clock Catch-22 deadlock without falsely expiring renewed epochs or synthetic unit test clocks. */
+export const queryWallClockExpiredLeaseTaskIds = async (session: LionRuntimeSession, wallNowMs: number = Date.now()): Promise<ReadonlySet<string>> => {
+  const rows = await querySimpleRows(session, ["query", ["work/lease", "?task_id", "?_agent", "?_epoch", "?expires_at"]]);
+  const maxExpByTask = new Map<string, number>();
+  for (const row of rows) {
+    {
+      const tid = String((row["task_id"] ?? ""));
+      const exp = Number((row["expires_at"] ?? 0));
+      const prev = maxExpByTask.get(tid) ?? -1;
+      if ((tid.length > 0) && (exp > prev)) {
+        maxExpByTask.set(tid, exp);
+      }
+    }
+  }
+  const expired = new Set<string>();
+  for (const entry of maxExpByTask.entries()) {
+    if (isLeaseWallClockExpired(entry[1], wallNowMs)) {
+      expired.add(entry[0]);
+    }
+  }
+  return expired;
+};
 
 /** Returns a full live snapshot of tasks, claimable queue, leases, scope locks, and merge-queue items. */
 export const queryQueueStatus = async (session: LionRuntimeSession, storePath: string): Promise<QueueStatusSnapshot> => {

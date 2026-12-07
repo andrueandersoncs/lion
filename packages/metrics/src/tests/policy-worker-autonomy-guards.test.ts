@@ -31,6 +31,8 @@ const targetFileArb = Arbitrary.schema(
     "packages/metrics/src/merge-queue-cli.ts",
     "packages/metrics/src/ops-server.ts",
     "packages/metrics/src/ops-server-helpers.ts",
+    "packages/metrics/src/hot-reload.ts",
+    "packages/metrics/src/research-runner.ts",
     "policy/generated-artifacts.json",
   ])
 );
@@ -108,6 +110,42 @@ describe("worker-autonomy-guards modular policy invariant", () => {
         const findings = auditWorkerAutonomyGuards(tmp);
         expect(findings.length).toBe(1);
         expect(findings[0]?.detail).toContain("hasInitializedProjectSchema");
+      } finally {
+        rmSync(tmp, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "flags ops-server hot-reload starvation ordering and scheduled-research double-spawn regressions",
+    {
+      seed: Arbitrary.schema(Schema.String.check(Schema.isPattern(SEED_RE))),
+    },
+    ({ seed }) => {
+      const tmp = mkdtempSync(join(tmpdir(), `lion-ops-struct-${seed}-`));
+      try {
+        const full = join(tmp, "packages/metrics/src/ops-server.ts");
+        mkdirSync(join(full, ".."), { recursive: true });
+        writeFileSync(
+          full,
+          [
+            `// ${seed}`,
+            "const keep = [reconcileMergeQueueInRepo, isExternalMergeQueueLockActive, shouldAutoDrainWorkers, computeAutoDrainSlots, shouldPauseConductorSpawnsForHotReload];",
+            "const maybeTriggerScheduledResearch = () => { spawnManaged('research', []); spawnManaged('scout', []); };",
+            "const maybeAutoDrainWorkers = () => false;",
+            "const runBackgroundTick = async () => { maybeAutoDrainWorkers(); evaluateOpsHotReloadTick(); };",
+          ].join("\n"),
+          "utf8"
+        );
+        const findings = auditWorkerAutonomyGuards(tmp);
+        expect(findings.length).toBe(2);
+        expect(
+          findings.some((f) => f.detail.includes("evaluateOpsHotReloadTick"))
+        ).toBe(true);
+        expect(findings.some((f) => f.detail.includes("spawnManaged"))).toBe(
+          true
+        );
       } finally {
         rmSync(tmp, { force: true, recursive: true });
       }

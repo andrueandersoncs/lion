@@ -118,6 +118,7 @@
         "shouldAdvanceWorkClock",
         "shouldAutoDrainWorkers",
         "shouldAutoLandMergeQueue",
+        "shouldPauseConductorSpawnsForHotReload",
         "shouldRunConductorAutonomy",
         "shouldSpawnOpsJazEval",
         "shouldTriggerScheduledResearch"
@@ -3615,6 +3616,7 @@
                     [
                       "ts/await",
                       [
+                        "ts/call",
                         "buildCurrentSnapshot"
                       ]
                     ]
@@ -3626,68 +3628,61 @@
                 ]
               ],
               [
+                "define",
+                "alRes",
+                [
+                  "ts/await",
+                  [
+                    "handleOpsAlignmentAction",
+                    "repoRoot",
+                    "storePath",
+                    "type",
+                    "action",
+                    [
+                      ".",
+                      "uiState",
+                      "drafts"
+                    ]
+                  ]
+                ]
+              ],
+              [
                 "if",
                 [
-                  "or",
+                  "!=",
+                  "alRes",
                   [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "approve-qa"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "fail-qa"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "record-intent-signal"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "add-user-principle"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "type",
-                    [
-                      "quote",
-                      "toggle-user-principle"
-                    ]
+                    "undefined"
                   ]
                 ],
                 [
                   "block",
                   [
-                    "define",
-                    "alRes",
+                    "if",
                     [
-                      "ts/await",
+                      "!=",
                       [
-                        "handleOpsAlignmentAction",
-                        "repoRoot",
-                        "storePath",
-                        "type",
-                        "action",
-                        [
-                          ".",
-                          "uiState",
-                          "drafts"
-                        ]
+                        ".",
+                        "alRes",
+                        "drafts"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "uiState",
+                      [
+                        "object/spread",
+                        "uiState",
+                        {
+                          "drafts": [
+                            ".",
+                            "alRes",
+                            "drafts"
+                          ]
+                        }
                       ]
                     ]
                   ],
@@ -3695,50 +3690,30 @@
                     "if",
                     [
                       "!=",
-                      "alRes",
+                      "type",
                       [
-                        "undefined"
+                        "quote",
+                        "select-qa-item"
                       ]
                     ],
                     [
-                      "block",
+                      "set!",
+                      "latestSnap",
                       [
-                        "if",
+                        "ts/await",
                         [
-                          "!=",
-                          [
-                            ".",
-                            "alRes",
-                            "drafts"
-                          ],
-                          [
-                            "undefined"
-                          ]
-                        ],
-                        [
-                          "set!",
-                          "uiState",
-                          [
-                            "object/spread",
-                            "uiState",
-                            {
-                              "drafts": [
-                                ".",
-                                "alRes",
-                                "drafts"
-                              ]
-                            }
-                          ]
-                        ]
-                      ],
-                      [
-                        "return",
-                        [
-                          ".",
-                          "alRes",
-                          "message"
+                          "ts/call",
+                          "buildCurrentSnapshot"
                         ]
                       ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      ".",
+                      "alRes",
+                      "message"
                     ]
                   ]
                 ]
@@ -4209,6 +4184,7 @@
                         ],
                         "handleAction": "handleAction",
                         "renderForTab": "renderForTab",
+                        "repoRoot": "repoRoot",
                         "setLatestSnap": [
                           "lambda",
                           [
@@ -4537,64 +4513,6 @@
                 ]
               ],
               [
-                "ts/call",
-                "spawnManaged",
-                [
-                  "quote",
-                  "research"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "run"
-                  ],
-                  [
-                    "quote",
-                    "research-runner"
-                  ],
-                  [
-                    "quote",
-                    "execute"
-                  ],
-                  [
-                    "quote",
-                    "--runner"
-                  ],
-                  [
-                    ".",
-                    "d",
-                    "researchRunner"
-                  ],
-                  [
-                    "quote",
-                    "--model"
-                  ],
-                  [
-                    ".",
-                    "d",
-                    "researchModel"
-                  ]
-                ]
-              ],
-              [
-                "set!",
-                "uiState",
-                [
-                  "object/spread",
-                  "uiState",
-                  {
-                    "autonomy": [
-                      "object/spread",
-                      "autoCfg",
-                      {
-                        "lastTriggeredAtMs": "nowMs"
-                      }
-                    ]
-                  }
-                ]
-              ],
-              [
                 "define",
                 "plan",
                 [
@@ -4673,6 +4591,7 @@
                 ]
               ],
               [
+                "ts/call",
                 "spawnManaged",
                 [
                   ".",
@@ -4684,6 +4603,27 @@
                   "plan",
                   "args"
                 ]
+              ],
+              [
+                "set!",
+                "uiState",
+                [
+                  "object/spread",
+                  "uiState",
+                  {
+                    "autonomy": [
+                      "object/spread",
+                      "autoCfg",
+                      {
+                        "lastTriggeredAtMs": "nowMs"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              [
+                "return",
+                true
               ]
             ]
           ]
@@ -5613,10 +5553,229 @@
                 ]
               ],
               [
-                "if",
-                "isActiveConductor",
+                "define",
+                "runningProcs",
                 [
-                  "block",
+                  ".",
+                  [
+                    ".call",
+                    "procs",
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "p",
+                          "ManagedProcRecord"
+                        ]
+                      ],
+                      [
+                        "=",
+                        [
+                          ".",
+                          "p",
+                          "status"
+                        ],
+                        [
+                          "quote",
+                          "running"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "length"
+                ]
+              ],
+              [
+                "define",
+                "hrCheck",
+                [
+                  "evaluateOpsHotReloadTick",
+                  "repoRoot",
+                  "bootFingerprint",
+                  "bootHeadSha",
+                  "runningProcs",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "uiState",
+                      "autonomy"
+                    ],
+                    "autoUpgradeOnCodeChange"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "exitOnHotReload"
+                    ],
+                    true
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".",
+                  "hrCheck",
+                  "shouldReload"
+                ],
+                [
+                  "begin",
+                  [
+                    "if",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "stateFilePath",
+                        "length"
+                      ],
+                      0
+                    ],
+                    [
+                      "savePersistedOpsAutonomy",
+                      "stateFilePath",
+                      [
+                        ".",
+                        "uiState",
+                        "autonomy"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "preserveTokenOnClose",
+                    true
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "stderr"
+                    ],
+                    "write",
+                    [
+                      "quote",
+                      "[ops] Host code upgrade detected — hot-reloading cleanly...\n"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "closeServerRef",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "ts/await",
+                      [
+                        "ts/call",
+                        "closeServerRef"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "exit",
+                    "HOT_RELOAD_EXIT_CODE"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "pauseSpawnsForHotReload",
+                [
+                  "shouldPauseConductorSpawnsForHotReload",
+                  [
+                    ".",
+                    "hrCheck",
+                    "codeChanged"
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "uiState",
+                      "autonomy"
+                    ],
+                    "autoUpgradeOnCodeChange"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "exitOnHotReload"
+                    ],
+                    true
+                  ]
+                ]
+              ],
+              [
+                "if",
+                "pauseSpawnsForHotReload",
+                [
+                  "begin",
+                  [
+                    "set!",
+                    "uiState",
+                    [
+                      "object/spread",
+                      "uiState",
+                      {
+                        "toast": {
+                          "message": [
+                            "template",
+                            [
+                              "quote",
+                              "Code upgrade ready — draining "
+                            ],
+                            "runningProcs",
+                            [
+                              "quote",
+                              " active run(s) before seamless reload"
+                            ]
+                          ],
+                          "tone": [
+                            "quote",
+                            "warn"
+                          ]
+                        }
+                      }
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "uiDirty",
+                    true
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  "isActiveConductor",
+                  [
+                    "not",
+                    "pauseSpawnsForHotReload"
+                  ]
+                ],
+                [
+                  "begin",
                   [
                     "if",
                     [
@@ -5963,205 +6122,6 @@
                           ]
                         ]
                       ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "runningProcs",
-                [
-                  ".",
-                  [
-                    ".call",
-                    "procs",
-                    "filter",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "p",
-                          "ManagedProcRecord"
-                        ]
-                      ],
-                      [
-                        "=",
-                        [
-                          ".",
-                          "p",
-                          "status"
-                        ],
-                        [
-                          "quote",
-                          "running"
-                        ]
-                      ]
-                    ]
-                  ],
-                  "length"
-                ]
-              ],
-              [
-                "define",
-                "hrCheck",
-                [
-                  "evaluateOpsHotReloadTick",
-                  "repoRoot",
-                  "bootFingerprint",
-                  "bootHeadSha",
-                  "runningProcs",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "uiState",
-                      "autonomy"
-                    ],
-                    "autoUpgradeOnCodeChange"
-                  ],
-                  [
-                    "=",
-                    [
-                      ".",
-                      "options",
-                      "exitOnHotReload"
-                    ],
-                    true
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  ".",
-                  "hrCheck",
-                  "shouldReload"
-                ],
-                [
-                  "block",
-                  [
-                    "if",
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        "stateFilePath",
-                        "length"
-                      ],
-                      0
-                    ],
-                    [
-                      "savePersistedOpsAutonomy",
-                      "stateFilePath",
-                      [
-                        ".",
-                        "uiState",
-                        "autonomy"
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "preserveTokenOnClose",
-                    true
-                  ],
-                  [
-                    ".call",
-                    [
-                      ".",
-                      [
-                        "global",
-                        "process"
-                      ],
-                      "stderr"
-                    ],
-                    "write",
-                    [
-                      "quote",
-                      "[ops] Host code upgrade detected — hot-reloading cleanly...\n"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "!=",
-                      "closeServerRef",
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "closeServerRef"
-                      ]
-                    ]
-                  ],
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "process"
-                    ],
-                    "exit",
-                    "HOT_RELOAD_EXIT_CODE"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "and",
-                    [
-                      ".",
-                      "hrCheck",
-                      "codeChanged"
-                    ],
-                    [
-                      "=",
-                      [
-                        ".",
-                        "options",
-                        "exitOnHotReload"
-                      ],
-                      true
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "uiState",
-                        "autonomy"
-                      ],
-                      "autoUpgradeOnCodeChange"
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "uiState",
-                    [
-                      "object/spread",
-                      "uiState",
-                      {
-                        "toast": {
-                          "message": [
-                            "template",
-                            [
-                              "quote",
-                              "Code upgrade ready — waiting for "
-                            ],
-                            "runningProcs",
-                            [
-                              "quote",
-                              " active run(s) to finish before seamless reload"
-                            ]
-                          ],
-                          "tone": [
-                            "quote",
-                            "warn"
-                          ]
-                        }
-                      }
                     ]
                   ]
                 ]

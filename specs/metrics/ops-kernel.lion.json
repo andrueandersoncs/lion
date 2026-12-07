@@ -267,6 +267,10 @@
         ],
         [
           "quote",
+          "select-qa-item"
+        ],
+        [
+          "quote",
           "run-jaz-eval"
         ],
         [
@@ -1733,7 +1737,7 @@
     },
     {
       "name": "classifyQaSurfaceFromPath",
-      "doc": "Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property test files are always internal so test-only edits never interrupt human operators.",
+      "doc": "Deterministically classifies a changed repository file path into a QA surface (ui, cli, user-facing, or internal). Unit/property tests, formal/TLA+ proof specs, and backend ops plumbing are always internal so non-visual edits never interrupt human operators.",
       "params": [
         [
           "filePath",
@@ -1807,6 +1811,54 @@
                 ]
               ],
               [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  "formal-spec.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  "tla-model.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  ".formal.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  ".tla.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  "-formal.lion.json"
+                ]
+              ],
+              [
+                "string/endsWith",
+                "p",
+                [
+                  "quote",
+                  "-tla.lion.json"
+                ]
+              ],
+              [
                 "=",
                 "p",
                 [
@@ -1856,59 +1908,27 @@
                 ]
               ],
               [
-                "string/startsWith",
+                "=",
                 "p",
                 [
                   "quote",
-                  "packages/metrics/ops/"
+                  "packages/metrics/ops/app.lion.json"
                 ]
               ],
               [
-                "string/startsWith",
+                "=",
                 "p",
                 [
                   "quote",
-                  "specs/metrics/ops-ui"
+                  "specs/metrics/ops-ui.lion.json"
                 ]
               ],
               [
-                "string/startsWith",
+                "=",
                 "p",
                 [
                   "quote",
-                  "specs/metrics/ops-server"
-                ]
-              ],
-              [
-                "string/startsWith",
-                "p",
-                [
-                  "quote",
-                  "specs/metrics/ops-snapshot"
-                ]
-              ],
-              [
-                "string/startsWith",
-                "p",
-                [
-                  "quote",
-                  "specs/metrics/ops-kernel"
-                ]
-              ],
-              [
-                "string/startsWith",
-                "p",
-                [
-                  "quote",
-                  "specs/metrics/ops-alignment"
-                ]
-              ],
-              [
-                "string/startsWith",
-                "p",
-                [
-                  "quote",
-                  "packages/metrics/src/ops-"
+                  "packages/metrics/src/ops-ui.ts"
                 ]
               ]
             ],
@@ -2651,6 +2671,49 @@
       ]
     },
     {
+      "name": "shouldEvictManagedProc",
+      "doc": "Fail-closed eviction guard for Mission Control's managed subprocess ring buffer: returns true iff maxEntries > 0, totalCount > maxEntries, and oldestFinishedIdx points to a valid non-running entry inside [0, totalCount - 1] so still-running workers are never dropped.",
+      "export": true,
+      "params": [
+        [
+          "totalCount",
+          "number"
+        ],
+        [
+          "maxEntries",
+          "number"
+        ],
+        [
+          "oldestFinishedIdx",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThan",
+          "maxEntries",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "totalCount",
+          "maxEntries"
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "oldestFinishedIdx",
+          0
+        ],
+        [
+          "number/lessThan",
+          "oldestFinishedIdx",
+          "totalCount"
+        ]
+      ]
+    },
+    {
       "name": "buildQaVerificationTarget",
       "doc": "Returns a deterministic, actionable live verification target (URL or CLI command) for a landed UI, CLI, or user-facing task based on its surface, touched summary, and Mission Control port.",
       "export": true,
@@ -3150,49 +3213,6 @@
       ]
     },
     {
-      "name": "shouldEvictManagedProc",
-      "doc": "Fail-closed eviction guard for Mission Control's managed subprocess ring buffer: returns true iff maxEntries > 0, totalCount > maxEntries, and oldestFinishedIdx points to a valid non-running entry inside [0, totalCount - 1] so still-running workers are never dropped.",
-      "export": true,
-      "params": [
-        [
-          "totalCount",
-          "number"
-        ],
-        [
-          "maxEntries",
-          "number"
-        ],
-        [
-          "oldestFinishedIdx",
-          "number"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "and",
-        [
-          "number/greaterThan",
-          "maxEntries",
-          0
-        ],
-        [
-          "number/greaterThan",
-          "totalCount",
-          "maxEntries"
-        ],
-        [
-          "number/greaterThanOrEqualTo",
-          "oldestFinishedIdx",
-          0
-        ],
-        [
-          "number/lessThan",
-          "oldestFinishedIdx",
-          "totalCount"
-        ]
-      ]
-    },
-    {
       "name": "normalizeOpsJazEvalSuite",
       "export": true,
       "doc": "Normalizes a Mission Control jaz-eval suite selector into the closed set {\"meta-optimize\", \"trace-memory\"}.",
@@ -3365,6 +3385,300 @@
             "baseArgs"
           ]
         ]
+      ]
+    },
+    {
+      "name": "isLeaseWallClockExpired",
+      "doc": "Fail-closed wall-clock lease expiration predicate: returns true iff expiresAtMs is a real Unix epoch millisecond deadline (>= 1_000_000_000_000) at or before wallNowMs, breaking the work/clock Catch-22 deadlock while preserving synthetic small-timestamp unit test clocks.",
+      "export": true,
+      "params": [
+        [
+          "expiresAtMs",
+          "number"
+        ],
+        [
+          "wallNowMs",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThanOrEqualTo",
+          "expiresAtMs",
+          1000000000000
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "wallNowMs",
+          "expiresAtMs"
+        ]
+      ]
+    },
+    {
+      "name": "isValidGitCommitSha",
+      "doc": "Fail-closed Git commit SHA validator for Mission Control /api/ops/qa-diff: accepts only 7..40 hexadecimal characters with no flags, spaces, or path separators.",
+      "export": true,
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "s",
+          [
+            "string/toLowerCase",
+            [
+              "string/trim",
+              "raw"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "len",
+          [
+            "string/length",
+            "s"
+          ]
+        ],
+        [
+          "and",
+          [
+            "number/greaterThanOrEqualTo",
+            "len",
+            7
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "len",
+            40
+          ],
+          [
+            "array/every?",
+            [
+              "string/split",
+              "s",
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "lambda",
+              [
+                "ch"
+              ],
+              [
+                "string/includes",
+                [
+                  "quote",
+                  "0123456789abcdef"
+                ],
+                "ch"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSafeOpsDocRelPath",
+      "doc": "Fail-closed relative path guard for Mission Control /api/ops/doc/<relPath>: blocks traversal, backslashes, URL schemes, query/hash fragments, whitespace, and non-asset extensions.",
+      "export": true,
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "s",
+          [
+            "string/trim",
+            "raw"
+          ]
+        ],
+        [
+          "define",
+          "len",
+          [
+            "string/length",
+            "s"
+          ]
+        ],
+        [
+          "and",
+          [
+            "number/greaterThan",
+            "len",
+            0
+          ],
+          [
+            "number/lessThanOrEqualTo",
+            "len",
+            180
+          ],
+          [
+            "not",
+            [
+              "string/startsWith",
+              "s",
+              [
+                "quote",
+                "/"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/startsWith",
+              "s",
+              [
+                "quote",
+                "."
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                ".."
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                "\\"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                "://"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                "?"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                "#"
+              ]
+            ]
+          ],
+          [
+            "not",
+            [
+              "string/includes",
+              "s",
+              [
+                "quote",
+                " "
+              ]
+            ]
+          ],
+          [
+            "or",
+            [
+              "string/endsWith",
+              "s",
+              [
+                "quote",
+                ".html"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "s",
+              [
+                "quote",
+                ".css"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "s",
+              [
+                "quote",
+                ".js"
+              ]
+            ],
+            [
+              "string/endsWith",
+              "s",
+              [
+                "quote",
+                ".svg"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldPauseConductorSpawnsForHotReload",
+      "doc": "Drain-gate predicate eliminating active-Conductor hot-reload starvation: returns true iff a host code or main-ref upgrade is pending under supervised hot-reload (codeChanged && autoUpgradeEnabled && exitOnHotReload), pausing new child spawns so runningProcs monotonically reaches 0 and triggers reload.",
+      "export": true,
+      "params": [
+        [
+          "codeChanged",
+          "boolean"
+        ],
+        [
+          "autoUpgradeEnabled",
+          "boolean"
+        ],
+        [
+          "exitOnHotReload",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "codeChanged",
+        "autoUpgradeEnabled",
+        "exitOnHotReload"
       ]
     }
   ],
@@ -5600,6 +5914,90 @@
             "quote",
             "internal"
           ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/ops/formal-spec.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/ops/tla-model.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/ops/proofs/structural-merge-and-lock.formal.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/src/ops-proof-cache.ts"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "specs/metrics/ops-kernel.lion.json"
+            ]
+          ],
+          [
+            "quote",
+            "internal"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyQaSurfaceFromPath",
+            [
+              "quote",
+              "packages/metrics/src/ops-ui.ts"
+            ]
+          ],
+          [
+            "quote",
+            "ui"
+          ]
         ]
       ]
     },
@@ -6389,6 +6787,105 @@
       ]
     },
     {
+      "name": "shouldEvictManagedProc never evicts within capacity or without a valid finished process index, and always evicts otherwise",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?total",
+            "?max",
+            "?idx"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?total",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?max",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?idx",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "shouldEvictManagedProc",
+                  "?total",
+                  "?max",
+                  "?idx"
+                ],
+                [
+                  "or",
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?max",
+                    0
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?total",
+                    "?max"
+                  ],
+                  [
+                    "number/lessThan",
+                    "?idx",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?idx",
+                    "?total"
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "shouldEvictManagedProc",
+                    "?total",
+                    "?max",
+                    "?idx"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  "?max",
+                  0
+                ],
+                [
+                  "number/greaterThan",
+                  "?total",
+                  "?max"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?idx",
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "?idx",
+                  "?total"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "buildQaVerificationTarget produces actionable targets for UI/CLI/user-facing surfaces and clamps ports",
       "goal": [
         "and",
@@ -6843,105 +7340,6 @@
       ]
     },
     {
-      "name": "shouldEvictManagedProc never evicts within capacity or without a valid finished process index, and always evicts otherwise",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            "?total",
-            "?max",
-            "?idx"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?total",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?max",
-              "value/integer?"
-            ],
-            [
-              "schema/fits?",
-              "?idx",
-              "value/integer?"
-            ],
-            [
-              "or",
-              [
-                "and",
-                [
-                  "shouldEvictManagedProc",
-                  "?total",
-                  "?max",
-                  "?idx"
-                ],
-                [
-                  "or",
-                  [
-                    "number/lessThanOrEqualTo",
-                    "?max",
-                    0
-                  ],
-                  [
-                    "number/lessThanOrEqualTo",
-                    "?total",
-                    "?max"
-                  ],
-                  [
-                    "number/lessThan",
-                    "?idx",
-                    0
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    "?idx",
-                    "?total"
-                  ]
-                ]
-              ],
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "shouldEvictManagedProc",
-                    "?total",
-                    "?max",
-                    "?idx"
-                  ]
-                ],
-                [
-                  "number/greaterThan",
-                  "?max",
-                  0
-                ],
-                [
-                  "number/greaterThan",
-                  "?total",
-                  "?max"
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  "?idx",
-                  0
-                ],
-                [
-                  "number/lessThan",
-                  "?idx",
-                  "?total"
-                ]
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "shouldSpawnOpsJazEval fails closed when an eval is in flight, suite is invalid, or model is not Gemini 4 Neon",
       "kind": "prove",
       "goal": [
@@ -7143,6 +7541,290 @@
             "quote",
             "--store"
           ]
+        ]
+      ]
+    },
+    {
+      "name": "isLeaseWallClockExpired expires iff expiresAtMs >= 1e12 and wallNowMs >= expiresAtMs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?exp",
+            "?now"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?exp",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?now",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "and",
+                [
+                  "isLeaseWallClockExpired",
+                  "?exp",
+                  "?now"
+                ],
+                [
+                  "or",
+                  [
+                    "number/lessThan",
+                    "?exp",
+                    1000000000000
+                  ],
+                  [
+                    "number/lessThan",
+                    "?now",
+                    "?exp"
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "isLeaseWallClockExpired",
+                    "?exp",
+                    "?now"
+                  ]
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?exp",
+                  1000000000000
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?now",
+                  "?exp"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidGitCommitSha and isSafeOpsDocRelPath accept safe QA diff SHAs and docs asset paths while rejecting flags, traversal, and scripts",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "995ac9aa"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "0123456789abcdef0123456789abcdef01234567"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "--option"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "abc12"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isValidGitCommitSha",
+            [
+              "quote",
+              "995ac9aa; rm -rf /"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "blog/typed-hole-live-incomplete-eval.html"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "playground.html"
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "../package.json"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "blog/../../etc/passwd.html"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "/etc/passwd.html"
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isSafeOpsDocRelPath",
+            [
+              "quote",
+              "secret.json"
+            ]
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "shouldPauseConductorSpawnsForHotReload pauses spawns iff codeChanged, autoUpgradeEnabled, and exitOnHotReload all hold (exhaustive 8-state proof)",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            true,
+            true,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            false,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            true,
+            false,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            true,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            false,
+            false,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            false,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            true,
+            false,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            false,
+            false,
+            false
+          ],
+          false
         ]
       ]
     }

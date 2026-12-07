@@ -7,6 +7,7 @@
  * - [prove] stripUnsafeOsc52 removes BEL, ST, and unterminated OSC 52 injections while preserving 24-bit ANSI SGR colors (proved: true, proof/valid?: true)
  * - [prove] chooseVtStreamMode separates offline demo, Tier 1 snapshot fallback, and Tier 2 live VT stream (proved: true, proof/valid?: true)
  * - [prove] shouldForwardVtKeystroke blocks unapproved user panes and sensitive ssh/sudo/su processes (proved: true, proof/valid?: true)
+ * - [prove] stripRexNonceControlSequences removes matching nonce control messages and preserves ANSI VT bytes (proved: true, proof/valid?: true)
  */
 
 /** Maximum VT100/ANSI chunk size retained per tile inside the opaque <lion-rex-canvas> ui/island (128 KiB, zero JournaledDatabase writes). */
@@ -51,6 +52,22 @@ export const stripUnsafeOsc52 = (raw: string): string => {
     return raw;
   }
   const parts = (raw).split("\u001b]52;");
+  const head = (parts).at(0);
+  const rest = (parts).slice(1);
+  const cleaned = (rest).map(((seg) => stripAfterOscTerminator(seg)));
+  return `${head}${(cleaned).join("")}`;
+};
+
+/** Splits off in-band Rex nonce-tagged APC control sequences (ESC _ rex1:<nonce>... ST/BEL) while preserving every other VT100/ANSI byte in order. */
+export const stripRexNonceControlSequences = (raw: string, channelNonceHex: string): string => {
+  if ((channelNonceHex).length === 0) {
+    return raw;
+  }
+  const marker = `${"\u001b_rex1:"}${channelNonceHex}`;
+  if (!((raw).includes(marker))) {
+    return raw;
+  }
+  const parts = (raw).split(marker);
   const head = (parts).at(0);
   const rest = (parts).slice(1);
   const cleaned = (rest).map(((seg) => stripAfterOscTerminator(seg)));

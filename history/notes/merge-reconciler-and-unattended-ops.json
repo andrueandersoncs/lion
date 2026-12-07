@@ -17,6 +17,14 @@
     {
       "commit": "684d134",
       "quote": "fix(ops): preserve running processes in Mission Control proc ring buffer"
+    },
+    {
+      "commit": "4d4af67",
+      "quote": "fix(ops,metrics): break work/clock Catch-22 deadlock via wall-clock lease expiry and dead-PID non-resurrection"
+    },
+    {
+      "commit": "04ef16f",
+      "quote": "fix(ops,metrics): eliminate active-Conductor hot-reload starvation and scheduled-research double-spawn"
     }
   ],
   "claims": [

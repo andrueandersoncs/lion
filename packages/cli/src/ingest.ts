@@ -15,9 +15,13 @@ import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { attachCodeQuotes as attachCodeQuotesImpl, type AttachedQuote, buildAtomicIngestCommitProgram, buildDocumentRecord, buildStagedFactRecord, buildWithdrawDocumentCommitProgram, chunkPassages as chunkPassagesImpl, type CitedFactRecord, collectReconciledFactUpdates, type DecisionFloorEvaluation, type DecisionFloors, type DecisionScores, DEFAULT_DECISION_FLOORS as DEFAULT_DECISION_FLOORS_IMPL, evaluateDecisionFloors as evaluateDecisionFloorsImpl, type ExtractedCandidate, type ExtractFactsResult, formatNumberedPassages as formatNumberedPassagesImpl, type HydratedQuoteResult, type HydrateTextResult, type IngestDocumentRecord, makeHydratedQuote, makeMismatchHydratedQuotes, type PassageChunk, type ProseDocumentInput, type RejectedCandidate, type RetractUndoResult, segmentPassages as segmentPassagesImpl, type SupersedeEdgeInput, type WithdrawDocumentResult } from "./citation-ingest.ts";
 import { type ContractIngestReport, ingestContractSpecDocument as ingestContractSpecDocumentImpl, ingestContractSpecFile as ingestContractSpecFileImpl } from "./contract-ingest.ts";
+import { classifyRejectFindingKind } from "./csv-sniffer-kernel.ts";
+import { type CsvDialectOptions, type CsvSniffResult, parseCsvTable, sniffCsvDialect } from "./csv-sniffer.ts";
 import ingestRulesProgram from "./ingest-rules.json";
 
 export type { ContractEdgeRecord, ContractIngestFinding, ContractIngestReport, ContractMessageRecord, ContractServiceRecord } from "./contract-ingest.ts";
+export type { CsvOptionMatchResult, CsvRejectReason, CsvScalarType, CsvSnifferConfidence, CsvStoreRejectsStatus } from "./csv-sniffer-kernel.ts";
+export type { CsvColumnSchema, CsvDialectMismatch, CsvDialectOptions, CsvParseResult, CsvRejectRecord, CsvSniffResult } from "./csv-sniffer.ts";
 export type { AttachedQuote, CitedFactRecord, DecisionFloors, DecisionScores, ExtractedCandidate, ExtractFactsResult, HydratedQuoteResult, HydrateTextResult, IngestDocumentRecord, Passage, PassageChunk, ProseDocumentInput, RejectedCandidate, RetractUndoResult, WithdrawDocumentResult } from "./citation-ingest.ts";
 
 export interface RawFindingInput {
@@ -51,8 +55,19 @@ export interface IngestionIgnoredFile {
   readonly reason: string;
 }
 
+export interface IngestionReject {
+  readonly caretContext?: string | undefined;
+  readonly column: number;
+  readonly detail: string;
+  readonly kind: string;
+  readonly line: number;
+  readonly raw: string;
+  readonly source: string;
+}
+
 export interface IngestionSourceSpec {
-  readonly format?: "json" | "jsonl";
+  readonly csv?: CsvDialectOptions;
+  readonly format?: "json" | "jsonl" | "csv" | "tsv";
   readonly minRows?: number;
   readonly path: string;
   readonly reader?: string;
@@ -94,8 +109,10 @@ export interface IngestionInput {
     readonly parent: string;
   }[];
   readonly rawFindings?: readonly RawFindingInput[];
+  readonly rejects?: readonly IngestionReject[];
   readonly relation?: string;
   readonly rows?: readonly IngestionRow[];
+  readonly sniffedDialects?: Readonly<Record<string, CsvSniffResult>>;
 }
 
 export interface IngestionReport {
@@ -105,16 +122,21 @@ export interface IngestionReport {
   readonly lossCount: number;
   readonly ok: boolean;
   readonly quiet: boolean;
+  readonly rejectCount: number;
+  readonly rejects: readonly IngestionReject[];
   readonly rows: readonly IngestionRow[];
+  readonly sniffedDialects?: Readonly<Record<string, CsvSniffResult>>;
 }
 
 interface RowExtractionState {
   readonly keyIndices: readonly number[];
   readonly manifest: IngestionManifest;
   readonly rawFindings: RawFindingInput[];
+  readonly rejects: IngestionReject[];
   readonly requiredSet: ReadonlySet<string>;
   readonly rows: IngestionRow[];
   readonly seenKeys: Map<string, string>;
+  readonly sniffedDialects: Record<string, CsvSniffResult>;
 }
 
 export interface ExtractFactsOptions {
@@ -209,7 +231,7 @@ const compareStr = (a: string, b: string): number => {
 export const sortFindings = (findings: readonly IngestionFinding[]): readonly IngestionFinding[] =>
   ([...(findings)]).sort(((a, b) => (((compareStr(a.kind, b.kind) || compareStr(a.question, b.question)) || compareStr(a.where, b.where)) || compareStr(a.source, b.source)) || compareStr(a.detail, b.detail)));
 
-const buildOutputLionProgram = (relation: string | undefined, columns: readonly string[] | undefined, key: readonly string[] | undefined, rows: readonly IngestionRow[], findings: readonly IngestionFinding[]): readonly unknown[] => {
+const buildOutputLionProgram = (relation: string | undefined, columns: readonly string[] | undefined, key: readonly string[] | undefined, rows: readonly IngestionRow[], findings: readonly IngestionFinding[], rejects: readonly IngestionReject[] = []): readonly unknown[] => {
   const forms: unknown[] = ["begin"];
   if (((relation !== undefined) && (columns !== undefined)) && (columns.length > 0)) {
     {
@@ -231,6 +253,12 @@ const buildOutputLionProgram = (relation: string | undefined, columns: readonly 
   for (const finding of findings) {
     {
       forms.push(["fact", ["ingest_finding", finding.kind, finding.category, finding.question, finding.where, finding.source, finding.detail]]);
+    }
+  }
+  forms.push(["relation", "ingest_reject", ["source", "line", "column", "kind", "raw", "detail"]]);
+  for (const rej of rejects) {
+    {
+      forms.push(["fact", ["ingest_reject", rej.source, rej.line, rej.column, rej.kind, rej.raw, rej.detail]]);
     }
   }
   return forms;
@@ -273,6 +301,11 @@ const buildEvaluationFacts = (input: IngestionInput): unknown[] => {
       facts.push(["fact", ["raw_finding", rf.kind, rf.question, rf.where, rf.source, rf.detail]]);
     }
   }
+  for (const rej of input.rejects ?? []) {
+    {
+      facts.push(["fact", ["raw_reject", rej.source, rej.line, rej.column, rej.kind, rej.raw, rej.detail]]);
+    }
+  }
   return facts;
 };
 
@@ -303,10 +336,11 @@ export const evaluateIngestionFindings = (input: IngestionInput): Effect.Effect<
 })));
   const lossCount = (findings.filter(((f) => f.category === "loss"))).length;
   const rows = input.rows ?? [];
-  return { "diagnosticCount": (findings.length - lossCount), findings, "lionProgram": buildOutputLionProgram(input.relation, input.columns, input.key, rows, findings), lossCount, "ok": ((result.clean.length > 0) && (lossCount === 0)), "quiet": ((result.quiet.length > 0) && (findings.length === 0)), rows };
+  const rejects = input.rejects ?? [];
+  return { "diagnosticCount": findings.length - lossCount, findings, "lionProgram": buildOutputLionProgram(input.relation, input.columns, input.key, rows, findings, rejects), lossCount, "ok": (result.clean.length > 0) && (lossCount === 0), "quiet": (result.quiet.length > 0) && (findings.length === 0), "rejectCount": rejects.length, rejects, rows, ...((input.sniffedDialects === undefined ? {  } : { "sniffedDialects": input.sniffedDialects })) };
 });
 
-const parseJsonlRecords = (source: IngestionSourceSpec, rawText: string, rawFindings: RawFindingInput[]): readonly Record<string, unknown>[] => {
+const parseJsonlRecords = (source: IngestionSourceSpec, rawText: string, rawFindings: RawFindingInput[], rejects: IngestionReject[]): readonly Record<string, unknown>[] => {
   const reader = source.reader ?? "jsonl-reader";
   const records: Record<string, unknown>[] = [] as Record<string, unknown>[];
   const lines = rawText.split(LINE_SPLIT_RE);
@@ -329,12 +363,15 @@ const parseJsonlRecords = (source: IngestionSourceSpec, rawText: string, rawFind
           } else {
             {
               rawFindings.push({ "detail": `line ${String((i + 1))} is not a JSON object`, "kind": "unreadable", "question": "parse", "source": reader, where });
+              rejects.push({ "column": 1, "detail": `line ${String((i + 1))} is not a JSON object`, "kind": "malformed_json", "line": (i + 1), "raw": trimmed, "source": source.path });
             }
           }
         }
       } catch (err) {
         {
-          rawFindings.push({ "detail": (err instanceof Error ? err.message : String(err)), "kind": "unreadable", "question": "parse", "source": reader, where });
+          const errMsg = err instanceof Error ? err.message : String(err);
+          rawFindings.push({ "detail": errMsg, "kind": "unreadable", "question": "parse", "source": reader, where });
+          rejects.push({ "column": 1, "detail": errMsg, "kind": "malformed_json", "line": (i + 1), "raw": trimmed, "source": source.path });
         }
       }
     }
@@ -385,9 +422,26 @@ const parseJsonRecords = (source: IngestionSourceSpec, rawText: string, rawFindi
   return records;
 };
 
-const parseSourceRecords = (source: IngestionSourceSpec, rawText: string, rawFindings: RawFindingInput[]): readonly Record<string, unknown>[] => {
-  const format = source.format ?? (source.path.endsWith(".jsonl") ? "jsonl" : "json");
-  return format === "jsonl" ? parseJsonlRecords(source, rawText, rawFindings) : parseJsonRecords(source, rawText, rawFindings);
+const parseCsvRecords = (source: IngestionSourceSpec, format: "csv" | "tsv", rawText: string, rawFindings: RawFindingInput[], rejects: IngestionReject[], sniffedDialects: Record<string, CsvSniffResult>): readonly Record<string, unknown>[] => {
+  const reader = source.reader ?? `${format}${"-reader"}`;
+  const csvOpts = source.csv ?? {  };
+  const parsed = parseCsvTable(rawText, source.path, csvOpts);
+  sniffedDialects[source.path] = parsed.sniff;
+  for (const warn of parsed.warnings) {
+    rawFindings.push({ "detail": warn, "kind": "contested", "question": "csv-dialect", "source": reader, "where": source.path });
+  }
+  for (const rej of parsed.rejects) {
+    {
+      rejects.push(rej);
+      rawFindings.push({ "detail": rej.detail, "kind": classifyRejectFindingKind(rej.kind), "question": "csv-parse", "source": reader, "where": `${source.path}${":"}${String(rej.line)}${":"}${String(rej.column)}` });
+    }
+  }
+  return parsed.records;
+};
+
+const parseSourceRecords = (source: IngestionSourceSpec, rawText: string, rawFindings: RawFindingInput[], rejects: IngestionReject[], sniffedDialects: Record<string, CsvSniffResult>): readonly Record<string, unknown>[] => {
+  const format = source.format ?? (source.path.endsWith(".jsonl") ? "jsonl" : (source.path.endsWith(".csv") ? "csv" : (source.path.endsWith(".tsv") ? "tsv" : "json")));
+  return format === "jsonl" ? parseJsonlRecords(source, rawText, rawFindings, rejects) : ((format === "csv") || (format === "tsv") ? parseCsvRecords(source, format, rawText, rawFindings, rejects, sniffedDialects) : parseJsonRecords(source, rawText, rawFindings));
 };
 
 const extractSingleRecord = (state: RowExtractionState, source: IngestionSourceSpec, rec: Record<string, unknown>, idx: number): boolean => {
@@ -409,6 +463,7 @@ const extractSingleRecord = (state: RowExtractionState, source: IngestionSourceS
   }
   if (missingRequired) {
     {
+      state.rejects.push({ "column": 1, "detail": "missing required column(s)", "kind": "missing_required_column", "line": (idx + 1), "raw": JSON.stringify(rec), "source": source.path });
       return false;
     }
   }
@@ -420,6 +475,7 @@ const extractSingleRecord = (state: RowExtractionState, source: IngestionSourceS
       if ((prev !== undefined) && (prev !== fullVal)) {
         {
           state.rawFindings.push({ "detail": `duplicate key ${kVal} with conflicting column values`, "kind": "contested", "question": "key-uniqueness", "source": reader, where });
+          state.rejects.push({ "column": 1, "detail": `duplicate key ${kVal} with conflicting column values`, "kind": "duplicate_conflicting_key", "line": (idx + 1), "raw": JSON.stringify(rec), "source": source.path });
           return false;
         }
       }
@@ -459,7 +515,7 @@ const ingestSingleSource = (state: RowExtractionState, source: IngestionSourceSp
     }
   }
   filesRead.push({ "path": source.path, "reader": ((source.reader ?? source.format) ?? "json") });
-  const records = parseSourceRecords(source, rawText, state.rawFindings);
+  const records = parseSourceRecords(source, rawText, state.rawFindings, state.rejects, state.sniffedDialects);
   let validFromSource = 0;
   for (let idx = 0; idx < records.length; idx += 1) {
     {
@@ -483,9 +539,11 @@ export const ingestInMemory = (manifest: IngestionManifest, files: Readonly<Reco
   const filesRead: { path: string; reader: string }[] = [] as { path: string; reader: string }[];
   const rawFindings: RawFindingInput[] = [] as RawFindingInput[];
   const rows: IngestionRow[] = [] as IngestionRow[];
+  const rejects: IngestionReject[] = [] as IngestionReject[];
+  const sniffedDialects: Record<string, CsvSniffResult> = {  } as Record<string, CsvSniffResult>;
   const rawKeyIndices = ((manifest.key ?? [])).map(((col) => manifest.columns.indexOf(col)));
   const keyIndices = rawKeyIndices.every(((k) => k >= 0)) ? rawKeyIndices : [];
-  const state: RowExtractionState = { keyIndices, manifest, rawFindings, "requiredSet": new Set((manifest.requiredColumns ?? [])), rows, "seenKeys": new Map<string, string>() };
+  const state: RowExtractionState = { keyIndices, manifest, rawFindings, rejects, "requiredSet": new Set((manifest.requiredColumns ?? [])), rows, "seenKeys": new Map<string, string>(), sniffedDialects };
   for (const source of manifest.sources) {
     {
       ingestSingleSource(state, source, files, filesRead);
@@ -494,7 +552,7 @@ export const ingestInMemory = (manifest: IngestionManifest, files: Readonly<Reco
   const __d0 = collectLandmarks(manifest, files);
   const landmarks = __d0.landmarks;
   const landmarkSites = __d0.landmarkSites;
-  return evaluateIngestionFindings({ ...((manifest.checks === undefined ? {  } : { "checks": manifest.checks })), "columns": manifest.columns, ...((manifest.ignored === undefined ? {  } : { "filesIgnored": manifest.ignored })), filesRead, filesSeen, ...((manifest.key === undefined ? {  } : { "key": manifest.key })), landmarks, landmarkSites, rawFindings, "relation": manifest.relation, rows });
+  return evaluateIngestionFindings({ ...((manifest.checks === undefined ? {  } : { "checks": manifest.checks })), "columns": manifest.columns, ...((manifest.ignored === undefined ? {  } : { "filesIgnored": manifest.ignored })), filesRead, filesSeen, ...((manifest.key === undefined ? {  } : { "key": manifest.key })), landmarks, landmarkSites, rawFindings, rejects, "relation": manifest.relation, rows, ...(((Object.keys(sniffedDialects)).length > 0 ? { sniffedDialects } : {  })) });
 };
 
 const listFilesRecursive = async (rootDir: string, currentDir: string, out: Record<string, string>): Promise<void> => {
@@ -678,4 +736,21 @@ export const ingestContractSpec = (doc: unknown, sourceUri = "inline://contract.
 /** Reads and ingests a local JSON or YAML asyncapi, openapi, avro, or json-schema contract file with safe root-contained local $ref resolution. */
 export const ingestContractSpecFromFile = (filePath: string, rootDir?: string): ContractIngestReport => {
   return ingestContractSpecFileImpl(filePath, rootDir);
+};
+
+/** Sniffs CSV/TSV dialect, header presence, column schema, MatchAndReplace mismatches, and confidence warnings. */
+export const sniffCsv = (rawText: string, options: CsvDialectOptions = {}): CsvSniffResult =>
+  sniffCsvDialect(rawText, options);
+
+/** Declaratively sniffs and ingests a standalone CSV/TSV text into a Lion relation alongside non-aborting queryable ingest_reject and ingest_finding facts. */
+export const ingestCsvText = (rawText: string, options: { readonly csv?: CsvDialectOptions; readonly key?: readonly string[]; readonly relation?: string; readonly requiredColumns?: readonly string[]; readonly sourcePath?: string } = {}): Effect.Effect<IngestionReport, unknown> => {
+  const sourcePath = options.sourcePath ?? "inline.csv";
+  const csvOpts = options.csv ?? {  };
+  const sniffed = sniffCsvDialect(rawText, csvOpts);
+  const cols = sniffed.columns.map(((c) => c.name));
+  const format = sourcePath.endsWith(".tsv") ? "tsv" : "csv";
+  const manifest = { "columns": cols, ...((options.key === undefined ? {  } : { "key": options.key })), "relation": options.relation ?? "csv_row", ...((options.requiredColumns === undefined ? {  } : { "requiredColumns": options.requiredColumns })), "sources": [{ "csv": csvOpts, format, "path": sourcePath }] } as IngestionManifest;
+  const files = {  } as Record<string, string>;
+  files[sourcePath] = rawText;
+  return ingestInMemory(manifest, files);
 };

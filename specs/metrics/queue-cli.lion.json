@@ -59,6 +59,12 @@
       ]
     },
     {
+      "from": "./ops-kernel.ts",
+      "names": [
+        "isLeaseWallClockExpired"
+      ]
+    },
+    {
       "from": "./project-db-collectors.ts",
       "names": [
         "assertSafeProjectDbWritePath",
@@ -2329,6 +2335,43 @@
             "ms"
           ]
         ]
+      ]
+    },
+    {
+      "name": "queryWallClockExpiredLeaseTaskIds",
+      "doc": "Returns the set of task IDs whose latest (maximum expires_at) work/lease row has expired in real wall-clock time (>= 1e12 and <= wallNowMs), breaking the stale work/clock Catch-22 deadlock without falsely expiring renewed epochs or synthetic unit test clocks.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["wallNowMs", "number", [".call", ["global", "Date"], "now"]]
+      ],
+      "returns": "Promise<ReadonlySet<string>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "rows", ["ts/await", ["querySimpleRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/lease"], ["quote", "?task_id"], ["quote", "?_agent"], ["quote", "?_epoch"], ["quote", "?expires_at"]]]]]],
+        ["define", "maxExpByTask", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "row",
+          "rows",
+          [
+            "block",
+            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "task_id"]], ["quote", ""]]]],
+            ["define", "exp", ["ts/call", ["global", "Number"], ["??", ["index", "row", ["quote", "expires_at"]], 0]]],
+            ["define", "prev", ["??", [".call", "maxExpByTask", "get", "tid"], -1]],
+            ["if", ["and", ["number/greaterThan", [".", "tid", "length"], 0], ["number/greaterThan", "exp", "prev"]], [".call", "maxExpByTask", "set", "tid", "exp"]]
+          ]
+        ],
+        ["define", "expired", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "entry",
+          [".call", "maxExpByTask", "entries"],
+          ["if", ["isLeaseWallClockExpired", ["index", "entry", 1], "wallNowMs"], [".call", "expired", "add", ["index", "entry", 0]]]
+        ],
+        ["return", "expired"]
       ]
     },
     {

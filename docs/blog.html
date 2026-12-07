@@ -189,6 +189,13 @@
           <div class="blog-tags"><span class="blog-tag">storage</span><span class="blog-tag">prolly</span><span class="blog-tag">lsm-spine</span><span class="blog-tag">compression</span><span class="blog-tag">duckdb</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/csv-sniffer-rejects-and-unicode-span-carets.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Multi-Phase CSV/TSV Sniffing, Queryable ingest_reject Rows, and Unicode Source-Span Carets in @lionlang/cli</h2>
+          <p class="blog-card-summary">Adopted from DuckDB research with 0 @lionlang/core LOC: lion ingest now auto-sniffs CSV/TSV dialects, headers, and join-semilattice schemas, enforces DuckDB MatchAndReplace mismatch checks and ambiguity warnings, routes malformed rows into queryable Datalog ingest_reject facts without aborting, and renders Unicode grapheme-width source-span carets across CLI parse, check, and ingest diagnostics — backed by 9 kernel-checked spec theorems, 6 formal proofs, and a 5-check TLA+ behavioral model.</p>
+          <div class="blog-tags"><span class="blog-tag">cli</span><span class="blog-tag">ingest</span><span class="blog-tag">csv</span><span class="blog-tag">duckdb</span><span class="blog-tag">diagnostics</span><span class="blog-tag">formal-verification</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/dogfood-agent-resilience-and-self-repair.html">
           <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">Fixing Three Dogfood Worker Failure Classes Behind Lion&#39;s Self-Eval Regressions</h2>
@@ -238,11 +245,32 @@
           <div class="blog-tags"><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">merge-driver</span><span class="blog-tag">testing</span><span class="blog-tag">dogfooding</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/qa-inspector-and-surface-precision.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Built-In Live QA Change Inspector and Visual-Only Surface Precision in Mission Control</h2>
+          <p class="blog-card-summary">Solves live-QA mental-model friction caught during manual review: ranks UI/CLI files ahead of root boilerplate in Mission Control&#39;s new inline Live QA Change Inspector, exposes fail-closed /api/ops/qa-diff and /api/ops/doc/* links, narrows Mission Control&#39;s UI surface strictly to visual UI files (auto-graduating backend ops/proof false positives), and reaches 200/200 verified formal/TLA+ proofs with 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">mission-control</span><span class="blog-tag">qa</span><span class="blog-tag">ux</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">dogfooding</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/qa-verify-hygiene-and-ceiling-headroom.html">
           <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>3 min read</span></div>
           <h2 class="blog-card-title">10-Second Live QA Cards, Closed-Loop Principle Proposals, Safe Temp-Worktree Hygiene, and Policy Ceiling Headroom</h2>
           <p class="blog-card-summary">Lion Mission Control now enriches every awaiting_qa UI/CLI item with exact landed files, git shortstat diffs, and deterministic 10-second verification commands, auto-proposes draft User Principles from misalignment feedback, integrates Intent Alignment into Self-Eval, prunes orphaned /tmp worktrees fail-closed, and restores 250–515 lines of ceiling headroom across work-queue.ts, ops-control-plane tests, and extract-ts-core.ts with 0 LOC added to @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">alignment</span><span class="blog-tag">qa</span><span class="blog-tag">hygiene</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/rex-wave5-binary-pty-streaming.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Wave 5: Real-Time Binary PTY Streaming (data.connect / rex.data.terminal.v1) for &lt;lion-rex-canvas&gt;</h2>
+          <p class="blog-card-summary">Upgrading &lt;lion-rex-canvas&gt; xterm.js tiles from 1 Hz SSE ?format=vt snapshots to sub-50ms incremental binary PTY streaming over Rex&#39;s ticketed data.connect /api/data channel with spec-extracted RFC 6455 framing, OSC-52 stripping, strict 64 KiB byte caps, 4-predicate loopback WebSocket admission, unsafe_rex_write gating, and 6 kernel-verified Lion &amp; TLA+ proofs.</p>
+          <div class="blog-tags"><span class="blog-tag">rex</span><span class="blog-tag">pty-streaming</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">canvas</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/rex-wave5-multi-host-federation.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Wave 5: Multi-Host Rex Canvas Federation with Live --server &lt;host&gt; Switching and Shared Datalog attention_needed</h2>
+          <p class="blog-card-summary">Federating local and remote Superlogical Rex servers onto one &lt;lion-rex-canvas&gt; with live --server &lt;host&gt; host-switching, fail-closed CLI target validation, collision-free host-scoped IDs, non-overlapping per-host visual clustering, unified Datalog attention_needed routing, and 12 kernel-verified Lion &amp; TLA+ proofs.</p>
+          <div class="blog-tags"><span class="blog-tag">rex</span><span class="blog-tag">multi-host</span><span class="blog-tag">federation</span><span class="blog-tag">datalog</span><span class="blog-tag">tla-plus</span><span class="blog-tag">canvas</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/self-reviewing-autonomous-research-and-auto-queue.html">
@@ -292,6 +320,13 @@
           <h2 class="blog-card-title">Fail-Closed Test Isolation for Lion&#39;s Shared SQLite Project DB and Automatic Orphan Merge-Rejection Pruning</h2>
           <p class="blog-card-summary">Eliminating test-to-production SQLite pollution at the runtime boundary with a kernel-verified guard across all writable DB/fleet entrypoints, plus automatic orphan work/merge_rejection pruning — 123/123 formal proofs &amp; TLA+ checks and 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">testing</span><span class="blog-tag">sqlite</span><span class="blog-tag">merge-queue</span><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">formal-verification</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/typed-hole-live-incomplete-eval.html">
+          <div class="blog-card-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Typed Hole Membranes in @lionlang/repl: Live Feedback Around Incomplete Lion Programs</h2>
+          <p class="blog-card-summary">Hazel-inspired opt-in typed hole membranes in @lionlang/repl: pure AST lowering and bounded runtime-error isolation keep complete expressions and Datalog queries evaluating live around missing or erroneous sub-expressions with 0 @lionlang/core LOC, 16 formal/TLA+ proofs, and verified @lionlang/ui views.</p>
+          <div class="blog-tags"><span class="blog-tag">repl</span><span class="blog-tag">moldable-ux</span><span class="blog-tag">typed-holes</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/unified-queue-selective-qa-and-intent-alignment.html">

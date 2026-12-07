@@ -474,6 +474,106 @@
           ]
         ],
         [
+          ".call",
+          "forms",
+          "push",
+          [
+            "array/make",
+            [
+              "quote",
+              "relation"
+            ],
+            [
+              "quote",
+              "ingest_reject"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "source"
+              ],
+              [
+                "quote",
+                "line"
+              ],
+              [
+                "quote",
+                "column"
+              ],
+              [
+                "quote",
+                "kind"
+              ],
+              [
+                "quote",
+                "raw"
+              ],
+              [
+                "quote",
+                "detail"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "rej",
+          "rejects",
+          [
+            "block",
+            [
+              ".call",
+              "forms",
+              "push",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "fact"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "ingest_reject"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "source"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "line"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "column"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "kind"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "raw"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "detail"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
           "forms"
         ]
@@ -500,6 +600,10 @@
         [
           "findings",
           "readonly IngestionFinding[]"
+        ],
+        [
+          "rejects",
+          "readonly IngestionReject[] = []"
         ]
       ],
       "returns": "readonly unknown[]",
@@ -878,6 +982,73 @@
           ]
         ],
         [
+          "for-of",
+          "rej",
+          [
+            "??",
+            [
+              ".",
+              "input",
+              "rejects"
+            ],
+            [
+              "array/make"
+            ]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "facts",
+              "push",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "fact"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "raw_reject"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "source"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "line"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "column"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "kind"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "raw"
+                  ],
+                  [
+                    ".",
+                    "rej",
+                    "detail"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
           "facts"
         ]
@@ -1087,87 +1258,176 @@
           ]
         ],
         [
+          "define",
+          "rejects",
+          [
+            "??",
+            [
+              ".",
+              "input",
+              "rejects"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
           "return",
-          {
-            "diagnosticCount": [
-              "number/subtract",
+          [
+            "object/spread",
+            [
+              "prop",
+              "diagnosticCount",
               [
-                ".",
-                "findings",
-                "length"
-              ],
-              "lossCount"
-            ],
-            "findings": "findings",
-            "lionProgram": [
-              "buildOutputLionProgram",
-              [
-                ".",
-                "input",
-                "relation"
-              ],
-              [
-                ".",
-                "input",
-                "columns"
-              ],
-              [
-                ".",
-                "input",
-                "key"
-              ],
-              "rows",
-              "findings"
-            ],
-            "lossCount": "lossCount",
-            "ok": [
-              "and",
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  [
-                    ".",
-                    "result",
-                    "clean"
-                  ],
-                  "length"
-                ],
-                0
-              ],
-              [
-                "=",
-                "lossCount",
-                0
-              ]
-            ],
-            "quiet": [
-              "and",
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  [
-                    ".",
-                    "result",
-                    "quiet"
-                  ],
-                  "length"
-                ],
-                0
-              ],
-              [
-                "=",
+                "number/subtract",
                 [
                   ".",
                   "findings",
                   "length"
                 ],
-                0
+                "lossCount"
               ]
             ],
-            "rows": "rows"
-          }
+            [
+              "prop",
+              "findings",
+              "findings"
+            ],
+            [
+              "prop",
+              "lionProgram",
+              [
+                "buildOutputLionProgram",
+                [
+                  ".",
+                  "input",
+                  "relation"
+                ],
+                [
+                  ".",
+                  "input",
+                  "columns"
+                ],
+                [
+                  ".",
+                  "input",
+                  "key"
+                ],
+                "rows",
+                "findings",
+                "rejects"
+              ]
+            ],
+            [
+              "prop",
+              "lossCount",
+              "lossCount"
+            ],
+            [
+              "prop",
+              "ok",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "result",
+                      "clean"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "=",
+                  "lossCount",
+                  0
+                ]
+              ]
+            ],
+            [
+              "prop",
+              "quiet",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "result",
+                      "quiet"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "findings",
+                    "length"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            [
+              "prop",
+              "rejectCount",
+              [
+                ".",
+                "rejects",
+                "length"
+              ]
+            ],
+            [
+              "prop",
+              "rejects",
+              "rejects"
+            ],
+            [
+              "prop",
+              "rows",
+              "rows"
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "input",
+                      "sniffedDialects"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  {}
+                ],
+                [
+                  "else",
+                  {
+                    "sniffedDialects": [
+                      ".",
+                      "input",
+                      "sniffedDialects"
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
         ]
       ],
       "export": true,
@@ -1389,6 +1649,52 @@
                         "source": "reader",
                         "where": "where"
                       }
+                    ],
+                    [
+                      ".call",
+                      "rejects",
+                      "push",
+                      {
+                        "column": 1,
+                        "detail": [
+                          "template",
+                          [
+                            "quote",
+                            "line "
+                          ],
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            [
+                              "number/add",
+                              "i",
+                              1
+                            ]
+                          ],
+                          [
+                            "quote",
+                            " is not a JSON object"
+                          ]
+                        ],
+                        "kind": [
+                          "quote",
+                          "malformed_json"
+                        ],
+                        "line": [
+                          "number/add",
+                          "i",
+                          1
+                        ],
+                        "raw": "trimmed",
+                        "source": [
+                          ".",
+                          "source",
+                          "path"
+                        ]
+                      }
                     ]
                   ]
                 ]
@@ -1397,36 +1703,41 @@
               [
                 "block",
                 [
+                  "define",
+                  "errMsg",
+                  [
+                    "cond",
+                    [
+                      [
+                        "instanceof",
+                        "err",
+                        "Error"
+                      ],
+                      [
+                        ".",
+                        "err",
+                        "message"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "err"
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   ".call",
                   "rawFindings",
                   "push",
                   {
-                    "detail": [
-                      "cond",
-                      [
-                        [
-                          "instanceof",
-                          "err",
-                          "Error"
-                        ],
-                        [
-                          ".",
-                          "err",
-                          "message"
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          "err"
-                        ]
-                      ]
-                    ],
+                    "detail": "errMsg",
                     "kind": [
                       "quote",
                       "unreadable"
@@ -1437,6 +1748,30 @@
                     ],
                     "source": "reader",
                     "where": "where"
+                  }
+                ],
+                [
+                  ".call",
+                  "rejects",
+                  "push",
+                  {
+                    "column": 1,
+                    "detail": "errMsg",
+                    "kind": [
+                      "quote",
+                      "malformed_json"
+                    ],
+                    "line": [
+                      "number/add",
+                      "i",
+                      1
+                    ],
+                    "raw": "trimmed",
+                    "source": [
+                      ".",
+                      "source",
+                      "path"
+                    ]
                   }
                 ]
               ]
@@ -1462,6 +1797,10 @@
         [
           "rawFindings",
           "RawFindingInput[]"
+        ],
+        [
+          "rejects",
+          "IngestionReject[]"
         ]
       ],
       "returns": "readonly Record<string, unknown>[]",
@@ -1784,44 +2123,78 @@
     {
       "body": [
         "begin",
+        ["define", "reader", ["??", [".", "source", "reader"], ["string/concat", "format", ["quote", "-reader"]]]],
+        ["define", "csvOpts", ["??", [".", "source", "csv"], {}]],
+        ["define", "parsed", ["parseCsvTable", "rawText", [".", "source", "path"], "csvOpts"]],
+        ["set!", ["index", "sniffedDialects", [".", "source", "path"]], [".", "parsed", "sniff"]],
+        [
+          "for-of",
+          "warn",
+          [".", "parsed", "warnings"],
+          [
+            ".call",
+            "rawFindings",
+            "push",
+            {
+              "detail": "warn",
+              "kind": ["quote", "contested"],
+              "question": ["quote", "csv-dialect"],
+              "source": "reader",
+              "where": [".", "source", "path"]
+            }
+          ]
+        ],
+        [
+          "for-of",
+          "rej",
+          [".", "parsed", "rejects"],
+          [
+            "block",
+            [".call", "rejects", "push", "rej"],
+            [
+              ".call",
+              "rawFindings",
+              "push",
+              {
+                "detail": [".", "rej", "detail"],
+                "kind": ["classifyRejectFindingKind", [".", "rej", "kind"]],
+                "question": ["quote", "csv-parse"],
+                "source": "reader",
+                "where": ["string/concat", [".", "source", "path"], ["quote", ":"], ["ts/call", ["global", "String"], [".", "rej", "line"]], ["quote", ":"], ["ts/call", ["global", "String"], [".", "rej", "column"]]]
+              }
+            ]
+          ]
+        ],
+        ["return", [".", "parsed", "records"]]
+      ],
+      "export": false,
+      "name": "parseCsvRecords",
+      "params": [
+        ["source", "IngestionSourceSpec"],
+        ["format", "\"csv\" | \"tsv\""],
+        ["rawText", "string"],
+        ["rawFindings", "RawFindingInput[]"],
+        ["rejects", "IngestionReject[]"],
+        ["sniffedDialects", "Record<string, CsvSniffResult>"]
+      ],
+      "returns": "readonly Record<string, unknown>[]",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
         [
           "define",
           "format",
           [
             "??",
-            [
-              ".",
-              "source",
-              "format"
-            ],
+            [".", "source", "format"],
             [
               "cond",
-              [
-                [
-                  ".call",
-                  [
-                    ".",
-                    "source",
-                    "path"
-                  ],
-                  "endsWith",
-                  [
-                    "quote",
-                    ".jsonl"
-                  ]
-                ],
-                [
-                  "quote",
-                  "jsonl"
-                ]
-              ],
-              [
-                "else",
-                [
-                  "quote",
-                  "json"
-                ]
-              ]
+              [[".call", [".", "source", "path"], "endsWith", ["quote", ".jsonl"]], ["quote", "jsonl"]],
+              [[".call", [".", "source", "path"], "endsWith", ["quote", ".csv"]], ["quote", "csv"]],
+              [[".call", [".", "source", "path"], "endsWith", ["quote", ".tsv"]], ["quote", "tsv"]],
+              ["else", ["quote", "json"]]
             ]
           ]
         ],
@@ -1829,31 +2202,9 @@
           "return",
           [
             "cond",
-            [
-              [
-                "=",
-                "format",
-                [
-                  "quote",
-                  "jsonl"
-                ]
-              ],
-              [
-                "parseJsonlRecords",
-                "source",
-                "rawText",
-                "rawFindings"
-              ]
-            ],
-            [
-              "else",
-              [
-                "parseJsonRecords",
-                "source",
-                "rawText",
-                "rawFindings"
-              ]
-            ]
+            [["=", "format", ["quote", "jsonl"]], ["parseJsonlRecords", "source", "rawText", "rawFindings", "rejects"]],
+            [["or", ["=", "format", ["quote", "csv"]], ["=", "format", ["quote", "tsv"]]], ["parseCsvRecords", "source", "format", "rawText", "rawFindings", "rejects", "sniffedDialects"]],
+            ["else", ["parseJsonRecords", "source", "rawText", "rawFindings"]]
           ]
         ]
       ],
@@ -1871,6 +2222,14 @@
         [
           "rawFindings",
           "RawFindingInput[]"
+        ],
+        [
+          "rejects",
+          "IngestionReject[]"
+        ],
+        [
+          "sniffedDialects",
+          "Record<string, CsvSniffResult>"
         ]
       ],
       "returns": "readonly Record<string, unknown>[]",
@@ -2065,6 +2424,19 @@
           [
             "block",
             [
+              ".call",
+              [".", "state", "rejects"],
+              "push",
+              {
+                "column": 1,
+                "detail": ["quote", "missing required column(s)"],
+                "kind": ["quote", "missing_required_column"],
+                "line": ["number/add", "idx", 1],
+                "raw": [".call", ["global", "JSON"], "stringify", "rec"],
+                "source": [".", "source", "path"]
+              }
+            ],
+            [
               "return",
               false
             ]
@@ -2202,6 +2574,19 @@
                     ],
                     "source": "reader",
                     "where": "where"
+                  }
+                ],
+                [
+                  ".call",
+                  [".", "state", "rejects"],
+                  "push",
+                  {
+                    "column": 1,
+                    "detail": ["template", ["quote", "duplicate key "], "kVal", ["quote", " with conflicting column values"]],
+                    "kind": ["quote", "duplicate_conflicting_key"],
+                    "line": ["number/add", "idx", 1],
+                    "raw": [".call", ["global", "JSON"], "stringify", "rec"],
+                    "source": [".", "source", "path"]
                   }
                 ],
                 [
@@ -2531,6 +2916,16 @@
               ".",
               "state",
               "rawFindings"
+            ],
+            [
+              ".",
+              "state",
+              "rejects"
+            ],
+            [
+              ".",
+              "state",
+              "sniffedDialects"
             ]
           ]
         ],
@@ -2794,6 +3189,28 @@
         ],
         [
           "define",
+          "rejects",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "IngestionReject[]"
+          ],
+          "IngestionReject[]"
+        ],
+        [
+          "define",
+          "sniffedDialects",
+          [
+            "as",
+            {},
+            "Record<string, CsvSniffResult>"
+          ],
+          "Record<string, CsvSniffResult>"
+        ],
+        [
+          "define",
           "rawKeyIndices",
           [
             ".call",
@@ -2866,6 +3283,7 @@
             "keyIndices": "keyIndices",
             "manifest": "manifest",
             "rawFindings": "rawFindings",
+            "rejects": "rejects",
             "requiredSet": [
               "new",
               "Set",
@@ -2885,7 +3303,8 @@
             "seenKeys": [
               "new",
               "Map<string, string>"
-            ]
+            ],
+            "sniffedDialects": "sniffedDialects"
           },
           "RowExtractionState"
         ],
@@ -3067,6 +3486,11 @@
               ],
               [
                 "prop",
+                "rejects",
+                "rejects"
+              ],
+              [
+                "prop",
                 "relation",
                 [
                   ".",
@@ -3078,6 +3502,38 @@
                 "prop",
                 "rows",
                 "rows"
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Object"
+                          ],
+                          "keys",
+                          "sniffedDialects"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ],
+                    {
+                      "sniffedDialects": "sniffedDialects"
+                    }
+                  ],
+                  [
+                    "else",
+                    {}
+                  ]
+                ]
               ]
             ]
           ]
@@ -4804,6 +5260,41 @@
       ],
       "returns": "ContractIngestReport",
       "runtimeOnly": true
+    },
+    {
+      "body": ["sniffCsvDialect", "rawText", "options"],
+      "doc": "Sniffs CSV/TSV dialect, header presence, column schema, MatchAndReplace mismatches, and confidence warnings.",
+      "export": true,
+      "name": "sniffCsv",
+      "params": [
+        ["rawText", "string"],
+        ["options", "CsvDialectOptions = {}"]
+      ],
+      "returns": "CsvSniffResult",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "sourcePath", ["??", [".", "options", "sourcePath"], ["quote", "inline.csv"]]],
+        ["define", "csvOpts", ["??", [".", "options", "csv"], {}]],
+        ["define", "sniffed", ["sniffCsvDialect", "rawText", "csvOpts"]],
+        ["define", "cols", [".call", [".", "sniffed", "columns"], "map", ["lambda", ["c"], [".", "c", "name"]]]],
+        ["define", "format", ["cond", [[".call", "sourcePath", "endsWith", ["quote", ".tsv"]], ["quote", "tsv"]], ["else", ["quote", "csv"]]]],
+        ["define", "manifest", ["as", ["object/spread", ["prop", "columns", "cols"], ["...", ["cond", [["=", [".", "options", "key"], ["undefined"]], {}], ["else", { "key": [".", "options", "key"] }]]], ["prop", "relation", ["??", [".", "options", "relation"], ["quote", "csv_row"]]], ["...", ["cond", [["=", [".", "options", "requiredColumns"], ["undefined"]], {}], ["else", { "requiredColumns": [".", "options", "requiredColumns"] }]]], ["prop", "sources", ["array/make", { "csv": "csvOpts", "format": "format", "path": "sourcePath" }]]], "IngestionManifest"]],
+        ["define", "files", ["as", {}, "Record<string, string>"]],
+        ["set!", ["index", "files", "sourcePath"], "rawText"],
+        ["return", ["ingestInMemory", "manifest", "files"]]
+      ],
+      "doc": "Declaratively sniffs and ingests a standalone CSV/TSV text into a Lion relation alongside non-aborting queryable ingest_reject and ingest_finding facts.",
+      "export": true,
+      "name": "ingestCsvText",
+      "params": [
+        ["rawText", "string"],
+        ["options", "{ readonly csv?: CsvDialectOptions; readonly key?: readonly string[]; readonly relation?: string; readonly requiredColumns?: readonly string[]; readonly sourcePath?: string } = {}"]
+      ],
+      "returns": "Effect.Effect<IngestionReport, unknown>",
+      "runtimeOnly": true
     }
   ],
   "module": "cli-ingest",
@@ -4909,6 +5400,25 @@
       ]
     },
     {
+      "from": "./csv-sniffer-kernel.ts",
+      "fromSpec": "specs/cli/csv-sniffer-kernel.lion.json",
+      "names": [
+        "classifyRejectFindingKind"
+      ]
+    },
+    {
+      "from": "./csv-sniffer.ts",
+      "fromSpec": "specs/cli/csv-sniffer.lion.json",
+      "names": [
+        "parseCsvTable",
+        "sniffCsvDialect"
+      ],
+      "typeNames": [
+        "CsvDialectOptions",
+        "CsvSniffResult"
+      ]
+    },
+    {
       "from": "./ingest-rules.json",
       "defaultName": "ingestRulesProgram"
     }
@@ -4922,6 +5432,27 @@
         "ContractIngestReport",
         "ContractMessageRecord",
         "ContractServiceRecord"
+      ]
+    },
+    {
+      "from": "./csv-sniffer-kernel.ts",
+      "typeNames": [
+        "CsvOptionMatchResult",
+        "CsvRejectReason",
+        "CsvScalarType",
+        "CsvSnifferConfidence",
+        "CsvStoreRejectsStatus"
+      ]
+    },
+    {
+      "from": "./csv-sniffer.ts",
+      "typeNames": [
+        "CsvColumnSchema",
+        "CsvDialectMismatch",
+        "CsvDialectOptions",
+        "CsvParseResult",
+        "CsvRejectRecord",
+        "CsvSniffResult"
       ]
     },
     {
@@ -4951,12 +5482,13 @@
     "IngestionLandmark": "{\n  readonly card: LandmarkCard;\n  readonly name: string;\n  readonly parent?: string;\n  readonly paths?: readonly string[];\n}",
     "IngestionDeclaredCheck": "{\n  readonly card?: string;\n  readonly name: string;\n  readonly reason: string;\n  readonly underLandmark: string;\n}",
     "IngestionIgnoredFile": "{\n  readonly path: string;\n  readonly reason: string;\n}",
-    "IngestionSourceSpec": "{\n  readonly format?: \"json\" | \"jsonl\";\n  readonly minRows?: number;\n  readonly path: string;\n  readonly reader?: string;\n}",
+    "IngestionReject": "{\n  readonly caretContext?: string | undefined;\n  readonly column: number;\n  readonly detail: string;\n  readonly kind: string;\n  readonly line: number;\n  readonly raw: string;\n  readonly source: string;\n}",
+    "IngestionSourceSpec": "{\n  readonly csv?: CsvDialectOptions;\n  readonly format?: \"json\" | \"jsonl\" | \"csv\" | \"tsv\";\n  readonly minRows?: number;\n  readonly path: string;\n  readonly reader?: string;\n}",
     "IngestionManifest": "{\n  readonly checks?: readonly IngestionDeclaredCheck[];\n  readonly columns: readonly string[];\n  readonly ignored?: readonly IngestionIgnoredFile[];\n  readonly key?: readonly string[];\n  readonly landmarks?: readonly IngestionLandmark[];\n  readonly relation: string;\n  readonly requiredColumns?: readonly string[];\n  readonly sources: readonly IngestionSourceSpec[];\n}",
     "IngestionRow": "{\n  readonly source: string;\n  readonly values: readonly unknown[];\n}",
-    "IngestionInput": "{\n  readonly checks?: readonly IngestionDeclaredCheck[];\n  readonly columns?: readonly string[];\n  readonly filesIgnored?: readonly IngestionIgnoredFile[];\n  readonly filesRead?: readonly {\n    readonly path: string;\n    readonly reader: string;\n  }[];\n  readonly filesSeen?: readonly string[];\n  readonly key?: readonly string[];\n  readonly landmarkSites?: readonly {\n    readonly name: string;\n    readonly path: string;\n  }[];\n  readonly landmarks?: readonly {\n    readonly card: LandmarkCard;\n    readonly name: string;\n    readonly parent: string;\n  }[];\n  readonly rawFindings?: readonly RawFindingInput[];\n  readonly relation?: string;\n  readonly rows?: readonly IngestionRow[];\n}",
-    "IngestionReport": "{\n  readonly diagnosticCount: number;\n  readonly findings: readonly IngestionFinding[];\n  readonly lionProgram: readonly unknown[];\n  readonly lossCount: number;\n  readonly ok: boolean;\n  readonly quiet: boolean;\n  readonly rows: readonly IngestionRow[];\n}",
-    "private:RowExtractionState": "{\n  readonly keyIndices: readonly number[];\n  readonly manifest: IngestionManifest;\n  readonly rawFindings: RawFindingInput[];\n  readonly requiredSet: ReadonlySet<string>;\n  readonly rows: IngestionRow[];\n  readonly seenKeys: Map<string, string>;\n}",
+    "IngestionInput": "{\n  readonly checks?: readonly IngestionDeclaredCheck[];\n  readonly columns?: readonly string[];\n  readonly filesIgnored?: readonly IngestionIgnoredFile[];\n  readonly filesRead?: readonly {\n    readonly path: string;\n    readonly reader: string;\n  }[];\n  readonly filesSeen?: readonly string[];\n  readonly key?: readonly string[];\n  readonly landmarkSites?: readonly {\n    readonly name: string;\n    readonly path: string;\n  }[];\n  readonly landmarks?: readonly {\n    readonly card: LandmarkCard;\n    readonly name: string;\n    readonly parent: string;\n  }[];\n  readonly rawFindings?: readonly RawFindingInput[];\n  readonly rejects?: readonly IngestionReject[];\n  readonly relation?: string;\n  readonly rows?: readonly IngestionRow[];\n  readonly sniffedDialects?: Readonly<Record<string, CsvSniffResult>>;\n}",
+    "IngestionReport": "{\n  readonly diagnosticCount: number;\n  readonly findings: readonly IngestionFinding[];\n  readonly lionProgram: readonly unknown[];\n  readonly lossCount: number;\n  readonly ok: boolean;\n  readonly quiet: boolean;\n  readonly rejectCount: number;\n  readonly rejects: readonly IngestionReject[];\n  readonly rows: readonly IngestionRow[];\n  readonly sniffedDialects?: Readonly<Record<string, CsvSniffResult>>;\n}",
+    "private:RowExtractionState": "{\n  readonly keyIndices: readonly number[];\n  readonly manifest: IngestionManifest;\n  readonly rawFindings: RawFindingInput[];\n  readonly rejects: IngestionReject[];\n  readonly requiredSet: ReadonlySet<string>;\n  readonly rows: IngestionRow[];\n  readonly seenKeys: Map<string, string>;\n  readonly sniffedDialects: Record<string, CsvSniffResult>;\n}",
     "ExtractFactsOptions": "{\n  readonly chunkOverlap?: number | string;\n  readonly chunkSize?: number;\n  readonly evaluator?: (\n    candidate: ExtractedCandidate,\n    quotes: readonly AttachedQuote[],\n    evidenceContext: string\n  ) =>\n    | Effect.Effect<DecisionScores, unknown>\n    | Promise<DecisionScores>\n    | DecisionScores;\n  readonly extractor: (\n    chunk: PassageChunk,\n    numberedPrompt: string\n  ) =>\n    | Effect.Effect<readonly ExtractedCandidate[], unknown>\n    | Promise<readonly ExtractedCandidate[]>\n    | readonly ExtractedCandidate[];\n  readonly floors?: Partial<DecisionFloors>;\n  readonly journal?: JournaledDatabase;\n  readonly keepDocumentText?: boolean;\n  readonly maxPassageChars?: number;\n  readonly repairer?: (\n    candidate: ExtractedCandidate,\n    failedAxes: readonly string[],\n    quotes: readonly AttachedQuote[]\n  ) =>\n    | Effect.Effect<ExtractedCandidate, unknown>\n    | Promise<ExtractedCandidate>\n    | ExtractedCandidate;\n  readonly sentencePassages?: boolean;\n  readonly situator?: (\n    documentText: string,\n    chunk: PassageChunk\n  ) => Effect.Effect<string, unknown> | Promise<string> | string;\n  readonly supersedes?: readonly SupersedeEdgeInput[];\n}"
   },
   "types": {
