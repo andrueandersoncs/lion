@@ -70,7 +70,6 @@ tsconfig.*.json !merge
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
 biome.jsonc merge=lion-generated
-policy/spec-targets.json merge=lion-generated
 packages/agent/src/agy-session-kernel.ts merge=lion-generated
 packages/agent/src/agy-transport.ts merge=lion-generated
 packages/agent/src/board-kernel.ts merge=lion-generated
@@ -353,6 +352,7 @@ packages/metrics/capability.ts merge=lion-generated
 packages/metrics/efficacy.ts merge=lion-generated
 packages/metrics/git-hook-check.ts merge=lion-generated
 packages/metrics/jaz-eval.ts merge=lion-generated
+packages/metrics/lion-gates.ts merge=lion-generated
 packages/metrics/mcp-repo.ts merge=lion-generated
 packages/metrics/merge-queue.ts merge=lion-generated
 packages/metrics/mirrors.ts merge=lion-generated
@@ -429,6 +429,7 @@ packages/metrics/src/iteration-speed-telemetry.ts merge=lion-generated
 packages/metrics/src/jaz-eval-cli.ts merge=lion-generated
 packages/metrics/src/jaz-eval-kernel.ts merge=lion-generated
 packages/metrics/src/jaz-eval.ts merge=lion-generated
+packages/metrics/src/lion-cli-gates.ts merge=lion-generated
 packages/metrics/src/lion-compiler.ts merge=lion-generated
 packages/metrics/src/lockfile-workspace-versions.ts merge=lion-generated
 packages/metrics/src/loop-diff.ts merge=lion-generated
@@ -496,6 +497,7 @@ packages/metrics/src/policy/grammar-mcp-exhaustiveness.ts merge=lion-generated
 packages/metrics/src/policy/immutable-research-sources.ts merge=lion-generated
 packages/metrics/src/policy/iteration-speed-telemetry.ts merge=lion-generated
 packages/metrics/src/policy/lion-app-formal-artifacts.ts merge=lion-generated
+packages/metrics/src/policy/lion-cli-gates.ts merge=lion-generated
 packages/metrics/src/policy/living-arch-and-hook-hygiene.ts merge=lion-generated
 packages/metrics/src/policy/lockfile-workspace-version-sync.ts merge=lion-generated
 packages/metrics/src/policy/metrics-cli-flag-validation.ts merge=lion-generated
@@ -768,4 +770,5 @@ packages/ui/src/verify.ts merge=lion-generated
 packages/ui/src/viewport-controller.ts merge=lion-generated
 packages/ui/src/viewport-kernel.ts merge=lion-generated
 packages/ui/src/worker-rpc.ts merge=lion-generated
+policy/spec-targets.json merge=lion-generated
 # END LION-SPEC-TARGETS

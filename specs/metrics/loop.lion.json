@@ -986,75 +986,69 @@
     {
       "name": "readMeasure",
       "export": true,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
+      "params": [["text", "string"]],
       "returns": "",
       "runtimeOnly": true,
-      "body": {
-        "codeLines": [
-          "measureRow",
-          "text",
+      "body": [
+        "begin",
+        ["define", "arrStart", [".call", "text", "indexOf", ["quote", "["]]],
+        ["define", "arrEnd", [".call", "text", "lastIndexOf", ["quote", "]"]]],
+        [
+          "if",
+          ["and", ["number/greaterThanOrEqualTo", "arrStart", 0], ["number/greaterThan", "arrEnd", "arrStart"]],
           [
-            "quote",
-            "code lines"
-          ]
-        ],
-        "gridExceptions": [
-          "measureRow",
-          "text",
-          [
-            "quote",
-            "grid: exceptions"
-          ]
-        ],
-        "messages": [
-          "measureRow",
-          "text",
-          [
-            "quote",
-            "messages"
-          ]
-        ],
-        "undocumented": [
-          ".",
-          [
-            ".call",
+            "try",
             [
-              ".call",
-              "text",
-              "split",
+              "block",
+              ["define", "parsed", [".call", ["global", "JSON"], "parse", [".call", "text", "slice", "arrStart", ["number/add", "arrEnd", 1]]]],
               [
-                "quote",
-                "\n"
+                "if",
+                ["and", [".call", ["global", "Array"], "isArray", "parsed"], ["number/greaterThan", [".", "parsed", "length"], 0]],
+                [
+                  "block",
+                  ["define", "now", ["as", ["index", "parsed", ["number/subtract", [".", "parsed", "length"], 1]], "{ readonly code?: { readonly lines?: number }; readonly semantics?: { readonly cells?: readonly { readonly known?: string; readonly verdict?: string }[]; readonly grid?: { readonly exceptions?: number }; readonly vocabulary?: { readonly messages?: number } } | string }"]],
+                  ["define", "sem", ["cond", [["and", ["=", ["typeof", [".", "now", "semantics"]], ["quote", "object"]], ["not", ["=", [".", "now", "semantics"], ["null"]]]], [".", "now", "semantics"]], ["else", ["undefined"]]]],
+                  ["define", "cells", ["cond", [["and", ["not", ["=", "sem", ["undefined"]]], ["not", ["=", [".", "sem", "cells"], ["undefined"]]]], [".", "sem", "cells"]], ["else", ["array/make"]]]],
+                  [
+                    "define",
+                    "undoc",
+                    [
+                      ".",
+                      [
+                        ".call",
+                        "cells",
+                        "filter",
+                        ["lambda", ["c"], ["and", ["or", ["=", [".", "c", "verdict"], ["quote", "different"]], ["=", [".", "c", "verdict"], ["quote", "refused"]]], ["=", [".", "c", "known"], ["undefined"]]]]
+                      ],
+                      "length"
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "codeLines": ["cond", [["=", [".", "now", "code"], ["undefined"]], ["undefined"]], ["else", [".", [".", "now", "code"], "lines"]]],
+                      "gridExceptions": ["cond", [["or", ["=", "sem", ["undefined"]], ["=", [".", "sem", "grid"], ["undefined"]]], ["undefined"]], ["else", [".", [".", "sem", "grid"], "exceptions"]]],
+                      "messages": ["cond", [["or", ["=", "sem", ["undefined"]], ["=", [".", "sem", "vocabulary"], ["undefined"]]], ["undefined"]], ["else", [".", [".", "sem", "vocabulary"], "messages"]]],
+                      "undocumented": "undoc"
+                    }
+                  ]
+                ]
               ]
             ],
-            "filter",
-            [
-              "lambda",
-              [
-                [
-                  "row",
-                  ""
-                ]
-              ],
-              [
-                ".call",
-                "row",
-                "includes",
-                [
-                  "quote",
-                  "NOT DOCUMENTED"
-                ]
-              ]
-            ]
-          ],
-          "length"
+            "_err",
+            ["block"]
+          ]
+        ],
+        [
+          "return",
+          {
+            "codeLines": ["measureRow", "text", ["quote", "code lines"]],
+            "gridExceptions": ["measureRow", "text", ["quote", "grid: exceptions"]],
+            "messages": ["measureRow", "text", ["quote", "messages"]],
+            "undocumented": [".", [".call", [".call", "text", "split", ["quote", "\n"]], "filter", ["lambda", [["row", ""]], [".call", "row", "includes", ["quote", "NOT DOCUMENTED"]]]], "length"]
+          }
         ]
-      }
+      ]
     },
     {
       "name": "readCapability",
@@ -1400,436 +1394,207 @@
       ]
     },
     {
+      "name": "tryParseJsonObject",
+      "export": false,
+      "params": [["text", "string"]],
+      "returns": "Record<string, unknown> | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "start", [".call", "text", "indexOf", ["quote", "{"]]],
+        ["define", "end", [".call", "text", "lastIndexOf", ["quote", "}"]]],
+        ["if", ["or", ["number/lessThan", "start", 0], ["number/lessThan", "end", "start"]], ["return", ["undefined"]]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", [".call", ["global", "JSON"], "parse", [".call", "text", "slice", "start", ["number/add", "end", 1]]]],
+            [
+              "if",
+              ["and", ["=", ["typeof", "parsed"], ["quote", "object"]], ["not", ["=", "parsed", ["null"]]], ["not", [".call", ["global", "Array"], "isArray", "parsed"]]],
+              ["return", ["as", "parsed", "Record<string, unknown>"]]
+            ],
+            ["return", ["undefined"]]
+          ],
+          "_err",
+          ["return", ["undefined"]]
+        ]
+      ]
+    },
+    {
       "name": "readStale",
       "export": true,
-      "params": [
-        [
-          "printed",
-          "string"
-        ]
-      ],
+      "params": [["printed", "string"]],
       "returns": "number | undefined",
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "parsed", ["tryParseJsonObject", "printed"]],
         [
-          "define",
-          "found",
-          [
-            ".call",
-            "STALE",
-            "exec",
-            "printed"
-          ]
+          "if",
+          ["and", ["not", ["=", "parsed", ["undefined"]]], [".call", ["global", "Array"], "isArray", [".", "parsed", "answers"]]],
+          ["return", [".", ["as", [".", "parsed", "answers"], "unknown[]"], "length"]]
         ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "found",
-                [
-                  "null"
-                ]
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "else",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "index",
-                  "found",
-                  1
-                ]
-              ]
-            ]
-          ]
-        ]
+        ["define", "found", [".call", "STALE", "exec", "printed"]],
+        ["return", ["cond", [["=", "found", ["null"]], ["undefined"]], ["else", ["ts/call", ["global", "Number"], ["index", "found", 1]]]]]
       ]
     },
     {
       "name": "readVariants",
       "export": true,
-      "params": [
-        [
-          "printed",
-          "string"
-        ]
-      ],
+      "params": [["printed", "string"]],
       "returns": "number | undefined",
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "parsed", ["tryParseJsonObject", "printed"]],
         [
-          "define",
-          "found",
-          [
-            ".call",
-            "MISTAKES",
-            "exec",
-            "printed"
-          ]
+          "if",
+          ["and", ["not", ["=", "parsed", ["undefined"]]], [".call", ["global", "Array"], "isArray", [".", "parsed", "warned"]]],
+          ["return", [".", ["as", [".", "parsed", "warned"], "unknown[]"], "length"]]
         ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "found",
-                [
-                  "null"
-                ]
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "else",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "index",
-                  "found",
-                  1
-                ]
-              ]
-            ]
-          ]
-        ]
+        ["define", "found", [".call", "MISTAKES", "exec", "printed"]],
+        ["return", ["cond", [["=", "found", ["null"]], ["undefined"]], ["else", ["ts/call", ["global", "Number"], ["index", "found", 1]]]]]
       ]
     },
     {
       "name": "readOracle",
       "export": true,
-      "params": [
-        [
-          "printed",
-          "string"
-        ]
-      ],
+      "params": [["printed", "string"]],
       "returns": "number | undefined",
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "parsed", ["tryParseJsonObject", "printed"]],
         [
-          "define",
-          "found",
-          [
-            ".call",
-            "DISAGREEING",
-            "exec",
-            "printed"
-          ]
+          "if",
+          ["and", ["not", ["=", "parsed", ["undefined"]]], [".call", ["global", "Array"], "isArray", [".", "parsed", "disagreements"]]],
+          ["return", [".", ["as", [".", "parsed", "disagreements"], "unknown[]"], "length"]]
         ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "found",
-                [
-                  "null"
-                ]
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "else",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "index",
-                  "found",
-                  1
-                ]
-              ]
-            ]
-          ]
-        ]
+        ["define", "found", [".call", "DISAGREEING", "exec", "printed"]],
+        ["return", ["cond", [["=", "found", ["null"]], ["undefined"]], ["else", ["ts/call", ["global", "Number"], ["index", "found", 1]]]]]
       ]
     },
     {
       "name": "readPairs",
       "export": true,
-      "params": [
-        [
-          "printed",
-          "string"
-        ]
-      ],
+      "params": [["printed", "string"]],
       "returns": "number | undefined",
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "parsed", ["tryParseJsonObject", "printed"]],
         [
-          "define",
-          "found",
+          "if",
+          ["and", ["not", ["=", "parsed", ["undefined"]]], ["=", ["typeof", [".", "parsed", "summary"]], ["quote", "object"]], ["not", ["=", [".", "parsed", "summary"], ["null"]]]],
           [
-            ".call",
-            "SURPRISING",
-            "exec",
-            "printed"
+            "block",
+            ["define", "surprises", [".", ["as", [".", "parsed", "summary"], "Record<string, unknown>"], "surprises"]],
+            ["if", ["=", ["typeof", "surprises"], ["quote", "number"]], ["return", "surprises"]]
           ]
         ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "found",
-                [
-                  "null"
-                ]
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "else",
-              [
-                "ts/call",
-                [
-                  "global",
-                  "Number"
-                ],
-                [
-                  "index",
-                  "found",
-                  1
-                ]
-              ]
-            ]
-          ]
-        ]
+        ["define", "found", [".call", "SURPRISING", "exec", "printed"]],
+        ["return", ["cond", [["=", "found", ["null"]], ["undefined"]], ["else", ["ts/call", ["global", "Number"], ["index", "found", 1]]]]]
       ]
     },
     {
       "name": "readScale",
       "export": true,
-      "params": [
-        [
-          "text",
-          "string"
-        ],
-        [
-          "limit",
-          "",
-          1.15
-        ]
-      ],
+      "params": [["text", "string"], ["limit", "", 1.15]],
       "returns": "",
       "runtimeOnly": true,
       "body": [
-        ".",
+        "begin",
+        ["define", "parsed", ["tryParseJsonObject", "text"]],
         [
-          ".call",
+          "if",
+          ["and", ["not", ["=", "parsed", ["undefined"]]], [".call", ["global", "Array"], "isArray", [".", "parsed", "workloads"]]],
           [
-            ".call",
-            "text",
-            "split",
+            "block",
+            ["define", "rows", ["as", [".", "parsed", "workloads"], "{ readonly name?: string; readonly power?: number | null; readonly stopped?: boolean }[]"]],
             [
-              "quote",
-              "\n"
-            ]
-          ],
-          "filter",
-          [
-            "lambda",
-            [
+              "return",
               [
-                "row",
-                ""
-              ]
-            ],
-            [
-              "begin",
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    ".call",
-                    "TIMED",
-                    "test",
-                    "row"
-                  ]
-                ],
-                [
-                  "return",
-                  false
-                ]
-              ],
-              [
-                "if",
+                ".",
                 [
                   ".call",
-                  "row",
-                  "includes",
-                  [
-                    "quote",
-                    "stops"
-                  ]
+                  "rows",
+                  "filter",
+                  ["lambda", ["w"], ["or", ["=", [".", "w", "stopped"], true], ["and", ["=", ["typeof", [".", "w", "power"]], ["quote", "number"]], ["number/greaterThan", [".", "w", "power"], "limit"]]]]
                 ],
-                [
-                  "return",
-                  true
-                ]
-              ],
-              [
-                "define",
-                "power",
-                [
-                  "ts/opt-index",
-                  [
-                    ".call",
-                    "GROWS",
-                    "exec",
-                    "row"
-                  ],
-                  1
-                ]
-              ],
-              [
-                "return",
-                [
-                  "and",
-                  [
-                    "not",
-                    [
-                      "=",
-                      "power",
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "number/greaterThan",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "Number"
-                      ],
-                      "power"
-                    ],
-                    "limit"
-                  ]
-                ]
+                "length"
               ]
             ]
           ]
         ],
-        "length"
+        [
+          "return",
+          [
+            ".",
+            [
+              ".call",
+              [".call", "text", "split", ["quote", "\n"]],
+              "filter",
+              [
+                "lambda",
+                [["row", ""]],
+                [
+                  "begin",
+                  ["if", ["not", [".call", "TIMED", "test", "row"]], ["return", false]],
+                  ["if", [".call", "row", "includes", ["quote", "stops"]], ["return", true]],
+                  ["define", "power", ["ts/opt-index", [".call", "GROWS", "exec", "row"], 1]],
+                  ["return", ["and", ["not", ["=", "power", ["undefined"]]], ["number/greaterThan", ["ts/call", ["global", "Number"], "power"], "limit"]]]
+                ]
+              ]
+            ],
+            "length"
+          ]
+        ]
       ]
     },
     {
       "name": "fasterIn",
       "export": true,
-      "params": [
-        [
-          "text",
-          "string"
-        ],
-        [
-          "limit",
-          "",
-          1.15
-        ]
-      ],
+      "params": [["text", "string"], ["limit", "", 1.15]],
       "returns": "string[]",
       "runtimeOnly": true,
       "body": [
-        ".call",
+        "begin",
+        ["define", "parsed", ["tryParseJsonObject", "text"]],
         [
-          ".call",
+          "if",
+          ["and", ["not", ["=", "parsed", ["undefined"]]], [".call", ["global", "Array"], "isArray", [".", "parsed", "workloads"]]],
           [
-            ".call",
-            "text",
-            "split",
+            "block",
+            ["define", "rows", ["as", [".", "parsed", "workloads"], "{ readonly name?: string; readonly power?: number | null; readonly stopped?: boolean }[]"]],
             [
-              "quote",
-              "\n"
-            ]
-          ],
-          "filter",
-          [
-            "lambda",
-            [
-              [
-                "row",
-                ""
-              ]
-            ],
-            [
-              "=",
-              [
-                "readScale",
-                "row",
-                "limit"
-              ],
-              1
-            ]
-          ]
-        ],
-        "map",
-        [
-          "lambda",
-          [
-            [
-              "row",
-              ""
-            ]
-          ],
-          [
-            "??",
-            [
-              "index",
+              "return",
               [
                 ".call",
                 [
                   ".call",
-                  "row",
-                  "trim"
+                  "rows",
+                  "filter",
+                  ["lambda", ["w"], ["or", ["=", [".", "w", "stopped"], true], ["and", ["=", ["typeof", [".", "w", "power"]], ["quote", "number"]], ["number/greaterThan", [".", "w", "power"], "limit"]]]]
                 ],
-                "split",
-                "COLUMNS"
-              ],
-              0
-            ],
+                "map",
+                ["lambda", ["w"], ["??", [".", "w", "name"], ["quote", ""]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
             [
               ".call",
-              "row",
-              "trim"
-            ]
+              [".call", "text", "split", ["quote", "\n"]],
+              "filter",
+              ["lambda", [["row", ""]], ["=", ["readScale", "row", "limit"], 1]]
+            ],
+            "map",
+            ["lambda", [["row", ""]], ["??", ["index", [".call", [".call", "row", "trim"], "split", "COLUMNS"], 0], [".call", "row", "trim"]]]
           ]
         ]
       ]
@@ -1837,139 +1602,45 @@
     {
       "name": "readBench",
       "export": true,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
+      "params": [["text", "string"]],
       "returns": "",
       "runtimeOnly": true,
       "body": [
-        "number/divide",
+        "begin",
+        ["define", "parsed", ["tryParseJsonObject", "text"]],
         [
-          ".call",
+          "if",
+          ["and", ["not", ["=", "parsed", ["undefined"]]], ["=", ["typeof", [".", "parsed", "totalMs"]], ["quote", "number"]]],
+          ["return", ["as", [".", "parsed", "totalMs"], "number"]]
+        ],
+        [
+          "return",
           [
-            "global",
-            "Math"
-          ],
-          "round",
-          [
-            "number/multiply",
+            "number/divide",
             [
               ".call",
+              ["global", "Math"],
+              "round",
               [
-                ".call",
+                "number/multiply",
                 [
                   ".call",
                   [
                     ".call",
-                    "text",
-                    "split",
-                    [
-                      "quote",
-                      "\n"
-                    ]
+                    [".call", [".call", "text", "split", ["quote", "\n"]], "map", ["lambda", [["row", ""]], [".call", "BENCH_TIME", "exec", "row"]]],
+                    "filter",
+                    ["lambda", [["found", ""]], ["not", ["=", "found", ["null"]]]]
                   ],
-                  "map",
-                  [
-                    "lambda",
-                    [
-                      [
-                        "row",
-                        ""
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "BENCH_TIME",
-                      "exec",
-                      "row"
-                    ]
-                  ]
+                  "reduce",
+                  ["lambda", [["sum", ""], ["found", ""]], ["number/add", "sum", ["number/multiply", ["ts/call", ["global", "Number"], ["index", "found", 1]], ["cond", [["=", ["index", "found", 2], ["quote", "s"]], 1000], ["else", 1]]]]],
+                  0
                 ],
-                "filter",
-                [
-                  "lambda",
-                  [
-                    [
-                      "found",
-                      ""
-                    ]
-                  ],
-                  [
-                    "not",
-                    [
-                      "=",
-                      "found",
-                      [
-                        "null"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              "reduce",
-              [
-                "lambda",
-                [
-                  [
-                    "sum",
-                    ""
-                  ],
-                  [
-                    "found",
-                    ""
-                  ]
-                ],
-                [
-                  "number/add",
-                  "sum",
-                  [
-                    "number/multiply",
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "Number"
-                      ],
-                      [
-                        "index",
-                        "found",
-                        1
-                      ]
-                    ],
-                    [
-                      "cond",
-                      [
-                        [
-                          "=",
-                          [
-                            "index",
-                            "found",
-                            2
-                          ],
-                          [
-                            "quote",
-                            "s"
-                          ]
-                        ],
-                        1000
-                      ],
-                      [
-                        "else",
-                        1
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              0
+                10
+              ]
             ],
             10
           ]
-        ],
-        10
+        ]
       ]
     },
     {

@@ -793,12 +793,14 @@ export const evaluatePlan = (notes: Notes, probes: readonly Probe[], environment
   const schemaErrors = [...((yield* checkClaimsAndProbesSchema(notes, neededProbes, options))), ...(findUnquotedProbeBindingErrors(neededProbes, environment))];
   const observed = yield* observeNeededProbes(neededKeys, probeMap, environment);
   const facts = [...(expectedFactsOf(assertions)), ...(observed.facts)] as unknown[];
-  const program = ["begin", ...(((JSON.parse(readFileSync(RULES_PATH, "utf8")) as unknown[])).slice(1)), ...((facts.length > 0 ? [["fact", ...(facts)]] : [])), { "complete": ["number/greaterThan", ["array/length", ["query", ["plan_complete"]]], 0], "pending": ["query", ["pending", "?kind", "?subject", "?expected", "?actual"]], "satisfied": ["query", ["satisfied", "?kind", "?subject", "?expected"]], "unprobed": ["query", ["unprobed", "?kind", "?subject"]] }];
+  const program = ["begin", ...(((JSON.parse(readFileSync(RULES_PATH, "utf8")) as unknown[])).slice(1)), ...((facts.length > 0 ? [["fact", ...(facts)]] : [])), { "complete": ["number/greaterThan", ["array/length", ["query", ["plan_complete"]]], 0], "pending": ["query", ["pending", "?kind", "?subject", "?expected", "?actual"]], "satisfied": ["query", ["satisfied", "?kind", "?subject", "?expected"]], "sensitivity": ["proof/sensitivity", ["plan_complete"]], "unprobed": ["query", ["unprobed", "?kind", "?subject"]], "why": ["why", ["plan_complete"]] }];
   const result = (yield* run((program as never), stdlib, { "database": new LogicDatabase() })) as {
       readonly complete: boolean;
       readonly pending: readonly Record<string, unknown>[];
       readonly satisfied: readonly Record<string, unknown>[];
+      readonly sensitivity?: { readonly critical?: readonly unknown[]; readonly holds?: boolean; readonly minCutSize?: number; readonly resilient?: boolean } | undefined;
       readonly unprobed: readonly Record<string, unknown>[];
+      readonly why?: unknown;
     };
   const satisfied = result.satisfied.map(((row) => ({ "expected": (row.expected as boolean | string), "kind": (row.kind as "behavior" | "feature"), "subject": String(row.subject) })));
   const pending = result.pending.map(((row) => {

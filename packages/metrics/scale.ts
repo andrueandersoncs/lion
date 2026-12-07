@@ -188,6 +188,20 @@ const main = Effect.gen(function* () {
   }
   const before = (ref === undefined) || (commit === undefined) ? undefined : (yield* withCheckout(commit, ((directory) => Effect.sync((() => chosen.map(((workload) => runsOf(join(directory, CORE), workload))))))));
   const now = chosen.map(((workload) => runsOf(join(REPOSITORY, CORE), workload)));
+  if (args.flag("json")) {
+    {
+      const workloads = chosen.map(((__w, index) => {
+  const runs = now[index] ?? [];
+  const growText = grew(runs);
+  const stopped = growText === "stops";
+  const power = !(stopped) && growText.startsWith("n^") ? Number(growText.slice(2)) : null;
+  return { "grows": growText, "name": __w.name, power, stopped };
+}));
+      const faster = (workloads.filter(((w) => w.stopped || ((w.power !== null) && (w.power > 1.15))))).map(((w) => w.name));
+      console.log(JSON.stringify({ faster, "limit": 1.15, workloads }, null, 2));
+      return;
+    }
+  }
   const head = ["workload", ...(sizes.map(((n) => `n = ${n.toLocaleString("en-US")}`))), "grows", "peak", "kept"];
   console.log(table([(before === undefined ? head : [...(head), "speed"]), ...(chosen.flatMap(((__p0, index) => {
   const name = __p0.name;
@@ -198,7 +212,7 @@ const main = Effect.gen(function* () {
   return console.log((["", "grows: the power of n the time follows between the two largest sizes", "that ran. n^1.0 grows as the facts do, and n^2.0 as their square.", "peak: the most memory the timed programs added, at the largest size.", "kept: the memory the database holds afterwards, at the largest size.", ...((before === undefined ? [] : ["speed: how many times as fast the working tree is."]))]).join("\n"));
 });
 
-assertKnownFlags("scale", args, []);
+assertKnownFlags("scale", args, ["json"]);
 
 if (source === undefined) {
   {

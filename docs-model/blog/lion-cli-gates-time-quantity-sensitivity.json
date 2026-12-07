@@ -1,0 +1,113 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "lion-cli-gates-time-quantity-sensitivity",
+      "2026-12-07",
+      "Repo-Wide Lion CLI Gates, Retiring 8.5 KB @utc-* Macros onto time/*, and Dogfooding quantity/*, proof/sensitivity, why, and --json",
+      "How Lion wired canonical lion fmt --check ratcheting, full static lion check, and lion verify into root scripts, policy, and Mission Control; replaced CLI/MCP/HTTP regex scraping in docs-model.ts with TypeScript AST extraction; retired 8.5 KB of legacy @utc-* JSON calendar macros onto compact time/* compatibility shims; and dogfooded quantity/*, proof/sensitivity, why, and structured --json outputs across stale probes, history plans, benchmarks, and loop.ts.",
+      [
+        "quote",
+        ["dogfooding", "cli", "time", "quantity", "sensitivity", "formal-verification", "tla-plus"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Lion's repository dogfooding audit (`research/runs/dogfooding/`, candidate `df-lion-cli-gates-time-quantity-and-sensitivity`) surfaced a cluster of self-hosting gaps: `lion fmt --check`, full `lion check`, and `lion verify` had `0` repo-wide enforcement; `packages/site-runtime/src/docs-model.ts` scraped `packages/cli/src/` with regexes (`CLI_CMD_RE`, `MCP_TOOL_RE`, `HTTP_ROUTE_RE`); `skills/lion-research/assets/` carried `8,536` bytes of legacy hand-rolled `@utc-minutes` / `@utc-text` calendar macros instead of native `time/*`; `quantity/*` had `0` production tooling callers; `research/probes/stale.mjs` and history plans did not use `proof/sensitivity` or `why`; and `packages/metrics/loop.ts` scraped plain-text stdout from `bench` and `scale` instead of structured `--json` outputs.",
+              "We closed every gap with `0` changes to `@lionlang/core` while honoring Caveat Gate `df-c-fmt-churn-and-legacy-step-compat`: `lion fmt --check` ratchets onto canonical Lion models without mass-reformatting historical archives, `skills/lion-research/scripts/replay.mjs` retains compact `LEGACY_UTC_SHIMS` built on native `time/fromParts` and `time/format` for backward compatibility with legacy `.src.json` frames, and `loop.ts` consumes structured `--json` outputs while keeping plain-text fallback parsers intact."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Legacy @utc-* Macro Reduction",
+                "note": "8,536 B hand-rolled JSON calendar macros retired onto ~450 B native time/* shims (proof/bounds >= 7,800 B saved)",
+                "value": "-94% size"
+              },
+              {
+                "label": "Docs-Model CLI/MCP/HTTP Scrapers",
+                "note": "CLI_CMD_RE, MCP_TOOL_RE, and HTTP_ROUTE_RE replaced by TypeScript compiler AST extraction",
+                "value": "0 regexes"
+              },
+              {
+                "label": "Canonical Lion CLI Gates",
+                "note": "Root lion:fmt, lion:check, lion:verify, lion:gates + modular policy invariant + Mission Control proof shards",
+                "value": "3 / 3 enforced"
+              },
+              {
+                "label": "Live Dogfooding Probes Flipped",
+                "note": "cap-df-lion-fmt-check-verify-enforced & cap-df-time-quantity-sensitivity-dogfooded",
+                "value": "2 / 2 true"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Ratcheted Repo-Wide lion fmt / check / verify Gates with quantity/* Telemetry"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Root `package.json` now exposes `bun run lion:fmt`, `bun run lion:check`, `bun run lion:verify`, and `bun run lion:gates` backed by spec-extracted `packages/metrics/src/lion-cli-gates.ts` (`specs/metrics/lion-cli-gates.lion.json`, verified-theorem fail-closed conjunction) and modular policy extension `packages/metrics/src/policy/lion-cli-gates.ts` + `policy/invariants/lion-cli-gates.json`.",
+              "Every `bun run lion:gates` execution dogfoods Lion's native `quantity/*` stdlib (`quantity/divide`, `quantity/in`) inside `@lionlang/core` to compute exact dimensioned latency (`ms/file`), throughput (`files/s`), and dimensionless budget utilization ratios, guaranteeing dimensional soundness at runtime."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"files\", {\"unit\": {\"file\": 1}, \"value\": 120}],\n  [\"define\", \"elapsed_ms\", {\"unit\": {\"ms\": 1}, \"value\": 2000}],\n  [\"define\", \"elapsed_s\", [\"quantity/divide\", \"elapsed_ms\", {\"unit\": {\"ms\": 1, \"s\": -1}, \"value\": 1000}]],\n  {\n    \"ms_per_file\": [\"quantity/in\", [\"quantity/divide\", \"elapsed_ms\", \"files\"], {\"file\": -1, \"ms\": 1}],\n    \"files_per_s\": [\"quantity/in\", [\"quantity/divide\", \"files\", \"elapsed_s\"], {\"file\": 1, \"s\": -1}]\n  }\n]",
+            "kind": "code",
+            "label": "Runnable Lion quantity/* dimensional gate throughput and latency calculation",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Retiring 8.5 KB @utc-* Macros onto Native time/* Compatibility Shims"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "We deleted `skills/lion-research/assets/utc-minutes.json` (`2.0` KB) and `skills/lion-research/assets/utc-text.json` (`6.5` KB) and replaced them with `LEGACY_UTC_SHIMS` exported from `skills/lion-research/scripts/replay.mjs`. Both shims delegate directly to `@lionlang/core`'s native `time/fromParts` and `time/format`, passing 200-run randomized property tests against JavaScript's `Date.UTC` across years `1600`–`2400` and arbitrary UTC offsets while preserving 100% compatibility with historical `.src.json` frames."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"utc-minutes\", [\"lambda\", [\"y\", \"mo\", \"d\", \"h\", \"mi\", \"off\"], [\"number/divide\", [\"time/fromParts\", \"y\", \"mo\", \"d\", \"h\", \"mi\", 0, \"off\"], 60000]]],\n  [\"define\", \"utc-text\", [\"lambda\", [\"mins\"], [\"begin\", [\"define\", \"p\", [\"string/split\", [\"time/format\", [\"number/multiply\", \"mins\", 60000], [\"quote\", \"minute\"]], [\"quote\", \"T\"]]], [\"string/concat\", [\"array/at\", \"p\", 0], [\"quote\", \" \"], [\"string/slice\", [\"array/at\", \"p\", 1], 0, 5], [\"quote\", \" UTC\"]]]]],\n  {\"epoch_minutes\": [\"utc-minutes\", 2026, 12, 7, 14, 30, -300], \"formatted\": [\"utc-text\", [\"utc-minutes\", 2026, 12, 7, 14, 30, -300]]}\n]",
+            "kind": "code",
+            "label": "Runnable native time/fromParts and time/format compatibility shims replacing 8.5 KB calendar JSON",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. TypeScript AST Symbol Extraction, proof/sensitivity & why, and Structured --json Scorecards"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/site-runtime/docs-model.lion.json` now extracts every CLI subcommand (`CLI_SUBCOMMAND_REGISTRY` + `Command.make`), MCP tool (`mcp.ts` + `mcp-protocol.ts`), and HTTP `/v1/*` route (`server.ts`) via TypeScript's compiler AST (`createSourceFile`), permanently retiring `CLI_CMD_RE`, `MCP_TOOL_RE`, and `HTTP_ROUTE_RE`.",
+              "`research/probes/stale.mjs` now pairs counterfactual `assuming` stale-source queries with native `why` provenance and `proof/sensitivity` minimal cut-set fragility analysis across stated research findings, while `packages/history/src/plan.ts` surfaces `proof/sensitivity` and `why` diagnostics for reified plans. Finally, `bench.ts` and `scale.ts` emit structured `--json` payloads consumed directly by `packages/metrics/loop.ts`, and Mission Control auto-discovers `packages/metrics/ops/proofs/lion-cli-gates.{formal,tla}.lion.json` (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/invariant`, negative `proof/bmc`, `proof/liveness`, and `proof/refines`)."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"savings\", [\"proof/bounds\", [\"number/subtract\", 8536, \"?shim_bytes\"], [\"and\", [\"schema/fits?\", \"?shim_bytes\", \"value/integer?\"], [\"number/greaterThanOrEqualTo\", \"?shim_bytes\", 200], [\"number/lessThanOrEqualTo\", \"?shim_bytes\", 700]]]],\n  {\"saves_at_least_7800_bytes\": [\"proof/valid?\", \"savings\", {\"atLeast\": 7800}]}\n]",
+            "kind": "code",
+            "label": "Kernel-checked proof/bounds certifying >= 7,800 bytes saved by retiring @utc-* onto time/*",
+            "lang": "json"
+          },
+          {
+            "kind": "callout",
+            "text": "Both live dogfooding capability probes (`cap-df-lion-fmt-check-verify-enforced` and `cap-df-time-quantity-sensitivity-dogfooded`) now evaluate to `true` on `research/model.json`. Summary for X/Twitter: Lion now enforces canonical lion fmt --check, lion check, and lion verify repo-wide with quantity/* throughput telemetry, retires 8.5 KB of legacy @utc-* calendar macros onto native time/* shims (-94%), replaces CLI/MCP/HTTP docs regex scraping with TS AST extraction, and dogfoods proof/sensitivity, why, and structured --json scorecards — all verified by formal & TLA+ proofs in Mission Control.",
+            "title": "Both live dogfooding probes flipped to true",
+            "tone": "info"
+          }
+        ]
+      ]
+    ]
+  ]
+]

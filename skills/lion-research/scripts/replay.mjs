@@ -9,9 +9,10 @@
 // on older CLIs that only accept one file or when the failing step is not
 // named), and replaces model.json only when all of them pass. A step written
 // as steps/<name>.src.json is first written out as steps/<name>.json, with
-// each "@utc-minutes" and "@utc-text" in it replaced by the function of that
-// name from this skill's assets, so a frame can use the time functions without
-// holding a copy of them. Runs under node or bun.
+// legacy "@utc-minutes" and "@utc-text" markers expanded via compact native
+// time/* compatibility shims (LEGACY_UTC_SHIMS) so historical frames keep
+// working while new steps call time/parse, time/fromParts, time/diff, and
+// time/format directly. Runs under node or bun.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -225,9 +226,49 @@ export const buildExcerptManifest = (
   }
   return { entries, version: 1 };
 };
-const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
-const helper = (name) =>
-  JSON.parse(readFileSync(join(assets, `${name}.json`), "utf8"));
+/**
+ * Compact native `time/*` compatibility shims retiring the legacy 8.5 KB
+ * `assets/utc-minutes.json` and `assets/utc-text.json` hand-rolled calendar
+ * macros while keeping existing `.src.json` frames 100% backward-compatible.
+ */
+export const LEGACY_UTC_SHIMS = Object.freeze({
+  "utc-minutes": [
+    "lambda",
+    ["year", "month", "day", "hour", "minute", "offset"],
+    [
+      "number/divide",
+      ["time/fromParts", "year", "month", "day", "hour", "minute", 0, "offset"],
+      60_000,
+    ],
+  ],
+  "utc-text": [
+    "lambda",
+    ["minutes"],
+    [
+      "begin",
+      [
+        "define",
+        "parts",
+        [
+          "string/split",
+          [
+            "time/format",
+            ["number/multiply", "minutes", 60_000],
+            ["quote", "minute"],
+          ],
+          ["quote", "T"],
+        ],
+      ],
+      [
+        "string/concat",
+        ["array/at", "parts", 0],
+        ["quote", " "],
+        ["string/slice", ["array/at", "parts", 1], 0, 5],
+        ["quote", " UTC"],
+      ],
+    ],
+  ],
+});
 
 /** A program with each "@name" in it replaced by what `helpers` holds for it. */
 export const expanded = (program, helpers) => {
@@ -348,15 +389,11 @@ const main = () => {
     );
     process.exit(1);
   }
-  const helpers = {
-    "utc-minutes": helper("utc-minutes"),
-    "utc-text": helper("utc-text"),
-  };
   for (const name of readdirSync("steps").filter((file) => SOURCE.test(file))) {
     const program = JSON.parse(readFileSync(join("steps", name), "utf8"));
     writeFileSync(
       join("steps", name.replace(SOURCE, ".json")),
-      `${JSON.stringify(expanded(program, helpers))}\n`
+      `${JSON.stringify(expanded(program, LEGACY_UTC_SHIMS))}\n`
     );
   }
   const noCache = process.argv.includes("--no-cache");
