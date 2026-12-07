@@ -284,5 +284,69 @@
         ]
       ]
     ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-qa-diff-large-commit-buffer-safe",
+    "program": [
+      "begin",
+      [
+        "define",
+        "hr",
+        [
+          "repo/read",
+          [
+            "quote",
+            "specs/metrics/hot-reload.lion.json"
+          ]
+        ]
+      ],
+      [
+        "define",
+        "al",
+        [
+          "repo/read",
+          [
+            "quote",
+            "specs/metrics/ops-alignment.lion.json"
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "hr",
+              [
+                "quote",
+                "maxBuffer"
+              ]
+            ],
+            [
+              "string/includes",
+              "al",
+              [
+                "quote",
+                ":(exclude)docs/artifacts/*"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "fixed"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
+      ]
+    ]
   }
 ]

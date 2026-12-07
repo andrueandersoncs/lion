@@ -240,6 +240,7 @@
 - upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json (`ops-qa-change-inspector-and-diff-api` is `supported`)
 - verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post (`ops-qa-inspector-proofs-and-docs` is `supported`)
 - Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done (`ops-qa-surface-precision` is `supported`)
+- Raise gitExec maxBuffer to 16 MB and exclude massive generated HTML/bundle files from /api/ops/qa-diff patches so large worker commits never fail with ENOBUFS 404s (`ops-qa-diff-large-commit-buffer-safe` is `fixed`)
 
 ### Documentation
 

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 657 questions have been decided, 409 records explain them, and of what the records assert, 2101 hold when Lion is run, 0 are broken, 832 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 657 questions have been decided, 409 records explain them, and of what the records assert, 2102 hold when Lion is run, 0 are broken, 832 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -16945,7 +16945,7 @@ Recorded 2026-12-06 in `history/notes/ops-qa-inspector-and-surface-precision.jso
 
 **Context.** During live QA of Mission Control #queue, a human operator reported being unable to see what actual changes awaiting_qa items pointed to, while two backend-only ops commits (proof cache/merge driver and eval-window kernel) falsely paused in awaiting_qa. Root causes: inspectLandedQaCommit sliced the first 6 alphabetical paths from git show --name-only (always capturing root boilerplate like .gitattributes, AGENTS.md, CHANGELOG.md), Mission Control lacked an inline diff/walkthrough viewer, and classifyQaSurfaceFromPath over-matched all packages/metrics/ops/* and ops-* backend specs as ui.
 
-**Decision.** Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done; upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json; and verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post.
+**Decision.** Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done; upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json; Raise gitExec maxBuffer to 16 MB and exclude massive generated HTML/bundle files from /api/ops/qa-diff patches so large worker commits never fail with ENOBUFS 404s; and verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post.
 
 **Consequences.** Eliminates false-positive awaiting_qa interruptions from backend ops/proof commits and solves the human live-QA mental_model_gap by showing UI/CLI-ranked diffs, commit summaries, and 1-click diff/walkthrough/playground links right inside Mission Control #queue, with 0 LOC added to @lionlang/core.
 
@@ -16962,6 +16962,7 @@ Recorded 2026-12-06 in `history/notes/ops-qa-inspector-and-surface-precision.jso
 - Holds when Lion is run: `ops-qa-surface-precision` is `supported`. "Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done"
 - Holds when Lion is run: `ops-qa-change-inspector-and-diff-api` is `supported`. "upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json"
 - Holds when Lion is run: `ops-qa-inspector-proofs-and-docs` is `supported`. "verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post"
+- Holds when Lion is run: `ops-qa-diff-large-commit-buffer-safe` is `fixed`. "Raise gitExec maxBuffer to 16 MB and exclude massive generated HTML/bundle files from /api/ops/qa-diff patches so large worker commits never fail with ENOBUFS 404s"
 
 <a id="ops-qa-surface-precision-design"></a>
 
