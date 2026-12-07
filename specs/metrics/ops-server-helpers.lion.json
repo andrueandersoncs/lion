@@ -17,6 +17,7 @@
       "from": "node:http",
       "typeNames": [
         "IncomingMessage",
+        "Server",
         "ServerResponse"
       ],
       "names": []
@@ -156,7 +157,8 @@
       "from": "node:fs",
       "names": [
         "existsSync",
-        "readFileSync"
+        "readFileSync",
+        "unlinkSync"
       ]
     },
     {
@@ -199,7 +201,8 @@
     "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsManagedSpawnContext": "{\n  readonly broadcastUi: () => unknown;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getLatestSnap: () => OpsSnapshot;\n  readonly nextProcId: (kind: ManagedProcRecord[\"kind\"]) => string;\n  readonly onProcessExit?: ((rec: ManagedProcRecord, elapsedMs: number) => void) | undefined;\n  readonly procs: ManagedProcRecord[];\n  readonly repoRoot: string;\n  readonly reportSubagent: (id: string, state: \"completed\" | \"error\" | \"inferring\", label: string) => void;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly snapshotProcs: () => readonly OpsManagedProcess[];\n  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState[\"activeTab\"]>;\n}",
     "OpsQueueInboxActionContext": "{\n  readonly drafts: OpsUiState[\"drafts\"];\n  readonly repoRoot: string;\n  readonly storePath: string | undefined;\n}",
-    "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly repoRoot: string;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly storePath?: string | undefined;\n}"
+    "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly repoRoot: string;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly storePath?: string | undefined;\n}",
+    "OpsShutdownContext": "{\n  readonly clearOsc7501: () => void;\n  readonly closeReplica: () => void;\n  readonly pollTimer: ReturnType<typeof setInterval> | undefined;\n  readonly preserveTokenOnClose: boolean;\n  readonly procs: readonly ManagedProcRecord[];\n  readonly server: Server;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly timers: readonly (ReturnType<typeof setTimeout> | undefined)[];\n  readonly tokenFilePath: string;\n}"
   },
   "constants": [
     {
@@ -9297,6 +9300,251 @@
         [
           "return",
           "changed"
+        ]
+      ]
+    },
+    {
+      "name": "shutdownOpsServerResources",
+      "export": true,
+      "async": true,
+      "doc": "Clears Mission Control background timers, terminates supervised subprocesses, ends SSE streams, closes the read-only SQLite replica, unlinks the ephemeral auth token file when not preserved, and shuts down the loopback HTTP server.",
+      "params": [
+        [
+          "ctx",
+          "OpsShutdownContext"
+        ]
+      ],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "timer",
+          [
+            ".",
+            "ctx",
+            "timers"
+          ],
+          [
+            "if",
+            [
+              "!=",
+              "timer",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "ts/call",
+              [
+                "global",
+                "clearTimeout"
+              ],
+              "timer"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "ctx",
+              "pollTimer"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "ts/call",
+            [
+              "global",
+              "clearInterval"
+            ],
+            [
+              ".",
+              "ctx",
+              "pollTimer"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "p",
+          [
+            ".",
+            "ctx",
+            "procs"
+          ],
+          [
+            "if",
+            [
+              "!=",
+              [
+                ".",
+                "p",
+                "child"
+              ],
+              [
+                "null"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "p",
+                "child"
+              ],
+              "kill",
+              [
+                "quote",
+                "SIGTERM"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "c",
+          [
+            ".call",
+            [
+              ".",
+              "ctx",
+              "sseClients"
+            ],
+            "keys"
+          ],
+          [
+            "try",
+            [
+              ".call",
+              "c",
+              "end"
+            ],
+            "endErr",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "ctx",
+            "sseClients"
+          ],
+          "clear"
+        ],
+        [
+          "ts/call",
+          [
+            ".",
+            "ctx",
+            "clearOsc7501"
+          ]
+        ],
+        [
+          "try",
+          [
+            "ts/call",
+            [
+              ".",
+              "ctx",
+              "closeReplica"
+            ]
+          ],
+          "repCloseErr",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "try",
+          [
+            "if",
+            [
+              "and",
+              [
+                "not",
+                [
+                  ".",
+                  "ctx",
+                  "preserveTokenOnClose"
+                ]
+              ],
+              [
+                "existsSync",
+                [
+                  ".",
+                  "ctx",
+                  "tokenFilePath"
+                ]
+              ]
+            ],
+            [
+              "unlinkSync",
+              [
+                ".",
+                "ctx",
+                "tokenFilePath"
+              ]
+            ]
+          ],
+          "tokUnlinkErr",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "ctx",
+            "server"
+          ],
+          "closeAllConnections"
+        ],
+        [
+          "ts/await",
+          [
+            "new",
+            "Promise<void>",
+            [
+              "lambda",
+              [
+                [
+                  "resolve",
+                  "() => void"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "ctx",
+                  "server"
+                ],
+                "close",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "ts/call",
+                    "resolve"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return"
         ]
       ]
     }

@@ -13,8 +13,7 @@
     {
       "from": "node:fs",
       "names": [
-        "existsSync",
-        "unlinkSync"
+        "existsSync"
       ]
     },
     {
@@ -182,6 +181,7 @@
         "reconcileOpsAutonomousMemoriesOnStore",
         "runOpsBranchAction",
         "runOpsQueueAndInboxActions",
+        "shutdownOpsServerResources",
         "spawnOpsManagedProcess",
         "stopManagedOpsProcess"
       ],
@@ -630,14 +630,6 @@
           "lastBgTickAtMs",
           0,
           "number"
-        ],
-        [
-          "let",
-          "logBroadcastTimer",
-          [
-            "undefined"
-          ],
-          "ReturnType<typeof setTimeout> | undefined"
         ],
         [
           "define",
@@ -6860,212 +6852,43 @@
                 ]
               ],
               [
-                "if",
-                [
-                  "!=",
-                  "warmupTimer",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "clearTimeout"
-                  ],
-                  "warmupTimer"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "!=",
-                  "logBroadcastTimer",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "clearTimeout"
-                  ],
-                  "logBroadcastTimer"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "!=",
-                  "initialBgTimer",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "clearTimeout"
-                  ],
-                  "initialBgTimer"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "!=",
-                  "pollTimer",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "ts/call",
-                  [
-                    "global",
-                    "clearInterval"
-                  ],
-                  "pollTimer"
-                ]
-              ],
-              [
-                "for-of",
-                "p",
-                "procs",
-                [
-                  "if",
-                  [
-                    "!=",
-                    [
-                      ".",
-                      "p",
-                      "child"
-                    ],
-                    [
-                      "null"
-                    ]
-                  ],
-                  [
-                    ".call",
-                    [
-                      ".",
-                      "p",
-                      "child"
-                    ],
-                    "kill",
-                    [
-                      "quote",
-                      "SIGTERM"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "for-of",
-                "c",
-                [
-                  ".call",
-                  "sseClients",
-                  "keys"
-                ],
-                [
-                  "try",
-                  [
-                    ".call",
-                    "c",
-                    "end"
-                  ],
-                  "endErr",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                ".call",
-                "sseClients",
-                "clear"
-              ],
-              [
-                ".call",
-                "osc7501",
-                "clearAll"
-              ],
-              [
-                "try",
-                [
-                  "ts/call",
-                  [
-                    ".",
-                    "replicaHandle",
-                    "close"
-                  ]
-                ],
-                "repCloseErr",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "try",
-                [
-                  "if",
-                  [
-                    "and",
-                    [
-                      "not",
-                      "preserveTokenOnClose"
-                    ],
-                    [
-                      "existsSync",
-                      "tokenFilePath"
-                    ]
-                  ],
-                  [
-                    "unlinkSync",
-                    "tokenFilePath"
-                  ]
-                ],
-                "tokUnlinkErr",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                ".call",
-                "server",
-                "closeAllConnections"
-              ],
-              [
                 "ts/await",
                 [
-                  "new",
-                  "Promise<void>",
-                  [
-                    "lambda",
-                    [
+                  "shutdownOpsServerResources",
+                  {
+                    "clearOsc7501": [
+                      "lambda",
+                      [],
                       [
-                        "resolve",
-                        "() => void"
+                        ".call",
+                        "osc7501",
+                        "clearAll"
                       ]
                     ],
-                    [
-                      ".call",
-                      "server",
-                      "close",
+                    "closeReplica": [
+                      "lambda",
+                      [],
                       [
-                        "lambda",
-                        [],
+                        "ts/call",
                         [
-                          "ts/call",
-                          "resolve"
+                          ".",
+                          "replicaHandle",
+                          "close"
                         ]
                       ]
-                    ]
-                  ]
+                    ],
+                    "pollTimer": "pollTimer",
+                    "preserveTokenOnClose": "preserveTokenOnClose",
+                    "procs": "procs",
+                    "server": "server",
+                    "sseClients": "sseClients",
+                    "timers": [
+                      "array/make",
+                      "warmupTimer",
+                      "initialBgTimer"
+                    ],
+                    "tokenFilePath": "tokenFilePath"
+                  }
                 ]
               ],
               [
