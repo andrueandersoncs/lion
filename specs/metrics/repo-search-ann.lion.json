@@ -1,0 +1,631 @@
+{
+  "module": "metrics-repo-search-ann",
+  "target": "packages/metrics/src/repo-search-ann.ts",
+  "tier": "compiled-module",
+  "description": "Persistent @lionlang/cli/vector-ann hybrid BM25 + SPANN/IVF+RaBitQ ANN search and cross-URL semantic deduplication for research-scout and repo/Project DB retrieval.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "mkdirSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "@lionlang/cli/runtime",
+      "typeNames": ["LionRuntimeSession"]
+    },
+    {
+      "from": "@lionlang/cli/storage",
+      "names": ["FsObjectStore"]
+    },
+    {
+      "from": "@lionlang/cli/vector-ann",
+      "names": ["createObjectStoreVectorIndex"],
+      "typeNames": ["AnnQueryStats", "HybridSearchResult", "ObjectStoreVectorIndex", "VectorRecordInput"]
+    },
+    {
+      "from": "@lionlang/core/logic/object-store",
+      "names": ["MemoryObjectStore"],
+      "typeNames": ["ObjectStore"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./repo-search-ann-kernel.ts",
+      "names": ["clampHybridSearchLimit", "clampPreflightFuzzyLimit", "isCrossUrlSemanticDuplicate"]
+    },
+    {
+      "from": "./research-scout-kernel.ts",
+      "names": ["canonicalizeUrl"]
+    }
+  ],
+  "interfaces": {
+    "KnownResearchSource": "{\n  readonly id: string;\n  readonly title: string;\n  readonly url: string;\n}",
+    "ScoutAnnDedupOptions": "{\n  readonly checkpointDir?: string | undefined;\n  readonly dim?: number | undefined;\n  readonly minBm25Milli?: number | undefined;\n  readonly minCosineMilli?: number | undefined;\n  readonly prefix?: string | undefined;\n  readonly store?: ObjectStore | undefined;\n}",
+    "ScoutDedupIndex": "{\n  readonly batchIds: Set<string>;\n  readonly batchIndex: ObjectStoreVectorIndex;\n  readonly dim: number;\n  readonly indexedIds: Set<string>;\n  readonly index: ObjectStoreVectorIndex;\n  readonly minBm25Milli: number;\n  readonly minCosineMilli: number;\n  readonly store: ObjectStore;\n}",
+    "ScoutDedupLeadInput": "{\n  readonly id: string;\n  readonly summary: string;\n  readonly title: string;\n  readonly url: string;\n}",
+    "ScoutSemanticDedupDecision": "{\n  readonly bm25Milli: number;\n  readonly cosineMilli: number;\n  readonly duplicate: boolean;\n  readonly matchedId?: string;\n}",
+    "RepoAnnRecord": "{\n  readonly id: string;\n  readonly metadata?: Readonly<Record<string, unknown>>;\n  readonly text: string;\n}",
+    "RepoHybridAnnOptions": "{\n  readonly checkpointDir?: string;\n  readonly dim?: number;\n  readonly limit?: number;\n  readonly prefix?: string;\n  readonly store?: ObjectStore;\n}",
+    "RepoHybridAnnHit": "{\n  readonly id: string;\n  readonly metadata?: Readonly<Record<string, unknown>> | undefined;\n  readonly score: number;\n}",
+    "RepoHybridAnnResult": "{\n  readonly bm25HitCount: number;\n  readonly hits: readonly RepoHybridAnnHit[];\n  readonly stats: AnnQueryStats;\n  readonly vectorHitCount: number;\n}",
+    "FuzzyPreflightFinding": "{\n  readonly detail: string;\n  readonly kind: string;\n  readonly path: string;\n  readonly ref: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_REPO_ANN_DIM",
+      "export": true,
+      "type": "number",
+      "value": 64
+    },
+    {
+      "name": "DEFAULT_SEMANTIC_DEDUP_MIN_COSINE_MILLI",
+      "export": true,
+      "type": "number",
+      "value": 820
+    },
+    {
+      "name": "DEFAULT_SEMANTIC_DEDUP_MIN_BM25_MILLI",
+      "export": true,
+      "type": "number",
+      "value": 450
+    },
+    {
+      "name": "NON_IDENT_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "[^a-z0-9_]+", "g"]
+    },
+    {
+      "name": "NON_ALNUM_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "[^a-zA-Z0-9]+", "g"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "fnv1aHash32",
+      "export": false,
+      "doc": "Deterministic 32-bit FNV-1a hash for offline feature-hash embeddings.",
+      "params": [["text", "string"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "h", 2166136261],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "text", "length"],
+          [
+            "block",
+            ["set!", "h", ["bit/xor", "h", [".call", "text", "charCodeAt", "i"]]],
+            ["set!", "h", [".call", ["global", "Math"], "imul", "h", 16777619]]
+          ]
+        ],
+        ["return", ["bit/ushr", "h", 0]]
+      ]
+    },
+    {
+      "name": "embedRepoSearchText",
+      "export": true,
+      "doc": "Deterministic offline signed feature-hash embedder over normalized unigrams and character trigrams, L2-normalized for cosine @lionlang/cli/vector-ann search.",
+      "params": [
+        ["text", "string"],
+        ["dim", "number", "DEFAULT_REPO_ANN_DIM"]
+      ],
+      "returns": "readonly number[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "d", [".call", ["global", "Math"], "max", 8, [".call", ["global", "Math"], "floor", "dim"]]],
+        ["define", "vec", [".call", ["new", "Array<number>", "d"], "fill", 0]],
+        ["define", "clean", [".call", [".call", "text", "toLowerCase"], "replace", "NON_IDENT_RE", ["quote", " "]]],
+        ["define", "tokens", [".call", [".call", [".call", "clean", "trim"], "split", ["quote", " "]], "filter", ["lambda", ["t"], ["number/greaterThan", [".", "t", "length"], 0]]]],
+        [
+          "define",
+          "accumulate",
+          [
+            "lambda",
+            [["feature", "string"], ["weight", "number"]],
+            [
+              "begin",
+              ["define", "h", ["fnv1aHash32", "feature"]],
+              ["define", "bucket", ["number/remainder", "h", "d"]],
+              ["define", "sign", ["cond", [["=", ["bit/and", ["bit/ushr", "h", 16], 1], 0], 1], ["else", -1]]],
+              ["define", "prev", ["??", ["index", "vec", "bucket"], 0]],
+              ["set-index!", "vec", "bucket", ["number/add", "prev", ["number/multiply", "sign", "weight"]]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "tok",
+          "tokens",
+          [
+            "block",
+            ["stmt", ["accumulate", ["template", ["quote", "w:"], "tok"], 2]],
+            [
+              "if",
+              ["number/greaterThanOrEqualTo", [".", "tok", "length"], 3],
+              [
+                "for-range",
+                "ci",
+                0,
+                ["number/subtract", [".", "tok", "length"], 2],
+                ["stmt", ["accumulate", ["template", ["quote", "g:"], [".call", "tok", "slice", "ci", ["number/add", "ci", 3]]], 1]]
+              ]
+            ]
+          ]
+        ],
+        ["let", "sumSq", 0],
+        ["for-of", "v", "vec", ["set!", "sumSq", ["number/add", "sumSq", ["number/multiply", "v", "v"]]]],
+        ["define", "norm", [".call", ["global", "Math"], "sqrt", "sumSq"]],
+        [
+          "if",
+          ["number/lessThanOrEqualTo", "norm", 0],
+          [
+            "block",
+            ["set-index!", "vec", 0, 1],
+            ["return", "vec"]
+          ]
+        ],
+        ["return", [".call", "vec", "map", ["lambda", ["v"], ["number/divide", "v", "norm"]]]]
+      ]
+    },
+    {
+      "name": "createAnnObjectStore",
+      "export": true,
+      "doc": "Opens a persistent FsObjectStore checkpoint directory when checkpointDir is provided, or an ephemeral MemoryObjectStore otherwise.",
+      "params": [["checkpointDir", "string | undefined"]],
+      "returns": "ObjectStore",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["and", ["!=", "checkpointDir", ["undefined"]], ["number/greaterThan", [".", "checkpointDir", "length"], 0]],
+          [
+            "block",
+            ["mkdirSync", "checkpointDir", { "recursive": true }],
+            ["return", ["new", "FsObjectStore", "checkpointDir"]]
+          ]
+        ],
+        ["return", ["new", "MemoryObjectStore"]]
+      ]
+    },
+    {
+      "name": "unwrapQuotedString",
+      "export": false,
+      "doc": "Unwraps a Lion quote string node or plain string.",
+      "params": [["raw", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["and", [".call", ["global", "Array"], "isArray", "raw"], ["=", ["index", "raw", 0], ["quote", "quote"]], ["=", ["typeof", ["index", "raw", 1]], ["quote", "string"]]],
+          ["return", ["as", ["index", "raw", 1], "string"]]
+        ],
+        ["return", ["cond", [["=", ["typeof", "raw"], ["quote", "string"]], ["as", "raw", "string"]], ["else", ["quote", ""]]]]
+      ]
+    },
+    {
+      "name": "extractSourcesFromStepForms",
+      "export": false,
+      "doc": "Extracts (source id url title ...) entries from parsed research step forms.",
+      "params": [
+        ["forms", "readonly unknown[]"],
+        ["byUrl", "Map<string, KnownResearchSource>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "form",
+          "forms",
+          [
+            "block",
+            ["if", ["or", ["not", [".call", ["global", "Array"], "isArray", "form"]], ["!=", ["index", "form", 0], ["quote", "fact"]]], ["continue"]],
+            [
+              "for-of",
+              "atom",
+              [".call", "form", "slice", 1],
+              [
+                "block",
+                ["if", ["or", ["not", [".call", ["global", "Array"], "isArray", "atom"]], ["!=", ["index", "atom", 0], ["quote", "source"]], ["number/lessThan", [".", "atom", "length"], 3]], ["continue"]],
+                ["define", "rawUrl", ["unwrapQuotedString", ["index", "atom", 2]]],
+                ["if", ["=", [".", "rawUrl", "length"], 0], ["continue"]],
+                ["define", "url", ["canonicalizeUrl", "rawUrl"]],
+                ["define", "id", ["or", ["unwrapQuotedString", ["index", "atom", 1]], "url"]],
+                ["define", "title", ["or", ["unwrapQuotedString", ["index", "atom", 3]], "id"]],
+                ["if", ["not", [".call", "byUrl", "has", "url"]], [".call", "byUrl", "set", "url", { "id": "id", "title": "title", "url": "url" }]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectKnownResearchSources",
+      "export": true,
+      "doc": "Scans research/steps/*.json for all already-ingested source records (id, canonical url, title) for cross-URL vector-ann semantic deduplication.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly KnownResearchSource[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "stepsDir", ["join", "repoRoot", ["quote", "research/steps"]]],
+        ["if", ["not", ["existsSync", "stepsDir"]], ["return", ["array/make"]]],
+        ["define", "byUrl", ["new", "Map<string, KnownResearchSource>"]],
+        ["define", "files", [".call", [".call", ["readdirSync", "stepsDir"], "filter", ["lambda", ["f"], ["and", [".call", "f", "endsWith", ["quote", ".json"]], ["not", [".call", "f", "endsWith", ["quote", ".src.json"]]]]]], "sort"]],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "stepsDir", "file"], ["quote", "utf8"]]], "unknown"]],
+            ["if", [".call", ["global", "Array"], "isArray", "parsed"], ["extractSourcesFromStepForms", "parsed", "byUrl"]]
+          ]
+        ],
+        ["return", [".call", ["array/make", ["spread", [".call", "byUrl", "values"]]], "sort", ["lambda", ["a", "b"], [".call", [".", "a", "url"], "localeCompare", [".", "b", "url"]]]]]
+      ]
+    },
+    {
+      "name": "buildScoutDedupIndex",
+      "export": true,
+      "doc": "Creates or resumes a persistent @lionlang/cli/vector-ann ObjectStoreVectorIndex over known research sources for cross-URL semantic deduplication.",
+      "params": [
+        ["knownSources", "readonly KnownResearchSource[]"],
+        ["options", "ScoutAnnDedupOptions", {}]
+      ],
+      "returns": "Effect.Effect<ScoutDedupIndex, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "dim", ["??", [".", "options", "dim"], "DEFAULT_REPO_ANN_DIM"]],
+        ["define", "store", ["??", [".", "options", "store"], ["createAnnObjectStore", [".", "options", "checkpointDir"]]]],
+        ["define", "prefix", ["??", [".", "options", "prefix"], ["quote", "scout-dedup"]]],
+        ["define", "index", ["createObjectStoreVectorIndex", { "dim": "dim", "metric": ["quote", "cosine"], "prefix": "prefix", "store": "store" }]],
+        ["define", "indexedIds", ["new", "Set<string>"]],
+        ["define", "existingManifest", ["yield*", [".call", "index", "loadManifest"]]],
+        [
+          "if",
+          ["!=", "existingManifest", ["undefined"]],
+          [
+            "for-of",
+            "cl",
+            [".", "existingManifest", "clusterDirectory"],
+            [
+              "for-of",
+              "docId",
+              [".", "cl", "docIds"],
+              [".call", "indexedIds", "add", "docId"]
+            ]
+          ]
+        ],
+        ["define", "toUpsert", ["as", ["array/make"], "VectorRecordInput[]"]],
+        [
+          "for-of",
+          "src",
+          "knownSources",
+          [
+            "block",
+            ["define", "docId", ["template", ["quote", "src:"], [".", "src", "id"]]],
+            ["if", [".call", "indexedIds", "has", "docId"], ["continue"]],
+            ["define", "text", ["template", [".", "src", "title"], ["quote", " "], [".", "src", "id"]]],
+            [".call", "toUpsert", "push", { "id": "docId", "metadata": { "title": [".", "src", "title"], "url": [".", "src", "url"] }, "text": "text", "vector": ["embedRepoSearchText", "text", "dim"] }],
+            [".call", "indexedIds", "add", "docId"]
+          ]
+        ],
+        ["if", ["number/greaterThan", [".", "toUpsert", "length"], 0], ["yield*", [".call", "index", "upsert", "toUpsert"]]],
+        ["define", "batchIndex", ["createObjectStoreVectorIndex", { "dim": "dim", "metric": ["quote", "cosine"], "prefix": ["quote", "scout-batch"], "store": ["new", "MemoryObjectStore"] }]],
+        ["define", "batchIds", ["new", "Set<string>"]],
+        [
+          "return",
+          {
+            "batchIds": "batchIds",
+            "batchIndex": "batchIndex",
+            "dim": "dim",
+            "index": "index",
+            "indexedIds": "indexedIds",
+            "minBm25Milli": ["??", [".", "options", "minBm25Milli"], "DEFAULT_SEMANTIC_DEDUP_MIN_BM25_MILLI"],
+            "minCosineMilli": ["??", [".", "options", "minCosineMilli"], "DEFAULT_SEMANTIC_DEDUP_MIN_COSINE_MILLI"],
+            "store": "store"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "probeIndexForSemanticDup",
+      "export": false,
+      "doc": "Queries one ObjectStoreVectorIndex and applies verified conjunctive cosine + BM25 cross-URL duplicate floors.",
+      "params": [
+        ["index", "ObjectStoreVectorIndex"],
+        ["vec", "readonly number[]"],
+        ["queryText", "string"],
+        ["minCosineMilli", "number"],
+        ["minBm25Milli", "number"]
+      ],
+      "returns": "Effect.Effect<ScoutSemanticDedupDecision | undefined, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "res", ["as", ["yield*", [".call", "index", "hybridSearch", "vec", "queryText", { "limit": 3 }]], "HybridSearchResult"]],
+        ["define", "topVec", ["index", [".", "res", "vectorHits"], 0]],
+        ["if", ["=", "topVec", ["undefined"]], ["return", ["undefined"]]],
+        ["define", "bm25Hit", [".call", [".", "res", "bm25Hits"], "find", ["lambda", ["h"], ["=", ["ts/call", ["global", "String"], [".", "h", "id"]], [".", "topVec", "id"]]]]],
+        ["define", "cosineMilli", [".call", ["global", "Math"], "round", ["number/multiply", [".", "topVec", "score"], 1000]]],
+        ["define", "bm25Milli", [".call", ["global", "Math"], "round", ["number/multiply", ["??", ["?.", "bm25Hit", "score"], 0], 1000]]],
+        [
+          "if",
+          ["isCrossUrlSemanticDuplicate", "cosineMilli", "bm25Milli", "minCosineMilli", "minBm25Milli"],
+          ["return", { "bm25Milli": "bm25Milli", "cosineMilli": "cosineMilli", "duplicate": true, "matchedId": [".", "topVec", "id"] }]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "checkAndIndexScoutLead",
+      "export": true,
+      "doc": "Checks a candidate scout lead against the persistent @lionlang/cli/vector-ann known-sources index and ephemeral intra-batch index using verified conjunctive cosine + BM25 floors, indexing novel leads into the batch index.",
+      "params": [
+        ["dedupIndex", "ScoutDedupIndex"],
+        ["lead", "ScoutDedupLeadInput"]
+      ],
+      "returns": "Effect.Effect<ScoutSemanticDedupDecision, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "queryText", [".call", ["template", [".", "lead", "title"], ["quote", " "], [".", "lead", "summary"]], "trim"]],
+        ["if", ["=", [".", "queryText", "length"], 0], ["return", { "bm25Milli": 0, "cosineMilli": 0, "duplicate": false }]],
+        ["define", "vec", ["embedRepoSearchText", "queryText", [".", "dedupIndex", "dim"]]],
+        ["define", "leadDocId", ["template", ["quote", "lead:"], [".", "lead", "id"]]],
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "dedupIndex", "indexedIds"], "size"], 0],
+          [
+            "block",
+            ["define", "knownDup", ["yield*", ["probeIndexForSemanticDup", [".", "dedupIndex", "index"], "vec", "queryText", [".", "dedupIndex", "minCosineMilli"], [".", "dedupIndex", "minBm25Milli"]]]],
+            ["if", ["!=", "knownDup", ["undefined"]], ["return", "knownDup"]]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "dedupIndex", "batchIds"], "size"], 0],
+          [
+            "block",
+            ["define", "batchDup", ["yield*", ["probeIndexForSemanticDup", [".", "dedupIndex", "batchIndex"], "vec", "queryText", [".", "dedupIndex", "minCosineMilli"], [".", "dedupIndex", "minBm25Milli"]]]],
+            ["if", ["!=", "batchDup", ["undefined"]], ["return", "batchDup"]]
+          ]
+        ],
+        [
+          "if",
+          ["not", [".call", [".", "dedupIndex", "batchIds"], "has", "leadDocId"]],
+          [
+            "block",
+            ["yield*", [".call", [".", "dedupIndex", "batchIndex"], "upsert", ["array/make", { "id": "leadDocId", "metadata": { "title": [".", "lead", "title"], "url": [".", "lead", "url"] }, "text": "queryText", "vector": "vec" }]]],
+            [".call", [".", "dedupIndex", "batchIds"], "add", "leadDocId"]
+          ]
+        ],
+        ["return", { "bm25Milli": 0, "cosineMilli": 0, "duplicate": false }]
+      ]
+    },
+    {
+      "name": "searchRepoHybridAnn",
+      "export": true,
+      "doc": "Runs persistent @lionlang/cli/vector-ann hybrid BM25 + SPANN/IVF+RaBitQ ANN retrieval over repo/Project DB records.",
+      "params": [
+        ["records", "readonly RepoAnnRecord[]"],
+        ["queryText", "string"],
+        ["options", "RepoHybridAnnOptions", {}]
+      ],
+      "returns": "Effect.Effect<RepoHybridAnnResult, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "limit", ["clampHybridSearchLimit", ["??", [".", "options", "limit"], 10]]],
+        [
+          "if",
+          ["or", ["=", [".", "records", "length"], 0], ["=", [".", [".call", "queryText", "trim"], "length"], 0]],
+          [
+            "return",
+            {
+              "bm25HitCount": 0,
+              "hits": ["array/make"],
+              "stats": {
+                "bytesRead": 0,
+                "candidatesReranked": 0,
+                "candidatesScanned": 0,
+                "clustersProbed": 0,
+                "pagesRead": 0,
+                "rangeReads": 0,
+                "tombstonesFiltered": 0,
+                "usedPagedDirectory": false,
+                "waves": 0,
+                "withinWaveBudget": true
+              },
+              "vectorHitCount": 0
+            }
+          ]
+        ],
+        ["define", "dim", ["??", [".", "options", "dim"], "DEFAULT_REPO_ANN_DIM"]],
+        ["define", "store", ["??", [".", "options", "store"], ["createAnnObjectStore", [".", "options", "checkpointDir"]]]],
+        ["define", "prefix", ["??", [".", "options", "prefix"], ["quote", "repo-ann"]]],
+        ["define", "index", ["createObjectStoreVectorIndex", { "dim": "dim", "metric": ["quote", "cosine"], "prefix": "prefix", "store": "store" }]],
+        ["define", "metaById", ["new", "Map<string, Readonly<Record<string, unknown>> | undefined>"]],
+        ["define", "inputs", ["as", ["array/make"], "VectorRecordInput[]"]],
+        [
+          "for-of",
+          "rec",
+          "records",
+          [
+            "block",
+            [".call", "metaById", "set", [".", "rec", "id"], [".", "rec", "metadata"]],
+            [
+              ".call",
+              "inputs",
+              "push",
+              [
+                "cond",
+                [
+                  ["=", [".", "rec", "metadata"], ["undefined"]],
+                  { "id": [".", "rec", "id"], "text": [".", "rec", "text"], "vector": ["embedRepoSearchText", [".", "rec", "text"], "dim"] }
+                ],
+                [
+                  "else",
+                  { "id": [".", "rec", "id"], "metadata": [".", "rec", "metadata"], "text": [".", "rec", "text"], "vector": ["embedRepoSearchText", [".", "rec", "text"], "dim"] }
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["yield*", [".call", "index", "upsert", "inputs"]],
+        ["define", "qVec", ["embedRepoSearchText", "queryText", "dim"]],
+        ["define", "res", ["as", ["yield*", [".call", "index", "hybridSearch", "qVec", "queryText", { "limit": "limit" }]], "HybridSearchResult"]],
+        ["define", "hits", ["as", ["array/make"], "RepoHybridAnnHit[]"]],
+        [
+          "for-of",
+          "h",
+          [".", "res", "hits"],
+          [
+            "block",
+            ["define", "hid", ["ts/call", ["global", "String"], [".", "h", "id"]]],
+            ["define", "meta", [".call", "metaById", "get", "hid"]],
+            [".call", "hits", "push", { "id": "hid", "metadata": "meta", "score": [".", "h", "score"] }]
+          ]
+        ],
+        [
+          "return",
+          {
+            "bm25HitCount": [".", [".", "res", "bm25Hits"], "length"],
+            "hits": "hits",
+            "stats": [".", "res", "stats"],
+            "vectorHitCount": [".", [".", "res", "vectorHits"], "length"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "queryProjectDbFuzzyPreflight",
+      "export": true,
+      "doc": "Runs native Lion db/search fuzzy queries across pol/friction, hist/decision, and res/caveat to enrich work/preflight when exact path matches are absent.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["queryText", "string"],
+        ["limit", "number", 2]
+      ],
+      "returns": "Effect.Effect<readonly FuzzyPreflightFinding[], unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "cleanQuery", [".call", [".call", "queryText", "replace", "NON_ALNUM_RE", ["quote", " "]], "trim"]],
+        ["if", ["=", [".", "cleanQuery", "length"], 0], ["return", ["array/make"]]],
+        ["define", "cap", ["clampPreflightFuzzyLimit", "limit"]],
+        [
+          "define",
+          "targets",
+          [
+            "array/make",
+            { "col": ["quote", "target"], "detailCol": ["quote", "enforcement"], "kind": ["quote", "fuzzy_friction"], "refCol": ["quote", "id"], "rel": ["quote", "pol/friction"] },
+            { "col": ["quote", "decision"], "detailCol": ["quote", "chose"], "kind": ["quote", "fuzzy_decision"], "refCol": ["quote", "decision"], "rel": ["quote", "hist/decision"] },
+            { "col": ["quote", "detail"], "detailCol": ["quote", "detail"], "kind": ["quote", "fuzzy_caveat"], "refCol": ["quote", "id"], "rel": ["quote", "res/caveat"] }
+          ]
+        ],
+        ["define", "out", ["as", ["array/make"], "FuzzyPreflightFinding[]"]],
+        [
+          "for-of",
+          "t",
+          "targets",
+          [
+            "block",
+            ["if", ["not", [".call", [".", [".", "session", "database"], "relations"], "has", [".", "t", "rel"]]], ["continue"]],
+            [
+              "define",
+              "res",
+              [
+                "yield*",
+                [
+                  ".call",
+                  [".call", "session", "evalReadOnly", ["array/make", ["quote", "db/search"], ["array/make", ["quote", "quote"], [".", "t", "rel"]], ["array/make", ["quote", "quote"], [".", "t", "col"]], ["array/make", ["quote", "quote"], "cleanQuery"], { "fuzziness": 1, "limit": "cap" }]],
+                  "pipe",
+                  [".call", "Effect", "orElseSucceed", ["lambda", [], { "value": ["array/make"] }]]
+                ]
+              ]
+            ],
+            ["define", "hits", ["as", ["??", [".", "res", "value"], ["array/make"]], "readonly { readonly id?: unknown; readonly row?: Readonly<Record<string, unknown>> }[]"]],
+            [
+              "for-of",
+              "h",
+              "hits",
+              [
+                "block",
+                ["define", "row", ["??", [".", "h", "row"], {}]],
+                ["define", "ref", ["ts/call", ["global", "String"], ["??", ["index", "row", [".", "t", "refCol"]], ["??", [".", "h", "id"], ["quote", ""]]]]],
+                ["define", "detail", ["ts/call", ["global", "String"], ["??", ["index", "row", [".", "t", "detailCol"]], ["quote", ""]]]],
+                ["if", ["number/greaterThan", [".", "ref", "length"], 0], [".call", "out", "push", { "detail": "detail", "kind": [".", "t", "kind"], "path": "queryText", "ref": "ref" }]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "searchProjectDbViaHybridAnn",
+      "export": true,
+      "doc": "Runs persistent @lionlang/cli/vector-ann hybrid BM25 + SPANN/IVF+RaBitQ ANN search over targeted Project DB metadata columns (pol/friction, hist/decision, res/caveat, doc/page).",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["queryText", "string"],
+        ["options", "RepoHybridAnnOptions", {}]
+      ],
+      "returns": "Effect.Effect<RepoHybridAnnResult, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "records", ["as", ["array/make"], "RepoAnnRecord[]"]],
+        [
+          "define",
+          "collectRel",
+          [
+            "lambda",
+            [["rel", "string"], ["idIdx", "number"], ["textCols", "readonly number[]"]],
+            [
+              "begin",
+              ["define", "tuples", [".call", [".", [".", "session", "database"], "facts"], "get", "rel"]],
+              ["if", ["=", "tuples", ["undefined"]], ["return"]],
+              [
+                "for-of",
+                "tup",
+                [".call", "tuples", "values"],
+                [
+                  "block",
+                  ["define", "idVal", ["ts/call", ["global", "String"], ["??", ["index", "tup", "idIdx"], ["quote", ""]]]],
+                  ["if", ["=", [".", "idVal", "length"], 0], ["continue"]],
+                  ["define", "text", [".call", [".call", "textCols", "map", ["lambda", ["ci"], ["ts/call", ["global", "String"], ["??", ["index", "tup", "ci"], ["quote", ""]]]]], "join", ["quote", " "]]],
+                  [".call", "records", "push", { "id": ["template", "rel", ["quote", ":"], "idVal"], "metadata": { "id": "idVal", "relation": "rel" }, "text": "text" }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["stmt", ["collectRel", ["quote", "pol/friction"], 0, ["array/make", 0, 2, 4, 5]]],
+        ["stmt", ["collectRel", ["quote", "hist/decision"], 1, ["array/make", 1, 3, 4]]],
+        ["stmt", ["collectRel", ["quote", "res/caveat"], 0, ["array/make", 1, 2, 3]]],
+        ["stmt", ["collectRel", ["quote", "doc/page"], 0, ["array/make", 1, 2]]],
+        ["return", ["yield*", ["searchRepoHybridAnn", "records", "queryText", "options"]]]
+      ]
+    }
+  ]
+}

@@ -18,10 +18,11 @@ import { htmlToMarkdown, type LlmsDoc, type LlmsExample, type LlmsKindGroup, typ
 import { packageReadme } from "./src/package-readme.ts";
 import { renderBlogFiles } from "./src/render-blog.ts";
 import { loadImprovementRecord, renderImprovementHtml } from "./src/render-improvement.ts";
-import { loadUpdatesFeed, renderUpdatesHtml } from "./src/render-updates.ts";
 import { renderIndexHtml } from "./src/render-index.ts";
 import { renderUiNodeToHtml, renderUiNodeToMarkdown } from "./src/render-ui-html.ts";
 import { ARTIFACT_SPECS, countUiPrimitives, expandSiteCatalogTokens, renderArtifactCatalogHtml, renderSiteNav } from "./src/site-catalog.ts";
+import { loadUpdatesFeed, renderUpdatesHtml } from "./src/render-updates.ts";
+import { compileStaticDocsBm25Index } from "./src/static-bm25.ts";
 
 interface Heading {
   readonly id: string;
@@ -235,7 +236,7 @@ const renderSidebar = (docs: readonly BuiltDoc[], quadrants: readonly DocQuadran
 
 const renderPage = (docs: readonly BuiltDoc[], quadrants: readonly DocQuadrant[], search: readonly SearchEntry[]) => {
   const articles = (docs.map(((doc, at) => renderDoc(doc, docs[(at - 1)], docs[(at + 1)])))).join("\n");
-  const index = escapeScriptJson(search);
+  const index = escapeScriptJson(compileStaticDocsBm25Index(search));
   return buildStaticPageHtml({ "body": `    <div class="docs-shell">\n      <button type="button" class="docs-menu-btn" aria-expanded="false" aria-controls="docs-sidebar">\n        <span class="docs-menu-icon" aria-hidden="true"></span>\n        <span>Browse docs</span>\n      </button>\n      ${renderSidebar(docs, quadrants)}\n      <main class="docs-main" id="top">\n${articles}\n      </main>\n    </div>`, "bodyClass": "docs-page", "footerHtml": "    <footer class=\"footer\">\n      <div class=\"footer-bottom\">\n        <p>Lion is released under the MIT License. These docs are generated from Lion programs in <a href=\"https://github.com/andrueandersoncs/lion/tree/main/docs-model\" target=\"_blank\" rel=\"noopener\">docs-model/</a>, and every example and UI widget comes directly from the Lion evaluator.</p>\n      </div>\n    </footer>", "generatedComment": "Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file.", "headHtml": "    <script>\n    \"use strict\";\n    document.documentElement.classList.add(\"js\");\n    </script>", "meta": { "alternateLlmsHref": "llms.txt", "description": "Lion documentation: tutorials, how-to guides, reference, and explanation, with live examples and @lionlang/ui widgets generated from Lion programs.", "ogDescription": "Learn Lion, the JSON-based Lisp, with tutorials, how-to guides, a complete reference, and explanations. Every example runs in your browser.", "ogImage": "https://lionlang.dev/assets/fold-map.webp", "ogTitle": "Docs — Lion", "ogType": "website", "ogUrl": "https://lionlang.dev/docs.html", "themeColor": "#09090b" }, "navHtml": renderSiteNav({ "page": "docs", "scrolled": true }), "preconnectFonts": true, "scripts": [{ "src": "script.js", "type": "module" }, { "src": "playground.js", "type": "module" }, { "src": "docs.js", "type": "module" }], "stylesheets": ["styles.css"], "title": "Docs — Lion", "trailingHtml": `    <script type="application/json" id="docs-index">${index}</script>`, "wrapMain": false });
 };
 

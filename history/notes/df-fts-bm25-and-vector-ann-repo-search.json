@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Bundle @lionlang/core into static docs/changelog HTML and index raw source file blobs in Project DB",
+      "rejected": "Violates caveat df-c-fts-index-memory-and-static-bundle: bundling @lionlang/core adds ~775 KB to static pages, and indexing raw file blobs bloats Project DB fulltext memory."
+    },
+    {
+      "option": "Keep naive substring scans across docs, changelog, research viewer, explorer, UI palette, REPL, and exact-URL-only scout deduplication",
+      "rejected": "Leaves native @lionlang/core db/search BM25/fuzzy and @lionlang/cli/vector-ann completely unused across repo surfaces and misses cross-URL duplicate research leads."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "because": "Targeting <=4 metadata/summary fulltext columns per Project DB relation, emitting pre-compiled compact BM25 postings for static docs (>=715 KB saved over bundling @lionlang/core), wiring native db/search into docs/research.html and LexicalIndex into @lionlang/ui and @lionlang/repl, and persisting @lionlang/cli/vector-ann FsObjectStore checkpoints for research-scout cross-URL deduplication closes all seven dogfooding surfaces while honoring caveat df-c-fts-index-memory-and-static-bundle at 0 @lionlang/core LOC.",
+        "chose": "targeted-fts-static-bm25-and-persistent-vector-ann",
+        "decision": "df-fts-bm25-and-vector-ann-repo-search-design",
+        "over": [
+          "core-bundle-in-static-docs-and-raw-blob-fts",
+          "naive-substring-and-exact-url-only-search"
+        ]
+      }
+    },
+    {
+      "quote": "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "df-fts-bm25-and-vector-ann-repo-search-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "df-fts-bm25-and-vector-ann-repo-search-invariant",
+        "statement": "Project DB declares targeted metadata/summary fulltext columns (<=4 per relation, 0 raw file blobs) with fuzzy preflight and hybrid ANN search, docs/research.html uses native db/search BM25/fuzzy, static docs/changelog/explorer use zero-core pre-compiled BM25 + bounded OSA fuzzy ranking (>=715 KB saved), @lionlang/ui palette and @lionlang/repl searchProjection use LexicalIndex BM25/fuzzy, and research-scout uses persistent @lionlang/cli/vector-ann checkpoints for conjunctive cross-URL semantic deduplication backed by verified kernels and TLA+ proofs."
+      }
+    },
+    {
+      "quote": "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "behavior": "df-fts-bm25-and-vector-ann-repo-search-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Flips all three dogfooding search capability probes (cap-df-project-db-fulltext-bm25, cap-df-web-search-on-lion-bm25, cap-df-vector-ann-wired-in-repo) to true with zero @lionlang/core changes: policy/project-db.json enables lion_search(scope=\"content\"|\"all\") across 11 targeted relations, mcp-repo adds queryFuzzyPreflight and searchProjectDbHybridAnn, research-scout deduplicates cross-URL leads via persistent FsObjectStore @lionlang/cli/vector-ann checkpoints, docs/research.html executes native db/search BM25+fuzzy, static docs/changelog/explorer rank via zero-core pre-compiled BM25 + bounded OSA fuzzy, @lionlang/ui and @lionlang/repl use LexicalIndex, and formal kernels plus search-formal-spec.lion.json and search-tla-model.lion.json mechanically certify all invariants and budgets.",
+  "context": "Lion's dogfooding audit (research/runs/dogfooding/report.md) identified that despite shipping Block-Max WAND BM25 + bounded OSA fuzzy db/search in @lionlang/core and persistent SPANN/IVF+RaBitQ hybrid ANN retrieval in @lionlang/cli/vector-ann, zero core Project DB relations declared fulltext columns, @lionlang/cli/vector-ann had zero production repo callers, and docs, changelog, research viewer, explorer, @lionlang/ui palette, @lionlang/repl, and research-scout relied on naive substring or exact-URL scans. Caveat df-c-fts-index-memory-and-static-bundle requires indexing targeted metadata/summary columns only (<=4 columns per relation, 0 raw source blobs) and avoiding bundling @lionlang/core into static HTML pages.",
+  "decision": "We will dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC, certified by verified Lion kernels and a TLA+ behavioral model.",
+  "title": "Dogfood native db/search BM25/fuzzy and persistent @lionlang/cli/vector-ann across Project DB, docs, UI, REPL, and scout dedup"
+}

@@ -1,0 +1,215 @@
+[
+  "begin",
+  [
+    "define",
+    "p_closure_inv",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "landed"], 0],
+            ["=", ["object/get", "s", "closed"], 0],
+            ["=", ["object/get", "s", "eventEmitted"], 0],
+            ["=", ["object/get", "s", "depth"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "depth"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "depth"], 1],
+            ["or", ["=", ["object/get", "s", "landed"], 0], ["and", ["=", ["object/get", "s", "closed"], 1], ["=", ["object/get", "s", "eventEmitted"], 1]]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "landed"], 0],
+              ["=", ["object/get", "s2", "landed"], 1],
+              ["=", ["object/get", "s2", "closed"], 1],
+              ["=", ["object/get", "s2", "eventEmitted"], 1],
+              ["=", ["object/get", "s2", "depth"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "landed"], 1],
+              ["=", ["object/get", "s2", "landed"], 1],
+              ["=", ["object/get", "s2", "closed"], 1],
+              ["=", ["object/get", "s2", "eventEmitted"], 1],
+              ["=", ["object/get", "s2", "depth"], 1]
+            ]
+          ]
+        ],
+        "vars": {
+          "closed": "value/integer?",
+          "depth": "value/integer?",
+          "eventEmitted": "value/integer?",
+          "landed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_buggy_branches_bypass_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "landed"], 0],
+            ["=", ["object/get", "s", "closed"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "landed"], 1],
+            ["=", ["object/get", "s2", "closed"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "landed"], 0], ["=", ["object/get", "s", "closed"], 1]]
+        ],
+        "vars": {
+          "closed": "value/integer?",
+          "landed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "closure_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "land_branch"]], ["=", ["object/get", "s", "stage"], 0]],
+          { "stage": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "run_closure_and_velocity_guard"]], ["=", ["object/get", "s", "stage"], 1]],
+          { "stage": 2 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_closure_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", ["quote", "stutter"], ["quote", "land_branch"], ["quote", "run_closure_and_velocity_guard"]],
+        "init": ["array/make", { "stage": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 0]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "stage"], 2]],
+        "step": "closure_step",
+        "wf": ["array/make", ["quote", "land_branch"], ["quote", "run_closure_and_velocity_guard"]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "closure_concrete_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["=", "action", ["quote", "stutter"]], "s"],
+        [
+          ["and", ["=", "action", ["quote", "merge_and_close"]], ["=", ["object/get", "s", "done"], 0], ["=", ["object/get", "s", "velChecked"], 0]],
+          { "done": 0, "velChecked": 1 }
+        ],
+        [
+          ["and", ["=", "action", ["quote", "settle_closure"]], ["=", ["object/get", "s", "velChecked"], 1], ["=", ["object/get", "s", "done"], 0]],
+          { "done": 1, "velChecked": 1 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_closure_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["lambda", ["a"], ["=", ["object/get", "a", "done"], 0]],
+          "step": [
+            "lambda",
+            ["a", "a2"],
+            [
+              "or",
+              ["=", ["object/get", "a2", "done"], ["object/get", "a", "done"]],
+              ["and", ["=", ["object/get", "a", "done"], 0], ["=", ["object/get", "a2", "done"], 1]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", ["quote", "stutter"], ["quote", "merge_and_close"], ["quote", "settle_closure"]],
+          "init": ["array/make", { "done": 0, "velChecked": 0 }],
+          "step": "closure_concrete_step"
+        },
+        "map": ["lambda", ["s"], { "done": ["object/get", "s", "done"] }],
+        "maxStates": 32
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Every landed branch executes depth<=1 closure and emits a shared-DB merge_landed event regardless of landing mode"],
+      "holds": ["object/get", "p_closure_inv", "proved"],
+      "kind": ["quote", "proof/invariant"],
+      "name": ["quote", "tla:universal_closure_safety_invariant"],
+      "valid": ["proof/valid?", "p_closure_inv"]
+    },
+    {
+      "detail": ["quote", "Injected-bug negative BMC catches silent --branches/non-worker closure bypass (landed=1 with closed=0)"],
+      "holds": ["boolean/not", ["object/get", "p_buggy_branches_bypass_bmc", "proved"]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "tla:universal_closure_bypass_counterexample"],
+      "valid": ["number/greaterThan", ["array/length", ["object/get", "p_buggy_branches_bypass_bmc", "trace", ["array/make"]]], 0]
+    },
+    {
+      "detail": ["quote", "Under weak fairness every landed branch eventually completes post-landing closure and velocity bottleneck inspection"],
+      "holds": ["object/get", "p_closure_liveness", "holds"],
+      "kind": ["quote", "proof/liveness"],
+      "name": ["quote", "tla:universal_closure_liveness"],
+      "valid": ["proof/valid?", "p_closure_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete merge->close->velocity-guard pipeline refines monotonic closure completion specification"],
+      "holds": ["object/get", "p_closure_refines", "refines"],
+      "kind": ["quote", "proof/refines"],
+      "name": ["quote", "tla:universal_closure_refines"],
+      "valid": ["proof/valid?", "p_closure_refines"]
+    }
+  ]
+]

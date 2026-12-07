@@ -13,6 +13,9 @@
     {
       "certified": true,
       "description": "Tracked unit of engineering work in the CALM-partitioned multi-agent queue (status: open, claimed, done, blocked, cancelled)",
+      "fulltext": [
+        "title"
+      ],
       "key": [
         "id"
       ]
@@ -1801,6 +1804,91 @@
     }
   ],
   [
+    "relation",
+    "work/task_expedite",
+    [
+      "task_id",
+      "active",
+      "reason",
+      "updated_at"
+    ],
+    {
+      "certified": true,
+      "description": "Human-only (conductor ACL) operator expedite flag on a work/task (active: 1 = expedited, 0 = normal FIFO) governed by starvation-free bounded consecutive aging",
+      "key": [
+        "task_id"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "work/expedite_streak",
+    [
+      "slot",
+      "consecutive",
+      "updated_at"
+    ],
+    {
+      "certified": true,
+      "description": "Bounded consecutive expedited-claim counter ensuring the oldest normal FIFO task always advances after at most DEFAULT_MAX_CONSECUTIVE_EXPEDITED expedited claims",
+      "key": [
+        "slot"
+      ]
+    }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      [
+        "work/task_expedite",
+        "?_tid",
+        "?active",
+        "?_reason",
+        "?_ts"
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?active",
+          0
+        ]
+      ],
+      [
+        "not",
+        [
+          "=",
+          "?active",
+          1
+        ]
+      ]
+    ],
+    {
+      "assert": "none"
+    }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      [
+        "work/expedite_streak",
+        "?_slot",
+        "?c",
+        "?_ts"
+      ],
+      [
+        "number/lessThan",
+        "?c",
+        0
+      ]
+    ],
+    {
+      "assert": "none"
+    }
+  ],
+  [
     "invariant",
     [
       "and",
@@ -1971,91 +2059,6 @@
       ],
       900000
     ]
-  ],
-  [
-    "relation",
-    "work/task_expedite",
-    [
-      "task_id",
-      "active",
-      "reason",
-      "updated_at"
-    ],
-    {
-      "certified": true,
-      "description": "Human-only (conductor ACL) operator expedite flag on a work/task (active: 1 = expedited, 0 = normal FIFO) governed by starvation-free bounded consecutive aging",
-      "key": [
-        "task_id"
-      ]
-    }
-  ],
-  [
-    "relation",
-    "work/expedite_streak",
-    [
-      "slot",
-      "consecutive",
-      "updated_at"
-    ],
-    {
-      "certified": true,
-      "description": "Bounded consecutive expedited-claim counter ensuring the oldest normal FIFO task always advances after at most DEFAULT_MAX_CONSECUTIVE_EXPEDITED expedited claims",
-      "key": [
-        "slot"
-      ]
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      [
-        "work/task_expedite",
-        "?_tid",
-        "?active",
-        "?_reason",
-        "?_ts"
-      ],
-      [
-        "not",
-        [
-          "=",
-          "?active",
-          0
-        ]
-      ],
-      [
-        "not",
-        [
-          "=",
-          "?active",
-          1
-        ]
-      ]
-    ],
-    {
-      "assert": "none"
-    }
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      [
-        "work/expedite_streak",
-        "?_slot",
-        "?c",
-        "?_ts"
-      ],
-      [
-        "number/lessThan",
-        "?c",
-        0
-      ]
-    ],
-    {
-      "assert": "none"
-    }
   ],
   [
     "relation",

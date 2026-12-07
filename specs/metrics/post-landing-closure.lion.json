@@ -1,20 +1,82 @@
 {
-  "description": "Lifted from packages/metrics/src/post-landing-closure.ts",
+  "constants": [
+    {
+      "export": false,
+      "name": "DERIVED_TASK_PREFIXES",
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "followup-"],
+        ["quote", "reconcile-"],
+        ["quote", "cleanup-"],
+        ["quote", "wire-"],
+        ["quote", "qa-capture-"],
+        ["quote", "qa-fix-"],
+        ["quote", "speed-"]
+      ]
+    },
+    {
+      "export": false,
+      "name": "TODO_ADDED_RE",
+      "runtimeOnly": true,
+      "value": ["regex", "^\\+[^+].*\\b(?:TODO|FIXME|XXX)\\b", "m"]
+    },
+    {
+      "export": true,
+      "name": "MAX_AUTO_VELOCITY_TASKS_PER_CYCLE",
+      "type": "number",
+      "value": 2
+    }
+  ],
+  "description": "Universal depth<=1 post-landing closure, QA-capture planning, and automatic velocity-bottleneck hill-climbing for every landed branch.",
   "functions": [
     {
       "body": [
+        "and",
+        ["not", "dryRun"],
+        ["number/greaterThan", "mergedCount", 0]
+      ],
+      "doc": "Returns true iff a non-dry-run merge cycle landed at least one branch (independent of useDb or branch naming).",
+      "export": true,
+      "name": "shouldRunPostLandingClosureForLanding",
+      "params": [
+        ["dryRun", "boolean"],
+        ["mergedCount", "number"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
+        "and",
+        ["not", "alreadyExists"],
+        ["number/greaterThanOrEqualTo", "loopScorePct", 0],
+        ["number/lessThan", "loopScorePct", 85],
+        ["number/greaterThanOrEqualTo", "phaseSharePct", 25],
+        ["number/greaterThanOrEqualTo", "phaseP50Ms", 10000]
+      ],
+      "doc": "Returns true iff a slow iteration bottleneck should auto-enqueue a deduplicated metric_hill_climb task.",
+      "export": true,
+      "name": "shouldAutoEnqueueVelocityBottleneck",
+      "params": [
+        ["loopScorePct", "number"],
+        ["phaseSharePct", "number"],
+        ["phaseP50Ms", "number"],
+        ["alreadyExists", "boolean"]
+      ],
+      "returns": "boolean"
+    },
+    {
+      "body": [
         "begin",
+        ["define", "low", [".call", [".call", "taskId", "trim"], "toLowerCase"]],
         [
           "define",
-          "low",
+          "stripped",
           [
-            ".call",
-            [
-              ".call",
-              "taskId",
-              "trim"
-            ],
-            "toLowerCase"
+            "cond",
+            [[".call", "low", "startsWith", ["quote", "branch-"]], [".call", "low", "slice", 7]],
+            ["else", "low"]
           ]
         ],
         [
@@ -25,14 +87,11 @@
             "some",
             [
               "lambda",
+              ["prefix"],
               [
-                "prefix"
-              ],
-              [
-                ".call",
-                "low",
-                "startsWith",
-                "prefix"
+                "or",
+                [".call", "low", "startsWith", "prefix"],
+                [".call", "stripped", "startsWith", "prefix"]
               ]
             ]
           ]
@@ -40,12 +99,7 @@
       ],
       "export": true,
       "name": "isDerivedPostLandingTaskId",
-      "params": [
-        [
-          "taskId",
-          "string"
-        ]
-      ],
+      "params": [["taskId", "string"]],
       "returns": "boolean",
       "runtimeOnly": true
     },
@@ -53,76 +107,43 @@
       "body": [
         "begin",
         [
-          "define",
-          "out",
+          "if",
           [
-            "as",
-            [
-              "array/make"
-            ],
-            "PostLandingCandidateTask[]"
+            "and",
+            ["!=", "extractedTaskId", ["undefined"]],
+            ["number/greaterThan", [".", [".call", "extractedTaskId", "trim"], "length"], 0]
           ],
-          "PostLandingCandidateTask[]"
+          ["return", [".call", "extractedTaskId", "trim"]]
         ],
-        [
-          "define",
-          "seg",
-          [
-            ".call",
-            [
-              "normalizeBranchSlug",
-              [
-                ".",
-                "input",
-                "parentTaskId"
-              ]
-            ],
-            "slice",
-            0,
-            32
-          ]
-        ],
-        [
-          "define",
-          "sha",
-          [
-            "or",
-            [
-              ".call",
-              [
-                "normalizeBranchSlug",
-                [
-                  ".",
-                  "input",
-                  "commitSha"
-                ]
-              ],
-              "slice",
-              0,
-              8
-            ],
-            [
-              "quote",
-              "head"
-            ]
-          ]
-        ],
+        ["define", "slug", ["or", [".call", ["normalizeBranchSlug", "branch"], "slice", 0, 40], ["quote", "main"]]],
+        ["return", ["template", ["quote", "branch-"], "slug"]]
+      ],
+      "doc": "Resolves the parent task id for any landed branch, synthesizing branch-<slug> for interactive/non-worker branches so closure never silently skips them.",
+      "export": true,
+      "name": "resolvePostLandingParentTaskId",
+      "params": [
+        ["branch", "string"],
+        ["extractedTaskId", "string | undefined", ["undefined"]]
+      ],
+      "returns": "string",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "PostLandingCandidateTask[]"], "PostLandingCandidateTask[]"],
+        ["define", "seg", [".call", ["normalizeBranchSlug", [".", "input", "parentTaskId"]], "slice", 0, 32]],
+        ["define", "sha", ["or", [".call", ["normalizeBranchSlug", [".", "input", "commitSha"]], "slice", 0, 8], ["quote", "head"]]],
         [
           "define",
           "hasFeatureCode",
           [
             ".call",
-            [
-              ".",
-              "input",
-              "changedFiles"
-            ],
+            [".", "input", "changedFiles"],
             "some",
             [
               "lambda",
-              [
-                "f"
-              ],
+              ["f"],
               [
                 "and",
                 [
@@ -137,90 +158,20 @@
                           "or",
                           [
                             "or",
-                            [
-                              ".call",
-                              "f",
-                              "startsWith",
-                              [
-                                "quote",
-                                "specs/"
-                              ]
-                            ],
-                            [
-                              ".call",
-                              "f",
-                              "startsWith",
-                              [
-                                "quote",
-                                "packages/core/src/"
-                              ]
-                            ]
+                            [".call", "f", "startsWith", ["quote", "specs/"]],
+                            [".call", "f", "startsWith", ["quote", "packages/core/src/"]]
                           ],
-                          [
-                            ".call",
-                            "f",
-                            "startsWith",
-                            [
-                              "quote",
-                              "packages/cli/src/"
-                            ]
-                          ]
+                          [".call", "f", "startsWith", ["quote", "packages/cli/src/"]]
                         ],
-                        [
-                          ".call",
-                          "f",
-                          "startsWith",
-                          [
-                            "quote",
-                            "packages/repl/src/"
-                          ]
-                        ]
+                        [".call", "f", "startsWith", ["quote", "packages/repl/src/"]]
                       ],
-                      [
-                        ".call",
-                        "f",
-                        "startsWith",
-                        [
-                          "quote",
-                          "packages/agent/src/"
-                        ]
-                      ]
+                      [".call", "f", "startsWith", ["quote", "packages/agent/src/"]]
                     ],
-                    [
-                      ".call",
-                      "f",
-                      "startsWith",
-                      [
-                        "quote",
-                        "packages/ui/src/"
-                      ]
-                    ]
+                    [".call", "f", "startsWith", ["quote", "packages/ui/src/"]]
                   ],
-                  [
-                    "not",
-                    [
-                      ".call",
-                      "f",
-                      "includes",
-                      [
-                        "quote",
-                        "/tests/"
-                      ]
-                    ]
-                  ]
+                  ["not", [".call", "f", "includes", ["quote", "/tests/"]]]
                 ],
-                [
-                  "not",
-                  [
-                    ".call",
-                    "f",
-                    "endsWith",
-                    [
-                      "quote",
-                      ".test.ts"
-                    ]
-                  ]
-                ]
+                ["not", [".call", "f", "endsWith", ["quote", ".test.ts"]]]
               ]
             ]
           ]
@@ -230,37 +181,15 @@
           "touchedOps",
           [
             ".call",
-            [
-              ".",
-              "input",
-              "changedFiles"
-            ],
+            [".", "input", "changedFiles"],
             "some",
             [
               "lambda",
-              [
-                "f"
-              ],
+              ["f"],
               [
                 "or",
-                [
-                  ".call",
-                  "f",
-                  "includes",
-                  [
-                    "quote",
-                    "ops-"
-                  ]
-                ],
-                [
-                  ".call",
-                  "f",
-                  "includes",
-                  [
-                    "quote",
-                    "packages/metrics/ops/"
-                  ]
-                ]
+                [".call", "f", "includes", ["quote", "ops-"]],
+                [".call", "f", "includes", ["quote", "packages/metrics/ops/"]]
               ]
             ]
           ]
@@ -270,67 +199,22 @@
           "touchedAgentsDoc",
           [
             ".call",
-            [
-              ".",
-              "input",
-              "changedFiles"
-            ],
+            [".", "input", "changedFiles"],
             "some",
             [
               "lambda",
-              [
-                "f"
-              ],
+              ["f"],
               [
                 "or",
-                [
-                  "or",
-                  [
-                    "=",
-                    "f",
-                    [
-                      "quote",
-                      "AGENTS.md"
-                    ]
-                  ],
-                  [
-                    "=",
-                    "f",
-                    [
-                      "quote",
-                      "docs-model/repo/agents.json"
-                    ]
-                  ]
-                ],
-                [
-                  "=",
-                  "f",
-                  [
-                    "quote",
-                    "docs-model/repo/guidelines.json"
-                  ]
-                ]
+                ["or", ["=", "f", ["quote", "AGENTS.md"]], ["=", "f", ["quote", "docs-model/repo/agents.json"]]],
+                ["=", "f", ["quote", "docs-model/repo/guidelines.json"]]
               ]
             ]
           ]
         ],
         [
           "if",
-          [
-            "and",
-            [
-              "and",
-              "hasFeatureCode",
-              [
-                "not",
-                "touchedOps"
-              ]
-            ],
-            [
-              "not",
-              "touchedAgentsDoc"
-            ]
-          ],
+          ["and", ["and", "hasFeatureCode", ["not", "touchedOps"]], ["not", "touchedAgentsDoc"]],
           [
             "block",
             [
@@ -338,67 +222,23 @@
               "out",
               "push",
               {
-                "goalId": [
-                  "quote",
-                  "zero-prompt-closure-100"
-                ],
-                "id": [
-                  "template",
-                  [
-                    "quote",
-                    "wire-"
-                  ],
-                  "seg",
-                  [
-                    "quote",
-                    "-"
-                  ],
-                  "sha"
-                ],
-                "magnitude": [
-                  "quote",
-                  "S"
-                ],
-                "originKind": [
-                  "quote",
-                  "wire_up"
-                ],
+                "goalId": ["quote", "zero-prompt-closure-100"],
+                "id": ["template", ["quote", "wire-"], "seg", ["quote", "-"], "sha"],
+                "magnitude": ["quote", "S"],
+                "originKind": ["quote", "wire_up"],
                 "rationale": [
                   "template",
-                  [
-                    "quote",
-                    "Landed feature task "
-                  ],
-                  [
-                    ".",
-                    "input",
-                    "parentTaskId"
-                  ],
-                  [
-                    "quote",
-                    " ("
-                  ],
+                  ["quote", "Landed feature task "],
+                  [".", "input", "parentTaskId"],
+                  ["quote", " ("],
                   "sha",
-                  [
-                    "quote",
-                    ") touched runtime specs without wiring Mission Control or AGENTS.md"
-                  ]
+                  ["quote", ") touched runtime specs without wiring Mission Control or AGENTS.md"]
                 ],
                 "title": [
                   "template",
-                  [
-                    "quote",
-                    "Wire & dogfood "
-                  ],
-                  [
-                    ".",
-                    "input",
-                    "parentTaskId"
-                  ],
-                  [
-                    "quote",
-                    " into Mission Control and AGENTS.md [qa:auto]"
-                  ]
+                  ["quote", "Wire & dogfood "],
+                  [".", "input", "parentTaskId"],
+                  ["quote", " into Mission Control and AGENTS.md [qa:auto]"]
                 ]
               }
             ]
@@ -406,24 +246,7 @@
         ],
         [
           "if",
-          [
-            "and",
-            [
-              ".",
-              "input",
-              "diffText"
-            ],
-            [
-              ".call",
-              "TODO_ADDED_RE",
-              "test",
-              [
-                ".",
-                "input",
-                "diffText"
-              ]
-            ]
-          ],
+          ["and", [".", "input", "diffText"], [".call", "TODO_ADDED_RE", "test", [".", "input", "diffText"]]],
           [
             "block",
             [
@@ -431,367 +254,320 @@
               "out",
               "push",
               {
-                "goalId": [
-                  "quote",
-                  "zero-prompt-closure-100"
-                ],
-                "id": [
-                  "template",
-                  [
-                    "quote",
-                    "cleanup-"
-                  ],
-                  "seg",
-                  [
-                    "quote",
-                    "-"
-                  ],
-                  "sha"
-                ],
-                "magnitude": [
-                  "quote",
-                  "S"
-                ],
-                "originKind": [
-                  "quote",
-                  "cleanup"
-                ],
+                "goalId": ["quote", "zero-prompt-closure-100"],
+                "id": ["template", ["quote", "cleanup-"], "seg", ["quote", "-"], "sha"],
+                "magnitude": ["quote", "S"],
+                "originKind": ["quote", "cleanup"],
                 "rationale": [
                   "template",
-                  [
-                    "quote",
-                    "Landed diff for "
-                  ],
-                  [
-                    ".",
-                    "input",
-                    "parentTaskId"
-                  ],
-                  [
-                    "quote",
-                    " ("
-                  ],
+                  ["quote", "Landed diff for "],
+                  [".", "input", "parentTaskId"],
+                  ["quote", " ("],
                   "sha",
-                  [
-                    "quote",
-                    ") left residual TODO/FIXME markers"
-                  ]
+                  ["quote", ") left residual TODO/FIXME markers"]
                 ],
                 "title": [
                   "template",
-                  [
-                    "quote",
-                    "Resolve residual TODO/FIXME cleanup from "
-                  ],
-                  [
-                    ".",
-                    "input",
-                    "parentTaskId"
-                  ],
-                  [
-                    "quote",
-                    " ("
-                  ],
+                  ["quote", "Resolve residual TODO/FIXME cleanup from "],
+                  [".", "input", "parentTaskId"],
+                  ["quote", " ("],
                   "sha",
-                  [
-                    "quote",
-                    ") [qa:auto]"
-                  ]
+                  ["quote", ") [qa:auto]"]
                 ]
               }
             ]
           ]
         ],
         [
-          "return",
-          "out"
-        ]
+          "if",
+          [".", "input", "requiresManualQa"],
+          [
+            "block",
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "goalId": ["quote", "first-pass-qa-100"],
+                "id": ["template", ["quote", "qa-capture-"], "seg", ["quote", "-"], "sha"],
+                "magnitude": ["quote", "S"],
+                "originKind": ["quote", "qa_capture"],
+                "rationale": [
+                  "template",
+                  ["quote", "Landed change "],
+                  [".", "input", "parentTaskId"],
+                  ["quote", " ("],
+                  "sha",
+                  ["quote", ") touched user-facing UI/CLI surface requiring automated Playwright QA verification and video"]
+                ],
+                "title": [
+                  "template",
+                  ["quote", "Verify live UI/CLI & capture QA walkthrough video for "],
+                  [".", "input", "parentTaskId"],
+                  ["quote", " ("],
+                  "sha",
+                  ["quote", ") [qa:auto]"]
+                ]
+              }
+            ]
+          ]
+        ],
+        ["return", "out"]
       ],
       "export": true,
       "name": "inspectLandedDiffForClosure",
-      "params": [
-        [
-          "input",
-          "PostLandingClosureInput"
-        ]
-      ],
+      "params": [["input", "PostLandingClosureInput"]],
       "returns": "readonly PostLandingCandidateTask[]",
       "runtimeOnly": true
     },
     {
       "body": [
         "begin",
+        ["define", "out", ["as", ["array/make"], "PostLandingCandidateTask[]"], "PostLandingCandidateTask[]"],
+        [
+          "if",
+          [
+            "and",
+            ["not", [".", "summary", "regressionTriggered"]],
+            ["or", ["number/lessThan", [".", "summary", "speedIndexPct"], 0], ["number/greaterThanOrEqualTo", [".", "summary", "speedIndexPct"], 85]]
+          ],
+          ["return", "out"]
+        ],
+        ["define", "scoreByLoop", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "lp",
+          [".", "summary", "loops"],
+          [".call", "scoreByLoop", "set", [".", "lp", "loopKind"], [".", "lp", "scorePct"]]
+        ],
+        [
+          "for-of",
+          "bn",
+          [".", "summary", "bottlenecks"],
+          [
+            "block",
+            ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "MAX_AUTO_VELOCITY_TASKS_PER_CYCLE"], ["break"]],
+            ["define", "loopScore", ["??", [".call", "scoreByLoop", "get", [".", "bn", "loopKind"]], -1]],
+            [
+              "if",
+              ["not", ["shouldAutoEnqueueVelocityBottleneck", "loopScore", [".", "bn", "loopSharePct"], [".", "bn", "p50Ms"], false]],
+              ["continue"]
+            ],
+            ["define", "slug", [".call", ["normalizeBranchSlug", [".", "bn", "id"]], "slice", 0, 36]],
+            ["define", "sec", [".call", ["global", "Math"], "round", ["number/divide", [".", "bn", "p50Ms"], 1000]]],
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "goalId": ["quote", "iteration-speed-fast"],
+                "id": ["template", ["quote", "speed-"], "slug"],
+                "magnitude": ["quote", "M"],
+                "originKind": ["quote", "metric_hill_climb"],
+                "rationale": [
+                  "template",
+                  ["quote", "Live iteration telemetry measured "],
+                  [".", "bn", "id"],
+                  ["quote", " at p50 "],
+                  "sec",
+                  ["quote", "s ("],
+                  [".", "bn", "loopSharePct"],
+                  ["quote", "% share, loop score "],
+                  "loopScore",
+                  ["quote", "%, speed index "],
+                  [".", "summary", "speedIndexPct"],
+                  ["quote", "%)"]
+                ],
+                "title": [
+                  "template",
+                  ["quote", "Optimize "],
+                  [".", "bn", "id"],
+                  ["quote", " iteration latency (p50 "],
+                  "sec",
+                  ["quote", "s, "],
+                  [".", "bn", "loopSharePct"],
+                  ["quote", "% of loop) [qa:auto]"]
+                ]
+              }
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ],
+      "doc": "Plans up to MAX_AUTO_VELOCITY_TASKS_PER_CYCLE deduplicated metric_hill_climb tasks targeting the slowest below-SLA iteration bottlenecks.",
+      "export": true,
+      "name": "planVelocityBottleneckTasks",
+      "params": [["summary", "OpsIterationSpeedSummary"]],
+      "returns": "readonly PostLandingCandidateTask[]",
+      "runtimeOnly": true
+    },
+    {
+      "async": true,
+      "body": [
+        "begin",
         [
           "define",
-          "derivedParent",
+          "existing",
           [
-            "isDerivedPostLandingTaskId",
+            "ts/await",
             [
-              ".",
-              "input",
-              "parentTaskId"
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                ["quote", "query"],
+                [
+                  "array/make",
+                  ["quote", "work/task"],
+                  ["array/make", ["quote", "quote"], [".", "cand", "id"]],
+                  ["quote", "?_t"],
+                  ["quote", "?_m"],
+                  ["quote", "?_s"],
+                  ["quote", "?_c"]
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
+          ["not", ["canSpawnPostLandingTask", "derivedParent", ["number/greaterThan", [".", "existing", "length"], 0]]],
+          ["return", false]
+        ],
+        [
+          "ts/await",
+          [
+            "enqueueWorkTask",
+            "session",
+            {
+              "createdAtMs": [".call", ["global", "Date"], "now"],
+              "id": [".", "cand", "id"],
+              "magnitude": [".", "cand", "magnitude"],
+              "provenance": {
+                "enqueuedBy": "enqueuedBy",
+                "goalId": [".", "cand", "goalId"],
+                "originKind": [".", "cand", "originKind"],
+                "originRef": "originRef",
+                "rationale": [".", "cand", "rationale"]
+              },
+              "title": [".", "cand", "title"]
+            }
+          ]
+        ],
+        ["return", true]
+      ],
+      "export": false,
+      "name": "enqueueClosureCandidateIfNew",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["cand", "PostLandingCandidateTask"],
+        ["derivedParent", "boolean"],
+        ["enqueuedBy", "string"],
+        ["originRef", "string"]
+      ],
+      "returns": "Promise<boolean>",
+      "runtimeOnly": true
+    },
+    {
+      "async": true,
+      "body": [
+        "begin",
+        ["define", "derivedParent", ["isDerivedPostLandingTaskId", [".", "input", "parentTaskId"]]],
+        [
+          "if",
           "derivedParent",
           [
             "block",
-            [
-              "return",
-              {
-                "enqueuedTaskIds": [
-                  "array/make"
-                ],
-                "skippedDerived": true
-              }
-            ]
+            ["return", { "enqueuedTaskIds": ["array/make"], "skippedDerived": true }]
           ]
         ],
+        ["define", "candidates", ["inspectLandedDiffForClosure", "input"]],
+        ["define", "enqueuedTaskIds", ["as", ["array/make"], "string[]"], "string[]"],
         [
           "define",
-          "candidates",
+          "originRef",
           [
-            "inspectLandedDiffForClosure",
-            "input"
+            "template",
+            [".", "input", "parentTaskId"],
+            ["quote", "@"],
+            [".call", [".", "input", "commitSha"], "slice", 0, 8]
           ]
-        ],
-        [
-          "define",
-          "enqueuedTaskIds",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "string[]"
-          ],
-          "string[]"
         ],
         [
           "for-of",
           "cand",
           "candidates",
           [
-            "block",
-            [
-              "define",
-              "existing",
-              [
-                "ts/await",
-                [
-                  "queryRows",
-                  "session",
-                  [
-                    "array/make",
-                    [
-                      "quote",
-                      "query"
-                    ],
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "work/task"
-                      ],
-                      [
-                        "array/make",
-                        [
-                          "quote",
-                          "quote"
-                        ],
-                        [
-                          ".",
-                          "cand",
-                          "id"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "?_t"
-                      ],
-                      [
-                        "quote",
-                        "?_m"
-                      ],
-                      [
-                        "quote",
-                        "?_s"
-                      ],
-                      [
-                        "quote",
-                        "?_c"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "canSpawnPostLandingTask",
-                "derivedParent",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "existing",
-                    "length"
-                  ],
-                  0
-                ]
-              ],
-              [
-                "block",
-                [
-                  "ts/await",
-                  [
-                    "enqueueWorkTask",
-                    "session",
-                    {
-                      "createdAtMs": [
-                        ".call",
-                        [
-                          "global",
-                          "Date"
-                        ],
-                        "now"
-                      ],
-                      "id": [
-                        ".",
-                        "cand",
-                        "id"
-                      ],
-                      "magnitude": [
-                        ".",
-                        "cand",
-                        "magnitude"
-                      ],
-                      "provenance": {
-                        "enqueuedBy": [
-                          "quote",
-                          "post-landing-conductor"
-                        ],
-                        "goalId": [
-                          ".",
-                          "cand",
-                          "goalId"
-                        ],
-                        "originKind": [
-                          ".",
-                          "cand",
-                          "originKind"
-                        ],
-                        "originRef": [
-                          "template",
-                          [
-                            ".",
-                            "input",
-                            "parentTaskId"
-                          ],
-                          [
-                            "quote",
-                            "@"
-                          ],
-                          [
-                            ".call",
-                            [
-                              ".",
-                              "input",
-                              "commitSha"
-                            ],
-                            "slice",
-                            0,
-                            8
-                          ]
-                        ],
-                        "rationale": [
-                          ".",
-                          "cand",
-                          "rationale"
-                        ]
-                      },
-                      "title": [
-                        ".",
-                        "cand",
-                        "title"
-                      ]
-                    }
-                  ]
-                ],
-                [
-                  ".call",
-                  "enqueuedTaskIds",
-                  "push",
-                  [
-                    ".",
-                    "cand",
-                    "id"
-                  ]
-                ]
-              ]
-            ]
+            "if",
+            ["ts/await", ["enqueueClosureCandidateIfNew", "session", "cand", "derivedParent", ["quote", "post-landing-conductor"], "originRef"]],
+            [".call", "enqueuedTaskIds", "push", [".", "cand", "id"]]
           ]
         ],
-        [
-          "return",
-          {
-            "enqueuedTaskIds": "enqueuedTaskIds",
-            "skippedDerived": false
-          }
-        ]
+        ["return", { "enqueuedTaskIds": "enqueuedTaskIds", "skippedDerived": false }]
       ],
       "export": true,
       "name": "runPostLandingClosureOnSession",
       "params": [
-        [
-          "session",
-          "LionRuntimeSession"
-        ],
-        [
-          "input",
-          "PostLandingClosureInput"
-        ]
+        ["session", "LionRuntimeSession"],
+        ["input", "PostLandingClosureInput"]
       ],
       "returns": "Promise<PostLandingClosureReport>",
-      "runtimeOnly": true,
-      "async": true
+      "runtimeOnly": true
+    },
+    {
+      "async": true,
+      "body": [
+        "begin",
+        ["define", "candidates", ["planVelocityBottleneckTasks", "summary"]],
+        ["define", "enqueuedTaskIds", ["as", ["array/make"], "string[]"], "string[]"],
+        [
+          "for-of",
+          "cand",
+          "candidates",
+          [
+            "if",
+            ["ts/await", ["enqueueClosureCandidateIfNew", "session", "cand", false, ["quote", "merge-queue-velocity-guard"], [".", "cand", "id"]]],
+            [".call", "enqueuedTaskIds", "push", [".", "cand", "id"]]
+          ]
+        ],
+        ["return", "enqueuedTaskIds"]
+      ],
+      "doc": "Idempotently enqueues deduplicated metric_hill_climb tasks for live below-SLA iteration bottlenecks traced to iteration-speed-fast.",
+      "export": true,
+      "name": "enqueueVelocityBottleneckTasksOnSession",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["summary", "OpsIterationSpeedSummary"]
+      ],
+      "returns": "Promise<readonly string[]>",
+      "runtimeOnly": true
     }
   ],
-  "module": "metrics-post-landing-closure",
-  "target": "packages/metrics/src/post-landing-closure.ts",
-  "theorems": [],
-  "tier": "compiled-module",
   "imports": [
     {
       "from": "@lionlang/cli/runtime",
-      "typeNames": [
-        "LionRuntimeSession"
-      ]
+      "typeNames": ["LionRuntimeSession"]
+    },
+    {
+      "from": "./iteration-speed-telemetry.ts",
+      "fromSpec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "typeNames": ["OpsIterationSpeedSummary"]
     },
     {
       "from": "./ops-autonomy-kernel.ts",
-      "names": [
-        "canSpawnPostLandingTask"
-      ]
+      "fromSpec": "specs/metrics/ops-autonomy-kernel.lion.json",
+      "names": ["canSpawnPostLandingTask"]
     },
     {
       "from": "./work-queue.ts",
-      "names": [
-        "enqueueWorkTask",
-        "queryRows"
-      ],
-      "typeNames": [
-        "WorkTaskOriginKind"
-      ]
+      "fromSpec": "specs/metrics/work-queue.lion.json",
+      "names": ["enqueueWorkTask", "queryRows"],
+      "typeNames": ["WorkTaskOriginKind"]
     },
     {
       "from": "./merge-queue-recovery.ts",
-      "names": [
-        "normalizeBranchSlug"
-      ]
+      "fromSpec": "specs/metrics/merge-queue-recovery.lion.json",
+      "names": ["normalizeBranchSlug"]
     }
   ],
   "interfaces": {
@@ -799,49 +575,81 @@
     "PostLandingClosureInput": "{\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly diffText?: string | undefined;\n  readonly parentTaskId: string;\n  readonly requiresManualQa: boolean;\n}",
     "PostLandingClosureReport": "{\n  readonly enqueuedTaskIds: readonly string[];\n  readonly skippedDerived: boolean;\n}"
   },
-  "constants": [
+  "module": "metrics-post-landing-closure",
+  "target": "packages/metrics/src/post-landing-closure.ts",
+  "theorems": [
     {
-      "export": false,
-      "name": "DERIVED_TASK_PREFIXES",
-      "runtimeOnly": true,
-      "type": "readonly string[]",
-      "value": [
-        "array/make",
+      "goal": [
+        "not",
         [
-          "quote",
-          "followup-"
-        ],
-        [
-          "quote",
-          "reconcile-"
-        ],
-        [
-          "quote",
-          "cleanup-"
-        ],
-        [
-          "quote",
-          "wire-"
-        ],
-        [
-          "quote",
-          "qa-capture-"
-        ],
-        [
-          "quote",
-          "qa-fix-"
+          "exists",
+          [["?dry", "value/boolean?"], ["?n", "value/integer?"]],
+          [
+            "not",
+            [
+              "=",
+              ["shouldRunPostLandingClosureForLanding", "?dry", "?n"],
+              ["and", ["not", "?dry"], ["number/greaterThan", "?n", 0]]
+            ]
+          ]
         ]
-      ]
+      ],
+      "kind": "prove",
+      "name": "shouldRunPostLandingClosureForLanding triggers iff not dryRun and mergedCount > 0"
     },
     {
-      "export": false,
-      "name": "TODO_ADDED_RE",
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "^\\+[^+].*\\b(?:TODO|FIXME|XXX)\\b",
-        "m"
-      ]
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
+          ["shouldAutoEnqueueVelocityBottleneck", "?score", "?share", "?p50", true]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldAutoEnqueueVelocityBottleneck is strictly idempotent when alreadyExists=true"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
+          [
+            "and",
+            [
+              "or",
+              ["number/lessThan", "?score", 0],
+              ["number/greaterThanOrEqualTo", "?score", 85],
+              ["number/lessThan", "?share", 25],
+              ["number/lessThan", "?p50", 10000]
+            ],
+            ["shouldAutoEnqueueVelocityBottleneck", "?score", "?share", "?p50", false]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldAutoEnqueueVelocityBottleneck suppresses fast, unmeasured, or minor phases"
+    },
+    {
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?score", "value/integer?"], ["?share", "value/integer?"], ["?p50", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?score", 0],
+            ["number/lessThan", "?score", 85],
+            ["number/greaterThanOrEqualTo", "?share", 25],
+            ["number/greaterThanOrEqualTo", "?p50", 10000],
+            ["not", ["shouldAutoEnqueueVelocityBottleneck", "?score", "?share", "?p50", false]]
+          ]
+        ]
+      ],
+      "kind": "prove",
+      "name": "shouldAutoEnqueueVelocityBottleneck fires for every novel below-SLA bottleneck"
     }
-  ]
+  ],
+  "tier": "compiled-module"
 }

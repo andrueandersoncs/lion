@@ -1,0 +1,166 @@
+{
+  "module": "site-runtime-static-bm25",
+  "target": "packages/site-runtime/src/static-bm25.ts",
+  "tier": "compiled-module",
+  "description": "Pre-compiles compact BM25 inverted postings tables for static lionlang.dev docs and changelog pages using @lionlang/core/logic/search-index tokenization so browsers run BM25+fuzzy search without bundling @lionlang/core.",
+  "imports": [
+    {
+      "from": "@lionlang/core/logic/search-index",
+      "names": ["DEFAULT_BM25_B", "DEFAULT_BM25_K1", "IDENTIFIER_ANALYZER", "tokenizeText"]
+    },
+    {
+      "from": "./static-bm25-kernel.ts",
+      "names": ["clampStaticBm25Limit", "maxFuzzyEditsForTokenLength", "shouldAcceptFuzzyEdit", "staticBm25BundleSavingsKb"]
+    }
+  ],
+  "interfaces": {
+    "StaticDocsSearchEntry": "{\n  readonly d: string;\n  readonly h: string;\n  readonly k: string;\n  readonly t: string;\n}",
+    "CompactStaticBm25Index": "{\n  readonly a: number;\n  readonly b: number;\n  readonly e: readonly StaticDocsSearchEntry[];\n  readonly k1: number;\n  readonly l: readonly number[];\n  readonly p: Readonly<Record<string, readonly (readonly [number, number])[]>>;\n  readonly v: 2;\n}"
+  },
+  "functions": [
+    {
+      "name": "accumulateTokenFreqs",
+      "export": false,
+      "doc": "Counts weighted term frequencies for a title/doc pair into a per-document map.",
+      "params": [
+        ["tokens", "readonly string[]"],
+        ["weight", "number"],
+        ["tfMap", "Map<string, number>"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "added", 0],
+        [
+          "for-of",
+          "tok",
+          "tokens",
+          [
+            "block",
+            [".call", "tfMap", "set", "tok", ["number/add", ["??", [".call", "tfMap", "get", "tok"], 0], "weight"]],
+            ["set!", "added", ["number/add", "added", "weight"]]
+          ]
+        ],
+        ["return", "added"]
+      ]
+    },
+    {
+      "name": "compileStaticDocsBm25Index",
+      "export": true,
+      "doc": "Compiles static docs SearchEntry records into a compact deterministic BM25 inverted postings payload (title tokens weighted 2x, document title tokens 1x) with zero runtime dependency on @lionlang/core.",
+      "params": [["entries", "readonly StaticDocsSearchEntry[]"]],
+      "returns": "CompactStaticBm25Index",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "postingsMap", ["new", "Map<string, [number, number][]>"]],
+        ["define", "docLengths", ["as", ["array/make"], "number[]"]],
+        ["let", "totalLen", 0],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "entries", "length"],
+          [
+            "block",
+            ["define", "entry", ["as", ["index", "entries", "i"], "StaticDocsSearchEntry"]],
+            ["define", "tfMap", ["new", "Map<string, number>"]],
+            ["define", "titleTokens", ["tokenizeText", [".", "entry", "t"], "IDENTIFIER_ANALYZER"]],
+            ["define", "docTokens", ["tokenizeText", [".", "entry", "d"], "IDENTIFIER_ANALYZER"]],
+            ["define", "lenTitle", ["accumulateTokenFreqs", "titleTokens", 2, "tfMap"]],
+            ["define", "lenDoc", ["accumulateTokenFreqs", "docTokens", 1, "tfMap"]],
+            ["define", "docLen", ["number/add", "lenTitle", "lenDoc"]],
+            [".call", "docLengths", "push", "docLen"],
+            ["set!", "totalLen", ["number/add", "totalLen", "docLen"]],
+            [
+              "for-of",
+              "pair",
+              "tfMap",
+              [
+                "block",
+                ["define", "term", ["index", "pair", 0]],
+                ["define", "tf", ["index", "pair", 1]],
+                ["define", "existing", [".call", "postingsMap", "get", "term"]],
+                [
+                  "if",
+                  ["=", "existing", ["undefined"]],
+                  [".call", "postingsMap", "set", "term", ["array/make", ["array/make", "i", "tf"]]],
+                  [".call", "existing", "push", ["array/make", "i", "tf"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "sortedTerms", [".call", ["array/make", ["spread", [".call", "postingsMap", "keys"]]], "sort"]],
+        ["define", "postings", ["as", {}, "Record<string, readonly (readonly [number, number])[]>"]],
+        [
+          "for-of",
+          "term",
+          "sortedTerms",
+          [
+            "set-index!",
+            "postings",
+            "term",
+            ["??", [".call", "postingsMap", "get", "term"], ["array/make"]]
+          ]
+        ],
+        [
+          "define",
+          "avgdl",
+          [
+            "cond",
+            [["=", [".", "entries", "length"], 0], 1],
+            [
+              "else",
+              [
+                "number/divide",
+                [".call", ["global", "Math"], "round", ["number/multiply", ["number/divide", "totalLen", [".", "entries", "length"]], 1000]],
+                1000
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "a": "avgdl",
+            "b": "DEFAULT_BM25_B",
+            "e": "entries",
+            "k1": "DEFAULT_BM25_K1",
+            "l": "docLengths",
+            "p": "postings",
+            "v": 2
+          }
+        ]
+      ]
+    },
+    {
+      "name": "describeStaticBm25Budget",
+      "export": true,
+      "doc": "Computes verified bundle savings and bounded fuzzy edit policy metadata for a compiled static docs BM25 index.",
+      "params": [
+        ["index", "CompactStaticBm25Index"],
+        ["limit", "number", 12],
+        ["sampleTokenLen", "number", 6]
+      ],
+      "returns": "{ readonly clampedLimit: number; readonly maxEdits: number; readonly oneEditAccepted: boolean; readonly postingsKb: number; readonly savingsKb: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "postingsBytes", [".", [".call", ["global", "JSON"], "stringify", [".", "index", "p"]], "length"]],
+        ["define", "postingsKb", [".call", ["global", "Math"], "ceil", ["number/divide", "postingsBytes", 1024]]],
+        [
+          "return",
+          {
+            "clampedLimit": ["clampStaticBm25Limit", "limit"],
+            "maxEdits": ["maxFuzzyEditsForTokenLength", "sampleTokenLen"],
+            "oneEditAccepted": ["shouldAcceptFuzzyEdit", 1, "sampleTokenLen"],
+            "postingsKb": "postingsKb",
+            "savingsKb": ["staticBm25BundleSavingsKb", 775, "postingsKb"]
+          }
+        ]
+      ]
+    }
+  ]
+}

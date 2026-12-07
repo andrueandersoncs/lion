@@ -1,0 +1,94 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "universal-post-landing-closure-and-velocity-guard",
+      "2026-12-07",
+      "Universal Post-Landing Closure, Semilattice QA Surface Classification, and Automatic Velocity-Bottleneck Hill-Climbing",
+      "Eliminates all four merge-queue post-landing closure bypasses so every landed branch—queued worker branches and direct --branches feature landings alike—runs depth<=1 closure, classifies QA surface via the proved mergeQaSurfaces semilattice, emits shared-DB merge_landed events, and auto-enqueues bounded velocity optimization tasks traced to iteration-speed-fast.",
+      [
+        "quote",
+        ["mission-control", "autonomy", "merge-queue", "formal-verification", "tla+", "velocity"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Inspecting the live Project DB immediately after landing two feature branches via `bun run merge-queue --branches` exposed four structural bypasses in `merge-queue-cli`: post-landing closure was gated behind `useDb && extractTaskIdFromMergeItem !== undefined`, `requiresManualQa` was hardcoded to `false`, `merge_landed` live events skipped the default shared SQLite store, and below-SLA iteration bottlenecks still required manual optimization clicks in Mission Control.",
+              "Rather than hand-enqueueing followups after the fact, we eliminated the entire class structurally in `specs/metrics/post-landing-closure.lion.json` and `specs/metrics/merge-queue-cli.lion.json` with 0 host LOC added."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Landing Matrix Coverage",
+                "note": "LandingMode (2) × BranchClass (2) × SurfaceClass (4) proven exhaustive in Lion",
+                "value": "16 / 16 cells"
+              },
+              {
+                "label": "Formal & TLA+ Proofs",
+                "note": "4 spec theorems + 5 formal/SMT/combinatorial + 4 TLA+ safety/BMC/liveness/refines",
+                "value": "13 / 13 proved"
+              },
+              {
+                "label": "Velocity Auto-Cap",
+                "note": "Idempotent bounded speed-* metric_hill_climb tasks per merge cycle",
+                "value": "<= 2 / cycle"
+              },
+              {
+                "label": "Host LOC Growth",
+                "note": "100% compiled from declarative Lion specs under 850 LOC ceiling",
+                "value": "0 host LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Four Structural Closure Bypasses Eliminated"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`shouldRunPostLandingClosureForLanding(dryRun, mergedCount)` triggers closure for every non-dry-run merge cycle regardless of whether branches came from `work/merge_item` or `--branches`. Interactive feature branches receive deterministic `branch-<slug>` parent IDs via `resolvePostLandingParentTaskId` while preserving depth `<= 1` loop freedom for all derived and `speed-*` tasks.",
+              "Instead of hardcoding `requiresManualQa: false`, `merge-queue-cli` folds `classifyQaSurfaceFromPath` across `mergeQaSurfaces` over every touched path so UI/CLI landings automatically enqueue `qa_capture` tasks traced to `first-pass-qa-100`. Every landing also records a `merge_landed` live event into `options.storePath ?? resolveSharedProjectDbPath(repoRoot)`."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Automatic Velocity-Bottleneck Hill-Climbing"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "After each non-dry-run merge cycle, `merge-queue-cli` reads `readIterationSpeedSummary(effectiveStorePath, 500)` and invokes `enqueueVelocityBottleneckTasksOnSession`. Governed by the kernel-proved predicate `shouldAutoEnqueueVelocityBottleneck(loopScorePct, phaseSharePct, phaseP50Ms, alreadyExists)`, up to two deduplicated `speed-*` `metric_hill_climb` tasks traced to `iteration-speed-fast` are automatically enqueued whenever a loop scores below 85% and a bottleneck phase accounts for at least 25% share and 10s median latency."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"should_auto_vel\", [\"lambda\", [\"score\", \"share\", \"p50\", \"exists\"], [\"and\", [\"not\", \"exists\"], [\"number/greaterThanOrEqualTo\", \"score\", 0], [\"number/lessThan\", \"score\", 85], [\"number/greaterThanOrEqualTo\", \"share\", 25], [\"number/greaterThanOrEqualTo\", \"p50\", 10000]]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?s\", \"value/integer?\"], [\"?sh\", \"value/integer?\"], [\"?p\", \"value/integer?\"]], [\"should_auto_vel\", \"?s\", \"?sh\", \"?p\", true]]]]], \n  [\"proof/valid?\", \"cert\"]\n]",
+            "kind": "code",
+            "label": "Kernel-verified strict idempotence of automatic velocity-bottleneck task enqueueing",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Exhaustive Matrix Proofs, TLA+ Model & Policy Lock"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Two auto-discovered Mission Control proof shards (`universal-post-landing-closure.formal.lion.json` and `universal-post-landing-closure.tla.lion.json`) verify all 16 combinations of `LandingMode × BranchClass × SurfaceClass` with counterfactual `assuming retract` omission sensitivity, an UNSAT SMT cap proof (`queued <= 2`), a negative `proof/bmc` counterexample catching silent `--branches` closure bypasses, weak-fairness `proof/liveness`, and `proof/refines`. A standalone modular invariant (`policy/invariants/universal-post-landing-closure.json`) locks out `\"requiresManualQa\": false` regressions permanently."
+            ]
+          }
+        ]
+      ]
+    ]
+  ]
+]

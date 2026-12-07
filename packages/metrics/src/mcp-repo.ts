@@ -14,6 +14,7 @@ import { isObjectStoreFenceError, openObjectStoreJournal } from "@lionlang/core/
 import { Effect, Result } from "effect";
 import { exportOssieBundle, handleMcpRequest, type JsonRpcRequest, type JsonRpcResponse, type LionMcpOptions, LionRuntimeSession, OSSIE_EXPORT_FILES, type OssieBundle } from "@lionlang/cli/runtime";
 import { SqliteObjectStore } from "@lionlang/cli/storage";
+import { queryProjectDbFuzzyPreflight, type RepoHybridAnnOptions, type RepoHybridAnnResult, searchProjectDbViaHybridAnn } from "./repo-search-ann.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { load } from "./lion.ts";
 import { computeWriteLockWaitMs, decideWriteLockAction, SHARED_QUEUE_WRITE_LOCK_MAX_WAIT_MS, SHARED_QUEUE_WRITE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
@@ -467,8 +468,27 @@ export const queryWorkPreflight = (session: LionRuntimeSession, paths: readonly 
       addFinding({ "detail": `Run via bunx vitest run ${edge.test}`, "kind": "reached_test", "path": edge.path, "ref": edge.test });
     }
   }
+  for (const path of paths) {
+    {
+      const hasExactFriction = findings.some(((f) => (f.path === path) && (f.kind === "friction_trap")));
+      if (!(hasExactFriction)) {
+        {
+          const fuzzyHits = yield* queryProjectDbFuzzyPreflight(session, path, 2);
+          for (const fh of fuzzyHits) {
+            addFinding({ "detail": fh.detail, "kind": fh.kind, path, "ref": fh.ref });
+          }
+        }
+      }
+    }
+  }
   return findings.sort(((a, b) => (a.path.localeCompare(b.path) || a.kind.localeCompare(b.kind)) || a.ref.localeCompare(b.ref)));
 });
+
+export const queryFuzzyPreflight = (session: LionRuntimeSession, queryText: string, limit = 2): Effect.Effect<readonly PreflightFinding[], unknown> =>
+  queryProjectDbFuzzyPreflight(session, queryText, limit);
+
+export const searchProjectDbHybridAnn = (session: LionRuntimeSession, queryText: string, options: RepoHybridAnnOptions = {  }): Effect.Effect<RepoHybridAnnResult, unknown> =>
+  searchProjectDbViaHybridAnn(session, queryText, options);
 
 export const recordFileObservation = (session: LionRuntimeSession, agentId: string, relPath: string, repoRoot: string = REPOSITORY, epoch: unknown = 1): Effect.Effect<string, unknown> =>
   Effect.gen(function* () {

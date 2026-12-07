@@ -6,7 +6,9 @@
 // docs.html loads this module as docs.js?v=<hash of the site's assets>, and
 // passing the same version on keeps pure.js from another release away.
 const VERSION = new URL(import.meta.url).search;
-const { sectionBeingRead } = await import(`./pure.js${VERSION}`);
+const { searchDocsBm25, sectionBeingRead } = await import(
+  `./pure.js${VERSION}`
+);
 
 const docs = [...document.querySelectorAll("[data-doc]")];
 const shell = document.querySelector(".docs-shell");
@@ -138,7 +140,7 @@ if (docs.length > 0) {
 const input = document.getElementById("docs-search-input");
 const results = document.getElementById("docs-search-results");
 const indexElement = document.getElementById("docs-index");
-const entries = indexElement ? JSON.parse(indexElement.textContent) : [];
+const docsIndex = indexElement ? JSON.parse(indexElement.textContent) : [];
 const KIND_NAMES = {
   overview: "Overview",
   tutorials: "Tutorial",
@@ -154,31 +156,7 @@ let selected = 0;
 const escapeHtml = (text) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-/** Earlier and whole-word matches rank first, then titles over sections. */
-const rank = (entry, query) => {
-  const text = entry.t.toLowerCase();
-  const at = text.indexOf(query);
-  if (at === -1) {
-    return entry.d.toLowerCase().includes(query) ? 3 : -1;
-  }
-  if (text === query) {
-    return 0;
-  }
-  return at === 0 ? 1 : 2;
-};
-
-const search = (text) => {
-  const query = text.trim().toLowerCase();
-  if (query === "") {
-    return [];
-  }
-  return entries
-    .map((entry, order) => ({ entry, order, score: rank(entry, query) }))
-    .filter(({ score }) => score >= 0)
-    .sort((a, b) => a.score - b.score || a.order - b.order)
-    .slice(0, MAX_RESULTS)
-    .map(({ entry }) => entry);
-};
+const search = (text) => searchDocsBm25(docsIndex, text, MAX_RESULTS);
 
 const renderResults = () => {
   const open = matches.length > 0 || input.value.trim() !== "";

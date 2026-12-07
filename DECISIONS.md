@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 691 questions have been decided, 430 records explain them, and of what the records assert, 2214 hold when Lion is run, 0 are broken, 866 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 693 questions have been decided, 432 records explain them, and of what the records assert, 2218 hold when Lion is run, 0 are broken, 868 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -696,7 +696,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`ops-process-log-progress-and-heartbeat-noise-design`](#ops-process-log-progress-and-heartbeat-noise-design) | `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` | [Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats](#ops-process-log-progress-and-heartbeat-noise) |
 | 2026-12-07 | [`autonomous-memory-storage-design`](#autonomous-memory-storage-design) | `autonomous-host-memory-storage-and-self-healing-decay` | [Automatic trace memory storage, background reconciliation, and guardrail auto-decay in Mission Control](#autonomous-memory-storage) |
 | 2026-12-07 | [`iteration-speed-monitoring-design`](#iteration-speed-monitoring-design) | `iteration-speed-telemetry-and-ops-monitoring` | [Track, prove, and hill-climb iteration speeds in Mission Control](#iteration-speed-monitoring) |
+| 2026-12-07 | [`df-fts-bm25-and-vector-ann-repo-search-design`](#df-fts-bm25-and-vector-ann-repo-search-design) | `targeted-fts-static-bm25-and-persistent-vector-ann` | [Dogfood native db/search BM25/fuzzy and persistent @lionlang/cli/vector-ann across Project DB, docs, UI, REPL, and scout dedup](#df-fts-bm25-and-vector-ann-repo-search) |
 | 2026-12-07 | [`spec-unresolved-identifiers-design`](#spec-unresolved-identifiers-design) | `unified-spec-unresolved-identifier-guard` | [Fail closed on unresolved camelCase, PascalCase, and forward-local spec identifiers](#spec-unresolved-identifiers) |
+| 2026-12-07 | [`universal-post-landing-closure-design`](#universal-post-landing-closure-design) | `universal-post-landing-closure-and-velocity-auto-enqueue` | [Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing](#universal-post-landing-closure) |
 
 <a id="program-representation"></a>
 
@@ -17812,6 +17814,37 @@ Recorded 2026-12-07 in `history/notes/iteration-speed-monitoring.json`.
 - Holds when Lion is run: rule `iteration-speed-monitoring-invariant` holds. "Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite"
 - Holds when Lion is run: `iteration-speed-monitoring` is `supported`. "Track, prove, and hill-climb iteration speeds in Mission Control"
 
+<a id="df-fts-bm25-and-vector-ann-repo-search-design"></a>
+
+## df-fts-bm25-and-vector-ann-repo-search-design
+
+Now: `targeted-fts-static-bm25-and-persistent-vector-ann`.
+
+- 2026-12-07 `df-fts-bm25-and-vector-ann-repo-search-design`: `targeted-fts-static-bm25-and-persistent-vector-ann` over `core-bundle-in-static-docs-and-raw-blob-fts`, `naive-substring-and-exact-url-only-search`: "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC" (`df-fts-bm25-and-vector-ann-repo-search.json`)
+
+<a id="df-fts-bm25-and-vector-ann-repo-search"></a>
+
+### Dogfood native db/search BM25/fuzzy and persistent @lionlang/cli/vector-ann across Project DB, docs, UI, REPL, and scout dedup
+
+Recorded 2026-12-07 in `history/notes/df-fts-bm25-and-vector-ann-repo-search.json`.
+
+**Context.** Lion's dogfooding audit (research/runs/dogfooding/report.md) identified that despite shipping Block-Max WAND BM25 + bounded OSA fuzzy db/search in @lionlang/core and persistent SPANN/IVF+RaBitQ hybrid ANN retrieval in @lionlang/cli/vector-ann, zero core Project DB relations declared fulltext columns, @lionlang/cli/vector-ann had zero production repo callers, and docs, changelog, research viewer, explorer, @lionlang/ui palette, @lionlang/repl, and research-scout relied on naive substring or exact-URL scans. Caveat df-c-fts-index-memory-and-static-bundle requires indexing targeted metadata/summary columns only (<=4 columns per relation, 0 raw source blobs) and avoiding bundling @lionlang/core into static HTML pages.
+
+**Decision.** We will dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC, certified by verified Lion kernels and a TLA+ behavioral model.
+
+**Consequences.** Flips all three dogfooding search capability probes (cap-df-project-db-fulltext-bm25, cap-df-web-search-on-lion-bm25, cap-df-vector-ann-wired-in-repo) to true with zero @lionlang/core changes: policy/project-db.json enables lion_search(scope="content"|"all") across 11 targeted relations, mcp-repo adds queryFuzzyPreflight and searchProjectDbHybridAnn, research-scout deduplicates cross-URL leads via persistent FsObjectStore @lionlang/cli/vector-ann checkpoints, docs/research.html executes native db/search BM25+fuzzy, static docs/changelog/explorer rank via zero-core pre-compiled BM25 + bounded OSA fuzzy, @lionlang/ui and @lionlang/repl use LexicalIndex, and formal kernels plus search-formal-spec.lion.json and search-tla-model.lion.json mechanically certify all invariants and budgets.
+
+**Alternatives considered.**
+
+- Bundle @lionlang/core into static docs/changelog HTML and index raw source file blobs in Project DB. Violates caveat df-c-fts-index-memory-and-static-bundle: bundling @lionlang/core adds ~775 KB to static pages, and indexing raw file blobs bloats Project DB fulltext memory.
+- Keep naive substring scans across docs, changelog, research viewer, explorer, UI palette, REPL, and exact-URL-only scout deduplication. Leaves native @lionlang/core db/search BM25/fuzzy and @lionlang/cli/vector-ann completely unused across repo surfaces and misses cross-URL duplicate research leads.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `df-fts-bm25-and-vector-ann-repo-search-design`: `targeted-fts-static-bm25-and-persistent-vector-ann`. "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `df-fts-bm25-and-vector-ann-repo-search-invariant` holds. "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC"
+- Holds when Lion is run: `df-fts-bm25-and-vector-ann-repo-search-ready` is `supported`. "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC"
+
 <a id="spec-unresolved-identifiers-design"></a>
 
 ## spec-unresolved-identifiers-design
@@ -17846,3 +17879,34 @@ Recorded 2026-12-07 in `history/notes/spec-unresolved-identifiers.json`.
 - Holds when Lion is run: `ops-conductor-timer-tdz-fixed` is `supported`. "ops-conductor.lion.json declares timer before finish in runTextSubprocess so clearTimeout(timer) cancels the real handle instead of emitting clearTimeout("timer")"
 - Holds when Lion is run: rule `spec-unresolved-identifiers-proofs-rule` holds. "Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant"
 - Holds when Lion is run: `spec-unresolved-identifiers-proofs-ready` is `supported`. "Modular Mission Control proof shards in packages/metrics/ops/proofs/spec-unresolved-identifiers.{formal,tla}.lion.json, mutation anchors, and docs-model/blog/spec-unresolved-identifiers.json verify and document the invariant"
+
+<a id="universal-post-landing-closure-design"></a>
+
+## universal-post-landing-closure-design
+
+Now: `universal-post-landing-closure-and-velocity-auto-enqueue`.
+
+- 2026-12-07 `universal-post-landing-closure-design`: `universal-post-landing-closure-and-velocity-auto-enqueue` over `db-and-worker-only-closure`, `manual-followup-prompting`: "Run post-landing closure, QA surface classification, merge_landed event emission, and automatic velocity-bottleneck hill-climbing for every non-dry-run merged branch" (`universal-post-landing-closure.json`)
+
+<a id="universal-post-landing-closure"></a>
+
+### Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing
+
+Recorded 2026-12-07 in `history/notes/universal-post-landing-closure.json`.
+
+**Context.** Live queue inspection after landing mission_control_autonomy_upgrade and iteration_speed_monitoring via bun run merge-queue --branches revealed 0 provenance-traced post-landing closure tasks and 0 velocity tasks in lion-project.sqlite because merge-queue-cli.ts gated closure behind useDb && extractTaskIdFromMergeItem !== undefined, hardcoded requiresManualQa: false, gated merge_landed events behind options.storePath !== undefined, and did not auto-enqueue velocity tasks when regressionTriggered fired.
+
+**Decision.** Run post-landing closure, QA surface classification, merge_landed event emission, and automatic velocity-bottleneck hill-climbing for every non-dry-run merged branch: add verified resolvePostLandingParentTaskId, qa_capture candidate generation, and planVelocityBottleneckTasks / enqueueVelocityBottleneckTasksOnSession in specs/metrics/post-landing-closure.lion.json, fix all 4 structural gates in specs/metrics/merge-queue-cli.lion.json, add formal/TLA+ proofs in packages/metrics/ops/proofs/universal-post-landing-closure.{formal,tla}.lion.json, and lock the invariants in policy/invariants/universal-post-landing-closure.json.
+
+**Consequences.** Every merged branch—whether queued via work/merge_item or passed via --branches, worker or interactive—runs depth<=1 post-landing closure, classifies QA surface via mergeQaSurfaces, emits merge_landed events to the shared Project DB, and auto-enqueues deduplicated speed-* bottleneck tasks when velocity falls below SLA.
+
+**Alternatives considered.**
+
+- Leave post-landing closure gated behind useDb && worker task IDs with hardcoded requiresManualQa=false. Silently skips automatic followup, cleanup, QA capture, merge_landed event emission, and velocity bottleneck hill-climbing whenever branches land via --branches or interactive feature branches.
+- Manually enqueue followups and velocity optimizations in chat after each landing. Violates zero-prompt closure (AGENTS.md Goal #12) and forces the human operator to ask what followups or cleanups remain.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `universal-post-landing-closure-design`: `universal-post-landing-closure-and-velocity-auto-enqueue`. "Run post-landing closure, QA surface classification, merge_landed event emission, and automatic velocity-bottleneck hill-climbing for every non-dry-run merged branch"
+- Holds when Lion is run: rule `universal-post-landing-closure-invariant` holds. "Every merged branch—whether queued via work/merge_item or passed via --branches, worker or interactive—runs depth<=1 post-landing closure, classifies QA surface via mergeQaSurfaces, emits merge_landed events to the shared Project DB, and auto-enqueues deduplicated speed-* bottleneck tasks when velocity falls below SLA"
+- Holds when Lion is run: `universal-post-landing-closure` is `supported`. "Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing"
