@@ -1,0 +1,106 @@
+{
+  "module": "metrics-bwc-cli",
+  "target": "packages/metrics/bwc.ts",
+  "tier": "compiled-module",
+  "description": "CLI runner for cross-version wire/Prolly BWC replay matrix and declarative api_spec/v1/ lifecycle verification with cooperative --max-ms interrupts.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./src/api-spec-verifier.ts",
+      "names": ["formatApiSpecReport", "verifyApiSpec"]
+    },
+    {
+      "from": "./src/bwc-matrix.ts",
+      "names": ["formatBwcMatrixReport", "runBwcMatrix"]
+    },
+    {
+      "from": "./src/paired-bench-kernel.ts",
+      "names": ["isValidMaxMsBudget"]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": ["assertKnownFlags", "readArguments"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseOptionalPositiveInt",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["raw", "string | undefined"],
+        ["flagName", "string"]
+      ],
+      "returns": "number | undefined",
+      "body": [
+        "begin",
+        ["if", ["=", "raw", ["undefined"]], ["return", ["undefined"]]],
+        ["define", "parsed", ["ts/call", ["global", "Number"], "raw"]],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Number"], "isInteger", "parsed"]],
+            ["not", ["isValidMaxMsBudget", "parsed"]]
+          ],
+          ["throw", ["new", "Error", ["template", ["quote", "--"], "flagName", ["quote", " must be a positive integer."]]]]
+        ],
+        ["return", "parsed"]
+      ]
+    },
+    {
+      "name": "runBwcCli",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [["argv", "readonly string[]"]],
+      "returns": "Promise<number>",
+      "body": [
+        "begin",
+        ["define", "args", ["readArguments", "argv", ["array/make", ["quote", "max-ms"]]]],
+        ["assertKnownFlags", ["quote", "bwc"], "args", ["array/make", ["quote", "json"], ["quote", "no-api-spec"]]],
+        ["define", "asJson", [".call", "args", "flag", ["quote", "json"]]],
+        ["define", "skipApiSpec", [".call", "args", "flag", ["quote", "no-api-spec"]]],
+        ["define", "maxMs", ["parseOptionalPositiveInt", [".call", "args", "option", ["quote", "max-ms"]], ["quote", "max-ms"]]],
+        ["define", "bwcReport", ["ts/await", [".call", "Effect", "runPromise", ["runBwcMatrix", { "maxMs": "maxMs" }]]]],
+        ["define", "apiReport", ["cond", ["skipApiSpec", ["undefined"]], ["else", ["ts/await", ["verifyApiSpec", {}]]]]],
+        ["define", "ok", ["and", [".", "bwcReport", "ok"], ["or", ["=", "apiReport", ["undefined"]], [".", "apiReport", "ok"]]]],
+        [
+          "if",
+          "asJson",
+          [
+            ".call",
+            ["global", "console"],
+            "log",
+            [".call", ["global", "JSON"], "stringify", { "apiSpec": "apiReport", "bwc": "bwcReport", "ok": "ok" }, null, 2]
+          ],
+          [
+            "block",
+            [".call", ["global", "console"], "log", ["formatBwcMatrixReport", "bwcReport"]],
+            [
+              "if",
+              ["not", ["=", "apiReport", ["undefined"]]],
+              [".call", ["global", "console"], "log", ["formatApiSpecReport", "apiReport"]]
+            ]
+          ]
+        ],
+        ["return", ["cond", ["ok", 0], ["else", 1]]]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      ["=", ["index", [".", ["global", "process"], "argv"], 1], [".", ["global", "import.meta"], "filename"]],
+      [
+        "block",
+        ["define", "code", ["ts/await", ["runBwcCli", [".call", [".", ["global", "process"], "argv"], "slice", 2]]]],
+        ["set-prop!", ["global", "process"], "exitCode", "code"]
+      ]
+    ]
+  ],
+  "theorems": []
+}

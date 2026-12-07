@@ -1,0 +1,71 @@
+{
+  "module": "wire",
+  "package": "@lionlang/core",
+  "description": "Lossless JSON wire v1 and bounded acyclic $lion/dag v1 serialization API.",
+  "symbols": [
+    {
+      "name": "encodeWire",
+      "subpath": "./evaluation/wire",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Encodes Exact rationals, ScalarsetAtom values, and escaped records into lossless wire JSON."
+    },
+    {
+      "name": "decodeWire",
+      "subpath": "./evaluation/wire",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Decodes lossless wire JSON back into Lion values with strict rational and scalarset validation."
+    },
+    {
+      "name": "stringifyWire",
+      "subpath": "./evaluation/wire",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Serializes a Lion value to lossless wire JSON text."
+    },
+    {
+      "name": "parseWire",
+      "subpath": "./evaluation/wire",
+      "kind": "function",
+      "since": "0.25.0",
+      "lifecycle": "stable",
+      "notes": "Parses lossless wire JSON text back into a Lion value."
+    },
+    {
+      "name": "encodeWireDag",
+      "subpath": "./evaluation/wire",
+      "kind": "function",
+      "since": "0.26.0",
+      "lifecycle": "stable",
+      "notes": "Encodes a Lion value into a deduplicated acyclic $lion/dag v1 document."
+    },
+    {
+      "name": "decodeWireDag",
+      "subpath": "./evaluation/wire",
+      "kind": "function",
+      "since": "0.26.0",
+      "lifecycle": "stable",
+      "notes": "Decodes a $lion/dag v1 document in one linear pass with bounded expansion checks."
+    },
+    {
+      "name": "stringifyWireDag",
+      "subpath": "./evaluation/wire",
+      "kind": "function",
+      "since": "0.26.0",
+      "lifecycle": "stable",
+      "notes": "Serializes a Lion value to $lion/dag v1 JSON text."
+    },
+    {
+      "name": "parseWireDag",
+      "subpath": "./evaluation/wire",
+      "kind": "function",
+      "since": "0.26.0",
+      "lifecycle": "stable",
+      "notes": "Parses $lion/dag v1 JSON text back into a Lion value."
+    }
+  ]
+}

@@ -1678,7 +1678,7 @@
       "pkg_row",
       "@lionlang/metrics",
       0,
-      267,
+      271,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -1719,7 +1719,7 @@
       "pkg_row",
       "@lionlang/ui",
       2,
-      41,
+      39,
       "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts",
       "#10 Verified UI / Formal UX / Moldable IDE",
       [
@@ -1734,7 +1734,7 @@
       "pkg_row",
       "@lionlang/cli",
       3,
-      47,
+      45,
       "29 CLI subcommands, HTTP/SSE/MCP server, S3/SQLite ObjectStores, multi-tenant hibernation, FairSemaphore, SPANN/RaBitQ ANN, OSSIE YAML, citation ingest, AST refactoring, anchor/Reflexion, LionClient",
       "#2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler · #10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal · #12 JAZ Harness / TypeSafe AI / AlexNot · #14 Executable Docs / History / Agent Skills",
       [
@@ -3695,9 +3695,9 @@
     [
       "ref_section",
       "cli",
-      "All 35 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
+      "All 34 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
       "Plus root lion [files|-|--eval] [--database --read-only --bind --bind-file]. Verified from packages/cli/src/index.ts.",
-      35,
+      34,
       [
         "quote",
         [
@@ -3924,17 +3924,6 @@
               }
             ],
             "name": "Additional CLI Subcommands (5)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion summarize",
-                "searchText": "lion summarize registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (1)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional CLI Subcommands (1)"
           }
         ]
       ]
@@ -6155,7 +6144,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "644 Specs · 871 Theorems",
+                    "label": "644 Specs · 870 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6163,12 +6152,12 @@
                     "tone": "muted"
                   },
                   {
-                    "label": "215 Stdlib · 35 CLI · 47 UI",
+                    "label": "215 Stdlib · 34 CLI · 47 UI",
                     "tone": "muted"
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 644 SPECS · 871 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 644 SPECS · 870 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6221,7 +6210,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "457"
+                "value": "456"
               }
             ]
           ],
@@ -6255,7 +6244,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "457",
+                    "badge": "456",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -6988,7 +6977,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "644 declarative Lion specs (147 verified-kernel + 497 compiled-module) carrying 871 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "644 declarative Lion specs (147 verified-kernel + 497 compiled-module) carrying 870 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [

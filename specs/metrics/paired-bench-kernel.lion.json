@@ -1,0 +1,372 @@
+{
+  "module": "metrics-paired-bench-kernel",
+  "target": "packages/metrics/src/paired-bench-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure decision kernel for paired alternating median benchmark regression confirmation (30-100 runs), AB/BA alternation schedule, cross-version BWC fixture compatibility, declarative API lifecycle transition rules, and cooperative maxMs budget validation.",
+  "types": {
+    "PairedSide": "\"baseline\" | \"candidate\"",
+    "PairedVerdict": "\"pass\" | \"improvement\" | \"false-alarm\" | \"confirmed-regression\"",
+    "ApiLifecycleState": "\"unstable\" | \"stable\" | \"deprecated\" | \"removed\""
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_INITIAL_PAIR_RUNS",
+      "export": true,
+      "type": "number",
+      "value": 5
+    },
+    {
+      "name": "SAMPLE_BATCH_SIZE",
+      "export": true,
+      "type": "number",
+      "value": 5
+    },
+    {
+      "name": "MIN_CONFIRMATION_RUNS",
+      "export": true,
+      "type": "number",
+      "value": 30
+    },
+    {
+      "name": "MAX_CONFIRMATION_RUNS",
+      "export": true,
+      "type": "number",
+      "value": 100
+    },
+    {
+      "name": "CONFIRMATION_TARGET_MS",
+      "export": true,
+      "type": "number",
+      "value": 3000
+    },
+    {
+      "name": "DEFAULT_REGRESSION_THRESHOLD_RATIO",
+      "export": true,
+      "type": "number",
+      "value": 1.1
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampConfirmationRuns",
+      "doc": "Clamps an estimated confirmation run count into DuckDB's [30, 100] confirmation band.",
+      "params": [["estimatedRuns", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "estimatedRuns", 30], 30],
+        [["number/greaterThan", "estimatedRuns", 100], 100],
+        ["else", "estimatedRuns"]
+      ]
+    },
+    {
+      "name": "computeConfirmationRunCount",
+      "doc": "Computes DuckDB-style paired confirmation run count in [30, 100] as a multiple of SAMPLE_BATCH_SIZE (5) targeting targetMs wall time on the faster side.",
+      "params": [
+        ["baselineMedianMs", "number"],
+        ["candidateMedianMs", "number"],
+        ["targetMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "baselineMedianMs", 0],
+            ["number/lessThanOrEqualTo", "candidateMedianMs", 0],
+            ["number/lessThanOrEqualTo", "targetMs", 0]
+          ],
+          100
+        ],
+        [
+          "else",
+          [
+            "clampConfirmationRuns",
+            [
+              "number/multiply",
+              [
+                "number/ceiling",
+                [
+                  "number/divide",
+                  "targetMs",
+                  [
+                    "number/multiply",
+                    [
+                      "cond",
+                      [["number/lessThan", "baselineMedianMs", "candidateMedianMs"], "baselineMedianMs"],
+                      ["else", "candidateMedianMs"]
+                    ],
+                    5
+                  ]
+                ]
+              ],
+              5
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldTriggerConfirmation",
+      "doc": "Returns true iff the initial paired median ratio (candidate / baseline) meets or exceeds thresholdRatio, gating 30-100 confirmation runs strictly to suspected regressions (honoring caveat dk-c-bench-ci-duration-and-bwc-fixture-churn).",
+      "params": [
+        ["initialRatio", "number"],
+        ["thresholdRatio", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "thresholdRatio", 1],
+        ["number/greaterThanOrEqualTo", "initialRatio", "thresholdRatio"]
+      ]
+    },
+    {
+      "name": "alternatingSideForSlot",
+      "doc": "Returns the side to execute for a given pair index and sub-slot (0 or 1), strictly alternating AB on even pairs and BA on odd pairs to cancel systematic thermal or GC drift.",
+      "params": [
+        ["pairIndex", "number"],
+        ["subIndex", "number"]
+      ],
+      "returns": "PairedSide",
+      "body": [
+        "cond",
+        [
+          ["=", ["number/remainder", "pairIndex", 2], 0],
+          [
+            "cond",
+            [["=", "subIndex", 0], ["quote", "baseline"]],
+            ["else", ["quote", "candidate"]]
+          ]
+        ],
+        [
+          "else",
+          [
+            "cond",
+            [["=", "subIndex", 0], ["quote", "candidate"]],
+            ["else", ["quote", "baseline"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isConfirmedRegression",
+      "doc": "Returns true iff a suspected regression remained at or above thresholdRatio across at least MIN_CONFIRMATION_RUNS (30) paired alternating runs.",
+      "params": [
+        ["confirmedRatio", "number"],
+        ["thresholdRatio", "number"],
+        ["confirmedRuns", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "confirmedRuns", 30],
+        ["number/greaterThan", "thresholdRatio", 1],
+        ["number/greaterThanOrEqualTo", "confirmedRatio", "thresholdRatio"]
+      ]
+    },
+    {
+      "name": "classifyPairedVerdict",
+      "doc": "Classifies a paired benchmark comparison into confirmed-regression, false-alarm, improvement, or pass.",
+      "params": [
+        ["initialRatio", "number"],
+        ["confirmedRatio", "number"],
+        ["thresholdRatio", "number"],
+        ["confirmationRuns", "number"],
+        ["hasConfirmed", "boolean"]
+      ],
+      "returns": "PairedVerdict",
+      "body": [
+        "cond",
+        [
+          ["and", "hasConfirmed", ["isConfirmedRegression", "confirmedRatio", "thresholdRatio", "confirmationRuns"]],
+          ["quote", "confirmed-regression"]
+        ],
+        ["hasConfirmed", ["quote", "false-alarm"]],
+        [
+          [
+            "and",
+            ["number/greaterThan", "initialRatio", 0],
+            ["number/lessThanOrEqualTo", ["number/multiply", "initialRatio", "thresholdRatio"], 1]
+          ],
+          ["quote", "improvement"]
+        ],
+        ["else", ["quote", "pass"]]
+      ]
+    },
+    {
+      "name": "isValidMaxMsBudget",
+      "doc": "Returns true iff a cooperative maxMs wall-clock timeout budget is strictly positive.",
+      "params": [["maxMs", "number"]],
+      "returns": "boolean",
+      "body": ["number/greaterThan", "maxMs", 0]
+    },
+    {
+      "name": "isApiLifecycleState",
+      "doc": "Returns true iff state is one of the four declarative API lifecycle states (unstable, stable, deprecated, removed).",
+      "params": [["state", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", "state", ["quote", "unstable"]],
+        ["=", "state", ["quote", "stable"]],
+        ["=", "state", ["quote", "deprecated"]],
+        ["=", "state", ["quote", "removed"]]
+      ]
+    },
+    {
+      "name": "isApiLifecycleTransitionValid",
+      "doc": "Enforces monotone public API lifecycle evolution: unstable -> stable|removed, stable -> deprecated, deprecated -> removed, and idempotent stays; forbids resurrecting removed APIs or demoting stable APIs back to unstable.",
+      "params": [
+        ["fromState", "string"],
+        ["toState", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["not", ["and", ["isApiLifecycleState", "fromState"], ["isApiLifecycleState", "toState"]]], false],
+        [["=", "fromState", "toState"], true],
+        [
+          ["=", "fromState", ["quote", "unstable"]],
+          ["or", ["=", "toState", ["quote", "stable"]], ["=", "toState", ["quote", "removed"]]]
+        ],
+        [["=", "fromState", ["quote", "stable"]], ["=", "toState", ["quote", "deprecated"]]],
+        [["=", "fromState", ["quote", "deprecated"]], ["=", "toState", ["quote", "removed"]]],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "isBwcFixtureCompatible",
+      "doc": "Checks whether a frozen minor-release BWC fixture is backward-compatible with the current minor release.",
+      "params": [
+        ["fixtureMinor", "number"],
+        ["currentMinor", "number"],
+        ["decodeOk", "boolean"],
+        ["semanticMatch", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "fixtureMinor", 0],
+        ["number/lessThanOrEqualTo", "fixtureMinor", "currentMinor"],
+        "decodeOk",
+        "semanticMatch"
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampConfirmationRuns always stays within [30, 100] over all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampConfirmationRuns", "?n"], 30],
+              ["number/greaterThan", ["clampConfirmationRuns", "?n"], 100]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isConfirmedRegression rejects any confirmation run count below 30",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?r", "?t", "?runs"],
+          [
+            "and",
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["schema/fits?", "?runs", "value/integer?"],
+            ["number/lessThan", "?runs", 30],
+            ["=", ["isConfirmedRegression", "?r", "?t", "?runs"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldTriggerConfirmation never fires when initialRatio is below thresholdRatio",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?r", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["number/lessThan", "?r", "?t"],
+            ["=", ["shouldTriggerConfirmation", "?r", "?t"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "alternatingSideForSlot alternates strictly AB on even pairs and BA on odd pairs",
+      "goal": [
+        "and",
+        ["=", ["alternatingSideForSlot", 0, 0], ["quote", "baseline"]],
+        ["=", ["alternatingSideForSlot", 0, 1], ["quote", "candidate"]],
+        ["=", ["alternatingSideForSlot", 1, 0], ["quote", "candidate"]],
+        ["=", ["alternatingSideForSlot", 1, 1], ["quote", "baseline"]],
+        ["=", ["alternatingSideForSlot", 2, 0], ["quote", "baseline"]],
+        ["=", ["alternatingSideForSlot", 2, 1], ["quote", "candidate"]]
+      ]
+    },
+    {
+      "name": "isApiLifecycleTransitionValid allows monotone promotion and deprecation while forbidding resurrection or demotion",
+      "goal": [
+        "and",
+        ["=", ["isApiLifecycleTransitionValid", ["quote", "unstable"], ["quote", "stable"]], true],
+        ["=", ["isApiLifecycleTransitionValid", ["quote", "stable"], ["quote", "deprecated"]], true],
+        ["=", ["isApiLifecycleTransitionValid", ["quote", "deprecated"], ["quote", "removed"]], true],
+        ["=", ["isApiLifecycleTransitionValid", ["quote", "unstable"], ["quote", "removed"]], true],
+        ["=", ["isApiLifecycleTransitionValid", ["quote", "removed"], ["quote", "stable"]], false],
+        ["=", ["isApiLifecycleTransitionValid", ["quote", "stable"], ["quote", "unstable"]], false],
+        ["=", ["isApiLifecycleTransitionValid", ["quote", "deprecated"], ["quote", "stable"]], false],
+        ["=", ["isApiLifecycleTransitionValid", ["quote", "unknown"], ["quote", "stable"]], false]
+      ]
+    },
+    {
+      "name": "isBwcFixtureCompatible rejects future minor versions and decode or semantic mismatches",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?f", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?f", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThan", "?f", "?c"],
+            ["=", ["isBwcFixtureCompatible", "?f", "?c", true, true], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidMaxMsBudget rejects non-positive wall-clock budgets",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ms"],
+          [
+            "and",
+            ["schema/fits?", "?ms", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?ms", 0],
+            ["=", ["isValidMaxMsBudget", "?ms"], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}

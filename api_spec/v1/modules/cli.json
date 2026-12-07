@@ -1,0 +1,39 @@
+{
+  "module": "cli",
+  "package": "@lionlang/cli",
+  "description": "Public CLI cooperative execution limit flags (--max-ms, --max-steps, --max-facts) and verified execution-limits kernel.",
+  "symbols": [
+    {
+      "name": "buildExecutionLimits",
+      "subpath": "./src/execution-limits-kernel.ts",
+      "kind": "function",
+      "since": "0.27.0",
+      "lifecycle": "stable",
+      "notes": "Maps CLI --max-ms to @lionlang/core ExecutionLimits.maxDurationMs alongside --max-steps and --max-facts."
+    },
+    {
+      "name": "validateExecutionLimits",
+      "subpath": "./src/execution-limits-kernel.ts",
+      "kind": "function",
+      "since": "0.27.0",
+      "lifecycle": "stable",
+      "notes": "Validates strictly positive integer cooperative execution budgets before evaluation or server startup."
+    },
+    {
+      "name": "max-ms",
+      "subpath": "./src/index.ts",
+      "kind": "cli-flag",
+      "since": "0.27.0",
+      "lifecycle": "stable",
+      "notes": "Cooperative wall-clock interrupt flag in milliseconds on lion evaluate command."
+    },
+    {
+      "name": "max-ms",
+      "subpath": "./src/runtime-commands.ts",
+      "kind": "cli-flag",
+      "since": "0.27.0",
+      "lifecycle": "stable",
+      "notes": "Cooperative wall-clock interrupt flag in milliseconds on lion serve and lion mcp commands."
+    }
+  ]
+}

@@ -19,6 +19,7 @@
     "quality": "bun run --cwd packages/metrics quality",
     "mirrors": "bun run --cwd packages/metrics mirrors",
     "bench": "bun run --cwd packages/metrics bench",
+    "bwc": "bun run --cwd packages/metrics bwc",
     "scale": "bun run --cwd packages/metrics scale",
     "scaling": "bun run --cwd packages/metrics scaling",
     "mutate": "bun run --cwd packages/metrics mutate",

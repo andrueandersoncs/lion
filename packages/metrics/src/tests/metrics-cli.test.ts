@@ -8,6 +8,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary } from "effect";
 import { computeSharedVitestConfig } from "../../../../vitest.shared.ts";
 import { parseAffectedArgs } from "../../affected.ts";
+import { runBwcCli } from "../../bwc.ts";
 import {
   collectExtractedMutationWarnings,
   formatExtractedMutationWarnings,
@@ -423,4 +424,12 @@ describe("metrics CLI entrypoints (affected.ts & extract.ts)", () => {
       }
     }
   );
+
+  it("validates runBwcCli flags and executes the BWC matrix cleanly", async () => {
+    await expect(runBwcCli(["--max-ms", "0"])).rejects.toThrow(
+      "--max-ms must be a positive integer."
+    );
+    await expect(runBwcCli(["--unknown-bwc-flag"])).rejects.toThrow();
+    expect(await runBwcCli(["--no-api-spec", "--max-ms", "2000"])).toBe(0);
+  });
 });

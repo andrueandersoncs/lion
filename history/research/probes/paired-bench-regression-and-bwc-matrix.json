@@ -1,0 +1,106 @@
+[
+  {
+    "area": "tests",
+    "case": "paired-bench-kernel-and-tla",
+    "program": [
+      "begin",
+      ["define", "k", ["repo/read", "packages/metrics/src/paired-bench-kernel.ts"]],
+      ["define", "c", ["repo/read", "packages/cli/src/execution-limits-kernel.ts"]],
+      ["define", "t", ["repo/read", "packages/metrics/src/paired-bench-bwc-tla.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "k", "clampConfirmationRuns"],
+            ["string/includes", "k", "computeConfirmationRunCount"],
+            ["string/includes", "k", "alternatingSideForSlot"],
+            ["string/includes", "k", "isApiLifecycleTransitionValid"],
+            ["string/includes", "c", "buildExecutionLimits"],
+            ["string/includes", "t", ["quote", "proof/invariant"]],
+            ["string/includes", "t", ["quote", "proof/bmc"]],
+            ["string/includes", "t", ["quote", "proof/liveness"]],
+            ["string/includes", "t", ["quote", "proof/refines"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "tests",
+    "case": "paired-alternating-median-bench-confirmation",
+    "program": [
+      "begin",
+      ["define", "b", ["repo/read", "packages/metrics/src/benchmarks.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/bench.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "b", "confirmationRuns"],
+            ["string/includes", "b", "comparePairedBenchmark"],
+            ["string/includes", "b", "comparePairedBenchmarkSamplers"],
+            ["string/includes", "cli", "comparePairedBenchmark"],
+            ["string/includes", "cli", "max-ms"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "tests",
+    "case": "cross-version-wire-and-prolly-bwc-matrix",
+    "program": [
+      "begin",
+      ["define", "bwcFiles", ["repo/files", "packages/metrics/src/*bwc*.ts"]],
+      ["define", "fixtures", ["repo/files", "test/bwc/bwc-v*.json"]],
+      ["define", "m", ["repo/read", "packages/metrics/src/bwc-matrix.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "bwcFiles"], 0],
+            ["number/greaterThan", ["array/length", "fixtures"], 2],
+            ["string/includes", "m", "runBwcMatrix"],
+            ["string/includes", "m", "verifyBwcFixture"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "tests",
+    "case": "declarative-api-spec-and-cooperative-max-ms",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "api_spec/**/*.json"]],
+      ["define", "v", ["repo/read", "packages/metrics/src/api-spec-verifier.ts"]],
+      ["define", "cliIdx", ["repo/read", "packages/cli/src/index.ts"]],
+      ["define", "cliRt", ["repo/read", "packages/cli/src/runtime-commands.ts"]],
+      ["define", "lion", ["repo/read", "packages/metrics/src/lion.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "specs"], 4],
+            ["string/includes", "v", "verifyApiSpec"],
+            ["string/includes", "cliIdx", "max-ms"],
+            ["string/includes", "cliRt", "max-ms"],
+            ["string/includes", "lion", "maxDurationMs"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

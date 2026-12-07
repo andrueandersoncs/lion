@@ -9,6 +9,7 @@
     "quality": "bun run quality.ts",
     "mirrors": "bun run mirrors.ts",
     "bench": "bun run bench.ts",
+    "bwc": "bun run bwc.ts",
     "scale": "bun run scale.ts",
     "scaling": "bun run scaling.ts",
     "mutate": "bun run mutate.ts",

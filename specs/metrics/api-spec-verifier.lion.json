@@ -1,0 +1,539 @@
+{
+  "module": "metrics-api-spec-verifier",
+  "target": "packages/metrics/src/api-spec-verifier.ts",
+  "tier": "compiled-module",
+  "description": "Declarative versioned public API lifecycle verifier validating api_spec/v1/ metadata, module symbol lifecycles and monotone transitions, and live @lionlang/core + @lionlang/cli exports.",
+  "imports": [
+    {
+      "from": "node:fs/promises",
+      "names": ["readFile"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "resolve"]
+    },
+    {
+      "from": "./paired-bench-kernel.ts",
+      "names": [
+        "isApiLifecycleState",
+        "isApiLifecycleTransitionValid",
+        "isValidMaxMsBudget",
+        "MAX_CONFIRMATION_RUNS",
+        "MIN_CONFIRMATION_RUNS"
+      ]
+    },
+    {
+      "from": "./sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "interfaces": {
+    "ApiBwcPolicySpec": "{\n  readonly default_initial_pair_runs: number;\n  readonly fixture_cadence: string;\n  readonly max_confirmation_runs: number;\n  readonly max_fixtures_per_minor: number;\n  readonly min_confirmation_runs: number;\n}",
+    "ApiSpecMetadata": "{\n  readonly api_version: string;\n  readonly bwc_policy: ApiBwcPolicySpec;\n  readonly current_release: string;\n  readonly known_versions: readonly string[];\n  readonly lifecycle_states: readonly string[];\n  readonly modules: readonly string[];\n  readonly package: string;\n  readonly schema_version: string;\n}",
+    "ApiSymbolSpec": "{\n  readonly deprecated_in?: string;\n  readonly kind: \"function\" | \"class\" | \"constant\" | \"cli-flag\";\n  readonly lifecycle: string;\n  readonly name: string;\n  readonly notes: string;\n  readonly removed_in?: string;\n  readonly since: string;\n  readonly subpath: string;\n}",
+    "ApiModuleSpec": "{\n  readonly description: string;\n  readonly module: string;\n  readonly package: string;\n  readonly symbols: readonly ApiSymbolSpec[];\n}",
+    "ApiSpecVerifyOptions": "{\n  readonly checkLiveExports?: boolean;\n  readonly repoRoot?: string;\n  readonly specDir?: string;\n}",
+    "ApiSpecVerificationReport": "{\n  readonly checkedModules: number;\n  readonly checkedSymbols: number;\n  readonly currentRelease: string;\n  readonly errors: readonly string[];\n  readonly ok: boolean;\n}"
+  },
+  "constants": [
+    {
+      "export": true,
+      "name": "DEFAULT_API_SPEC_DIR",
+      "runtimeOnly": true,
+      "type": "string",
+      "value": ["join", "REPOSITORY", ["quote", "api_spec"], ["quote", "v1"]]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseSemverParts",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["version", "string"]],
+      "returns": "readonly [number, number, number] | undefined",
+      "body": [
+        "begin",
+        ["define", "parts", [".call", "version", "split", ["quote", "."]]],
+        ["if", ["not", ["=", [".", "parts", "length"], 3]], ["return", ["undefined"]]],
+        ["define", "maj", ["ts/call", ["global", "Number"], ["index", "parts", 0]]],
+        ["define", "min", ["ts/call", ["global", "Number"], ["index", "parts", 1]]],
+        ["define", "pat", ["ts/call", ["global", "Number"], ["index", "parts", 2]]],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Number"], "isInteger", "maj"]],
+            ["not", [".call", ["global", "Number"], "isInteger", "min"]],
+            ["not", [".call", ["global", "Number"], "isInteger", "pat"]],
+            ["number/lessThan", "maj", 0],
+            ["number/lessThan", "min", 0],
+            ["number/lessThan", "pat", 0]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["return", ["as", ["array/make", "maj", "min", "pat"], "const"]]
+      ]
+    },
+    {
+      "name": "compareSemver",
+      "doc": "Compares two x.y.z semver strings, returning negative if a < b, 0 if equal, positive if a > b.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["a", "string"],
+        ["b", "string"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "pa", ["parseSemverParts", "a"]],
+        ["define", "pb", ["parseSemverParts", "b"]],
+        [
+          "if",
+          ["or", ["=", "pa", ["undefined"]], ["=", "pb", ["undefined"]]],
+          ["return", [".call", "a", "localeCompare", "b"]]
+        ],
+        ["if", ["not", ["=", ["index", "pa", 0], ["index", "pb", 0]]], ["return", ["number/subtract", ["index", "pa", 0], ["index", "pb", 0]]]],
+        ["if", ["not", ["=", ["index", "pa", 1], ["index", "pb", 1]]], ["return", ["number/subtract", ["index", "pa", 1], ["index", "pb", 1]]]],
+        ["return", ["number/subtract", ["index", "pa", 2], ["index", "pb", 2]]]
+      ]
+    },
+    {
+      "name": "validateSymbolLifecycle",
+      "doc": "Validates one declarative API symbol's lifecycle state, version ordering, and optional transition from a previous lifecycle state.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["sym", "ApiSymbolSpec"],
+        ["knownVersions", "ReadonlySet<string>"],
+        ["previousLifecycle", "string | undefined"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        ["define", "errors", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          ["not", ["isApiLifecycleState", [".", "sym", "lifecycle"]]],
+          [
+            ".call",
+            "errors",
+            "push",
+            [
+              "template",
+              ["quote", "Symbol "],
+              [".", "sym", "name"],
+              ["quote", " has invalid lifecycle state "],
+              [".", "sym", "lifecycle"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", [".call", "knownVersions", "has", [".", "sym", "since"]]],
+          [
+            ".call",
+            "errors",
+            "push",
+            [
+              "template",
+              ["quote", "Symbol "],
+              [".", "sym", "name"],
+              ["quote", " declares unknown since version "],
+              [".", "sym", "since"]
+            ]
+          ]
+        ],
+        ["define", "depIn", [".", "sym", "deprecated_in"]],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "depIn", ["undefined"]]],
+            [
+              "or",
+              ["not", [".call", "knownVersions", "has", "depIn"]],
+              ["number/lessThan", ["compareSemver", "depIn", [".", "sym", "since"]], 0]
+            ]
+          ],
+          [
+            ".call",
+            "errors",
+            "push",
+            ["template", ["quote", "Symbol "], [".", "sym", "name"], ["quote", " has invalid deprecated_in "], "depIn"]
+          ]
+        ],
+        ["define", "remIn", [".", "sym", "removed_in"]],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "remIn", ["undefined"]]],
+            [
+              "or",
+              ["not", [".call", "knownVersions", "has", "remIn"]],
+              ["number/lessThan", ["compareSemver", "remIn", [".", "sym", "since"]], 0]
+            ]
+          ],
+          [
+            ".call",
+            "errors",
+            "push",
+            ["template", ["quote", "Symbol "], [".", "sym", "name"], ["quote", " has invalid removed_in "], "remIn"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "previousLifecycle", ["undefined"]]],
+            ["not", ["isApiLifecycleTransitionValid", "previousLifecycle", [".", "sym", "lifecycle"]]]
+          ],
+          [
+            ".call",
+            "errors",
+            "push",
+            [
+              "template",
+              ["quote", "Symbol "],
+              [".", "sym", "name"],
+              ["quote", " has forbidden lifecycle transition "],
+              "previousLifecycle",
+              ["quote", " -> "],
+              [".", "sym", "lifecycle"]
+            ]
+          ]
+        ],
+        ["return", "errors"]
+      ]
+    },
+    {
+      "name": "validateMetadata",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["meta", "ApiSpecMetadata"]],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        ["define", "errors", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          ["not", [".call", [".", "meta", "known_versions"], "includes", [".", "meta", "current_release"]]],
+          [".call", "errors", "push", ["quote", "current_release must appear in known_versions"]]
+        ],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", [".", "meta", "known_versions"], "length"],
+          [
+            "if",
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "compareSemver",
+                ["??", ["index", [".", "meta", "known_versions"], "i"], ["quote", ""]],
+                ["??", ["index", [".", "meta", "known_versions"], ["number/subtract", "i", 1]], ["quote", ""]]
+              ],
+              0
+            ],
+            [".call", "errors", "push", ["quote", "known_versions must be strictly increasing semver"]]
+          ]
+        ],
+        ["define", "pol", [".", "meta", "bwc_policy"]],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", [".", "pol", "min_confirmation_runs"], "MIN_CONFIRMATION_RUNS"]],
+            ["not", ["=", [".", "pol", "max_confirmation_runs"], "MAX_CONFIRMATION_RUNS"]],
+            ["not", ["isValidMaxMsBudget", [".", "pol", "default_initial_pair_runs"]]]
+          ],
+          [".call", "errors", "push", ["quote", "bwc_policy confirmation run bounds disagree with paired-bench-kernel"]]
+        ],
+        ["return", "errors"]
+      ]
+    },
+    {
+      "name": "verifyCoreExportLive",
+      "export": false,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["sym", "ApiSymbolSpec"],
+        ["coreExports", "Readonly<Record<string, unknown>>"],
+        ["repoRoot", "string"]
+      ],
+      "returns": "Promise<string | undefined>",
+      "body": [
+        "begin",
+        ["if", ["=", [".", "sym", "lifecycle"], ["quote", "removed"]], ["return", ["undefined"]]],
+        [
+          "if",
+          ["=", ["index", "coreExports", [".", "sym", "subpath"]], ["undefined"]],
+          [
+            "return",
+            [
+              "template",
+              ["quote", "Missing @lionlang/core package export subpath "],
+              [".", "sym", "subpath"],
+              ["quote", " for "],
+              [".", "sym", "name"]
+            ]
+          ]
+        ],
+        ["define", "relTs", [".call", [".", "sym", "subpath"], "replace", ["quote", "./"], ["quote", ""]]],
+        ["define", "srcPath", ["join", "repoRoot", ["quote", "packages"], ["quote", "core"], ["quote", "src"], ["template", "relTs", ["quote", ".ts"]]]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "text", ["ts/await", ["readFile", "srcPath", ["quote", "utf8"]]]],
+            [
+              "define",
+              "declRe",
+              [
+                "new",
+                "RegExp",
+                [
+                  "template",
+                  ["quote", "\\bexport\\s+(?:(?:const|class|function|let)\\s+|\\{[^}]*\\b)"],
+                  [".", "sym", "name"],
+                  ["quote", "\\b"]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["not", [".call", "declRe", "test", "text"]],
+              [
+                "return",
+                [
+                  "template",
+                  ["quote", "Symbol "],
+                  [".", "sym", "name"],
+                  ["quote", " not exported by "],
+                  [".", "sym", "subpath"]
+                ]
+              ]
+            ],
+            ["return", ["undefined"]]
+          ],
+          "err",
+          [
+            "return",
+            [
+              "template",
+              ["quote", "Failed reading "],
+              [".", "sym", "subpath"],
+              ["quote", ": "],
+              ["cond", [["instanceof", "err", "Error"], [".", "err", "message"]], ["else", ["ts/call", ["global", "String"], "err"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyCliExportLive",
+      "export": false,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [
+        ["sym", "ApiSymbolSpec"],
+        ["repoRoot", "string"]
+      ],
+      "returns": "Promise<string | undefined>",
+      "body": [
+        "begin",
+        ["if", ["=", [".", "sym", "lifecycle"], ["quote", "removed"]], ["return", ["undefined"]]],
+        ["define", "relPath", [".call", [".", "sym", "subpath"], "replace", ["quote", "./"], ["quote", ""]]],
+        ["define", "fullPath", ["join", "repoRoot", ["quote", "packages"], ["quote", "cli"], "relPath"]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "text", ["ts/await", ["readFile", "fullPath", ["quote", "utf8"]]]],
+            [
+              "if",
+              ["=", [".", "sym", "kind"], ["quote", "cli-flag"]],
+              [
+                "return",
+                [
+                  "cond",
+                  [[".call", "text", "includes", ["template", ["quote", "\""], [".", "sym", "name"], ["quote", "\""]]], ["undefined"]],
+                  [
+                    "else",
+                    [
+                      "template",
+                      ["quote", "CLI flag --"],
+                      [".", "sym", "name"],
+                      ["quote", " missing in "],
+                      [".", "sym", "subpath"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [[".call", "text", "includes", ["template", ["quote", "export const "], [".", "sym", "name"]]], ["undefined"]],
+                [
+                  "else",
+                  [
+                    "template",
+                    ["quote", "CLI export "],
+                    [".", "sym", "name"],
+                    ["quote", " missing in "],
+                    [".", "sym", "subpath"]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "err",
+          [
+            "return",
+            [
+              "template",
+              ["quote", "Failed reading CLI source "],
+              [".", "sym", "subpath"],
+              ["quote", ": "],
+              ["cond", [["instanceof", "err", "Error"], [".", "err", "message"]], ["else", ["ts/call", ["global", "String"], "err"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyApiSpec",
+      "doc": "Loads and validates api_spec/v1/ metadata, module specs, lifecycle invariants, and live package exports.",
+      "export": true,
+      "async": true,
+      "runtimeOnly": true,
+      "params": [["options", "ApiSpecVerifyOptions | undefined"]],
+      "returns": "Promise<ApiSpecVerificationReport>",
+      "body": [
+        "begin",
+        ["define", "opts", ["??", "options", {}]],
+        ["define", "repoRoot", ["resolve", ["??", [".", "opts", "repoRoot"], "REPOSITORY"]]],
+        ["define", "specDir", ["resolve", ["??", [".", "opts", "specDir"], "DEFAULT_API_SPEC_DIR"]]],
+        ["define", "checkLive", ["??", [".", "opts", "checkLiveExports"], true]],
+        ["define", "metaRaw", ["ts/await", ["readFile", ["join", "specDir", ["quote", "metadata.json"]], ["quote", "utf8"]]]],
+        ["define", "meta", ["as", [".call", ["global", "JSON"], "parse", "metaRaw"], "ApiSpecMetadata"]],
+        ["define", "errors", ["as", ["array/make", ["spread", ["validateMetadata", "meta"]]], "string[]"]],
+        ["define", "knownVersions", ["new", "Set", [".", "meta", "known_versions"]]],
+        ["define", "corePkgRaw", ["ts/await", ["readFile", ["join", "repoRoot", ["quote", "packages"], ["quote", "core"], ["quote", "package.json"]], ["quote", "utf8"]]]],
+        ["define", "corePkg", ["as", [".call", ["global", "JSON"], "parse", "corePkgRaw"], "{ readonly exports?: Record<string, unknown>; readonly version?: string }"]],
+        ["define", "coreExports", ["??", [".", "corePkg", "exports"], {}]],
+        [
+          "if",
+          ["and", "checkLive", ["not", ["=", [".", "corePkg", "version"], [".", "meta", "current_release"]]]],
+          [
+            ".call",
+            "errors",
+            "push",
+            [
+              "template",
+              ["quote", "api_spec current_release ("],
+              [".", "meta", "current_release"],
+              ["quote", ") does not match @lionlang/core package.json version ("],
+              [".", "corePkg", "version"],
+              ["quote", ")"]
+            ]
+          ]
+        ],
+        ["let", "checkedSymbols", 0],
+        [
+          "for-of",
+          "modName",
+          [".", "meta", "modules"],
+          [
+            "block",
+            ["define", "modRaw", ["ts/await", ["readFile", ["join", "specDir", ["quote", "modules"], ["template", "modName", ["quote", ".json"]]], ["quote", "utf8"]]]],
+            ["define", "modSpec", ["as", [".call", ["global", "JSON"], "parse", "modRaw"], "ApiModuleSpec"]],
+            [
+              "for-of",
+              "sym",
+              [".", "modSpec", "symbols"],
+              [
+                "block",
+                ["set!", "checkedSymbols", ["number/add", "checkedSymbols", 1]],
+                ["define", "lcErrs", ["validateSymbolLifecycle", "sym", "knownVersions", ["undefined"]]],
+                ["for-of", "e", "lcErrs", [".call", "errors", "push", "e"]],
+                [
+                  "if",
+                  "checkLive",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "liveErr",
+                      [
+                        "cond",
+                        [
+                          ["=", [".", "modSpec", "package"], ["quote", "@lionlang/core"]],
+                          ["ts/await", ["verifyCoreExportLive", "sym", "coreExports", "repoRoot"]]
+                        ],
+                        ["else", ["ts/await", ["verifyCliExportLive", "sym", "repoRoot"]]]
+                      ]
+                    ],
+                    ["if", ["not", ["=", "liveErr", ["undefined"]]], [".call", "errors", "push", "liveErr"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "checkedModules": [".", [".", "meta", "modules"], "length"],
+            "checkedSymbols": "checkedSymbols",
+            "currentRelease": [".", "meta", "current_release"],
+            "errors": "errors",
+            "ok": ["=", [".", "errors", "length"], 0]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "formatApiSpecReport",
+      "doc": "Formats a concise human-readable summary of a declarative API lifecycle verification run.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [["report", "ApiSpecVerificationReport"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "lines", ["as", ["array/make"], "string[]"]],
+        [
+          ".call",
+          "lines",
+          "push",
+          [
+            "template",
+            ["quote", "API Spec v1 (release "],
+            [".", "report", "currentRelease"],
+            ["quote", "): "],
+            ["cond", [[".", "report", "ok"], ["quote", "PASS"]], ["else", ["quote", "FAIL"]]],
+            ["quote", " ("],
+            [".", "report", "checkedModules"],
+            ["quote", " modules, "],
+            [".", "report", "checkedSymbols"],
+            ["quote", " symbols)"]
+          ]
+        ],
+        [
+          "for-of",
+          "err",
+          [".", "report", "errors"],
+          [".call", "lines", "push", ["template", ["quote", "  - "], "err"]]
+        ],
+        ["return", [".call", "lines", "join", ["quote", "\n"]]]
+      ]
+    }
+  ],
+  "theorems": []
+}

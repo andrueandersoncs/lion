@@ -21,6 +21,7 @@ import cliPackageJson from "../package.json";
 import { buildAnchorCommand, buildArtifactCommand, buildFmtCommand, formatDiffCliOutput, loadGitBaseText } from "./arch-commands.ts";
 import { abortCommand, checkCertificateCommand, docCommand, doneCommand, editCommand, findCommand, holesCommand, mergeFileCommand, moveCommand, refsCommand, renameCommand, skillCommand, verifyCommand, viewCommand } from "./ast-commands.ts";
 import { diffDatabases, inspectDatabase } from "./db-diff-ops.ts";
+import { buildExecutionLimits, validateExecutionLimits } from "./execution-limits-kernel.ts";
 import { formatCliOutput, formatCliTableOutput, parseLargeNumberMode } from "./duckbox.ts";
 import { createMonotonicProgressTracker, isQueryStatsEnvelope, renderMonotonicProgressBar, renderQueryStatsTree } from "./profiler-tree.ts";
 import { summarizeDatabase, summarizeProfilesToTable, summarizeRecords, summarizeTextFile } from "./summarize.ts";
@@ -61,7 +62,11 @@ const bindFlag = (Flag.String("bind")).pipe(Flag.withAlias("b"), Flag.withDescri
 
 const bindFileFlag = (Flag.String("bind-file")).pipe(Flag.withDescription("Bind a top-level name to the JSON value in a file, as name=<path> (repeatable; exact numbers preserved)"), Flag.atLeast(0));
 
+const evalMaxStepsFlag = (Flag.Int("max-steps")).pipe(Flag.withDescription("Maximum cooperative evaluation steps per program"), Flag.optional);
+
 const outputFormatFlag = (Flag.String("format")).pipe(Flag.withDescription("Output format: json, box, markdown, or csv (raw json is unconditional on non-TTY pipes unless explicitly overridden)"), Flag.optional);
+
+const evalMaxMsFlag = (Flag.Int("max-ms")).pipe(Flag.withDescription("Cooperative wall-clock time limit in milliseconds per program evaluation"), Flag.optional);
 
 const ttyBoxFlag = (Flag.Boolean("tty-box")).pipe(Flag.withDescription("Enable DuckBox TTY table rendering on interactive terminals (ignored on non-TTY pipes)"), Flag.withDefault(false));
 
@@ -286,7 +291,7 @@ const loadSummarizeProfiles = (filePath: string | undefined, dbPath: string | un
   return summarizeTextFile(jsonText, ".json", target);
 }));
 
-const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, database, "readOnly": readOnlyFlag, "bind": bindFlag, "bindFile": bindFileFlag, "format": outputFormatFlag, "ttyBox": ttyBoxFlag, "maxRows": maxRowsFlag, "maxWidth": maxWidthFlag, "largeNumbers": largeNumbersFlag, "profileTree": profileTreeFlag, "noFold": noFoldFlag, "progress": progressFlag }, Effect.fn((function* (__p0) {
+const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, database, "readOnly": readOnlyFlag, "bind": bindFlag, "bindFile": bindFileFlag, "maxSteps": evalMaxStepsFlag, "maxMs": evalMaxMsFlag, "format": outputFormatFlag, "ttyBox": ttyBoxFlag, "maxRows": maxRowsFlag, "maxWidth": maxWidthFlag, "largeNumbers": largeNumbersFlag, "profileTree": profileTreeFlag, "noFold": noFoldFlag, "progress": progressFlag }, Effect.fn((function* (__p0) {
   const fileList = __p0.files;
   const inline = __p0.eval;
   const database = __p0.database;
@@ -301,6 +306,13 @@ const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, databas
   const profileTree = __p0.profileTree;
   const noFold = __p0.noFold;
   const showProgress = __p0.progress;
+  const maxStepsVal = Option.getOrUndefined(__p0.maxSteps);
+  const maxMsVal = Option.getOrUndefined(__p0.maxMs);
+  const limitErr = validateExecutionLimits(maxStepsVal, maxMsVal, undefined);
+  if (limitErr !== undefined) {
+    return yield* Effect.fail(new Error(limitErr));
+  }
+  const execLimits = buildExecutionLimits(maxStepsVal, maxMsVal, undefined);
   const path = Option.getOrUndefined(database);
   const __d4 = path === undefined ? { "existed": false, "store": new LogicDatabase() } : (yield* readDatabase(path));
   const existed = __d4.existed;
@@ -316,7 +328,7 @@ const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, databas
       const label = __item5[0];
       const text = __item5[1];
       const program = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(text, cause.message, label)))));
-      result = yield* (run(program, { ...(stdlib), ...(bindings) }, { "database": store })).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
+      result = yield* (run(program, { ...(stdlib), ...(bindings) }, (execLimits === undefined ? { "database": store } : { "database": store, "limits": execLimits }))).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
       stepIdx += 1;
       if (showProgress) {
         {
