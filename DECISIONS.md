@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 696 questions have been decided, 435 records explain them, and of what the records assert, 2230 hold when Lion is run, 0 are broken, 871 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 697 questions have been decided, 436 records explain them, and of what the records assert, 2235 hold when Lion is run, 0 are broken, 872 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -701,6 +701,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`universal-post-landing-closure-design`](#universal-post-landing-closure-design) | `universal-post-landing-closure-and-velocity-auto-enqueue` | [Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing](#universal-post-landing-closure) |
 | 2026-12-07 | [`zero-click-autonomy-architecture`](#zero-click-autonomy-architecture) | `zero-click-autonomous-mission-control` | [Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop](#zero-click-autonomy) |
 | 2026-12-07 | [`iteration-velocity-caching-design`](#iteration-velocity-caching-design) | `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache` | [Per-test closure caching, scoped proof-file reach, and multi-entry history report cache](#iteration-velocity-caching) |
+| 2026-12-07 | [`lion-cli-gates-time-quantity-sensitivity-design`](#lion-cli-gates-time-quantity-sensitivity-design) | `ratcheted-lion-cli-gates-and-native-stdlib` | [Enforce lion check/fmt/verify gates, retire @utc-* onto time/*, and dogfood quantity/*, proof/sensitivity, why, and --json](#lion-cli-gates-time-quantity-sensitivity) |
 | 2026-12-07 | [`worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`](#worker-sigterm-wip-checkpoint-and-active-worker-dedup-design) | `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup` | [Trap SIGTERM/SIGINT for child agy process-group forwarding and WIP checkpointing, and deduplicate Active Workers by highest live epoch with distinct managed worker IDs](#worker-sigterm-wip-checkpoint-and-active-worker-dedup) |
 
 <a id="program-representation"></a>
@@ -17981,6 +17982,40 @@ Recorded 2026-12-07 in `history/notes/iteration-velocity-caching.json`.
 - Holds when Lion is run: `history-multi-entry-shared-report-cache` is `supported`. "specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second"
 - Holds when Lion is run: rule `iteration-velocity-caching-proofs-and-docs-rule` holds. "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains"
 - Holds when Lion is run: `iteration-velocity-caching-proofs-and-docs` is `supported`. "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains"
+
+<a id="lion-cli-gates-time-quantity-sensitivity-design"></a>
+
+## lion-cli-gates-time-quantity-sensitivity-design
+
+Now: `ratcheted-lion-cli-gates-and-native-stdlib`.
+
+- 2026-12-07 `lion-cli-gates-time-quantity-sensitivity-design`: `ratcheted-lion-cli-gates-and-native-stdlib` over `mass-reformat-historical-archives`, `keep-regex-scraping-and-utc-macros`: "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates." (`lion-cli-gates-time-quantity-sensitivity.json`)
+
+<a id="lion-cli-gates-time-quantity-sensitivity"></a>
+
+### Enforce lion check/fmt/verify gates, retire @utc-* onto time/*, and dogfood quantity/*, proof/sensitivity, why, and --json
+
+Recorded 2026-12-07 in `history/notes/lion-cli-gates-time-quantity-sensitivity.json`.
+
+**Context.** The dogfooding audit (research/runs/dogfooding/report.md, candidate df-lion-cli-gates-time-quantity-and-sensitivity) identified that lion fmt --check, lion check, and lion verify had zero repo-wide enforcement, docs-model.ts regex-scraped packages/cli/src/, skills/lion-research shipped 8.5 KB of hand-rolled calendar JSON macros (@utc-minutes/@utc-text) instead of time/*, quantity/* had zero production tooling callers, stale.mjs and history plans did not use proof/sensitivity or why, and loop.ts scraped stdout from bench/scale instead of consuming structured --json outputs.
+
+**Decision.** Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates. Replace CLI_CMD_RE, MCP_TOOL_RE, and HTTP_ROUTE_RE regex scraping in specs/site-runtime/docs-model.lion.json with TypeScript AST extraction. Retire the legacy 8.5 KB skills/lion-research/assets/utc-minutes.json and utc-text.json macros onto compact native time/* compatibility shims in replay.mjs. Dogfood proof/sensitivity and why in research/probes/stale.mjs and history plan diagnostics, quantity/* dimensioned metrics in lion-cli-gates/benchmarks, and structured --json outputs in bench.ts, scale.ts, and loop.ts, backed by Mission Control proof shards and a live blog post.
+
+**Consequences.** Flips both live dogfooding probes (cap-df-lion-fmt-check-verify-enforced and cap-df-time-quantity-sensitivity-dogfooded) to true while preserving caveat df-c-fmt-churn-and-legacy-step-compat, adding zero @lionlang/core LOC, and wiring formal/TLA+ proofs into Mission Control and AGENTS.md.
+
+**Alternatives considered.**
+
+- Mass-reformat all 2,061 historical JSON/Lion archives and delete @utc-* expansion outright without a compatibility shim. Violates caveat df-c-fmt-churn-and-legacy-step-compat by creating noisy git diffs across immutable historical archives and breaking legacy .src.json frames that still reference @utc-minutes or @utc-text.
+- Keep regex scraping in docs-model.ts and stdout scraping in loop.ts while only adding a shell wrapper for lion fmt. Leaves CLI/MCP/HTTP docs drift fragile to formatting changes, keeps 21 regex scrapers in loop.ts, and misses native quantity/*, proof/sensitivity, and why dogfooding.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lion-cli-gates-time-quantity-sensitivity-design`: `ratcheted-lion-cli-gates-and-native-stdlib`. "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates."
+- Holds when Lion is run: rule `lion-cli-gates-time-quantity-sensitivity-invariant` holds. "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates."
+- Holds when Lion is run: `lion-cli-gates-enforced` is `enforced`. "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates."
+- Holds when Lion is run: `docs-model-ast-symbol-extraction` is `ast-extracted`. "Replace CLI_CMD_RE, MCP_TOOL_RE, and HTTP_ROUTE_RE regex scraping in specs/site-runtime/docs-model.lion.json with TypeScript AST extraction."
+- Holds when Lion is run: `retire-utc-macros-onto-time-stdlib` is `retired-with-shim`. "Retire the legacy 8.5 KB skills/lion-research/assets/utc-minutes.json and utc-text.json macros onto compact native time/* compatibility shims in replay.mjs."
+- Holds when Lion is run: `dogfood-sensitivity-why-quantity-and-json` is `dogfooded`. "Dogfood proof/sensitivity and why in research/probes/stale.mjs and history plan diagnostics, quantity/* dimensioned metrics in lion-cli-gates/benchmarks, and structured --json outputs in bench.ts, scale.ts, and loop.ts, backed by Mission Control proof shards and a live blog post."
 
 <a id="worker-sigterm-wip-checkpoint-and-active-worker-dedup-design"></a>
 
