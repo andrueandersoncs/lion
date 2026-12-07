@@ -3,9 +3,12 @@
  * Acyclic leaf helpers extracted from merge-queue-cli for detached worktree validation, bounded handwritten conflict resolution, git SHA resolution, and post-merge research probe refresh.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] splitShellGateSteps splits simple && chains and preserves atomic quoted or piped commands (proved: true, proof/valid?: true)
+ * - [prove] labelGateCommand produces concise readable gate names and fallback validate label (proved: true, proof/valid?: true)
+ * - [prove] formatMergeQueueProgressLine formats explicit phase/gate counters and tenths-of-a-second elapsed labels (proved: true, proof/valid?: true)
  */
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,6 +46,8 @@ export interface GitMergeCycleOptions {
   readonly maxWindow?: number | undefined;
   readonly minEpoch?: number | undefined;
   readonly noDefaultValidate?: boolean | undefined;
+  readonly onProgress?: ((line: string) => void) | undefined;
+  readonly quiet?: boolean | undefined;
   readonly refreshProbes?: boolean | undefined;
   readonly regenCmd?: string | undefined;
   readonly repoRoot?: string | undefined;
@@ -68,6 +73,121 @@ export const resolveGitSha = (repoRoot: string, ref: string): string => {
 
 export const batchKey = (batch: readonly MergeQueueCandidate[]): string =>
   (batch.map(((b) => b.id))).join(",");
+
+/** Returns true when a shell command contains pipes, subshells, semicolons, newlines, or quotes that prevent safe top-level && splitting. */
+const hasComplexShellSyntax = (cmd: string): boolean =>
+  (cmd).includes("||") || (cmd).includes("|") || (cmd).includes(";") || (cmd).includes("(") || (cmd).includes(")") || (cmd).includes("\n") || (cmd).includes("\"") || (cmd).includes("'");
+
+/** Splits a simple &&-chained shell pipeline into ordered gate commands while keeping complex shell expressions atomic. */
+export const splitShellGateSteps = (cmd: string): readonly string[] => {
+  const trimmed = (cmd).trim();
+  if ((trimmed).length === 0) {
+    return [];
+  }
+  if (hasComplexShellSyntax(trimmed)) {
+    return [trimmed];
+  }
+  const parts = (((trimmed).split("&&")).map(((p) => (p).trim()))).filter(((p) => (p).length > 0));
+  if ((parts).length > 0) {
+    return parts;
+  }
+  return [trimmed];
+};
+
+/** Produces a concise human-readable gate label from a shell step command for Managed Process Logs and worker heartbeats. */
+export const labelGateCommand = (stepCmd: string): string => {
+  const trimmed = (stepCmd).trim();
+  const raw = (trimmed).length === 0 ? "validate" : ((trimmed).startsWith("bun run --cwd packages/") ? (trimmed).slice(23) : ((trimmed).startsWith("bun run ") ? (trimmed).slice(8) : ((trimmed).startsWith("bunx ") ? (trimmed).slice(5) : trimmed)));
+  if ((raw).length > 48) {
+    return (raw).slice(0, 48);
+  }
+  return raw;
+};
+
+/** Formats non-negative milliseconds as a deterministic tenths-of-a-second string such as 1.4s. */
+const formatElapsedSecondsText = (elapsedMs: number): string => {
+  const clamped = elapsedMs < 0 ? 0 : elapsedMs;
+  const tenths = Math.round((clamped / 100));
+  const whole = Math.floor((tenths / 10));
+  const rem = tenths - (whole * 10);
+  return `${String(whole)}${"."}${String(rem)}${"s"}`;
+};
+
+/** Formats a structured [merge-queue] phase or gate progress line with optional [step/total] counters and elapsed seconds. */
+export const formatMergeQueueProgressLine = (phase: string, detail: string, stepIndex: number, totalSteps: number, status: string, elapsedMs: number): string => {
+  const pTrim = (phase).trim();
+  const dTrim = (detail).trim();
+  const cleanPhase = (pTrim).length === 0 ? "phase" : pTrim;
+  const cleanDetail = (dTrim).length === 0 ? "step" : dTrim;
+  const hasStep = (totalSteps > 0) && (stepIndex >= 1);
+  const hasTime = (elapsedMs >= 0) && ((status === "ok") || (status === "failed"));
+  const statusTag = hasTime ? `${"("}${status}${", "}${formatElapsedSecondsText(elapsedMs)}${")"}` : `${"("}${status}${")"}`;
+  if (hasStep) {
+    return `${"[merge-queue] "}${cleanPhase}${" ["}${String(stepIndex)}${"/"}${String(totalSteps)}${"] "}${cleanDetail}${" "}${statusTag}`;
+  }
+  return `${"[merge-queue] "}${cleanPhase}${": "}${cleanDetail}${" "}${statusTag}`;
+};
+
+/** Streams one merge-queue progress line to options.onProgress or process.stderr unless quiet mode is enabled. */
+export const emitMergeQueueProgress = (options: GitMergeCycleOptions, line: string): void => {
+  if (options.onProgress !== undefined) {
+    {
+      options.onProgress(line);
+      return;
+    }
+  }
+  if (options.quiet !== true) {
+    process.stderr.write(`${line}\n`);
+  }
+};
+
+/** Executes one shell command asynchronously in cwd with cleanGitEnv without blocking the event loop. */
+const runShellInDirAsync = (cwd: string, cmd: string): Promise<{ readonly ok: boolean; readonly output: string }> => {
+  return new Promise<{ readonly ok: boolean; readonly output: string }>(((resolvePromise) => {
+  const child = spawn("sh", ["-c", cmd], { cwd, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
+  const chunks: string[] = [];
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
+  child.stdout.on("data", ((c) => chunks.push(String(c))));
+  child.stderr.on("data", ((c) => chunks.push(String(c))));
+  let done: boolean = false;
+  const finish: (ok: boolean, extraErr: string | undefined) => void = (ok, extraErr) => {
+  if (done) {
+    return;
+  }
+  done = true;
+  const joined = (chunks.join("")).trim();
+  return resolvePromise({ ok, "output": (extraErr === undefined ? joined : (`${joined}\n${extraErr}`).trim()) });
+};
+  child.on("error", ((e) => finish(false, String(e))));
+  return child.on("close", ((code) => finish((code === 0), undefined)));
+}));
+};
+
+/** Runs a regen or validation shell command gate-by-gate asynchronously, streaming explicit [merge-queue] phase/gate start, pass, and fail lines with elapsed time. */
+export const runGatePipelineInDir = async (cwd: string, cmd: string, phase: string, options: GitMergeCycleOptions): Promise<{ readonly failedGate?: string | undefined; readonly ok: boolean; readonly output: string }> => {
+  const steps = splitShellGateSteps(cmd);
+  const total = steps.length;
+  for (let i = 0; i < total; i += 1) {
+    {
+      const step = steps[i] ?? "";
+      const gate = labelGateCommand(step);
+      const stepNum = i + 1;
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "running", -1));
+      const t0 = Date.now();
+      const res = await runShellInDirAsync(cwd, step);
+      const elapsed = Date.now() - t0;
+      if (!(res.ok)) {
+        {
+          emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "failed", elapsed));
+          return { "failedGate": gate, "ok": false, "output": res.output };
+        }
+      }
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine(phase, gate, stepNum, total, "ok", elapsed));
+    }
+  }
+  return { "ok": true, "output": "" };
+};
 
 export const runShellInDir = (cwd: string, cmd: string): { readonly ok: boolean; readonly output: string } => {
   const res = spawnSync("sh", ["-c", cmd], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
@@ -216,6 +336,9 @@ export const refreshResearchProbesAfterMerge = (repoRoot: string, mergedItems: r
 };
 
 export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string, branch: string, mergeStderr?: string) => { readonly error?: string | undefined; readonly handwritten?: readonly string[] | undefined; readonly ok: boolean; readonly resolvedGenerated: number }, defaultRegenCmd: string, defaultValidateCmd: string, repoRoot: string, wtDir: string, baseSha: string, batch: readonly MergeQueueCandidate[], options: GitMergeCycleOptions, validatedShas: Map<string, { readonly expectedBase: string; readonly mergedSha: string }>, resolveStats: { count: number; readonly attemptsByBranch: Map<string, number>; readonly conflictedFilesByBranch: Map<string, readonly string[]> }, casTry = 0): Promise<MergeBatchValidationResult> => {
+  const batchStartMs = Date.now();
+  const branchList = (batch.map(((b) => b.branch))).join(", ");
+  emitMergeQueueProgress(options, formatMergeQueueProgressLine("batch", `${batch.length} branch(es): ${branchList} @ ${baseSha.slice(0, 7)}${casTry > 0 ? ` [cas-retry ${casTry}/3]` : ""}`, 0, 0, "running", -1));
   const addRes = gitExec(repoRoot, ["-c", "core.hooksPath=/dev/null", "worktree", "add", "--detach", wtDir, baseSha]);
   if (!(addRes.ok)) {
     return { "error": `worktree-add-failed:${addRes.stderr}`, "ok": false };
@@ -286,13 +409,16 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
   const effectiveValidateCmd = options.validateCmd !== undefined ? options.validateCmd : ((options.validateWorktree === undefined) && (options.noDefaultValidate !== true) && isLionRepo ? defaultValidateCmd : undefined);
   if (!(depsInstalled) && ((effectiveValidateCmd !== undefined) || (effectiveRegenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
     {
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine("deps", "installing worktree dependencies", 0, 0, "running", -1));
+      const depsT0 = Date.now();
       ensureWorktreeDepsInstalled(wtDir);
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine("deps", "worktree dependencies ready", 0, 0, "ok", (Date.now() - depsT0)));
       depsInstalled = true;
     }
   }
   if (effectiveRegenCmd !== undefined) {
     {
-      const rRes = runShellInDir(wtDir, effectiveRegenCmd);
+      const rRes = await runGatePipelineInDir(wtDir, effectiveRegenCmd, "regen", options);
       if (!(rRes.ok)) {
         {
           const singleItem = batch.length === 1 ? batch[0] : undefined;
@@ -317,7 +443,7 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
                   }
                 }
               }
-              const rRes2 = runShellInDir(wtDir, effectiveRegenCmd);
+              const rRes2 = await runGatePipelineInDir(wtDir, effectiveRegenCmd, "regen", options);
               if (!(rRes2.ok)) {
                 return { "error": formatRegenFailedReason(rRes2.output), "ok": false };
               }
@@ -332,20 +458,28 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
         {
           gitExec(wtDir, ["add", "-A"]);
           gitExec(wtDir, ["commit", "--no-verify", "-m", "chore: single-batch merge-queue regen"]);
+          emitMergeQueueProgress(options, formatMergeQueueProgressLine("regen", "committed single-batch regen artifacts", 0, 0, "ok", -1));
         }
       }
     }
   }
   if (options.validateWorktree !== undefined) {
     {
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine("validate", "custom-worktree-validator", 1, 1, "running", -1));
+      const valT0 = Date.now();
       const vRes = await options.validateWorktree(wtDir, batch);
+      const valElapsed = Date.now() - valT0;
       if (!(vRes.ok)) {
-        return vRes;
+        {
+          emitMergeQueueProgress(options, formatMergeQueueProgressLine("validate", "custom-worktree-validator", 1, 1, "failed", valElapsed));
+          return vRes;
+        }
       }
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine("validate", "custom-worktree-validator", 1, 1, "ok", valElapsed));
     }
   } else if (effectiveValidateCmd !== undefined) {
     {
-      const shRes = runShellInDir(wtDir, effectiveValidateCmd);
+      const shRes = await runGatePipelineInDir(wtDir, effectiveValidateCmd, "validate", options);
       if (!(shRes.ok)) {
         return { "error": `validate-failed:${extractFailureDiagnostic(shRes.output)}`, "ok": false };
       }
@@ -353,5 +487,6 @@ export const validateBatchInWorktree = async (resolveGeneratedFn: (wtDir: string
   }
   const mergedSha = resolveGitSha(wtDir, "HEAD");
   validatedShas.set(batchKey(batch), { "expectedBase": baseSha, mergedSha });
+  emitMergeQueueProgress(options, formatMergeQueueProgressLine("batch", `validated ${batch.length} branch(es) -> ${mergedSha.slice(0, 7)}`, 0, 0, "ok", (Date.now() - batchStartMs)));
   return { "ok": true };
 };

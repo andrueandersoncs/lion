@@ -10,7 +10,7 @@ import { compileArray } from "@/evaluation/base-forms/array";
 import { compilePrimitive } from "@/evaluation/base-forms/primitive";
 import { compileRecord } from "@/evaluation/base-forms/record";
 import { compile, type Compiled, registerCompiler, toEffect } from "@/evaluation/compiled";
-import { asWritten, makeEnvironment, predeclare, type Scope } from "@/evaluation/environment";
+import { asWritten, type Environment, type HoleRuntimeCollector, makeEnvironment, predeclare, type Scope } from "@/evaluation/environment";
 import { declaredIn, definedIn } from "@/evaluation/hoisting";
 import { type DatabasePermissions, type ExecutionLimits, ExecutionMeter, type ExecutionMetrics } from "@/evaluation/sandbox";
 import { compileBegin, isBegin } from "@/evaluation/special-forms/begin.ts";
@@ -32,10 +32,14 @@ export interface RunOptions {
    * the environment binds the same name.
    */
   readonly database?: LogicDatabase;
+  /** Optional typed-hole collector for live incomplete evaluation (`undefined` in strict mode). */
+  readonly holes?: HoleRuntimeCollector;
   /** Cooperative execution limits (`maxSteps`, `maxDurationMs`, `maxFacts`). */
   readonly limits?: ExecutionLimits;
   /** Called on exit (success or failure) with execution usage metrics. */
   readonly onMetrics?: (metrics: ExecutionMetrics) => void;
+  /** Optional hook receiving the top lexical environment once evaluated (used for single-pass live scope capture). */
+  readonly onTopEnvironment?: (top: Environment) => void;
   /** Fine-grained write capabilities for persistent database mutations. */
   readonly permissions?: DatabasePermissions;
 }
@@ -53,8 +57,8 @@ const compileProgram = (program: LionExpressionType, scope: Scope | undefined) =
   isBegin(program, scope) ? compileBegin(program, scope, true) : compile(program, scope);
 
 /** The top scope of a run: the environment's bindings, the database's relations and schemas, and every name the program defines or declares, from the start. */
-const topScope = (program: LionExpressionType, bindings: Record<string, unknown>, meter?: ExecutionMeter) => {
-  const top = makeEnvironment(bindings, undefined, true, meter);
+const topScope = (program: LionExpressionType, bindings: Record<string, unknown>, meter?: ExecutionMeter, holes?: HoleRuntimeCollector) => {
+  const top = makeEnvironment(bindings, undefined, true, meter, holes);
   predeclare(top.bindings, [...(definedIn(program, top)), ...(declaredIn(program, top))]);
   return top;
 };
@@ -65,8 +69,10 @@ export const run = (expression: unknown, environment: Record<string, unknown>, o
   const meter = ((options.limits !== undefined) || (options.permissions !== undefined)) || (options.onMetrics !== undefined) ? new ExecutionMeter(options.limits, options.permissions) : undefined;
   nameFunctions(environment);
   const evaluated = pipe(decodeExpression(expression), Effect.flatMap(((program) => {
-  const top = topScope(program, { ...(relationBindings(database)), ...(schemaBindings(database)), ...(definitionBindings(database)), ...(environment) }, meter);
-  return (Effect.suspend((() => toEffect((compileProgram(program, asWritten(top)))(top, 0))))).pipe(Effect.provideService(LionEnvironmentService, top));
+  const top = topScope(program, { ...(relationBindings(database)), ...(schemaBindings(database)), ...(definitionBindings(database)), ...(environment) }, meter, options.holes);
+  const ran = (Effect.suspend((() => toEffect((compileProgram(program, asWritten(top)))(top, 0))))).pipe(Effect.provideService(LionEnvironmentService, top));
+  const onTopEnv = options.onTopEnvironment;
+  return onTopEnv === undefined ? ran : ran.pipe(Effect.onExit((() => Effect.sync((() => onTopEnv(top))))));
 })), Effect.provideService(LionDatabaseService, database));
   const report = options.onMetrics;
   if ((report === undefined) || (meter === undefined)) {

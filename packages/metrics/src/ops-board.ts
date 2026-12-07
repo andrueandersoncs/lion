@@ -7,9 +7,11 @@
 
 import { type BoardSnapshot, collectBoardSnapshotFromDatabase, createJournalBoard, evaluateAndCertifyBoardProof } from "../../agent/src/board.ts";
 import { createSqliteSharedBoard } from "../../agent/src/board-sqlite.ts";
-import { ackCoordBoardFeedMessage, type LionRuntimeSession, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "@lionlang/cli/runtime";
 import { Effect } from "effect";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { ackCoordBoardFeedMessage, type LionRuntimeSession, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "@lionlang/cli/runtime";
+import { lowerAstWithTypedHoles, runIncomplete } from "@lionlang/core/evaluation/incomplete";
+import { safeStdlib } from "@lionlang/core/modules";
 
 export interface OpsBoardEvalResult {
   readonly engine: string;
@@ -29,6 +31,7 @@ export interface OpsBoardActionDrafts {
   readonly boardChannel: string;
   readonly boardChannelFilter: string;
   readonly boardClaimTopic: string;
+  readonly boardEvalIncomplete?: boolean | undefined;
   readonly boardEvalQuery: string;
   readonly boardKind: string;
   readonly boardMentions: string;
@@ -46,7 +49,7 @@ export interface OpsBoardActionOutcome {
   readonly refreshSnapshot: boolean;
 }
 
-export const OPS_BOARD_QUERY_PRESETS: Readonly<Record<string, string>> = { "active-claims": "[\"query\", [\"board/active_claim\", \"?id\", \"?msg_id\", \"?topic\", \"?statement\", \"?author\"]]", "contradictions": "[\"query\", [\"board/unresolved_contradiction\", \"?id_a\", \"?id_b\", \"?reason\"]]", "open-blockers": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "smt-unread-check": "[\"proof/smt\", {\"formula\": [\"quote\", [\"and\", [\"number/greaterThanOrEqualTo\", \"mentioned\", 0], [\"number/greaterThanOrEqualTo\", \"acked\", 0], [\"number/lessThanOrEqualTo\", \"acked\", \"mentioned\"], [\"=\", \"unread\", [\"number/subtract\", \"mentioned\", \"acked\"]], [\"number/lessThan\", \"unread\", 0]]], \"sorts\": [\"quote\", {\"acked\": \"int\", \"mentioned\": \"int\", \"unread\": \"int\"}]}]", "task-blockers": "[\"query\", [\"board/task_blocker\", \"?task_id\", \"?msg_id\", \"?author\", \"?body\"]]", "verified-proofs": "[\"query\", [\"board/verified_message\", \"?msg_id\", \"?proof_id\", \"?engine\", \"?summary\"]]" };
+export const OPS_BOARD_QUERY_PRESETS: Readonly<Record<string, string>> = { "active-claims": "[\"query\", [\"board/active_claim\", \"?id\", \"?msg_id\", \"?topic\", \"?statement\", \"?author\"]]", "contradictions": "[\"query\", [\"board/unresolved_contradiction\", \"?id_a\", \"?id_b\", \"?reason\"]]", "open-blockers": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "smt-unread-check": "[\"proof/smt\", {\"formula\": [\"quote\", [\"and\", [\"number/greaterThanOrEqualTo\", \"mentioned\", 0], [\"number/greaterThanOrEqualTo\", \"acked\", 0], [\"number/lessThanOrEqualTo\", \"acked\", \"mentioned\"], [\"=\", \"unread\", [\"number/subtract\", \"mentioned\", \"acked\"]], [\"number/lessThan\", \"unread\", 0]]], \"sorts\": [\"quote\", {\"acked\": \"int\", \"mentioned\": \"int\", \"unread\": \"int\"}]}]", "task-blockers": "[\"query\", [\"board/task_blocker\", \"?task_id\", \"?msg_id\", \"?author\", \"?body\"]]", "typed-hole-demo": "[\"begin\", [\"define\", \"base\", 40], [\"number/add\", \"base\", [\"func/hole\", \"delta\", \"value/number?\"]]]", "verified-proofs": "[\"query\", [\"board/verified_message\", \"?msg_id\", \"?proof_id\", \"?engine\", \"?summary\"]]" };
 
 export const collectOpsBoardFromSession = (session: LionRuntimeSession, storePath: string): BoardSnapshot => {
   const snap = collectBoardSnapshotFromDatabase(session.database, session.revision, { "limit": 60, storePath });
@@ -78,6 +81,21 @@ export const handleOpsBoardAction = async (params: {
         }
       }
       await Effect.runPromise(params.replicaHandle.session.syncReplica());
+      const wantIncomplete = (params.action.incomplete === true) || (params.drafts.boardEvalIncomplete === true) || (presetKey === "typed-hole-demo");
+      let parsedAst = undefined as unknown;
+      try {
+        parsedAst = JSON.parse(rawQuery);
+      } catch (_pErr) {
+        parsedAst = undefined;
+      }
+      if ((parsedAst !== undefined) && (wantIncomplete || (((lowerAstWithTypedHoles(parsedAst)).holes).length > 0))) {
+        {
+          const incReport = Effect.runSync(runIncomplete(parsedAst, safeStdlib, { "database": params.replicaHandle.session.database }));
+          const incJson = JSON.stringify(incReport, null, 2);
+          const incSummary = `Typed-hole incomplete eval (${incReport.holes.length} hole(s), completion=${incReport.completionPct}%, complete=${incReport.complete})`;
+          return { "boardEvalResult": { "engine": "typed-hole-incomplete", "holds": incReport.complete, "ok": true, "outputJson": (incJson.length > 4000 ? `${incJson.slice(0, 3999)}…` : incJson), "queryJson": rawQuery, "revision": params.replicaHandle.session.revision, "summary": incSummary, "valid": incReport.complete }, ...(presetQuery !== undefined ? { "draftPatch": { "boardEvalQuery": presetQuery } } : {}), "message": `Evaluated: ${incSummary}`, "refreshSnapshot": false };
+        }
+      }
       const cert = evaluateAndCertifyBoardProof(params.replicaHandle.session.database, rawQuery);
       const outText = cert.error !== undefined ? cert.error : JSON.stringify((cert.value ?? null), null, 2);
       const evalResult: OpsBoardEvalResult = { "engine": cert.engine, ...((cert.error !== undefined ? { "error": cert.error } : {  })), "holds": cert.holds, "ok": cert.ok, "outputJson": outText.length > 4000 ? `${outText.slice(0, 3999)}…` : outText, "queryJson": rawQuery, "revision": params.replicaHandle.session.revision, "summary": cert.summary, "valid": cert.valid };

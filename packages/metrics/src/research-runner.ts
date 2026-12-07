@@ -229,9 +229,10 @@ export const loadResearchCharter = (repoRoot: string = REPOSITORY): ResearchChar
 export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const args = readArguments(argv, RUNNER_VALUE_OPTIONS);
   assertKnownFlags("research-runner", args, RUNNER_KNOWN_FLAGS);
-  const rawCmd = args.rest[0] || "digest";
+  const rawInputCmd = args.rest[0] || "digest";
+  const rawCmd = rawInputCmd === "run" ? "execute" : rawInputCmd;
   if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "execute") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage") && (rawCmd !== "ledger") && (rawCmd !== "record") && (rawCmd !== "roadmap") && (rawCmd !== "promote") && (rawCmd !== "quarantined-extract")) {
-    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: execute | plan | digest | pull | yield | ledger | record | roadmap | promote | quarantined-extract`);
+    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: execute (or run) | plan | digest | pull | yield | ledger | record | roadmap | promote | quarantined-extract`);
   }
   const rawCadence = args.option("cadence") || "daily";
   if ((rawCadence !== "daily") && (rawCadence !== "weekly")) {

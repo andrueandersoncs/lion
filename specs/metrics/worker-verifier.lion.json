@@ -204,7 +204,7 @@
     {
       "name": "normalizeIntegrityMode",
       "export": true,
-      "doc": "Normalizes an optional integrity-mode CLI flag into standard, strict, or benchmark.",
+      "doc": "Normalizes an optional integrity-mode CLI flag into strict (default), standard, or benchmark.",
       "params": [
         [
           "raw",
@@ -227,7 +227,7 @@
                 "raw",
                 [
                   "quote",
-                  "standard"
+                  "strict"
                 ]
               ],
               "trim"
@@ -243,12 +243,12 @@
               "v",
               [
                 "quote",
-                "strict"
+                "standard"
               ]
             ],
             [
               "quote",
-              "strict"
+              "standard"
             ]
           ],
           [
@@ -269,7 +269,7 @@
             "else",
             [
               "quote",
-              "standard"
+              "strict"
             ]
           ]
         ]

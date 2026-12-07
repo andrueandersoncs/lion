@@ -117,19 +117,21 @@
   ],
   [
     "define",
-    "zero_core_loc_proof",
+    "fail_closed_proof_hole_gate",
     [
       "proof/prove",
       [
         "not",
         [
           "exists",
-          ["?core_loc_delta"],
+          ["?holes", "?certified"],
           [
             "and",
-            ["schema/fits?", "?core_loc_delta", "value/integer?"],
-            ["=", "?core_loc_delta", 0],
-            ["not", ["=", "?core_loc_delta", 0]]
+            ["schema/fits?", "?holes", "value/integer?"],
+            ["schema/fits?", "?certified", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?holes", 1],
+            ["=", "?certified", 0],
+            ["not", ["=", "?certified", 0]]
           ]
         ]
       ]
@@ -142,7 +144,7 @@
       ["proof/valid?", "opt_in_gate_smt"],
       ["proof/valid?", "invalid_json_blocked_smt"],
       "remaining_budget_bounds_valid",
-      ["proof/valid?", "zero_core_loc_proof"]
+      ["proof/valid?", "fail_closed_proof_hole_gate"]
     ],
     "checks": [
       "array/make",
@@ -167,9 +169,9 @@
         "valid": "remaining_budget_bounds_valid"
       },
       {
-        "holds": ["object/get", "zero_core_loc_proof", "proved"],
-        "name": ["quote", "zero_core_loc_proof"],
-        "valid": ["proof/valid?", "zero_core_loc_proof"]
+        "holds": ["object/get", "fail_closed_proof_hole_gate", "proved"],
+        "name": ["quote", "fail_closed_proof_hole_gate"],
+        "valid": ["proof/valid?", "fail_closed_proof_hole_gate"]
       }
     ],
     "invalid_json_blocked_proved": ["object/get", "invalid_json_blocked_smt", "proved"],

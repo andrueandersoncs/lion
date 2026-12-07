@@ -6,11 +6,12 @@
  */
 
 import { Effect } from "effect";
+import { walkLionAst } from "@/evaluation/ast-walk";
 import { call } from "@/evaluation/special-forms/function";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { proveGoal, verifyProof } from "@/logic/proof";
-import { DeferredCall, isPlainObject, LogicForm, LogicVariable } from "@/logic/terms";
+import { DeferredCall, forAllGoal, isPlainObject, LogicForm, LogicVariable } from "@/logic/terms";
 import { classifyVerdictCode, meetsRequireProven, selectReleaseCertHashMode } from "@/logic/verify-kernel";
 import { sha256Utf8 } from "@/modules/lib/encoding";
 import { proofSpecLogicError, proofSpecMsg } from "@/logic/solver";
@@ -20,6 +21,8 @@ const VERDICT_NAMES: readonly string[] = ["failed", "incomplete", "assumed", "fu
 const SAMPLE_INTS: readonly number[] = [0, 1, -1, 2, -2, 3, -3, 4, 5, -5, 7, 10, -10, 12, 16, 20, -20, 42, 100, -100];
 
 const SAMPLE_STRINGS: readonly string[] = ["", "a", "ab", "test", "0"];
+
+const TYPE_PREDICATES = new Set(["value/number?", "value/integer?", "value/string?", "value/boolean?", "value/array?", "value/object?", "value/null?", "value/function?", "schema/fits?"]);
 
 const verifySpecError = (caller: string, detail: string) =>
   Effect.fail(proofSpecLogicError(caller, "verification", detail));
@@ -73,31 +76,80 @@ const generateCandidates = (domains: readonly unknown[], limit: number): readonl
   return out;
 };
 
-const buildLawGoal = (law: string, op: unknown, domain: unknown): unknown => {
-  const a = new LogicVariable("?a");
-  const b = new LogicVariable("?b");
-  const c = new LogicVariable("?c");
-  const fitA = new LogicForm("schema/fits?", [a, domain]);
-  const fitB = new LogicForm("schema/fits?", [b, domain]);
-  const fitC = new LogicForm("schema/fits?", [c, domain]);
+/** Builds a universally quantified algebraic law goal (`associative`, `commutative`, or `idempotent`) using `forAllGoal`; returns `undefined` for unknown law names. */
+const buildLawGoal = (law: string, op: unknown, domain: unknown): LogicForm | undefined => {
+  const a = new LogicVariable("a");
+  const b = new LogicVariable("b");
+  const c = new LogicVariable("c");
+  const opName = (typeof op) === "string" ? op : undefined;
+  const applyOp = (x: unknown, y: unknown) => new DeferredCall(op, opName, [x, y]);
+  const forAllEqLaw = (vars: readonly LogicVariable[], lhs: unknown, rhs: unknown) => forAllGoal(vars.map(((v) => v.name)), vars.map(((v) => new LogicForm("schema/fits?", [v, domain]))), new LogicForm("=", [lhs, rhs]));
   if (law === "commutative") {
-    const ab = new DeferredCall(op, op, [a, b]);
-    const ba = new DeferredCall(op, op, [b, a]);
-    const neq = new LogicForm("not", [new LogicForm("=", [ab, ba])]);
-    return new LogicForm("not", [new LogicForm("exists", [[a, b], new LogicForm("and", [fitA, fitB, neq])])]);
+    return forAllEqLaw([a, b], applyOp(a, b), applyOp(b, a));
   }
   if (law === "idempotent") {
-    const aa = new DeferredCall(op, op, [a, a]);
-    const neq = new LogicForm("not", [new LogicForm("=", [aa, a])]);
-    return new LogicForm("not", [new LogicForm("exists", [[a], new LogicForm("and", [fitA, neq])])]);
+    return forAllEqLaw([a], applyOp(a, a), a);
   }
-  const ab = new DeferredCall(op, op, [a, b]);
-  const bc = new DeferredCall(op, op, [b, c]);
-  const lhs = new DeferredCall(op, op, [ab, c]);
-  const rhs = new DeferredCall(op, op, [a, bc]);
-  const neq = new LogicForm("not", [new LogicForm("=", [lhs, rhs])]);
-  return new LogicForm("not", [new LogicForm("exists", [[a, b, c], new LogicForm("and", [fitA, fitB, fitC, neq])])]);
+  if (law === "associative") {
+    return forAllEqLaw([a, b, c], applyOp(applyOp(a, b), c), applyOp(a, applyOp(b, c)));
+  }
+  return undefined;
 };
+
+const mentionsTypePredicate = (expr: unknown): boolean => {
+  let found = false;
+  walkLionAst(expr, ((node) => {
+  if (found || (((typeof node) === "string") && TYPE_PREDICATES.has(node))) {
+    {
+      found = true;
+      return false;
+    }
+  }
+}), { "trackScope": false });
+  return found;
+};
+
+const proveAciOver = (model: Model, fn: unknown, domain: unknown) =>
+  Effect.gen(function* () {
+  const lawNames: readonly string[] = ["idempotent", "commutative", "associative"];
+  for (const lawName of lawNames) {
+    const goal = buildLawGoal(lawName, fn, domain);
+    if (goal === undefined) {
+      return "refuted";
+    }
+    const result = yield* (proveGoal(model, goal)).pipe(Effect.catch((() => Effect.succeed(undefined))));
+    if (result === undefined) {
+      return "unknown";
+    }
+    if (result.proved !== true) {
+      return "refuted";
+    }
+  }
+  return "proved";
+});
+
+/** Certifies whether a user-defined two-argument merge lambda forms a join-semilattice (associative, commutative, and idempotent) using Lion's unified `forAllGoal` ACI prover. */
+export const certifyMergeAci = (fn: unknown, body: unknown, domain: unknown, fallbacks: readonly unknown[]) =>
+  Effect.gen(function* () {
+  const empty = new Model(new Map(), []);
+  if (domain !== undefined) {
+    return (yield* proveAciOver(empty, fn, domain)) === "proved";
+  }
+  if (mentionsTypePredicate(body) || (fallbacks.length === 0)) {
+    return false;
+  }
+  let provedAny = false;
+  for (const fallback of fallbacks) {
+    const status = yield* proveAciOver(empty, fn, fallback);
+    if (status === "refuted") {
+      return false;
+    }
+    if (status === "proved") {
+      provedAny = true;
+    }
+  }
+  return provedAny;
+});
 
 /** Certifies algebraic laws (associative, commutative, idempotent) for a binary Lion operation over a domain, verifying every proof certificate with proof/valid?. */
 export const proveLaws = (database: LogicDatabase, spec: unknown) =>
@@ -117,6 +169,9 @@ export const proveLaws = (database: LogicDatabase, spec: unknown) =>
   let allValid = true;
   for (const law of lawList) {
     const goal = buildLawGoal(law, op, domain);
+    if (goal === undefined) {
+      return yield* verifySpecError("proof/laws", `unknown law ${law}`);
+    }
     const res = yield* proveGoal(model, goal);
     const ok = res.proved === true;
     const val = ok && verifyProof(res);

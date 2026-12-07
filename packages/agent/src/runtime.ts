@@ -10,6 +10,7 @@ import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { applyJsonPatches, suggestFixes } from "@lionlang/core/analysis/autofix";
 import { lint } from "@lionlang/core/analysis/lint";
 import { run } from "@lionlang/core/evaluation/evaluate";
+import { runIncomplete } from "@lionlang/core/evaluation/incomplete";
 import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import { listenDatabase, relationBindings } from "@lionlang/core/logic/database";
 import { type Branch, type JournaledDatabase, type JournalStore, MemoryJournalStore, openJournal } from "@lionlang/core/logic/journal";
@@ -544,11 +545,11 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     }
   }
 };
-  const queryMemory = (programOrJson: unknown) => {
+  const queryMemory = (programOrJson: unknown, incomplete = false) => {
   try {
     {
       const program = parseJsonIfString(programOrJson);
-      const value = Effect.runSync(run(program, safeStdlib, { "database": journal.database, "limits": options.queryLimits, "permissions": { "readOnly": true } }));
+      const value = Effect.runSync((incomplete ? runIncomplete(program, safeStdlib, { "database": journal.database, "limits": options.queryLimits, "permissions": { "readOnly": true } }) : run(program, safeStdlib, { "database": journal.database, "limits": options.queryLimits, "permissions": { "readOnly": true } })));
       return { "ok": true, "revision": journal.revision, value };
     }
   } catch (err) {
@@ -751,7 +752,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     case "lion-check":
       return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
     case "lion-eval":
-      return Effect.succeed(capAndSpillOutput("lion-eval", queryMemory((args.programJson ?? args.program))));
+      return Effect.succeed(capAndSpillOutput("lion-eval", queryMemory((args.programJson ?? args.program), (args.incomplete === true))));
     case "board-post":
       return runBoardPostTool(options.boardSlot, options.agentId, args, capAndSpillOutput);
     case "board-eval":
@@ -767,7 +768,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     case "memory-preview":
       return Effect.succeed(capAndSpillOutput("memory-preview", previewAssuming(args.changesJson, args.goalJson)));
     case "memory-query":
-      return Effect.succeed(capAndSpillOutput("memory-query", queryMemory((args.programJson ?? args.program))));
+      return Effect.succeed(capAndSpillOutput("memory-query", queryMemory((args.programJson ?? args.program), (args.incomplete === true))));
     case "log-search":
       return Effect.succeed(runLogSearchTool(args, options.maxRetrievalRows, queryMemory, capAndSpillOutput));
     case "log-read":

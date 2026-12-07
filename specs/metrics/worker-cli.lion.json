@@ -79,6 +79,13 @@
       ]
     },
     {
+      "from": "./worktree-lifecycle.ts",
+      "names": [
+        "ensureWorktreeDepsInstalledAsync",
+        "removeWorktreeCleanly"
+      ]
+    },
+    {
       "from": "./hot-reload.ts",
       "names": [
         "computeCodeFingerprint",
@@ -167,9 +174,13 @@
         "recordWorkTelemetry",
         "releaseWorkLease",
         "renewWorkLease",
-        "reopenOrQuarantineWorkTask"
+        "reopenOrQuarantineWorkTask",
+        "queryWorkGoalFeedback",
+        "queryWorkGoals"
       ],
       "typeNames": [
+        "WorkGoalFeedbackRow",
+        "WorkGoalRow",
         "WorkLeaseReceipt"
       ]
     },
@@ -205,14 +216,20 @@
     },
     {
       "from": "./worker-cli-helpers.ts",
+      "fromSpec": "specs/metrics/worker-cli-helpers.lion.json",
       "names": [
         "appendWorkerLogLine",
         "buildWorkerPrompt",
         "collectChangedRepoPaths",
+        "DEFAULT_HEARTBEAT_SUMMARY_EVERY",
+        "emitDedupedWorkerHeartbeat",
         "execCmdAsync",
         "findPriorWipContext",
+        "nextHeartbeatSuppressedCount",
         "resolveSharedWorkerRunsDir",
-        "sanitizeBranchSegment"
+        "runWorkerValidateGatePipeline",
+        "sanitizeBranchSegment",
+        "shouldEmitWorkerHeartbeatLog"
       ],
       "typeNames": [
         "WorkerResumeContext"
@@ -269,17 +286,11 @@
       ]
     },
     {
-      "from": "./worktree-lifecycle.ts",
-      "names": [
-        "ensureWorktreeDepsInstalledAsync",
-        "removeWorktreeCleanly"
-      ]
-    },
-    {
       "from": "@lionlang/cli/runtime",
       "names": [
         "releaseCoordSessionLocks",
-        "upsertCoordSession"
+        "upsertCoordSession",
+        "appendCoordAgentEvent"
       ]
     }
   ],
@@ -320,7 +331,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|cmd|lion|lion-agent> Headless agent runner (default: lion; lion/lion-agent dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --auto-push             Push target branch to origin immediately after worker-drained landings (default: ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
+        "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <lion|agy|cmd> Headless agent runner (default: lion; dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: strict|standard|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --no-strict-procedure   Disable strict procedure deliverable checks on M/L/P-N tasks (default: strict ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing (default: drain ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings (default: push ON)\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
       ]
     }
   ],
@@ -1005,6 +1016,26 @@
           "boolean"
         ],
         [
+          "let",
+          "activeGate",
+          [
+            "quote",
+            "setup"
+          ],
+          "string"
+        ],
+        [
+          "define",
+          "hbState",
+          {
+            "lastGate": [
+              "quote",
+              ""
+            ],
+            "suppressed": 0
+          }
+        ],
+        [
           "define",
           "workerPid",
           [
@@ -1203,6 +1234,54 @@
           ]
         ],
         [
+          "try",
+          [
+            "appendCoordAgentEvent",
+            "storePath",
+            {
+              "agentId": [
+                "template",
+                [
+                  "quote",
+                  "worker:"
+                ],
+                "agentId"
+              ],
+              "branch": "branch",
+              "detail": [
+                "??",
+                "taskTitle",
+                [
+                  ".",
+                  "receipt",
+                  "taskId"
+                ]
+              ],
+              "eventKind": [
+                "quote",
+                "worker_claimed"
+              ],
+              "host": [
+                "quote",
+                "worker"
+              ],
+              "pathOrTool": [
+                "quote",
+                "worker-pool"
+              ],
+              "taskId": [
+                ".",
+                "receipt",
+                "taskId"
+              ]
+            }
+          ],
+          "_coordEvErr",
+          [
+            "begin"
+          ]
+        ],
+        [
           "define",
           "hbTimer",
           [
@@ -1370,65 +1449,17 @@
                         "lambda",
                         [],
                         [
-                          "begin",
+                          "emitDedupedWorkerHeartbeat",
+                          "hbState",
+                          "agentId",
                           [
-                            "appendWorkerLogLine",
-                            "workerLogPath",
-                            [
-                              "template",
-                              [
-                                "quote",
-                                "["
-                              ],
-                              "agentId",
-                              [
-                                "quote",
-                                "] heartbeat "
-                              ],
-                              [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ],
-                              [
-                                "quote",
-                                " (running, lease renewed)"
-                              ]
-                            ]
+                            ".",
+                            "receipt",
+                            "taskId"
                           ],
-                          [
-                            ".call",
-                            [
-                              ".",
-                              [
-                                "global",
-                                "process"
-                              ],
-                              "stderr"
-                            ],
-                            "write",
-                            [
-                              "template",
-                              [
-                                "quote",
-                                "["
-                              ],
-                              "agentId",
-                              [
-                                "quote",
-                                "] heartbeat "
-                              ],
-                              [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ],
-                              [
-                                "quote",
-                                " (running, lease renewed)\n"
-                              ]
-                            ]
-                          ]
+                          "activeGate",
+                          "workerLogPath",
+                          "DEFAULT_HEARTBEAT_SUMMARY_EVERY"
                         ]
                       ]
                     ],
@@ -1854,6 +1885,22 @@
             "undefined"
           ],
           "readonly OpsUserPrincipleItem[] | undefined"
+        ],
+        [
+          "let",
+          "preloadedGoals",
+          [
+            "undefined"
+          ],
+          "readonly WorkGoalRow[] | undefined"
+        ],
+        [
+          "let",
+          "preloadedGoalFeedback",
+          [
+            "undefined"
+          ],
+          "readonly WorkGoalFeedbackRow[] | undefined"
         ],
         [
           "let",
@@ -2544,6 +2591,18 @@
                     ]
                   ],
                   [
+                    "set!",
+                    "activeGate",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "verify:history-plan:"
+                      ],
+                      "topic"
+                    ]
+                  ],
+                  [
                     "define",
                     "pRes",
                     [
@@ -2658,6 +2717,14 @@
                 [
                   "begin",
                   [
+                    "set!",
+                    "activeGate",
+                    [
+                      "quote",
+                      "verify:vitest"
+                    ]
+                  ],
+                  [
                     "define",
                     "tRes",
                     [
@@ -2769,54 +2836,30 @@
                 [
                   "begin",
                   [
-                    ".call",
-                    [
-                      ".",
-                      [
-                        "global",
-                        "process"
-                      ],
-                      "stderr"
-                    ],
-                    "write",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "["
-                      ],
-                      "agentId",
-                      [
-                        "quote",
-                        "] running verification gate: "
-                      ],
-                      "effectiveValidateCmd",
-                      [
-                        "quote",
-                        "\n"
-                      ]
-                    ]
-                  ],
-                  [
                     "define",
                     "vRes",
                     [
                       "ts/await",
                       [
-                        "execCmdAsync",
+                        "runWorkerValidateGatePipeline",
+                        "wtDir",
+                        "effectiveValidateCmd",
+                        "agentId",
+                        "workerLogPath",
                         [
-                          "quote",
-                          "sh"
-                        ],
-                        [
-                          "array/make",
+                          "lambda",
                           [
-                            "quote",
-                            "-c"
+                            [
+                              "g",
+                              "string"
+                            ]
                           ],
-                          "effectiveValidateCmd"
-                        ],
-                        "wtDir"
+                          [
+                            "set!",
+                            "activeGate",
+                            "g"
+                          ]
+                        ]
                       ]
                     ]
                   ],
@@ -2836,25 +2879,9 @@
                         "define",
                         "comb",
                         [
-                          ".call",
-                          [
-                            "template",
-                            [
-                              ".",
-                              "vRes",
-                              "stdout"
-                            ],
-                            [
-                              "quote",
-                              "\n"
-                            ],
-                            [
-                              ".",
-                              "vRes",
-                              "stderr"
-                            ]
-                          ],
-                          "trim"
+                          ".",
+                          "vRes",
+                          "output"
                         ]
                       ],
                       [
@@ -3017,6 +3044,14 @@
               [
                 "block",
                 [
+                  "set!",
+                  "activeGate",
+                  [
+                    "quote",
+                    "deps-install"
+                  ]
+                ],
+                [
                   "if",
                   [
                     "existsSync",
@@ -3035,6 +3070,14 @@
                       "ensureWorktreeDepsInstalledAsync",
                       "wtDir"
                     ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "activeGate",
+                  [
+                    "quote",
+                    "agent"
                   ]
                 ],
                 [
@@ -3165,6 +3208,69 @@
                     ]
                   ],
                   "princLoadErr",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "gf",
+                      [
+                        "ts/await",
+                        [
+                          "withSharedQueueRetry",
+                          "repoRoot",
+                          "storePath",
+                          [
+                            "ts/async-lambda",
+                            [
+                              "s"
+                            ],
+                            {
+                              "feedback": [
+                                "ts/await",
+                                [
+                                  "queryWorkGoalFeedback",
+                                  "s"
+                                ]
+                              ],
+                              "goals": [
+                                "ts/await",
+                                [
+                                  "queryWorkGoals",
+                                  "s"
+                                ]
+                              ]
+                            }
+                          ],
+                          2
+                        ]
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "preloadedGoals",
+                      [
+                        ".",
+                        "gf",
+                        "goals"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "preloadedGoalFeedback",
+                      [
+                        ".",
+                        "gf",
+                        "feedback"
+                      ]
+                    ]
+                  ],
+                  "goalLoadErr",
                   [
                     "undefined"
                   ]
@@ -3691,7 +3797,9 @@
                                 "magnitude",
                                 "resumeContext",
                                 "preloadedGuardrails",
-                                "preloadedPrinciples"
+                                "preloadedPrinciples",
+                                "preloadedGoals",
+                                "preloadedGoalFeedback"
                               ],
                               [
                                 "loadLiveFleetBriefingSection",
@@ -4162,6 +4270,18 @@
                       "number/add",
                       "selfRepairs",
                       1
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "activeGate",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "self-repair:"
+                      ],
+                      "selfRepairs"
                     ]
                   ],
                   [
@@ -9360,6 +9480,54 @@
       ]
     },
     {
+      "name": "isWorkerHeartbeatDue",
+      "doc": "Checks whether a worker heartbeat log line should be emitted for the current gate under the default summary cadence.",
+      "export": true,
+      "params": [
+        [
+          "lastGate",
+          "string"
+        ],
+        [
+          "currentGate",
+          "string"
+        ],
+        [
+          "suppressed",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "shouldEmitWorkerHeartbeatLog",
+        "lastGate",
+        "currentGate",
+        "suppressed",
+        "DEFAULT_HEARTBEAT_SUMMARY_EVERY"
+      ]
+    },
+    {
+      "name": "advanceWorkerHeartbeatSuppressed",
+      "doc": "Computes the next suppressed duplicate heartbeat count after an emit or suppress decision.",
+      "export": true,
+      "params": [
+        [
+          "emitted",
+          "boolean"
+        ],
+        [
+          "suppressed",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "nextHeartbeatSuppressedCount",
+        "emitted",
+        "suppressed"
+      ]
+    },
+    {
       "name": "orchestrateFleetRound",
       "doc": "Runs one bottom-up progress-driven fleet orchestration round (stall termination, target deduplication, progress-weighted slot allocation, briefing, transfer, and combine selection).",
       "export": true,
@@ -9394,9 +9562,14 @@
       "names": [
         "appendWorkerLogLine",
         "buildWorkerPrompt",
+        "DEFAULT_HEARTBEAT_SUMMARY_EVERY",
+        "formatWorkerHeartbeatLogLine",
+        "nextHeartbeatSuppressedCount",
+        "normalizeWorkerGateLabel",
         "parsePorcelainZPaths",
         "resolveSharedWorkerRunsDir",
-        "sanitizeBranchSegment"
+        "sanitizeBranchSegment",
+        "shouldEmitWorkerHeartbeatLog"
       ],
       "typeNames": [
         "WorkerResumeContext"
@@ -9425,5 +9598,600 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "isWorkerHeartbeatDue emits on gate changes and suppresses intermediate ticks under default cadence",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "setup"
+            ],
+            [
+              "quote",
+              "agent"
+            ],
+            0
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            2
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            0
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            2
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isWorkerHeartbeatDue",
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            [
+              "quote",
+              "verify:typecheck"
+            ],
+            3
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "advanceWorkerHeartbeatSuppressed",
+            true,
+            3
+          ],
+          0
+        ],
+        [
+          "=",
+          [
+            "advanceWorkerHeartbeatSuppressed",
+            false,
+            2
+          ],
+          3
+        ]
+      ]
+    },
+    {
+      "name": "worker-cli heartbeat deduplication state machine preserves bounded suppression and tick conservation",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "ticks": "value/integer?",
+          "emitted": "value/integer?",
+          "suppressed": "value/integer?",
+          "gateId": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "suppressed"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "gateId"
+                ]
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "number/lessThan",
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ],
+                  1
+                ],
+                4
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "ticks"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "ticks"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ],
+                [
+                  "advanceWorkerHeartbeatSuppressed",
+                  false,
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ],
+                  1
+                ],
+                4
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "ticks"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "ticks"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ],
+                [
+                  "advanceWorkerHeartbeatSuppressed",
+                  true,
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "ticks"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "ticks"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ],
+                [
+                  "advanceWorkerHeartbeatSuppressed",
+                  true,
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "gateId"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "suppressed"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/lessThan",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "suppressed"
+                ]
+              ],
+              4
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ]
+              ],
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
 }

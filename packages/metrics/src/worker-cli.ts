@@ -3,6 +3,8 @@
  * Autonomous parallel worker pool CLI (bun run worker) spawning N isolated git branch worktrees, claiming tasks with OCC retries and TTL heartbeats, running agy/lion/cmd agents, enqueuing merge items, and optionally draining the speculative merge queue.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isWorkerHeartbeatDue emits on gate changes and suppresses intermediate ticks under default cadence (proved: true, proof/valid?: true)
+ * - [invariant] worker-cli heartbeat deduplication state machine preserves bounded suppression and tick conservation (proved: true, proof/valid?: true)
  */
 
 import { spawnSync } from "node:child_process";
@@ -14,6 +16,7 @@ import { Effect } from "effect";
 import type { AgentPhaseLatency, ModelAdapter } from "../../agent/src/runtime.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
+import { ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
 import { computeCodeFingerprint, tryAutoFastForwardCheckout, WORKER_WATCHED_PATHS } from "./hot-reload.ts";
 import { HOT_RELOAD_EXIT_CODE, shouldTriggerHotReload } from "./ops-kernel.ts";
 import { queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
@@ -22,21 +25,20 @@ import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collector
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
 import { type OpsUserPrincipleItem, queryUserPrinciples } from "./ops-alignment.ts";
-import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, postBoardMessage, queryRows, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkLeaseReceipt } from "./work-queue.ts";
+import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, postBoardMessage, queryRows, queryWorkGoalFeedback, queryWorkGoals, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkGoalFeedbackRow, type WorkGoalRow, type WorkLeaseReceipt } from "./work-queue.ts";
 import { enqueueDiscoveredFollowups, mergeWorkerMergeReports } from "./worker-followups.ts";
 import { buildGuardrailOutcomeProgram, buildSeedMemoryFormsForLionAgent, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
-import { appendWorkerLogLine, buildWorkerPrompt, collectChangedRepoPaths, execCmdAsync, findPriorWipContext, resolveSharedWorkerRunsDir, sanitizeBranchSegment, type WorkerResumeContext } from "./worker-cli-helpers.ts";
+import { appendWorkerLogLine, buildWorkerPrompt, collectChangedRepoPaths, DEFAULT_HEARTBEAT_SUMMARY_EVERY, emitDedupedWorkerHeartbeat, execCmdAsync, findPriorWipContext, nextHeartbeatSuppressedCount, resolveSharedWorkerRunsDir, runWorkerValidateGatePipeline, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
 import { loadLiveFleetBriefingSection, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
 import { loadBoardBriefingForWorker } from "./board-cli.ts";
 import { formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 import { shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";
-import { ensureWorktreeDepsInstalledAsync, removeWorktreeCleanly } from "./worktree-lifecycle.ts";
-import { releaseCoordSessionLocks, upsertCoordSession } from "@lionlang/cli/runtime";
+import { appendCoordAgentEvent, releaseCoordSessionLocks, upsertCoordSession } from "@lionlang/cli/runtime";
 
 export { screenCheating } from "./failure-analysis.ts";
-export { appendWorkerLogLine, buildWorkerPrompt, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, type WorkerResumeContext } from "./worker-cli-helpers.ts";
+export { appendWorkerLogLine, buildWorkerPrompt, DEFAULT_HEARTBEAT_SUMMARY_EVERY, formatWorkerHeartbeatLogLine, nextHeartbeatSuppressedCount, normalizeWorkerGateLabel, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
 export { buildAutoDistilledWorkerMemoryProgram } from "./worker-memory-loop.ts";
 export { buildWorkerRunTraceIngestProgram, formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerTraceRunInput, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 
@@ -168,7 +170,7 @@ export const DEFAULT_WORKER_MAX_ATTEMPTS: number = 3;
 
 export const DEFAULT_WORKER_VALIDATE_CMD: string = DEFAULT_MERGE_VALIDATE_CMD;
 
-const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|cmd|lion|lion-agent> Headless agent runner (default: lion; lion/lion-agent dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --auto-push             Push target branch to origin immediately after worker-drained landings (default: ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
+const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nGeneric oldest-first FIFO worker pool over Lion's shared CALM work queue.\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <lion|agy|cmd> Headless agent runner (default: lion; dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --no-hot-reload         Disable zero-downtime wave-boundary hot-reload in --watch mode\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: strict|standard|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract, bun run typecheck, policy, check, history, affected)\n  --no-strict-procedure   Disable strict procedure deliverable checks on M/L/P-N tasks (default: strict ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing (default: drain ON)\n  --no-auto-push          Skip automatic git push after worker-drained landings (default: push ON)\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
 
 /** Clamps continuous worker daemon poll interval into [100, 60_000] ms via the SMT-proved clampWatchIntervalMs helper. */
 export const clampWorkerPollMs = (pollMs: number): number =>
@@ -212,6 +214,8 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const hbMs = clampHeartbeatMs(ttlMs);
   let hbInFlight: boolean = false;
   let workerStopped: boolean = false;
+  let activeGate: string = "setup";
+  const hbState = { "lastGate": "", "suppressed": 0 };
   const workerPid = process.pid;
   const workerLogPath = join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.log`);
   appendWorkerLogLine(workerLogPath, `[${agentId}] claimed ${receipt.taskId} (epoch ${receipt.epoch}, pid ${workerPid}, branch ${branch})`);
@@ -223,6 +227,13 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   try {
     upsertCoordSession(storePath, { "agentId": `worker:${agentId}`, branch, "host": "worker", "intent": (taskTitle ?? receipt.taskId), "pid": workerPid, "status": "active", "taskId": receipt.taskId, ttlMs, "worktree": basename(wtDir) });
   } catch (_coordInitErr) {
+    {
+
+    }
+  }
+  try {
+    appendCoordAgentEvent(storePath, { "agentId": `worker:${agentId}`, branch, "detail": (taskTitle ?? receipt.taskId), "eventKind": "worker_claimed", "host": "worker", "pathOrTool": "worker-pool", "taskId": receipt.taskId });
+  } catch (_coordEvErr) {
     {
 
     }
@@ -243,10 +254,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
 
     }
   }
-}), 3)).then((() => {
-  appendWorkerLogLine(workerLogPath, `[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)`);
-  return process.stderr.write(`[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)\n`);
-}))).catch((() => undefined))).finally((() => {
+}), 3)).then((() => emitDedupedWorkerHeartbeat(hbState, agentId, receipt.taskId, activeGate, workerLogPath, DEFAULT_HEARTBEAT_SUMMARY_EVERY)))).catch((() => undefined))).finally((() => {
   hbInFlight = false;
 }));
 }), hbMs);
@@ -284,6 +292,8 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   let inputTokens: number = 0;
   let preloadedGuardrails: readonly PromptMemoryGuardrailItem[] = [] as readonly PromptMemoryGuardrailItem[];
   let preloadedPrinciples: readonly OpsUserPrincipleItem[] | undefined = undefined;
+  let preloadedGoals: readonly WorkGoalRow[] | undefined = undefined;
+  let preloadedGoalFeedback: readonly WorkGoalFeedbackRow[] | undefined = undefined;
   let changedFiles: readonly string[] = [] as readonly string[];
   let blogUrls: readonly string[] = [] as readonly string[];
   let missingDeliverables: readonly string[] = [] as readonly string[];
@@ -329,6 +339,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
         continue;
       }
       const topic = nf.slice(14, (nf.length - 5));
+      activeGate = `verify:history-plan:${topic}`;
       const pRes = await execCmdAsync("bun", ["run", "history", "plan", topic], wtDir);
       if (!(pRes.ok)) {
         return { "blogUrls": urls, "changedFiles": files, "diagnostic": `\`bun run history plan ${topic}\` did not reach plan_complete:\n${(`${pRes.stdout}\n${pRes.stderr}`).slice(-1200)}`, "error": `history-plan-incomplete:${topic}`, "missingDeliverables": missing, "ok": false };
@@ -336,6 +347,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     }
   }
   if (isRealAgent && isLionRepo && (options.noDefaultValidate !== true) && hasTest) {
+    activeGate = "verify:vitest";
     const tRes = await execCmdAsync("bunx", ["vitest", "run", ...(testFiles)], wtDir);
     if (!(tRes.ok)) {
       const tComb = (`${tRes.stdout}\n${tRes.stderr}`).trim();
@@ -343,10 +355,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     }
   }
   if (effectiveValidateCmd !== undefined) {
-    process.stderr.write(`[${agentId}] running verification gate: ${effectiveValidateCmd}\n`);
-    const vRes = await execCmdAsync("sh", ["-c", effectiveValidateCmd], wtDir);
+    const vRes = await runWorkerValidateGatePipeline(wtDir, effectiveValidateCmd, agentId, workerLogPath, ((g: string) => {
+  activeGate = g;
+}));
     if (!(vRes.ok)) {
-      const comb = (`${vRes.stdout}\n${vRes.stderr}`).trim();
+      const comb = vRes.output;
       return { "blogUrls": urls, "changedFiles": files, "diagnostic": comb.slice(-1600), "error": `validate-failed:${comb.slice(0, 180)}`, "missingDeliverables": missing, "ok": false };
     }
   }
@@ -365,9 +378,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       }
     } else {
       {
+        activeGate = "deps-install";
         if (existsSync(join(wtDir, "bun.lock"))) {
           await ensureWorktreeDepsInstalledAsync(wtDir);
         }
+        activeGate = "agent";
         const liveLogDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
         const liveLogPath = join(liveLogDir, `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.live.ndjson`);
         try {
@@ -378,6 +393,15 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
         try {
           preloadedPrinciples = await withSharedQueueRetry(repoRoot, storePath, (async (s) => await queryUserPrinciples(s)), 2);
         } catch (princLoadErr) {
+          undefined;
+        }
+        try {
+          {
+            const gf = await withSharedQueueRetry(repoRoot, storePath, (async (s) => ({ "feedback": (await queryWorkGoalFeedback(s)), "goals": (await queryWorkGoals(s)) })), 2);
+            preloadedGoals = gf.goals;
+            preloadedGoalFeedback = gf.feedback;
+          }
+        } catch (goalLoadErr) {
           undefined;
         }
         const seedMemoryForms = buildSeedMemoryFormsForLionAgent(preloadedGuardrails);
@@ -400,7 +424,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const formatted = `[${agentId}] ${line}`;
   process.stderr.write(`${formatted}\n`);
   appendWorkerLogLine(workerLogPath, formatted);
-}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": `${buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext, preloadedGuardrails, preloadedPrinciples)}${loadLiveFleetBriefingSection(repoRoot, agentId, storePath)}${await loadBoardBriefingForWorker(repoRoot, storePath, agentId, receipt.taskId)}`, "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "lion"), "runnerBin": options.runnerBin, seedMemoryForms, agentId, "boardStorePath": storePath });
+}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": `${buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext, preloadedGuardrails, preloadedPrinciples, preloadedGoals, preloadedGoalFeedback)}${loadLiveFleetBriefingSection(repoRoot, agentId, storePath)}${await loadBoardBriefingForWorker(repoRoot, storePath, agentId, receipt.taskId)}`, "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "lion"), "runnerBin": options.runnerBin, seedMemoryForms, agentId, "boardStorePath": storePath });
           if (runRes.atifTrajectory !== undefined) {
             atifTrajectory = runRes.atifTrajectory;
           }
@@ -440,6 +464,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       while (isRealAgent && shouldRunSelfRepair(ok, selfRepairs, maxRepairs)) {
         {
           selfRepairs += 1;
+          activeGate = `self-repair:${selfRepairs}`;
           const repairDiag = gate.diagnostic.length > 0 ? gate.diagnostic : (errMsg ?? "verification failed");
           process.stderr.write(`[${agentId}] starting self-repair pass ${selfRepairs}/${maxRepairs} after ${errMsg ?? "failure"}\n`);
           const repairPrompt = buildWorkerSelfRepairPrompt(receipt.taskId, taskTitle, selfRepairs, maxRepairs, repairDiag, finalText, changedFiles, DEFAULT_WORKER_VALIDATE_CMD);
@@ -826,6 +851,14 @@ export const briefWorker = (workerId: string, fleet: readonly FleetWorkerSummary
 /** DuoDiscover Stage 2A bottom-up patch combination gate: merges confirmed worker patches only when true-eval confirmation, full tests, merge-queue bisection, and semantic conflict checks all pass. */
 export const combineConfirmed = (patches: readonly ConfirmedPatchInput[], verification: CombinePatchVerification): CombinedPatchVerdict =>
   combineConfirmedWorkerPatches(patches, verification);
+
+/** Checks whether a worker heartbeat log line should be emitted for the current gate under the default summary cadence. */
+export const isWorkerHeartbeatDue = (lastGate: string, currentGate: string, suppressed: number): boolean =>
+  shouldEmitWorkerHeartbeatLog(lastGate, currentGate, suppressed, DEFAULT_HEARTBEAT_SUMMARY_EVERY);
+
+/** Computes the next suppressed duplicate heartbeat count after an emit or suppress decision. */
+export const advanceWorkerHeartbeatSuppressed = (emitted: boolean, suppressed: number): number =>
+  nextHeartbeatSuppressedCount(emitted, suppressed);
 
 /** Runs one bottom-up progress-driven fleet orchestration round (stall termination, target deduplication, progress-weighted slot allocation, briefing, transfer, and combine selection). */
 export const orchestrateFleetRound = (workers: readonly FleetWorkerSummary[], options: BottomUpFleetOptions): BottomUpFleetPlan =>

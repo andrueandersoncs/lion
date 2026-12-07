@@ -6,6 +6,7 @@
  */
 
 import { run } from "@lionlang/core/evaluation/evaluate";
+import { type IncompleteEvalReport, runIncomplete } from "@lionlang/core/evaluation/incomplete";
 import { readJson } from "@lionlang/core/evaluation/reading";
 import { stdlib } from "@lionlang/core/modules";
 import { NotJson } from "@lionlang/core/numbers/exact";
@@ -15,6 +16,7 @@ import { formatLionValue } from "@lionlang/ui/worker-rpc";
 
 export interface EvaluateRequest {
   readonly id: number;
+  readonly incomplete?: boolean;
   readonly source: string;
 }
 
@@ -24,6 +26,7 @@ export type EvaluateResponse = | {
       readonly value: string;
       readonly logs: readonly string[];
       readonly ms: number;
+      readonly holeReport?: IncompleteEvalReport;
     }
   | {
       readonly id: number;
@@ -127,6 +130,13 @@ export const evaluateSource = async (__p0: EvaluateRequest): Promise<EvaluateRes
     }
   }
   const program = read.value;
+  if (__p0.incomplete === true) {
+    {
+      const incReport = await Effect.runPromise((runIncomplete(program, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(logs)), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
+      const incMs = performance.now() - started;
+      return { "holeReport": incReport, id, logs, "ms": incMs, "ok": true, "value": formatValue(incReport.partialResult) };
+    }
+  }
   const exit = await Effect.runPromiseExit((run(program, stdlib)).pipe(Effect.provideService(Console.Console, makeConsole(logs)), Effect.provideService(Scheduler.PreventSchedulerYield, true)));
   const ms = performance.now() - started;
   if (Exit.isSuccess(exit)) {

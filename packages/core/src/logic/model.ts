@@ -16,13 +16,13 @@ import { detectIeJoinBlock, IEJOIN_THRESHOLD, type IeJoinBlock, ieJoinMatchesFor
 import { type InductionProof, proveByInduction } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic-kernel";
-import { numberSym } from "@/logic/polynomial";
+import { propagateEGraphCongruence } from "@/logic/obligation-ir";
 import { relationNotDeclaredMsg } from "@/logic/query-options";
 import { extractRangeBounds, type RangeBounds, SortedColumnIndex } from "@/logic/range-index";
-import { type Constraint, enumerate, fixAll, solve as solveConstraints, SOLVER_BY_UNKNOWN_SUFFIX, SOLVER_RECURSION_REASON, solverInfiniteAnswersMsg, solverLimitMsg, solverUndecidedWaitMsg, type Sort, sortsFor, variable } from "@/logic/solver";
+import { type Constraint, enumerate, fixAll, solve as solveConstraints, SOLVER_BY_UNKNOWN_SUFFIX, SOLVER_RECURSION_REASON, solverInfiniteAnswersMsg, solverLimitMsg, solverUndecidedWaitMsg, type Sort, sortsFor } from "@/logic/solver";
 import { mentioned, questionWhileDerivingMsg, reads, strataOf, type Stratum } from "@/logic/strata";
 import { type Context as SymbolicContext, formulaOf, members, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
-import { and, type Cases, concrete as concreteOf, equal, FALSE, type Formula, isInductiveSchema, leavesOf, MOST_WAYS, not, or, product, type Sym, TRUE } from "@/logic/symbols";
+import { and, type Cases, concrete as concreteOf, FALSE, type Formula, isInductiveSchema, leavesOf, MOST_WAYS, or, product, type Sym, TRUE } from "@/logic/symbols";
 import { answerKey as termAnswerKey, Atom, callsOf, compareValues, DeferredCall, getOrSet, type Goal, instantiate, invoke, isData, isForm, isGroundValue, isQuestion, isRelational, type LionFunction, LogicForm, LogicValue, LogicVariable, lowerBound, memoWeak, type MergeKind, mergeLabel, patternParts, projectKey, type RelationInfo, replaceVariables, rewriteUnknowns, sameValue, show, stripRenameSuffix, termVariables, Unknown, valueChildren, valueKey } from "@/logic/terms";
 import type { Support } from "@/logic/weights";
 import type { Rational } from "@/numbers/exact";
@@ -306,23 +306,6 @@ const explained = (model: Model, question: LogicForm, vars: Vars): LogicEffect<u
   const [atom] = question.parts as [Atom];
   return Effect.flatMap(Effect.forEach(atom.args, ((arg) => hasUnbound(arg, vars) ? Effect.succeed(substitute(arg, vars)) : term(model, arg, vars))), ((args) => explain(new Atom(atom.relation, args))));
 }));
-
-const formatOptimizeResult = (direction: "min" | "max", bounds: unknown): Record<string, unknown> => {
-  const rec = (bounds ?? {  }) as Record<string, unknown>;
-  const base = { direction, "kind": "optimize" } as const;
-  if (rec.satisfiable === false) {
-    return { ...(base), "status": "infeasible", ...((rec.proof === undefined ? {  } : { "proof": rec.proof })) };
-  }
-  const isMin = direction === "min";
-  const optimal = isMin ? rec.min : rec.max;
-  const witness = isMin ? rec.witnessMin : rec.witnessMax;
-  const witnessField = witness === undefined ? {  } : { witness };
-  if ((optimal === null) || (optimal === undefined)) {
-    return { ...(base), "status": "unbounded", ...(witnessField) };
-  }
-  const proof = isMin ? rec.minProof : rec.maxProof;
-  return { ...(base), "inclusive": (isMin ? rec.minInclusive : rec.maxInclusive) === true, optimal, "status": "optimal", ...(witnessField), ...((proof === undefined ? {  } : { proof })) };
-};
 
 /** What an `assuming` gives for an answer: its changes with the values of the arguments of the facts they state, asked of the database as it would be after them, with the variables the answer bound in place in its expression and in the rules and invariants it holds. Every other variable of those is their own. */
 const assumed = (model: Model, question: LogicForm, vars: Vars): LogicEffect<unknown> =>
@@ -617,37 +600,6 @@ const joined = (a: Formula, b: Formula): Formula | string => {
   }
 };
 
-const ackermannCongruenceFormula = (apps: ReadonlyMap<
-    string,
-    {
-      readonly args: readonly Sym[];
-      readonly fn: string;
-      readonly varName: string;
-    }
-  >): Formula => {
-  const list = [...(apps.values())];
-  let out: Formula = TRUE;
-  for (let i = 0; i < list.length; i += 1) {
-    const a = list[i];
-    if (a === undefined) {
-      continue;
-    }
-    for (let j = i + 1; j < list.length; j += 1) {
-      const b = list[j];
-      if (((b === undefined) || (a.fn !== b.fn)) || (a.args.length !== b.args.length)) {
-        continue;
-      }
-      let argsEq: Formula = TRUE;
-      for (let k = 0; k < a.args.length; k += 1) {
-        argsEq = and(argsEq, equal((a.args[k] as Sym), (b.args[k] as Sym)));
-      }
-      const resEq = equal(numberSym(variable(a.varName)), numberSym(variable(b.varName)));
-      out = and(out, or(not(argsEq), resEq));
-    }
-  }
-  return out;
-};
-
 /** What a solver step's goals make for one shape of each variable it types. A goal the solver cannot work out on the symbols waits, and so does every goal that needs a variable such a goal defines. */
 const choiceOf = (step: Solved, goals: readonly Literal[], shapes: readonly (readonly [string, Cases[number]])[], base: SymbolicContext) =>
   Effect.gen(function* () {
@@ -684,11 +636,7 @@ const choiceOf = (step: Solved, goals: readonly Literal[], shapes: readonly (rea
     }
   }
   if ((context.euf !== undefined) && (context.euf.apps.size >= 2)) {
-    const cong = ackermannCongruenceFormula(context.euf.apps);
-    const combined = joined(formula, cong);
-    if ((typeof combined) !== "string") {
-      formula = combined;
-    }
+    formula = propagateEGraphCongruence(formula, context.euf.apps, context.definitions, context.sorts);
   }
   return { "definitions": context.definitions, "formula": formula.map(((conj) => withDefinitions(conj, context.definitions))), symbols, waiting } satisfies Choice;
 });
@@ -1430,35 +1378,6 @@ const ieJoinBlock = (model: Model, body: readonly Literal[], at: number, reader:
   return { block, leftRows, rightRows };
 };
 
-const collectIeJoinBatches = (ie: { readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet }, answers: readonly Vars[]): (readonly Vars[])[] | undefined => {
-  const batches = [] as (readonly Vars[])[];
-  for (const vars of answers) {
-    const matched = ieJoinMatchesForStart(ie.block, ie.leftRows, ie.rightRows, vars);
-    if (matched === undefined) {
-      return undefined;
-    }
-    batches.push(matched);
-  }
-  return batches;
-};
-
-const emitIeJoinBatches = (batches: readonly (readonly Vars[])[], afterBlock: Sink): LogicEffect<void> =>
-  Effect.gen(function* () {
-  let out: Vars[] = [];
-  for (const group of batches) {
-    for (const matched of group) {
-      out.push(matched);
-      if (out.length >= BATCH) {
-        {
-          yield* afterBlock(out);
-          out = [];
-        }
-      }
-    }
-  }
-  return yield* afterBlock(out);
-});
-
 const runIeJoinBlock = (model: Model, body: readonly Literal[], ie: { readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet }, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean): LogicEffect<void> | undefined => {
   const batches = collectIeJoinBatches(ie, answers);
   if (batches === undefined) {
@@ -1466,81 +1385,6 @@ const runIeJoinBlock = (model: Model, body: readonly Literal[], ie: { readonly b
   }
   const afterBlock = (out: readonly Vars[]) => flow(model, body, ie.block.end, out, reader, sink, optimistic);
   return emitIeJoinBatches(batches, afterBlock);
-};
-
-const sampleVarNames = (vars: Vars | undefined): readonly string[] =>
-  vars === undefined ? [] : ([...(vars.keys())]).sort();
-
-const runObservedStep = (model: Model, body: readonly Literal[], at: number, end: number, literals: readonly Literal[], answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean, observer: QueryObserver, exec: (nextOn: Sink) => LogicEffect<void>): LogicEffect<void> =>
-  Effect.suspend((() => {
-  const t0 = performance.now();
-  let downstreamMs = 0;
-  let rowsOut = 0;
-  let sampleOut = undefined as Vars | undefined;
-  const nextOn: Sink = (out: readonly Vars[]) => {
-  rowsOut += out.length;
-  if ((sampleOut === undefined) && (out.length > 0)) {
-    sampleOut = out[0];
-  }
-  const d0 = performance.now();
-  return Effect.ensuring(flow(model, body, end, out, reader, sink, optimistic, observer), Effect.sync((() => {
-  downstreamMs += (performance.now() - d0);
-})));
-};
-  return Effect.ensuring(exec(nextOn), Effect.sync((() => {
-  const selfMs = Math.max(0, ((performance.now() - t0) - downstreamMs));
-  return observer.onStep(at, end, literals, answers.length, sampleVarNames(answers[0]), rowsOut, sampleVarNames(sampleOut), selfMs);
-})));
-}));
-
-const emitJoinBlockBatches = (atoms: readonly JoinAtom[], answers: readonly Vars[], afterBlock: Sink): LogicEffect<void> =>
-  Effect.gen(function* () {
-  let out: Vars[] = [];
-  for (const vars of answers) {
-    for (const matched of orderedJoinMatches(atoms, vars)) {
-      out.push(matched);
-      if (out.length >= BATCH) {
-        {
-          yield* afterBlock(out);
-          out = [];
-        }
-      }
-    }
-  }
-  return yield* afterBlock(out);
-});
-
-const flowObservedAtom = (model: Model, body: readonly Literal[], at: number, literal: Atom, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean, observer: QueryObserver): LogicEffect<void> => {
-  const rows = (reader?.rows)?.(at) ?? negatedRows(model, literal.relation.name);
-  const meeting = reader?.meet;
-  const meet: Meet | undefined = meeting === undefined ? undefined : ((tuple, vars, fresh) => meeting(at, tuple, vars, fresh));
-  const pending = rows === undefined ? toRead(model, literal.relation) : undefined;
-  const match = Effect.suspend((() => {
-  const block = joinBlock(model, body, at, reader, optimistic);
-  if (block !== undefined) {
-    return runObservedStep(model, body, at, block.end, block.atoms.map(((a) => a.atom)), answers, reader, sink, optimistic, observer, ((nextOn) => emitJoinBlockBatches(block.atoms, answers, nextOn)));
-  }
-  const ie = ieJoinBlock(model, body, at, reader, optimistic);
-  if (ie !== undefined) {
-    const batches = collectIeJoinBatches(ie, answers);
-    if (batches !== undefined) {
-      return runObservedStep(model, body, at, ie.block.end, body.slice(at, ie.block.end), answers, reader, sink, optimistic, observer, ((nextOn) => emitIeJoinBatches(batches, nextOn)));
-    }
-  }
-  return runObservedStep(model, body, at, (at + 1), [literal], answers, reader, sink, optimistic, observer, ((nextOn) => matchRows(model, literal, answers, (rows ?? seen(model, literal.relation.name, optimistic)), nextOn, meet, latersOf(model, body, at, reader, optimistic), body, at)));
-}));
-  return pending === undefined ? match : Effect.andThen(pending, match);
-};
-
-const flowObserved = (model: Model, body: readonly Literal[], at: number, literal: Literal, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean, observer: QueryObserver): LogicEffect<void> => {
-  if (isForm(literal, "was")) {
-    const prev = (model.before ?? model.base?.before) ?? model;
-    return runObservedStep(model, body, at, (at + 1), [literal], answers, reader, sink, optimistic, observer, ((nextOn) => flow(prev, [(literal.parts[0] as Literal)], 0, answers, undefined, nextOn, optimistic)));
-  }
-  if (!((literal instanceof Atom))) {
-    return runObservedStep(model, body, at, (at + 1), [literal], answers, reader, sink, optimistic, observer, ((nextOn) => Effect.flatMap(testEach(model, literal, answers, optimistic), nextOn)));
-  }
-  return flowObservedAtom(model, body, at, literal, answers, reader, sink, optimistic, observer);
 };
 
 /** Gives a sink the answers of a body from the goal at `at` on, for some answers of the goals before it, in the order they are found. `reader` says what a relation goal reads instead of the relation's own rows, by the goal's position in the body. */
@@ -2127,6 +1971,110 @@ export const answer = (model: Model, question: unknown): LogicEffect<unknown> =>
   return (Effect.forEach(mentioned(question), ((relation) => ensure(home, relation)), { "discard": true })).pipe(Effect.andThen((() => term(home, question, NO_VARS))));
 };
 
+const collectIeJoinBatches = (ie: { readonly block: IeJoinBlock; readonly leftRows: TupleSet; readonly rightRows: TupleSet }, answers: readonly Vars[]): (readonly Vars[])[] | undefined => {
+  const batches = [] as (readonly Vars[])[];
+  for (const vars of answers) {
+    const matched = ieJoinMatchesForStart(ie.block, ie.leftRows, ie.rightRows, vars);
+    if (matched === undefined) {
+      return undefined;
+    }
+    batches.push(matched);
+  }
+  return batches;
+};
+
+const emitIeJoinBatches = (batches: readonly (readonly Vars[])[], afterBlock: Sink): LogicEffect<void> =>
+  Effect.gen(function* () {
+  let out: Vars[] = [];
+  for (const group of batches) {
+    for (const matched of group) {
+      out.push(matched);
+      if (out.length >= BATCH) {
+        {
+          yield* afterBlock(out);
+          out = [];
+        }
+      }
+    }
+  }
+  return yield* afterBlock(out);
+});
+
+const sampleVarNames = (vars: Vars | undefined): readonly string[] =>
+  vars === undefined ? [] : ([...(vars.keys())]).sort();
+
+const runObservedStep = (model: Model, body: readonly Literal[], at: number, end: number, literals: readonly Literal[], answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean, observer: QueryObserver, exec: (nextOn: Sink) => LogicEffect<void>): LogicEffect<void> =>
+  Effect.suspend((() => {
+  const t0 = performance.now();
+  let downstreamMs = 0;
+  let rowsOut = 0;
+  let sampleOut = undefined as Vars | undefined;
+  const nextOn: Sink = (out: readonly Vars[]) => {
+  rowsOut += out.length;
+  if ((sampleOut === undefined) && (out.length > 0)) {
+    sampleOut = out[0];
+  }
+  const d0 = performance.now();
+  return Effect.ensuring(flow(model, body, end, out, reader, sink, optimistic, observer), Effect.sync((() => {
+  downstreamMs += (performance.now() - d0);
+})));
+};
+  return Effect.ensuring(exec(nextOn), Effect.sync((() => {
+  const selfMs = Math.max(0, ((performance.now() - t0) - downstreamMs));
+  return observer.onStep(at, end, literals, answers.length, sampleVarNames(answers[0]), rowsOut, sampleVarNames(sampleOut), selfMs);
+})));
+}));
+
+const emitJoinBlockBatches = (atoms: readonly JoinAtom[], answers: readonly Vars[], afterBlock: Sink): LogicEffect<void> =>
+  Effect.gen(function* () {
+  let out: Vars[] = [];
+  for (const vars of answers) {
+    for (const matched of orderedJoinMatches(atoms, vars)) {
+      out.push(matched);
+      if (out.length >= BATCH) {
+        {
+          yield* afterBlock(out);
+          out = [];
+        }
+      }
+    }
+  }
+  return yield* afterBlock(out);
+});
+
+const flowObservedAtom = (model: Model, body: readonly Literal[], at: number, literal: Atom, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean, observer: QueryObserver): LogicEffect<void> => {
+  const rows = (reader?.rows)?.(at) ?? negatedRows(model, literal.relation.name);
+  const meeting = reader?.meet;
+  const meet: Meet | undefined = meeting === undefined ? undefined : ((tuple, vars, fresh) => meeting(at, tuple, vars, fresh));
+  const pending = rows === undefined ? toRead(model, literal.relation) : undefined;
+  const match = Effect.suspend((() => {
+  const block = joinBlock(model, body, at, reader, optimistic);
+  if (block !== undefined) {
+    return runObservedStep(model, body, at, block.end, block.atoms.map(((a) => a.atom)), answers, reader, sink, optimistic, observer, ((nextOn) => emitJoinBlockBatches(block.atoms, answers, nextOn)));
+  }
+  const ie = ieJoinBlock(model, body, at, reader, optimistic);
+  if (ie !== undefined) {
+    const batches = collectIeJoinBatches(ie, answers);
+    if (batches !== undefined) {
+      return runObservedStep(model, body, at, ie.block.end, body.slice(at, ie.block.end), answers, reader, sink, optimistic, observer, ((nextOn) => emitIeJoinBatches(batches, nextOn)));
+    }
+  }
+  return runObservedStep(model, body, at, (at + 1), [literal], answers, reader, sink, optimistic, observer, ((nextOn) => matchRows(model, literal, answers, (rows ?? seen(model, literal.relation.name, optimistic)), nextOn, meet, latersOf(model, body, at, reader, optimistic), body, at)));
+}));
+  return pending === undefined ? match : Effect.andThen(pending, match);
+};
+
+const flowObserved = (model: Model, body: readonly Literal[], at: number, literal: Literal, answers: readonly Vars[], reader: Reader | undefined, sink: Sink, optimistic: boolean, observer: QueryObserver): LogicEffect<void> => {
+  if (isForm(literal, "was")) {
+    const prev = (model.before ?? model.base?.before) ?? model;
+    return runObservedStep(model, body, at, (at + 1), [literal], answers, reader, sink, optimistic, observer, ((nextOn) => flow(prev, [(literal.parts[0] as Literal)], 0, answers, undefined, nextOn, optimistic)));
+  }
+  if (!((literal instanceof Atom))) {
+    return runObservedStep(model, body, at, (at + 1), [literal], answers, reader, sink, optimistic, observer, ((nextOn) => Effect.flatMap(testEach(model, literal, answers, optimistic), nextOn)));
+  }
+  return flowObservedAtom(model, body, at, literal, answers, reader, sink, optimistic, observer);
+};
+
 /** A set of tuples with hash indexes built on demand per bound-column set. Adding a tuple updates the existing indexes, so a relation that grows one round at a time never rebuilds them. The tuples are kept in the order they were added, and a tuple that is removed leaves a gap where it was. So a change can be taken back by going through it backwards: a tuple that was added is the last one, and a tuple that was removed goes back where it was. Undoing a change costs what the change cost, however large the set is. */
 export class TupleSet {
   /** The tuples in the order they were added, with gaps. */
@@ -2529,8 +2477,8 @@ export class Model {
     options?: unknown
   ) => LogicEffect<unknown>;
 
-  /** Computes exact symbolic/relational interval bounds for a numeric target. */
-  bounds?: (target: unknown, goal: unknown, vars: Vars) => LogicEffect<unknown>;
+  /** Computes exact symbolic/relational interval bounds (or single-direction optimize projection) for a numeric target. */
+  bounds?: (target: unknown, goal: unknown, vars: Vars, optimizeDirection?: "min" | "max") => LogicEffect<unknown>;
 
   /** Computes all-derivations sensitivity & minimal retraction cut-sets for a goal. */
   sensitivity?: (goal: unknown, vars: Vars) => LogicEffect<unknown>;
@@ -2564,7 +2512,7 @@ const FORM_TERMS: Readonly<
     string,
     (model: Model, form: LogicForm, vars: Vars) => LogicEffect<unknown>
   >
-> = { "assuming": (model, form, vars) => assumed(model, form, vars), "find": (model, form, vars) => findAll(model, form, vars), "query": (model, q, vars) => withHome(model, q, vars, "query", ((runQuery) => runQuery(q.parts[0], q.parts[1], vars))), "proof/bounds": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => bounds(q.parts[0], q.parts[1], vars))), "proof/optimize": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => Effect.map(bounds(q.parts[1], q.parts[2], vars), ((res) => formatOptimizeResult((q.parts[0] === "max" ? "max" : "min"), res))))), "proof/prove": (model, q, vars) => withHome(model, q, vars, "prove", ((prove) => q.parts.length > 1 ? Effect.flatMap(term(model, q.parts[1], vars), ((opts) => prove(q.parts[0], vars, opts))) : prove(q.parts[0], vars))), "proof/sensitivity": (model, q, vars) => withHome(model, q, vars, "sensitivity", ((sensitivity) => sensitivity(q.parts[0], vars))), "some": (model, form, vars) => unknownOf(model, form, vars), "why": (model, form, vars) => explained(model, form, vars) };
+> = { "assuming": (model, form, vars) => assumed(model, form, vars), "find": (model, form, vars) => findAll(model, form, vars), "query": (model, q, vars) => withHome(model, q, vars, "query", ((runQuery) => runQuery(q.parts[0], q.parts[1], vars))), "proof/bounds": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => bounds(q.parts[0], q.parts[1], vars))), "proof/optimize": (model, q, vars) => withHome(model, q, vars, "bounds", ((bounds) => bounds(q.parts[1], q.parts[2], vars, (q.parts[0] === "max" ? "max" : "min")))), "proof/prove": (model, q, vars) => withHome(model, q, vars, "prove", ((prove) => q.parts.length > 1 ? Effect.flatMap(term(model, q.parts[1], vars), ((opts) => prove(q.parts[0], vars, opts))) : prove(q.parts[0], vars))), "proof/sensitivity": (model, q, vars) => withHome(model, q, vars, "sensitivity", ((sensitivity) => sensitivity(q.parts[0], vars))), "some": (model, form, vars) => unknownOf(model, form, vars), "why": (model, form, vars) => explained(model, form, vars) };
 
 /** A model with no rows, for terms that ask no question. */
 let nothingDerived: Model | undefined;

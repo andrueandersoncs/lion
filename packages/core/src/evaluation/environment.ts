@@ -7,10 +7,17 @@
 
 import type { ExecutionMeter } from "@/evaluation/sandbox";
 
+export interface HoleRuntimeCollector {
+  latestEnvironment: Environment | undefined;
+  recordRuntimeHole(name: unknown, expected: unknown, meta: unknown, environment: Environment): unknown;
+}
+
 export interface Environment {
   readonly bindings: Map<string, unknown>;
   /** True for the scope `define` binds in: a run's top scope, or a call's. */
   readonly body?: boolean;
+  /** Optional runtime typed-hole collector for live incomplete evaluation (`undefined` in strict mode). */
+  readonly holes?: HoleRuntimeCollector;
   /** When the scope was made, as `madeNow` counts: a later scope is larger. */
   readonly made?: number;
   /** Optional resource meter and permission guard for sandboxed runs. */
@@ -36,9 +43,14 @@ export const makingScope = () => {
 };
 
 /** A scope of the given bindings, inside `parent` when there is one. */
-export const makeEnvironment = (bindings: Readonly<Record<string, unknown>> | Map<string, unknown>, parent?: Environment, body = false, meter?: ExecutionMeter): Environment => {
+export const makeEnvironment = (bindings: Readonly<Record<string, unknown>> | Map<string, unknown>, parent?: Environment, body = false, meter?: ExecutionMeter, holes?: HoleRuntimeCollector): Environment => {
   const activeMeter = meter ?? parent?.meter;
-  return { "bindings": bindings instanceof Map ? bindings : new Map<string, unknown>(Object.entries(bindings)), ...((body ? { body } : {  })), "made": makingScope(), ...((activeMeter === undefined ? {  } : { "meter": activeMeter })), parent };
+  const activeHoles = holes ?? parent?.holes;
+  const env = { "bindings": bindings instanceof Map ? bindings : new Map<string, unknown>(Object.entries(bindings)), ...((body ? { body } : {  })), ...((activeHoles === undefined ? {  } : { "holes": activeHoles })), "made": makingScope(), ...((activeMeter === undefined ? {  } : { "meter": activeMeter })), parent } as Environment;
+  if (activeHoles !== undefined) {
+    activeHoles.latestEnvironment = env;
+  }
+  return env;
 };
 
 /** The value of a name in the nearest scope that binds it. */

@@ -230,6 +230,14 @@ main,
   transform: scaleX(1);
 }
 
+.nav-links .nav-current,
+.mobile-menu .nav-current {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent-bright);
+  cursor: default;
+}
+
 .nav-github {
   display: flex;
   gap: 0.5rem;

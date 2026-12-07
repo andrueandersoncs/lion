@@ -119,12 +119,6 @@
       ]
     },
     {
-      "from": "@/logic/proof",
-      "names": [
-        "certifyMergeAci"
-      ]
-    },
-    {
       "from": "@/logic/query-options",
       "names": [
         "applyQueryOptions",
@@ -232,6 +226,12 @@
       "from": "@/logic/snapshot-write",
       "names": [
         "saveDatabase"
+      ]
+    },
+    {
+      "from": "@/logic/verify",
+      "names": [
+        "certifyMergeAci"
       ]
     }
   ],

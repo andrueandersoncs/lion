@@ -5,6 +5,12 @@
   "description": "First-class autonomous worktree execution harness for dogfooding @lionlang/agent (bun run worker --runner lion & Mission Control) with confined Node workspace + shell, preloaded Lion trace-memory/L0 journal seeding, live tool-call log streaming, BudgetPool enforcement, and lossless ATIF-v1.6 trajectory export.",
   "imports": [
     {
+      "from": "node:fs",
+      "names": [
+        "existsSync"
+      ]
+    },
+    {
       "from": "effect",
       "names": [
         "Effect"
@@ -19,7 +25,8 @@
     {
       "from": "./board-sqlite.ts",
       "names": [
-        "createSqliteSharedBoard"
+        "createSqliteSharedBoard",
+        "resolveDefaultBoardDbPath"
       ]
     },
     {
@@ -1180,6 +1187,74 @@
                     ".",
                     "options",
                     "boardStorePath"
+                  ]
+                }
+              ]
+            ],
+            [
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    ".",
+                    "options",
+                    "workspace"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    "options",
+                    "quarantined"
+                  ],
+                  true
+                ],
+                [
+                  "!=",
+                  [
+                    ".",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "env"
+                    ],
+                    "LION_BOARD_EPHEMERAL"
+                  ],
+                  [
+                    "quote",
+                    "1"
+                  ]
+                ],
+                [
+                  "existsSync",
+                  [
+                    "resolveDefaultBoardDbPath",
+                    [
+                      ".",
+                      "options",
+                      "cwd"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "createSqliteSharedBoard",
+                {
+                  "storePath": [
+                    "resolveDefaultBoardDbPath",
+                    [
+                      ".",
+                      "options",
+                      "cwd"
+                    ]
                   ]
                 }
               ]

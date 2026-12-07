@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { lint } from "@lionlang/core/analysis/lint";
 import { run } from "@lionlang/core/evaluation/evaluate";
+import { runIncomplete } from "@lionlang/core/evaluation/incomplete";
 import { readJson, writeJson } from "@lionlang/core/evaluation/reading";
 import { definitionBindings, LogicDatabase, relationBindings } from "@lionlang/core/logic/database";
 import { formatSnapshot, loadDatabase, saveDatabase } from "@lionlang/core/logic/snapshot";
@@ -81,6 +82,8 @@ const profileTreeFlag = (Flag.Boolean("profile-tree")).pipe(Flag.withDescription
 const noFoldFlag = (Flag.Boolean("no-fold")).pipe(Flag.withDescription("Expand all low-heat clauses in --profile-tree output"), Flag.withDefault(false));
 
 const progressFlag = (Flag.Boolean("progress")).pipe(Flag.withDescription("Display a monotonic progress bar on stderr while evaluating program sources"), Flag.withDefault(false));
+
+const incompleteFlag = (Flag.Boolean("incomplete")).pipe(Flag.withDescription("Evaluate incomplete programs with core typed-hole live membranes (func/hole, ?, ??, [\"hole\", ...])"), Flag.withDefault(false));
 
 const summarizeFile = (Argument.String("file")).pipe(Argument.withDescription("Path to a saved Lion database, CSV/TSV, JSON, or JSONL file to summarize"), Argument.optional);
 
@@ -291,7 +294,7 @@ const loadSummarizeProfiles = (filePath: string | undefined, dbPath: string | un
   return summarizeTextFile(jsonText, ".json", target);
 }));
 
-const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, database, "readOnly": readOnlyFlag, "bind": bindFlag, "bindFile": bindFileFlag, "maxSteps": evalMaxStepsFlag, "maxMs": evalMaxMsFlag, "format": outputFormatFlag, "ttyBox": ttyBoxFlag, "maxRows": maxRowsFlag, "maxWidth": maxWidthFlag, "largeNumbers": largeNumbersFlag, "profileTree": profileTreeFlag, "noFold": noFoldFlag, "progress": progressFlag }, Effect.fn((function* (__p0) {
+const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, database, "readOnly": readOnlyFlag, "bind": bindFlag, "bindFile": bindFileFlag, "maxSteps": evalMaxStepsFlag, "maxMs": evalMaxMsFlag, "format": outputFormatFlag, "ttyBox": ttyBoxFlag, "maxRows": maxRowsFlag, "maxWidth": maxWidthFlag, "largeNumbers": largeNumbersFlag, "profileTree": profileTreeFlag, "noFold": noFoldFlag, "progress": progressFlag, "incomplete": incompleteFlag }, Effect.fn((function* (__p0) {
   const fileList = __p0.files;
   const inline = __p0.eval;
   const database = __p0.database;
@@ -306,6 +309,7 @@ const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, databas
   const profileTree = __p0.profileTree;
   const noFold = __p0.noFold;
   const showProgress = __p0.progress;
+  const incompleteMode = __p0.incomplete;
   const maxStepsVal = Option.getOrUndefined(__p0.maxSteps);
   const maxMsVal = Option.getOrUndefined(__p0.maxMs);
   const limitErr = validateExecutionLimits(maxStepsVal, maxMsVal, undefined);
@@ -328,7 +332,7 @@ const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, databas
       const label = __item5[0];
       const text = __item5[1];
       const program = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(text, cause.message, label)))));
-      result = yield* (run(program, { ...(stdlib), ...(bindings) }, (execLimits === undefined ? { "database": store } : { "database": store, "limits": execLimits }))).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
+      result = yield* ((incompleteMode ? runIncomplete(program, { ...(stdlib), ...(bindings) }, (execLimits === undefined ? { "database": store } : { "database": store, "limits": execLimits })) : run(program, { ...(stdlib), ...(bindings) }, (execLimits === undefined ? { "database": store } : { "database": store, "limits": execLimits })))).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
       stepIdx += 1;
       if (showProgress) {
         {
@@ -415,7 +419,7 @@ const summarizeCommand = (Command.make("summarize", { "file": summarizeFile, "da
   return yield* Console.log(out);
 }), Effect.mapError(((cause) => new CliError.UserError({ cause })))))).pipe(Command.withDescription("Profile columns of a Lion database, query (--eval), or CSV/TSV/JSON/JSONL file (min, max, distinct, avg, std, q25, q50, q75, count, null_percentage)"));
 
-const diffCommand = (Command.make("diff", { "before": diffBeforeFile, "after": diffAfterFile, "apply": applyFlag, "eval": evalFlag, "derived": derivedFlag, "bind": bindFlag, "bindFile": bindFileFlag, "format": (Flag.String("format")).pipe(Flag.withDescription("json or markdown"), Flag.withDefault("json")), "gitBase": (Flag.String("git-base")).pipe(Flag.withDescription("Git base ref for PR diff"), Flag.optional), "evidenceBefore": (Flag.String("evidence-before")).pipe(Flag.optional), "evidenceAfter": (Flag.String("evidence-after")).pipe(Flag.optional), "link": (Flag.Boolean("link")).pipe(Flag.withDefault(false)), "viewerUrl": (Flag.String("viewer-url")).pipe(Flag.withDefault("https://lionlang.org/view.html")) }, Effect.fn((function* (__p0) {
+const diffCommand = (Command.make("diff", { "before": diffBeforeFile, "after": diffAfterFile, "apply": applyFlag, "eval": evalFlag, "derived": derivedFlag, "bind": bindFlag, "bindFile": bindFileFlag, "format": (Flag.String("format")).pipe(Flag.withDescription("json or markdown"), Flag.withDefault("json")), "gitBase": (Flag.String("git-base")).pipe(Flag.withDescription("Git base ref for PR diff"), Flag.optional), "evidenceBefore": (Flag.String("evidence-before")).pipe(Flag.optional), "evidenceAfter": (Flag.String("evidence-after")).pipe(Flag.optional), "link": (Flag.Boolean("link")).pipe(Flag.withDefault(false)), "viewerUrl": (Flag.String("viewer-url")).pipe(Flag.withDefault("https://lionlang.dev/view.html")) }, Effect.fn((function* (__p0) {
   const beforePath = __p0.before;
   const afterOption = __p0.after;
   const applyFiles = __p0.apply;

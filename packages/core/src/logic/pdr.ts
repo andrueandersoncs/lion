@@ -12,15 +12,10 @@ import type { Certificate } from "@/logic/certificate";
 import type { Model } from "@/logic/model";
 import { farkasWeightStep, isBSideSum, isFarkasCert } from "@/logic/pdr-kernel";
 import { DeferredCall, isPlainObject, LogicForm, type LogicVariable } from "@/logic/terms";
+import type { SymbolicState } from "@/logic/transition-spec";
 import { fromRational, toWholeBigInt } from "@/numbers/exact";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
-
-export interface PdrSymbolicState {
-  readonly guards: readonly LogicForm[];
-  readonly state: unknown;
-  readonly varNames: readonly string[];
-}
 
 export interface PdrLemma {
   readonly build: (state: Record<string, LogicVariable>) => unknown;
@@ -51,8 +46,8 @@ export interface PdrStrengthenInput {
   readonly inv1: unknown;
   readonly model: Model;
   readonly nextFormula: unknown;
-  readonly s0: PdrSymbolicState;
-  readonly s1: PdrSymbolicState;
+  readonly s0: SymbolicState;
+  readonly s1: SymbolicState;
 }
 
 export interface PdrStrengthenSuccess {

@@ -420,7 +420,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       break;
     case "toggle-hole-preview":
       editor.setHolePreview(!(editor.holePreview));
-      showToast((editor.holePreview ? "Opt-in Typed Hole Preview enabled" : "Opt-in Typed Hole Preview disabled (exact core mode)"), "ok");
+      showToast((editor.holePreview ? "Core Typed-Hole Live Incomplete Eval enabled" : "Strict exact evaluation mode enabled (typed holes paused)"), "ok");
       break;
     case "undo":
       editor.undo();

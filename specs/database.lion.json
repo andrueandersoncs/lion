@@ -258,7 +258,7 @@
     "private:Upkeep": "{\n  readonly after: Effect.Effect<void, never, LionEnvironmentService>;\n  readonly undone: Effect.Effect<void, never, LionEnvironmentService>;\n}",
     "private:Program": "{\n  readonly invariants: readonly Invariant[];\n  readonly rules: readonly CompiledRule[];\n}",
     "private:Footprint": "{\n  /**\n   * The relations that hold only facts, and whose rows a goal of the\n   * invariant matches.\n   */\n  readonly direct: ReadonlySet<string>;\n  /**\n   * True when what the invariant reads cannot be told: its goal, or a rule\n   * behind a relation it reads, holds a function that may read anything.\n   */\n  readonly opaque: boolean;\n  /**\n   * Every relation the invariant reads any other way: asked about, under\n   * \"not\" or by a schema, derived by rules or computed, or read by those.\n   */\n  readonly others: ReadonlySet<string>;\n}",
-    "ModelProvers": "{\n  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars) => LogicEffect<unknown>;\n  readonly prove: (model: Model, goal: unknown, vars?: Vars, options?: unknown) => LogicEffect<unknown>;\n  readonly sensitivity: (database: LogicDatabase, model: Model, goal: unknown, vars?: Vars) => LogicEffect<unknown>;\n}"
+    "ModelProvers": "{\n  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars, optimizeDirection?: \"min\" | \"max\") => LogicEffect<unknown>;\n  readonly prove: (model: Model, goal: unknown, vars?: Vars, options?: unknown) => LogicEffect<unknown>;\n  readonly sensitivity: (database: LogicDatabase, model: Model, goal: unknown, vars?: Vars) => LogicEffect<unknown>;\n}"
   },
   "types": {
     "DatabaseCopyMode": "\"assume\" | \"clone\" | \"shell\"",
@@ -13633,47 +13633,6 @@
       ]
     },
     {
-      "name": "copyFactsForMode",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        ["database", "LogicDatabase"],
-        ["copy", "LogicDatabase"],
-        ["changing", "Iterable<string>"],
-        ["resolved", "DatabaseCopyMode"]
-      ],
-      "returns": "void",
-      "body": [
-        "begin",
-        [
-          "if",
-          ["=", "resolved", "shell"],
-          [
-            "begin",
-            ["for-of", "name", [".call", [".", "database", "relations"], "keys"], [".call", [".", "copy", "facts"], "set", "name", ["new", "TupleSet"]]],
-            ["return"]
-          ]
-        ],
-        [
-          "for-of",
-          ["name", "facts"],
-          [".", "database", "facts"],
-          [".call", [".", "copy", "facts"], "set", "name", ["cond", [["=", "resolved", "clone"], [".call", "facts", "clone"]], ["else", "facts"]]]
-        ],
-        [
-          "if",
-          ["=", "resolved", "assume"],
-          [
-            "for-of",
-            "name",
-            "changing",
-            ["define", "facts", [".call", [".", "database", "facts"], "get", "name"]],
-            ["if", ["not", ["=", "facts", ["undefined"]]], [".call", [".", "copy", "facts"], "set", "name", [".call", "facts", "clone"]]]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "copyOf",
       "doc": "Creates a derived `LogicDatabase` in one of three modes: `\"assume\"` (default: shares untouched facts and rules, clones `changing` facts, omits invariants), `\"clone\"` (deep-clones all facts, rules, invariants, revision, and txLog), or `\"shell\"` (copies declarations, schemas, definitions, rules, excisions, and nextTxId with empty `TupleSet`s and empty `txLog`). Boolean `true`/`false` are accepted as aliases for `\"clone\"`/`\"assume\"`.",
       "runtimeOnly": true,
@@ -13703,9 +13662,26 @@
           "resolved",
           [
             "cond",
-            [["=", "mode", true], "clone"],
-            [["=", "mode", false], "assume"],
-            ["else", "mode"]
+            [
+              [
+                "=",
+                "mode",
+                true
+              ],
+              "clone"
+            ],
+            [
+              [
+                "=",
+                "mode",
+                false
+              ],
+              "assume"
+            ],
+            [
+              "else",
+              "mode"
+            ]
           ],
           "DatabaseCopyMode"
         ],
@@ -13731,50 +13707,208 @@
         ],
         [
           "for-of",
-          ["name", "relation"],
-          [".", "database", "relations"],
-          [".call", [".", "copy", "relations"], "set", "name", "relation"]
+          [
+            "name",
+            "relation"
+          ],
+          [
+            ".",
+            "database",
+            "relations"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "copy",
+              "relations"
+            ],
+            "set",
+            "name",
+            "relation"
+          ]
         ],
         [
           "for-of",
-          ["name", "schema"],
-          [".", "database", "schemas"],
-          [".call", [".", "copy", "schemas"], "set", "name", "schema"]
+          [
+            "name",
+            "schema"
+          ],
+          [
+            ".",
+            "database",
+            "schemas"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "copy",
+              "schemas"
+            ],
+            "set",
+            "name",
+            "schema"
+          ]
         ],
         [
           "for-of",
-          ["name", "def"],
-          [".", "database", "definitions"],
-          [".call", [".", "copy", "definitions"], "set", "name", "def"]
+          [
+            "name",
+            "def"
+          ],
+          [
+            ".",
+            "database",
+            "definitions"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "copy",
+              "definitions"
+            ],
+            "set",
+            "name",
+            "def"
+          ]
         ],
-        ["copyFactsForMode", "database", "copy", "changing", "resolved"],
+        [
+          "copyFactsForMode",
+          "database",
+          "copy",
+          "changing",
+          "resolved"
+        ],
         [
           "set-prop!",
           "copy",
           "rules",
           [
             "cond",
-            [["=", "resolved", "assume"], [".", "database", "rules"]],
-            ["else", ["array/make", ["spread", [".", "database", "rules"]]]]
+            [
+              [
+                "=",
+                "resolved",
+                "assume"
+              ],
+              [
+                ".",
+                "database",
+                "rules"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "database",
+                    "rules"
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["=", "resolved", "clone"],
+          [
+            "=",
+            "resolved",
+            "clone"
+          ],
           [
             "begin",
-            ["set-prop!", "copy", "invariants", ["array/make", ["spread", [".", "database", "invariants"]]]],
-            ["set-prop!", "copy", "revision", [".", "database", "revision"]]
+            [
+              "set-prop!",
+              "copy",
+              "invariants",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "database",
+                    "invariants"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              "copy",
+              "revision",
+              [
+                ".",
+                "database",
+                "revision"
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["not", ["=", "resolved", "shell"]],
-          ["set-prop!", "copy", "txLog", ["array/make", ["spread", [".", "database", "txLog"]]]]
+          [
+            "not",
+            [
+              "=",
+              "resolved",
+              "shell"
+            ]
+          ],
+          [
+            "set-prop!",
+            "copy",
+            "txLog",
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".",
+                  "database",
+                  "txLog"
+                ]
+              ]
+            ]
+          ]
         ],
-        ["set-prop!", "copy", "excisions", ["array/make", ["spread", [".", "database", "excisions"]]]],
-        ["set-prop!", "copy", "nextTxId", [".", "database", "nextTxId"]],
-        ["return", "copy"]
+        [
+          "set-prop!",
+          "copy",
+          "excisions",
+          [
+            "array/make",
+            [
+              "spread",
+              [
+                ".",
+                "database",
+                "excisions"
+              ]
+            ]
+          ]
+        ],
+        [
+          "set-prop!",
+          "copy",
+          "nextTxId",
+          [
+            ".",
+            "database",
+            "nextTxId"
+          ]
+        ],
+        [
+          "return",
+          "copy"
+        ]
       ]
     },
     {
@@ -14384,7 +14518,8 @@
                 [
                   "target",
                   "goal",
-                  "vars"
+                  "vars",
+                  "optimizeDirection"
                 ],
                 [
                   ".call",
@@ -14393,7 +14528,8 @@
                   "model",
                   "target",
                   "goal",
-                  "vars"
+                  "vars",
+                  "optimizeDirection"
                 ]
               ]
             ],
@@ -17596,6 +17732,170 @@
               "model"
             ],
             "atom"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "copyFactsForMode",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "copy",
+          "LogicDatabase"
+        ],
+        [
+          "changing",
+          "Iterable<string>"
+        ],
+        [
+          "resolved",
+          "DatabaseCopyMode"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "resolved",
+            "shell"
+          ],
+          [
+            "begin",
+            [
+              "for-of",
+              "name",
+              [
+                ".call",
+                [
+                  ".",
+                  "database",
+                  "relations"
+                ],
+                "keys"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "copy",
+                  "facts"
+                ],
+                "set",
+                "name",
+                [
+                  "new",
+                  "TupleSet"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          [
+            "name",
+            "facts"
+          ],
+          [
+            ".",
+            "database",
+            "facts"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "copy",
+              "facts"
+            ],
+            "set",
+            "name",
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  "resolved",
+                  "clone"
+                ],
+                [
+                  ".call",
+                  "facts",
+                  "clone"
+                ]
+              ],
+              [
+                "else",
+                "facts"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "resolved",
+            "assume"
+          ],
+          [
+            "for-of",
+            "name",
+            "changing",
+            [
+              "define",
+              "facts",
+              [
+                ".call",
+                [
+                  ".",
+                  "database",
+                  "facts"
+                ],
+                "get",
+                "name"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "facts",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "copy",
+                  "facts"
+                ],
+                "set",
+                "name",
+                [
+                  ".call",
+                  "facts",
+                  "clone"
+                ]
+              ]
+            ]
           ]
         ]
       ]

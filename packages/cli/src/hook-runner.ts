@@ -8,7 +8,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { COORD_PRETOOL_TIMEOUT_MS, type CoordPreToolDecision, decideCoordPreToolUse, isCoordReadToolName, isCoordWriteToolName, parseCoordEnforceMode, shouldEmitCoordBriefing } from "./agent-coord-kernel.ts";
-import { checkAndAcquireCoordLock, formatCoordPeerBriefing, listUnreadCoordFeedMessages, normalizeRepoRelativePath, readCoordSnapshot, releaseCoordSessionLocks, resolveFastCoordRepoContext, updateCoordSessionBriefHash, upsertCoordSession } from "./agent-coord-sqlite.ts";
+import { appendCoordAgentEvent, checkAndAcquireCoordLock, formatCoordPeerBriefing, listUnreadCoordFeedMessages, normalizeRepoRelativePath, readCoordSnapshot, releaseCoordSessionLocks, resolveFastCoordRepoContext, updateCoordSessionBriefHash, upsertCoordSession } from "./agent-coord-sqlite.ts";
 import { classifyHookExitCode, classifyHookOutcome, defaultEventDeadlineMs, deriveStopHookActive, effectiveContextCharLimit, HOOK_START_CONTEXT_TOKEN_CAP, type HookEvent, type HookHost, type HookOutcome, shouldDedupeKey, shouldSpoolAntigravityContext, truncateContextToLimit } from "./hook-kernel.ts";
 
 export interface HookPayload {
@@ -847,4 +847,31 @@ const runCoordStopReleaseContributor = (ctx: HookRunContext): HookContribution |
 }) };
 };
 
-export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart", "PreInvocation"], "id": "lion-coord-session-sync", "priority": 5, "run": runCoordSessionSyncContributor }, { "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-coord-pretool-lock", "priority": 25, "run": runCoordPreToolLockContributor, "timeoutMs": COORD_PRETOOL_TIMEOUT_MS }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-coord-posttool-activity", "priority": 35, "run": runCoordPostToolActivityContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-read-trace", "priority": 40, "run": runPostToolReadTraceContributor }, { "enforces": false, "events": ["Stop"], "id": "lion-coord-stop-release", "priority": 50, "run": runCoordStopReleaseContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];
+const runCoordEventLogContributor = (ctx: HookRunContext): HookContribution | undefined => {
+  const repoCtx = resolveFastCoordRepoContext(ctx.cwd, false);
+  if (repoCtx === undefined) {
+    return undefined;
+  }
+  const agentId = coordAgentIdForHook(ctx.host, ctx.sessionId);
+  const toolName = extractToolName(ctx.payload);
+  const rawTarget = extractTargetFilePath(ctx.payload);
+  const relPath = normalizeRepoRelativePath(repoCtx.repoRoot, rawTarget);
+  const pathOrTool = relPath.length > 0 ? `${toolName}:${relPath}` : toolName;
+  const intent = extractUserIntent(ctx.payload);
+  const detail = intent.length > 0 ? intent.slice(0, 220) : `${ctx.event} ${pathOrTool}`;
+  const storePath = repoCtx.storePath;
+  const branch = repoCtx.branch;
+  const host = ctx.host;
+  const eventKind = ctx.event;
+  return { "alwaysCommit": (() => {
+  try {
+    appendCoordAgentEvent(storePath, { agentId, branch, detail, eventKind, host, pathOrTool });
+  } catch (err) {
+    {
+
+    }
+  }
+}) };
+};
+
+export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart", "PreInvocation"], "id": "lion-coord-session-sync", "priority": 5, "run": runCoordSessionSyncContributor }, { "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-coord-pretool-lock", "priority": 25, "run": runCoordPreToolLockContributor, "timeoutMs": COORD_PRETOOL_TIMEOUT_MS }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-coord-posttool-activity", "priority": 35, "run": runCoordPostToolActivityContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-read-trace", "priority": 40, "run": runPostToolReadTraceContributor }, { "enforces": false, "events": ["SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop", "SubagentStop"], "id": "lion-coord-event-log", "priority": 45, "run": runCoordEventLogContributor }, { "enforces": false, "events": ["Stop"], "id": "lion-coord-stop-release", "priority": 50, "run": runCoordStopReleaseContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];

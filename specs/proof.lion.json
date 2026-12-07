@@ -23,12 +23,6 @@
       ]
     },
     {
-      "from": "@/evaluation/ast-walk",
-      "names": [
-        "walkLionAst"
-      ]
-    },
-    {
       "from": "@/logic/calc-kernel",
       "names": [
         "checkCalcCertificate"
@@ -64,12 +58,6 @@
       ],
       "names": [
         "registerModelProvers"
-      ]
-    },
-    {
-      "from": "@/logic/euf",
-      "names": [
-        "checkCongruenceCertificate"
       ]
     },
     {
@@ -143,16 +131,11 @@
         "isAbsentProofRecord",
         "isExistentialUnknown",
         "isRuleHeader",
+        "unwrapInnerProof",
         "verifyCasesProof",
         "verifyInductionProof as verifyInductionKernel",
         "verifyLemmaProof",
         "verifyTrivialProof"
-      ]
-    },
-    {
-      "from": "@/logic/sat",
-      "names": [
-        "checkRupCertificate"
       ]
     },
     {
@@ -164,17 +147,7 @@
     {
       "from": "@/logic/smt",
       "names": [
-        "checkArrayAxiomCertificate",
-        "checkArrayExtCertificate",
-        "checkDpllTCertificate",
-        "checkForallInstCertificate",
-        "checkSosCertificate"
-      ]
-    },
-    {
-      "from": "@/logic/smt-theories",
-      "names": [
-        "checkAdtAxiomCertificate"
+        "THEORY_CERT_VERIFIERS"
       ]
     },
     {
@@ -265,7 +238,6 @@
         "buildOf",
         "compareValues",
         "DeferredCall",
-        "forAllGoal",
         "isForm",
         "isListTerm",
         "isPlainObject",
@@ -354,19 +326,8 @@
       "value": [
         "object/spread",
         [
-          "kv",
-          "adt-axiom",
-          "checkAdtAxiomCertificate"
-        ],
-        [
-          "kv",
-          "array-axiom",
-          "checkArrayAxiomCertificate"
-        ],
-        [
-          "kv",
-          "array-ext",
-          "checkArrayExtCertificate"
+          "...",
+          "THEORY_CERT_VERIFIERS"
         ],
         [
           "kv",
@@ -412,21 +373,6 @@
               "verifyProofValue"
             ]
           ]
-        ],
-        [
-          "kv",
-          "congruence",
-          "checkCongruenceCertificate"
-        ],
-        [
-          "kv",
-          "dpll-t",
-          "checkDpllTCertificate"
-        ],
-        [
-          "kv",
-          "forall-inst",
-          "checkForallInstCertificate"
         ],
         [
           "kv",
@@ -495,11 +441,6 @@
         ],
         [
           "kv",
-          "linear",
-          "checksProof"
-        ],
-        [
-          "kv",
           "liveness",
           "checkLivenessCertificate"
         ],
@@ -537,21 +478,6 @@
           "kv",
           "rewrite-eq",
           "checkRewriteCertificate"
-        ],
-        [
-          "kv",
-          "rup",
-          "checkRupCertificate"
-        ],
-        [
-          "kv",
-          "sos",
-          "checkSosCertificate"
-        ],
-        [
-          "kv",
-          "split",
-          "checksProof"
         ],
         [
           "kv",
@@ -682,28 +608,6 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": 64
-    },
-    {
-      "name": "TYPE_PREDICATES",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "new",
-        "Set",
-        [
-          "array/make",
-          "value/number?",
-          "value/integer?",
-          "value/string?",
-          "value/boolean?",
-          "value/array?",
-          "value/object?",
-          "value/null?",
-          "value/function?",
-          "schema/fits?"
-        ]
-      ]
     },
     {
       "name": "_proversRegistered",
@@ -3798,78 +3702,6 @@
             "adapted",
             "claim"
           ]
-        ]
-      ]
-    },
-    {
-      "name": "unwrapInnerProof",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "proof",
-          "unknown"
-        ]
-      ],
-      "returns": "Record<string, unknown> | undefined",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "isPlainObject",
-              "proof"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "=",
-              [
-                ".",
-                "proof",
-                "proved"
-              ],
-              true
-            ],
-            [
-              "isPlainObject",
-              [
-                ".",
-                "proof",
-                "proof"
-              ]
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                ".",
-                "proof",
-                "proof"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "proof"
         ]
       ]
     },
@@ -17575,6 +17407,282 @@
       ]
     },
     {
+      "name": "formatOptimizeProjection",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "state",
+          "BoundsRunState"
+        ],
+        [
+          "direction",
+          "\"min\" | \"max\""
+        ]
+      ],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "{ acc }",
+          [
+            "acc"
+          ],
+          "state"
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "acc",
+              "anySat"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "direction",
+                  "direction"
+                ],
+                [
+                  "kv",
+                  "kind",
+                  "optimize"
+                ],
+                [
+                  "kv",
+                  "status",
+                  "infeasible"
+                ],
+                [
+                  "...",
+                  [
+                    "optionalField",
+                    [
+                      "quote",
+                      "proof"
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "and",
+                          [
+                            ".",
+                            "state",
+                            "unsatCertComplete"
+                          ],
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              [
+                                ".",
+                                "state",
+                                "unsatCerts"
+                              ],
+                              "length"
+                            ],
+                            0
+                          ]
+                        ],
+                        [
+                          ".",
+                          "state",
+                          "unsatCerts"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isMin",
+          [
+            "=",
+            "direction",
+            [
+              "quote",
+              "min"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "edge",
+          [
+            "cond",
+            [
+              "isMin",
+              [
+                "boundEdge",
+                "state",
+                [
+                  ".",
+                  "acc",
+                  "low"
+                ],
+                [
+                  ".",
+                  "acc",
+                  "lowUnbounded"
+                ],
+                true
+              ]
+            ],
+            [
+              "else",
+              [
+                "boundEdge",
+                "state",
+                [
+                  ".",
+                  "acc",
+                  "high"
+                ],
+                [
+                  ".",
+                  "acc",
+                  "highUnbounded"
+                ],
+                false
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "base",
+          [
+            "object/spread",
+            [
+              "kv",
+              "direction",
+              "direction"
+            ],
+            [
+              "kv",
+              "kind",
+              "optimize"
+            ],
+            [
+              "...",
+              [
+                "optionalField",
+                "witness",
+                [
+                  ".",
+                  "edge",
+                  "witness"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "edge",
+              "value"
+            ],
+            [
+              "null"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "...",
+                  "base"
+                ],
+                [
+                  "kv",
+                  "status",
+                  "unbounded"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "...",
+              "base"
+            ],
+            [
+              "kv",
+              "inclusive",
+              [
+                ".",
+                "edge",
+                "inclusive"
+              ]
+            ],
+            [
+              "kv",
+              "optimal",
+              [
+                ".",
+                "edge",
+                "value"
+              ]
+            ],
+            [
+              "kv",
+              "status",
+              [
+                "quote",
+                "optimal"
+              ]
+            ],
+            [
+              "...",
+              [
+                "optionalField",
+                [
+                  "quote",
+                  "proof"
+                ],
+                [
+                  ".",
+                  "edge",
+                  "proof"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "formatBoundsResult",
       "export": false,
       "runtimeOnly": true,
@@ -17816,7 +17924,7 @@
     },
     {
       "name": "boundsGoal",
-      "doc": "Exact symbolic & relational interval bounds (`proof/bounds`): projects Lion's Fourier-Motzkin / Omega / Charnes-Cooper solver onto `target` under `goal`, returning tight `[min, max]` bounds, endpoint witnesses, and kernel-checkable bound or unsat certificates.",
+      "doc": "Exact symbolic & relational interval bounds (`proof/bounds`) and single-direction optimization projection (`proof/optimize`): projects Lion's Fourier-Motzkin / Omega / Charnes-Cooper solver onto `target` under `goal`, returning tight `[min, max]` bounds or a single-direction optimize result with endpoint witnesses and kernel-checkable certificates.",
       "runtimeOnly": true,
       "params": [
         [
@@ -17835,6 +17943,10 @@
           "vars",
           "Vars",
           "NO_VARS"
+        ],
+        [
+          "optimizeDirection?",
+          "\"min\" | \"max\""
         ]
       ],
       "returns": "LogicEffect<Record<string, unknown>>",
@@ -18006,6 +18118,30 @@
                   "vars",
                   "state"
                 ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "optimizeDirection",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "formatOptimizeProjection",
+                "state",
+                "optimizeDirection"
               ]
             ]
           ]
@@ -19124,560 +19260,6 @@
               ]
             ]
           ]
-        ]
-      ]
-    },
-    {
-      "name": "mentionsTypePredicate",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "expr",
-          "unknown"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "begin",
-        [
-          "let",
-          "found",
-          false
-        ],
-        [
-          "walkLionAst",
-          "expr",
-          [
-            "lambda",
-            [
-              "node"
-            ],
-            [
-              "if",
-              [
-                "or",
-                "found",
-                [
-                  "and",
-                  [
-                    "=",
-                    [
-                      "typeof",
-                      "node"
-                    ],
-                    "string"
-                  ],
-                  [
-                    ".call",
-                    "TYPE_PREDICATES",
-                    "has",
-                    "node"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "set!",
-                  "found",
-                  true
-                ],
-                [
-                  "return",
-                  false
-                ]
-              ]
-            ]
-          ],
-          {
-            "trackScope": false
-          }
-        ],
-        [
-          "return",
-          "found"
-        ]
-      ]
-    },
-    {
-      "name": "proveAciOver",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "model",
-          "Model"
-        ],
-        [
-          "fn",
-          "unknown"
-        ],
-        [
-          "domain",
-          "unknown"
-        ]
-      ],
-      "returns": "",
-      "body": [
-        "effect/gen",
-        [
-          "define-destr",
-          "[a, b, c]",
-          [
-            "a",
-            "b",
-            "c"
-          ],
-          [
-            "as",
-            [
-              ".call",
-              [
-                "array/make",
-                [
-                  "quote",
-                  "a"
-                ],
-                [
-                  "quote",
-                  "b"
-                ],
-                [
-                  "quote",
-                  "c"
-                ]
-              ],
-              "map",
-              [
-                "lambda",
-                [
-                  "n"
-                ],
-                [
-                  "new",
-                  "LogicVariable",
-                  "n"
-                ]
-              ]
-            ],
-            "[\n      LogicVariable,\n      LogicVariable,\n      LogicVariable,\n    ]"
-          ]
-        ],
-        [
-          "define",
-          "call",
-          [
-            "lambda",
-            [
-              [
-                "x",
-                "unknown"
-              ],
-              [
-                "y",
-                "unknown"
-              ]
-            ],
-            [
-              "new",
-              "DeferredCall",
-              "fn",
-              [
-                "undefined"
-              ],
-              [
-                "array/make",
-                "x",
-                "y"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "forAllEqLaw",
-          [
-            "lambda",
-            [
-              [
-                "vars",
-                "readonly LogicVariable[]"
-              ],
-              [
-                "lhs",
-                "unknown"
-              ],
-              [
-                "rhs",
-                "unknown"
-              ]
-            ],
-            [
-              "forAllGoal",
-              [
-                ".call",
-                "vars",
-                "map",
-                [
-                  "lambda",
-                  [
-                    "v"
-                  ],
-                  [
-                    ".",
-                    "v",
-                    "name"
-                  ]
-                ]
-              ],
-              [
-                ".call",
-                "vars",
-                "map",
-                [
-                  "lambda",
-                  [
-                    "v"
-                  ],
-                  [
-                    "new",
-                    "LogicForm",
-                    "schema/fits?",
-                    [
-                      "array/make",
-                      "v",
-                      "domain"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "new",
-                "LogicForm",
-                "=",
-                [
-                  "array/make",
-                  "lhs",
-                  "rhs"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "laws",
-          [
-            "array/make",
-            [
-              "forAllEqLaw",
-              [
-                "array/make",
-                "a"
-              ],
-              [
-                "call",
-                "a",
-                "a"
-              ],
-              "a"
-            ],
-            [
-              "forAllEqLaw",
-              [
-                "array/make",
-                "a",
-                "b"
-              ],
-              [
-                "call",
-                "a",
-                "b"
-              ],
-              [
-                "call",
-                "b",
-                "a"
-              ]
-            ],
-            [
-              "forAllEqLaw",
-              [
-                "array/make",
-                "a",
-                "b",
-                "c"
-              ],
-              [
-                "call",
-                [
-                  "call",
-                  "a",
-                  "b"
-                ],
-                "c"
-              ],
-              [
-                "call",
-                "a",
-                [
-                  "call",
-                  "b",
-                  "c"
-                ]
-              ]
-            ]
-          ],
-          "readonly LogicForm[]"
-        ],
-        [
-          "for-of",
-          "law",
-          "laws",
-          [
-            "define",
-            "result",
-            [
-              "yield*",
-              [
-                ".call",
-                [
-                  "proveGoal",
-                  "model",
-                  "law"
-                ],
-                "pipe",
-                [
-                  ".call",
-                  "Effect",
-                  "catch",
-                  [
-                    "lambda",
-                    [],
-                    [
-                      ".call",
-                      "Effect",
-                      "succeed",
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ],
-          [
-            "if",
-            [
-              "=",
-              "result",
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "begin",
-              [
-                "return",
-                "unknown"
-              ]
-            ]
-          ],
-          [
-            "if",
-            [
-              "not",
-              [
-                "=",
-                [
-                  ".",
-                  "result",
-                  "proved"
-                ],
-                true
-              ]
-            ],
-            [
-              "begin",
-              [
-                "return",
-                "refuted"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "quote",
-            "proved"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "certifyMergeAci",
-      "doc": "Certifies whether a user-defined two-argument merge lambda forms a join-semilattice (associative, commutative, and idempotent) using Lion's symbolic solver. When an explicit `domain` schema is enforced (via parameter contracts or the relation's row schema), ACI is proved over that schema; otherwise, monomorphic unannotated lambdas are checked over `fallbacks`.",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "fn",
-          "unknown"
-        ],
-        [
-          "body",
-          "unknown"
-        ],
-        [
-          "domain",
-          "unknown"
-        ],
-        [
-          "fallbacks",
-          "readonly unknown[]"
-        ]
-      ],
-      "returns": "",
-      "body": [
-        "effect/gen",
-        [
-          "define",
-          "empty",
-          [
-            "new",
-            "Model",
-            [
-              "new",
-              "Map"
-            ],
-            [
-              "array/make"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              "domain",
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "=",
-                [
-                  "yield*",
-                  [
-                    "proveAciOver",
-                    "empty",
-                    "fn",
-                    "domain"
-                  ]
-                ],
-                [
-                  "quote",
-                  "proved"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "mentionsTypePredicate",
-              "body"
-            ],
-            [
-              "=",
-              [
-                ".",
-                "fallbacks",
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              false
-            ]
-          ]
-        ],
-        [
-          "let",
-          "provedAny",
-          false
-        ],
-        [
-          "for-of",
-          "fallback",
-          "fallbacks",
-          [
-            "define",
-            "status",
-            [
-              "yield*",
-              [
-                "proveAciOver",
-                "empty",
-                "fn",
-                "fallback"
-              ]
-            ]
-          ],
-          [
-            "if",
-            [
-              "=",
-              "status",
-              "refuted"
-            ],
-            [
-              "begin",
-              [
-                "return",
-                false
-              ]
-            ]
-          ],
-          [
-            "if",
-            [
-              "=",
-              "status",
-              [
-                "quote",
-                "proved"
-              ]
-            ],
-            [
-              "begin",
-              [
-                "set!",
-                "provedAny",
-                true
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          "provedAny"
         ]
       ]
     },

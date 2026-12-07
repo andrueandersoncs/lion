@@ -514,13 +514,18 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
         );
       }
 
-      // Verify end-to-end navigation from index.html site nav to improvement.html
+      // Verify end-to-end navigation from index.html slim site nav to unified updates.html and drill-down to improvement.html
       await page.setViewportSize({ height: 900, width: 1280 });
       await page.goto(`${baseUrl}/index.html`, {
         waitUntil: "domcontentloaded",
       });
-      const impLink = page.locator('.nav-links a[href="improvement.html"]');
-      expect(await impLink.count()).toBe(1);
+      const updatesLink = page.locator('.nav-links a[href="updates.html"]');
+      expect(await updatesLink.count()).toBe(1);
+      await updatesLink.click();
+      await page.waitForSelector("main.updates-shell", { timeout: 10_000 });
+      expect(page.url()).toContain("/updates.html");
+      snapshots.push(await collectSnapshot(page, "updates-desktop", "main"));
+      const impLink = page.locator('a[href="improvement.html"]').first();
       await impLink.click();
       await page.waitForSelector("main.imp-main", { timeout: 10_000 });
       expect(page.url()).toContain("/improvement.html");

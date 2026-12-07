@@ -58,7 +58,7 @@
   "interfaces": {
     "Line": "{\n  readonly constant: LionNumber;\n  readonly relation: \">=\" | \">\" | \"=\";\n  readonly sum: Readonly<Record<string, LionNumber>>;\n}",
     "Step": "{\n  readonly from: readonly (readonly [number, LionNumber])[];\n  readonly tightened: boolean;\n}",
-    "Certificate": "{\n  readonly constraints: readonly Line[];\n  readonly sorts?: Readonly<Record<string, Sort>>;\n  readonly steps: readonly Step[];\n}",
+    "Certificate": "{\n  readonly constraints: readonly Line[];\n  readonly kind?: \"linear\";\n  readonly sorts?: Readonly<Record<string, Sort>>;\n  readonly steps: readonly Step[];\n}",
     "SplitCertificate": "{\n  readonly bound: LionNumber;\n  readonly constraints: readonly Line[];\n  readonly expr: Readonly<Record<string, LionNumber>>;\n  readonly high: ProofCertificate;\n  readonly kind: \"split\";\n  readonly low: ProofCertificate;\n  readonly sorts?: Readonly<Record<string, Sort>>;\n}",
     "private:Whole": "{\n  readonly coefficients: ReadonlyMap<string, bigint>;\n  readonly constant: bigint;\n  readonly relation: \">=\" | \">\" | \"=\";\n}",
     "private:Made": "extends Whole {\n  readonly at: number;\n}"
@@ -2414,6 +2414,11 @@
               ]
             ],
             [
+              "kv",
+              "kind",
+              "linear"
+            ],
+            [
               "...",
               [
                 "cond",
@@ -3108,6 +3113,11 @@
               ]
             ]
           ]
+        ],
+        [
+          "kv",
+          "kind",
+          "linear"
         ],
         [
           "kv",

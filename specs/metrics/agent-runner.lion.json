@@ -1438,7 +1438,7 @@
     },
     {
       "name": "resolveRunnerKind",
-      "doc": "Normalizes a CLI --runner string to agy (default), cmd, lion, or lion-agent (legacy claude values normalize cleanly to agy).",
+      "doc": "Normalizes a CLI --runner string to lion (default), lion-agent, agy (also accepting legacy claude), or cmd.",
       "export": true,
       "params": [
         [
@@ -1471,18 +1471,29 @@
         [
           "if",
           [
-            "=",
-            "raw",
+            "or",
             [
-              "quote",
-              "lion-agent"
+              "=",
+              "raw",
+              [
+                "quote",
+                "agy"
+              ]
+            ],
+            [
+              "=",
+              "raw",
+              [
+                "quote",
+                "claude"
+              ]
             ]
           ],
           [
             "return",
             [
               "quote",
-              "lion-agent"
+              "agy"
             ]
           ]
         ],
@@ -1493,14 +1504,14 @@
             "raw",
             [
               "quote",
-              "lion"
+              "lion-agent"
             ]
           ],
           [
             "return",
             [
               "quote",
-              "lion"
+              "lion-agent"
             ]
           ]
         ],
@@ -1508,7 +1519,7 @@
           "return",
           [
             "quote",
-            "agy"
+            "lion"
           ]
         ]
       ]

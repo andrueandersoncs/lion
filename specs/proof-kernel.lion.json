@@ -635,6 +635,74 @@
       ]
     },
     {
+      "name": "unwrapInnerProof",
+      "doc": "Unwraps a `{ proved: true, proof: { ... } }` envelope when present, returning the inner certificate record or `undefined` for non-object values.",
+      "nullAsUndefined": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "Record<string, unknown> | undefined",
+      "body": [
+        "cond",
+        [
+          [
+            "not",
+            [
+              "isPlainObject",
+              "value"
+            ]
+          ],
+          null
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "inner",
+              [
+                "object/get",
+                "value",
+                "proof",
+                null
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "value/equals?",
+                    [
+                      "object/get",
+                      "value",
+                      "proved",
+                      false
+                    ],
+                    true
+                  ],
+                  [
+                    "isPlainObject",
+                    "inner"
+                  ]
+                ],
+                "inner"
+              ],
+              [
+                "else",
+                "value"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "isExistentialUnknown",
       "doc": "Whether a value is a well-formed chase existential unknown term `[\"some\", \"?var\", goal]`.",
       "params": [
@@ -1103,6 +1171,54 @@
             "reach"
           ],
           false
+        ]
+      ]
+    },
+    {
+      "name": "unwrapInnerProof unwraps proved envelopes, preserves bare records, and rejects primitives",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "object/get",
+            [
+              "unwrapInnerProof",
+              {
+                "proof": {
+                  "kind": "linear"
+                },
+                "proved": true
+              }
+            ],
+            "kind",
+            ""
+          ],
+          "linear"
+        ],
+        [
+          "=",
+          [
+            "object/get",
+            [
+              "unwrapInnerProof",
+              {
+                "kind": "trivial",
+                "value": true
+              }
+            ],
+            "kind",
+            ""
+          ],
+          "trivial"
+        ],
+        [
+          "=",
+          [
+            "unwrapInnerProof",
+            42
+          ],
+          null
         ]
       ]
     }

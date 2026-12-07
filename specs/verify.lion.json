@@ -11,6 +11,12 @@
       ]
     },
     {
+      "from": "@/evaluation/ast-walk",
+      "names": [
+        "walkLionAst"
+      ]
+    },
+    {
       "from": "@/evaluation/special-forms/function",
       "names": [
         "call"
@@ -39,6 +45,7 @@
       "from": "@/logic/terms",
       "names": [
         "DeferredCall",
+        "forAllGoal",
         "isPlainObject",
         "LogicForm",
         "LogicVariable"
@@ -152,6 +159,27 @@
         [
           "quote",
           "0"
+        ]
+      ]
+    },
+    {
+      "name": "TYPE_PREDICATES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          "value/number?",
+          "value/integer?",
+          "value/string?",
+          "value/boolean?",
+          "value/array?",
+          "value/object?",
+          "value/null?",
+          "value/function?",
+          "schema/fits?"
         ]
       ]
     }
@@ -617,6 +645,7 @@
     },
     {
       "name": "buildLawGoal",
+      "doc": "Builds a universally quantified algebraic law goal (`associative`, `commutative`, or `idempotent`) using `forAllGoal`; returns `undefined` for unknown law names.",
       "export": false,
       "runtimeOnly": true,
       "params": [
@@ -633,7 +662,7 @@
           "unknown"
         ]
       ],
-      "returns": "unknown",
+      "returns": "LogicForm | undefined",
       "body": [
         "begin",
         [
@@ -644,7 +673,7 @@
             "LogicVariable",
             [
               "quote",
-              "?a"
+              "a"
             ]
           ]
         ],
@@ -656,7 +685,7 @@
             "LogicVariable",
             [
               "quote",
-              "?b"
+              "b"
             ]
           ]
         ],
@@ -668,348 +697,123 @@
             "LogicVariable",
             [
               "quote",
-              "?c"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "fitA",
-          [
-            "new",
-            "LogicForm",
-            [
-              "quote",
-              "schema/fits?"
-            ],
-            [
-              "array/make",
-              "a",
-              "domain"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "fitB",
-          [
-            "new",
-            "LogicForm",
-            [
-              "quote",
-              "schema/fits?"
-            ],
-            [
-              "array/make",
-              "b",
-              "domain"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "fitC",
-          [
-            "new",
-            "LogicForm",
-            [
-              "quote",
-              "schema/fits?"
-            ],
-            [
-              "array/make",
-              "c",
-              "domain"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "law",
-            [
-              "quote",
-              "commutative"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "ab",
-              [
-                "new",
-                "DeferredCall",
-                "op",
-                "op",
-                [
-                  "array/make",
-                  "a",
-                  "b"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "ba",
-              [
-                "new",
-                "DeferredCall",
-                "op",
-                "op",
-                [
-                  "array/make",
-                  "b",
-                  "a"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "neq",
-              [
-                "new",
-                "LogicForm",
-                [
-                  "quote",
-                  "not"
-                ],
-                [
-                  "array/make",
-                  [
-                    "new",
-                    "LogicForm",
-                    [
-                      "quote",
-                      "="
-                    ],
-                    [
-                      "array/make",
-                      "ab",
-                      "ba"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              [
-                "new",
-                "LogicForm",
-                [
-                  "quote",
-                  "not"
-                ],
-                [
-                  "array/make",
-                  [
-                    "new",
-                    "LogicForm",
-                    [
-                      "quote",
-                      "exists"
-                    ],
-                    [
-                      "array/make",
-                      [
-                        "array/make",
-                        "a",
-                        "b"
-                      ],
-                      [
-                        "new",
-                        "LogicForm",
-                        [
-                          "quote",
-                          "and"
-                        ],
-                        [
-                          "array/make",
-                          "fitA",
-                          "fitB",
-                          "neq"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "law",
-            [
-              "quote",
-              "idempotent"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "aa",
-              [
-                "new",
-                "DeferredCall",
-                "op",
-                "op",
-                [
-                  "array/make",
-                  "a",
-                  "a"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "neq",
-              [
-                "new",
-                "LogicForm",
-                [
-                  "quote",
-                  "not"
-                ],
-                [
-                  "array/make",
-                  [
-                    "new",
-                    "LogicForm",
-                    [
-                      "quote",
-                      "="
-                    ],
-                    [
-                      "array/make",
-                      "aa",
-                      "a"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              [
-                "new",
-                "LogicForm",
-                [
-                  "quote",
-                  "not"
-                ],
-                [
-                  "array/make",
-                  [
-                    "new",
-                    "LogicForm",
-                    [
-                      "quote",
-                      "exists"
-                    ],
-                    [
-                      "array/make",
-                      [
-                        "array/make",
-                        "a"
-                      ],
-                      [
-                        "new",
-                        "LogicForm",
-                        [
-                          "quote",
-                          "and"
-                        ],
-                        [
-                          "array/make",
-                          "fitA",
-                          "neq"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "ab",
-          [
-            "new",
-            "DeferredCall",
-            "op",
-            "op",
-            [
-              "array/make",
-              "a",
-              "b"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "bc",
-          [
-            "new",
-            "DeferredCall",
-            "op",
-            "op",
-            [
-              "array/make",
-              "b",
               "c"
             ]
           ]
         ],
         [
           "define",
-          "lhs",
+          "opName",
           [
-            "new",
-            "DeferredCall",
-            "op",
-            "op",
+            "cond",
             [
-              "array/make",
-              "ab",
-              "c"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "rhs",
-          [
-            "new",
-            "DeferredCall",
-            "op",
-            "op",
-            [
-              "array/make",
-              "a",
-              "bc"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "neq",
-          [
-            "new",
-            "LogicForm",
-            [
-              "quote",
-              "not"
+              [
+                "=",
+                [
+                  "typeof",
+                  "op"
+                ],
+                "string"
+              ],
+              "op"
             ],
             [
-              "array/make",
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "applyOp",
+          [
+            "lambda",
+            [
+              [
+                "x",
+                "unknown"
+              ],
+              [
+                "y",
+                "unknown"
+              ]
+            ],
+            [
+              "new",
+              "DeferredCall",
+              "op",
+              "opName",
+              [
+                "array/make",
+                "x",
+                "y"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "forAllEqLaw",
+          [
+            "lambda",
+            [
+              [
+                "vars",
+                "readonly LogicVariable[]"
+              ],
+              [
+                "lhs",
+                "unknown"
+              ],
+              [
+                "rhs",
+                "unknown"
+              ]
+            ],
+            [
+              "forAllGoal",
+              [
+                ".call",
+                "vars",
+                "map",
+                [
+                  "lambda",
+                  [
+                    "v"
+                  ],
+                  [
+                    ".",
+                    "v",
+                    "name"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "vars",
+                "map",
+                [
+                  "lambda",
+                  [
+                    "v"
+                  ],
+                  [
+                    "new",
+                    "LogicForm",
+                    [
+                      "quote",
+                      "schema/fits?"
+                    ],
+                    [
+                      "array/make",
+                      "v",
+                      "domain"
+                    ]
+                  ]
+                ]
+              ],
               [
                 "new",
                 "LogicForm",
@@ -1027,50 +831,499 @@
           ]
         ],
         [
-          "return",
+          "if",
           [
-            "new",
-            "LogicForm",
+            "=",
+            "law",
             [
               "quote",
-              "not"
+              "commutative"
+            ]
+          ],
+          [
+            "return",
+            [
+              "forAllEqLaw",
+              [
+                "array/make",
+                "a",
+                "b"
+              ],
+              [
+                "applyOp",
+                "a",
+                "b"
+              ],
+              [
+                "applyOp",
+                "b",
+                "a"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "law",
+            [
+              "quote",
+              "idempotent"
+            ]
+          ],
+          [
+            "return",
+            [
+              "forAllEqLaw",
+              [
+                "array/make",
+                "a"
+              ],
+              [
+                "applyOp",
+                "a",
+                "a"
+              ],
+              "a"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "law",
+            [
+              "quote",
+              "associative"
+            ]
+          ],
+          [
+            "return",
+            [
+              "forAllEqLaw",
+              [
+                "array/make",
+                "a",
+                "b",
+                "c"
+              ],
+              [
+                "applyOp",
+                [
+                  "applyOp",
+                  "a",
+                  "b"
+                ],
+                "c"
+              ],
+              [
+                "applyOp",
+                "a",
+                [
+                  "applyOp",
+                  "b",
+                  "c"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mentionsTypePredicate",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "expr",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "let",
+          "found",
+          false
+        ],
+        [
+          "walkLionAst",
+          "expr",
+          [
+            "lambda",
+            [
+              "node"
             ],
             [
-              "array/make",
+              "if",
               [
-                "new",
-                "LogicForm",
+                "or",
+                "found",
                 [
-                  "quote",
-                  "exists"
-                ],
-                [
-                  "array/make",
+                  "and",
                   [
-                    "array/make",
-                    "a",
-                    "b",
-                    "c"
+                    "=",
+                    [
+                      "typeof",
+                      "node"
+                    ],
+                    "string"
                   ],
                   [
-                    "new",
-                    "LogicForm",
+                    ".call",
+                    "TYPE_PREDICATES",
+                    "has",
+                    "node"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set!",
+                  "found",
+                  true
+                ],
+                [
+                  "return",
+                  false
+                ]
+              ]
+            ]
+          ],
+          {
+            "trackScope": false
+          }
+        ],
+        [
+          "return",
+          "found"
+        ]
+      ]
+    },
+    {
+      "name": "proveAciOver",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "model",
+          "Model"
+        ],
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "domain",
+          "unknown"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "lawNames",
+          [
+            "array/make",
+            [
+              "quote",
+              "idempotent"
+            ],
+            [
+              "quote",
+              "commutative"
+            ],
+            [
+              "quote",
+              "associative"
+            ]
+          ],
+          "readonly string[]"
+        ],
+        [
+          "for-of",
+          "lawName",
+          "lawNames",
+          [
+            "define",
+            "goal",
+            [
+              "buildLawGoal",
+              "lawName",
+              "fn",
+              "domain"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "goal",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "refuted"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "result",
+            [
+              "yield*",
+              [
+                ".call",
+                [
+                  "proveGoal",
+                  "model",
+                  "goal"
+                ],
+                "pipe",
+                [
+                  ".call",
+                  "Effect",
+                  "catch",
+                  [
+                    "lambda",
+                    [],
                     [
-                      "quote",
-                      "and"
-                    ],
-                    [
-                      "array/make",
-                      "fitA",
-                      "fitB",
-                      "fitC",
-                      "neq"
+                      ".call",
+                      "Effect",
+                      "succeed",
+                      [
+                        "undefined"
+                      ]
                     ]
                   ]
                 ]
               ]
             ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "result",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "unknown"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "result",
+                  "proved"
+                ],
+                true
+              ]
+            ],
+            [
+              "begin",
+              [
+                "return",
+                "refuted"
+              ]
+            ]
           ]
+        ],
+        [
+          "return",
+          [
+            "quote",
+            "proved"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "certifyMergeAci",
+      "doc": "Certifies whether a user-defined two-argument merge lambda forms a join-semilattice (associative, commutative, and idempotent) using Lion's unified `forAllGoal` ACI prover.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "domain",
+          "unknown"
+        ],
+        [
+          "fallbacks",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "empty",
+          [
+            "new",
+            "Model",
+            [
+              "new",
+              "Map"
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "domain",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "=",
+                [
+                  "yield*",
+                  [
+                    "proveAciOver",
+                    "empty",
+                    "fn",
+                    "domain"
+                  ]
+                ],
+                [
+                  "quote",
+                  "proved"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "mentionsTypePredicate",
+              "body"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "fallbacks",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "let",
+          "provedAny",
+          false
+        ],
+        [
+          "for-of",
+          "fallback",
+          "fallbacks",
+          [
+            "define",
+            "status",
+            [
+              "yield*",
+              [
+                "proveAciOver",
+                "empty",
+                "fn",
+                "fallback"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "status",
+              "refuted"
+            ],
+            [
+              "begin",
+              [
+                "return",
+                false
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "status",
+              "proved"
+            ],
+            [
+              "begin",
+              [
+                "assign",
+                "provedAny",
+                "=",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "provedAny"
         ]
       ]
     },
@@ -1273,6 +1526,37 @@
               "law",
               "op",
               "domain"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "goal",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "return",
+              [
+                "yield*",
+                [
+                  "verifySpecError",
+                  [
+                    "quote",
+                    "proof/laws"
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "unknown law "
+                    ],
+                    "law"
+                  ]
+                ]
+              ]
             ]
           ],
           [

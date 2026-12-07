@@ -19,9 +19,10 @@ import {
   applyJsonPatches,
   suggestFixes,
 } from "@lionlang/core/analysis/autofix";
-import { lint } from "@lionlang/core/analysis/lint";
+import { extractHoles, lint } from "@lionlang/core/analysis/lint";
 import { LogicError, PermissionError } from "@lionlang/core/errors/evaluation";
 import { runWithMetrics } from "@lionlang/core/evaluation/evaluate";
+import { runIncomplete } from "@lionlang/core/evaluation/incomplete";
 import type {
   DatabasePermissions,
   ExecutionLimits,
@@ -558,6 +559,7 @@ export class LionRuntimeSession {
         declared,
         environment: env,
       });
+      const holes = extractHoles(decoded);
       const ok = diagnostics.every((d) => d.error === undefined);
       const patched = applyFixes
         ? applyJsonPatches(
@@ -568,6 +570,7 @@ export class LionRuntimeSession {
       return {
         diagnostics,
         fixes,
+        holes,
         lints,
         ok,
         ...(patched === undefined ? {} : { patched }),
@@ -625,12 +628,54 @@ export class LionRuntimeSession {
     });
   }
 
+  private assertMinRevision(
+    revision: number,
+    options?: {
+      readonly allowFallback?: boolean;
+      readonly minRevision?: number;
+    }
+  ): Effect.Effect<void, LogicError> {
+    const minRev = options?.minRevision;
+    if (
+      minRev !== undefined &&
+      revision < minRev &&
+      options?.allowFallback !== true
+    ) {
+      return Effect.fail(
+        new LogicError({
+          message: `Replica revision ${revision} is behind requested minRevision ${minRev}.`,
+        })
+      );
+    }
+    return Effect.void;
+  }
+
+  private evalIncompleteTarget(
+    decoded: unknown,
+    target: { readonly database: LogicDatabase; readonly revision: number }
+  ): Effect.Effect<Record<string, unknown>, unknown> {
+    const self = this;
+    return Effect.gen(function* () {
+      const report = yield* runIncomplete(decoded, self.environment, {
+        database: target.database,
+        ...(self.limits === undefined ? {} : { limits: self.limits }),
+        permissions: { readOnly: true },
+      });
+      return {
+        holeReport: report,
+        revision: target.revision,
+        value: encodeWire(report.partialResult),
+      };
+    });
+  }
+
   evalReadOnly(
     program: unknown,
     branchName?: string,
     options?: {
       readonly allowFallback?: boolean;
       readonly consistency?: ReadConsistency;
+      readonly incomplete?: boolean;
       readonly maxStalenessMs?: number;
       readonly minRevision?: number;
       readonly scopeDomain?: string;
@@ -665,16 +710,9 @@ export class LionRuntimeSession {
       ) {
         return yield* self.evalOnReplica(self.replica, decoded, options);
       }
-      if (
-        options?.minRevision !== undefined &&
-        target.revision < options.minRevision &&
-        options.allowFallback !== true
-      ) {
-        return yield* Effect.fail(
-          new LogicError({
-            message: `Replica revision ${target.revision} is behind requested minRevision ${options.minRevision}.`,
-          })
-        );
+      yield* self.assertMinRevision(target.revision, options);
+      if (options?.incomplete === true) {
+        return yield* self.evalIncompleteTarget(decoded, target);
       }
       const { metrics, value } = yield* runWithMetrics(
         decoded,
@@ -1997,6 +2035,7 @@ const dispatchEvalTool = (
       ? { allowFallback: args.allowFallback }
       : {}),
     ...(consistency === undefined ? {} : { consistency }),
+    ...(args.incomplete === true ? { incomplete: true } : {}),
     ...(typeof args.maxStalenessMs === "number"
       ? { maxStalenessMs: args.maxStalenessMs }
       : {}),

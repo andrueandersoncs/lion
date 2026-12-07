@@ -47,7 +47,9 @@
     "CoordSessionUpsertInput": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly host: CoordAgentHost;\n  readonly intent?: string | undefined;\n  readonly nowMs?: number | undefined;\n  readonly pid?: number | undefined;\n  readonly status?: CoordSessionStatus | undefined;\n  readonly taskId?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly worktree: string;\n}",
     "CoordLockAttemptInput": "{\n  readonly acquireOnFree?: boolean | undefined;\n  readonly agentId: string;\n  readonly branch?: string | undefined;\n  readonly mode?: CoordLockMode | undefined;\n  readonly nowMs?: number | undefined;\n  readonly path: string;\n  readonly taskId?: string | undefined;\n  readonly ttlMs?: number | undefined;\n}",
     "CoordBoardFeedInput": "{\n  readonly author: string;\n  readonly body: string;\n  readonly channel: string;\n  readonly createdAtMs?: number | undefined;\n  readonly kind: string;\n  readonly mentions?: readonly string[] | undefined;\n  readonly msgId: string;\n  readonly path?: string | undefined;\n  readonly taskId?: string | undefined;\n}",
-    "CoordPresenceViewItem": "{\n  readonly agentId: string;\n  readonly channel: string;\n  readonly role: string;\n  readonly status: string;\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}"
+    "CoordPresenceViewItem": "{\n  readonly agentId: string;\n  readonly channel: string;\n  readonly role: string;\n  readonly status: string;\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
+    "CoordAgentEventRecord": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly detail: string;\n  readonly eventId: string;\n  readonly eventKind: string;\n  readonly host: string;\n  readonly pathOrTool: string;\n  readonly recordedAtMs: number;\n  readonly taskId: string;\n}",
+    "CoordAgentEventInput": "{\n  readonly agentId: string;\n  readonly branch?: string | undefined;\n  readonly detail?: string | undefined;\n  readonly eventId?: string | undefined;\n  readonly eventKind: string;\n  readonly host: string;\n  readonly pathOrTool?: string | undefined;\n  readonly recordedAtMs?: number | undefined;\n  readonly taskId?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -57,7 +59,7 @@
       "runtimeOnly": true,
       "value": [
         "quote",
-        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id));"
+        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000; CREATE TABLE IF NOT EXISTS lion_agent_sessions (agent_id TEXT PRIMARY KEY, host TEXT NOT NULL, worktree TEXT NOT NULL, branch TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', intent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active', pid INTEGER NOT NULL DEFAULT 0, started_at_ms INTEGER NOT NULL, heartbeat_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, last_brief_hash TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS lion_agent_locks (path TEXT NOT NULL, agent_id TEXT NOT NULL, mode TEXT NOT NULL DEFAULT 'write', task_id TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', acquired_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL, PRIMARY KEY (path, agent_id)); CREATE TABLE IF NOT EXISTS lion_board_feed (msg_id TEXT PRIMARY KEY, channel TEXT NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, mentions_csv TEXT NOT NULL DEFAULT '', task_id TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', resolved INTEGER NOT NULL DEFAULT 0, created_at_ms INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS lion_board_feed_acks (msg_id TEXT NOT NULL, agent_id TEXT NOT NULL, ack_at_ms INTEGER NOT NULL, PRIMARY KEY (msg_id, agent_id)); CREATE TABLE IF NOT EXISTS lion_agent_events (event_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, host TEXT NOT NULL, event_kind TEXT NOT NULL, task_id TEXT NOT NULL DEFAULT '', path_or_tool TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '', branch TEXT NOT NULL DEFAULT '', recorded_at_ms INTEGER NOT NULL);"
       ]
     }
   ],
@@ -767,6 +769,93 @@
         ["define", "presence", [".call", [".call", ["global", "Array"], "from", [".call", "byAgent", "values"]], "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "b", "updatedAtMs"], [".", "a", "updatedAtMs"]]]]],
         ["define", "activeAgents", [".", [".call", "presence", "filter", ["lambda", ["p"], ["!=", [".", "p", "status"], ["quote", "offline"]]]], "length"]],
         ["return", { "activeAgents": "activeAgents", "presence": "presence" }]
+      ]
+    },
+    {
+      "name": "appendCoordAgentEvent",
+      "export": true,
+      "doc": "Appends a live agent activity event into lion_agent_events (auto-pruned to the latest 1000 rows for bounded <2ms hook/worker telemetry).",
+      "params": [
+        ["storePath", "string"],
+        ["input", "CoordAgentEventInput"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "now", ["??", [".", "input", "recordedAtMs"], [".call", ["global", "Date"], "now"]]],
+        ["define", "evId", ["??", [".", "input", "eventId"], ["template", ["quote", "ev-"], "now", ["quote", "-"], [".call", [".call", [".call", ["global", "Math"], "random"], "toString", 36], "slice", 2, 8]]]],
+        ["define", "db", ["openCoordSqlite", "storePath"]],
+        [
+          "try-finally",
+          [
+            "begin",
+            [
+              ".call",
+              [".call", "db", "prepare", ["quote", "INSERT OR REPLACE INTO lion_agent_events (event_id, agent_id, host, event_kind, task_id, path_or_tool, detail, branch, recorded_at_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"]],
+              "run",
+              "evId",
+              [".", "input", "agentId"],
+              [".", "input", "host"],
+              [".", "input", "eventKind"],
+              [".call", ["??", [".", "input", "taskId"], ["quote", ""]], "slice", 0, 120],
+              [".call", ["??", [".", "input", "pathOrTool"], ["quote", ""]], "slice", 0, 200],
+              [".call", ["??", [".", "input", "detail"], ["quote", ""]], "slice", 0, 320],
+              [".call", ["??", [".", "input", "branch"], ["quote", ""]], "slice", 0, 120],
+              "now"
+            ],
+            [".call", [".call", "db", "prepare", ["quote", "DELETE FROM lion_agent_events WHERE event_id NOT IN (SELECT event_id FROM lion_agent_events ORDER BY recorded_at_ms DESC LIMIT 1000)"]], "run"]
+          ],
+          [".call", "db", "close"]
+        ]
+      ]
+    },
+    {
+      "name": "readCoordAgentEvents",
+      "export": true,
+      "doc": "Reads recent live agent activity events from lion_agent_events ordered newest-first for Mission Control visibility.",
+      "params": [
+        ["storePath", "string"],
+        ["limit", "number", 250]
+      ],
+      "returns": "readonly CoordAgentEventRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["and", ["!=", "storePath", ["quote", ":memory:"]], ["not", ["existsSync", "storePath"]]], ["return", ["array/make"]]],
+        ["define", "safeLimit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 1000, [".call", ["global", "Math"], "floor", "limit"]]]],
+        ["define", "db", ["openCoordSqlite", "storePath"]],
+        [
+          "try-finally",
+          [
+            "begin",
+            ["define", "rows", ["as", [".call", [".call", "db", "prepare", ["quote", "SELECT event_id, agent_id, host, event_kind, task_id, path_or_tool, detail, branch, recorded_at_ms FROM lion_agent_events ORDER BY recorded_at_ms DESC LIMIT ?"]], "all", "safeLimit"], "readonly Record<string, unknown>[]"]],
+            [
+              "return",
+              [
+                ".call",
+                "rows",
+                "map",
+                [
+                  "lambda",
+                  ["r"],
+                  {
+                    "agentId": ["ts/call", ["global", "String"], ["??", [".", "r", "agent_id"], ["quote", ""]]],
+                    "branch": ["ts/call", ["global", "String"], ["??", [".", "r", "branch"], ["quote", ""]]],
+                    "detail": ["ts/call", ["global", "String"], ["??", [".", "r", "detail"], ["quote", ""]]],
+                    "eventId": ["ts/call", ["global", "String"], ["??", [".", "r", "event_id"], ["quote", ""]]],
+                    "eventKind": ["ts/call", ["global", "String"], ["??", [".", "r", "event_kind"], ["quote", ""]]],
+                    "host": ["ts/call", ["global", "String"], ["??", [".", "r", "host"], ["quote", ""]]],
+                    "pathOrTool": ["ts/call", ["global", "String"], ["??", [".", "r", "path_or_tool"], ["quote", ""]]],
+                    "recordedAtMs": ["ts/call", ["global", "Number"], ["??", [".", "r", "recorded_at_ms"], 0]],
+                    "taskId": ["ts/call", ["global", "String"], ["??", [".", "r", "task_id"], ["quote", ""]]]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [".call", "db", "close"]
+        ]
       ]
     }
   ]

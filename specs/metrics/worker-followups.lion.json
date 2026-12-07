@@ -1833,6 +1833,38 @@
                           "fu",
                           "magnitude"
                         ],
+                        "provenance": {
+                          "enqueuedBy": [
+                            "quote",
+                            "worker-followups"
+                          ],
+                          "goalId": [
+                            "quote",
+                            "zero-prompt-closure-100"
+                          ],
+                          "originKind": [
+                            "quote",
+                            "followup"
+                          ],
+                          "originRef": "parentTaskId",
+                          "rationale": [
+                            "template",
+                            [
+                              "quote",
+                              "Automatic followup from "
+                            ],
+                            "parentTaskId",
+                            [
+                              "quote",
+                              ": "
+                            ],
+                            [
+                              ".",
+                              "fu",
+                              "title"
+                            ]
+                          ]
+                        },
                         "title": [
                           ".",
                           "fu",

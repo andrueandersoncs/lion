@@ -6,55 +6,107 @@
   "imports": [
     {
       "from": "node:child_process",
-      "names": ["spawn", "spawnSync"]
+      "names": [
+        "spawn",
+        "spawnSync"
+      ]
     },
     {
       "from": "node:fs",
-      "names": ["appendFileSync", "existsSync", "mkdirSync", "readFileSync"]
+      "names": [
+        "appendFileSync",
+        "existsSync",
+        "mkdirSync",
+        "readFileSync"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["dirname", "join"]
+      "names": [
+        "dirname",
+        "join"
+      ]
     },
     {
       "from": "./git-env.ts",
-      "names": ["cleanGitEnv"]
+      "names": [
+        "cleanGitEnv"
+      ]
     },
     {
       "from": "./merge-queue-cli.ts",
-      "names": ["DEFAULT_MERGE_VALIDATE_CMD", "gitExec as gitInDir"]
+      "names": [
+        "DEFAULT_MERGE_VALIDATE_CMD",
+        "gitExec as gitInDir",
+        "labelGateCommand",
+        "splitShellGateSteps"
+      ]
     },
     {
       "from": "./ops-alignment.ts",
-      "names": ["DEFAULT_USER_PRINCIPLES", "formatActivePrinciplesPromptBlock"],
-      "typeNames": ["OpsUserPrincipleItem"]
+      "names": [
+        "DEFAULT_USER_PRINCIPLES",
+        "formatActivePrinciplesPromptBlock"
+      ],
+      "typeNames": [
+        "OpsUserPrincipleItem"
+      ]
     },
     {
       "from": "./project-db-collectors.ts",
-      "names": ["resolveSharedProjectDbPath"]
+      "names": [
+        "resolveSharedProjectDbPath"
+      ]
     },
     {
       "from": "./worker-memory-loop.ts",
-      "names": ["formatPromptGuardrailsSection"],
-      "typeNames": ["PromptMemoryGuardrailItem"]
+      "names": [
+        "formatPromptGuardrailsSection"
+      ],
+      "typeNames": [
+        "PromptMemoryGuardrailItem"
+      ]
     },
     {
       "from": "./worker-procedure-kernel.ts",
-      "names": ["inferTaskKind", "isFeatureMagnitude"]
+      "names": [
+        "inferTaskKind",
+        "isFeatureMagnitude"
+      ]
+    },
+    {
+      "from": "./work-provenance.ts",
+      "typeNames": [
+        "WorkGoalFeedbackRow",
+        "WorkGoalRow"
+      ]
     }
   ],
   "interfaces": {
     "WorkerResumeContext": "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly mergedCleanly: boolean;\n  readonly missingDeliverables: readonly string[];\n}"
   },
-  "constants": [],
+  "constants": [
+    {
+      "name": "DEFAULT_HEARTBEAT_SUMMARY_EVERY",
+      "export": true,
+      "type": "number",
+      "value": 4
+    }
+  ],
   "functions": [
     {
       "name": "appendWorkerLogLine",
       "doc": "Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers.",
       "export": true,
       "params": [
-        ["logPath", "string"],
-        ["line", "string"]
+        [
+          "logPath",
+          "string"
+        ],
+        [
+          "line",
+          "string"
+        ]
       ],
       "returns": "void",
       "runtimeOnly": true,
@@ -62,97 +114,468 @@
         "try",
         [
           "block",
-          ["define", "clean", [".call", "line", "trim"]],
-          ["if", ["=", [".", "clean", "length"], 0], ["return"]],
-          ["mkdirSync", ["dirname", "logPath"], { "recursive": true }],
-          ["define", "ts", [".call", [".call", ["new", "Date"], "toISOString"], "slice", 11, 19]],
-          ["appendFileSync", "logPath", ["template", ["quote", "["], "ts", ["quote", "] "], [".call", "clean", "slice", 0, 280], ["quote", "\n"]], ["quote", "utf8"]]
+          [
+            "define",
+            "clean",
+            [
+              ".call",
+              "line",
+              "trim"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "clean",
+                "length"
+              ],
+              0
+            ],
+            [
+              "return"
+            ]
+          ],
+          [
+            "mkdirSync",
+            [
+              "dirname",
+              "logPath"
+            ],
+            {
+              "recursive": true
+            }
+          ],
+          [
+            "define",
+            "ts",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  "new",
+                  "Date"
+                ],
+                "toISOString"
+              ],
+              "slice",
+              11,
+              19
+            ]
+          ],
+          [
+            "appendFileSync",
+            "logPath",
+            [
+              "template",
+              [
+                "quote",
+                "["
+              ],
+              "ts",
+              [
+                "quote",
+                "] "
+              ],
+              [
+                ".call",
+                "clean",
+                "slice",
+                0,
+                280
+              ],
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "quote",
+              "utf8"
+            ]
+          ]
         ],
         "logErr",
-        ["undefined"]
+        [
+          "undefined"
+        ]
       ]
     },
     {
       "name": "sanitizeBranchSegment",
       "doc": "Normalizes a task ID into a safe git branch name segment.",
       "export": true,
-      "params": [["raw", "string"]],
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "out", ["quote", ""], "string"],
+        [
+          "let",
+          "out",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
         [
           "for-range",
           "i",
           0,
-          [".", "raw", "length"],
+          [
+            ".",
+            "raw",
+            "length"
+          ],
           [
             "block",
-            ["define", "ch", [".call", "raw", "charAt", "i"]],
-            ["define", "code", [".call", "raw", "charCodeAt", "i"]],
+            [
+              "define",
+              "ch",
+              [
+                ".call",
+                "raw",
+                "charAt",
+                "i"
+              ]
+            ],
+            [
+              "define",
+              "code",
+              [
+                ".call",
+                "raw",
+                "charCodeAt",
+                "i"
+              ]
+            ],
             [
               "define",
               "safe",
               [
                 "or",
-                ["and", ["number/greaterThanOrEqualTo", "code", 97], ["number/lessThanOrEqualTo", "code", 122]],
-                ["and", ["number/greaterThanOrEqualTo", "code", 65], ["number/lessThanOrEqualTo", "code", 90]],
-                ["and", ["number/greaterThanOrEqualTo", "code", 48], ["number/lessThanOrEqualTo", "code", 57]],
-                ["=", "ch", ["quote", "-"]],
-                ["=", "ch", ["quote", "_"]]
+                [
+                  "and",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "code",
+                    97
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "code",
+                    122
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "code",
+                    65
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "code",
+                    90
+                  ]
+                ],
+                [
+                  "and",
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "code",
+                    48
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "code",
+                    57
+                  ]
+                ],
+                [
+                  "=",
+                  "ch",
+                  [
+                    "quote",
+                    "-"
+                  ]
+                ],
+                [
+                  "=",
+                  "ch",
+                  [
+                    "quote",
+                    "_"
+                  ]
+                ]
               ]
             ],
-            ["set!", "out", ["template", "out", ["if", "safe", "ch", ["quote", "-"]]]]
+            [
+              "set!",
+              "out",
+              [
+                "template",
+                "out",
+                [
+                  "if",
+                  "safe",
+                  "ch",
+                  [
+                    "quote",
+                    "-"
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
-        ["return", ["if", ["number/greaterThan", [".", "out", "length"], 0], "out", ["quote", "task"]]]
+        [
+          "return",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "out",
+                "length"
+              ],
+              0
+            ],
+            "out",
+            [
+              "quote",
+              "task"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "parsePorcelainZPaths",
       "doc": "Parses NUL-delimited `git status --porcelain -z -uall` output without trimming leading status spaces, preserving leading dots on dotfiles and skipping rename source tokens.",
       "export": true,
-      "params": [["rawStdout", "string"]],
+      "params": [
+        [
+          "rawStdout",
+          "string"
+        ]
+      ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "out", ["as", ["array/make"], "string[]"]],
-        ["define", "tokens", [".call", "rawStdout", "split", ["quote", "\u0000"]]],
-        ["let", "i", 0, "number"],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "tokens",
+          [
+            ".call",
+            "rawStdout",
+            "split",
+            [
+              "quote",
+              "\u0000"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "i",
+          0,
+          "number"
+        ],
         [
           "while",
-          ["number/lessThan", "i", [".", "tokens", "length"]],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "tokens",
+              "length"
+            ]
+          ],
           [
             "block",
-            ["define", "tok", ["??", ["index", "tokens", "i"], ["quote", ""]]],
+            [
+              "define",
+              "tok",
+              [
+                "??",
+                [
+                  "index",
+                  "tokens",
+                  "i"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
             [
               "if",
-              ["number/greaterThan", [".", "tok", "length"], 3],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "tok",
+                  "length"
+                ],
+                3
+              ],
               [
                 "block",
-                ["define", "xy", [".call", "tok", "slice", 0, 2]],
-                ["define", "filePath", [".call", "tok", "slice", 3]],
-                ["if", ["number/greaterThan", [".", "filePath", "length"], 0], [".call", "out", "push", "filePath"]],
+                [
+                  "define",
+                  "xy",
+                  [
+                    ".call",
+                    "tok",
+                    "slice",
+                    0,
+                    2
+                  ]
+                ],
+                [
+                  "define",
+                  "filePath",
+                  [
+                    ".call",
+                    "tok",
+                    "slice",
+                    3
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "filePath",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    "filePath"
+                  ]
+                ],
                 [
                   "define",
                   "isRename",
                   [
                     "or",
-                    ["=", [".call", "xy", "charAt", 0], ["quote", "R"]],
-                    ["=", [".call", "xy", "charAt", 0], ["quote", "C"]],
-                    ["=", [".call", "xy", "charAt", 1], ["quote", "R"]],
-                    ["=", [".call", "xy", "charAt", 1], ["quote", "C"]]
+                    [
+                      "=",
+                      [
+                        ".call",
+                        "xy",
+                        "charAt",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "R"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".call",
+                        "xy",
+                        "charAt",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "C"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".call",
+                        "xy",
+                        "charAt",
+                        1
+                      ],
+                      [
+                        "quote",
+                        "R"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".call",
+                        "xy",
+                        "charAt",
+                        1
+                      ],
+                      [
+                        "quote",
+                        "C"
+                      ]
+                    ]
                   ]
                 ],
-                ["set!", "i", ["number/add", "i", ["if", "isRename", 2, 1]]]
+                [
+                  "set!",
+                  "i",
+                  [
+                    "number/add",
+                    "i",
+                    [
+                      "if",
+                      "isRename",
+                      2,
+                      1
+                    ]
+                  ]
+                ]
               ],
-              ["set!", "i", ["number/add", "i", 1]]
+              [
+                "set!",
+                "i",
+                [
+                  "number/add",
+                  "i",
+                  1
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -160,26 +583,99 @@
       "export": true,
       "doc": "Collects sorted repo-relative paths modified since baseSha or untracked in a worker worktree.",
       "params": [
-        ["wtDir", "string"],
-        ["baseSha", "string"]
+        [
+          "wtDir",
+          "string"
+        ],
+        [
+          "baseSha",
+          "string"
+        ]
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "paths", ["new", "Set<string>"]],
-        ["define", "diffRes", ["gitInDir", "wtDir", ["array/make", ["quote", "diff"], ["quote", "--name-only"], "baseSha"]]],
+        [
+          "define",
+          "paths",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "diffRes",
+          [
+            "gitInDir",
+            "wtDir",
+            [
+              "array/make",
+              [
+                "quote",
+                "diff"
+              ],
+              [
+                "quote",
+                "--name-only"
+              ],
+              "baseSha"
+            ]
+          ]
+        ],
         [
           "if",
-          [".", "diffRes", "ok"],
+          [
+            ".",
+            "diffRes",
+            "ok"
+          ],
           [
             "for-of",
             "rawLine",
-            [".call", [".", "diffRes", "stdout"], "split", ["quote", "\n"]],
+            [
+              ".call",
+              [
+                ".",
+                "diffRes",
+                "stdout"
+              ],
+              "split",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
             [
               "block",
-              ["define", "trimmed", [".call", "rawLine", "trim"]],
-              ["if", ["number/greaterThan", [".", "trimmed", "length"], 0], [".call", "paths", "add", "trimmed"]]
+              [
+                "define",
+                "trimmed",
+                [
+                  ".call",
+                  "rawLine",
+                  "trim"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "trimmed",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  ".call",
+                  "paths",
+                  "add",
+                  "trimmed"
+                ]
+              ]
             ]
           ]
         ],
@@ -188,22 +684,94 @@
           "stRes",
           [
             "spawnSync",
-            ["quote", "git"],
-            ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-z"], ["quote", "-uall"]],
-            { "cwd": "wtDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "status"
+              ],
+              [
+                "quote",
+                "--porcelain"
+              ],
+              [
+                "quote",
+                "-z"
+              ],
+              [
+                "quote",
+                "-uall"
+              ]
+            ],
+            {
+              "cwd": "wtDir",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "cleanGitEnv"
+              ]
+            }
           ]
         ],
         [
           "if",
-          ["=", [".", "stRes", "status"], 0],
+          [
+            "=",
+            [
+              ".",
+              "stRes",
+              "status"
+            ],
+            0
+          ],
           [
             "for-of",
             "entry",
-            ["parsePorcelainZPaths", ["??", [".", "stRes", "stdout"], ["quote", ""]]],
-            [".call", "paths", "add", "entry"]
+            [
+              "parsePorcelainZPaths",
+              [
+                "??",
+                [
+                  ".",
+                  "stRes",
+                  "stdout"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "paths",
+              "add",
+              "entry"
+            ]
           ]
         ],
-        ["return", [".call", [".call", ["global", "Array"], "from", "paths"], "sort"]]
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "from",
+              "paths"
+            ],
+            "sort"
+          ]
+        ]
       ]
     },
     {
@@ -211,142 +779,883 @@
       "doc": "Resolves the cross-worktree shared worker run report directory alongside the shared SQLite Project DB so Mission Control and resuming workers share reports across every git worktree.",
       "export": true,
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string | undefined = undefined"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined = undefined"
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
-      "body": ["join", ["dirname", ["resolveSharedProjectDbPath", "repoRoot", "storePath"]], ["quote", "lion-worker-runs"]]
+      "body": [
+        "join",
+        [
+          "dirname",
+          [
+            "resolveSharedProjectDbPath",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
+          "quote",
+          "lion-worker-runs"
+        ]
+      ]
     },
     {
       "name": "findPriorWipContext",
       "export": true,
       "doc": "Finds the most recent prior epoch branch with ahead commits for WIP resumption across worker retries.",
       "params": [
-        ["repoRoot", "string"],
-        ["storePath", "string"],
-        ["taskId", "string"],
-        ["currentEpoch", "number"],
-        ["baseSha", "string"]
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string"
+        ],
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "currentEpoch",
+          "number"
+        ],
+        [
+          "baseSha",
+          "string"
+        ]
       ],
       "returns": "{ readonly branch: string; readonly changedFiles: readonly string[]; readonly missingDeliverables: readonly string[] } | undefined",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "seg", ["sanitizeBranchSegment", "taskId"]],
-        ["define", "sharedDir", ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"]],
-        ["let", "prev", ["number/subtract", "currentEpoch", 1], "number"],
+        [
+          "define",
+          "seg",
+          [
+            "sanitizeBranchSegment",
+            "taskId"
+          ]
+        ],
+        [
+          "define",
+          "sharedDir",
+          [
+            "resolveSharedWorkerRunsDir",
+            "repoRoot",
+            "storePath"
+          ]
+        ],
+        [
+          "let",
+          "prev",
+          [
+            "number/subtract",
+            "currentEpoch",
+            1
+          ],
+          "number"
+        ],
         [
           "while",
-          ["number/greaterThanOrEqualTo", "prev", 1],
+          [
+            "number/greaterThanOrEqualTo",
+            "prev",
+            1
+          ],
           [
             "block",
-            ["define", "cand", ["template", ["quote", "worker/"], "seg", ["quote", "-e"], "prev"]],
-            ["define", "refRes", ["gitInDir", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["quote", "--quiet"], ["template", ["quote", "refs/heads/"], "cand"]]]],
             [
-              "if",
-              [".", "refRes", "ok"],
+              "define",
+              "cand",
               [
-                "block",
-                ["define", "cntRes", ["gitInDir", "repoRoot", ["array/make", ["quote", "rev-list"], ["quote", "--count"], ["template", "baseSha", ["quote", ".."], "cand"]]]],
-                ["define", "ahead", ["if", [".", "cntRes", "ok"], [".call", ["global", "Number"], "parseInt", [".call", [".", "cntRes", "stdout"], "trim"], 10], 0]],
+                "template",
                 [
-                  "if",
-                  ["and", [".call", ["global", "Number"], "isFinite", "ahead"], ["number/greaterThan", "ahead", 0]],
+                  "quote",
+                  "worker/"
+                ],
+                "seg",
+                [
+                  "quote",
+                  "-e"
+                ],
+                "prev"
+              ]
+            ],
+            [
+              "define",
+              "refRes",
+              [
+                "gitInDir",
+                "repoRoot",
+                [
+                  "array/make",
                   [
-                    "block",
-                    ["let", "priorFiles", ["as", ["array/make"], "readonly string[]"], "readonly string[]"],
-                    ["let", "priorMissing", ["as", ["array/make"], "readonly string[]"], "readonly string[]"],
-                    ["define", "reportFile", ["template", "seg", ["quote", "-e"], "prev", ["quote", ".json"]]],
-                    ["define", "sharedReport", ["join", "sharedDir", "reportFile"]],
-                    ["define", "legacyReport", ["join", "repoRoot", ["quote", ".cache/worker-runs"], "reportFile"]],
-                    ["define", "priorReport", ["if", ["existsSync", "sharedReport"], "sharedReport", "legacyReport"]],
+                    "quote",
+                    "rev-parse"
+                  ],
+                  [
+                    "quote",
+                    "--verify"
+                  ],
+                  [
+                    "quote",
+                    "--quiet"
+                  ],
+                  [
+                    "template",
                     [
-                      "if",
-                      ["existsSync", "priorReport"],
-                      [
-                        "try",
-                        [
-                          "block",
-                          ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "priorReport", ["quote", "utf8"]]], "Record<string, unknown>"]],
-                          ["if", [".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "changedFiles"]]], ["set!", "priorFiles", [".call", ["as", ["index", "raw", ["quote", "changedFiles"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]]]],
-                          ["if", [".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "missingDeliverables"]]], ["set!", "priorMissing", [".call", ["as", ["index", "raw", ["quote", "missingDeliverables"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]]]]
-                        ],
-                        "readErr",
-                        ["undefined"]
-                      ]
+                      "quote",
+                      "refs/heads/"
                     ],
-                    [
-                      "if",
-                      ["=", [".", "priorFiles", "length"], 0],
-                      [
-                        "block",
-                        ["define", "dRes", ["gitInDir", "repoRoot", ["array/make", ["quote", "diff"], ["quote", "--name-only"], ["template", "baseSha", ["quote", "..."], "cand"]]]],
-                        ["if", [".", "dRes", "ok"], ["set!", "priorFiles", [".call", [".call", [".call", [".", "dRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]], "filter", ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]]]]
-                      ]
-                    ],
-                    ["return", { "branch": "cand", "changedFiles": "priorFiles", "missingDeliverables": "priorMissing" }]
+                    "cand"
                   ]
                 ]
               ]
             ],
-            ["set!", "prev", ["number/subtract", "prev", 1]]
+            [
+              "if",
+              [
+                ".",
+                "refRes",
+                "ok"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "cntRes",
+                  [
+                    "gitInDir",
+                    "repoRoot",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "rev-list"
+                      ],
+                      [
+                        "quote",
+                        "--count"
+                      ],
+                      [
+                        "template",
+                        "baseSha",
+                        [
+                          "quote",
+                          ".."
+                        ],
+                        "cand"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "ahead",
+                  [
+                    "if",
+                    [
+                      ".",
+                      "cntRes",
+                      "ok"
+                    ],
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      "parseInt",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "cntRes",
+                          "stdout"
+                        ],
+                        "trim"
+                      ],
+                      10
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      "isFinite",
+                      "ahead"
+                    ],
+                    [
+                      "number/greaterThan",
+                      "ahead",
+                      0
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "let",
+                      "priorFiles",
+                      [
+                        "as",
+                        [
+                          "array/make"
+                        ],
+                        "readonly string[]"
+                      ],
+                      "readonly string[]"
+                    ],
+                    [
+                      "let",
+                      "priorMissing",
+                      [
+                        "as",
+                        [
+                          "array/make"
+                        ],
+                        "readonly string[]"
+                      ],
+                      "readonly string[]"
+                    ],
+                    [
+                      "define",
+                      "reportFile",
+                      [
+                        "template",
+                        "seg",
+                        [
+                          "quote",
+                          "-e"
+                        ],
+                        "prev",
+                        [
+                          "quote",
+                          ".json"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "sharedReport",
+                      [
+                        "join",
+                        "sharedDir",
+                        "reportFile"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "legacyReport",
+                      [
+                        "join",
+                        "repoRoot",
+                        [
+                          "quote",
+                          ".cache/worker-runs"
+                        ],
+                        "reportFile"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "priorReport",
+                      [
+                        "if",
+                        [
+                          "existsSync",
+                          "sharedReport"
+                        ],
+                        "sharedReport",
+                        "legacyReport"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "existsSync",
+                        "priorReport"
+                      ],
+                      [
+                        "try",
+                        [
+                          "block",
+                          [
+                            "define",
+                            "raw",
+                            [
+                              "as",
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "JSON"
+                                ],
+                                "parse",
+                                [
+                                  "readFileSync",
+                                  "priorReport",
+                                  [
+                                    "quote",
+                                    "utf8"
+                                  ]
+                                ]
+                              ],
+                              "Record<string, unknown>"
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Array"
+                              ],
+                              "isArray",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "changedFiles"
+                                ]
+                              ]
+                            ],
+                            [
+                              "set!",
+                              "priorFiles",
+                              [
+                                ".call",
+                                [
+                                  "as",
+                                  [
+                                    "index",
+                                    "raw",
+                                    [
+                                      "quote",
+                                      "changedFiles"
+                                    ]
+                                  ],
+                                  "unknown[]"
+                                ],
+                                "map",
+                                [
+                                  "lambda",
+                                  [
+                                    [
+                                      "x",
+                                      "unknown"
+                                    ]
+                                  ],
+                                  [
+                                    "ts/call",
+                                    [
+                                      "global",
+                                      "String"
+                                    ],
+                                    "x"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Array"
+                              ],
+                              "isArray",
+                              [
+                                "index",
+                                "raw",
+                                [
+                                  "quote",
+                                  "missingDeliverables"
+                                ]
+                              ]
+                            ],
+                            [
+                              "set!",
+                              "priorMissing",
+                              [
+                                ".call",
+                                [
+                                  "as",
+                                  [
+                                    "index",
+                                    "raw",
+                                    [
+                                      "quote",
+                                      "missingDeliverables"
+                                    ]
+                                  ],
+                                  "unknown[]"
+                                ],
+                                "map",
+                                [
+                                  "lambda",
+                                  [
+                                    [
+                                      "x",
+                                      "unknown"
+                                    ]
+                                  ],
+                                  [
+                                    "ts/call",
+                                    [
+                                      "global",
+                                      "String"
+                                    ],
+                                    "x"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        "readErr",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "priorFiles",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        "block",
+                        [
+                          "define",
+                          "dRes",
+                          [
+                            "gitInDir",
+                            "repoRoot",
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "diff"
+                              ],
+                              [
+                                "quote",
+                                "--name-only"
+                              ],
+                              [
+                                "template",
+                                "baseSha",
+                                [
+                                  "quote",
+                                  "..."
+                                ],
+                                "cand"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            ".",
+                            "dRes",
+                            "ok"
+                          ],
+                          [
+                            "set!",
+                            "priorFiles",
+                            [
+                              ".call",
+                              [
+                                ".call",
+                                [
+                                  ".call",
+                                  [
+                                    ".",
+                                    "dRes",
+                                    "stdout"
+                                  ],
+                                  "split",
+                                  [
+                                    "quote",
+                                    "\n"
+                                  ]
+                                ],
+                                "map",
+                                [
+                                  "lambda",
+                                  [
+                                    [
+                                      "l",
+                                      "string"
+                                    ]
+                                  ],
+                                  [
+                                    ".call",
+                                    "l",
+                                    "trim"
+                                  ]
+                                ]
+                              ],
+                              "filter",
+                              [
+                                "lambda",
+                                [
+                                  [
+                                    "l",
+                                    "string"
+                                  ]
+                                ],
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    ".",
+                                    "l",
+                                    "length"
+                                  ],
+                                  0
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      {
+                        "branch": "cand",
+                        "changedFiles": "priorFiles",
+                        "missingDeliverables": "priorMissing"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "prev",
+              [
+                "number/subtract",
+                "prev",
+                1
+              ]
+            ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
       "name": "buildWorkerPrompt",
-      "doc": "Builds the full Lion Procedure instruction prompt for an autonomous worker including DB-first preflight, reified plan, property tests, live docs-model/blog publishing, friction recording, optional prior-WIP resume context, and research probe verification.",
+      "doc": "Builds the full Lion Procedure instruction prompt for an autonomous worker including DB-first preflight, reified plan, property tests, live docs-model/blog publishing, friction recording, optional prior-WIP resume context, active goals/feedback, and research probe verification.",
       "export": true,
       "params": [
-        ["taskId", "string"],
-        ["taskTitle", "string | undefined"],
-        ["agentId", "string"],
-        ["epoch", "number"],
-        ["branch", "string"],
-        ["magnitude", "string = \"M\""],
-        ["resumeContext", "WorkerResumeContext | undefined = undefined"],
-        ["guardrails", "readonly PromptMemoryGuardrailItem[] | undefined = undefined"],
-        ["userPrinciples", "readonly OpsUserPrincipleItem[] | undefined = undefined"]
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "taskTitle",
+          "string | undefined"
+        ],
+        [
+          "agentId",
+          "string"
+        ],
+        [
+          "epoch",
+          "number"
+        ],
+        [
+          "branch",
+          "string"
+        ],
+        [
+          "magnitude",
+          "string = \"M\""
+        ],
+        [
+          "resumeContext",
+          "WorkerResumeContext | undefined = undefined"
+        ],
+        [
+          "guardrails",
+          "readonly PromptMemoryGuardrailItem[] | undefined = undefined"
+        ],
+        [
+          "userPrinciples",
+          "readonly OpsUserPrincipleItem[] | undefined = undefined"
+        ],
+        [
+          "activeGoals",
+          "readonly WorkGoalRow[] | undefined = undefined"
+        ],
+        [
+          "goalFeedback",
+          "readonly WorkGoalFeedbackRow[] | undefined = undefined"
+        ]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "isResearch", [".call", "taskId", "startsWith", ["quote", "res-"]]],
-        ["define", "taskKind", ["inferTaskKind", "taskId", ["??", "taskTitle", "taskId"]]],
-        ["define", "needsFullProcedure", ["or", ["isFeatureMagnitude", "magnitude"], "isResearch"]],
-        ["define", "guardrailSection", ["if", ["!=", "guardrails", ["undefined"]], ["formatPromptGuardrailsSection", "guardrails"], ["quote", ""]]],
-        ["define", "principlesSection", ["formatActivePrinciplesPromptBlock", ["??", "userPrinciples", "DEFAULT_USER_PRINCIPLES"]]],
+        [
+          "define",
+          "isResearch",
+          [
+            ".call",
+            "taskId",
+            "startsWith",
+            [
+              "quote",
+              "res-"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "taskKind",
+          [
+            "inferTaskKind",
+            "taskId",
+            [
+              "??",
+              "taskTitle",
+              "taskId"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "needsFullProcedure",
+          [
+            "or",
+            [
+              "isFeatureMagnitude",
+              "magnitude"
+            ],
+            "isResearch"
+          ]
+        ],
+        [
+          "define",
+          "guardrailSection",
+          [
+            "if",
+            [
+              "!=",
+              "guardrails",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "formatPromptGuardrailsSection",
+              "guardrails"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "principlesSection",
+          [
+            "formatActivePrinciplesPromptBlock",
+            [
+              "??",
+              "userPrinciples",
+              "DEFAULT_USER_PRINCIPLES"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "goalsSection",
+          [
+            "formatActiveGoalsPromptBlock",
+            "activeGoals",
+            "goalFeedback"
+          ]
+        ],
         [
           "define",
           "resumeSection",
           [
             "if",
-            ["=", "resumeContext", ["undefined"]],
-            ["quote", ""],
+            [
+              "=",
+              "resumeContext",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "quote",
+              ""
+            ],
             [
               "if",
-              [".", "resumeContext", "mergedCleanly"],
               [
-                "template",
-                ["quote", "\nResume context: Prior partial WIP from branch `"],
-                [".", "resumeContext", "branch"],
-                ["quote", "` has already been merged into this worktree ("],
-                ["if", ["number/greaterThan", [".", [".", "resumeContext", "changedFiles"], "length"], 0], [".call", [".", "resumeContext", "changedFiles"], "join", ["quote", ", "]], ["quote", "existing checkpoint commit"]],
-                ["quote", "). Inspect and build upon the existing files instead of rewriting from scratch"],
-                ["if", ["number/greaterThan", [".", [".", "resumeContext", "missingDeliverables"], "length"], 0], ["template", ["quote", ", and complete remaining missing deliverables: "], [".call", [".", "resumeContext", "missingDeliverables"], "join", ["quote", ", "]]], ["quote", ""]],
-                ["quote", ".\n"]
+                ".",
+                "resumeContext",
+                "mergedCleanly"
               ],
               [
                 "template",
-                ["quote", "\nResume context: Prior partial WIP branch `"],
-                [".", "resumeContext", "branch"],
-                ["quote", "` conflicted with latest base; this worktree starts clean. You may inspect `git show "],
-                [".", "resumeContext", "branch"],
-                ["quote", "` to reuse prior work.\n"]
+                [
+                  "quote",
+                  "\nResume context: Prior partial WIP from branch `"
+                ],
+                [
+                  ".",
+                  "resumeContext",
+                  "branch"
+                ],
+                [
+                  "quote",
+                  "` has already been merged into this worktree ("
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "resumeContext",
+                        "changedFiles"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "resumeContext",
+                      "changedFiles"
+                    ],
+                    "join",
+                    [
+                      "quote",
+                      ", "
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "existing checkpoint commit"
+                  ]
+                ],
+                [
+                  "quote",
+                  "). Inspect and build upon the existing files instead of rewriting from scratch"
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "resumeContext",
+                        "missingDeliverables"
+                      ],
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      ", and complete remaining missing deliverables: "
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "resumeContext",
+                        "missingDeliverables"
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        ", "
+                      ]
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "quote",
+                  ".\n"
+                ]
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "\nResume context: Prior partial WIP branch `"
+                ],
+                [
+                  ".",
+                  "resumeContext",
+                  "branch"
+                ],
+                [
+                  "quote",
+                  "` conflicted with latest base; this worktree starts clean. You may inspect `git show "
+                ],
+                [
+                  ".",
+                  "resumeContext",
+                  "branch"
+                ],
+                [
+                  "quote",
+                  "` to reuse prior work.\n"
+                ]
               ]
             ]
           ]
@@ -359,58 +1668,186 @@
             "needsFullProcedure",
             [
               "template",
-              ["quote", "\nFull Lion Procedure (required for magnitude "],
+              [
+                "quote",
+                "\nFull Lion Procedure (required for magnitude "
+              ],
               "magnitude",
-              ["quote", " / "],
+              [
+                "quote",
+                " / "
+              ],
               "taskKind",
-              ["quote", " tasks per AGENTS.md):\n1. Implement apps and features IN LION directly (generate TypeScript from declarative `specs/` ONLY at an unavoidable host boundary, never hand-edit generated TS). Include (a) formal specifications using Lion's proof features (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/valid?`) and (b) a TLA+ behavioral model (`proof/invariant`, `proof/bmc` with injected-bug counterexample, `proof/liveness` with fairness `wf`/`sf`, `proof/refines`) when introducing stateful protocols or new capabilities.\n2. Reify your plan in Lion via `bun run history new-note <topic>`, confirm `bun run history plan <topic>` starts `[TODO]`, reach `plan_complete` (verified independently by the orchestrator!), and run `bun run history write && bun run history check`.\n3. Write property-based tests (`it.prop`/`it.effect.prop` — example-only tests fail the procedure gate) verifying your changes and run `bunx vitest run <your-test-files>`; if touching `@lionlang/core`, run `bun run measure --against main`, `bun run bench --against main`, and `bun run scale --against main`.\n"],
+              [
+                "quote",
+                " tasks per AGENTS.md):\n1. Implement apps and features IN LION directly (generate TypeScript from declarative `specs/` ONLY at an unavoidable host boundary, never hand-edit generated TS). Include (a) formal specifications using Lion's proof features (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/valid?`) and (b) a TLA+ behavioral model (`proof/invariant`, `proof/bmc` with injected-bug counterexample, `proof/liveness` with fairness `wf`/`sf`, `proof/refines`) when introducing stateful protocols or new capabilities.\n2. Reify your plan in Lion via `bun run history new-note <topic>`, confirm `bun run history plan <topic>` starts `[TODO]`, reach `plan_complete` (verified independently by the orchestrator!), and run `bun run history write && bun run history check`.\n3. Write property-based tests (`it.prop`/`it.effect.prop` — example-only tests fail the procedure gate) verifying your changes and run `bunx vitest run <your-test-files>`; if touching `@lionlang/core`, run `bun run measure --against main`, `bun run bench --against main`, and `bun run scale --against main`.\n"
+              ],
               [
                 "if",
-                ["=", "taskKind", ["quote", "refactor"]],
-                ["quote", "4. Update `docs-model/` if user-facing behavior changed and run `bun run docs` (a marketing blog post is optional for internal refactors).\n"],
-                ["quote", "4. Update `docs-model/` and publish a live website blog post at `docs-model/blog/<slug>.json` (with runnable examples, measured facts, and Twitter/X summary), run `bun run docs`, and confirm `bun run compare main --docs`.\n"]
+                [
+                  "=",
+                  "taskKind",
+                  [
+                    "quote",
+                    "refactor"
+                  ]
+                ],
+                [
+                  "quote",
+                  "4. Update `docs-model/` if user-facing behavior changed and run `bun run docs` (a marketing blog post is optional for internal refactors).\n"
+                ],
+                [
+                  "quote",
+                  "4. Update `docs-model/` and publish a live website blog post at `docs-model/blog/<slug>.json` (with runnable examples, measured facts, and Twitter/X summary), run `bun run docs`, and confirm `bun run compare main --docs`.\n"
+                ]
               ],
-              ["quote", "5. When you hit structural friction, record root-cause class lessons in `policy/friction/<topic>.json`.\nSpec DSL & lint guardrails (avoid M-task extract/lint bounces): use `[\"as\", expr, \"Type\"]` (never `ts/as`), `[\"or\", ...]` (never `||`), `[\"spread\", expr]` inside `[\"array/make\", ...]` (never `\"...\"`), `[\"global\", \"Array\"]` in `.call`, theorem `\"goal\"` (never `\"claim\"`), keep function cyclomatic complexity <= 14 with zero unused imports/symbols, and always run `bun run fix` before `bun run check`.\n"],
+              [
+                "quote",
+                "5. When you hit structural friction, record root-cause class lessons in `policy/friction/<topic>.json`.\nSpec DSL & lint guardrails (avoid M-task extract/lint bounces): use `[\"as\", expr, \"Type\"]` (never `ts/as`), `[\"or\", ...]` (never `||`), `[\"spread\", expr]` inside `[\"array/make\", ...]` (never `\"...\"`), `[\"global\", \"Array\"]` in `.call`, theorem `\"goal\"` (never `\"claim\"`), keep function cyclomatic complexity <= 14 with zero unused imports/symbols, and always run `bun run fix` before `bun run check`.\n"
+              ],
               [
                 "if",
                 "isResearch",
-                ["quote", "6. Because this is a research-promoted task (`res-*`), read the referenced `research/runs/<run>/report.md` and `research/probes/capabilities/<run>.json` first, honor every recorded caveat/mitigation, run `(cd research && node ../skills/lion-research/scripts/replay.mjs)`, and confirm the candidate's live capability probe(s) flip in `bun run research-runner roadmap`.\n"],
-                ["quote", ""]
+                [
+                  "quote",
+                  "6. Because this is a research-promoted task (`res-*`), read the referenced `research/runs/<run>/report.md` and `research/probes/capabilities/<run>.json` first, honor every recorded caveat/mitigation, run `(cd research && node ../skills/lion-research/scripts/replay.mjs)`, and confirm the candidate's live capability probe(s) flip in `bun run research-runner roadmap`.\n"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
               ]
             ],
-            ["quote", ""]
+            [
+              "quote",
+              ""
+            ]
           ]
         ],
         [
           "return",
           [
             "template",
-            ["quote", "Autonomous Lion worker "],
+            [
+              "quote",
+              "Autonomous Lion worker "
+            ],
             "agentId",
-            ["quote", " on branch "],
+            [
+              "quote",
+              " on branch "
+            ],
             "branch",
-            ["quote", " (epoch "],
+            [
+              "quote",
+              " (epoch "
+            ],
             "epoch",
-            ["quote", ", magnitude "],
+            [
+              "quote",
+              ", magnitude "
+            ],
             "magnitude",
-            ["quote", ") executing queued work/task `"],
+            [
+              "quote",
+              ") executing queued work/task `"
+            ],
             "taskId",
-            ["quote", "`.\nTask instruction: "],
-            ["??", "taskTitle", "taskId"],
+            [
+              "quote",
+              "`.\nTask instruction: "
+            ],
+            [
+              "??",
+              "taskTitle",
+              "taskId"
+            ],
             "resumeSection",
             "principlesSection",
+            "goalsSection",
             "guardrailSection",
-            ["quote", "\nDB-first v3 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files."],
+            [
+              "quote",
+              "\nDB-first v3 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files. Every new feature MUST be immediately wired into Mission Control (`bun run ops`) and `AGENTS.md` (`docs-model/repo/agents.json`) so autonomous R&D immediately dogfoods it. Any time your task involves enumerating a finite set or combinatorial pairs `A × B`, follow AGENTS.md Goal #13: recursively define the enclosing domain -> intensional Datalog concept rules -> complete enumeration -> sub-entity/option/pair enumerations via `proof/prove` + `proof/valid? = true` with universal omission sensitivity and counterfactual `assuming` retraction at every level."
+            ],
             "featureChecklist",
             [
               "if",
-              ["or", [".call", "taskId", "startsWith", ["quote", "followup-"]], [".call", "taskId", "startsWith", ["quote", "reconcile-"]]],
-              ["quote", "This is a bounded depth-1 follow-up/reconcile task: stay strictly scoped to this task and do NOT emit FOLLOWUP: lines.\n"],
-              ["quote", "If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as `FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>` so the worker orchestrator automatically enqueues them into `work/task`.\n"]
+              [
+                "or",
+                [
+                  ".call",
+                  "taskId",
+                  "startsWith",
+                  [
+                    "quote",
+                    "followup-"
+                  ]
+                ],
+                [
+                  ".call",
+                  "taskId",
+                  "startsWith",
+                  [
+                    "quote",
+                    "reconcile-"
+                  ]
+                ],
+                [
+                  ".call",
+                  "taskId",
+                  "startsWith",
+                  [
+                    "quote",
+                    "cleanup-"
+                  ]
+                ],
+                [
+                  ".call",
+                  "taskId",
+                  "startsWith",
+                  [
+                    "quote",
+                    "wire-"
+                  ]
+                ],
+                [
+                  ".call",
+                  "taskId",
+                  "startsWith",
+                  [
+                    "quote",
+                    "qa-capture-"
+                  ]
+                ],
+                [
+                  ".call",
+                  "taskId",
+                  "startsWith",
+                  [
+                    "quote",
+                    "qa-fix-"
+                  ]
+                ]
+              ],
+              [
+                "quote",
+                "This is a bounded depth-1 derived task: stay strictly scoped to this task and do NOT emit FOLLOWUP: lines.\n"
+              ],
+              [
+                "quote",
+                "If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as `FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>` so the worker orchestrator automatically enqueues them into `work/task`.\n"
+              ]
             ],
-            ["quote", "Independent quality bar (enforced before merge): run `bun run fix && bun run extract --changed && "],
+            [
+              "quote",
+              "Independent quality bar (enforced before merge): run `bun run fix && bun run extract --changed && "
+            ],
             "DEFAULT_MERGE_VALIDATE_CMD",
-            ["quote", " && bun run build` and verify every new test and history plan passes. Leave your verified changes in the working tree without running `git commit` (the orchestrator independently re-verifies your worktree, runs self-repair if anything fails, persists shared run telemetry, and lands cleanly via the generated-file-aware speculative merge queue).\n"]
+            [
+              "quote",
+              " && bun run build` and verify every new test and history plan passes. Leave your verified changes in the working tree without running `git commit` (the orchestrator independently re-verifies your worktree, runs self-repair if anything fails, persists shared run telemetry, and lands cleanly via the generated-file-aware speculative merge queue).\n"
+            ]
           ]
         ]
       ]
@@ -420,9 +1857,18 @@
       "export": true,
       "doc": "Runs a subprocess asynchronously with sanitized git environment and collects stdout/stderr.",
       "params": [
-        ["cmd", "string"],
-        ["args", "readonly string[]"],
-        ["cwd", "string"]
+        [
+          "cmd",
+          "string"
+        ],
+        [
+          "args",
+          "readonly string[]"
+        ],
+        [
+          "cwd",
+          "string"
+        ]
       ],
       "returns": "Promise<{ readonly ok: boolean; readonly stderr: string; readonly stdout: string }>",
       "runtimeOnly": true,
@@ -433,40 +1879,2250 @@
           "Promise<{ readonly ok: boolean; readonly stderr: string; readonly stdout: string }>",
           [
             "lambda",
-            ["resolvePromise"],
+            [
+              "resolvePromise"
+            ],
             [
               "begin",
-              ["define", "child", ["spawn", "cmd", ["array/make", ["spread", "args"]], { "cwd": "cwd", "env": ["cleanGitEnv"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }]],
-              ["define", "outChunks", ["array/make"], "string[]"],
-              ["define", "errChunks", ["array/make"], "string[]"],
-              [".call", [".", "child", "stdout"], "setEncoding", ["quote", "utf8"]],
-              [".call", [".", "child", "stderr"], "setEncoding", ["quote", "utf8"]],
-              [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "outChunks", "push", ["ts/call", ["global", "String"], "c"]]]],
-              [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "errChunks", "push", ["ts/call", ["global", "String"], "c"]]]],
-              ["let", "done", false, "boolean"],
+              [
+                "define",
+                "child",
+                [
+                  "spawn",
+                  "cmd",
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      "args"
+                    ]
+                  ],
+                  {
+                    "cwd": "cwd",
+                    "env": [
+                      "cleanGitEnv"
+                    ],
+                    "stdio": [
+                      "array/make",
+                      [
+                        "quote",
+                        "ignore"
+                      ],
+                      [
+                        "quote",
+                        "pipe"
+                      ],
+                      [
+                        "quote",
+                        "pipe"
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              [
+                "define",
+                "outChunks",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ],
+              [
+                "define",
+                "errChunks",
+                [
+                  "array/make"
+                ],
+                "string[]"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "child",
+                  "stdout"
+                ],
+                "setEncoding",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "child",
+                  "stderr"
+                ],
+                "setEncoding",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "child",
+                  "stdout"
+                ],
+                "on",
+                [
+                  "quote",
+                  "data"
+                ],
+                [
+                  "lambda",
+                  [
+                    "c"
+                  ],
+                  [
+                    ".call",
+                    "outChunks",
+                    "push",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "c"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "child",
+                  "stderr"
+                ],
+                "on",
+                [
+                  "quote",
+                  "data"
+                ],
+                [
+                  "lambda",
+                  [
+                    "c"
+                  ],
+                  [
+                    ".call",
+                    "errChunks",
+                    "push",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "c"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "let",
+                "done",
+                false,
+                "boolean"
+              ],
               [
                 "define",
                 "finish",
                 [
                   "lambda",
-                  ["ok", "extraErr"],
+                  [
+                    "ok",
+                    "extraErr"
+                  ],
                   [
                     "begin",
-                    ["if", "done", ["return"]],
-                    ["set!", "done", true],
-                    ["define", "stderr", [".call", [".call", "errChunks", "join", ["quote", ""]], "trim"]],
-                    ["ts/call", "resolvePromise", { "ok": "ok", "stderr": ["cond", [["=", "extraErr", ["undefined"]], "stderr"], ["else", ["template", "stderr", ["quote", " "], "extraErr"]]], "stdout": [".call", [".call", "outChunks", "join", ["quote", ""]], "trim"] }]
+                    [
+                      "if",
+                      "done",
+                      [
+                        "return"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "done",
+                      true
+                    ],
+                    [
+                      "define",
+                      "stderr",
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          "errChunks",
+                          "join",
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ],
+                        "trim"
+                      ]
+                    ],
+                    [
+                      "ts/call",
+                      "resolvePromise",
+                      {
+                        "ok": "ok",
+                        "stderr": [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "extraErr",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            "stderr"
+                          ],
+                          [
+                            "else",
+                            [
+                              "template",
+                              "stderr",
+                              [
+                                "quote",
+                                " "
+                              ],
+                              "extraErr"
+                            ]
+                          ]
+                        ],
+                        "stdout": [
+                          ".call",
+                          [
+                            ".call",
+                            "outChunks",
+                            "join",
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ],
+                          "trim"
+                        ]
+                      }
+                    ]
                   ]
                 ],
                 "(ok: boolean, extraErr: string | undefined) => void"
               ],
-              [".call", "child", "on", ["quote", "error"], ["lambda", ["e"], ["ts/call", "finish", false, ["ts/call", ["global", "String"], "e"]]]],
-              [".call", "child", "on", ["quote", "close"], ["lambda", ["code"], ["ts/call", "finish", ["=", "code", 0], ["undefined"]]]]
+              [
+                ".call",
+                "child",
+                "on",
+                [
+                  "quote",
+                  "error"
+                ],
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    "ts/call",
+                    "finish",
+                    false,
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "e"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "child",
+                "on",
+                [
+                  "quote",
+                  "close"
+                ],
+                [
+                  "lambda",
+                  [
+                    "code"
+                  ],
+                  [
+                    "ts/call",
+                    "finish",
+                    [
+                      "=",
+                      "code",
+                      0
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ]
       ]
+    },
+    {
+      "name": "formatActiveGoalsPromptBlock",
+      "doc": "Formats active Mission Control goals and recent human alignment feedback into a concise worker prompt section.",
+      "export": true,
+      "params": [
+        [
+          "goals",
+          "readonly WorkGoalRow[] | undefined"
+        ],
+        [
+          "feedback",
+          "readonly WorkGoalFeedbackRow[] | undefined"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "activeGoals",
+          [
+            ".call",
+            [
+              "??",
+              "goals",
+              [
+                "array/make"
+              ]
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                "g"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "g",
+                  "status"
+                ],
+                [
+                  "quote",
+                  "active"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "recentFb",
+          [
+            ".call",
+            [
+              "??",
+              "feedback",
+              [
+                "array/make"
+              ]
+            ],
+            "slice",
+            0,
+            5
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              [
+                ".",
+                "activeGoals",
+                "length"
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                ".",
+                "recentFb",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lines",
+          [
+            "as",
+            [
+              "array/make",
+              [
+                "quote",
+                "\nActive Mission Control Goals & Operator Feedback (hill-climb these targets):"
+              ]
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "for-of",
+          "g",
+          [
+            ".call",
+            "activeGoals",
+            "slice",
+            0,
+            6
+          ],
+          [
+            ".call",
+            "lines",
+            "push",
+            [
+              "template",
+              [
+                "quote",
+                "- ["
+              ],
+              [
+                ".",
+                "g",
+                "goalId"
+              ],
+              [
+                "quote",
+                "] "
+              ],
+              [
+                ".",
+                "g",
+                "title"
+              ],
+              [
+                "quote",
+                " (metric="
+              ],
+              [
+                ".",
+                "g",
+                "metricName"
+              ],
+              [
+                "quote",
+                ", target="
+              ],
+              [
+                ".",
+                "g",
+                "targetValue"
+              ],
+              [
+                "quote",
+                ", dir="
+              ],
+              [
+                ".",
+                "g",
+                "direction"
+              ],
+              [
+                "quote",
+                ")"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "fb",
+          "recentFb",
+          [
+            ".call",
+            "lines",
+            "push",
+            [
+              "template",
+              [
+                "quote",
+                "- Feedback on "
+              ],
+              [
+                ".",
+                "fb",
+                "goalId"
+              ],
+              [
+                "quote",
+                " ("
+              ],
+              [
+                ".",
+                "fb",
+                "action"
+              ],
+              [
+                "quote",
+                "): "
+              ],
+              [
+                ".",
+                "fb",
+                "note"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              ".call",
+              "lines",
+              "join",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "normalizeWorkerGateLabel",
+      "export": true,
+      "doc": "Normalizes the active worker phase/gate label for heartbeat annotations, defaulting blank values to running and capping length at 64 chars.",
+      "params": [
+        [
+          "gate",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "trimmed",
+          [
+            "string/trim",
+            "gate"
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "=",
+              [
+                "string/length",
+                "trimmed"
+              ],
+              0
+            ],
+            [
+              "quote",
+              "running"
+            ]
+          ],
+          [
+            [
+              "number/greaterThan",
+              [
+                "string/length",
+                "trimmed"
+              ],
+              64
+            ],
+            [
+              "string/slice",
+              "trimmed",
+              0,
+              64
+            ]
+          ],
+          [
+            "else",
+            "trimmed"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldEmitWorkerHeartbeatLog",
+      "export": true,
+      "doc": "Deduplication guard for worker heartbeat log lines: always emits immediately when the active gate changes and otherwise only once every summaryEvery ticks (clamped >= 1) so Managed Process Logs stay informative without flooding.",
+      "params": [
+        [
+          "lastEmittedGate",
+          "string"
+        ],
+        [
+          "currentGate",
+          "string"
+        ],
+        [
+          "suppressedSinceEmit",
+          "number"
+        ],
+        [
+          "summaryEvery",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "cadence",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "summaryEvery",
+                1
+              ],
+              1
+            ],
+            [
+              "else",
+              "summaryEvery"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sup",
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "suppressedSinceEmit",
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              "suppressedSinceEmit"
+            ]
+          ]
+        ],
+        [
+          "or",
+          [
+            "not",
+            [
+              "=",
+              "lastEmittedGate",
+              "currentGate"
+            ]
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            [
+              "number/add",
+              "sup",
+              1
+            ],
+            "cadence"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "nextHeartbeatSuppressedCount",
+      "export": true,
+      "doc": "Advances the consecutive suppressed-heartbeat counter: resets to 0 when a heartbeat log line is emitted and increments by 1 when suppressed.",
+      "params": [
+        [
+          "emitted",
+          "boolean"
+        ],
+        [
+          "suppressedSinceEmit",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          "emitted",
+          0
+        ],
+        [
+          "else",
+          [
+            "number/add",
+            [
+              "cond",
+              [
+                [
+                  "number/lessThan",
+                  "suppressedSinceEmit",
+                  0
+                ],
+                0
+              ],
+              [
+                "else",
+                "suppressedSinceEmit"
+              ]
+            ],
+            1
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatWorkerHeartbeatLogLine",
+      "export": true,
+      "doc": "Formats a worker heartbeat log line annotated with the active gate name and optional suppressed duplicate count.",
+      "params": [
+        [
+          "agentId",
+          "string"
+        ],
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "activeGate",
+          "string"
+        ],
+        [
+          "suppressedCount",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "gate",
+          [
+            "normalizeWorkerGateLabel",
+            "activeGate"
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "number/greaterThan",
+              "suppressedCount",
+              0
+            ],
+            [
+              "string/concat",
+              [
+                "quote",
+                "["
+              ],
+              "agentId",
+              [
+                "quote",
+                "] heartbeat "
+              ],
+              "taskId",
+              [
+                "quote",
+                " [gate="
+              ],
+              "gate",
+              [
+                "quote",
+                "] (lease renewed, +"
+              ],
+              [
+                "number/toString",
+                "suppressedCount"
+              ],
+              [
+                "quote",
+                " suppressed)"
+              ]
+            ]
+          ],
+          [
+            "else",
+            [
+              "string/concat",
+              [
+                "quote",
+                "["
+              ],
+              "agentId",
+              [
+                "quote",
+                "] heartbeat "
+              ],
+              "taskId",
+              [
+                "quote",
+                " [gate="
+              ],
+              "gate",
+              [
+                "quote",
+                "] (lease renewed)"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitDedupedWorkerHeartbeat",
+      "export": true,
+      "doc": "Updates deduplication state and writes an active-gate-annotated worker heartbeat line to stderr and the worker log file only on gate transitions or cadence boundaries.",
+      "params": [
+        [
+          "state",
+          "{ lastGate: string; suppressed: number }"
+        ],
+        [
+          "agentId",
+          "string"
+        ],
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "activeGate",
+          "string"
+        ],
+        [
+          "workerLogPath",
+          "string"
+        ],
+        [
+          "summaryEvery",
+          "number",
+          "DEFAULT_HEARTBEAT_SUMMARY_EVERY"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "gateLabel",
+          [
+            "normalizeWorkerGateLabel",
+            "activeGate"
+          ]
+        ],
+        [
+          "define",
+          "emitHb",
+          [
+            "shouldEmitWorkerHeartbeatLog",
+            [
+              ".",
+              "state",
+              "lastGate"
+            ],
+            "gateLabel",
+            [
+              ".",
+              "state",
+              "suppressed"
+            ],
+            "summaryEvery"
+          ]
+        ],
+        [
+          "if",
+          "emitHb",
+          [
+            "block",
+            [
+              "define",
+              "supReport",
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "state",
+                    "lastGate"
+                  ],
+                  "gateLabel"
+                ],
+                [
+                  ".",
+                  "state",
+                  "suppressed"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "hbLine",
+              [
+                "formatWorkerHeartbeatLogLine",
+                "agentId",
+                "taskId",
+                "gateLabel",
+                "supReport"
+              ]
+            ],
+            [
+              "set!",
+              [
+                ".",
+                "state",
+                "lastGate"
+              ],
+              "gateLabel"
+            ],
+            [
+              "set!",
+              [
+                ".",
+                "state",
+                "suppressed"
+              ],
+              [
+                "nextHeartbeatSuppressedCount",
+                true,
+                [
+                  ".",
+                  "state",
+                  "suppressed"
+                ]
+              ]
+            ],
+            [
+              "appendWorkerLogLine",
+              "workerLogPath",
+              "hbLine"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "stderr"
+              ],
+              "write",
+              [
+                "template",
+                "hbLine",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ]
+            ],
+            [
+              "return",
+              true
+            ]
+          ]
+        ],
+        [
+          "set!",
+          [
+            ".",
+            "state",
+            "suppressed"
+          ],
+          [
+            "nextHeartbeatSuppressedCount",
+            false,
+            [
+              ".",
+              "state",
+              "suppressed"
+            ]
+          ]
+        ],
+        [
+          "return",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "runWorkerValidateGatePipeline",
+      "export": true,
+      "doc": "Executes a worker validation command gate-by-gate while updating the active gate name for heartbeats and streaming explicit per-gate progress lines to stderr and the worker log.",
+      "async": true,
+      "params": [
+        [
+          "wtDir",
+          "string"
+        ],
+        [
+          "validateCmd",
+          "string"
+        ],
+        [
+          "agentId",
+          "string"
+        ],
+        [
+          "workerLogPath",
+          "string"
+        ],
+        [
+          "setActiveGate",
+          "(gate: string) => void"
+        ]
+      ],
+      "returns": "Promise<{ readonly failedGate?: string | undefined; readonly ok: boolean; readonly output: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "steps",
+          [
+            "splitShellGateSteps",
+            "validateCmd"
+          ]
+        ],
+        [
+          "define",
+          "total",
+          [
+            ".",
+            "steps",
+            "length"
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          0,
+          "total",
+          [
+            "block",
+            [
+              "define",
+              "step",
+              [
+                "??",
+                [
+                  "index",
+                  "steps",
+                  "i"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "define",
+              "gateName",
+              [
+                "labelGateCommand",
+                "step"
+              ]
+            ],
+            [
+              "define",
+              "stepNum",
+              [
+                "number/add",
+                "i",
+                1
+              ]
+            ],
+            [
+              "ts/call",
+              "setActiveGate",
+              [
+                "template",
+                [
+                  "quote",
+                  "verify:"
+                ],
+                "gateName"
+              ]
+            ],
+            [
+              "define",
+              "startLine",
+              [
+                "template",
+                [
+                  "quote",
+                  "["
+                ],
+                "agentId",
+                [
+                  "quote",
+                  "] verify ["
+                ],
+                "stepNum",
+                [
+                  "quote",
+                  "/"
+                ],
+                "total",
+                [
+                  "quote",
+                  "] "
+                ],
+                "gateName",
+                [
+                  "quote",
+                  " (running)"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "stderr"
+              ],
+              "write",
+              [
+                "template",
+                "startLine",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ]
+            ],
+            [
+              "appendWorkerLogLine",
+              "workerLogPath",
+              "startLine"
+            ],
+            [
+              "define",
+              "t0",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ]
+            ],
+            [
+              "define",
+              "vRes",
+              [
+                "ts/await",
+                [
+                  "execCmdAsync",
+                  [
+                    "quote",
+                    "sh"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "-c"
+                    ],
+                    "step"
+                  ],
+                  "wtDir"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "sec",
+              [
+                "number/divide",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "round",
+                  [
+                    "number/divide",
+                    [
+                      "number/subtract",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ],
+                      "t0"
+                    ],
+                    100
+                  ]
+                ],
+                10
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".",
+                  "vRes",
+                  "ok"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "failLine",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "["
+                    ],
+                    "agentId",
+                    [
+                      "quote",
+                      "] verify ["
+                    ],
+                    "stepNum",
+                    [
+                      "quote",
+                      "/"
+                    ],
+                    "total",
+                    [
+                      "quote",
+                      "] "
+                    ],
+                    "gateName",
+                    [
+                      "quote",
+                      " (failed, "
+                    ],
+                    "sec",
+                    [
+                      "quote",
+                      "s)"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    [
+                      "global",
+                      "process"
+                    ],
+                    "stderr"
+                  ],
+                  "write",
+                  [
+                    "template",
+                    "failLine",
+                    [
+                      "quote",
+                      "\n"
+                    ]
+                  ]
+                ],
+                [
+                  "appendWorkerLogLine",
+                  "workerLogPath",
+                  "failLine"
+                ],
+                [
+                  "return",
+                  {
+                    "failedGate": "gateName",
+                    "ok": false,
+                    "output": [
+                      ".call",
+                      [
+                        "template",
+                        [
+                          ".",
+                          "vRes",
+                          "stdout"
+                        ],
+                        [
+                          "quote",
+                          "\n"
+                        ],
+                        [
+                          ".",
+                          "vRes",
+                          "stderr"
+                        ]
+                      ],
+                      "trim"
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "define",
+              "okLine",
+              [
+                "template",
+                [
+                  "quote",
+                  "["
+                ],
+                "agentId",
+                [
+                  "quote",
+                  "] verify ["
+                ],
+                "stepNum",
+                [
+                  "quote",
+                  "/"
+                ],
+                "total",
+                [
+                  "quote",
+                  "] "
+                ],
+                "gateName",
+                [
+                  "quote",
+                  " (ok, "
+                ],
+                "sec",
+                [
+                  "quote",
+                  "s)"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "stderr"
+              ],
+              "write",
+              [
+                "template",
+                "okLine",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ]
+            ],
+            [
+              "appendWorkerLogLine",
+              "workerLogPath",
+              "okLine"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "ok": true,
+            "output": [
+              "quote",
+              ""
+            ]
+          }
+        ]
+      ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "normalizeWorkerGateLabel defaults blank gates to running and preserves explicit gate names",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "normalizeWorkerGateLabel",
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "quote",
+            "running"
+          ]
+        ],
+        [
+          "=",
+          [
+            "normalizeWorkerGateLabel",
+            [
+              "quote",
+              "   "
+            ]
+          ],
+          [
+            "quote",
+            "running"
+          ]
+        ],
+        [
+          "=",
+          [
+            "normalizeWorkerGateLabel",
+            [
+              "quote",
+              "verify:typecheck"
+            ]
+          ],
+          [
+            "quote",
+            "verify:typecheck"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldEmitWorkerHeartbeatLog emits on gate changes, suppresses intermediate duplicate ticks, and emits on cadence boundary",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "shouldEmitWorkerHeartbeatLog",
+            [
+              "quote",
+              ""
+            ],
+            [
+              "quote",
+              "agent"
+            ],
+            0,
+            4
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldEmitWorkerHeartbeatLog",
+            [
+              "quote",
+              "agent"
+            ],
+            [
+              "quote",
+              "verify:policy"
+            ],
+            1,
+            4
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldEmitWorkerHeartbeatLog",
+            [
+              "quote",
+              "verify:policy"
+            ],
+            [
+              "quote",
+              "verify:policy"
+            ],
+            0,
+            4
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldEmitWorkerHeartbeatLog",
+            [
+              "quote",
+              "verify:policy"
+            ],
+            [
+              "quote",
+              "verify:policy"
+            ],
+            2,
+            4
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldEmitWorkerHeartbeatLog",
+            [
+              "quote",
+              "verify:policy"
+            ],
+            [
+              "quote",
+              "verify:policy"
+            ],
+            3,
+            4
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldEmitWorkerHeartbeatLog",
+            [
+              "quote",
+              "verify:policy"
+            ],
+            [
+              "quote",
+              "verify:policy"
+            ],
+            0,
+            1
+          ],
+          true
+        ]
+      ]
+    },
+    {
+      "name": "formatWorkerHeartbeatLogLine annotates active gate and appends suppressed count iff positive",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "formatWorkerHeartbeatLogLine",
+            [
+              "quote",
+              "worker-1"
+            ],
+            [
+              "quote",
+              "t-1"
+            ],
+            [
+              "quote",
+              "verify:affected --run"
+            ],
+            0
+          ],
+          [
+            "quote",
+            "[worker-1] heartbeat t-1 [gate=verify:affected --run] (lease renewed)"
+          ]
+        ],
+        [
+          "=",
+          [
+            "formatWorkerHeartbeatLogLine",
+            [
+              "quote",
+              "worker-1"
+            ],
+            [
+              "quote",
+              "t-1"
+            ],
+            [
+              "quote",
+              "verify:affected --run"
+            ],
+            3
+          ],
+          [
+            "quote",
+            "[worker-1] heartbeat t-1 [gate=verify:affected --run] (lease renewed, +3 suppressed)"
+          ]
+        ],
+        [
+          "=",
+          [
+            "formatWorkerHeartbeatLogLine",
+            [
+              "quote",
+              "worker-1"
+            ],
+            [
+              "quote",
+              "t-1"
+            ],
+            [
+              "quote",
+              ""
+            ],
+            0
+          ],
+          [
+            "quote",
+            "[worker-1] heartbeat t-1 [gate=running] (lease renewed)"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldEmitWorkerHeartbeatLog universally suppresses below cadence on unchanged gate for all integers",
+      "goal": [
+        "not",
+        [
+          "and",
+          [
+            "value/integer?",
+            "?sup"
+          ],
+          [
+            "value/integer?",
+            "?cad"
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "?sup",
+            0
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "?cad",
+            2
+          ],
+          [
+            "number/lessThan",
+            [
+              "number/add",
+              "?sup",
+              1
+            ],
+            "?cad"
+          ],
+          [
+            "=",
+            [
+              "shouldEmitWorkerHeartbeatLog",
+              [
+                "quote",
+                "verify:check"
+              ],
+              [
+                "quote",
+                "verify:check"
+              ],
+              "?sup",
+              "?cad"
+            ],
+            true
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldEmitWorkerHeartbeatLog universally emits at or above cadence on unchanged gate for all integers",
+      "goal": [
+        "not",
+        [
+          "and",
+          [
+            "value/integer?",
+            "?sup"
+          ],
+          [
+            "value/integer?",
+            "?cad"
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "?sup",
+            0
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "?cad",
+            1
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            [
+              "number/add",
+              "?sup",
+              1
+            ],
+            "?cad"
+          ],
+          [
+            "=",
+            [
+              "shouldEmitWorkerHeartbeatLog",
+              [
+                "quote",
+                "verify:check"
+              ],
+              [
+                "quote",
+                "verify:check"
+              ],
+              "?sup",
+              "?cad"
+            ],
+            false
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "worker heartbeat deduplication state machine preserves bounded suppression, no log amplification, and tick conservation",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "ticks": "value/integer?",
+          "emitted": "value/integer?",
+          "suppressed": "value/integer?",
+          "gateId": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "suppressed"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "gateId"
+                ]
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "number/lessThan",
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ],
+                  1
+                ],
+                4
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "ticks"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "ticks"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ],
+                [
+                  "nextHeartbeatSuppressedCount",
+                  false,
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ],
+                  1
+                ],
+                4
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "ticks"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "ticks"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ],
+                [
+                  "nextHeartbeatSuppressedCount",
+                  true,
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "ticks"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "ticks"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ],
+                [
+                  "nextHeartbeatSuppressedCount",
+                  true,
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "suppressed"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "gateId"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "gateId"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "suppressed"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/lessThan",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "suppressed"
+                ]
+              ],
+              4
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "number/add",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "suppressed"
+                  ]
+                ]
+              ],
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "ticks"
+                ]
+              ]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
 }

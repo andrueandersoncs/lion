@@ -2104,6 +2104,42 @@ dialog.lion-ui-dialog:not([open]),
   max-width: 100%;
 }
 
+.lion-ui-media {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.5rem;
+  margin: 0;
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-md);
+}
+.lion-ui-media-video,
+.lion-ui-media-img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  background: #000;
+  border-radius: var(--lion-ui-radius-sm);
+}
+.lion-ui-media-caption {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--lion-ui-muted);
+}
+.lion-ui-media-empty {
+  padding: 1rem;
+  font-size: 0.84rem;
+  color: var(--lion-ui-muted);
+  text-align: center;
+  border: 1px dashed var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lion-ui-button,
   .lion-ui-toggle-track,
@@ -3937,7 +3973,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/metrics&quot;,
       0,
-      282,
+      291,
       &quot;Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release&quot;,
       &quot;#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy&quot;,
       [
@@ -3955,7 +3991,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/core&quot;,
       1,
-      162,
+      166,
       &quot;153/163 files spec-extracted above a 10-file TS host boundary: Lisp evaluator, exact math, schemas, Datalog±, Datomic, Lean prover, SAT/SMT/Opt, TLA+, Prolly/LSM/ObjectStore/CALM/Quorum, analysis/lint&quot;,
       &quot;#1 Scheme / Racket · #2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #4 Datomic / DataScript · #5 Lean 4 / Coq · #6 Z3 / CP-SAT / E-Graphs · #7 TLA+ / Apalache / TLAPS / TLC · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler&quot;,
       [
@@ -3978,7 +4014,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/ui&quot;,
       2,
-      42,
+      43,
       &quot;45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts&quot;,
       &quot;#10 Verified UI / Formal UX / Moldable IDE&quot;,
       [
@@ -4031,7 +4067,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/site-runtime&quot;,
       5,
-      22,
+      23,
       &quot;Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes &amp; speed budgets, llms.txt, sharded Research Viewer, live HEAD capability probes, artifact gallery&quot;,
       &quot;#14 Executable Docs / History / Agent Skills&quot;,
       [
@@ -6201,9 +6237,9 @@ body {
     [
       &quot;ref_section&quot;,
       &quot;ui&quot;,
-      &quot;47 ui/* Primitives &amp; 10 Formal Craft Skills (@lionlang/ui)&quot;,
+      &quot;48 ui/* Primitives &amp; 10 Formal Craft Skills (@lionlang/ui)&quot;,
       &quot;Verified from packages/ui/src/types.ts and packages/ui/src/skills.ts.&quot;,
-      57,
+      58,
       [
         &quot;quote&quot;,
         [
@@ -6578,6 +6614,17 @@ body {
               }
             ],
             &quot;name&quot;: &quot;Additional UI Primitives &amp; Skills (2)&quot;
+          },
+          {
+            &quot;items&quot;: [
+              {
+                &quot;desc&quot;: &quot;Registered @lionlang/ui primitive in UI_KINDS.&quot;,
+                &quot;name&quot;: &quot;ui/media&quot;,
+                &quot;searchText&quot;: &quot;ui/media registered @lionlang/ui primitive in ui_kinds.  additional ui primitives &amp; skills (1)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              }
+            ],
+            &quot;name&quot;: &quot;Additional UI Primitives &amp; Skills (1)&quot;
           }
         ]
       ]
@@ -6674,9 +6721,9 @@ body {
     [
       &quot;ref_section&quot;,
       &quot;policy&quot;,
-      &quot;55 Modular Policy Invariants + 69 Core Invariants&quot;,
+      &quot;58 Modular Policy Invariants + 69 Core Invariants&quot;,
       &quot;Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.&quot;,
-      55,
+      58,
       [
         &quot;quote&quot;,
         [
@@ -7124,6 +7171,29 @@ body {
               }
             ],
             &quot;name&quot;: &quot;Additional Policy Invariants (1)&quot;
+          },
+          {
+            &quot;items&quot;: [
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;cli-flag-and-default-hygiene&quot;,
+                &quot;searchText&quot;: &quot;cli-flag-and-default-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;feature-dogfood-and-provenance&quot;,
+                &quot;searchText&quot;: &quot;feature-dogfood-and-provenance auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              },
+              {
+                &quot;desc&quot;: &quot;Auto-discovered modular PolicyExtension invariant in policy/invariants/.&quot;,
+                &quot;name&quot;: &quot;site-nav-hygiene&quot;,
+                &quot;searchText&quot;: &quot;site-nav-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              }
+            ],
+            &quot;name&quot;: &quot;Additional Policy Invariants (3)&quot;
           }
         ]
       ]
@@ -7568,19 +7638,19 @@ body {
           &quot;=&quot;,
           [
             &quot;number/add&quot;,
-            155,
-            514
+            157,
+            527
           ],
-          669
+          684
         ],
         [
           &quot;=&quot;,
           [
             &quot;number/add&quot;,
-            162,
+            166,
             10
           ],
-          172
+          176
         ],
         [
           &quot;=&quot;,
@@ -8442,7 +8512,7 @@ body {
                     &quot;tone&quot;: &quot;accent&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;669 Specs · 938 Theorems&quot;,
+                    &quot;label&quot;: &quot;684 Specs · 968 Theorems&quot;,
                     &quot;tone&quot;: &quot;ok&quot;
                   },
                   {
@@ -8450,12 +8520,12 @@ body {
                     &quot;tone&quot;: &quot;muted&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;215 Stdlib · 35 CLI · 47 UI&quot;,
+                    &quot;label&quot;: &quot;215 Stdlib · 35 CLI · 48 UI&quot;,
                     &quot;tone&quot;: &quot;muted&quot;
                   }
                 ]
               ],
-              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 669 SPECS · 938 THEOREMS&quot;,
+              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 684 SPECS · 968 THEOREMS&quot;,
               &quot;subtitle&quot;: &quot;Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.&quot;,
               &quot;title&quot;: &quot;Lion Capability Atlas&quot;
             }
@@ -8485,7 +8555,7 @@ body {
             [
               &quot;ui/metric&quot;,
               {
-                &quot;caption&quot;: &quot;155 verified-kernel · 514 compiled-module&quot;,
+                &quot;caption&quot;: &quot;157 verified-kernel · 527 compiled-module&quot;,
                 &quot;label&quot;: &quot;Declarative Lion Specs&quot;,
                 &quot;tone&quot;: &quot;ok&quot;,
                 &quot;value&quot;: [
@@ -8508,7 +8578,7 @@ body {
                 &quot;caption&quot;: &quot;28 kernel cert kinds · 20 proof/* ops&quot;,
                 &quot;label&quot;: &quot;Reference Entries&quot;,
                 &quot;tone&quot;: &quot;accent&quot;,
-                &quot;value&quot;: &quot;460&quot;
+                &quot;value&quot;: &quot;464&quot;
               }
             ]
           ],
@@ -8542,7 +8612,7 @@ body {
                     &quot;label&quot;: &quot;Packages &amp; Specs&quot;
                   },
                   {
-                    &quot;badge&quot;: &quot;460&quot;,
+                    &quot;badge&quot;: &quot;464&quot;,
                     &quot;id&quot;: &quot;reference&quot;,
                     &quot;label&quot;: &quot;Complete Reference Index&quot;
                   },
@@ -9275,7 +9345,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;01&quot;,
-                        &quot;subtitle&quot;: &quot;669 declarative Lion specs (155 verified-kernel + 514 compiled-module) carrying 938 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
+                        &quot;subtitle&quot;: &quot;684 declarative Lion specs (157 verified-kernel + 527 compiled-module) carrying 968 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
                         &quot;title&quot;: &quot;Self-Hosted Spec Distribution by Package&quot;
                       },
                       [
@@ -9996,7 +10066,7 @@ body {
                         &quot;ui/section&quot;,
                         {
                           &quot;step&quot;: &quot;04&quot;,
-                          &quot;subtitle&quot;: &quot;162 of 172 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.&quot;,
+                          &quot;subtitle&quot;: &quot;166 of 176 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.&quot;,
                           &quot;title&quot;: &quot;Exact 10-File Core TS Host Boundary&quot;
                         },
                         [
@@ -10181,7 +10251,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;06&quot;,
-                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (155 + 514 = 669 specs, 162 + 10 = 172 core files, 9 + 20 = 29 special forms).&quot;,
+                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (157 + 527 = 684 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).&quot;,
                         &quot;title&quot;: &quot;Live Inventory Accounting Proof&quot;
                       },
                       [
@@ -11895,7 +11965,7 @@ body {
       "pkg_row",
       "@lionlang/metrics",
       0,
-      282,
+      291,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -11913,7 +11983,7 @@ body {
       "pkg_row",
       "@lionlang/core",
       1,
-      162,
+      166,
       "153/163 files spec-extracted above a 10-file TS host boundary: Lisp evaluator, exact math, schemas, Datalog±, Datomic, Lean prover, SAT/SMT/Opt, TLA+, Prolly/LSM/ObjectStore/CALM/Quorum, analysis/lint",
       "#1 Scheme / Racket · #2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #4 Datomic / DataScript · #5 Lean 4 / Coq · #6 Z3 / CP-SAT / E-Graphs · #7 TLA+ / Apalache / TLAPS / TLC · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler",
       [
@@ -11936,7 +12006,7 @@ body {
       "pkg_row",
       "@lionlang/ui",
       2,
-      42,
+      43,
       "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts",
       "#10 Verified UI / Formal UX / Moldable IDE",
       [
@@ -11989,7 +12059,7 @@ body {
       "pkg_row",
       "@lionlang/site-runtime",
       5,
-      22,
+      23,
       "Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes & speed budgets, llms.txt, sharded Research Viewer, live HEAD capability probes, artifact gallery",
       "#14 Executable Docs / History / Agent Skills",
       [
@@ -14159,9 +14229,9 @@ body {
     [
       "ref_section",
       "ui",
-      "47 ui/* Primitives & 10 Formal Craft Skills (@lionlang/ui)",
+      "48 ui/* Primitives & 10 Formal Craft Skills (@lionlang/ui)",
       "Verified from packages/ui/src/types.ts and packages/ui/src/skills.ts.",
-      57,
+      58,
       [
         "quote",
         [
@@ -14536,6 +14606,17 @@ body {
               }
             ],
             "name": "Additional UI Primitives & Skills (2)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
+                "name": "ui/media",
+                "searchText": "ui/media registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (1)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional UI Primitives & Skills (1)"
           }
         ]
       ]
@@ -14632,9 +14713,9 @@ body {
     [
       "ref_section",
       "policy",
-      "55 Modular Policy Invariants + 69 Core Invariants",
+      "58 Modular Policy Invariants + 69 Core Invariants",
       "Zero-registration drop-in PolicyExtension architecture checked by bun run policy. Verified from policy/invariants/*.json.",
-      55,
+      58,
       [
         "quote",
         [
@@ -15082,6 +15163,29 @@ body {
               }
             ],
             "name": "Additional Policy Invariants (1)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "cli-flag-and-default-hygiene",
+                "searchText": "cli-flag-and-default-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "feature-dogfood-and-provenance",
+                "searchText": "feature-dogfood-and-provenance auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
+                "tag": ""
+              },
+              {
+                "desc": "Auto-discovered modular PolicyExtension invariant in policy/invariants/.",
+                "name": "site-nav-hygiene",
+                "searchText": "site-nav-hygiene auto-discovered modular policyextension invariant in policy/invariants/.  additional policy invariants (3)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional Policy Invariants (3)"
           }
         ]
       ]
@@ -15526,19 +15630,19 @@ body {
           "=",
           [
             "number/add",
-            155,
-            514
+            157,
+            527
           ],
-          669
+          684
         ],
         [
           "=",
           [
             "number/add",
-            162,
+            166,
             10
           ],
-          172
+          176
         ],
         [
           "=",
@@ -16400,7 +16504,7 @@ body {
                     "tone": "accent"
                   },
                   {
-                    "label": "669 Specs · 938 Theorems",
+                    "label": "684 Specs · 968 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -16408,12 +16512,12 @@ body {
                     "tone": "muted"
                   },
                   {
-                    "label": "215 Stdlib · 35 CLI · 47 UI",
+                    "label": "215 Stdlib · 35 CLI · 48 UI",
                     "tone": "muted"
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 669 SPECS · 938 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 684 SPECS · 968 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -16443,7 +16547,7 @@ body {
             [
               "ui/metric",
               {
-                "caption": "155 verified-kernel · 514 compiled-module",
+                "caption": "157 verified-kernel · 527 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -16466,7 +16570,7 @@ body {
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "460"
+                "value": "464"
               }
             ]
           ],
@@ -16500,7 +16604,7 @@ body {
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "460",
+                    "badge": "464",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -17233,7 +17337,7 @@ body {
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "669 declarative Lion specs (155 verified-kernel + 514 compiled-module) carrying 938 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
+                        "subtitle": "684 declarative Lion specs (157 verified-kernel + 527 compiled-module) carrying 968 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -17954,7 +18058,7 @@ body {
                         "ui/section",
                         {
                           "step": "04",
-                          "subtitle": "162 of 172 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
+                          "subtitle": "166 of 176 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
                           "title": "Exact 10-File Core TS Host Boundary"
                         },
                         [
@@ -18139,7 +18243,7 @@ body {
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (155 + 514 = 669 specs, 162 + 10 = 172 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (157 + 527 = 684 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

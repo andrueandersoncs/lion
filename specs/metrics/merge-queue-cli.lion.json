@@ -189,15 +189,30 @@
     },
     {
       "from": "./merge-queue-cli-helpers.ts",
+      "fromSpec": "specs/metrics/merge-queue-cli-helpers.lion.json",
       "names": [
         "batchKey",
         "cleanupDetachedWorktree",
+        "emitMergeQueueProgress",
+        "formatMergeQueueProgressLine",
         "refreshResearchProbesAfterMerge",
         "resolveGitSha",
         "validateBatchInWorktree"
       ],
       "typeNames": [
         "GitMergeCycleOptions"
+      ]
+    },
+    {
+      "from": "./post-landing-closure.ts",
+      "names": [
+        "runPostLandingClosureOnSession"
+      ]
+    },
+    {
+      "from": "@lionlang/cli/runtime",
+      "names": [
+        "appendCoordAgentEvent"
       ]
     }
   ],
@@ -230,11 +245,46 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all                 Loop across deferred sub-batches until every queued item settles\n  --auto-push                 Push target branch to origin automatically after successful landings\n  --auto-resolve-conflicts    Run a bounded (<= 2) agent conflict-rebase pass on handwritten spec conflicts\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 1)\n  --runner <agy|claude|cmd>   Agent runner for conflict resolution (default: agy)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
+        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --no-drain-all              Run a single speculative batch instead of draining all queued items (default: drain-all ON)\n  --no-auto-push              Skip pushing target branch to origin after successful landings (default: auto-push ON)\n  --no-auto-resolve-conflicts Skip bounded (<= 2) agent conflict-rebase passes on handwritten spec conflicts (default: ON)\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 2)\n  --runner <lion|agy|cmd>     Agent runner for conflict resolution (default: lion)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --require-verification-gate Require a passed current-epoch work/verification_gate row before landing\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
       ]
     }
   ],
   "functions": [
+    {
+      "name": "advanceMergePhaseStep",
+      "doc": "Monotonically advances a merge-queue phase gate counter up to total without exceeding total.",
+      "export": true,
+      "params": [
+        [
+          "step",
+          "number"
+        ],
+        [
+          "total",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "number/lessThan",
+            "step",
+            "total"
+          ],
+          [
+            "number/add",
+            "step",
+            1
+          ]
+        ],
+        [
+          "else",
+          "total"
+        ]
+      ]
+    },
     {
       "name": "listBranchTouchedPaths",
       "doc": "Returns the relative repository paths modified by branch relative to targetBranch.",
@@ -3472,6 +3522,49 @@
           }
         ],
         [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "candidates",
+              "length"
+            ],
+            0
+          ],
+          [
+            "emitMergeQueueProgress",
+            "options",
+            [
+              "formatMergeQueueProgressLine",
+              [
+                "quote",
+                "cycle"
+              ],
+              [
+                "template",
+                [
+                  ".",
+                  "candidates",
+                  "length"
+                ],
+                [
+                  "quote",
+                  " candidate(s) targeting "
+                ],
+                "targetBranch"
+              ],
+              0,
+              0,
+              [
+                "quote",
+                "running"
+              ],
+              -1
+            ]
+          ]
+        ],
+        [
           "define",
           "cycle",
           [
@@ -3811,6 +3904,37 @@
                               ]
                             ],
                             [
+                              "emitMergeQueueProgress",
+                              "options",
+                              [
+                                "formatMergeQueueProgressLine",
+                                [
+                                  "quote",
+                                  "cas-retry"
+                                ],
+                                [
+                                  "template",
+                                  "targetBranch",
+                                  [
+                                    "quote",
+                                    " moved, re-validating attempt "
+                                  ],
+                                  "casTries",
+                                  [
+                                    "quote",
+                                    "/3"
+                                  ]
+                                ],
+                                0,
+                                0,
+                                [
+                                  "quote",
+                                  "running"
+                                ],
+                                -1
+                              ]
+                            ],
+                            [
                               "define",
                               "retryWt",
                               [
@@ -3968,6 +4092,67 @@
                           "set!",
                           "currentTargetSha",
                           "shaToLand"
+                        ],
+                        [
+                          "emitMergeQueueProgress",
+                          "options",
+                          [
+                            "formatMergeQueueProgressLine",
+                            [
+                              "quote",
+                              "landed"
+                            ],
+                            [
+                              "template",
+                              [
+                                ".call",
+                                [
+                                  ".call",
+                                  "batch",
+                                  "map",
+                                  [
+                                    "lambda",
+                                    [
+                                      "b"
+                                    ],
+                                    [
+                                      ".",
+                                      "b",
+                                      "branch"
+                                    ]
+                                  ]
+                                ],
+                                "join",
+                                [
+                                  "quote",
+                                  ", "
+                                ]
+                              ],
+                              [
+                                "quote",
+                                " -> "
+                              ],
+                              [
+                                ".call",
+                                "shaToLand",
+                                "slice",
+                                0,
+                                7
+                              ],
+                              [
+                                "quote",
+                                " on "
+                              ],
+                              "targetBranch"
+                            ],
+                            0,
+                            0,
+                            [
+                              "quote",
+                              "ok"
+                            ],
+                            -1
+                          ]
                         ]
                       ]
                     ],
@@ -4065,137 +4250,177 @@
                     ]
                   ],
                   [
-                    "if",
+                    "begin",
                     [
-                      "and",
-                      "useDb",
+                      "emitMergeQueueProgress",
+                      "options",
                       [
-                        "not",
-                        "dryRun"
+                        "formatMergeQueueProgressLine",
+                        [
+                          "quote",
+                          "rejected"
+                        ],
+                        [
+                          "template",
+                          [
+                            ".",
+                            "item",
+                            "branch"
+                          ],
+                          [
+                            "quote",
+                            ": "
+                          ],
+                          [
+                            ".call",
+                            "reason",
+                            "slice",
+                            0,
+                            120
+                          ]
+                        ],
+                        0,
+                        0,
+                        [
+                          "quote",
+                          "failed"
+                        ],
+                        -1
                       ]
                     ],
                     [
-                      "block",
+                      "if",
                       [
-                        "define",
-                        "confFiles",
+                        "and",
+                        "useDb",
                         [
-                          "??",
-                          [
-                            ".call",
-                            [
-                              ".",
-                              "resolveStats",
-                              "conflictedFilesByBranch"
-                            ],
-                            "get",
-                            [
-                              ".",
-                              "item",
-                              "branch"
-                            ]
-                          ],
-                          [
-                            "array/make"
-                          ]
+                          "not",
+                          "dryRun"
                         ]
                       ],
                       [
-                        "ts/await",
+                        "block",
                         [
-                          "withSharedQueueRetry",
-                          "repoRoot",
+                          "define",
+                          "confFiles",
                           [
-                            ".",
-                            "options",
-                            "storePath"
-                          ],
-                          [
-                            "ts/async-lambda",
+                            "??",
                             [
+                              ".call",
                               [
-                                "h",
-                                "SharedQueueSessionHandle"
+                                ".",
+                                "resolveStats",
+                                "conflictedFilesByBranch"
+                              ],
+                              "get",
+                              [
+                                ".",
+                                "item",
+                                "branch"
                               ]
                             ],
                             [
-                              "block",
+                              "array/make"
+                            ]
+                          ]
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "withSharedQueueRetry",
+                            "repoRoot",
+                            [
+                              ".",
+                              "options",
+                              "storePath"
+                            ],
+                            [
+                              "ts/async-lambda",
                               [
-                                "ts/await",
                                 [
-                                  "recordMergeRejection",
-                                  [
-                                    ".",
-                                    "h",
-                                    "session"
-                                  ],
-                                  {
-                                    "branch": [
-                                      ".",
-                                      "item",
-                                      "branch"
-                                    ],
-                                    "conflictedFiles": "confFiles",
-                                    "epoch": [
-                                      ".",
-                                      "item",
-                                      "epoch"
-                                    ],
-                                    "itemId": [
-                                      ".",
-                                      "item",
-                                      "id"
-                                    ],
-                                    "reason": "reason"
-                                  }
+                                  "h",
+                                  "SharedQueueSessionHandle"
                                 ]
                               ],
                               [
-                                "ts/await",
+                                "block",
                                 [
-                                  "settleMergeItemAndTaskAtomic",
+                                  "ts/await",
                                   [
-                                    ".",
-                                    "h",
-                                    "session"
-                                  ],
-                                  {
-                                    "agentId": [
-                                      "quote",
-                                      "merge-queue"
-                                    ],
-                                    "baseSha": [
+                                    "recordMergeRejection",
+                                    [
                                       ".",
-                                      "item",
-                                      "baseSha"
+                                      "h",
+                                      "session"
                                     ],
-                                    "branch": [
+                                    {
+                                      "branch": [
+                                        ".",
+                                        "item",
+                                        "branch"
+                                      ],
+                                      "conflictedFiles": "confFiles",
+                                      "epoch": [
+                                        ".",
+                                        "item",
+                                        "epoch"
+                                      ],
+                                      "itemId": [
+                                        ".",
+                                        "item",
+                                        "id"
+                                      ],
+                                      "reason": "reason"
+                                    }
+                                  ]
+                                ],
+                                [
+                                  "ts/await",
+                                  [
+                                    "settleMergeItemAndTaskAtomic",
+                                    [
                                       ".",
-                                      "item",
-                                      "branch"
+                                      "h",
+                                      "session"
                                     ],
-                                    "epoch": [
-                                      ".",
-                                      "item",
-                                      "epoch"
-                                    ],
-                                    "headSha": [
-                                      ".",
-                                      "item",
-                                      "headSha"
-                                    ],
-                                    "id": [
-                                      ".",
-                                      "item",
-                                      "id"
-                                    ],
-                                    "maxAttempts": "maxAttempts",
-                                    "outcome": [
-                                      "quote",
-                                      "rejected"
-                                    ],
-                                    "reason": "reason"
-                                  }
+                                    {
+                                      "agentId": [
+                                        "quote",
+                                        "merge-queue"
+                                      ],
+                                      "baseSha": [
+                                        ".",
+                                        "item",
+                                        "baseSha"
+                                      ],
+                                      "branch": [
+                                        ".",
+                                        "item",
+                                        "branch"
+                                      ],
+                                      "epoch": [
+                                        ".",
+                                        "item",
+                                        "epoch"
+                                      ],
+                                      "headSha": [
+                                        ".",
+                                        "item",
+                                        "headSha"
+                                      ],
+                                      "id": [
+                                        ".",
+                                        "item",
+                                        "id"
+                                      ],
+                                      "maxAttempts": "maxAttempts",
+                                      "outcome": [
+                                        "quote",
+                                        "rejected"
+                                      ],
+                                      "reason": "reason"
+                                    }
+                                  ]
                                 ]
                               ]
                             ]
@@ -4780,6 +5005,60 @@
                                   "quote",
                                   "M"
                                 ],
+                                "provenance": {
+                                  "enqueuedBy": [
+                                    "quote",
+                                    "merge-queue-conductor"
+                                  ],
+                                  "goalId": [
+                                    "quote",
+                                    "aligned-autonomy-100"
+                                  ],
+                                  "originKind": [
+                                    "quote",
+                                    "reconcile"
+                                  ],
+                                  "originRef": [
+                                    ".",
+                                    [
+                                      ".",
+                                      "rej",
+                                      "item"
+                                    ],
+                                    "branch"
+                                  ],
+                                  "rationale": [
+                                    "template",
+                                    [
+                                      "quote",
+                                      "Merge-queue conflict reconciliation for "
+                                    ],
+                                    [
+                                      ".",
+                                      [
+                                        ".",
+                                        "rej",
+                                        "item"
+                                      ],
+                                      "branch"
+                                    ],
+                                    [
+                                      "quote",
+                                      ": "
+                                    ],
+                                    [
+                                      ".call",
+                                      [
+                                        ".",
+                                        "rej",
+                                        "reason"
+                                      ],
+                                      "slice",
+                                      0,
+                                      140
+                                    ]
+                                  ]
+                                },
                                 "title": [
                                   "template",
                                   [
@@ -5071,22 +5350,392 @@
             ],
             [
               "if",
-              [".call", [".", "mItem", "branch"], "startsWith", ["quote", "research/auto/"]],
+              [
+                ".call",
+                [
+                  ".",
+                  "mItem",
+                  "branch"
+                ],
+                "startsWith",
+                [
+                  "quote",
+                  "research/auto/"
+                ]
+              ],
               [
                 "block",
-                ["define", "branchPromoted", ["as", ["array/make"], "string[]"]],
+                [
+                  "define",
+                  "branchPromoted",
+                  [
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
+                  ]
+                ],
                 [
                   "try",
                   [
                     "block",
-                    ["define", "runSlug", [".call", [".call", [".", "mItem", "branch"], "slice", 14], "replace", ["new", "RegExp", ["quote", "^\\d{8}-"]], ["quote", ""]]],
-                    ["define", "promRep", ["ts/await", ["promoteRoadmapCandidatesToQueue", { "dryRun": false, "repoRoot": "repoRoot", "runId": "runSlug", "storePath": [".", "options", "storePath"] }]]],
-                    ["for-of", "pRow", [".", "promRep", "results"], ["if", ["=", [".", "pRow", "status"], ["quote", "enqueued"]], ["block", [".call", "promotedTasks", "push", [".", "pRow", "taskId"]], [".call", "branchPromoted", "push", [".", "pRow", "taskId"]]]]]
+                    [
+                      "define",
+                      "runSlug",
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "mItem",
+                            "branch"
+                          ],
+                          "slice",
+                          14
+                        ],
+                        "replace",
+                        [
+                          "new",
+                          "RegExp",
+                          [
+                            "quote",
+                            "^\\d{8}-"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "promRep",
+                      [
+                        "ts/await",
+                        [
+                          "promoteRoadmapCandidatesToQueue",
+                          {
+                            "dryRun": false,
+                            "repoRoot": "repoRoot",
+                            "runId": "runSlug",
+                            "storePath": [
+                              ".",
+                              "options",
+                              "storePath"
+                            ]
+                          }
+                        ]
+                      ]
+                    ],
+                    [
+                      "for-of",
+                      "pRow",
+                      [
+                        ".",
+                        "promRep",
+                        "results"
+                      ],
+                      [
+                        "if",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "pRow",
+                            "status"
+                          ],
+                          [
+                            "quote",
+                            "enqueued"
+                          ]
+                        ],
+                        [
+                          "block",
+                          [
+                            ".call",
+                            "promotedTasks",
+                            "push",
+                            [
+                              ".",
+                              "pRow",
+                              "taskId"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "branchPromoted",
+                            "push",
+                            [
+                              ".",
+                              "pRow",
+                              "taskId"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
                   ],
                   "promErr",
-                  ["undefined"]
+                  [
+                    "undefined"
+                  ]
                 ],
-                ["try", ["finalizeLandedResearchBranch", "repoRoot", [".", "mItem", "branch"], "targetBranch", [".", "options", "storePath"], "branchPromoted"], "finErr", ["undefined"]]
+                [
+                  "try",
+                  [
+                    "finalizeLandedResearchBranch",
+                    "repoRoot",
+                    [
+                      ".",
+                      "mItem",
+                      "branch"
+                    ],
+                    "targetBranch",
+                    [
+                      ".",
+                      "options",
+                      "storePath"
+                    ],
+                    "branchPromoted"
+                  ],
+                  "finErr",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "define",
+                    "mTaskId",
+                    [
+                      "extractTaskIdFromMergeItem",
+                      [
+                        ".",
+                        "mItem",
+                        "id"
+                      ],
+                      [
+                        ".",
+                        "mItem",
+                        "branch"
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "!=",
+                      "mTaskId",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "mFiles",
+                        [
+                          "listBranchTouchedPaths",
+                          "repoRoot",
+                          [
+                            ".",
+                            "mItem",
+                            "baseSha"
+                          ],
+                          [
+                            ".",
+                            "mItem",
+                            "headSha"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "mDiffRes",
+                        [
+                          "gitExec",
+                          "repoRoot",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "diff"
+                            ],
+                            [
+                              "quote",
+                              "-U0"
+                            ],
+                            [
+                              "template",
+                              [
+                                ".",
+                                "mItem",
+                                "baseSha"
+                              ],
+                              [
+                                "quote",
+                                ".."
+                              ],
+                              [
+                                ".",
+                                "mItem",
+                                "headSha"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          "withSharedQueueRetry",
+                          "repoRoot",
+                          [
+                            ".",
+                            "options",
+                            "storePath"
+                          ],
+                          [
+                            "ts/async-lambda",
+                            [
+                              [
+                                "ch",
+                                "SharedQueueSessionHandle"
+                              ]
+                            ],
+                            [
+                              "ts/await",
+                              [
+                                "runPostLandingClosureOnSession",
+                                [
+                                  ".",
+                                  "ch",
+                                  "session"
+                                ],
+                                {
+                                  "changedFiles": "mFiles",
+                                  "commitSha": [
+                                    ".",
+                                    "mItem",
+                                    "headSha"
+                                  ],
+                                  "diffText": [
+                                    "if",
+                                    [
+                                      ".",
+                                      "mDiffRes",
+                                      "ok"
+                                    ],
+                                    [
+                                      ".call",
+                                      [
+                                        ".",
+                                        "mDiffRes",
+                                        "stdout"
+                                      ],
+                                      "slice",
+                                      0,
+                                      16000
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ],
+                                  "parentTaskId": "mTaskId",
+                                  "requiresManualQa": false
+                                }
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "!=",
+                      [
+                        ".",
+                        "options",
+                        "storePath"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "appendCoordAgentEvent",
+                      [
+                        ".",
+                        "options",
+                        "storePath"
+                      ],
+                      {
+                        "agentId": [
+                          "quote",
+                          "merge-queue:conductor"
+                        ],
+                        "branch": [
+                          ".",
+                          "mItem",
+                          "branch"
+                        ],
+                        "detail": [
+                          "template",
+                          [
+                            "quote",
+                            "Merged "
+                          ],
+                          [
+                            ".",
+                            "mItem",
+                            "branch"
+                          ],
+                          [
+                            "quote",
+                            " into "
+                          ],
+                          "targetBranch"
+                        ],
+                        "eventKind": [
+                          "quote",
+                          "merge_landed"
+                        ],
+                        "host": [
+                          "quote",
+                          "conductor"
+                        ],
+                        "pathOrTool": [
+                          "quote",
+                          "merge-queue"
+                        ],
+                        "taskId": [
+                          "??",
+                          "mTaskId",
+                          [
+                            ".",
+                            "mItem",
+                            "id"
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                "_plcErr",
+                [
+                  "undefined"
+                ]
               ]
             ]
           ]
@@ -5113,12 +5762,23 @@
                   [
                     "openSharedQueueSession",
                     "repoRoot",
-                    [".", "options", "storePath"],
-                    { "readOnly": true }
+                    [
+                      ".",
+                      "options",
+                      "storePath"
+                    ],
+                    {
+                      "readOnly": true
+                    }
                   ]
                 ]
               ],
-              ["let", "hasPendingQa", false, "boolean"],
+              [
+                "let",
+                "hasPendingQa",
+                false,
+                "boolean"
+              ],
               [
                 "try",
                 [
@@ -5130,18 +5790,82 @@
                       "ts/await",
                       [
                         "queryRows",
-                        [".", "qaProbeH", "session"],
-                        ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["array/make", ["quote", "quote"], ["quote", "awaiting_qa"]], ["quote", "?_ts"]]]
+                        [
+                          ".",
+                          "qaProbeH",
+                          "session"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "query"
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "work/task"
+                            ],
+                            [
+                              "quote",
+                              "?id"
+                            ],
+                            [
+                              "quote",
+                              "?_t"
+                            ],
+                            [
+                              "quote",
+                              "?_m"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "quote"
+                              ],
+                              [
+                                "quote",
+                                "awaiting_qa"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "?_ts"
+                            ]
+                          ]
+                        ]
                       ]
                     ]
                   ],
-                  ["set!", "hasPendingQa", ["number/greaterThan", [".", "qaRows", "length"], 0]],
-                  [".call", "qaProbeH", "close"]
+                  [
+                    "set!",
+                    "hasPendingQa",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "qaRows",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "qaProbeH",
+                    "close"
+                  ]
                 ],
                 "qaProbeErr",
                 [
                   "block",
-                  [".call", "qaProbeH", "close"]
+                  [
+                    ".call",
+                    "qaProbeH",
+                    "close"
+                  ]
                 ]
               ],
               [
@@ -5152,18 +5876,40 @@
                   [
                     "withSharedQueueRetry",
                     "repoRoot",
-                    [".", "options", "storePath"],
+                    [
+                      ".",
+                      "options",
+                      "storePath"
+                    ],
                     [
                       "ts/async-lambda",
-                      [["h", "SharedQueueSessionHandle"]],
-                      ["ts/await", ["reconcileFalsePositivePendingQa", [".", "h", "session"], "repoRoot"]]
+                      [
+                        [
+                          "h",
+                          "SharedQueueSessionHandle"
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          "reconcileFalsePositivePendingQa",
+                          [
+                            ".",
+                            "h",
+                            "session"
+                          ],
+                          "repoRoot"
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
             "qaRecErr",
-            ["undefined"]
+            [
+              "undefined"
+            ]
           ]
         ],
         [
@@ -6830,7 +7576,902 @@
       ]
     }
   ],
-  "theorems": [],
+  "theorems": [
+    {
+      "name": "default merge-queue regen and validation pipelines split into exact labeled gate steps",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "splitShellGateSteps",
+              [
+                "quote",
+                "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write"
+              ]
+            ]
+          ],
+          4
+        ],
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "splitShellGateSteps",
+              [
+                "quote",
+                "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"
+              ]
+            ]
+          ],
+          6
+        ],
+        [
+          "=",
+          [
+            "labelGateCommand",
+            [
+              "quote",
+              "bun run extract --changed"
+            ]
+          ],
+          [
+            "quote",
+            "extract --changed"
+          ]
+        ],
+        [
+          "=",
+          [
+            "labelGateCommand",
+            [
+              "quote",
+              "bun run affected --run"
+            ]
+          ],
+          [
+            "quote",
+            "affected --run"
+          ]
+        ],
+        [
+          "=",
+          [
+            "formatMergeQueueProgressLine",
+            [
+              "quote",
+              "regen"
+            ],
+            [
+              "quote",
+              "docs"
+            ],
+            2,
+            4,
+            [
+              "quote",
+              "ok"
+            ],
+            3400
+          ],
+          [
+            "quote",
+            "[merge-queue] regen [2/4] docs (ok, 3.4s)"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "merge-queue phase/gate progress protocol preserves phase and step bounds with non-silent progress monotonicity",
+      "kind": "invariant",
+      "spec": {
+        "vars": {
+          "phase": "value/integer?",
+          "step": "value/integer?",
+          "total": "value/integer?",
+          "emitted": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "phase"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "step"
+                ]
+              ],
+              0
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "total"
+                ]
+              ],
+              4
+            ],
+            [
+              "=",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              0
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          [
+            "s",
+            "s2"
+          ],
+          [
+            "or",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ],
+                4
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                1
+              ],
+              [
+                "number/lessThan",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                [
+                  "advanceMergePhaseStep",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "step"
+                    ]
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "total"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  2
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                1
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ],
+                6
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                2
+              ],
+              [
+                "number/lessThan",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                [
+                  "advanceMergePhaseStep",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "step"
+                    ]
+                  ],
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "total"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  2
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                2
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                3
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "or",
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "phase"
+                    ]
+                  ],
+                  1
+                ],
+                [
+                  "=",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "phase"
+                    ]
+                  ],
+                  2
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                4
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "step"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ],
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "total"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                [
+                  "object/get",
+                  "s2",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "object/get",
+                    "s",
+                    [
+                      "quote",
+                      "emitted"
+                    ]
+                  ],
+                  1
+                ]
+              ]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          [
+            "s"
+          ],
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "phase"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "phase"
+                ]
+              ],
+              4
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "step"
+                ]
+              ],
+              0
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "step"
+                ]
+              ],
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "total"
+                ]
+              ]
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "total"
+                ]
+              ],
+              4
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                "object/get",
+                "s",
+                [
+                  "quote",
+                  "emitted"
+                ]
+              ],
+              0
+            ],
+            [
+              "or",
+              [
+                "=",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "phase"
+                  ]
+                ],
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "object/get",
+                  "s",
+                  [
+                    "quote",
+                    "emitted"
+                  ]
+                ],
+                1
+              ]
+            ]
+          ]
+        ]
+      }
+    }
+  ],
   "reExports": [
     {
       "from": "./agent-runner.ts",
@@ -6863,9 +8504,13 @@
     {
       "from": "./merge-queue-cli-helpers.ts",
       "names": [
+        "formatMergeQueueProgressLine",
+        "labelGateCommand",
         "refreshResearchProbesAfterMerge",
         "resolveGitSha",
-        "resolveHandwrittenMergeConflicts"
+        "resolveHandwrittenMergeConflicts",
+        "runGatePipelineInDir",
+        "splitShellGateSteps"
       ],
       "typeNames": [
         "ConflictResolveContext",
