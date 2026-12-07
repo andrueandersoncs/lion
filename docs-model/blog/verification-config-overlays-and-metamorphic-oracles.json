@@ -1,0 +1,123 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "verification-config-overlays-and-metamorphic-oracles",
+      "2026-12-06",
+      "Declarative Verification Overlays, Per-Pass Plan Checks, and NoREC/TLP Metamorphic Oracles in Lion",
+      "Lion now ships DuckDB-inspired declarative JSON verification config overlays under test/configs/ with PR/nightly CI gating and stale-skip auto-pruning, a 4-pass query-plan and wire/DAG round-trip verifier, and SQLancer-style NoREC and TLP metamorphic Datalog oracles — all in @lionlang/metrics with 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["verification", "testing", "metamorphic", "sqlancer", "datalog", "duckdb", "formal-verification"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "In our deep research audit of DuckDB (`research/runs/duckdb/report.md`), one of the highest-leverage findings had zero runtime footprint in `@lionlang/core`: DuckDB replays its test corpus across `68` declarative JSON verification overlays (`test/configs/*.json`) with inherited skip lists, mandatory skip reasons, automatic stale-skip pruning, per-pass plan verification (`LogicalPlanVerifier`), wire/statement round-trip checks, and SQLancer-style NoREC/TLP metamorphic oracles.",
+              "We adopted the complete verification architecture directly inside `@lionlang/metrics` and `test/configs/` with **0 lines added to `@lionlang/core`**, backed by a formally verified Lion decision kernel (`specs/metrics/verification-overlays-kernel.lion.json`, 6 kernel-checked theorems) and a TLA+ behavioral model (`packages/metrics/src/verification-overlays-tla.lion.json`) verified with `proof/prove`, `proof/smt`, `proof/bounds`, `proof/invariant`, `proof/bmc`, `proof/liveness` (`wf`), and `proof/refines`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Declarative Overlays",
+                "note": "5 PR-tier core overlays + 2 nightly forced-spill & full-matrix overlays in test/configs/",
+                "value": "7 configs"
+              },
+              {
+                "label": "Per-Pass Plan & Wire Checks",
+                "note": "compile-rules, strata-scc, magic-sets, and wire + wire-DAG round-trip",
+                "value": "4 passes (0 defects)"
+              },
+              {
+                "label": "Metamorphic Datalog Oracles",
+                "note": "TLP 2-way, 3-way numeric trichotomy, TLP aggregates, and NoREC",
+                "value": "13/13 default + prop fuzz"
+              },
+              {
+                "label": "Core Engine Footprint",
+                "note": "100% outer @lionlang/metrics specs + 6 kernel theorems + TLA+ model",
+                "value": "0 @lionlang/core LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Declarative JSON Verification Overlays with Skip-Rot Prevention"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`test/configs/*.json` declares seven composable verification overlays: `base-verification.json`, `compiled-vs-interpreter.json` (differential `run()` vs verified `metaEval()`), `magic-sets-off.json` (`goalDirected: true` vs `false` + per-pass plan checks), `wire-roundtrip.json` (`stringifyWire`/`parseWire` and `stringifyWireDag`/`parseWireDag`), `warnings-as-errors.json` (promoting every `analyze()` and `lint()` warning to a hard error), `force-lsm-spill.json` (forcing every base relation through `LsmSpine` spill + heap eviction), and `full-verification-matrix.json`.",
+              "To honor research caveat `dk-c-overlay-ci-time-and-skip-rot`, every overlay is explicitly tier-gated (`\"tier\": \"pr\"` vs `\"tier\": \"nightly\"`), every `skip_tests` entry requires a non-empty justification `reason` enforced by `validateOverlayConfig`, transitive `inherit_skip_tests` graphs fail closed on cycles, and `bun run verify-overlays --cleanup-skips --write` automatically prunes direct skips whose matching cases now pass while leaving inherited skips intact."
+            ]
+          },
+          {
+            "code": "{\n  \"name\": \"force-lsm-spill\",\n  \"tier\": \"nightly\",\n  \"mode\": \"force-lsm-spill\",\n  \"goal_directed\": true,\n  \"verify_plan\": true,\n  \"force_lsm_spill\": true,\n  \"spine_memtable_limit\": 2,\n  \"spine_compaction_threshold\": 2,\n  \"spine_max_cached_blocks\": 2,\n  \"inherit_skip_tests\": [\"base-verification.json\"],\n  \"skip_tests\": []\n}",
+            "kind": "code",
+            "label": "Nightly forced-LsmSpine-spill overlay in test/configs/force-lsm-spill.json",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Per-Pass Plan Verification and Wire/DAG Round-Trip"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/plan-verifier.lion.json` (`packages/metrics/src/plan-verifier.ts`) inspects four compiler and wire boundaries on every database: (1) `compile-rules` checks declared head/body arities, `planLiterals` cardinality preservation, and range-restricted head variable bindings; (2) `strata-scc` validates Tarjan SCC topological ordering, relation coverage, and recursive SCC flags; (3) `magic-sets` verifies adorned head recovery via `originalName`, presence of magic demand guard atoms on adorned rules, and base-fact shadow validity; and (4) `wire-roundtrip` differentially compares original vs `encodeWire`/`decodeWire`, `stringifyWire`/`parseWire`, and `stringifyWireDag`/`parseWireDag` statement ASTs and evaluated values."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. SQLancer-Style NoREC and TLP Metamorphic Datalog Oracles"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/metrics/metamorphic-oracles.lion.json` (`packages/metrics/src/metamorphic-oracles.ts`) implements four metamorphic Datalog oracles over arbitrary generated datasets and predicates without needing a hand-written expected output: **TLP 2-way** (`rows(P) ∪ rows(not P) == rows(domain)` and `rows(P) ∩ rows(not P) == ∅`), **TLP 3-way numeric trichotomy** (`val < pivot`, `val = pivot`, `val > pivot` leveraging Lion's exact BigInt/Rational total order), **TLP aggregate conservation** (`count` and `sum` across `P` and `not P` equal the unpartitioned aggregate), and **NoREC** (comparing optimized `goalDirected: true` filtered rules against an unoptimized `goalDirected: false` full-scan `cond` scoring query)."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"relation\", \"item\", [\"id\", \"grp\", \"val\"]],\n  [\"fact\", [\"item\", \"r1\", \"a\", -10], [\"item\", \"r2\", \"a\", 0], [\"item\", \"r3\", \"b\", 5], [\"item\", \"r4\", \"c\", 12]],\n  {\n    \"all\": [\"find\", \"?id\", [\"item\", \"?id\", \"?_\", \"?_\"]],\n    \"lt\": [\"find\", \"?id\", [\"and\", [\"item\", \"?id\", \"?_\", \"?v\"], [\"number/lessThan\", \"?v\", 5]]],\n    \"eq\": [\"find\", \"?id\", [\"and\", [\"item\", \"?id\", \"?_\", \"?v\"], [\"=\", \"?v\", 5]]],\n    \"gt\": [\"find\", \"?id\", [\"and\", [\"item\", \"?id\", \"?_\", \"?v\"], [\"number/greaterThan\", \"?v\", 5]]]\n  }\n]",
+            "kind": "code",
+            "label": "Runnable Lion 3-way TLP trichotomy metamorphic check",
+            "lang": "json"
+          },
+          {
+            "columns": ["Verification Command / Suite", "Profile / Mode", "Measured Result"],
+            "kind": "table",
+            "rows": [
+              ["`bun run verify-overlays --profile=pr --metamorphic --plan`", "PR CI (5 overlays + plan + metamorphic)", "**18 passed, 0 failed, 2 documented skips; 13/13 metamorphic; 0 plan defects**"],
+              ["`bun run verify-overlays --profile=all --metamorphic --plan --cleanup-skips`", "Nightly matrix (7 overlays including LsmSpine spill)", "**26 passed, 0 failed, 2 documented skips; 0 stale skips**"],
+              ["`verification-overlays-tla.lion.json`", "Formal + TLA+ model", "**100% proof/valid? (prove, smt, bounds, invariant, BMC bug caught, WF liveness, refines)**"]
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats, Tradeoffs & Social Summary"
+          },
+          {
+            "items": [
+              "**PR vs Nightly CI gating (`dk-c-overlay-ci-time-and-skip-rot`):** Expensive overlays (`force-lsm-spill` and `full-verification-matrix`) stay in `tier: \"nightly\"` so PR CI only runs the 5 fast overlays.",
+              "**Pure Core interpreter scope:** `compiled-vs-interpreter` compares `run()` against `metaEval()` on Pure Lion Core programs and carries a documented skip for stateful Datalog relations, which are differentially verified by `magic-sets-off` and `force-lsm-spill`.",
+              "**Twitter/X Summary:** Shipped DuckDB-style declarative JSON verification overlays (`test/configs/`), 4-pass Datalog plan & wire/DAG round-trip verification, and SQLancer NoREC/TLP metamorphic oracles in Lion — 0 `@lionlang/core` LOC, 6 kernel-proved theorems, full TLA+ safety/BMC/WF-liveness/refinement proofs, and automatic stale-skip pruning."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

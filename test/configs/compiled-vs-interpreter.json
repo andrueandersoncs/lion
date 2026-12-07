@@ -1,0 +1,21 @@
+{
+  "name": "compiled-vs-interpreter",
+  "description": "Differential overlay comparing compiled @lionlang/core run() against the verified metacircular Pure Lion Core interpreter metaEval().",
+  "tier": "pr",
+  "mode": "compiled-vs-interpreter",
+  "goal_directed": true,
+  "compare_against_goal_directed": false,
+  "verify_plan": false,
+  "verify_wire_roundtrip": false,
+  "verify_wire_dag": false,
+  "force_lsm_spill": false,
+  "warnings_as_errors": false,
+  "inherit_skip_tests": ["base-verification.json"],
+  "skip_tests": [
+    {
+      "pattern": "datalog-stateful-relation",
+      "reason": "metaEval() covers the Pure Lion Core functional subset; Datalog database forms are verified by magic-sets-off and force-lsm-spill overlays.",
+      "addedAt": "2026-12-06"
+    }
+  ]
+}
