@@ -556,7 +556,8 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
           )
         );
         expect(mergeEmptyJson).toContain("Auto-landing");
-        expect(mergeEmptyJson).toContain('"disabled":true');
+        expect(mergeEmptyJson).toContain('"id":"ops-mq-empty"');
+        expect(mergeEmptyJson).not.toContain('"type":"auto-resolve-branch"');
 
         // Verify live ops-server accepts mergeSweepIntervalMin and rejects non-worker branches on auto-resolve-branch
         const tmpDir = mkdtempSync(join(tmpdir(), "lion-ops-sweep-"));

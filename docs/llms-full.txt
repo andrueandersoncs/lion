@@ -5292,9 +5292,9 @@ Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 s
 - [Governed Ontology](./artifacts/governed-ontology.html) — Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.
 - [Lion Capability Atlas](./artifacts/capability-atlas.html) — Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.
 
-### UI primitives (49 elements)
+### UI primitives (50 elements)
 
-`@lionlang/ui` provides 49 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
+`@lionlang/ui` provides 50 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
 
 - **Layout & Visual Hierarchy:** `ui/section` (numbered visual chapters), `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
 - **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus, skip-layer arcs, barycenter crossing minimization, nested `groupRegion` boxes, identical external-node bundling, minimal unique dotted-suffix labels, rule-violation badges, and zero-movement Before/After `strokeDashoffset` diff scrubbing), `ui/island` (hosting `<lion-circuit-diagram>` for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via `data` + `lion-island-action`; see `packages/examples/amazon-ergo-ncd.json`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/prose` (XSS-safe structured prose with inline code, bold, and italic), `ui/playground` (static/hydratable runnable Lion example blocks), `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`

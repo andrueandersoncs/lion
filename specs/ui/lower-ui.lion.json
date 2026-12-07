@@ -12,6 +12,18 @@
       ]
     },
     {
+      "from": "./pagination-kernel.ts",
+      "names": [
+        "buildPaginationSlots",
+        "clampPage",
+        "clampPageSize",
+        "computePageRangeEnd",
+        "computePageRangeStart",
+        "computeTotalPages",
+        "shouldShowPaginationControls"
+      ]
+    },
+    {
       "from": "./render-rich.ts",
       "names": [
         "keyOf",
@@ -201,6 +213,22 @@
                     [
                       "quote",
                       "primary"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "node",
+                        "props"
+                      ],
+                      "variant"
+                    ],
+                    [
+                      "quote",
+                      "secondary"
                     ]
                   ],
                   [
@@ -6465,6 +6493,372 @@
       "afterFunctions": true
     },
     {
+      "name": "lowerPagination",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "NodeLowerer",
+      "value": [
+        "lambda",
+        [["node", ""], ["ctx", ""]],
+        [
+          "begin",
+          ["define", "key", ["keyOf", "node"]],
+          ["define", "rawTotal", ["num", [".", [".", "node", "props"], "total"], 0]],
+          ["define", "total", ["cond", [["number/lessThan", "rawTotal", 0], 0], ["else", ["number/floor", "rawTotal"]]]],
+          ["define", "size", ["clampPageSize", ["num", [".", [".", "node", "props"], "pageSize"], 20]]],
+          ["define", "computedTotalPages", ["computeTotalPages", "total", "size"]],
+          [
+            "define",
+            "totalPages",
+            [
+              "cond",
+              [["=", [".", [".", "node", "props"], "totalPages"], ["undefined"]], "computedTotalPages"],
+              [
+                "else",
+                [
+                  ".call",
+                  ["global", "Math"],
+                  "max",
+                  1,
+                  ["number/floor", ["num", [".", [".", "node", "props"], "totalPages"], "computedTotalPages"]]
+                ]
+              ]
+            ]
+          ],
+          ["define", "page", ["clampPage", ["num", [".", [".", "node", "props"], "page"], 1], "totalPages"]],
+          ["define", "siblingCount", [".call", ["global", "Math"], "max", 0, ["number/floor", ["num", [".", [".", "node", "props"], "siblingCount"], 1]]]],
+          ["define", "startItem", ["computePageRangeStart", "total", "page", "size"]],
+          ["define", "endItem", ["computePageRangeEnd", "total", "page", "size"]],
+          ["define", "itemLabel", [".call", ["str", [".", [".", "node", "props"], "itemLabel"]], "trim"]],
+          ["define", "itemSuffix", ["cond", [["number/greaterThan", [".", "itemLabel", "length"], 0], ["template", ["quote", " "], "itemLabel"]], ["else", ["quote", ""]]]],
+          ["define", "rawSizes", [".", [".", "node", "props"], "pageSizes"]],
+          ["define", "sizeOptions", ["normalizePaginationSizes", "rawSizes"]],
+          ["define", "minSizeOpt", ["??", ["array/at", "sizeOptions", 0], 10]],
+          ["define", "alwaysShow", ["=", [".", [".", "node", "props"], "alwaysShowControls"], true]],
+          ["define", "showControls", ["or", "alwaysShow", ["shouldShowPaginationControls", "total", "totalPages", "minSizeOpt"]]],
+          ["define", "showPageNav", ["or", "alwaysShow", ["number/greaterThan", "totalPages", 1]]],
+          ["define", "pageAction", ["??", [".", [".", "node", "props"], "onPageChange"], [".", [".", "node", "props"], "action"]]],
+          ["define", "sizeAction", [".", [".", "node", "props"], "onPageSizeChange"]],
+          ["define", "ariaLabel", ["str", [".", [".", "node", "props"], "ariaLabel"], ["template", ["quote", "Pagination · Page "], "page", ["quote", " / "], "totalPages"]]],
+          ["define", "slots", ["buildPaginationSlots", "page", "totalPages", "siblingCount"]],
+          [
+            "define",
+            "summaryEl",
+            [
+              "h",
+              ["quote", "div"],
+              {
+                "className": ["quote", "lion-ui-pagination-summary"],
+                "dataset": { "paginationSummary": ["quote", ""] },
+                "key": ["quote", "summary"]
+              },
+              [
+                "cond",
+                [
+                  ["=", "total", 0],
+                  [
+                    "array/make",
+                    ["template", ["quote", "0"], ["cond", [["number/greaterThan", [".", "itemSuffix", "length"], 0], "itemSuffix"], ["else", ["quote", " items"]]]]
+                  ]
+                ],
+                [
+                  ["and", ["=", "totalPages", 1], ["not", "showControls"]],
+                  [
+                    "array/make",
+                    ["h", ["quote", "strong"], { "className": ["quote", "lion-ui-pagination-num"] }, ["str", "total"]],
+                    [
+                      "cond",
+                      [["number/greaterThan", [".", "itemSuffix", "length"], 0], "itemSuffix"],
+                      [["=", "total", 1], ["quote", " item"]],
+                      ["else", ["quote", " items"]]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    ["quote", "Showing "],
+                    ["h", ["quote", "strong"], { "className": ["quote", "lion-ui-pagination-num"] }, ["template", "startItem", ["quote", "–"], "endItem"]],
+                    ["quote", " of "],
+                    ["h", ["quote", "strong"], { "className": ["quote", "lion-ui-pagination-num"] }, ["str", "total"]],
+                    "itemSuffix"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "prevTarget",
+            ["cond", [["number/greaterThan", "page", 1], ["number/subtract", "page", 1]], ["else", 1]]
+          ],
+          [
+            "define",
+            "nextTarget",
+            ["cond", [["number/lessThan", "page", "totalPages"], ["number/add", "page", 1]], ["else", "totalPages"]]
+          ],
+          [
+            "define",
+            "navEl",
+            [
+              "cond",
+              [
+                "showPageNav",
+                [
+                  "h",
+                  ["quote", "div"],
+                  {
+                    "attrs": { "aria-label": ["quote", "Page navigation"], "role": ["quote", "group"] },
+                    "className": ["quote", "lion-ui-pagination-nav"],
+                    "key": ["quote", "nav"]
+                  },
+                  [
+                    "h",
+                    ["quote", "button"],
+                    {
+                      "attrs": { "aria-label": ["quote", "Previous page"] },
+                      "className": ["quote", "lion-ui-pagination-btn is-step"],
+                      "disabled": ["number/lessThanOrEqualTo", "page", 1],
+                      "events": [
+                        "cond",
+                        [
+                          ["and", ["not", ["=", "pageAction", ["undefined"]]], [".", "ctx", "onAction"], ["number/greaterThan", "page", 1]],
+                          { "click": ["lambda", [], ["dispatchPaginationAction", "ctx", "pageAction", ["quote", "page"], "prevTarget"]] }
+                        ],
+                        ["else", ["undefined"]]
+                      ],
+                      "key": ["quote", "prev"],
+                      "type": ["quote", "button"]
+                    },
+                    [
+                      "svgEl",
+                      ["quote", "svg"],
+                      {
+                        "aria-hidden": ["quote", "true"],
+                        "class": ["quote", "lion-ui-pagination-icon"],
+                        "fill": ["quote", "none"],
+                        "height": 14,
+                        "stroke": ["quote", "currentColor"],
+                        "stroke-linecap": ["quote", "round"],
+                        "stroke-linejoin": ["quote", "round"],
+                        "stroke-width": 2,
+                        "viewBox": ["quote", "0 0 24 24"],
+                        "width": 14
+                      },
+                      ["svgEl", ["quote", "polyline"], { "points": ["quote", "15 18 9 12 15 6"] }]
+                    ],
+                    ["h", ["quote", "span"], { "className": ["quote", "lion-ui-pagination-step-label"] }, ["quote", "Prev"]]
+                  ],
+                  [
+                    "h",
+                    ["quote", "div"],
+                    { "className": ["quote", "lion-ui-pagination-pages"], "key": ["quote", "pages"] },
+                    [
+                      ".call",
+                      "slots",
+                      "map",
+                      [
+                        "lambda",
+                        [["slot", ""]],
+                        [
+                          "begin",
+                          [
+                            "if",
+                            ["=", ["typeof", "slot"], ["quote", "string"]],
+                            [
+                              "return",
+                              [
+                                "h",
+                                ["quote", "span"],
+                                {
+                                  "attrs": { "aria-hidden": ["quote", "true"] },
+                                  "className": ["quote", "lion-ui-pagination-ellipsis"],
+                                  "key": "slot"
+                                },
+                                ["quote", "…"]
+                              ]
+                            ]
+                          ],
+                          ["define", "isCurrent", ["=", "slot", "page"]],
+                          [
+                            "return",
+                            [
+                              "h",
+                              ["quote", "button"],
+                              {
+                                "attrs": [
+                                  "cond",
+                                  [
+                                    "isCurrent",
+                                    { "aria-current": ["quote", "page"], "aria-label": ["template", ["quote", "Page "], "slot"] }
+                                  ],
+                                  [
+                                    "else",
+                                    { "aria-label": ["template", ["quote", "Page "], "slot"] }
+                                  ]
+                                ],
+                                "className": [
+                                  "cond",
+                                  ["isCurrent", ["quote", "lion-ui-pagination-btn lion-ui-pagination-page is-active"]],
+                                  ["else", ["quote", "lion-ui-pagination-btn lion-ui-pagination-page"]]
+                                ],
+                                "events": [
+                                  "cond",
+                                  [
+                                    ["and", ["not", "isCurrent"], ["not", ["=", "pageAction", ["undefined"]]], [".", "ctx", "onAction"]],
+                                    { "click": ["lambda", [], ["dispatchPaginationAction", "ctx", "pageAction", ["quote", "page"], "slot"]] }
+                                  ],
+                                  ["else", ["undefined"]]
+                                ],
+                                "key": ["template", ["quote", "p-"], "slot"],
+                                "type": ["quote", "button"]
+                              },
+                              ["str", "slot"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "h",
+                    ["quote", "button"],
+                    {
+                      "attrs": { "aria-label": ["quote", "Next page"] },
+                      "className": ["quote", "lion-ui-pagination-btn is-step"],
+                      "disabled": ["number/greaterThanOrEqualTo", "page", "totalPages"],
+                      "events": [
+                        "cond",
+                        [
+                          ["and", ["not", ["=", "pageAction", ["undefined"]]], [".", "ctx", "onAction"], ["number/lessThan", "page", "totalPages"]],
+                          { "click": ["lambda", [], ["dispatchPaginationAction", "ctx", "pageAction", ["quote", "page"], "nextTarget"]] }
+                        ],
+                        ["else", ["undefined"]]
+                      ],
+                      "key": ["quote", "next"],
+                      "type": ["quote", "button"]
+                    },
+                    ["h", ["quote", "span"], { "className": ["quote", "lion-ui-pagination-step-label"] }, ["quote", "Next"]],
+                    [
+                      "svgEl",
+                      ["quote", "svg"],
+                      {
+                        "aria-hidden": ["quote", "true"],
+                        "class": ["quote", "lion-ui-pagination-icon"],
+                        "fill": ["quote", "none"],
+                        "height": 14,
+                        "stroke": ["quote", "currentColor"],
+                        "stroke-linecap": ["quote", "round"],
+                        "stroke-linejoin": ["quote", "round"],
+                        "stroke-width": 2,
+                        "viewBox": ["quote", "0 0 24 24"],
+                        "width": 14
+                      },
+                      ["svgEl", ["quote", "polyline"], { "points": ["quote", "9 18 15 12 9 6"] }]
+                    ]
+                  ]
+                ]
+              ],
+              ["else", ["null"]]
+            ]
+          ],
+          [
+            "define",
+            "sizesEl",
+            [
+              "cond",
+              [
+                ["and", "showControls", ["not", ["=", "sizeAction", ["undefined"]]], ["number/greaterThan", [".", "sizeOptions", "length"], 0]],
+                [
+                  "h",
+                  ["quote", "div"],
+                  {
+                    "attrs": { "aria-label": ["quote", "Rows per page"], "role": ["quote", "group"] },
+                    "className": ["quote", "lion-ui-pagination-size-group"],
+                    "key": ["quote", "sizes"]
+                  },
+                  ["h", ["quote", "span"], { "className": ["quote", "lion-ui-pagination-size-label"], "key": ["quote", "lbl"] }, ["quote", "Rows"]],
+                  [
+                    "h",
+                    ["quote", "div"],
+                    { "className": ["quote", "lion-ui-pagination-sizes"], "key": ["quote", "track"] },
+                    [
+                      ".call",
+                      "sizeOptions",
+                      "map",
+                      [
+                        "lambda",
+                        [["optSize", ""]],
+                        [
+                          "begin",
+                          ["define", "isSelected", ["=", "optSize", "size"]],
+                          [
+                            "return",
+                            [
+                              "h",
+                              ["quote", "button"],
+                              {
+                                "attrs": {
+                                  "aria-label": ["template", "optSize", ["quote", " rows per page"]],
+                                  "aria-pressed": ["str", "isSelected"]
+                                },
+                                "className": [
+                                  "cond",
+                                  ["isSelected", ["quote", "lion-ui-pagination-size-btn is-active"]],
+                                  ["else", ["quote", "lion-ui-pagination-size-btn"]]
+                                ],
+                                "events": [
+                                  "cond",
+                                  [
+                                    ["and", ["not", "isSelected"], [".", "ctx", "onAction"]],
+                                    { "click": ["lambda", [], ["dispatchPaginationAction", "ctx", "sizeAction", ["quote", "pageSize"], "optSize"]] }
+                                  ],
+                                  ["else", ["undefined"]]
+                                ],
+                                "key": ["template", ["quote", "sz-"], "optSize"],
+                                "type": ["quote", "button"]
+                              },
+                              ["str", "optSize"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["else", ["null"]]
+            ]
+          ],
+          [
+            "return",
+            [
+              "h",
+              ["quote", "nav"],
+              {
+                "attrs": { "aria-label": "ariaLabel" },
+                "className": [
+                  "nodeClass",
+                  "ctx",
+                  ["quote", "pagination"],
+                  ["quote", "lion-ui-pagination"],
+                  "node",
+                  ["cond", [["not", "showControls"], ["quote", "is-quiet"]], ["else", ["quote", ""]]]
+                ],
+                "dataset": { "uiKey": "key", "uiKind": ["quote", "pagination"] },
+                "key": "key"
+              },
+              "summaryEl",
+              "navEl",
+              "sizesEl"
+            ]
+          ]
+        ]
+      ],
+      "afterFunctions": true
+    },
+    {
       "name": "LOWERERS",
       "export": false,
       "runtimeOnly": true,
@@ -6564,6 +6958,7 @@
             "number"
           ]
         ],
+        "pagination": "lowerPagination",
         "palette": [
           "wrapRich",
           "lowerPalette"
@@ -7962,6 +8357,22 @@
           ],
           [
             "define",
+            "justify",
+            [
+              "str",
+              [
+                ".",
+                [
+                  ".",
+                  "node",
+                  "props"
+                ],
+                "justify"
+              ]
+            ]
+          ],
+          [
+            "define",
             "extra",
             [
               ".call",
@@ -7988,6 +8399,27 @@
                           "align-"
                         ],
                         "align"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ],
+                  [
+                    "cond",
+                    [
+                      "justify",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "justify-"
+                        ],
+                        "justify"
                       ]
                     ],
                     [
@@ -8773,6 +9205,102 @@
             false
           ]
         }
+      ]
+    },
+    {
+      "name": "normalizePaginationSizes",
+      "export": false,
+      "params": [
+        ["raw", "unknown"]
+      ],
+      "returns": "readonly number[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", [".call", ["global", "Array"], "isArray", "raw"]],
+          ["return", ["array/make", 10, 20, 50, 100]]
+        ],
+        ["define", "out", ["as", ["array/make"], "number[]"]],
+        [
+          "for-of",
+          "item",
+          "raw",
+          [
+            "block",
+            ["define", "n", ["num", "item", 0]],
+            [
+              "if",
+              ["number/greaterThan", "n", 0],
+              [
+                "block",
+                ["define", "clamped", ["clampPageSize", "n"]],
+                [
+                  "if",
+                  ["not", [".call", "out", "includes", "clamped"]],
+                  [".call", "out", "push", "clamped"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "out", "length"], 0],
+          ["return", ["array/make", 10, 20, 50, 100]]
+        ],
+        [
+          ".call",
+          "out",
+          "sort",
+          ["lambda", [["a", "number"], ["b", "number"]], ["number/subtract", "a", "b"]]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "dispatchPaginationAction",
+      "export": false,
+      "params": [
+        ["ctx", "LowerContext"],
+        ["baseAction", "unknown"],
+        ["field", "string"],
+        ["val", "number"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["=", "baseAction", ["undefined"]], ["not", [".", "ctx", "onAction"]]],
+          ["return"]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", ["typeof", "baseAction"], ["quote", "object"]],
+            ["not", ["=", "baseAction", ["null"]]],
+            ["not", [".call", ["global", "Array"], "isArray", "baseAction"]]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "payload",
+              [
+                "object/spread",
+                ["as", "baseAction", "Record<string, unknown>"],
+                ["computed", "field", "val"]
+              ]
+            ],
+            ["ts/opt-call", [".", "ctx", "onAction"], "payload", "val"],
+            ["return"]
+          ]
+        ],
+        ["ts/opt-call", [".", "ctx", "onAction"], "baseAction", "val"]
       ]
     }
   ],

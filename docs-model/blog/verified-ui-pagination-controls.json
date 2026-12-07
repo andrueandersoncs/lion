@@ -1,0 +1,97 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "verified-ui-pagination-controls",
+      "2026-12-07",
+      "First-Class Verified ui/pagination, CSS Gap-Token Enforcement, and Balanced Mission Control Tables",
+      "Promotes pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a 7-theorem pure-Lion slot-windowing kernel, fixes missing .gap-xs and light-mode button tokens with a Datalog stylesheet invariant (css/missing-layout-gap-token), upgrades all 44 Mission Control tables with balanced 3-zone pagination and quiet single-page footers, and eliminates paging toast spam — with 0 changes to @lionlang/core.",
+      [
+        "quote",
+        ["ui", "pagination", "mission-control", "formal-verification", "tla+", "css"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Live operator QA on Mission Control's Adoption Roadmap exposed why ad-hoc inline pagination controls fail: a missing `.gap-xs` rule in `packages/ui/src/styles.css` collapsed spacing between the page summary and `Prev` to `0px`, hardcoded dark-mode button fills (`rgba(255, 255, 255, 0.06)`) became invisible on light surfaces, direct page numbers and ellipsis windowing were missing, small tables rendered noisy disabled buttons, and paging triggered a sticky `Updated Mission Control state` toast.",
+              "Instead of patching margins in one table, we fixed the entire structural class in `@lionlang/ui`: promoting pagination to a first-class `ui/pagination` primitive (`49` total `UI_KINDS`), extracting a pure verified pagination kernel (`specs/ui/pagination-kernel.lion.json`, `7` kernel-checked theorems), locking layout gap tokens in `verifyUiStylesheet` via `css/missing-layout-gap-token`, and upgrading all `44` Mission Control tables in one change (`-275` lines in `packages/metrics/ops/app.lion.json`)."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Zero changes to @lionlang/core; implemented in @lionlang/ui and Mission Control specs",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Verified Kernel Theorems",
+                "note": "specs/ui/pagination-kernel.lion.json proved via proof/prove + proof/valid?",
+                "value": "7 / 7 proved"
+              },
+              {
+                "label": "Formal & TLA+ Shard",
+                "note": "proof/prove, proof/smt, proof/bounds, proof/invariant, neg proof/bmc, proof/liveness, proof/refines",
+                "value": "9 / 9 live"
+              },
+              {
+                "label": "Mission Control App Delta",
+                "note": "All 44 tables upgraded via universal paginate_table -> ui/pagination",
+                "value": "-275 lines"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Formally Verified Pagination Kernel & Compact Slot Windowing"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`specs/ui/pagination-kernel.lion.json` extracts `packages/ui/src/pagination-kernel.ts` as a pure `verified-kernel` module with zero `runtimeOnly` escapes. Its `buildPaginationSlots` algorithm guarantees a constant maximum width of `2 * siblingCount + 5` (`7` slots for `siblingCount = 1`) across arbitrarily large tables so the pagination bar never jitters horizontally as users navigate.",
+              "Every slot list always includes page `1`, `currentPage`, and `totalPages`, renders all pages directly when `totalPages <= 7`, and never replaces a single-page gap with an ellipsis. `shouldShowPaginationControls` automatically suppresses redundant navigation and row-size buttons into a quiet summary footer when `totalPages === 1` and `total <= minOption`."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"window_mode\", [\"lambda\", [\"page\", \"tp\", \"sib\"], [\"cond\", [[\"number/lessThanOrEqualTo\", \"tp\", [\"number/add\", [\"number/multiply\", 2, \"sib\"], 5]], [\"quote\", \"all\"]], [[\"and\", [\"number/lessThanOrEqualTo\", [\"number/subtract\", \"page\", \"sib\"], 3], [\"number/lessThan\", [\"number/add\", \"page\", \"sib\"], [\"number/subtract\", \"tp\", 2]]], [\"quote\", \"right-ellipsis\"]], [[\"and\", [\"number/greaterThan\", [\"number/subtract\", \"page\", \"sib\"], 3], [\"number/greaterThanOrEqualTo\", [\"number/add\", \"page\", \"sib\"], [\"number/subtract\", \"tp\", 2]]], [\"quote\", \"left-ellipsis\"]], [[\"and\", [\"number/greaterThan\", [\"number/subtract\", \"page\", \"sib\"], 3], [\"number/lessThan\", [\"number/add\", \"page\", \"sib\"], [\"number/subtract\", \"tp\", 2]]], [\"quote\", \"both-ellipsis\"]], [\"else\", [\"quote\", \"all\"]]]]],\n  [\"define\", \"cert\", [\"proof/prove\", [\"not\", [\"exists\", [[\"?p\", \"value/integer?\"], [\"?tp\", \"value/integer?\"]], [\"and\", [\"number/greaterThanOrEqualTo\", \"?tp\", 1], [\"number/greaterThanOrEqualTo\", \"?p\", 1], [\"number/lessThanOrEqualTo\", \"?p\", \"?tp\"], [\"or\", [\"and\", [\"number/lessThanOrEqualTo\", \"?tp\", 7], [\"not\", [\"=\", [\"window_mode\", \"?p\", \"?tp\", 1], [\"quote\", \"all\"]]]], [\"and\", [\"number/greaterThan\", \"?tp\", 7], [\"=\", [\"window_mode\", \"?p\", \"?tp\", 1], [\"quote\", \"all\"]]]]]]]]],\n  [\"proof/valid?\", \"cert\"]\n]",
+            "kind": "code",
+            "label": "Kernel-verified pagination slot-window partition proof (0 ellipses for <= 7 pages, exact ellipsis partition for > 7)",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. First-Class ui/pagination & Datalog CSS Gap-Token Enforcement"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`ui/pagination` lowers through `specs/ui/lower-ui.lion.json` into a semantic `<nav class=\"lion-ui-pagination\" aria-label=\"...\">` with a balanced 3-zone flexbox layout: tabular-numeral item summary on the left, chevron `Prev`/`Next` plus direct page pills with `aria-current=\"page\"` in the center, and a recessed segmented `Rows` selector (`10 | 20 | 50 | 100`) on the right.",
+              "To prevent missing layout spacing tokens from ever silently collapsing controls to `0px` again, `packages/ui/src/styles.css` defines `.gap-xs`, `.justify-*`, `.lion-ui-button.is-secondary`, and symmetric light/dark control tokens (`--lion-ui-control-bg`, `--lion-ui-control-bg-hover`, `--lion-ui-accent-fg`, achieving `5.02:1` light and `9.50:1` dark WCAG AA/AAA active-pill contrast), while `verifyUiStylesheet` (`specs/ui/verify.lion.json`) now enforces `css/missing-layout-gap-token` in Lion Datalog whenever any `.gap-*` scale utility is declared."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Mission Control Overhaul, TLA+ Model & Live Playwright QA"
+          },
+          {
+            "items": [
+              "**Universal Mission Control upgrade**: Replacing the ad-hoc `ui/row` inside `paginate_table` with `ui/pagination` upgraded all 44 tables across all 6 tabs while removing 275 lines from `packages/metrics/ops/app.lion.json`, fixed the contradictory Adoption Roadmap subtitle, and silenced toast spam on `set-page` and `set-page-size` in `specs/metrics/ops-ui.lion.json`.",
+              "**Formal + TLA+ proof shards**: `packages/metrics/ops/proofs/pagination-controls.{formal,tla}.lion.json` prove inductive page/size safety (`proof/invariant`), catch an unclamped page-size shrink bug via negative `proof/bmc`, prove target-page reachability under weak fairness (`proof/liveness`), and prove concrete-to-abstract refinement (`proof/refines`) — verified live on Mission Control's Proofs tab.",
+              "**Playwright visual & geometry QA**: Verified across desktop light/dark, 331-row ellipsis pagination (`Showing 41–50 of 331`, exact 7-slot bar `1 … 4 [5] 6 … 34`), and 430px mobile viewports with 0 overlaps, 0 horizontal overflow, and 0 console errors."
+            ],
+            "kind": "list"
+          }
+        ]
+      ]
+    ]
+  ]
+]

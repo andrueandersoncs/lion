@@ -28,6 +28,12 @@
   --lion-ui-muted-strong: #73717d;
   --lion-ui-accent: #f59e0b;
   --lion-ui-accent-bright: #fbbf24;
+  --lion-ui-accent-fg: #0b0c10;
+  --lion-ui-accent-soft: rgba(245, 158, 11, 0.14);
+  --lion-ui-accent-border: rgba(245, 158, 11, 0.42);
+  --lion-ui-control-bg: rgba(255, 255, 255, 0.06);
+  --lion-ui-control-bg-hover: rgba(255, 255, 255, 0.12);
+  --lion-ui-table-head-bg: rgba(255, 255, 255, 0.03);
   --lion-ui-ok: #34d399;
   --lion-ui-ok-border: #10b981;
   --lion-ui-error: #fda4af;
@@ -72,6 +78,12 @@
   --lion-ui-muted-strong: #78716c;
   --lion-ui-accent: #b45309;
   --lion-ui-accent-bright: #9a4a06;
+  --lion-ui-accent-fg: #fdfcf9;
+  --lion-ui-accent-soft: rgba(180, 83, 9, 0.11);
+  --lion-ui-accent-border: rgba(180, 83, 9, 0.36);
+  --lion-ui-control-bg: rgba(28, 25, 23, 0.045);
+  --lion-ui-control-bg-hover: rgba(28, 25, 23, 0.09);
+  --lion-ui-table-head-bg: rgba(28, 25, 23, 0.035);
   --lion-ui-ok: #047857;
   --lion-ui-ok-border: #059669;
   --lion-ui-error: #be123c;
@@ -120,8 +132,40 @@
   align-items: stretch;
 }
 
+.lion-ui-row.align-start {
+  align-items: flex-start;
+}
+
 .lion-ui-row.align-center {
   align-items: center;
+}
+
+.lion-ui-row.align-end {
+  align-items: flex-end;
+}
+
+.lion-ui-row.align-baseline {
+  align-items: baseline;
+}
+
+.justify-start {
+  justify-content: flex-start;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.justify-end {
+  justify-content: flex-end;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-around {
+  justify-content: space-around;
 }
 
 .lion-ui-grid {
@@ -142,6 +186,11 @@
         1fr
       )
     );
+}
+
+.gap-xs {
+  --ui-gap: 0.35rem;
+  gap: 0.35rem;
 }
 
 .gap-sm {
@@ -624,16 +673,27 @@
   font-weight: 600;
   color: var(--lion-ui-fg);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--lion-ui-control-bg);
   border: 1px solid var(--lion-ui-border-strong);
   border-radius: var(--lion-ui-radius-sm);
   transition:
     background-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    border-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
     transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
 }
 
 .lion-ui-button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--lion-ui-control-bg-hover);
+}
+
+.lion-ui-button.is-secondary {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+}
+
+.lion-ui-button.is-secondary:hover:not(:disabled) {
+  background: var(--lion-ui-control-bg-hover);
 }
 
 .lion-ui-button.is-primary {
@@ -696,7 +756,7 @@
   text-align: left;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--lion-ui-table-head-bg);
   border-bottom: 1px solid var(--lion-ui-border);
 }
 
@@ -1752,6 +1812,213 @@ button.lion-ui-list-row:hover {
   box-shadow: inset 3px 0 0 var(--lion-ui-accent);
 }
 
+/* First-class ui/pagination controls */
+.lion-ui-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-pagination.is-quiet {
+  padding: 0.25rem 0.2rem 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+.lion-ui-pagination-summary {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-pagination-num {
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-pagination-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.lion-ui-pagination-pages {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  align-items: center;
+}
+
+.lion-ui-pagination-btn {
+  display: inline-flex;
+  gap: 0.28rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--lion-ui-fg-subtle);
+  cursor: pointer;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    background-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    border-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
+}
+
+.lion-ui-pagination-btn.is-step {
+  padding: 0 0.65rem;
+}
+
+.lion-ui-pagination-btn:hover:not(:disabled):not(.is-active) {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-control-bg-hover);
+  border-color: var(--lion-ui-border-strong);
+}
+
+.lion-ui-pagination-btn:active:not(:disabled):not(.is-active) {
+  transform: scale(0.97);
+}
+
+.lion-ui-pagination-btn:disabled {
+  color: var(--lion-ui-muted-strong);
+  cursor: not-allowed;
+  background: transparent;
+  border-color: var(--lion-ui-border);
+  opacity: 0.45;
+}
+
+.lion-ui-pagination-btn:focus-visible,
+.lion-ui-pagination-size-btn:focus-visible {
+  outline: 2px solid var(--lion-ui-accent);
+  outline-offset: 2px;
+}
+
+.lion-ui-pagination-page {
+  min-width: 2rem;
+  padding: 0 0.42rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.78rem;
+  background: transparent;
+  border-color: transparent;
+}
+
+.lion-ui-pagination-page.is-active {
+  color: var(--lion-ui-accent-fg);
+  cursor: default;
+  background: var(--lion-ui-accent);
+  border-color: var(--lion-ui-accent);
+  box-shadow: 0 2px 8px -2px var(--lion-ui-accent-border);
+}
+
+.lion-ui-pagination-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 2rem;
+  font-size: 0.85rem;
+  color: var(--lion-ui-muted-strong);
+  user-select: none;
+}
+
+.lion-ui-pagination-icon {
+  flex-shrink: 0;
+}
+
+.lion-ui-pagination-size-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.lion-ui-pagination-size-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.lion-ui-pagination-sizes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  align-items: center;
+  padding: 0.18rem;
+  background: var(--lion-ui-control-bg);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-pagination-size-btn {
+  min-width: 2rem;
+  height: 1.7rem;
+  padding: 0 0.48rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--lion-ui-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  transition:
+    color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    background-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    border-color var(--lion-ui-motion-ms) var(--lion-ui-ease);
+}
+
+.lion-ui-pagination-size-btn:hover:not(.is-active) {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-control-bg-hover);
+}
+
+.lion-ui-pagination-size-btn.is-active {
+  color: var(--lion-ui-fg);
+  cursor: default;
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 520px) {
+  .lion-ui-pagination {
+    gap: 0.55rem 0.75rem;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .lion-ui-pagination-step-label {
+    display: none;
+  }
+
+  .lion-ui-pagination-btn.is-step {
+    padding: 0 0.45rem;
+  }
+}
+
 .lion-ui-progress {
   display: flex;
   flex-direction: column;
@@ -2142,6 +2409,8 @@ dialog.lion-ui-dialog:not([open]),
 
 @media (prefers-reduced-motion: reduce) {
   .lion-ui-button,
+  .lion-ui-pagination-btn,
+  .lion-ui-pagination-size-btn,
   .lion-ui-toggle-track,
   .lion-ui-toggle-track::after,
   .lion-ui-graph-edge-group,
@@ -4014,7 +4283,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/ui&quot;,
       2,
-      43,
+      44,
       &quot;45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts&quot;,
       &quot;#10 Verified UI / Formal UX / Moldable IDE&quot;,
       [
@@ -6237,9 +6506,9 @@ body {
     [
       &quot;ref_section&quot;,
       &quot;ui&quot;,
-      &quot;48 ui/* Primitives &amp; 10 Formal Craft Skills (@lionlang/ui)&quot;,
+      &quot;49 ui/* Primitives &amp; 10 Formal Craft Skills (@lionlang/ui)&quot;,
       &quot;Verified from packages/ui/src/types.ts and packages/ui/src/skills.ts.&quot;,
-      58,
+      59,
       [
         &quot;quote&quot;,
         [
@@ -6621,6 +6890,17 @@ body {
                 &quot;desc&quot;: &quot;Registered @lionlang/ui primitive in UI_KINDS.&quot;,
                 &quot;name&quot;: &quot;ui/media&quot;,
                 &quot;searchText&quot;: &quot;ui/media registered @lionlang/ui primitive in ui_kinds.  additional ui primitives &amp; skills (1)&quot;,
+                &quot;tag&quot;: &quot;&quot;
+              }
+            ],
+            &quot;name&quot;: &quot;Additional UI Primitives &amp; Skills (1)&quot;
+          },
+          {
+            &quot;items&quot;: [
+              {
+                &quot;desc&quot;: &quot;Registered @lionlang/ui primitive in UI_KINDS.&quot;,
+                &quot;name&quot;: &quot;ui/pagination&quot;,
+                &quot;searchText&quot;: &quot;ui/pagination registered @lionlang/ui primitive in ui_kinds.  additional ui primitives &amp; skills (1)&quot;,
                 &quot;tag&quot;: &quot;&quot;
               }
             ],
@@ -7671,10 +7951,10 @@ body {
           &quot;=&quot;,
           [
             &quot;number/add&quot;,
-            160,
+            161,
             535
           ],
-          695
+          696
         ],
         [
           &quot;=&quot;,
@@ -8545,7 +8825,7 @@ body {
                     &quot;tone&quot;: &quot;accent&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;695 Specs · 1006 Theorems&quot;,
+                    &quot;label&quot;: &quot;696 Specs · 1013 Theorems&quot;,
                     &quot;tone&quot;: &quot;ok&quot;
                   },
                   {
@@ -8553,12 +8833,12 @@ body {
                     &quot;tone&quot;: &quot;muted&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;215 Stdlib · 35 CLI · 48 UI&quot;,
+                    &quot;label&quot;: &quot;215 Stdlib · 35 CLI · 49 UI&quot;,
                     &quot;tone&quot;: &quot;muted&quot;
                   }
                 ]
               ],
-              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 695 SPECS · 1006 THEOREMS&quot;,
+              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 696 SPECS · 1013 THEOREMS&quot;,
               &quot;subtitle&quot;: &quot;Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.&quot;,
               &quot;title&quot;: &quot;Lion Capability Atlas&quot;
             }
@@ -8588,7 +8868,7 @@ body {
             [
               &quot;ui/metric&quot;,
               {
-                &quot;caption&quot;: &quot;160 verified-kernel · 535 compiled-module&quot;,
+                &quot;caption&quot;: &quot;161 verified-kernel · 535 compiled-module&quot;,
                 &quot;label&quot;: &quot;Declarative Lion Specs&quot;,
                 &quot;tone&quot;: &quot;ok&quot;,
                 &quot;value&quot;: [
@@ -8611,7 +8891,7 @@ body {
                 &quot;caption&quot;: &quot;28 kernel cert kinds · 20 proof/* ops&quot;,
                 &quot;label&quot;: &quot;Reference Entries&quot;,
                 &quot;tone&quot;: &quot;accent&quot;,
-                &quot;value&quot;: &quot;467&quot;
+                &quot;value&quot;: &quot;468&quot;
               }
             ]
           ],
@@ -8645,7 +8925,7 @@ body {
                     &quot;label&quot;: &quot;Packages &amp; Specs&quot;
                   },
                   {
-                    &quot;badge&quot;: &quot;467&quot;,
+                    &quot;badge&quot;: &quot;468&quot;,
                     &quot;id&quot;: &quot;reference&quot;,
                     &quot;label&quot;: &quot;Complete Reference Index&quot;
                   },
@@ -9378,7 +9658,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;01&quot;,
-                        &quot;subtitle&quot;: &quot;695 declarative Lion specs (160 verified-kernel + 535 compiled-module) carrying 1006 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
+                        &quot;subtitle&quot;: &quot;696 declarative Lion specs (161 verified-kernel + 535 compiled-module) carrying 1013 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
                         &quot;title&quot;: &quot;Self-Hosted Spec Distribution by Package&quot;
                       },
                       [
@@ -10284,7 +10564,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;06&quot;,
-                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (160 + 535 = 695 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).&quot;,
+                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (161 + 535 = 696 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).&quot;,
                         &quot;title&quot;: &quot;Live Inventory Accounting Proof&quot;
                       },
                       [
@@ -12039,7 +12319,7 @@ body {
       "pkg_row",
       "@lionlang/ui",
       2,
-      43,
+      44,
       "45 ui/* primitives, verified VDOM, formal UI/UX verification, 10 craft skills, proof-gated React/HTML codegen, browser physics oracle, Neural Circuit Diagrams, Graph-as-Code layout, standalone artifacts",
       "#10 Verified UI / Formal UX / Moldable IDE",
       [
@@ -14262,9 +14542,9 @@ body {
     [
       "ref_section",
       "ui",
-      "48 ui/* Primitives & 10 Formal Craft Skills (@lionlang/ui)",
+      "49 ui/* Primitives & 10 Formal Craft Skills (@lionlang/ui)",
       "Verified from packages/ui/src/types.ts and packages/ui/src/skills.ts.",
-      58,
+      59,
       [
         "quote",
         [
@@ -14646,6 +14926,17 @@ body {
                 "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
                 "name": "ui/media",
                 "searchText": "ui/media registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (1)",
+                "tag": ""
+              }
+            ],
+            "name": "Additional UI Primitives & Skills (1)"
+          },
+          {
+            "items": [
+              {
+                "desc": "Registered @lionlang/ui primitive in UI_KINDS.",
+                "name": "ui/pagination",
+                "searchText": "ui/pagination registered @lionlang/ui primitive in ui_kinds.  additional ui primitives & skills (1)",
                 "tag": ""
               }
             ],
@@ -15696,10 +15987,10 @@ body {
           "=",
           [
             "number/add",
-            160,
+            161,
             535
           ],
-          695
+          696
         ],
         [
           "=",
@@ -16570,7 +16861,7 @@ body {
                     "tone": "accent"
                   },
                   {
-                    "label": "695 Specs · 1006 Theorems",
+                    "label": "696 Specs · 1013 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -16578,12 +16869,12 @@ body {
                     "tone": "muted"
                   },
                   {
-                    "label": "215 Stdlib · 35 CLI · 48 UI",
+                    "label": "215 Stdlib · 35 CLI · 49 UI",
                     "tone": "muted"
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 695 SPECS · 1006 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 696 SPECS · 1013 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -16613,7 +16904,7 @@ body {
             [
               "ui/metric",
               {
-                "caption": "160 verified-kernel · 535 compiled-module",
+                "caption": "161 verified-kernel · 535 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -16636,7 +16927,7 @@ body {
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "467"
+                "value": "468"
               }
             ]
           ],
@@ -16670,7 +16961,7 @@ body {
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "467",
+                    "badge": "468",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },
@@ -17403,7 +17694,7 @@ body {
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "695 declarative Lion specs (160 verified-kernel + 535 compiled-module) carrying 1006 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
+                        "subtitle": "696 declarative Lion specs (161 verified-kernel + 535 compiled-module) carrying 1013 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -18309,7 +18600,7 @@ body {
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (160 + 535 = 695 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (161 + 535 = 696 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

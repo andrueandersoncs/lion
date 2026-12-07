@@ -2709,6 +2709,10 @@
       "target": "packages/ui/src/oracle.ts"
     },
     {
+      "spec": "specs/ui/pagination-kernel.lion.json",
+      "target": "packages/ui/src/pagination-kernel.ts"
+    },
+    {
       "spec": "specs/ui/proof-inspect.lion.json",
       "target": "packages/ui/src/proof-inspect.ts"
     },
@@ -3459,6 +3463,7 @@
     "packages/ui/src/lower-ui.ts",
     "packages/ui/src/oracle-physics-kernel.ts",
     "packages/ui/src/oracle.ts",
+    "packages/ui/src/pagination-kernel.ts",
     "packages/ui/src/proof-inspect.ts",
     "packages/ui/src/render-rich.ts",
     "packages/ui/src/session.ts",

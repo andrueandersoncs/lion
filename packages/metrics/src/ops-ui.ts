@@ -631,7 +631,7 @@ export const writeOpsSseHandshake = (res: ServerResponse, clientTab: OpsUiState[
 
 /** Computes the post-action target tab and toast visibility for a Mission Control action type. */
 export const resolveOpsActionMeta = (actType: string, queryTab: OpsUiState["activeTab"] | undefined, currentTab: OpsUiState["activeTab"]): { readonly responseTab: OpsUiState["activeTab"]; readonly showToast: boolean } => {
-  const showToast = (actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "select-live-worker") && (actType !== "select-qa-item") && (actType !== "clear-toast");
+  const showToast = (actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "select-live-worker") && (actType !== "select-qa-item") && (actType !== "clear-toast") && (actType !== "set-page") && (actType !== "set-page-size");
   const jumpsToWorkers = (actType === "select-run") || (actType === "select-process") || (actType === "select-live-worker") || (actType === "start-worker") || (actType === "retry-run") || (actType === "run-research-cycle") || (actType === "run-inbox-research") || (actType === "auto-resolve-branch");
   const jumpsToBoard = actType.startsWith("board-");
   const responseTab = actType === "set-tab" ? currentTab : (jumpsToWorkers ? "workers" : (jumpsToBoard ? "board" : (actType === "select-research-run" ? "researchers" : (queryTab ?? currentTab))));

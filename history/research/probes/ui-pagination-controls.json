@@ -1,0 +1,70 @@
+[
+  {
+    "area": "editor",
+    "case": "ui-pagination-primitive-and-kernel",
+    "program": [
+      "begin",
+      ["define", "types_ts", ["repo/read", ["quote", "packages/ui/src/types.ts"]]],
+      ["define", "kernel_ts", ["repo/read", ["quote", "packages/ui/src/pagination-kernel.ts"]]],
+      ["define", "lower_ts", ["repo/read", ["quote", "packages/ui/src/lower-ui.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "types_ts", ["quote", "\"pagination\""]],
+            ["repo/includes-tokens?", "kernel_ts", ["quote", ["clampPageSize", "computeTotalPages", "clampPage", "buildPaginationSlots", "proof/valid?"]]],
+            ["repo/includes-tokens?", "lower_ts", ["quote", ["lowerPagination", "lion-ui-pagination", "aria-current"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "ui-layout-gap-tokens-and-light-theme-controls",
+    "program": [
+      "begin",
+      ["define", "styles_css", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],
+      ["define", "verify_ts", ["repo/read", ["quote", "packages/ui/src/verify.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "styles_css", ["quote", [".gap-xs", ".justify-between", "--lion-ui-control-bg", ".lion-ui-pagination", ".lion-ui-pagination-page.is-active", ".lion-ui-pagination-sizes"]]],
+            ["string/includes", "verify_ts", ["quote", "css/missing-layout-gap-token"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-mission-control-pagination-upgrade-and-proofs",
+    "program": [
+      "begin",
+      ["define", "app_json", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "formal_json", ["repo/read", ["quote", "packages/metrics/ops/proofs/pagination-controls.formal.lion.json"]]],
+      ["define", "tla_json", ["repo/read", ["quote", "packages/metrics/ops/proofs/pagination-controls.tla.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "app_json", ["quote", "\"ui/pagination\""]],
+            ["boolean/not", ["string/includes", "app_json", ["quote", "\"10/pg\""]]],
+            ["string/includes", "formal_json", ["quote", "pagination:slot_window_bounds"]],
+            ["string/includes", "tla_json", ["quote", "tla:pagination_controls_refines"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

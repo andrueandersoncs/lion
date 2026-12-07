@@ -748,6 +748,7 @@ packages/ui/src/lower-proof.ts merge=lion-generated
 packages/ui/src/lower-ui.ts merge=lion-generated
 packages/ui/src/oracle-physics-kernel.ts merge=lion-generated
 packages/ui/src/oracle.ts merge=lion-generated
+packages/ui/src/pagination-kernel.ts merge=lion-generated
 packages/ui/src/proof-inspect.ts merge=lion-generated
 packages/ui/src/render-rich.ts merge=lion-generated
 packages/ui/src/session.ts merge=lion-generated

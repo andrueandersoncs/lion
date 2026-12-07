@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 694 questions have been decided, 433 records explain them, and of what the records assert, 2220 hold when Lion is run, 0 are broken, 869 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 695 questions have been decided, 434 records explain them, and of what the records assert, 2224 hold when Lion is run, 0 are broken, 870 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -700,6 +700,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`spec-unresolved-identifiers-design`](#spec-unresolved-identifiers-design) | `unified-spec-unresolved-identifier-guard` | [Fail closed on unresolved camelCase, PascalCase, and forward-local spec identifiers](#spec-unresolved-identifiers) |
 | 2026-12-07 | [`universal-post-landing-closure-design`](#universal-post-landing-closure-design) | `universal-post-landing-closure-and-velocity-auto-enqueue` | [Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing](#universal-post-landing-closure) |
 | 2026-12-07 | [`zero-click-autonomy-architecture`](#zero-click-autonomy-architecture) | `zero-click-autonomous-mission-control` | [Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop](#zero-click-autonomy) |
+| 2026-12-07 | [`first-class-verified-ui-pagination`](#first-class-verified-ui-pagination) | `ui-pagination-primitive-and-kernel` | [First-class verified ui/pagination primitive, CSS gap-token enforcement, and Mission Control pagination overhaul](#ui-pagination-controls) |
 
 <a id="program-representation"></a>
 
@@ -17942,3 +17943,36 @@ Recorded 2026-12-07 in `history/notes/zero-click-autonomy.json`.
 - Stated, not checked by running Lion: decided `zero-click-autonomy-architecture`: `zero-click-autonomous-mission-control`. "Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking"
 - Holds when Lion is run: rule `zero-click-autonomy-invariant` holds. "Mission Control contains zero operational-chore ui/button controls; the active Conductor automatically re-triggers velocity bottlenecks after completion, hill-climbs lagging active goals, captures QA videos for awaiting_qa tasks, self-recovers tripped auto-drain circuit breakers, queues/prunes orphan branches and closed merge items, and dispatches queued inbox research immediately"
 - Holds when Lion is run: `zero-click-autonomy` is `supported`. "Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop"
+
+<a id="first-class-verified-ui-pagination"></a>
+
+## first-class-verified-ui-pagination
+
+Now: `ui-pagination-primitive-and-kernel`.
+
+- 2026-12-07 `first-class-verified-ui-pagination`: `ui-pagination-primitive-and-kernel` over `css-margin-bandaid`, `flat-prev-next-only-buttons`: "Promote pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a formally verified Lion kernel" (`ui-pagination-controls.json`)
+
+<a id="ui-pagination-controls"></a>
+
+### First-class verified ui/pagination primitive, CSS gap-token enforcement, and Mission Control pagination overhaul
+
+Recorded 2026-12-07 in `history/notes/ui-pagination-controls.json`.
+
+**Context.** Human operator QA on Mission Control's Adoption Roadmap caught severe pagination UX defects: zero-pixel collision between 'Page 4 / 7' and 'Prev' (root-caused to a missing .gap-xs CSS class in packages/ui/src/styles.css), cramped vertical spacing, no direct page-number navigation or ellipsis windowing, invisible light-mode button backgrounds (hardcoded white rgba on light surface), flat ungrouped '10/pg 20/pg 50/pg' buttons jammed next to Prev/Next, noisy disabled pagination bars on tiny tables, and a contradictory 'Showing 67 of 67 matching' card subtitle.
+
+**Decision.** Promote pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a formally verified Lion kernel (specs/ui/pagination-kernel.lion.json), add missing .gap-xs/.justify-* layout utilities and theme-aware control tokens enforced by a new verifyUiStylesheet Datalog rule (css/missing-layout-gap-token), upgrade Mission Control's universal paginate_table and Adoption Roadmap subtitle, and ship formal + TLA+ proofs.
+
+**Consequences.** Every Lion UI app and all 44 Mission Control tables render first-class ui/pagination backed by a kernel-verified slot-windowing algorithm, complete CSS layout gap tokens, theme-aware control contrast, and formal + TLA+ proofs, eliminating the entire class of missing layout gap utilities and ad-hoc unstyled table pagers with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Patch only CSS margins around the ad-hoc ui/row buttons inside Mission Control paginate_table. Leaves @lionlang/ui without a first-class pagination primitive, leaves missing .gap-xs and invisible light-mode button backgrounds unfixed across all Lion apps, and still omits direct numbered page navigation and ellipsis windowing.
+- Keep flat Prev/Next + 10/pg buttons without a verified pagination kernel or CSS gap-token invariant. Does not eliminate the underlying structural defect classes (missing layout gap tokens and ad-hoc unstyled pagination bars) or provide formal bounds and TLA+ guarantees.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `first-class-verified-ui-pagination`: `ui-pagination-primitive-and-kernel`. "Promote pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a formally verified Lion kernel"
+- Holds when Lion is run: rule `ui-pagination-controls-invariant` holds. "Every Lion UI app and all 44 Mission Control tables render first-class ui/pagination backed by a kernel-verified slot-windowing algorithm, complete CSS layout gap tokens, theme-aware control contrast, and formal + TLA+ proofs"
+- Holds when Lion is run: `ui-pagination-primitive-and-kernel` is `supported`. "Promote pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a formally verified Lion kernel"
+- Holds when Lion is run: `ui-layout-gap-tokens-and-light-theme-controls` is `supported`. "add missing .gap-xs/.justify-* layout utilities and theme-aware control tokens enforced by a new verifyUiStylesheet Datalog rule (css/missing-layout-gap-token)"
+- Holds when Lion is run: `ops-mission-control-pagination-upgrade-and-proofs` is `supported`. "upgrade Mission Control's universal paginate_table and Adoption Roadmap subtitle, and ship formal + TLA+ proofs"

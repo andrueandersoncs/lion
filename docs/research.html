@@ -35,6 +35,12 @@
   --lion-ui-muted-strong: #73717d;
   --lion-ui-accent: #f59e0b;
   --lion-ui-accent-bright: #fbbf24;
+  --lion-ui-accent-fg: #0b0c10;
+  --lion-ui-accent-soft: rgba(245, 158, 11, 0.14);
+  --lion-ui-accent-border: rgba(245, 158, 11, 0.42);
+  --lion-ui-control-bg: rgba(255, 255, 255, 0.06);
+  --lion-ui-control-bg-hover: rgba(255, 255, 255, 0.12);
+  --lion-ui-table-head-bg: rgba(255, 255, 255, 0.03);
   --lion-ui-ok: #34d399;
   --lion-ui-ok-border: #10b981;
   --lion-ui-error: #fda4af;
@@ -79,6 +85,12 @@
   --lion-ui-muted-strong: #78716c;
   --lion-ui-accent: #b45309;
   --lion-ui-accent-bright: #9a4a06;
+  --lion-ui-accent-fg: #fdfcf9;
+  --lion-ui-accent-soft: rgba(180, 83, 9, 0.11);
+  --lion-ui-accent-border: rgba(180, 83, 9, 0.36);
+  --lion-ui-control-bg: rgba(28, 25, 23, 0.045);
+  --lion-ui-control-bg-hover: rgba(28, 25, 23, 0.09);
+  --lion-ui-table-head-bg: rgba(28, 25, 23, 0.035);
   --lion-ui-ok: #047857;
   --lion-ui-ok-border: #059669;
   --lion-ui-error: #be123c;
@@ -127,8 +139,40 @@
   align-items: stretch;
 }
 
+.lion-ui-row.align-start {
+  align-items: flex-start;
+}
+
 .lion-ui-row.align-center {
   align-items: center;
+}
+
+.lion-ui-row.align-end {
+  align-items: flex-end;
+}
+
+.lion-ui-row.align-baseline {
+  align-items: baseline;
+}
+
+.justify-start {
+  justify-content: flex-start;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.justify-end {
+  justify-content: flex-end;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-around {
+  justify-content: space-around;
 }
 
 .lion-ui-grid {
@@ -149,6 +193,11 @@
         1fr
       )
     );
+}
+
+.gap-xs {
+  --ui-gap: 0.35rem;
+  gap: 0.35rem;
 }
 
 .gap-sm {
@@ -631,16 +680,27 @@
   font-weight: 600;
   color: var(--lion-ui-fg);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--lion-ui-control-bg);
   border: 1px solid var(--lion-ui-border-strong);
   border-radius: var(--lion-ui-radius-sm);
   transition:
     background-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    border-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
     transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
 }
 
 .lion-ui-button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--lion-ui-control-bg-hover);
+}
+
+.lion-ui-button.is-secondary {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+}
+
+.lion-ui-button.is-secondary:hover:not(:disabled) {
+  background: var(--lion-ui-control-bg-hover);
 }
 
 .lion-ui-button.is-primary {
@@ -703,7 +763,7 @@
   text-align: left;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--lion-ui-table-head-bg);
   border-bottom: 1px solid var(--lion-ui-border);
 }
 
@@ -1759,6 +1819,213 @@ button.lion-ui-list-row:hover {
   box-shadow: inset 3px 0 0 var(--lion-ui-accent);
 }
 
+/* First-class ui/pagination controls */
+.lion-ui-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-pagination.is-quiet {
+  padding: 0.25rem 0.2rem 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+.lion-ui-pagination-summary {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--lion-ui-muted);
+}
+
+.lion-ui-pagination-num {
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+}
+
+.lion-ui-pagination-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.lion-ui-pagination-pages {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  align-items: center;
+}
+
+.lion-ui-pagination-btn {
+  display: inline-flex;
+  gap: 0.28rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  font-family: var(--lion-ui-font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--lion-ui-fg-subtle);
+  cursor: pointer;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: var(--lion-ui-radius-sm);
+  transition:
+    background-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    border-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
+}
+
+.lion-ui-pagination-btn.is-step {
+  padding: 0 0.65rem;
+}
+
+.lion-ui-pagination-btn:hover:not(:disabled):not(.is-active) {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-control-bg-hover);
+  border-color: var(--lion-ui-border-strong);
+}
+
+.lion-ui-pagination-btn:active:not(:disabled):not(.is-active) {
+  transform: scale(0.97);
+}
+
+.lion-ui-pagination-btn:disabled {
+  color: var(--lion-ui-muted-strong);
+  cursor: not-allowed;
+  background: transparent;
+  border-color: var(--lion-ui-border);
+  opacity: 0.45;
+}
+
+.lion-ui-pagination-btn:focus-visible,
+.lion-ui-pagination-size-btn:focus-visible {
+  outline: 2px solid var(--lion-ui-accent);
+  outline-offset: 2px;
+}
+
+.lion-ui-pagination-page {
+  min-width: 2rem;
+  padding: 0 0.42rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.78rem;
+  background: transparent;
+  border-color: transparent;
+}
+
+.lion-ui-pagination-page.is-active {
+  color: var(--lion-ui-accent-fg);
+  cursor: default;
+  background: var(--lion-ui-accent);
+  border-color: var(--lion-ui-accent);
+  box-shadow: 0 2px 8px -2px var(--lion-ui-accent-border);
+}
+
+.lion-ui-pagination-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 2rem;
+  font-size: 0.85rem;
+  color: var(--lion-ui-muted-strong);
+  user-select: none;
+}
+
+.lion-ui-pagination-icon {
+  flex-shrink: 0;
+}
+
+.lion-ui-pagination-size-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.lion-ui-pagination-size-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.lion-ui-pagination-sizes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  align-items: center;
+  padding: 0.18rem;
+  background: var(--lion-ui-control-bg);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+
+.lion-ui-pagination-size-btn {
+  min-width: 2rem;
+  height: 1.7rem;
+  padding: 0 0.48rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--lion-ui-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  transition:
+    color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    background-color var(--lion-ui-motion-ms) var(--lion-ui-ease),
+    border-color var(--lion-ui-motion-ms) var(--lion-ui-ease);
+}
+
+.lion-ui-pagination-size-btn:hover:not(.is-active) {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-control-bg-hover);
+}
+
+.lion-ui-pagination-size-btn.is-active {
+  color: var(--lion-ui-fg);
+  cursor: default;
+  background: var(--lion-ui-surface-elevated);
+  border-color: var(--lion-ui-border-strong);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 520px) {
+  .lion-ui-pagination {
+    gap: 0.55rem 0.75rem;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .lion-ui-pagination-step-label {
+    display: none;
+  }
+
+  .lion-ui-pagination-btn.is-step {
+    padding: 0 0.45rem;
+  }
+}
+
 .lion-ui-progress {
   display: flex;
   flex-direction: column;
@@ -2149,6 +2416,8 @@ dialog.lion-ui-dialog:not([open]),
 
 @media (prefers-reduced-motion: reduce) {
   .lion-ui-button,
+  .lion-ui-pagination-btn,
+  .lion-ui-pagination-size-btn,
   .lion-ui-toggle-track,
   .lion-ui-toggle-track::after,
   .lion-ui-graph-edge-group,
