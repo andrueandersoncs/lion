@@ -26,31 +26,15 @@
       "body": [
         ".call",
         [
-          ".call",
+          "sha256Utf8",
           [
             ".call",
             [
-              "createHash",
-              [
-                "quote",
-                "sha256"
-              ]
+              "global",
+              "JSON"
             ],
-            "update",
-            [
-              ".call",
-              [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              "value"
-            ]
-          ],
-          "digest",
-          [
-            "quote",
-            "hex"
+            "stringify",
+            "value"
           ]
         ],
         "slice",
@@ -2825,15 +2809,14 @@
           "writeFileSync",
           "rejectedPath",
           [
-            "template",
-            [
-              "writeJson",
-              "incomingForm"
-            ],
-            [
-              "quote",
-              "\n"
-            ]
+            "formatLionProgram",
+            "incomingForm",
+            {
+              "mode": [
+                "quote",
+                "canonical"
+              ]
+            }
           ],
           [
             "quote",
@@ -5919,7 +5902,7 @@
     },
     {
       "body": [
-        "fnvHash",
+        "sha256Utf8",
         "text"
       ],
       "export": true,
@@ -5939,12 +5922,6 @@
   "theorems": [],
   "tier": "compiled-module",
   "imports": [
-    {
-      "from": "node:crypto",
-      "names": [
-        "createHash"
-      ]
-    },
     {
       "from": "node:fs",
       "names": [
@@ -5999,8 +5976,7 @@
     {
       "from": "@lionlang/core/evaluation/reading",
       "names": [
-        "readJson",
-        "writeJson"
+        "readJson"
       ]
     },
     {
@@ -6010,12 +5986,23 @@
       ]
     },
     {
+      "from": "@lionlang/core/logic/snapshot",
+      "names": [
+        "formatLionProgram"
+      ]
+    },
+    {
       "from": "@lionlang/core/logic/verify",
       "names": [
         "createReleaseCertificate",
-        "fnvHash",
         "verifyFunction",
         "verifyReleaseCertificate"
+      ]
+    },
+    {
+      "from": "@lionlang/core/modules/lib/encoding",
+      "names": [
+        "sha256Utf8"
       ]
     },
     {

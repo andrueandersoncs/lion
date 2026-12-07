@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 663 questions have been decided, 415 records explain them, and of what the records assert, 2138 hold when Lion is run, 0 are broken, 838 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 664 questions have been decided, 416 records explain them, and of what the records assert, 2140 hold when Lion is run, 0 are broken, 839 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -669,6 +669,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`duckbox-summarize-and-visual-plan-profiler-design`](#duckbox-summarize-and-visual-plan-profiler-design) | `duckbox-summarize-and-visual-plan-profiler-outer-packages` | [DuckBox table renderer, lion summarize column profiler, framed Unicode query-stats tree, and monotonic progress bar in @lionlang/ui and @lionlang/cli](#duckbox-summarize-and-visual-plan-profiler) |
 | 2026-12-06 | [`paired-bench-regression-and-bwc-matrix-design`](#paired-bench-regression-and-bwc-matrix-design) | `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms` | [Paired alternating median benchmark regression confirmation, cross-version wire/Prolly BWC matrix, declarative API spec, and cooperative maxMs interrupts](#paired-bench-regression-and-bwc-matrix) |
 | 2026-12-06 | [`skills-dedup-and-grounded-text-primitives-design`](#skills-dedup-and-grounded-text-primitives-design) | `skills-eval-grade-lib-extracted` | [Consolidate skills eval graders, safe-runner probe helpers, and synced typographic quote normalization](#skills-dedup-and-grounded-text-primitives) |
+| 2026-12-07 | [`unified-core-codecs-and-binary-hashing-design`](#unified-core-codecs-and-binary-hashing-design) | `unified-core-codecs-and-binary-hashing` | [Unify @lionlang/core & @lionlang/cli codecs, byte-safe SHA-256, and canonical formatters](#unified-core-codecs-and-binary-hashing) |
 
 <a id="program-representation"></a>
 
@@ -17187,3 +17188,34 @@ Recorded 2026-12-06 in `history/notes/skills-dedup-and-grounded-text-primitives.
 - Holds when Lion is run: `safe-runner-helpers-and-policy-reuse` is `supported`. "unify research/probes/safe-runner.mjs helpers"
 - Holds when Lion is run: `typographic-quote-normalizer-synced-and-gated` is `supported`. "sync typographic quote normalization across standalone skills, site-runtime, and @lionlang/agent"
 - Holds when Lion is run: `skills-standalone-and-git-env-fixed` is `supported`. "keep published skills standalone with symlink-safe check-report.mjs isMain and 15-var replay.mjs cleanGitEnv"
+
+<a id="unified-core-codecs-and-binary-hashing-design"></a>
+
+## unified-core-codecs-and-binary-hashing-design
+
+Now: `unified-core-codecs-and-binary-hashing`.
+
+- 2026-12-07 `unified-core-codecs-and-binary-hashing-design`: `unified-core-codecs-and-binary-hashing` over `separate-hashers-and-codecs`, `unversioned-digest-format-break`: "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility" (`unified-core-codecs-and-binary-hashing.json`)
+
+<a id="unified-core-codecs-and-binary-hashing"></a>
+
+### Unify @lionlang/core & @lionlang/cli codecs, byte-safe SHA-256, and canonical formatters
+
+Recorded 2026-12-07 in `history/notes/unified-core-codecs-and-binary-hashing.json`.
+
+**Context.** Research run code-redundancy (pillar 2: unified-core-codecs-and-binary-hashing) reproduced two live bugs caused by codec/hasher duplication across @lionlang/core and @lionlang/cli: (1) prolly.ts calls canonicalJson(encodeWire(...)) at 5 sites even though canonicalJson already calls encodeWire, corrupting Exact(1/3) into $lion/escaped, and skips key-sorting on facts; (2) object-store.ts writeCommitMarker/verifyCommitMarker decode arbitrary binary bytes through TextDecoder before sha256Hex, allowing tampered non-UTF-8 blobs to pass verification. Four separate hashers, two Prolly block verifiers, two NotJson-aware JSON stringifiers, and multiple Lion program formatters also drifted across core and cli.
+
+**Decision.** We will unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility: consolidate SHA-256 onto byte-safe sha256Bytes/sha256HexBytes/sha256Utf8/bytesToHex in specs/mod-lib-encoding.lion.json; introduce single-pass canonicalWireJson and canonicalSortedJson in specs/envelope.lion.json with v2/v1-compatible ProofEnvelope; fix Prolly double-encodeWire and export shared hashProllyNode/verifyProllyBlock in specs/prolly.lion.json; hash raw bytes and delegate Prolly verification in specs/object-store.lion.json; retire duplicate hashers in columnar-block-codec.lion.json, s3-object-store.lion.json, and verify.lion.json (bumping release certificates to v2 SHA-256 with v1 read compatibility via verify-kernel); unify JSON stringification in eval-reading.lion.json + mod-object.lion.json; and unify Lion program formatting via formatLionProgram in snapshot-write.lion.json + cli/arch-ops.lion.json.
+
+**Consequences.** Eliminates live Prolly Exact(1/3) double-encodeWire corruption and ObjectStore non-UTF-8 binary tamper bypass, retires 4+ duplicate SHA-256/FNV hashers, unifies Prolly block verification, JSON stringification, and Lion program formatting across @lionlang/core and @lionlang/cli while preserving v1 read compatibility for ProofEnvelope and release certificates. Verified via formal Lion proofs, TLA+ protocol model, property-based tests, and research capability probe cap-cr-core-codecs-binary-hashing.
+
+**Alternatives considered.**
+
+- Leave separate Web Crypto / sync / FNV hashers, Prolly double-encodeWire, duplicate block verifiers, JSON stringifiers, and Lion program formatters in place. Leaves live Prolly Exact(1/3) double-encodeWire corruption, ObjectStore UTF-8 binary tamper bypass, non-cryptographic FNV-64 release certificates, and redundant codec implementations across @lionlang/core and @lionlang/cli.
+- Replace release-certificate and ProofEnvelope hashing in place without version-bumping. Breaks backward verification of existing v1 release certificates and v1 ProofEnvelopes; honoring the research caveat requires v2 format tags with v1 read compatibility.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-core-codecs-and-binary-hashing-design`: `unified-core-codecs-and-binary-hashing`. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
+- Holds when Lion is run: rule `unified-core-codecs-and-binary-hashing-invariant` holds. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
+- Holds when Lion is run: `unified-core-codecs-and-binary-hashing-ready` is `supported`. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"

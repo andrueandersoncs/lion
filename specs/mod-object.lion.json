@@ -31,7 +31,8 @@
     {
       "from": "@/evaluation/reading",
       "names": [
-        "readJson"
+        "readJson",
+        "stringifyLionJson"
       ]
     },
     {
@@ -46,12 +47,6 @@
         "combining",
         "over",
         "overEffect"
-      ]
-    },
-    {
-      "from": "@/numbers/exact",
-      "names": [
-        "NotJson"
       ]
     },
     {
@@ -471,78 +466,20 @@
                 ]
               ],
               [
-                "begin",
+                ".call",
+                "Effect",
+                "flatMap",
                 [
-                  "let-decl",
-                  "text",
-                  "unknown"
+                  "stringifyLionJson",
+                  "value",
+                  "replacer",
+                  "space"
                 ],
                 [
-                  "try",
+                  "lambda",
                   [
-                    "begin",
-                    [
-                      "set!",
-                      "text",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "JSON"
-                        ],
-                        "stringify",
-                        "value",
-                        "replacer",
-                        "space"
-                      ]
-                    ]
+                    "text"
                   ],
-                  "error",
-                  [
-                    "begin",
-                    [
-                      "if",
-                      [
-                        "instanceof",
-                        "error",
-                        "NotJson"
-                      ],
-                      [
-                        "begin",
-                        [
-                          "return",
-                          [
-                            ".call",
-                            "Effect",
-                            "fail",
-                            [
-                              "new",
-                              "ArithmeticError",
-                              [
-                                "object/spread",
-                                [
-                                  "kv",
-                                  "message",
-                                  [
-                                    ".",
-                                    "error",
-                                    "message"
-                                  ]
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "throw",
-                      "error"
-                    ]
-                  ]
-                ],
-                [
-                  "return",
                   [
                     "cond",
                     [

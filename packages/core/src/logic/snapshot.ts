@@ -9,7 +9,7 @@ import { Effect } from "effect";
 import { run } from "@/evaluation/evaluate";
 import { LogicDatabase } from "@/logic/database";
 
-export { databaseSnapshotParts, formatSnapshot, saveDatabase, type SnapshotOptions, snapshotWriter } from "@/logic/snapshot-write";
+export { databaseSnapshotParts, formatLionProgram, type FormatLionProgramOptions, formatSnapshot, saveDatabase, type SnapshotOptions, snapshotWriter } from "@/logic/snapshot-write";
 
 /** Evaluates a snapshot, or any Lion program, into a new database. */
 export const loadDatabase = (program: unknown, environment: Record<string, unknown>): ReturnType<typeof run> extends Effect.Effect<unknown, infer E, infer R> ? Effect.Effect<LogicDatabase, E, R> : never => {

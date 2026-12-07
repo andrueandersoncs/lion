@@ -11,6 +11,11 @@ import { errorMessage, LogicError } from "@/errors/evaluation";
 import { ensureSpinesHydrated, LogicDatabase, relationDeclarationForm, writtenRules } from "@/logic/database";
 import { quoted, type RelationInfo, schemaOf, show, Unwritable, write, type Writer } from "@/logic/terms";
 
+export interface FormatLionProgramOptions {
+  /** Layout mode: `"snapshot"` (compact header, default) or `"canonical"` (diff-friendly multiline `begin` block for `lion fmt`). */
+  readonly mode?: "canonical" | "snapshot";
+}
+
 export interface SnapshotOptions {
   /**
    * Names bound where the snapshot will be evaluated. A string equal to one
@@ -95,10 +100,51 @@ export const saveDatabase = (database: LogicDatabase, options: SnapshotOptions =
 }) });
 });
 
-/** Formats a Lion database snapshot program as readable deterministic JSON with one fact per line. */
-export const formatSnapshot = (program: readonly unknown[]): string => {
+const formatCanonicalFactLines = (factForm: readonly unknown[], comma: string, lines: string[]): void => {
+  lines.push("  [\"fact\",");
+  for (let j = 1; j < factForm.length; j += 1) {
+    {
+      const fc = (j + 1) < factForm.length ? "," : "";
+      lines.push(`    ${JSON.stringify(factForm[j])}${fc}`);
+    }
+  }
+  lines.push(`  ]${comma}`);
+};
+
+const formatCanonicalBeginProgram = (forms: readonly unknown[]): string => {
+  const lines = ["[", "  \"begin\","];
+  for (let i = 0; i < forms.length; i += 1) {
+    {
+      const f = forms[i];
+      const comma = (i + 1) < forms.length ? "," : "";
+      if (Array.isArray(f) && (f[0] === "fact") && (f.length > 2)) {
+        formatCanonicalFactLines(f, comma, lines);
+      } else {
+        lines.push(`  ${JSON.stringify(f)}${comma}`);
+      }
+    }
+  }
+  lines.push("]");
+  return `${lines.join("\n")}\n`;
+};
+
+/** Formats a Lion JSON program deterministically with one fact per line in either compact `snapshot` mode or diff-friendly `canonical` mode. */
+export const formatLionProgram = (program: unknown, options: FormatLionProgramOptions = {  }): string => {
+  if (options.mode === "canonical") {
+    if (Array.isArray(program) && (program[0] === "begin")) {
+      return formatCanonicalBeginProgram(program.slice(1));
+    }
+    return `${JSON.stringify(program, null, 2)}\n`;
+  }
+  if (!(Array.isArray(program))) {
+    return `${JSON.stringify(program)}\n`;
+  }
   const head = program[0];
   const forms = program.slice(1);
   const lines = forms.map(((form) => Array.isArray(form) && (form[0] === "fact") ? `["fact",\n    ${((form.slice(1)).map(((fact) => JSON.stringify(fact)))).join(",\n    ")}]` : JSON.stringify(form)));
   return `[${JSON.stringify(head)}${(lines.map(((line) => `,\n  ${line}`))).join("")}]\n`;
 };
+
+/** Formats a Lion database snapshot program as readable deterministic JSON with one fact per line. */
+export const formatSnapshot = (program: readonly unknown[]): string =>
+  formatLionProgram(program, { "mode": "snapshot" });

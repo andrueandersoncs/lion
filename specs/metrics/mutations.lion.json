@@ -11627,11 +11627,11 @@
           ],
           "find": [
             "quote",
-            "return (typeof text) === \"string\""
+            "((text) => (typeof text) === \"string\" ?"
           ],
           "replace": [
             "quote",
-            "      return typeof text === \"string\" && typeof value === \"object\""
+            "((text) => ((typeof text) === \"string\" && (typeof value) === \"object\") ?"
           ],
           "tests": [
             "array/make",
@@ -21432,7 +21432,7 @@
           ],
           "find": [
             "quote",
-            "  if ((artifactText !== undefined) && (fnvHash(artifactText) !== certificate.artifactHash)) {"
+            "  if (expectedHash !== certificate.artifactHash) {"
           ],
           "replace": [
             "quote",
