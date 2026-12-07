@@ -10,7 +10,6 @@ import { dirname, join } from "node:path";
 import { decodeHtmlEntities, escapeHtml, escapeHtmlAttr, escapeScriptJson, slugifyHeading } from "@lionlang/ui/html";
 import { buildStaticPageHtml, renderUiToHtml } from "@lionlang/ui/ssr";
 import { assetVersion, stampPage } from "./site.ts";
-import { compileStaticDocsBm25Index } from "./src/static-bm25.ts";
 import { findDocProbes, formatDocProbeNotice, readRepoDocProbes } from "./src/doc-probes.ts";
 import { type DocBlock, type DocPage, type DocQuadrant, evaluateUiBlock, loadDocsModel } from "./src/docs-model.ts";
 import { evaluateSource } from "./src/evaluate.ts";
@@ -22,6 +21,8 @@ import { loadImprovementRecord, renderImprovementHtml } from "./src/render-impro
 import { renderIndexHtml } from "./src/render-index.ts";
 import { renderUiNodeToHtml, renderUiNodeToMarkdown } from "./src/render-ui-html.ts";
 import { ARTIFACT_SPECS, countUiPrimitives, expandSiteCatalogTokens, renderArtifactCatalogHtml, renderSiteNav } from "./src/site-catalog.ts";
+import { loadUpdatesFeed, renderUpdatesHtml } from "./src/render-updates.ts";
+import { compileStaticDocsBm25Index } from "./src/static-bm25.ts";
 
 interface Heading {
   readonly id: string;
@@ -377,9 +378,12 @@ const build = async () => {
   const llmsTxt = renderLlmsTxt(groups, packageVersions);
   const llmsFullTxt = renderLlmsFullTxt(llmsTxt, llmsDocs);
   const blogFiles = renderBlogFiles(model.blogPosts, version);
-  const improvementHtml = stampPage("improvement.html", renderImprovementHtml(loadImprovementRecord(REPOSITORY)), version);
+  const improvementRecord = loadImprovementRecord(REPOSITORY);
+  const improvementHtml = stampPage("improvement.html", renderImprovementHtml(improvementRecord), version);
   checkLinks(improvementHtml);
-  return { blogFiles, html, improvementHtml, indexHtml, llmsFullTxt, llmsTxt, "repo": model.repo };
+  const updatesHtml = stampPage("updates.html", renderUpdatesHtml(loadUpdatesFeed(REPOSITORY, model.blogPosts, improvementRecord)), version);
+  checkLinks(updatesHtml);
+  return { blogFiles, html, improvementHtml, indexHtml, llmsFullTxt, llmsTxt, "repo": model.repo, updatesHtml };
 };
 
 const currentOf = (path: string) => {
@@ -396,7 +400,7 @@ const currentOf = (path: string) => {
 
 const built = await build();
 
-const written: readonly (readonly [path: string, text: string])[] = [["docs/index.html", built.indexHtml], ["docs/docs.html", built.html], ...(built.blogFiles), ["docs/improvement.html", built.improvementHtml], ["docs/llms.txt", built.llmsTxt], ["docs/llms-full.txt", built.llmsFullTxt], ["README.md", built.repo.readme], ["packages/core/README.md", packageReadme(stripGeneratedHeader(built.repo.readme))], ["AGENTS.md", built.repo.agents], ["CLAUDE.md", built.repo.claude], ...(built.repo.guidelines.map(((g) => [g.path, g.content] as readonly [string, string])))];
+const written: readonly (readonly [path: string, text: string])[] = [["docs/index.html", built.indexHtml], ["docs/docs.html", built.html], ...(built.blogFiles), ["docs/improvement.html", built.improvementHtml], ["docs/updates.html", built.updatesHtml], ["docs/llms.txt", built.llmsTxt], ["docs/llms-full.txt", built.llmsFullTxt], ["README.md", built.repo.readme], ["packages/core/README.md", packageReadme(stripGeneratedHeader(built.repo.readme))], ["AGENTS.md", built.repo.agents], ["CLAUDE.md", built.repo.claude], ...(built.repo.guidelines.map(((g) => [g.path, g.content] as readonly [string, string])))];
 
 for (const __item0 of written) {
   {

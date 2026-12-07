@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=85f4ea2c9f">
+    <link rel="stylesheet" href="styles.css?v=a616328ba3">
     <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
     <style>
 
@@ -62,8 +62,8 @@
     .updates-empty { padding: 1.5rem; text-align: center; color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; }
 
     </style>
-    <script type="module" src="script.js?v=85f4ea2c9f"></script>
-    <script type="module" src="updates.js?v=85f4ea2c9f"></script>
+    <script type="module" src="script.js?v=a616328ba3"></script>
+    <script type="module" src="updates.js?v=a616328ba3"></script>
   </head>
   <body class="updates-page">
     <!-- Generated from docs-model/blog/, research/runs/, improvement/notes/, and history/releases/ by `bun run docs`. Do not edit by hand. -->
@@ -105,7 +105,7 @@
     </header>
     <section class="updates-kpis" aria-label="Summary counts">
       <div class="updates-kpi">
-        <div class="updates-kpi-val">98</div>
+        <div class="updates-kpi-val">99</div>
         <div class="updates-kpi-lbl">Engineering Blog Posts</div>
         <a class="updates-kpi-sub" href="blog.html">Full blog index →</a>
       </div>
@@ -145,8 +145,8 @@
     </details>
     <div class="updates-controls">
       <div class="updates-tabs" role="group" aria-label="Filter updates by category">
-        <button type="button" class="updates-tab is-active" data-updates-filter="all" aria-pressed="true">All (199)</button>
-        <button type="button" class="updates-tab" data-updates-filter="blog" aria-pressed="false">Blog (98)</button>
+        <button type="button" class="updates-tab is-active" data-updates-filter="all" aria-pressed="true">All (200)</button>
+        <button type="button" class="updates-tab" data-updates-filter="blog" aria-pressed="false">Blog (99)</button>
         <button type="button" class="updates-tab" data-updates-filter="research" aria-pressed="false">Research (48)</button>
         <button type="button" class="updates-tab" data-updates-filter="improvement" aria-pressed="false">Improvement</button>
         <button type="button" class="updates-tab" data-updates-filter="changelog" aria-pressed="false">Changelog (33)</button>
@@ -203,6 +203,16 @@
         </div>
         <h2 class="update-title">Starvation-Free Expedite Lanes, Hot-Reload Dist Auto-Rebuild &amp; Auto-Drain Crash-Loop Circuit Breakers</h2>
         <p class="update-summary">Added a formally proved bounded-aging expedite lane (3 expedited claims before yielding a guaranteed slot to oldest-first FIFO) atop generic workers, automatic SHA-256 stale-dist rebuilds i…</p>
+      </a>
+      <a class="update-card" href="blog/dogfooding-bm25-fts-and-vector-ann.html" data-kind="blog" data-search="Dogfooding Native db/search BM25/Fuzzy and Persistent @lionlang/cli/vector-ann Across the Lion Monorepo How Lion replaced naive substring scans across Project DB MCP, docs.html, changelog.html, research.html, explorer.html, @lionlang/ui palette, @lionlang/repl AST search, and research-scout c… search · bm25 · vector-ann search bm25 vector-ann dogfooding formal-verification tla-plus blog">
+        <div class="update-card-top">
+          <span class="update-kind update-kind-blog">Blog</span>
+          <span>2026-12-07</span>
+          <span>·</span>
+          <span>search · bm25 · vector-ann</span>
+        </div>
+        <h2 class="update-title">Dogfooding Native db/search BM25/Fuzzy and Persistent @lionlang/cli/vector-ann Across the Lion Monorepo</h2>
+        <p class="update-summary">How Lion replaced naive substring scans across Project DB MCP, docs.html, changelog.html, research.html, explorer.html, @lionlang/ui palette, @lionlang/repl AST search, and research-scout c…</p>
       </a>
       <a class="update-card" href="blog/decompose-mixed-host-monoliths-and-arch-policy.html" data-kind="blog" data-search="Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking… architecture · datalog · dogfooding architecture datalog dogfooding formal-verification tla+ blog">
         <div class="update-card-top">
@@ -2147,7 +2157,7 @@
     </div>
     <p id="updates-empty" class="updates-empty" hidden>No updates match the current filter.</p>
     <div class="updates-pager" aria-label="Pagination">
-      <span id="updates-page-status">Showing 199 updates</span>
+      <span id="updates-page-status">Showing 200 updates</span>
       <div class="updates-pager-btns">
         <button id="updates-prev" class="updates-btn" type="button">← Previous</button>
         <button id="updates-next" class="updates-btn" type="button">Next →</button>

@@ -409,6 +409,14 @@
       "target": "packages/core/src/evaluation/hoisting.ts"
     },
     {
+      "spec": "specs/eval-hole-kernel.lion.json",
+      "target": "packages/core/src/evaluation/hole-kernel.ts"
+    },
+    {
+      "spec": "specs/eval-incomplete.lion.json",
+      "target": "packages/core/src/evaluation/incomplete.ts"
+    },
+    {
       "spec": "specs/lion-meta-eval.lion.json",
       "target": "packages/core/src/evaluation/meta-eval.ts"
     },
@@ -1169,6 +1177,10 @@
       "target": "packages/metrics/queue.ts"
     },
     {
+      "spec": "specs/metrics/record-iteration-entry.lion.json",
+      "target": "packages/metrics/record-iteration.ts"
+    },
+    {
       "spec": "specs/metrics/regen-entry.lion.json",
       "target": "packages/metrics/regen.ts"
     },
@@ -1393,6 +1405,14 @@
       "target": "packages/metrics/src/hot-reload.ts"
     },
     {
+      "spec": "specs/metrics/iteration-speed-kernel.lion.json",
+      "target": "packages/metrics/src/iteration-speed-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/iteration-speed-telemetry.lion.json",
+      "target": "packages/metrics/src/iteration-speed-telemetry.ts"
+    },
+    {
       "spec": "specs/metrics/jaz-eval-cli.lion.json",
       "target": "packages/metrics/src/jaz-eval-cli.ts"
     },
@@ -1501,6 +1521,14 @@
       "target": "packages/metrics/src/ops-alignment.ts"
     },
     {
+      "spec": "specs/metrics/ops-autonomy-data.lion.json",
+      "target": "packages/metrics/src/ops-autonomy-data.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-autonomy-kernel.lion.json",
+      "target": "packages/metrics/src/ops-autonomy-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/ops-board.lion.json",
       "target": "packages/metrics/src/ops-board.ts"
     },
@@ -1585,12 +1613,20 @@
       "target": "packages/metrics/src/policy/agent-hook-schema.ts"
     },
     {
+      "spec": "specs/metrics/policy-autonomous-memory-storage.lion.json",
+      "target": "packages/metrics/src/policy/autonomous-memory-storage.ts"
+    },
+    {
       "spec": "specs/metrics/policy-bundled-asset-paths.lion.json",
       "target": "packages/metrics/src/policy/bundled-asset-paths.ts"
     },
     {
       "spec": "specs/metrics/policy-cli-docs-parity.lion.json",
       "target": "packages/metrics/src/policy/cli-docs-parity.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-cli-flag-and-default-hygiene.lion.json",
+      "target": "packages/metrics/src/policy/cli-flag-and-default-hygiene.ts"
     },
     {
       "spec": "specs/metrics/policy-component-boundaries.lion.json",
@@ -1629,6 +1665,10 @@
       "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
     },
     {
+      "spec": "specs/metrics/policy-feature-dogfood-and-provenance.lion.json",
+      "target": "packages/metrics/src/policy/feature-dogfood-and-provenance.ts"
+    },
+    {
       "spec": "specs/metrics/policy-generated-artifacts-sync.lion.json",
       "target": "packages/metrics/src/policy/generated-artifacts-sync.ts"
     },
@@ -1639,6 +1679,10 @@
     {
       "spec": "specs/metrics/policy-immutable-research-sources.lion.json",
       "target": "packages/metrics/src/policy/immutable-research-sources.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-iteration-speed-telemetry.lion.json",
+      "target": "packages/metrics/src/policy/iteration-speed-telemetry.ts"
     },
     {
       "spec": "specs/metrics/policy-lion-app-formal-artifacts.lion.json",
@@ -1719,6 +1763,10 @@
     {
       "spec": "specs/metrics/policy-site-catalog-sync.lion.json",
       "target": "packages/metrics/src/policy/site-catalog-sync.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-site-nav-hygiene.lion.json",
+      "target": "packages/metrics/src/policy/site-nav-hygiene.ts"
     },
     {
       "spec": "specs/metrics/policy-spec-default-call.lion.json",
@@ -1805,6 +1853,10 @@
       "target": "packages/metrics/src/policy/worker-autonomy-guards.ts"
     },
     {
+      "spec": "specs/metrics/post-landing-closure.lion.json",
+      "target": "packages/metrics/src/post-landing-closure.ts"
+    },
+    {
       "spec": "specs/metrics/probe-ast.lion.json",
       "target": "packages/metrics/src/probe-ast.ts"
     },
@@ -1815,6 +1867,14 @@
     {
       "spec": "specs/metrics/project-db-collectors.lion.json",
       "target": "packages/metrics/src/project-db-collectors.ts"
+    },
+    {
+      "spec": "specs/metrics/qa-video-capture.lion.json",
+      "target": "packages/metrics/src/qa-video-capture.ts"
+    },
+    {
+      "spec": "specs/metrics/qa-video-kernel.lion.json",
+      "target": "packages/metrics/src/qa-video-kernel.ts"
     },
     {
       "spec": "specs/metrics/quality-analysis-helpers.lion.json",
@@ -2131,6 +2191,10 @@
     {
       "spec": "specs/metrics/wal-schema-evolution.lion.json",
       "target": "packages/metrics/src/wal-schema-evolution.ts"
+    },
+    {
+      "spec": "specs/metrics/work-provenance.lion.json",
+      "target": "packages/metrics/src/work-provenance.ts"
     },
     {
       "spec": "specs/metrics/work-queue-hitl.lion.json",
@@ -2477,6 +2541,10 @@
       "target": "packages/site-runtime/src/render-ui-html.ts"
     },
     {
+      "spec": "specs/site-runtime/render-updates.lion.json",
+      "target": "packages/site-runtime/src/render-updates.ts"
+    },
+    {
       "spec": "specs/site-runtime/research-live-probes.lion.json",
       "target": "packages/site-runtime/src/research-live-probes.ts"
     },
@@ -2595,6 +2663,10 @@
     {
       "spec": "specs/ui/graph-layout-ops.lion.json",
       "target": "packages/ui/src/graph-layout-ops.ts"
+    },
+    {
+      "spec": "specs/ui/hole-inspect.lion.json",
+      "target": "packages/ui/src/hole-inspect.ts"
     },
     {
       "spec": "specs/ui/html.lion.json",
@@ -2800,6 +2872,8 @@
     "packages/core/src/evaluation/environment.ts",
     "packages/core/src/evaluation/evaluate.ts",
     "packages/core/src/evaluation/hoisting.ts",
+    "packages/core/src/evaluation/hole-kernel.ts",
+    "packages/core/src/evaluation/incomplete.ts",
     "packages/core/src/evaluation/meta-eval.ts",
     "packages/core/src/evaluation/profile.ts",
     "packages/core/src/evaluation/reading.ts",
@@ -2990,6 +3064,7 @@
     "packages/metrics/project-prime.ts",
     "packages/metrics/quality.ts",
     "packages/metrics/queue.ts",
+    "packages/metrics/record-iteration.ts",
     "packages/metrics/regen.ts",
     "packages/metrics/release.ts",
     "packages/metrics/research-audit.ts",
@@ -3046,6 +3121,8 @@
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
     "packages/metrics/src/hot-reload.ts",
+    "packages/metrics/src/iteration-speed-kernel.ts",
+    "packages/metrics/src/iteration-speed-telemetry.ts",
     "packages/metrics/src/jaz-eval-cli.ts",
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
@@ -3073,6 +3150,8 @@
     "packages/metrics/src/mutation.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/ops-alignment.ts",
+    "packages/metrics/src/ops-autonomy-data.ts",
+    "packages/metrics/src/ops-autonomy-kernel.ts",
     "packages/metrics/src/ops-board.ts",
     "packages/metrics/src/ops-conductor.ts",
     "packages/metrics/src/ops-kernel.ts",
@@ -3094,8 +3173,10 @@
     "packages/metrics/src/policy-types.ts",
     "packages/metrics/src/policy.ts",
     "packages/metrics/src/policy/agent-hook-schema.ts",
+    "packages/metrics/src/policy/autonomous-memory-storage.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
+    "packages/metrics/src/policy/cli-flag-and-default-hygiene.ts",
     "packages/metrics/src/policy/component-boundaries.ts",
     "packages/metrics/src/policy/composite-vitest-tsconfig.ts",
     "packages/metrics/src/policy/docs-model-declarative-ui.ts",
@@ -3105,9 +3186,11 @@
     "packages/metrics/src/policy/extensions.ts",
     "packages/metrics/src/policy/external-cli-contracts.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
+    "packages/metrics/src/policy/feature-dogfood-and-provenance.ts",
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
     "packages/metrics/src/policy/grammar-mcp-exhaustiveness.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
+    "packages/metrics/src/policy/iteration-speed-telemetry.ts",
     "packages/metrics/src/policy/lion-app-formal-artifacts.ts",
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
@@ -3128,6 +3211,7 @@
     "packages/metrics/src/policy/research-core-parity.ts",
     "packages/metrics/src/policy/research-live-probes.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
+    "packages/metrics/src/policy/site-nav-hygiene.ts",
     "packages/metrics/src/policy/spec-default-call.ts",
     "packages/metrics/src/policy/spec-lambda-return.ts",
     "packages/metrics/src/policy/spec-native-policy.ts",
@@ -3149,9 +3233,12 @@
     "packages/metrics/src/policy/vitest-shared-config.ts",
     "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
     "packages/metrics/src/policy/worker-autonomy-guards.ts",
+    "packages/metrics/src/post-landing-closure.ts",
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/project-db-collectors.ts",
+    "packages/metrics/src/qa-video-capture.ts",
+    "packages/metrics/src/qa-video-kernel.ts",
     "packages/metrics/src/quality-analysis-helpers.ts",
     "packages/metrics/src/quality-analysis.ts",
     "packages/metrics/src/quality-inventory.ts",
@@ -3231,6 +3318,7 @@
     "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/wal-schema-evolution-kernel.ts",
     "packages/metrics/src/wal-schema-evolution.ts",
+    "packages/metrics/src/work-provenance.ts",
     "packages/metrics/src/work-queue-hitl.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli-helpers.ts",
@@ -3317,6 +3405,7 @@
     "packages/site-runtime/src/render-improvement.ts",
     "packages/site-runtime/src/render-index.ts",
     "packages/site-runtime/src/render-ui-html.ts",
+    "packages/site-runtime/src/render-updates.ts",
     "packages/site-runtime/src/research-live-probes.ts",
     "packages/site-runtime/src/research-markdown.ts",
     "packages/site-runtime/src/research-viewer-shards-kernel.ts",
@@ -3347,6 +3436,7 @@
     "packages/ui/src/geometry-scene.ts",
     "packages/ui/src/graph-layout-kernel.ts",
     "packages/ui/src/graph-layout-ops.ts",
+    "packages/ui/src/hole-inspect.ts",
     "packages/ui/src/html.ts",
     "packages/ui/src/index.ts",
     "packages/ui/src/live-shell.ts",
