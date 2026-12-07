@@ -1129,6 +1129,10 @@
       "target": "packages/metrics/jaz-eval.ts"
     },
     {
+      "spec": "specs/metrics/lion-gates-cli.lion.json",
+      "target": "packages/metrics/lion-gates.ts"
+    },
+    {
       "spec": "specs/metrics/mcp-repo-cli.lion.json",
       "target": "packages/metrics/mcp-repo.ts"
     },
@@ -1425,6 +1429,10 @@
       "target": "packages/metrics/src/jaz-eval.ts"
     },
     {
+      "spec": "specs/metrics/lion-cli-gates.lion.json",
+      "target": "packages/metrics/src/lion-cli-gates.ts"
+    },
+    {
       "spec": "specs/lion-compiler.lion.json",
       "target": "packages/metrics/src/lion-compiler.ts"
     },
@@ -1687,6 +1695,10 @@
     {
       "spec": "specs/metrics/policy-lion-app-formal-artifacts.lion.json",
       "target": "packages/metrics/src/policy/lion-app-formal-artifacts.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-lion-cli-gates.lion.json",
+      "target": "packages/metrics/src/policy/lion-cli-gates.ts"
     },
     {
       "spec": "specs/metrics/policy-living-arch-and-hook-hygiene.lion.json",
@@ -3052,6 +3064,7 @@
     "packages/metrics/efficacy.ts",
     "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
+    "packages/metrics/lion-gates.ts",
     "packages/metrics/mcp-repo.ts",
     "packages/metrics/merge-queue.ts",
     "packages/metrics/mirrors.ts",
@@ -3126,6 +3139,7 @@
     "packages/metrics/src/jaz-eval-cli.ts",
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
+    "packages/metrics/src/lion-cli-gates.ts",
     "packages/metrics/src/lion-compiler.ts",
     "packages/metrics/src/lockfile-workspace-versions.ts",
     "packages/metrics/src/loop-diff.ts",
@@ -3192,6 +3206,7 @@
     "packages/metrics/src/policy/immutable-research-sources.ts",
     "packages/metrics/src/policy/iteration-speed-telemetry.ts",
     "packages/metrics/src/policy/lion-app-formal-artifacts.ts",
+    "packages/metrics/src/policy/lion-cli-gates.ts",
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",

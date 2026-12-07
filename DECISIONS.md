@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 691 questions have been decided, 430 records explain them, and of what the records assert, 2210 hold when Lion is run, 0 are broken, 866 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 692 questions have been decided, 431 records explain them, and of what the records assert, 2215 hold when Lion is run, 0 are broken, 867 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -697,6 +697,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`autonomous-memory-storage-design`](#autonomous-memory-storage-design) | `autonomous-host-memory-storage-and-self-healing-decay` | [Automatic trace memory storage, background reconciliation, and guardrail auto-decay in Mission Control](#autonomous-memory-storage) |
 | 2026-12-07 | [`iteration-speed-monitoring-design`](#iteration-speed-monitoring-design) | `iteration-speed-telemetry-and-ops-monitoring` | [Track, prove, and hill-climb iteration speeds in Mission Control](#iteration-speed-monitoring) |
 | 2026-12-07 | [`df-fts-bm25-and-vector-ann-repo-search-design`](#df-fts-bm25-and-vector-ann-repo-search-design) | `targeted-fts-static-bm25-and-persistent-vector-ann` | [Dogfood native db/search BM25/fuzzy and persistent @lionlang/cli/vector-ann across Project DB, docs, UI, REPL, and scout dedup](#df-fts-bm25-and-vector-ann-repo-search) |
+| 2026-12-07 | [`lion-cli-gates-time-quantity-sensitivity-design`](#lion-cli-gates-time-quantity-sensitivity-design) | `ratcheted-lion-cli-gates-and-native-stdlib` | [Enforce lion check/fmt/verify gates, retire @utc-* onto time/*, and dogfood quantity/*, proof/sensitivity, why, and --json](#lion-cli-gates-time-quantity-sensitivity) |
 
 <a id="program-representation"></a>
 
@@ -17842,3 +17843,37 @@ Recorded 2026-12-07 in `history/notes/df-fts-bm25-and-vector-ann-repo-search.jso
 - Stated, not checked by running Lion: decided `df-fts-bm25-and-vector-ann-repo-search-design`: `targeted-fts-static-bm25-and-persistent-vector-ann`. "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC"
 - Holds when Lion is run: rule `df-fts-bm25-and-vector-ann-repo-search-invariant` holds. "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC"
 - Holds when Lion is run: `df-fts-bm25-and-vector-ann-repo-search-ready` is `supported`. "dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC"
+
+<a id="lion-cli-gates-time-quantity-sensitivity-design"></a>
+
+## lion-cli-gates-time-quantity-sensitivity-design
+
+Now: `ratcheted-lion-cli-gates-and-native-stdlib`.
+
+- 2026-12-07 `lion-cli-gates-time-quantity-sensitivity-design`: `ratcheted-lion-cli-gates-and-native-stdlib` over `mass-reformat-historical-archives`, `keep-regex-scraping-and-utc-macros`: "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates." (`lion-cli-gates-time-quantity-sensitivity.json`)
+
+<a id="lion-cli-gates-time-quantity-sensitivity"></a>
+
+### Enforce lion check/fmt/verify gates, retire @utc-* onto time/*, and dogfood quantity/*, proof/sensitivity, why, and --json
+
+Recorded 2026-12-07 in `history/notes/lion-cli-gates-time-quantity-sensitivity.json`.
+
+**Context.** The dogfooding audit (research/runs/dogfooding/report.md, candidate df-lion-cli-gates-time-quantity-and-sensitivity) identified that lion fmt --check, lion check, and lion verify had zero repo-wide enforcement, docs-model.ts regex-scraped packages/cli/src/, skills/lion-research shipped 8.5 KB of hand-rolled calendar JSON macros (@utc-minutes/@utc-text) instead of time/*, quantity/* had zero production tooling callers, stale.mjs and history plans did not use proof/sensitivity or why, and loop.ts scraped stdout from bench/scale instead of consuming structured --json outputs.
+
+**Decision.** Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates. Replace CLI_CMD_RE, MCP_TOOL_RE, and HTTP_ROUTE_RE regex scraping in specs/site-runtime/docs-model.lion.json with TypeScript AST extraction. Retire the legacy 8.5 KB skills/lion-research/assets/utc-minutes.json and utc-text.json macros onto compact native time/* compatibility shims in replay.mjs. Dogfood proof/sensitivity and why in research/probes/stale.mjs and history plan diagnostics, quantity/* dimensioned metrics in lion-cli-gates/benchmarks, and structured --json outputs in bench.ts, scale.ts, and loop.ts, backed by Mission Control proof shards and a live blog post.
+
+**Consequences.** Flips both live dogfooding probes (cap-df-lion-fmt-check-verify-enforced and cap-df-time-quantity-sensitivity-dogfooded) to true while preserving caveat df-c-fmt-churn-and-legacy-step-compat, adding zero @lionlang/core LOC, and wiring formal/TLA+ proofs into Mission Control and AGENTS.md.
+
+**Alternatives considered.**
+
+- Mass-reformat all 2,061 historical JSON/Lion archives and delete @utc-* expansion outright without a compatibility shim. Violates caveat df-c-fmt-churn-and-legacy-step-compat by creating noisy git diffs across immutable historical archives and breaking legacy .src.json frames that still reference @utc-minutes or @utc-text.
+- Keep regex scraping in docs-model.ts and stdout scraping in loop.ts while only adding a shell wrapper for lion fmt. Leaves CLI/MCP/HTTP docs drift fragile to formatting changes, keeps 21 regex scrapers in loop.ts, and misses native quantity/*, proof/sensitivity, and why dogfooding.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lion-cli-gates-time-quantity-sensitivity-design`: `ratcheted-lion-cli-gates-and-native-stdlib`. "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates."
+- Holds when Lion is run: rule `lion-cli-gates-time-quantity-sensitivity-invariant` holds. "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates."
+- Holds when Lion is run: `lion-cli-gates-enforced` is `enforced`. "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates."
+- Holds when Lion is run: `docs-model-ast-symbol-extraction` is `ast-extracted`. "Replace CLI_CMD_RE, MCP_TOOL_RE, and HTTP_ROUTE_RE regex scraping in specs/site-runtime/docs-model.lion.json with TypeScript AST extraction."
+- Holds when Lion is run: `retire-utc-macros-onto-time-stdlib` is `retired-with-shim`. "Retire the legacy 8.5 KB skills/lion-research/assets/utc-minutes.json and utc-text.json macros onto compact native time/* compatibility shims in replay.mjs."
+- Holds when Lion is run: `dogfood-sensitivity-why-quantity-and-json` is `dogfooded`. "Dogfood proof/sensitivity and why in research/probes/stale.mjs and history plan diagnostics, quantity/* dimensioned metrics in lion-cli-gates/benchmarks, and structured --json outputs in bench.ts, scale.ts, and loop.ts, backed by Mission Control proof shards and a live blog post."

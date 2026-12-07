@@ -29,6 +29,8 @@ const source = args.option("source");
 
 const pairedMode = args.flag("paired");
 
+const jsonMode = args.flag("json");
+
 const parsePositiveNumber = (raw: string | undefined, flagName: string): number | undefined => {
   if (raw === undefined) {
     return undefined;
@@ -106,6 +108,14 @@ const runMain = (): Effect.Effect<void> =>
   const before = (ref === undefined) || (commit === undefined) ? undefined : (yield* withCheckout(commit, ((directory) => times(join(directory, CORE)))));
   const now = yield* times(join(REPOSITORY, CORE));
   const compared = (ref !== undefined) && (before !== undefined);
+  if (jsonMode) {
+    {
+      const items = chosen.map(((__b, index) => ({ "beforeMs": (before === undefined ? null : (before[index] ?? null)), "ms": (now[index] ?? null), "name": __b.name })));
+      const totalMs = Math.round((now.reduce(((sum: number, t: number | undefined) => sum + (t ?? 0)), 0) * 10)) / 10;
+      console.log(JSON.stringify({ "benchmarks": items, totalMs, "unit": "ms" }, null, 2));
+      return;
+    }
+  }
   console.log(table([["benchmark", ...((compared ? [ref] : [])), "now", ...((compared ? ["speed"] : []))], ...(chosen.map(((__p0, index) => {
   const name = __p0.name;
   return [name, ...((before === undefined ? [] : [milliseconds(before[index])])), milliseconds(now[index]), ...((before === undefined ? [] : [ratio(before[index], now[index])]))];
@@ -121,7 +131,7 @@ const thresholdOpt = parsePositiveNumber(args.option("threshold"), "threshold");
 
 const initialRunsOpt = parsePositiveNumber(args.option("initial-runs"), "initial-runs");
 
-assertKnownFlags("bench", args, ["paired"]);
+assertKnownFlags("bench", args, ["paired", "json"]);
 
 if (source === undefined) {
   {

@@ -69,7 +69,7 @@ node <this skill's folder>/scripts/replay.mjs
 
 It runs every step in natural order (`00`..`99` before `100`+, followed by conflict-free `YYYYMMDD-HHMMSS-<slug>.json` steps) into a new model and replaces `model.json` only when all of them pass; a step that fails prints its error and leaves the model as it was. Unchanged replays reuse `.cache/replay-cache.json` keyed by SHA-256 over steps, live capability probes, the CLI binary, and git `HEAD`/workspace status (pass `--no-cache` for a cold replay). Replaying proves the model can be rebuilt from its sources.
 
-Write the frame as `steps/01-frame.src.json`. The replay writes it out as `01-frame.json`, putting the skill's time functions wherever the frame says `"@utc-minutes"` or `"@utc-text"`, so the frame you edit stays short. Edit the `.src.json` file only.
+Write the frame as `steps/01-frame.src.json` (or directly as `steps/01-frame.json` using native `time/parse`, `time/fromParts`, `time/diff`, and `time/format`). For legacy frames that still reference `"@utc-minutes"` or `"@utc-text"`, `replay.mjs` expands them via compact native `time/*` compatibility shims (`LEGACY_UTC_SHIMS`), retiring the legacy 8.5 KB `assets/utc-*.json` calendar macros. Edit the `.src.json` file only when present.
 
 ### Building on earlier research
 

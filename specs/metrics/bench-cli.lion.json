@@ -100,6 +100,12 @@
     },
     {
       "export": false,
+      "name": "jsonMode",
+      "runtimeOnly": true,
+      "value": [".call", "args", "flag", ["quote", "json"]]
+    },
+    {
+      "export": false,
       "name": "maxMsOpt",
       "runtimeOnly": true,
       "value": ["parsePositiveNumber", [".call", "args", "option", ["quote", "max-ms"]], ["quote", "max-ms"]],
@@ -444,6 +450,73 @@
         ["define", "now", ["yield*", ["times", ["join", "REPOSITORY", "CORE"]]]],
         ["define", "compared", ["and", ["not", ["=", "ref", ["undefined"]]], ["not", ["=", "before", ["undefined"]]]]],
         [
+          "if",
+          "jsonMode",
+          [
+            "block",
+            [
+              "define",
+              "items",
+              [
+                ".call",
+                "chosen",
+                "map",
+                [
+                  "lambda",
+                  ["__b", "index"],
+                  {
+                    "beforeMs": ["cond", [["=", "before", ["undefined"]], ["null"]], ["else", ["??", ["index", "before", "index"], ["null"]]]],
+                    "ms": ["??", ["index", "now", "index"], ["null"]],
+                    "name": [".", "__b", "name"]
+                  }
+                ]
+              ]
+            ],
+            [
+              "define",
+              "totalMs",
+              [
+                "number/divide",
+                [
+                  ".call",
+                  ["global", "Math"],
+                  "round",
+                  [
+                    "number/multiply",
+                    [
+                      ".call",
+                      "now",
+                      "reduce",
+                      ["lambda", [["sum", "number"], ["t", "number | undefined"]], ["number/add", "sum", ["??", "t", 0]]],
+                      0
+                    ],
+                    10
+                  ]
+                ],
+                10
+              ]
+            ],
+            [
+              ".call",
+              ["global", "console"],
+              "log",
+              [
+                ".call",
+                ["global", "JSON"],
+                "stringify",
+                {
+                  "benchmarks": "items",
+                  "totalMs": "totalMs",
+                  "unit": ["quote", "ms"]
+                },
+                ["null"],
+                2
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
           ".call",
           ["global", "console"],
           "log",
@@ -510,7 +583,7 @@
     }
   ],
   "statements": [
-    ["assertKnownFlags", ["quote", "bench"], "args", ["array/make", ["quote", "paired"]]],
+    ["assertKnownFlags", ["quote", "bench"], "args", ["array/make", ["quote", "paired"], ["quote", "json"]]],
     [
       "if",
       ["=", "source", ["undefined"]],

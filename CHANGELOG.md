@@ -301,6 +301,9 @@
 - specs/metrics/worker-memory-loop-kernel.lion.json proves shouldAutoStoreWorkerProcedure, shouldAutoStoreContrastiveProcedure, classifyPendingMemoryProposalAction, and shouldAutoDemoteNoisyGuardrail in Lion, and specs/metrics/worker-memory-loop.lion.json automatically stores host-attested worker/contrastive/metaOptimize procedural memories as host_attested + l0_entry with zero pending human approval while failing closed on untrusted or contaminated runs. (`ops-autonomous-memory-storage` is `supported`)
 - Track, prove, and hill-climb iteration speeds in Mission Control (`iteration-speed-monitoring` is `supported`)
 - dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC (`df-fts-bm25-and-vector-ann-repo-search-ready` is `supported`)
+- Dogfood proof/sensitivity and why in research/probes/stale.mjs and history plan diagnostics, quantity/* dimensioned metrics in lion-cli-gates/benchmarks, and structured --json outputs in bench.ts, scale.ts, and loop.ts, backed by Mission Control proof shards and a live blog post. (`dogfood-sensitivity-why-quantity-and-json` is `dogfooded`)
+- Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates. (`lion-cli-gates-enforced` is `enforced`)
+- Retire the legacy 8.5 KB skills/lion-research/assets/utc-minutes.json and utc-text.json macros onto compact native time/* compatibility shims in replay.mjs. (`retire-utc-macros-onto-time-stdlib` is `retired-with-shim`)
 
 ### Documentation
 
@@ -319,6 +322,7 @@
 - Add a modular policy invariant (`policy/invariants/spec-unused-imports-constants.json` + Lion spec `specs/metrics/policy-spec-unused-imports-constants.lion.json` with kernel-verified classification theorems and TLA+ behavioral checks) flagging unused imports and unused private constants across all `specs/**/*.lion.json`, and remove all existing dead spec imports and private constants repo-wide. (`spec-unused-imports-constants-blog-published` is `supported`)
 - publish docs-model/blog/spec-unused-private-types.json (`spec-unused-private-types-blog-published` is `supported`)
 - Consolidate the website top navigation to page-changing links only with a single unified Updates view covering Blog, Research, Improvement, and Changelog, audit and unify agent-first defaults across all 11 Lion apps, enforce mandatory task provenance, automate post-landing followup/cleanup/Playwright QA video capture, add universal pagination, full agent visibility, and first-class Goals/Metrics/Aligned Autonomy hill-climbing in Mission Control, and enforce immediate Mission Control and AGENTS.md dogfooding via modular policy invariants and formal/TLA+ proofs. (`site-nav-slim-and-unified-updates` is `supported`)
+- Replace CLI_CMD_RE, MCP_TOOL_RE, and HTTP_ROUTE_RE regex scraping in specs/site-runtime/docs-model.lion.json with TypeScript AST extraction. (`docs-model-ast-symbol-extraction` is `ast-extracted`)
 
 ### Decided
 
@@ -466,6 +470,7 @@
 - Make trace memory storage, legacy proposal settlement, and noisy guardrail decay fully automatic for host-attested and held-out verified autonomous sessions across worker-memory-loop, jaz-eval, and Mission Control while preserving MINJA taint quarantine for untrusted external traces and zero changes to @lionlang/core (`autonomous-memory-storage-design`: `autonomous-host-memory-storage-and-self-healing-decay` over `manual-human-approval-for-worker-memories`, `unconditional-auto-approve-of-untrusted-traces`)
 - Implement a formally verified Iteration Speed telemetry and monitoring subsystem directly in Lion specs (`iteration-speed-monitoring-design`: `iteration-speed-telemetry-and-ops-monitoring` over `ad-hoc-log-files`, `wal-replay-per-gate-step`)
 - dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC (`df-fts-bm25-and-vector-ann-repo-search-design`: `targeted-fts-static-bm25-and-persistent-vector-ann` over `core-bundle-in-static-docs-and-raw-blob-fts`, `naive-substring-and-exact-url-only-search`)
+- Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates. (`lion-cli-gates-time-quantity-sensitivity-design`: `ratcheted-lion-cli-gates-and-native-stdlib` over `mass-reformat-historical-archives`, `keep-regex-scraping-and-utc-macros`)
 
 ### Rules
 
@@ -646,6 +651,7 @@
 - specs/metrics/ops-server.lion.json automatically reconciles legacy pending host-verified proposals, auto-rejects contaminated proposals, and auto-demotes flagged_demote noisy guardrails on the active Conductor background loop, while packages/metrics/ops/app.lion.json upgrades the Overview card to Autonomous Trace Memory showing stored guardrails and strategies with zero routine approval buttons. (rule `ops-autonomous-memory-reconcile-and-ui-rule`)
 - Every pre-commit hook, merge-queue batch, worker task, and instrumented inner-loop command automatically records wall-clock durations into <git-common-dir>/lion-project.sqlite (rule `iteration-speed-monitoring-invariant`)
 - dogfood native db/search BM25/fuzzy, pre-compiled zero-core static BM25 postings, and persistent @lionlang/cli/vector-ann across Project DB MCP, docs, changelog, research viewer, explorer, UI palette, REPL, and research-scout cross-URL deduplication with 0 @lionlang/core LOC (rule `df-fts-bm25-and-vector-ann-repo-search-invariant`)
+- Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates. (rule `lion-cli-gates-time-quantity-sensitivity-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

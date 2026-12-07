@@ -15,6 +15,7 @@ import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
 import { makeUiBindings } from "@lionlang/ui/bindings";
 import { isUiNode, type UiNode } from "@lionlang/ui/types";
 import { Effect } from "effect";
+import { createSourceFile, type Expression, forEachChild, isArrayLiteralExpression, isAsExpression, isBinaryExpression, isCallExpression, isCaseClause, isIdentifier, isObjectLiteralExpression, isParenthesizedExpression, isPropertyAccessExpression, isPropertyAssignment, isStringLiteral, isVariableDeclaration, type Node, ScriptKind, ScriptTarget, SyntaxKind } from "typescript";
 import { type BlogPost, loadBlogPosts } from "./render-blog.ts";
 
 export interface DocQuadrant {
@@ -72,12 +73,6 @@ interface CodeSymbolFact {
   readonly name: string;
 }
 
-const CLI_CMD_RE = /Command\.make\(\s*"([a-z][a-z0-9-]*)"/g;
-
-const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
-
-const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
-
 const runJsonFile = async (filePath: string, database: LogicDatabase): Promise<unknown> => {
   const program = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
   return await Effect.runPromise(run(program, stdlib, { database }));
@@ -126,24 +121,111 @@ const extractCodeSymbols = (repoRoot: string): readonly CodeSymbolFact[] => {
   }
   const cliIndex = readFileSync(join(repoRoot, "packages/cli/src/index.ts"), "utf8");
   const cliMcp = readFileSync(join(repoRoot, "packages/cli/src/mcp.ts"), "utf8");
+  const cliMcpProtocol = readFileSync(join(repoRoot, "packages/cli/src/mcp-protocol.ts"), "utf8");
   const cliServer = readFileSync(join(repoRoot, "packages/cli/src/server.ts"), "utf8");
-  const subcommands = new Set((([...(cliIndex.matchAll(CLI_CMD_RE))]).map(((m) => m[1] ?? ""))).filter(((name) => (((name !== "") && (name !== "lion")) && (name !== "export")) && (name !== "import"))));
-  for (const name of subcommands) {
+  for (const name of extractCliSubcommandsAst(cliIndex)) {
     {
       facts.push({ "kind": "cli-subcommand", name });
     }
   }
-  for (const name of new Set((([...(cliMcp.matchAll(MCP_TOOL_RE))]).map(((m) => m[1] ?? ""))).filter(Boolean))) {
+  for (const name of extractMcpToolNamesAst(cliMcp, cliMcpProtocol)) {
     {
       facts.push({ "kind": "mcp-tool", name });
     }
   }
-  for (const name of new Set((([...(cliServer.matchAll(HTTP_ROUTE_RE))]).map(((m) => m[1] ?? ""))).filter(Boolean))) {
+  for (const name of extractHttpRoutesAst(cliServer)) {
     {
       facts.push({ "kind": "http-route", name });
     }
   }
   return facts;
+};
+
+/** Collects all TypeScript AST nodes from a source string iteratively. */
+const collectAstNodes = (fileName: string, sourceText: string): readonly Node[] => {
+  const sf = createSourceFile(fileName, sourceText, ScriptTarget.Latest, true, ScriptKind.TS);
+  const stack = [sf] as Node[];
+  const nodes = [] as Node[];
+  while (stack.length > 0) {
+    {
+      const node = stack.pop();
+      if (node === undefined) {
+        continue;
+      }
+      nodes.push(node);
+      forEachChild(node, ((child: Node) => {
+  stack.push(child);
+  return;
+}));
+    }
+  }
+  return nodes;
+};
+
+/** Extracts CLI subcommand names from packages/cli/src/index.ts via TypeScript AST (CLI_SUBCOMMAND_REGISTRY + Command.make calls) without regex scraping. */
+export const extractCliSubcommandsAst = (sourceText: string): readonly string[] => {
+  const names = new Set(([] as string[]));
+  const excluded = new Set(["", "lion", "export", "import"]);
+  for (const node of collectAstNodes("packages/cli/src/index.ts", sourceText)) {
+    {
+      if (isCallExpression(node) && isPropertyAccessExpression(node.expression) && isIdentifier(node.expression.expression) && (node.expression.expression.text === "Command") && (node.expression.name.text === "make") && (node.arguments.length > 0)) {
+        {
+          const firstArg = node.arguments[0];
+          if ((firstArg !== undefined) && isStringLiteral(firstArg) && !(excluded.has(firstArg.text))) {
+            names.add(firstArg.text);
+          }
+        }
+      }
+      if (isVariableDeclaration(node) && isIdentifier(node.name) && (node.name.text === "CLI_SUBCOMMAND_REGISTRY") && (node.initializer !== undefined)) {
+        {
+          let init = node.initializer as Expression;
+          while (isAsExpression(init) || isParenthesizedExpression(init)) {
+            init = init.expression;
+          }
+          if (isArrayLiteralExpression(init)) {
+            for (const el of init.elements) {
+              if (isObjectLiteralExpression(el)) {
+                for (const prop of el.properties) {
+                  if (isPropertyAssignment(prop) && (isIdentifier(prop.name) || isStringLiteral(prop.name)) && (prop.name.text === "name") && isStringLiteral(prop.initializer) && !(excluded.has(prop.initializer.text))) {
+                    names.add(prop.initializer.text);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return (Array.from(names)).sort();
+};
+
+/** Extracts MCP tool names (lion_*) from packages/cli/src/mcp.ts and mcp-protocol.ts via TypeScript AST without regex scraping. */
+export const extractMcpToolNamesAst = (mcpText: string, protocolText = ""): readonly string[] => {
+  const names = new Set(([] as string[]));
+  const allNodes = [...(collectAstNodes("packages/cli/src/mcp.ts", mcpText)), ...(collectAstNodes("packages/cli/src/mcp-protocol.ts", protocolText))];
+  for (const node of allNodes) {
+    if (isPropertyAssignment(node) && (isIdentifier(node.name) || isStringLiteral(node.name)) && (node.name.text === "name") && isStringLiteral(node.initializer) && node.initializer.text.startsWith("lion_")) {
+      names.add(node.initializer.text);
+    }
+  }
+  return (Array.from(names)).sort();
+};
+
+/** Extracts /v1/* HTTP route literals from packages/cli/src/server.ts case clauses and pathname === checks via TypeScript AST without regex scraping. */
+export const extractHttpRoutesAst = (serverText: string): readonly string[] => {
+  const routes = new Set(([] as string[]));
+  for (const node of collectAstNodes("packages/cli/src/server.ts", serverText)) {
+    {
+      if (isCaseClause(node) && isStringLiteral(node.expression) && node.expression.text.startsWith("/v1/")) {
+        routes.add(node.expression.text);
+      }
+      if (isBinaryExpression(node) && (node.operatorToken.kind === SyntaxKind.EqualsEqualsEqualsToken) && isStringLiteral(node.right) && node.right.text.startsWith("/v1/") && ((isIdentifier(node.left) && (node.left.text === "pathname")) || (isPropertyAccessExpression(node.left) && (node.left.name.text === "pathname")))) {
+        routes.add(node.right.text);
+      }
+    }
+  }
+  return (Array.from(routes)).sort();
 };
 
 const readPkgVersion = (repoRoot: string, pkg: string): string =>

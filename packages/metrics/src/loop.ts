@@ -103,8 +103,31 @@ const measureRow = (text: string, name: string): number | undefined => {
   return;
 };
 
-export const readMeasure = (text: string) =>
-  ({ "codeLines": measureRow(text, "code lines"), "gridExceptions": measureRow(text, "grid: exceptions"), "messages": measureRow(text, "messages"), "undocumented": ((text.split("\n")).filter(((row) => row.includes("NOT DOCUMENTED")))).length });
+export const readMeasure = (text: string) => {
+  const arrStart = text.indexOf("[");
+  const arrEnd = text.lastIndexOf("]");
+  if ((arrStart >= 0) && (arrEnd > arrStart)) {
+    try {
+      {
+        const parsed = JSON.parse(text.slice(arrStart, (arrEnd + 1)));
+        if (Array.isArray(parsed) && (parsed.length > 0)) {
+          {
+            const now = parsed[(parsed.length - 1)] as { readonly code?: { readonly lines?: number }; readonly semantics?: { readonly cells?: readonly { readonly known?: string; readonly verdict?: string }[]; readonly grid?: { readonly exceptions?: number }; readonly vocabulary?: { readonly messages?: number } } | string };
+            const sem = ((typeof now.semantics) === "object") && (now.semantics !== null) ? now.semantics : undefined;
+            const cells = (sem !== undefined) && (sem.cells !== undefined) ? sem.cells : [];
+            const undoc = (cells.filter(((c) => ((c.verdict === "different") || (c.verdict === "refused")) && (c.known === undefined)))).length;
+            return { "codeLines": (now.code === undefined ? undefined : now.code.lines), "gridExceptions": ((sem === undefined) || (sem.grid === undefined) ? undefined : sem.grid.exceptions), "messages": ((sem === undefined) || (sem.vocabulary === undefined) ? undefined : sem.vocabulary.messages), "undocumented": undoc };
+          }
+        }
+      }
+    } catch (_err) {
+      {
+
+      }
+    }
+  }
+  return { "codeLines": measureRow(text, "code lines"), "gridExceptions": measureRow(text, "grid: exceptions"), "messages": measureRow(text, "messages"), "undocumented": ((text.split("\n")).filter(((row) => row.includes("NOT DOCUMENTED")))).length };
+};
 
 export const readCapability = (printed: string): Record<string, Record<string, number>> => {
   const json = printed.slice(printed.indexOf("{"), (printed.lastIndexOf("}") + 1));
@@ -121,28 +144,75 @@ export const readAgents = (printed: string): Record<string, AgentsRead> => {
   return Object.fromEntries((Object.entries(suites)).flatMap((([suite, { agents }]) => agents === undefined ? [] : [[suite, { "causes": agents.causes.map((({ cause, tries }) => ({ cause, tries }))), "costUsd": agents.costUsd, "firstRan": agents.firstRan }]])));
 };
 
+const tryParseJsonObject = (text: string): Record<string, unknown> | undefined => {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if ((start < 0) || (end < start)) {
+    return undefined;
+  }
+  try {
+    {
+      const parsed = JSON.parse(text.slice(start, (end + 1)));
+      if (((typeof parsed) === "object") && (parsed !== null) && !(Array.isArray(parsed))) {
+        return parsed as Record<string, unknown>;
+      }
+      return undefined;
+    }
+  } catch (_err) {
+    return undefined;
+  }
+};
+
 export const readStale = (printed: string): number | undefined => {
+  const parsed = tryParseJsonObject(printed);
+  if ((parsed !== undefined) && Array.isArray(parsed.answers)) {
+    return ((parsed.answers as unknown[])).length;
+  }
   const found = STALE.exec(printed);
   return found === null ? undefined : Number(found[1]);
 };
 
 export const readVariants = (printed: string): number | undefined => {
+  const parsed = tryParseJsonObject(printed);
+  if ((parsed !== undefined) && Array.isArray(parsed.warned)) {
+    return ((parsed.warned as unknown[])).length;
+  }
   const found = MISTAKES.exec(printed);
   return found === null ? undefined : Number(found[1]);
 };
 
 export const readOracle = (printed: string): number | undefined => {
+  const parsed = tryParseJsonObject(printed);
+  if ((parsed !== undefined) && Array.isArray(parsed.disagreements)) {
+    return ((parsed.disagreements as unknown[])).length;
+  }
   const found = DISAGREEING.exec(printed);
   return found === null ? undefined : Number(found[1]);
 };
 
 export const readPairs = (printed: string): number | undefined => {
+  const parsed = tryParseJsonObject(printed);
+  if ((parsed !== undefined) && ((typeof parsed.summary) === "object") && (parsed.summary !== null)) {
+    {
+      const surprises = ((parsed.summary as Record<string, unknown>)).surprises;
+      if ((typeof surprises) === "number") {
+        return surprises;
+      }
+    }
+  }
   const found = SURPRISING.exec(printed);
   return found === null ? undefined : Number(found[1]);
 };
 
-export const readScale = (text: string, limit = 1.15) =>
-  ((text.split("\n")).filter(((row) => {
+export const readScale = (text: string, limit = 1.15) => {
+  const parsed = tryParseJsonObject(text);
+  if ((parsed !== undefined) && Array.isArray(parsed.workloads)) {
+    {
+      const rows = parsed.workloads as { readonly name?: string; readonly power?: number | null; readonly stopped?: boolean }[];
+      return (rows.filter(((w) => (w.stopped === true) || (((typeof w.power) === "number") && (w.power > limit))))).length;
+    }
+  }
+  return ((text.split("\n")).filter(((row) => {
   if (!(TIMED.test(row))) {
     return false;
   }
@@ -152,12 +222,26 @@ export const readScale = (text: string, limit = 1.15) =>
   const power = (GROWS.exec(row))?.[1];
   return (power !== undefined) && (Number(power) > limit);
 }))).length;
+};
 
-export const fasterIn = (text: string, limit = 1.15): string[] =>
-  ((text.split("\n")).filter(((row) => readScale(row, limit) === 1))).map(((row) => ((row.trim()).split(COLUMNS))[0] ?? row.trim()));
+export const fasterIn = (text: string, limit = 1.15): string[] => {
+  const parsed = tryParseJsonObject(text);
+  if ((parsed !== undefined) && Array.isArray(parsed.workloads)) {
+    {
+      const rows = parsed.workloads as { readonly name?: string; readonly power?: number | null; readonly stopped?: boolean }[];
+      return (rows.filter(((w) => (w.stopped === true) || (((typeof w.power) === "number") && (w.power > limit))))).map(((w) => w.name ?? ""));
+    }
+  }
+  return ((text.split("\n")).filter(((row) => readScale(row, limit) === 1))).map(((row) => ((row.trim()).split(COLUMNS))[0] ?? row.trim()));
+};
 
-export const readBench = (text: string) =>
-  Math.round(((((text.split("\n")).map(((row) => BENCH_TIME.exec(row)))).filter(((found) => found !== null))).reduce(((sum, found) => sum + (Number(found[1]) * (found[2] === "s" ? 1000 : 1))), 0) * 10)) / 10;
+export const readBench = (text: string) => {
+  const parsed = tryParseJsonObject(text);
+  if ((parsed !== undefined) && ((typeof parsed.totalMs) === "number")) {
+    return parsed.totalMs as number;
+  }
+  return Math.round(((((text.split("\n")).map(((row) => BENCH_TIME.exec(row)))).filter(((found) => found !== null))).reduce(((sum, found) => sum + (Number(found[1]) * (found[2] === "s" ? 1000 : 1))), 0) * 10)) / 10;
+};
 
 export const readTurbo = (text: string): number | undefined => {
   const summary = TURBO_TASKS.exec(text.replaceAll(COLOR, ""));
