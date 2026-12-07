@@ -46,6 +46,24 @@
       "promoted",
       "specs/metrics/ops-snapshot.lion.json",
       "policy:worker-autonomy-guard-violation"
+    ],
+    [
+      "friction_lesson",
+      "active-conductor-hot-reload-starvation-by-spawn-before-check",
+      "agent",
+      "ops",
+      "promoted",
+      "specs/metrics/ops-server.lion.json",
+      "policy:worker-autonomy-guard-violation"
+    ],
+    [
+      "friction_lesson",
+      "scheduled-research-double-spawn-and-allowance-diagnostic",
+      "agent",
+      "ops",
+      "promoted",
+      "specs/metrics/ops-server.lion.json",
+      "policy:worker-autonomy-guard-violation"
     ]
   ]
 ]

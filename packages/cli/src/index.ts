@@ -23,6 +23,7 @@ import { diffDatabases, inspectDatabase } from "./db-diff-ops.ts";
 import { hookCommand, hooksCommand } from "./hook-commands.ts";
 import { memoryCommand } from "./memory-commands.ts";
 import { contractDiffCommand, ingestCommand, mcpCommand, ossieCommand, schemaCommand, serveCommand, traceCommand } from "./runtime-commands.ts";
+import { formatAnalysisFindingsWithCarets, formatJsonParseErrorWithCaret } from "./span-caret.ts";
 import { launchBuiltRepl, rexCommandFlags, runRexSubcommand, uiCommand } from "./ui-commands.ts";
 
 export { DEFAULT_CONTRIBUTORS, type HookContribution, type HookContributor, type HookRunOptions, type HookRunResult, runContributors } from "./hook-runner.ts";
@@ -240,7 +241,7 @@ const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, databas
     {
       const label = __item5[0];
       const text = __item5[1];
-      const program = yield* (readJson(text)).pipe(Effect.mapError(withOptionalLabel(label)));
+      const program = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(text, cause.message, label)))));
       result = yield* (run(program, { ...(stdlib), ...(bindings) }, { "database": store })).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
     }
   }
@@ -263,14 +264,16 @@ const checkCommand = (Command.make("check", { file, "eval": evalFlag, "database"
   const store = path === undefined ? undefined : ((yield* readDatabase(path))).store;
   const bindings = yield* readBindings(bind, bindFile);
   const text = yield* readProgramSource(file, inline);
-  const program = yield* readJson(text);
+  const checkLabel = Option.getOrUndefined(file);
+  const program = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(text, cause.message, checkLabel)))));
   const environment = { ...(stdlib), ...((store === undefined ? {  } : { ...(relationBindings(store)), ...(Object.fromEntries(store.schemas)), ...(definitionBindings(store)) })), ...(bindings) };
   const declared = store === undefined ? [] : [...(store.relations.keys())];
   const found = [...(findings(program, environment)), ...((yield* lint(program, declared, store, { claims })))];
   yield* Console.log(JSON.stringify(found, null, 2));
   if (found.some(((each) => "error" in each))) {
     {
-      return yield* new CliError.UserError({ "cause": new Error("The program has parts that fail when they run.") });
+      const caretSummary = formatAnalysisFindingsWithCarets(text, found, checkLabel);
+      return yield* new CliError.UserError({ "cause": new Error((caretSummary.length > 0 ? `${"The program has parts that fail when they run.\n"}${caretSummary}` : "The program has parts that fail when they run.")) });
     }
   }
 }), Effect.mapError(((cause) => cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause })))))).pipe(Command.withDescription("Read a Lion JSON program without running it, and print what is wrong with it: parts that fail when they run, parts that are wrong though nothing fails, such as a match case no value can reach, and what the lints written as Lion rules find, such as a list written as a call"));

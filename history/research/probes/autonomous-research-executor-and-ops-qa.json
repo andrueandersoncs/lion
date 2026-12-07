@@ -45,7 +45,7 @@
     "program": [
       "begin",
       ["define", "appTxt", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
-      ["define", "srvTxt", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      ["define", "srvTxt", ["repo/read-closure", ["quote", "packages/metrics/src/ops-server.ts"]]],
       ["define", "uiTxt", ["repo/read", ["quote", "packages/metrics/src/ops-ui.ts"]]],
       ["define", "snapTxt", ["repo/read", ["quote", "packages/metrics/src/ops-snapshot.ts"]]],
       [

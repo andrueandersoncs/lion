@@ -16,7 +16,7 @@ import { applyOpsAutonomyAction, computeCodeFingerprint, evaluateOpsHotReloadTic
 import { gitExec, isExternalMergeQueueLockActive, reconcileMergeQueueInRepo } from "./merge-queue-cli.ts";
 import { dispatchOpsBoardAction } from "./ops-board.ts";
 import { decideOpsScheduledResearchSpawn, formatOpsCompactDbMessage, formatOpsSelfEvalToast, type OpsConductorStatus, type OpsSelfEvalEntry, readOpsConductorStatus, releaseOpsConductorLease, runOpsScheduledCompaction, runOpsSelfEvalCycle, shouldLaunchOpsAutoCompaction, shouldLaunchOpsScheduledSelfEval, tryAcquireOrRenewOpsConductor } from "./ops-conductor.ts";
-import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, normalizeOpsJazEvalSuite, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch } from "./ops-kernel.ts";
+import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, normalizeOpsJazEvalSuite, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldPauseConductorSpawnsForHotReload, shouldRunConductorAutonomy, shouldSpawnOpsJazEval, shouldTriggerScheduledResearch } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
 import { autoIntegratePendingResearchBranches, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess } from "./ops-server-helpers.ts";
@@ -515,10 +515,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     return false;
   }
   const d = uiState.drafts;
-  spawnManaged("research", ["run", "research-runner", "execute", "--runner", d.researchRunner, "--model", d.researchModel]);
-  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
   const plan = decideOpsScheduledResearchSpawn((latestSnap.inboxItems.filter(((i) => i.status === "queued"))).length, latestSnap.frontier.uncoveredNiches, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, d.researchRunner, d.researchModel);
-  return spawnManaged(plan.kind, plan.args);
+  spawnManaged(plan.kind, plan.args);
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
+  return true;
 };
   const maybeAutoDrainWorkers = () => {
   const autoCfg = uiState.autonomy;
@@ -612,37 +612,54 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   conductorStatus = passiveMirrorMode ? readOpsConductorStatus(repoRoot, storePath) : tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, false);
   const isActiveConductor = shouldRunConductorAutonomy(conductorStatus.isConductor, passiveMirrorMode);
-  if (isActiveConductor) {
-    {
-      if (((tickNowMs - lastReconcileAtMs) >= 30_000) && !(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
-        lastReconcileAtMs = tickNowMs;
-        try {
-          await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
-        } catch (recErr) {
-          undefined;
-        }
+  const runningProcs = (procs.filter(((p: ManagedProcRecord) => p.status === "running"))).length;
+  const hrCheck = evaluateOpsHotReloadTick(repoRoot, bootFingerprint, bootHeadSha, runningProcs, uiState.autonomy.autoUpgradeOnCodeChange, (options.exitOnHotReload === true));
+  if (hrCheck.shouldReload) {
+    if (stateFilePath.length > 0) {
+      savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
+    }
+    preserveTokenOnClose = true;
+    process.stderr.write("[ops] Host code upgrade detected — hot-reloading cleanly...\n");
+    if (closeServerRef !== undefined) {
+      await closeServerRef();
+    }
+    process.exit(HOT_RELOAD_EXIT_CODE);
+  }
+  const pauseSpawnsForHotReload = shouldPauseConductorSpawnsForHotReload(hrCheck.codeChanged, uiState.autonomy.autoUpgradeOnCodeChange, (options.exitOnHotReload === true));
+  if (pauseSpawnsForHotReload) {
+    uiState = { ...(uiState), "toast": { "message": `Code upgrade ready — draining ${runningProcs} active run(s) before seamless reload`, "tone": "warn" } };
+    uiDirty = true;
+  }
+  if (isActiveConductor && !(pauseSpawnsForHotReload)) {
+    if (((tickNowMs - lastReconcileAtMs) >= 30_000) && !(procs.some(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue"))))) {
+      lastReconcileAtMs = tickNowMs;
+      try {
+        await reconcileMergeQueueInRepo(repoRoot, storePath, "main");
+      } catch (recErr) {
+        undefined;
       }
-      if (maybeTriggerScheduledResearch()) {
+    }
+    if (maybeTriggerScheduledResearch()) {
+      uiDirty = true;
+    }
+    if (maybeAutoDrainWorkers()) {
+      uiDirty = true;
+    }
+    if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {
+      {
+        latestSnap = await buildCurrentSnapshot();
         uiDirty = true;
       }
-      if (maybeAutoDrainWorkers()) {
-        uiDirty = true;
-      }
-      if (await autoIntegratePendingResearchBranches(repoRoot, storePath, latestSnap, uiState.autonomy.autoLandBranches)) {
-        {
-          latestSnap = await buildCurrentSnapshot();
-          uiDirty = true;
-        }
-      }
-      if (maybeAutoLandMergeQueue()) {
-        uiDirty = true;
-      }
-      if (shouldLaunchOpsScheduledSelfEval(repoRoot, uiState.autonomy.selfEvalIntervalMin, uiState.autonomy.lastSelfEvalAtMs, uiState.autonomy.lastSelfEvalHeadSha, tickNowMs, selfEvalInFlight)) {
-        startSelfEval(false);
-      }
-      if (shouldLaunchOpsAutoCompaction(repoRoot, storePath, replicaHandle.session.revision, ((procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0)), tickNowMs, compactInFlight)) {
-        compactInFlight = true;
-        (((runOpsScheduledCompaction(repoRoot, storePath)).then((async () => {
+    }
+    if (maybeAutoLandMergeQueue()) {
+      uiDirty = true;
+    }
+    if (shouldLaunchOpsScheduledSelfEval(repoRoot, uiState.autonomy.selfEvalIntervalMin, uiState.autonomy.lastSelfEvalAtMs, uiState.autonomy.lastSelfEvalHeadSha, tickNowMs, selfEvalInFlight)) {
+      startSelfEval(false);
+    }
+    if (shouldLaunchOpsAutoCompaction(repoRoot, storePath, replicaHandle.session.revision, ((procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length + (isExternalMergeQueueLockActive(repoRoot, storePath) ? 1 : 0)), tickNowMs, compactInFlight)) {
+      compactInFlight = true;
+      (((runOpsScheduledCompaction(repoRoot, storePath)).then((async () => {
   if (!(closed)) {
     latestSnap = await buildCurrentSnapshot();
     broadcastUi();
@@ -650,25 +667,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }))).catch((() => undefined))).finally((() => {
   compactInFlight = false;
 }));
-      }
     }
-  }
-  const runningProcs = (procs.filter(((p: ManagedProcRecord) => p.status === "running"))).length;
-  const hrCheck = evaluateOpsHotReloadTick(repoRoot, bootFingerprint, bootHeadSha, runningProcs, uiState.autonomy.autoUpgradeOnCodeChange, (options.exitOnHotReload === true));
-  if (hrCheck.shouldReload) {
-    {
-      if (stateFilePath.length > 0) {
-        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
-      }
-      preserveTokenOnClose = true;
-      process.stderr.write("[ops] Host code upgrade detected — hot-reloading cleanly...\n");
-      if (closeServerRef !== undefined) {
-        await closeServerRef();
-      }
-      process.exit(HOT_RELOAD_EXIT_CODE);
-    }
-  } else if (hrCheck.codeChanged && (options.exitOnHotReload === true) && uiState.autonomy.autoUpgradeOnCodeChange) {
-    uiState = { ...(uiState), "toast": { "message": `Code upgrade ready — waiting for ${runningProcs} active run(s) to finish before seamless reload`, "tone": "warn" } };
   }
   const s = await buildCurrentSnapshot();
   latestSnap = s;

@@ -1,0 +1,124 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "csv-sniffer-rejects-and-unicode-span-carets",
+      "2026-12-06",
+      "Multi-Phase CSV/TSV Sniffing, Queryable ingest_reject Rows, and Unicode Source-Span Carets in @lionlang/cli",
+      "Adopted from DuckDB research with 0 @lionlang/core LOC: lion ingest now auto-sniffs CSV/TSV dialects, headers, and join-semilattice schemas, enforces DuckDB MatchAndReplace mismatch checks and ambiguity warnings, routes malformed rows into queryable Datalog ingest_reject facts without aborting, and renders Unicode grapheme-width source-span carets across CLI parse, check, and ingest diagnostics — backed by 9 kernel-checked spec theorems, 6 formal proofs, and a 5-check TLA+ behavioral model.",
+      [
+        "quote",
+        ["cli", "ingest", "csv", "duckdb", "diagnostics", "formal-verification"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Following our deep audit of [`duckdb/duckdb`](https://github.com/duckdb/duckdb) (`68f07121`), we have shipped the `csv-sniffer-and-rejects-relation-ingest` adoption strictly inside `@lionlang/cli` with **0 lines added to `@lionlang/core`**.",
+              "`lion ingest` now extends beyond `json` and `jsonl` to sniff and ingest messy real-world CSV and TSV files non-abortingly — never silently dropping malformed rows and never hiding dialect disagreements — while CLI parse, analysis (`lion check`), and ingest errors now render DuckDB-inspired Unicode grapheme-width source-span caret diagnostics."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "100% isolated in @lionlang/cli specs",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Spec Theorems",
+                "note": "7 CSV sniffer kernel + 2 Unicode render-width theorems",
+                "value": "9 proved"
+              },
+              {
+                "label": "Formal Proofs",
+                "note": "proof/prove (incl. 125-triple lattice associativity), proof/smt, proof/bounds",
+                "value": "6 valid"
+              },
+              {
+                "label": "TLA+ Model Checks",
+                "note": "proof/invariant, 2 negative BMC bugs, proof/liveness + wf, proof/refines",
+                "value": "5 verified"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Multi-Phase CSV/TSV Dialect, Header, and Schema Sniffer"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Implemented directly in declarative Lion specs (`specs/cli/csv-sniffer-kernel.lion.json` and `specs/cli/csv-sniffer.lion.json`), the sniffer executes four deterministic phases:",
+              "- **Phase 1 — Dialect detection**: Evaluates candidate delimiters (`,`, `\\t`, `;`, `|`), quote characters (`\"`, `'`), and escape conventions (`\"\"` RFC 4180 and `\\\\`) over sampled rows, scoring modal column consistency anchored to row 0 while penalizing unclosed quotes.",
+              "- **Phase 2 — Header detection**: Distinguishes header rows from data via `isHeaderRowDistinct` (requiring unique non-empty text labels plus typed data rows or clean identifier names) and synthesizes `col_0..col_N` when `--no-header` is set or no header is detected.",
+              "- **Phase 3 — Join-semilattice schema inference**: Folds `widenCsvType` over `{null < {boolean, integer < number} < string}` (formally proved commutative, associative, idempotent, with `null` identity and `string` top in `proof/prove`).",
+              "- **Caveat gate (`dk-c-csv-sniffer-misinference-and-dirty-input`)**: Implements DuckDB's `MatchAndReplace` semantics so user-set options are never silently overwritten when they disagree with sniffed values (emitting explicit `CsvDialectMismatch` warnings), emits confidence warnings whenever the runner-up delimiter scores within 10% of the best candidate, and rejects conflicting `storeRejects: true` + user-set `ignoreErrors: false` options."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Non-Aborting Queryable ingest_reject Relation"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every malformed CSV/TSV row (`column_count_mismatch`, `unclosed_quote`, `type_coercion_error`) as well as malformed JSONL lines, missing required columns, and conflicting duplicate keys is recorded as a queryable Datalog fact in `ingest_reject(source, line, column, kind, raw, detail)` alongside existing `ingest_finding` completeness facts. Valid rows are always retained without aborting (`accepted + rejected == total_data_rows`, zero silent drops)."
+            ]
+          },
+          {
+            "code": "# Ingest a CSV file directly into a Lion database without aborting on bad rows\nlion ingest metrics.csv --relation metric --database metrics.lion.json\n\n# Query accepted rows and malformed ingest_reject rows together in Lion Datalog\nlion --database metrics.lion.json -e '[\"find\", [\"array/make\", \"?line\", \"?kind\", \"?detail\"], [\"ingest_reject\", \"?_\", \"?line\", \"?_\", \"?kind\", \"?_\", \"?detail\"]]' ",
+            "kind": "code",
+            "label": "Standalone CSV ingestion and Datalog querying over ingest_reject",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Unicode Grapheme-Width Source-Span Caret Diagnostics"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Inspired by DuckDB's `QueryErrorContext::Format`, `specs/cli/span-caret.lion.json` (`packages/cli/src/span-caret.ts`) segments lines with `Intl.Segmenter` (`granularity: \"grapheme\"`) and computes exact terminal column widths (`0` for combining marks and zero-width formatters, `2` for East Asian CJK/Hangul/Emoji/ZWJ clusters, `1` for ASCII), clipping long lines cleanly with `...` while keeping `^~~~` aligned to the exact visual column.",
+              "It powers malformed JSON parse diagnostics in `lion` and `lion check`, resolves RFC 6901 JSON Pointers (`/2/1`) back to exact source spans on `lion check` stderr while keeping stdout strictly backward-compatible JSON, and annotates rejected CSV rows with caret context."
+            ]
+          },
+          {
+            "code": "$ lion check -e '[\"begin\", [\"relation\", \"r\", [\"a\", \"b\"]], [\"query\", [\"r\", 1]]]'\n[\n  {\n    \"at\": \"/2/1\",\n    \"error\": \"\\\"r\\\" takes 2 arguments (a, b) but got 1.\"\n  }\n]\n\nERROR\n  The program has parts that fail when they run.\nLine 1, Col 52: (/2/1) \"r\" takes 2 arguments (a, b) but got 1.\n  1 | [\"begin\", [\"relation\", \"r\", [\"a\", \"b\"]], [\"query\", [\"r\", 1]]]\n    |                                                    ^~~~~~~~",
+            "kind": "code",
+            "label": "JSON Pointer source-span caret rendering on lion check stderr with untouched JSON stdout",
+            "lang": "text"
+          },
+          {
+            "kind": "callout",
+            "text": "Both DuckDB live capability probes (cap-dk-csv-sniffer-rejects-ingest and cap-dk-span-caret-diagnostics) now evaluate to true with 0 @lionlang/core LOC delta, 9 kernel-checked spec theorems, 6 formal proof/prove + proof/smt + proof/bounds certificates, and 5 TLA+ behavioral checks (including 2 injected-bug BMC counterexamples).",
+            "title": "Verification summary",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "4. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Heuristic sniffing on tiny or ambiguous files**: On very short or single-column files containing multiple candidate delimiters, sniffing emits an `ambiguous` confidence warning; pass `--delimiter` or explicit `columnTypes` in the manifest for strict production pipelines.",
+              "**Unquoted vs. quoted ambiguity**: If a file has zero properly closed double-quoted fields and only a single stray unclosed quote, passing explicit `quote: \"\\\"\"` guarantees `unclosed_quote` classification rather than fallback quote selection.",
+              "**Zero core runtime impact**: All sniffing, reject capture, and caret rendering live strictly inside `@lionlang/cli` (`0` LOC in `@lionlang/core`), preserving Lion's in-memory JSON-Lisp evaluation, `assuming`, `why`, `proof/*`, and Prolly integrity untouched."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

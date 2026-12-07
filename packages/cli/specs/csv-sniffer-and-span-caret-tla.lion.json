@@ -1,0 +1,303 @@
+[
+  "begin",
+  [
+    "define",
+    "ingest_conservation_and_safety_invariant",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "processed"], 0],
+            ["=", ["object/get", "s", "accepted"], 0],
+            ["=", ["object/get", "s", "rejected"], 0],
+            ["=", ["object/get", "s", "silentDropped"], 0],
+            ["=", ["object/get", "s", "silentMismatchOverwrite"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "accepted"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "rejected"], 0],
+            ["=", ["object/get", "s", "processed"], ["number/add", ["object/get", "s", "accepted"], ["object/get", "s", "rejected"]]],
+            ["=", ["object/get", "s", "silentDropped"], 0],
+            ["=", ["object/get", "s", "silentMismatchOverwrite"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "processed"], ["number/add", ["object/get", "s", "processed"], 1]],
+              ["=", ["object/get", "s2", "accepted"], ["number/add", ["object/get", "s", "accepted"], 1]],
+              ["=", ["object/get", "s2", "rejected"], ["object/get", "s", "rejected"]],
+              ["=", ["object/get", "s2", "silentDropped"], ["object/get", "s", "silentDropped"]],
+              ["=", ["object/get", "s2", "silentMismatchOverwrite"], ["object/get", "s", "silentMismatchOverwrite"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "processed"], ["number/add", ["object/get", "s", "processed"], 1]],
+              ["=", ["object/get", "s2", "accepted"], ["object/get", "s", "accepted"]],
+              ["=", ["object/get", "s2", "rejected"], ["number/add", ["object/get", "s", "rejected"], 1]],
+              ["=", ["object/get", "s2", "silentDropped"], ["object/get", "s", "silentDropped"]],
+              ["=", ["object/get", "s2", "silentMismatchOverwrite"], ["object/get", "s", "silentMismatchOverwrite"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "processed"], ["object/get", "s", "processed"]],
+              ["=", ["object/get", "s2", "accepted"], ["object/get", "s", "accepted"]],
+              ["=", ["object/get", "s2", "rejected"], ["object/get", "s", "rejected"]],
+              ["=", ["object/get", "s2", "silentDropped"], ["object/get", "s", "silentDropped"]],
+              ["=", ["object/get", "s2", "silentMismatchOverwrite"], ["object/get", "s", "silentMismatchOverwrite"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "processed"], ["number/add", ["object/get", "s", "accepted"], ["object/get", "s", "rejected"]]],
+            ["=", ["object/get", "s", "silentDropped"], 0],
+            ["=", ["object/get", "s", "silentMismatchOverwrite"], 0]
+          ]
+        ],
+        "vars": {
+          "accepted": "value/integer?",
+          "processed": "value/integer?",
+          "rejected": "value/integer?",
+          "silentDropped": "value/integer?",
+          "silentMismatchOverwrite": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "injected_silent_drop_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "processed"], 0],
+            ["=", ["object/get", "s", "accepted"], 0],
+            ["=", ["object/get", "s", "rejected"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "processed"], ["number/add", ["object/get", "s", "processed"], 1]],
+            ["=", ["object/get", "s2", "accepted"], ["object/get", "s", "accepted"]],
+            ["=", ["object/get", "s2", "rejected"], ["object/get", "s", "rejected"]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "processed"], ["number/add", ["object/get", "s", "accepted"], ["object/get", "s", "rejected"]]]
+        ],
+        "vars": {
+          "accepted": "value/integer?",
+          "processed": "value/integer?",
+          "rejected": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "injected_silent_mismatch_overwrite_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "userSet"], 1],
+            ["=", ["object/get", "s", "userMatchesSniffed"], 0],
+            ["=", ["object/get", "s", "mismatchRecorded"], 0],
+            ["=", ["object/get", "s", "overwritten"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "userSet"], 1],
+            ["=", ["object/get", "s2", "userMatchesSniffed"], 0],
+            ["=", ["object/get", "s2", "mismatchRecorded"], 0],
+            ["=", ["object/get", "s2", "overwritten"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "overwritten"], 0], ["=", ["object/get", "s", "mismatchRecorded"], 1]]
+        ],
+        "vars": {
+          "mismatchRecorded": "value/integer?",
+          "overwritten": "value/integer?",
+          "userMatchesSniffed": "value/integer?",
+          "userSet": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "csv_ingest_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "s", "idle"], ["=", "act", "sniff_dialect"]], "sniffed"],
+        [["and", ["=", "s", "sniffed"], ["=", "act", "detect_header"]], "header_detected"],
+        [["and", ["=", "s", "header_detected"], ["=", "act", "infer_schema"]], "schema_inferred"],
+        [["and", ["=", "s", "schema_inferred"], ["=", "act", "parse_rows"]], "rows_parsed"],
+        [["and", ["=", "s", "rows_parsed"], ["=", "act", "record_rejects"]], "rejects_emitted"],
+        [["and", ["=", "s", "rejects_emitted"], ["=", "act", "emit_report"]], "reported"],
+        [["and", ["=", "s", "rows_parsed"], ["=", "act", "emit_report"]], "reported"],
+        [["and", ["=", "s", "reported"], ["=", "act", "reset"]], "idle"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "csv_ingest_actions",
+    [
+      "array/make",
+      "stutter",
+      "sniff_dialect",
+      "detect_header",
+      "infer_schema",
+      "parse_rows",
+      "record_rejects",
+      "emit_report",
+      "reset"
+    ]
+  ],
+  [
+    "define",
+    "csv_pipeline_liveness_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": "csv_ingest_actions",
+        "init": ["array/make", "idle"],
+        "p": "sniffed",
+        "q": "reported",
+        "step": "csv_ingest_step",
+        "wf": ["array/make", "detect_header", "infer_schema", "parse_rows", "record_rejects", "emit_report"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "csv_pipeline_liveness_no_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": "csv_ingest_actions",
+        "init": ["array/make", "idle"],
+        "p": "sniffed",
+        "q": "reported",
+        "step": "csv_ingest_step"
+      }
+    ]
+  ],
+  [
+    "define",
+    "csv_pipeline_refines_declarative_ingest",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a1", "a2"],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "processing"]],
+              ["and", ["=", "a1", "processing"], ["=", "a2", "complete"]],
+              ["and", ["=", "a1", "complete"], ["=", "a2", "ready"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": "csv_ingest_actions",
+          "init": ["array/make", "idle"],
+          "step": "csv_ingest_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", "idle"], "ready"],
+            [["=", "s", "reported"], "complete"],
+            ["else", "processing"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "holds": ["=", ["object/get", "ingest_conservation_and_safety_invariant", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "ingest_conservation_and_safety_invariant"],
+      "valid": ["proof/valid?", ["object/get", "ingest_conservation_and_safety_invariant", "proof"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "injected_silent_drop_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "injected_silent_drop_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "injected_silent_drop_bug_caught"],
+      "valid": ["=", ["object/get", "injected_silent_drop_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "injected_silent_mismatch_overwrite_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "injected_silent_mismatch_overwrite_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "injected_silent_mismatch_overwrite_bug_caught"],
+      "valid": ["=", ["object/get", "injected_silent_mismatch_overwrite_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "holds": ["and", ["=", ["object/get", "csv_pipeline_liveness_wf", "holds"], true], ["=", ["object/get", "csv_pipeline_liveness_no_wf", "holds"], false]],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "csv_pipeline_liveness_wf_and_lasso"],
+      "valid": ["proof/valid?", "csv_pipeline_liveness_wf"]
+    },
+    {
+      "holds": ["=", ["object/get", "csv_pipeline_refines_declarative_ingest", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "csv_pipeline_refines_declarative_ingest"],
+      "valid": ["proof/valid?", "csv_pipeline_refines_declarative_ingest"]
+    }
+  ]
+]
