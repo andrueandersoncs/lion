@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 685 questions have been decided, 424 records explain them, and of what the records assert, 2181 hold when Lion is run, 0 are broken, 860 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 686 questions have been decided, 425 records explain them, and of what the records assert, 2183 hold when Lion is run, 0 are broken, 861 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -691,6 +691,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`unified-git-worktree-fs-and-agent-runner-design`](#unified-git-worktree-fs-and-agent-runner-design) | `unified-15-var-git-env-and-atomic-fs` | [Unify 15-var cleanGitEnv, git/atomic-FS helpers, verified worktree lifecycle, SubQ pricing, and agent runtime types](#unified-git-worktree-fs-and-agent-runner) |
 | 2026-12-07 | [`unified-core-lexical-search-and-query-stats-design`](#unified-core-lexical-search-and-query-stats-design) | `unified-lexical-index-and-observer-query-stats` | [Unified core LexicalIndex, active WAND pruning, wired spine range lookup, and observer-backed query stats](#unified-core-lexical-search-and-query-stats) |
 | 2026-12-07 | [`decompose-mixed-host-monoliths-and-arch-policy-design`](#decompose-mixed-host-monoliths-and-arch-policy-design) | `policy-arch-datalog-layer-and-cycle-enforced` | [Decompose outer mixed host monoliths into verified Lion kernels and enforce .lion/model.json Datalog invariants in bun run policy](#decompose-mixed-host-monoliths-and-arch-policy) |
+| 2026-12-07 | [`ops-process-log-progress-and-heartbeat-noise-design`](#ops-process-log-progress-and-heartbeat-noise-design) | `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` | [Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats](#ops-process-log-progress-and-heartbeat-noise) |
 
 <a id="program-representation"></a>
 
@@ -17631,3 +17632,33 @@ Recorded 2026-12-07 in `history/notes/decompose-mixed-host-monoliths-and-arch-po
 - Holds when Lion is run: `arch-policy-evaluates-datalog-layer-and-cycle` is `supported`. "evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json"
 - Holds when Lion is run: `outer-monolith-verified-kernels-and-tla` is `supported`. "decompose outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ models while preserving the Stage-0 bootstrap boundary"
 - Holds when Lion is run: `decompose-mixed-host-monoliths-and-arch-policy-ready` is `supported`. "satisfy both dogfooding capability probes cap-df-monolith-loc-above-80 and cap-df-policy-evaluates-arch-datalog cleanly"
+
+<a id="ops-process-log-progress-and-heartbeat-noise-design"></a>
+
+## ops-process-log-progress-and-heartbeat-noise-design
+
+Now: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats`.
+
+- 2026-12-07 `ops-process-log-progress-and-heartbeat-noise-design`: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` over `silent-buffered-merge-queue-and-flooded-bare-worker-heartbeats`: "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels." (`ops-process-log-progress-and-heartbeat-noise.json`)
+
+<a id="ops-process-log-progress-and-heartbeat-noise"></a>
+
+### Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats
+
+Recorded 2026-12-07 in `history/notes/ops-process-log-progress-and-heartbeat-noise.json`.
+
+**Context.** In Mission Control's 80-line Managed Process Logs ring buffer, `bun run merge-queue` executed `effectiveRegenCmd` and `effectiveValidateCmd` as monolithic synchronous `spawnSync` commands with zero intermediate progress output, while `bun run worker` emitted identical `[worker-N] heartbeat <task> (running, lease renewed)` lines on every interval without indicating the active verification gate or deduplicating repeats.
+
+**Decision.** Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels.
+
+**Consequences.** Managed Process Logs in Mission Control display live step-by-step merge-queue regen/validation gate progress with elapsed times and concise, gate-annotated, deduplicated worker heartbeats while preserving full DB lease/heartbeat renewal and zero core LOC changes.
+
+**Alternatives considered.**
+
+- Leave merge-queue validation/regen as silent monolithic spawnSync calls and emit bare identical worker heartbeats on every interval. Managed Process Logs stay silent during multi-minute merge-queue regen/validation runs and get flooded with repeated identical `(running, lease renewed)` heartbeat lines that hide which verification gate is active and evict useful lines from the 80-line ring buffer.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-process-log-progress-and-heartbeat-noise-design`: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats`. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
+- Holds when Lion is run: rule `ops-process-log-progress-and-heartbeat-noise-invariant` holds. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
+- Holds when Lion is run: `ops-process-log-progress-and-heartbeat-noise-ready` is `supported`. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
