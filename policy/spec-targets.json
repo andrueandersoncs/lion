@@ -1517,6 +1517,10 @@
       "target": "packages/metrics/src/mutations.ts"
     },
     {
+      "spec": "specs/metrics/ops-active-workers.lion.json",
+      "target": "packages/metrics/src/ops-active-workers.ts"
+    },
+    {
       "spec": "specs/metrics/ops-alignment.lion.json",
       "target": "packages/metrics/src/ops-alignment.ts"
     },
@@ -2235,6 +2239,10 @@
     {
       "spec": "specs/metrics/worker-procedure-kernel.lion.json",
       "target": "packages/metrics/src/worker-procedure-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-signal-checkpoint.lion.json",
+      "target": "packages/metrics/src/worker-signal-checkpoint.ts"
     },
     {
       "spec": "specs/metrics/worker-verifier-kernel.lion.json",
@@ -3153,6 +3161,7 @@
     "packages/metrics/src/mirrors-restatements.ts",
     "packages/metrics/src/mutation.ts",
     "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/ops-active-workers.ts",
     "packages/metrics/src/ops-alignment.ts",
     "packages/metrics/src/ops-autonomy-data.ts",
     "packages/metrics/src/ops-autonomy-kernel.ts",
@@ -3333,6 +3342,7 @@
     "packages/metrics/src/worker-memory-loop-kernel.ts",
     "packages/metrics/src/worker-memory-loop.ts",
     "packages/metrics/src/worker-procedure-kernel.ts",
+    "packages/metrics/src/worker-signal-checkpoint.ts",
     "packages/metrics/src/worker-verifier-kernel.ts",
     "packages/metrics/src/worker-verifier.ts",
     "packages/metrics/src/workloads.ts",

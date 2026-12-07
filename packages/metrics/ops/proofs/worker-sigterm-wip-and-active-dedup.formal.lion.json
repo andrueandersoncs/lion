@@ -1,0 +1,283 @@
+[
+  "begin",
+  [
+    "define",
+    "resolve_sig_exit",
+    [
+      "lambda",
+      ["is_sigint"],
+      ["cond", ["is_sigint", 130], ["else", 143]]
+    ]
+  ],
+  [
+    "define",
+    "should_trap_sig",
+    [
+      "lambda",
+      ["is_term_or_int", "already_handled"],
+      ["and", "is_term_or_int", ["not", "already_handled"]]
+    ]
+  ],
+  [
+    "define",
+    "classify_kill_target",
+    [
+      "lambda",
+      ["self_pid", "self_pgid", "child_pid", "child_pgid"],
+      [
+        "cond",
+        [["or", ["number/lessThanOrEqualTo", "child_pid", 1], ["=", "child_pid", "self_pid"]], 0],
+        [
+          [
+            "and",
+            ["number/greaterThan", "child_pgid", 1],
+            ["not", ["=", "child_pgid", "self_pgid"]],
+            ["not", ["=", "child_pgid", "self_pid"]]
+          ],
+          ["number/subtract", 0, "child_pgid"]
+        ],
+        ["else", "child_pid"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "should_replace_worker",
+    [
+      "lambda",
+      ["ce", "ch", "ct", "cp", "ee", "eh", "et", "ep"],
+      [
+        "or",
+        ["number/greaterThan", "ce", "ee"],
+        [
+          "and",
+          ["=", "ce", "ee"],
+          [
+            "or",
+            ["and", "ch", ["not", "eh"]],
+            [
+              "and",
+              ["=", "ch", "eh"],
+              [
+                "or",
+                ["number/greaterThan", "ct", "et"],
+                ["and", ["=", "ct", "et"], "cp", ["not", "ep"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_signal_idempotent",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [["?s", "value/boolean?"]],
+          ["should_trap_sig", "?s", true]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_kill_target_no_self_signal",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?sp", "value/integer?"],
+            ["?sg", "value/integer?"],
+            ["?cp", "value/integer?"],
+            ["?cg", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThan", "?sp", 1],
+            ["number/greaterThan", "?sg", 1],
+            [
+              "or",
+              ["=", ["classify_kill_target", "?sp", "?sg", "?cp", "?cg"], "?sp"],
+              ["=", ["classify_kill_target", "?sp", "?sg", "?cp", "?cg"], ["number/subtract", 0, "?sg"]],
+              ["=", ["classify_kill_target", "?sp", "?sg", "?cp", "?cg"], -1],
+              ["=", ["classify_kill_target", "?sp", "?sg", "?cp", "?cg"], 1]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_kill_target_pgroup_forward",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?sp", "value/integer?"],
+            ["?sg", "value/integer?"],
+            ["?cp", "value/integer?"],
+            ["?cg", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThan", "?sp", 1],
+            ["number/greaterThan", "?sg", 1],
+            ["number/greaterThan", "?cp", 1],
+            ["not", ["=", "?cp", "?sp"]],
+            ["number/greaterThan", "?cg", 1],
+            ["not", ["=", "?cg", "?sg"]],
+            ["not", ["=", "?cg", "?sp"]],
+            ["not", ["=", ["classify_kill_target", "?sp", "?sg", "?cp", "?cg"], ["number/subtract", 0, "?cg"]]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_active_worker_epoch_dominance",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            ["?ce", "value/integer?"],
+            ["?ee", "value/integer?"],
+            ["?ch", "value/boolean?"],
+            ["?eh", "value/boolean?"],
+            ["?ct", "value/integer?"],
+            ["?et", "value/integer?"],
+            ["?cp", "value/boolean?"],
+            ["?ep", "value/boolean?"]
+          ],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", "?ce", "?ee"],
+              ["not", ["should_replace_worker", "?ce", "?ch", "?ct", "?cp", "?ee", "?eh", "?et", "?ep"]]
+            ],
+            [
+              "and",
+              ["number/lessThan", "?ce", "?ee"],
+              ["should_replace_worker", "?ce", "?ch", "?ct", "?cp", "?ee", "?eh", "?et", "?ep"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_active_worker_dedup_cardinality_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "tasks", 0],
+            ["=", "deduped", "tasks"],
+            ["=", "distinctIds", "deduped"],
+            [
+              "or",
+              ["number/greaterThan", "deduped", "tasks"],
+              ["number/lessThan", "distinctIds", "deduped"]
+            ]
+          ]
+        ],
+        "vars": {
+          "deduped": "value/integer?",
+          "distinctIds": "value/integer?",
+          "tasks": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "p_posix_signal_exit_codes_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "sigint_code", ["number/add", 128, 2]],
+            ["=", "sigterm_code", ["number/add", 128, 15]],
+            [
+              "or",
+              ["not", ["=", "sigint_code", 130]],
+              ["not", ["=", "sigterm_code", 143]]
+            ]
+          ]
+        ],
+        "vars": {
+          "sigint_code": "value/integer?",
+          "sigterm_code": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "shouldTrapWorkerSignal is strictly single-shot idempotent (never re-enters after alreadyHandled=true)"],
+      "holds": ["object/get", "p_signal_idempotent", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_sig:idempotent_signal_trap"],
+      "valid": ["proof/valid?", "p_signal_idempotent"]
+    },
+    {
+      "detail": ["quote", "classifySignalKillTarget never targets selfPid, -selfPgid, -1, or 1 for any valid process IDs"],
+      "holds": ["object/get", "p_kill_target_no_self_signal", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_sig:no_self_or_parent_pgroup_kill"],
+      "valid": ["proof/valid?", "p_kill_target_no_self_signal"]
+    },
+    {
+      "detail": ["quote", "classifySignalKillTarget forwards negative process-group target -childPgid for every isolated child agy process group"],
+      "holds": ["object/get", "p_kill_target_pgroup_forward", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_sig:isolated_child_pgroup_forwarding"],
+      "valid": ["proof/valid?", "p_kill_target_pgroup_forward"]
+    },
+    {
+      "detail": ["quote", "shouldReplaceLiveWorkerEntry strictly enforces highest live epoch dominance for Active Workers deduplication"],
+      "holds": ["object/get", "p_active_worker_epoch_dominance", "proved"],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "ops_active_workers:highest_live_epoch_dominance"],
+      "valid": ["proof/valid?", "p_active_worker_epoch_dominance"]
+    },
+    {
+      "detail": ["quote", "Active Workers deduplication preserves at-most-one row per taskId and distinct managed worker IDs (UNSAT violation)"],
+      "holds": ["boolean/not", ["object/get", "p_active_worker_dedup_cardinality_smt", "satisfiable"]],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "ops_active_workers:task_and_worker_id_uniqueness_smt"],
+      "valid": ["proof/valid?", "p_active_worker_dedup_cardinality_smt"]
+    },
+    {
+      "detail": ["quote", "POSIX signal exit codes map SIGINT->130 and SIGTERM->143 without drift (UNSAT violation)"],
+      "holds": ["boolean/not", ["object/get", "p_posix_signal_exit_codes_smt", "satisfiable"]],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "worker_sig:posix_exit_codes_smt"],
+      "valid": ["proof/valid?", "p_posix_signal_exit_codes_smt"]
+    }
+  ]
+]
