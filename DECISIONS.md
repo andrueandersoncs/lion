@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 658 questions have been decided, 410 records explain them, and of what the records assert, 2114 hold when Lion is run, 0 are broken, 833 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 659 questions have been decided, 411 records explain them, and of what the records assert, 2119 hold when Lion is run, 0 are broken, 834 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -664,6 +664,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`ops-qa-change-inspector-design`](#ops-qa-change-inspector-design) | `ops-qa-change-inspector-and-diff-api` | [Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification](#ops-qa-inspector-and-surface-precision) |
 | 2026-12-06 | [`ops-qa-surface-precision-design`](#ops-qa-surface-precision-design) | `ops-qa-surface-precision` | [Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification](#ops-qa-inspector-and-surface-precision) |
 | 2026-12-06 | [`agent-trace-memory-stage9-design`](#agent-trace-memory-stage9-design) | `stage9-agent-latency-modularity-and-closed-loop-guardrail-decay` | [Stage 9: Agent spec modularity, verified parallel read-only shell & line-sliced reads, per-phase latency telemetry, contrastive bounce-to-fix distillation, and guardrail utility/auto-decay in Mission Control](#agent-trace-memory-stage9) |
+| 2026-12-06 | [`verification-config-overlays-and-metamorphic-oracles-design`](#verification-config-overlays-and-metamorphic-oracles-design) | `declarative-overlays-plan-verifier-and-metamorphic-oracles` | [Declarative JSON verification config overlays, per-pass plan verifier, and NoREC/TLP metamorphic Datalog oracles](#verification-config-overlays-and-metamorphic-oracles) |
 
 <a id="program-representation"></a>
 
@@ -17013,3 +17014,37 @@ Recorded 2026-12-06 in `history/notes/agent-trace-memory-stage9.json`.
 - Holds when Lion is run: `agent-per-phase-latency-telemetry-and-jaz-eval` is `supported`. "packages/agent/src/runtime.ts, packages/agent/src/dogfood-runner.ts, and packages/metrics/src/jaz-eval.ts record and report per-phase modelMs, toolMs, reconcileMs, parallelReadWaves, parallelReadCalls, and cacheHitPct latency telemetry."
 - Holds when Lion is run: rule `agent-guardrail-utility-decay-and-contrastive-distillation-rule` holds. "specs/agent/guardrail-utility-kernel.lion.json proves computeGuardrailUtilityPermille, classifyGuardrailHealth, shouldAutoFlagDemotion, and shouldDistillContrastiveBounce in Lion, and worker-memory-loop.ts + worker-cli.ts distill contrastive bounce-to-fix proposals and track utility-weighted proc/guardrail_outcome telemetry."
 - Holds when Lion is run: `agent-guardrail-utility-decay-and-contrastive-distillation` is `supported`. "specs/agent/guardrail-utility-kernel.lion.json proves computeGuardrailUtilityPermille, classifyGuardrailHealth, shouldAutoFlagDemotion, and shouldDistillContrastiveBounce in Lion, and worker-memory-loop.ts + worker-cli.ts distill contrastive bounce-to-fix proposals and track utility-weighted proc/guardrail_outcome telemetry."
+
+<a id="verification-config-overlays-and-metamorphic-oracles-design"></a>
+
+## verification-config-overlays-and-metamorphic-oracles-design
+
+Now: `declarative-overlays-plan-verifier-and-metamorphic-oracles`.
+
+- 2026-12-06 `verification-config-overlays-and-metamorphic-oracles-design`: `declarative-overlays-plan-verifier-and-metamorphic-oracles` over `unbounded-pr-matrix-with-unreasoned-skips`, `in-core-verification-harness`: "implement declarative JSON verification config overlays in test/configs/, per-pass plan and wire/statement round-trip verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC" (`verification-config-overlays-and-metamorphic-oracles.json`)
+
+<a id="verification-config-overlays-and-metamorphic-oracles"></a>
+
+### Declarative JSON verification config overlays, per-pass plan verifier, and NoREC/TLP metamorphic Datalog oracles
+
+Recorded 2026-12-06 in `history/notes/verification-config-overlays-and-metamorphic-oracles.json`.
+
+**Context.** DuckDB deep research (research/runs/duckdb/report.md) ranked verification-config-overlays-and-metamorphic-oracles as a #1 Stage-1 adoption (3/3 corroborated across DuckDB, SQLancer, and RisingLight sqllogictest-rs) with caveat dk-c-overlay-ci-time-and-skip-rot requiring PR vs nightly CI tier gating, mandatory explicit skip reasons, and automatic pruning of passing skips.
+
+**Decision.** We will implement declarative JSON verification config overlays in test/configs/, per-pass plan and wire/statement round-trip verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC.
+
+**Consequences.** Adds declarative JSON verification overlays under test/configs/ (base-verification, compiled-vs-interpreter, magic-sets-off, wire-roundtrip, warnings-as-errors, force-lsm-spill, full-verification-matrix), a verified-kernel (specs/metrics/verification-overlays-kernel.lion.json), a TLA+ behavioral model (packages/metrics/src/verification-overlays-tla.lion.json), overlay loader/executor/auto-pruner (specs/metrics/verification-overlays.lion.json), per-pass plan and wire/statement round-trip verifier (specs/metrics/plan-verifier.lion.json), SQLancer-style NoREC and TLP metamorphic Datalog oracles (specs/metrics/metamorphic-oracles.lion.json), and the bun run verify-overlays CLI with 0 @lionlang/core LOC, flipping all three DuckDB verification capability probes to true.
+
+**Alternatives considered.**
+
+- Run every test suite across every verification overlay unconditionally on every PR with ad-hoc unreasoned test skips. Violates dk-c-overlay-ci-time-and-skip-rot: multiplying full test suites across forced-spill and full-matrix overlays bloats PR CI time, and unreasoned or stale skips silently mask regressions.
+- Embed test-config overlay runners, plan verifiers, or metamorphic fuzzers inside @lionlang/core. Unnecessarily grows @lionlang/core LOC and complexity (Goal #2); all verification overlays, per-pass plan verification, wire round-trip differential checks, and NoREC/TLP metamorphic oracles belong strictly in @lionlang/metrics and test/configs/ with 0 @lionlang/core changes.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `verification-config-overlays-and-metamorphic-oracles-design`: `declarative-overlays-plan-verifier-and-metamorphic-oracles`. "implement declarative JSON verification config overlays in test/configs/, per-pass plan and wire/statement round-trip verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `verification-config-overlays-and-metamorphic-oracles-invariant` holds. "implement declarative JSON verification config overlays in test/configs/, per-pass plan and wire/statement round-trip verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC"
+- Holds when Lion is run: `verification-overlays-kernel-and-tla` is `supported`. "formal Lion proofs, a TLA+ behavioral model"
+- Holds when Lion is run: `declarative-test-config-overlays` is `supported`. "declarative JSON verification config overlays in test/configs/"
+- Holds when Lion is run: `per-pass-plan-and-roundtrip-verifier` is `supported`. "per-pass plan and wire/statement round-trip verification"
+- Holds when Lion is run: `metamorphic-norec-tlp-datalog-oracles` is `supported`. "SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics"

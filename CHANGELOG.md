@@ -247,6 +247,10 @@
 - specs/metrics/mutations.lion.json adds Stage-9 mutation anchors covering isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail action allowlisting. (`metrics-stage9-mutation-anchors` is `supported`)
 - Mission Control wires demote-guardrail across ops-kernel.ts, ops-server.ts, ops-snapshot.ts, and packages/metrics/ops/app.lion.json to surface Agent Latency & Cache Efficiency and Active Guardrail Utility & Auto-Decay with formal proofs and TLA+ checks in formal-spec.lion.json and tla-model.lion.json. (`ops-live-latency-guardrail-decay-ui-and-tla-proofs` is `supported`)
 - WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC). (`stage9-cleanup-replay-concurrency-and-agent-modularity` is `supported`)
+- declarative JSON verification config overlays in test/configs/ (`declarative-test-config-overlays` is `supported`)
+- SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics (`metamorphic-norec-tlp-datalog-oracles` is `supported`)
+- per-pass plan and wire/statement round-trip verification (`per-pass-plan-and-roundtrip-verifier` is `supported`)
+- formal Lion proofs, a TLA+ behavioral model (`verification-overlays-kernel-and-tla` is `supported`)
 
 ### Documentation
 
@@ -377,6 +381,7 @@
 - upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json (`ops-qa-change-inspector-design`: `ops-qa-change-inspector-and-diff-api` over `alphabetical-name-only-qa-summary`)
 - Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done (`ops-qa-surface-precision-design`: `ops-qa-surface-precision` over `broad-ops-prefix-qa-gating`)
 - Implement Stage 9 (Option C) delivering cleanup & @lionlang/agent modularity, verified read-only shell parallel batching with line-sliced reads and per-phase latency telemetry, contrastive bounce-to-fix distillation with a formally proved guardrail utility & auto-decay kernel/TLA+ model, and Mission Control latency/guardrail-decay visibility strictly outside @lionlang/core (`agent-trace-memory-stage9-design`: `stage9-agent-latency-modularity-and-closed-loop-guardrail-decay` over `defer-ops-server-headroom-and-agent-spec-splits`, `keep-opaque-latency-and-unweighted-static-guardrails`)
+- implement declarative JSON verification config overlays in test/configs/, per-pass plan and wire/statement round-trip verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC (`verification-config-overlays-and-metamorphic-oracles-design`: `declarative-overlays-plan-verifier-and-metamorphic-oracles` over `unbounded-pr-matrix-with-unreasoned-skips`, `in-core-verification-harness`)
 
 ### Rules
 
@@ -530,6 +535,7 @@
 - specs/metrics/mutations.lion.json adds Stage-9 mutation anchors covering isReadOnlyShellCommand, shouldAutoFlagDemotion, shouldDistillContrastiveBounce, and demote-guardrail action allowlisting. (rule `metrics-stage9-mutation-anchors-rule`)
 - Mission Control wires demote-guardrail across ops-kernel.ts, ops-server.ts, ops-snapshot.ts, and packages/metrics/ops/app.lion.json to surface Agent Latency & Cache Efficiency and Active Guardrail Utility & Auto-Decay with formal proofs and TLA+ checks in formal-spec.lion.json and tla-model.lion.json. (rule `ops-live-latency-guardrail-decay-ui-and-tla-proofs-rule`)
 - WORKER_CLI_USAGE reports default lion, ops-server.ts trims below 750 LOC via ops-server-helpers.lion.json, packages/metrics/src/tests/replay-concurrency.test.ts verifies concurrent replay.mjs isolation, and acyclic splits trim runtime.ts (<1400 LOC) and trace-memory.ts (<900 LOC). (rule `stage9-cleanup-replay-concurrency-and-agent-modularity-rule`)
+- implement declarative JSON verification config overlays in test/configs/, per-pass plan and wire/statement round-trip verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC (rule `verification-config-overlays-and-metamorphic-oracles-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

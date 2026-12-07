@@ -1405,6 +1405,10 @@
       "target": "packages/metrics/src/message-rules.ts"
     },
     {
+      "spec": "specs/metrics/metamorphic-oracles.lion.json",
+      "target": "packages/metrics/src/metamorphic-oracles.ts"
+    },
+    {
       "spec": "specs/metrics/metrics-component-acyclicity-kernel.lion.json",
       "target": "packages/metrics/src/metrics-component-acyclicity-kernel.ts"
     },
@@ -1487,6 +1491,10 @@
     {
       "spec": "specs/metrics/pairs.lion.json",
       "target": "packages/metrics/src/pairs.ts"
+    },
+    {
+      "spec": "specs/metrics/plan-verifier.lion.json",
+      "target": "packages/metrics/src/plan-verifier.ts"
     },
     {
       "spec": "specs/metrics/policy-ast-helpers.lion.json",
@@ -1997,6 +2005,14 @@
       "target": "packages/metrics/src/variants.ts"
     },
     {
+      "spec": "specs/metrics/verification-overlays-kernel.lion.json",
+      "target": "packages/metrics/src/verification-overlays-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/verification-overlays.lion.json",
+      "target": "packages/metrics/src/verification-overlays.ts"
+    },
+    {
       "spec": "specs/metrics/vitest-failures.lion.json",
       "target": "packages/metrics/src/vitest-failures.ts"
     },
@@ -2087,6 +2103,10 @@
     {
       "spec": "specs/metrics/variants-cli.lion.json",
       "target": "packages/metrics/variants.ts"
+    },
+    {
+      "spec": "specs/metrics/verify-overlays-entry.lion.json",
+      "target": "packages/metrics/verify-overlays.ts"
     },
     {
       "spec": "specs/metrics/worker-entry.lion.json",
@@ -2889,6 +2909,7 @@
     "packages/metrics/src/merge-queue-recovery.ts",
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/message-rules.ts",
+    "packages/metrics/src/metamorphic-oracles.ts",
     "packages/metrics/src/metrics-component-acyclicity-kernel.ts",
     "packages/metrics/src/mirrors-advice.ts",
     "packages/metrics/src/mirrors-kernel.ts",
@@ -2910,6 +2931,7 @@
     "packages/metrics/src/oracle.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/pairs.ts",
+    "packages/metrics/src/plan-verifier.ts",
     "packages/metrics/src/policy-ast-helpers.ts",
     "packages/metrics/src/policy-extensions-loader.ts",
     "packages/metrics/src/policy-extensions.ts",
@@ -3037,6 +3059,8 @@
     "packages/metrics/src/universal-json-merge-kernel.ts",
     "packages/metrics/src/universal-json-merge.ts",
     "packages/metrics/src/variants.ts",
+    "packages/metrics/src/verification-overlays-kernel.ts",
+    "packages/metrics/src/verification-overlays.ts",
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/vocabulary-kernel.ts",
     "packages/metrics/src/vocabulary.ts",
@@ -3060,6 +3084,7 @@
     "packages/metrics/stamp-dist.ts",
     "packages/metrics/try.ts",
     "packages/metrics/variants.ts",
+    "packages/metrics/verify-overlays.ts",
     "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",
     "packages/repl/src/editor/dynamic-doc-workbench.ts",
