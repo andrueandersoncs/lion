@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 684 questions have been decided, 423 records explain them, and of what the records assert, 2177 hold when Lion is run, 0 are broken, 859 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 685 questions have been decided, 424 records explain them, and of what the records assert, 2181 hold when Lion is run, 0 are broken, 860 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -690,6 +690,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`ops-qa-gate-classification-parity-design`](#ops-qa-gate-classification-parity-design) | `unified-qa-gate-classification-parity` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 | 2026-12-07 | [`unified-git-worktree-fs-and-agent-runner-design`](#unified-git-worktree-fs-and-agent-runner-design) | `unified-15-var-git-env-and-atomic-fs` | [Unify 15-var cleanGitEnv, git/atomic-FS helpers, verified worktree lifecycle, SubQ pricing, and agent runtime types](#unified-git-worktree-fs-and-agent-runner) |
 | 2026-12-07 | [`unified-core-lexical-search-and-query-stats-design`](#unified-core-lexical-search-and-query-stats-design) | `unified-lexical-index-and-observer-query-stats` | [Unified core LexicalIndex, active WAND pruning, wired spine range lookup, and observer-backed query stats](#unified-core-lexical-search-and-query-stats) |
+| 2026-12-07 | [`decompose-mixed-host-monoliths-and-arch-policy-design`](#decompose-mixed-host-monoliths-and-arch-policy-design) | `policy-arch-datalog-layer-and-cycle-enforced` | [Decompose outer mixed host monoliths into verified Lion kernels and enforce .lion/model.json Datalog invariants in bun run policy](#decompose-mixed-host-monoliths-and-arch-policy) |
 
 <a id="program-representation"></a>
 
@@ -17597,3 +17598,36 @@ Recorded 2026-12-07 in `history/notes/unified-core-lexical-search-and-query-stat
 - Stated, not checked by running Lion: decided `unified-core-lexical-search-and-query-stats-design`: `unified-lexical-index-and-observer-query-stats`. "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop."
 - Holds when Lion is run: rule `unified-core-lexical-search-and-query-stats-invariant` holds. "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop."
 - Holds when Lion is run: `unified-core-lexical-search-and-query-stats` is `supported`. "Consolidate @lionlang/core lexical search, edit distance, database copy/checkpoint helpers, spine range scans, and query stats onto single verified implementations: one cached LexicalIndex with pluggable analyzer, exact-tfidf and active Block-Max WAND BM25 scoring, exported bm25Idf/bm25TfNorm, unified bounded OSA editDistance in edit-distance-kernel, thin compatibility re-exports in fts.ts with describeRelation/dbApiError moved to datomic.ts, unified copyOf(..., mode) replacing buildShellDatabase/cloneDatabase, shared MerkleTracker blockStore and buildCheckpointSnapshot in journal.ts, LazyProllySpine and LsmSpine rangeLookup wired through spine-pushdown.ts, and an observer on runQueryBodies/flow replacing the parallel queryDatabaseWithStats loop."
+
+<a id="decompose-mixed-host-monoliths-and-arch-policy-design"></a>
+
+## decompose-mixed-host-monoliths-and-arch-policy-design
+
+Now: `policy-arch-datalog-layer-and-cycle-enforced`.
+
+- 2026-12-07 `decompose-mixed-host-monoliths-and-arch-policy-design`: `policy-arch-datalog-layer-and-cycle-enforced` over `test-only-arch-datalog-checks`, `remove-stage0-bootstrap-seeds`: "evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json" (`decompose-mixed-host-monoliths-and-arch-policy.json`)
+
+<a id="decompose-mixed-host-monoliths-and-arch-policy"></a>
+
+### Decompose outer mixed host monoliths into verified Lion kernels and enforce .lion/model.json Datalog invariants in bun run policy
+
+Recorded 2026-12-07 in `history/notes/decompose-mixed-host-monoliths-and-arch-policy.json`.
+
+**Context.** Dogfooding research (df-decompose-mixed-host-monoliths-and-arch-policy) identified two concrete gaps: outer mixed host monoliths >= 500 LOC needed decomposition into pure Lion kernels and standalone formal/TLA+ models (caveat df-c-monolith-split-and-bootstrap-boundary requiring preservation of the Stage-0 bootstrap floor with 0 cycles), and bun run policy checked .lion/model.json verbatim anchors and Reflexion edges without evaluating its Datalog layer_violation and in_cycle rules directly.
+
+**Decision.** We will evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json, decompose outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ models while preserving the Stage-0 bootstrap boundary (specs/ui/verify-kernel.lion.json, specs/cli/client-kernel.lion.json, specs/cli/client-helpers.lion.json, specs/cli/client-types.lion.json, packages/agent/src/formal-spec.lion.json, packages/agent/src/tla-model.lion.json), and satisfy both dogfooding capability probes cap-df-monolith-loc-above-80 and cap-df-policy-evaluates-arch-datalog cleanly.
+
+**Consequences.** Living architecture Datalog invariants (layer_violation and in_cycle) are enforced automatically on every bun run policy run, outer packages (@lionlang/ui, @lionlang/cli, @lionlang/agent) gain verified Lion kernels and standalone formal/TLA+ models with packages/cli/src/client.ts slimmed from 704 to 549 LOC, Stage-0 seeds remain isolated with 0 cycles, and both dogfooding live capability probes flip to true.
+
+**Alternatives considered.**
+
+- Keep checking .lion/model.json Datalog layer_violation and in_cycle only inside packages/cli/src/tests/lion-self-arch.test.ts without running it in bun run policy. Leaves architectural layer and cycle regressions uncaught during fast policy checks and fails the cap-df-policy-evaluates-arch-datalog capability probe.
+- Eliminate Stage-0 bootstrap seeds (extract-ts-core.ts) to raise LOC extraction further. Violates df-c-monolith-split-and-bootstrap-boundary and creates a bootstrap cycle; Stage-0 seeds must remain strictly outside generated extraction.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `decompose-mixed-host-monoliths-and-arch-policy-design`: `policy-arch-datalog-layer-and-cycle-enforced`. "evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json"
+- Holds when Lion is run: rule `decompose-mixed-host-monoliths-and-arch-policy-invariant` holds. "decompose outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ models while preserving the Stage-0 bootstrap boundary"
+- Holds when Lion is run: `arch-policy-evaluates-datalog-layer-and-cycle` is `supported`. "evaluate .lion/model.json Datalog layer_violation and in_cycle rules directly inside bun run policy via specs/metrics/policy-living-arch-and-hook-hygiene.lion.json"
+- Holds when Lion is run: `outer-monolith-verified-kernels-and-tla` is `supported`. "decompose outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ models while preserving the Stage-0 bootstrap boundary"
+- Holds when Lion is run: `decompose-mixed-host-monoliths-and-arch-policy-ready` is `supported`. "satisfy both dogfooding capability probes cap-df-monolith-loc-above-80 and cap-df-policy-evaluates-arch-datalog cleanly"

@@ -189,6 +189,18 @@
       "target": "packages/cli/src/citation-ingest.ts"
     },
     {
+      "spec": "specs/cli/client-helpers.lion.json",
+      "target": "packages/cli/src/client-helpers.ts"
+    },
+    {
+      "spec": "specs/cli/client-kernel.lion.json",
+      "target": "packages/cli/src/client-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/client-types.lion.json",
+      "target": "packages/cli/src/client-types.ts"
+    },
+    {
       "spec": "specs/cli/contract-ingest-kernel.lion.json",
       "target": "packages/cli/src/contract-ingest-kernel.ts"
     },
@@ -2641,6 +2653,10 @@
       "target": "packages/ui/src/verify-color-kernel.ts"
     },
     {
+      "spec": "specs/ui/verify-kernel.lion.json",
+      "target": "packages/ui/src/verify-kernel.ts"
+    },
+    {
       "spec": "specs/ui/verify.lion.json",
       "target": "packages/ui/src/verify.ts"
     },
@@ -2705,6 +2721,9 @@
     "packages/cli/src/ast-transform-ops.ts",
     "packages/cli/src/citation-ingest-kernel.ts",
     "packages/cli/src/citation-ingest.ts",
+    "packages/cli/src/client-helpers.ts",
+    "packages/cli/src/client-kernel.ts",
+    "packages/cli/src/client-types.ts",
     "packages/cli/src/contract-ingest-kernel.ts",
     "packages/cli/src/contract-ingest.ts",
     "packages/cli/src/csv-sniffer-kernel.ts",
@@ -3318,6 +3337,7 @@
     "packages/ui/src/vdom-verify.ts",
     "packages/ui/src/vdom.ts",
     "packages/ui/src/verify-color-kernel.ts",
+    "packages/ui/src/verify-kernel.ts",
     "packages/ui/src/verify.ts",
     "packages/ui/src/viewport-controller.ts",
     "packages/ui/src/viewport-kernel.ts",
