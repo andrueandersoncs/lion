@@ -42,9 +42,12 @@
       "from": "./worker-memory-loop-kernel.ts",
       "names": [
         "clampPromptMemoryLimit",
+        "classifyPendingMemoryProposalAction",
+        "shouldAutoDemoteNoisyGuardrail",
         "shouldAutoPromoteWorkerGuardrail",
-        "shouldStageMetaOptimizeProposal",
-        "shouldStageWorkerProcedureProposal"
+        "shouldAutoStoreContrastiveProcedure",
+        "shouldAutoStoreWorkerProcedure",
+        "shouldStageMetaOptimizeProposal"
       ]
     },
     {
@@ -53,18 +56,19 @@
         "classifyGuardrailHealth",
         "computeGuardrailPriorityScore",
         "computeGuardrailUtilityPermille",
-        "shouldAutoFlagDemotion",
-        "shouldDistillContrastiveBounce"
+        "shouldAutoFlagDemotion"
       ]
     }
   ],
   "interfaces": {
     "PromptMemoryGuardrailItem": "{\n  readonly id: string;\n  readonly kind: \"failure_guardrail\" | \"procedural_memory\";\n  readonly score: number;\n  readonly text: string;\n  readonly topic: string;\n  readonly trustTier: string;\n}",
     "WorkerAutoDistillInput": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly error?: string | undefined;\n  readonly extractBounces?: number | undefined;\n  readonly isHostAttested?: boolean | undefined;\n  readonly lintBounces?: number | undefined;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly policyBounces?: number | undefined;\n  readonly runId: string;\n  readonly taskId: string;\n  readonly taskTitle?: string | undefined;\n}",
-    "WorkerAutoDistillOutput": "{\n  readonly guardrailId?: string | undefined;\n  readonly program: readonly unknown[];\n  readonly proposalId?: string | undefined;\n  readonly wroteFacts: boolean;\n}",
+    "WorkerAutoDistillOutput": "{\n  readonly guardrailId?: string | undefined;\n  readonly memoryId?: string | undefined;\n  readonly program: readonly unknown[];\n  readonly proposalId?: string | undefined;\n  readonly wroteFacts: boolean;\n}",
     "MetaOptimizeProposalInput": "{\n  readonly baselinePassRate: number;\n  readonly candidateId: string;\n  readonly deltaPassRate: number;\n  readonly guidance: string;\n  readonly helperNames?: readonly string[] | undefined;\n  readonly isHostAttested?: boolean | undefined;\n  readonly model?: string | undefined;\n  readonly promotionAllowed: boolean;\n  readonly sourceRunId: string;\n  readonly suite: string;\n  readonly treatmentPassRate: number;\n}",
-    "MetaOptimizeProposalOutput": "{\n  readonly memoryId?: string | undefined;\n  readonly program: readonly unknown[];\n  readonly proposalId?: string | undefined;\n  readonly staged: boolean;\n}",
-    "GuardrailUtilityRow": "{\n  readonly appliedCount: number;\n  readonly autoFlagged: boolean;\n  readonly bounceAfterInject: number;\n  readonly demoted: boolean;\n  readonly health: string;\n  readonly id: string;\n  readonly kind: string;\n  readonly passAfterInject: number;\n  readonly topic: string;\n  readonly utilityPermille: number;\n}"
+    "MetaOptimizeProposalOutput": "{\n  readonly autoStored?: boolean | undefined;\n  readonly memoryId?: string | undefined;\n  readonly program: readonly unknown[];\n  readonly proposalId?: string | undefined;\n  readonly staged: boolean;\n}",
+    "GuardrailUtilityRow": "{\n  readonly appliedCount: number;\n  readonly autoFlagged: boolean;\n  readonly bounceAfterInject: number;\n  readonly demoted: boolean;\n  readonly health: string;\n  readonly id: string;\n  readonly kind: string;\n  readonly passAfterInject: number;\n  readonly topic: string;\n  readonly utilityPermille: number;\n}",
+    "AutonomousMemoryReconcileOutput": "{\n  readonly autoApprovedIds: readonly string[];\n  readonly autoDemotedIds: readonly string[];\n  readonly autoRejectedIds: readonly string[];\n  readonly program: readonly unknown[];\n  readonly wroteFacts: boolean;\n}",
+    "AutonomousMemoryReconcileSummary": "{\n  readonly autoApproved: number;\n  readonly autoDemoted: number;\n  readonly autoRejected: number;\n  readonly changed: boolean;\n}"
   },
   "functions": [
     {
@@ -1783,7 +1787,7 @@
     {
       "name": "buildAutoDistilledWorkerMemoryProgram",
       "export": true,
-      "doc": "Deterministically distills a worker run's bounces/failures into host-attested failure_guardrail + l0_entry facts (via shouldAutoPromoteWorkerGuardrail) and clean zero-bounce successes into human-gated curation_proposal rows (via shouldStageWorkerProcedureProposal).",
+      "doc": "Deterministically distills host-attested worker runs directly into active host_attested failure_guardrail, validated_strategy procedural_memory, or contrastive_repair procedural_memory + l0_entry facts with zero human approval required, while failing closed on untrusted runs (isHostAttested = false).",
       "params": [
         [
           "input",
@@ -1843,9 +1847,9 @@
         ],
         [
           "define",
-          "stageProc",
+          "storeProc",
           [
-            "shouldStageWorkerProcedureProposal",
+            "shouldAutoStoreWorkerProcedure",
             [
               ".",
               "input",
@@ -1864,7 +1868,8 @@
               ".",
               "input",
               "afi"
-            ]
+            ],
+            "isHost"
           ]
         ],
         [
@@ -1927,9 +1932,9 @@
         ],
         [
           "define",
-          "stageContrastive",
+          "storeContrastive",
           [
-            "shouldDistillContrastiveBounce",
+            "shouldAutoStoreContrastiveProcedure",
             "totalBounces",
             [
               ".",
@@ -1937,18 +1942,15 @@
               "ok"
             ],
             [
-              "number/greaterThan",
+              ".",
               [
                 ".",
-                [
-                  ".",
-                  "input",
-                  "changedFiles"
-                ],
-                "length"
+                "input",
+                "changedFiles"
               ],
-              0
-            ]
+              "length"
+            ],
+            "isHost"
           ]
         ],
         [
@@ -1961,11 +1963,11 @@
             ],
             [
               "boolean/not",
-              "stageProc"
+              "storeProc"
             ],
             [
               "boolean/not",
-              "stageContrastive"
+              "storeContrastive"
             ]
           ],
           [
@@ -2143,7 +2145,7 @@
         ],
         [
           "let",
-          "proposalId",
+          "memoryId",
           [
             "as",
             [
@@ -2419,7 +2421,7 @@
         ],
         [
           "if",
-          "stageProc",
+          "storeProc",
           [
             "block",
             [
@@ -2440,15 +2442,8 @@
             ],
             [
               "set!",
-              "proposalId",
-              [
-                "template",
-                [
-                  "quote",
-                  "prop:"
-                ],
-                "procId"
-              ]
+              "memoryId",
+              "procId"
             ],
             [
               "define",
@@ -2544,7 +2539,7 @@
                     "quoteData",
                     [
                       "quote",
-                      "verified_user"
+                      "host_attested"
                     ]
                   ],
                   "nowMs",
@@ -2583,11 +2578,7 @@
                   "array/make",
                   [
                     "quote",
-                    "curation_proposal"
-                  ],
-                  [
-                    "quoteData",
-                    "proposalId"
+                    "l0_entry"
                   ],
                   [
                     "quoteData",
@@ -2595,44 +2586,36 @@
                       "template",
                       [
                         "quote",
-                        "worker-memory:"
+                        "tm:"
                       ],
                       "procId"
                     ]
                   ],
                   [
                     "quoteData",
+                    "topic"
+                  ],
+                  [
+                    "quoteData",
                     [
-                      "quote",
-                      "procedural_memory"
+                      "template",
+                      [
+                        "quote",
+                        "[strategy] "
+                      ],
+                      "guidance"
                     ]
                   ],
                   [
                     "quoteData",
-                    {
-                      "changedFiles": [
-                        ".",
-                        "input",
-                        "changedFiles"
-                      ],
-                      "memoryId": "procId",
-                      "sourceRunId": [
-                        ".",
-                        "input",
-                        "runId"
-                      ],
-                      "trustTier": [
-                        "quote",
-                        "verified_user"
-                      ]
-                    }
+                    [
+                      "array/make",
+                      0
+                    ]
                   ],
+                  1,
                   0,
-                  [
-                    "quote",
-                    "pending"
-                  ],
-                  false
+                  null
                 ]
               ]
             ]
@@ -2642,10 +2625,10 @@
           "if",
           [
             "and",
-            "stageContrastive",
+            "storeContrastive",
             [
               "boolean/not",
-              "stageProc"
+              "storeProc"
             ]
           ],
           [
@@ -2668,15 +2651,8 @@
             ],
             [
               "set!",
-              "proposalId",
-              [
-                "template",
-                [
-                  "quote",
-                  "prop:"
-                ],
-                "cId"
-              ]
+              "memoryId",
+              "cId"
             ],
             [
               "define",
@@ -2760,7 +2736,10 @@
                   ],
                   [
                     "quoteData",
-                    "contrastive_repair"
+                    [
+                      "quote",
+                      "contrastive_repair"
+                    ]
                   ],
                   [
                     "quoteData",
@@ -2772,7 +2751,10 @@
                   ],
                   [
                     "quoteData",
-                    "verified_user"
+                    [
+                      "quote",
+                      "host_attested"
+                    ]
                   ],
                   "nowMs",
                   null,
@@ -2810,11 +2792,7 @@
                   "array/make",
                   [
                     "quote",
-                    "curation_proposal"
-                  ],
-                  [
-                    "quoteData",
-                    "proposalId"
+                    "l0_entry"
                   ],
                   [
                     "quoteData",
@@ -2822,46 +2800,36 @@
                       "template",
                       [
                         "quote",
-                        "contrastive-repair:"
+                        "tm:"
                       ],
                       "cId"
                     ]
                   ],
                   [
                     "quoteData",
-                    "procedural_memory"
+                    "topic"
                   ],
                   [
                     "quoteData",
-                    {
-                      "changedFiles": [
-                        ".",
-                        "input",
-                        "changedFiles"
-                      ],
-                      "kind": [
+                    [
+                      "template",
+                      [
                         "quote",
-                        "contrastive_repair"
+                        "[strategy] "
                       ],
-                      "memoryId": "cId",
-                      "sourceRunId": [
-                        ".",
-                        "input",
-                        "runId"
-                      ],
-                      "totalBounces": "totalBounces",
-                      "trustTier": [
-                        "quote",
-                        "verified_user"
-                      ]
-                    }
+                      "cGuidance"
+                    ]
                   ],
-                  0,
                   [
-                    "quote",
-                    "pending"
+                    "quoteData",
+                    [
+                      "array/make",
+                      0
+                    ]
                   ],
-                  false
+                  1,
+                  0,
+                  null
                 ]
               ]
             ]
@@ -2884,6 +2852,18 @@
               "guardrailId"
             ],
             [
+              "when",
+              [
+                "!=",
+                "memoryId",
+                [
+                  "undefined"
+                ]
+              ],
+              "memoryId",
+              "memoryId"
+            ],
+            [
               "prop",
               "program",
               [
@@ -2899,18 +2879,6 @@
               ]
             ],
             [
-              "when",
-              [
-                "!=",
-                "proposalId",
-                [
-                  "undefined"
-                ]
-              ],
-              "proposalId",
-              "proposalId"
-            ],
-            [
               "prop",
               "wroteFacts",
               true
@@ -2922,7 +2890,7 @@
     {
       "name": "buildMetaOptimizeProposalProgram",
       "export": true,
-      "doc": "Stages a held-out-verified metaOptimize/jaz-eval winner into a pending human-gated Mission Control curation_proposal (allowAutoApply = false) gated by the kernel-proved shouldStageMetaOptimizeProposal predicate.",
+      "doc": "Automatically stores a host-attested, held-out-verified metaOptimize/jaz-eval winner as active host_attested procedural_memory + l0_entry + auto-approved audit record (zero pending manual review), gated by the kernel-proved shouldStageMetaOptimizeProposal predicate.",
       "params": [
         [
           "input",
@@ -3019,6 +2987,7 @@
           [
             "return",
             {
+              "autoStored": false,
               "program": [
                 "array/make",
                 [
@@ -3226,7 +3195,7 @@
                 "quoteData",
                 [
                   "quote",
-                  "verified_user"
+                  "host_attested"
                 ]
               ],
               "nowMs",
@@ -3248,6 +3217,65 @@
                   0
                 ]
               ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "forms",
+          "push",
+          [
+            "array/make",
+            [
+              "quote",
+              "fact"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "l0_entry"
+              ],
+              [
+                "quoteData",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "tm:"
+                  ],
+                  "memoryId"
+                ]
+              ],
+              [
+                "quoteData",
+                "topic"
+              ],
+              [
+                "quoteData",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "[strategy] "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "guidance"
+                  ]
+                ]
+              ],
+              [
+                "quoteData",
+                [
+                  "array/make",
+                  0
+                ]
+              ],
+              1,
+              0,
+              null
             ]
           ]
         ],
@@ -3334,22 +3362,68 @@
                   ],
                   "trustTier": [
                     "quote",
-                    "verified_user"
+                    "host_attested"
                   ]
                 }
               ],
               0,
               [
                 "quote",
-                "pending"
+                "approved"
               ],
-              false
+              true
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "forms",
+          "push",
+          [
+            "array/make",
+            [
+              "quote",
+              "fact"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "memory_approval"
+              ],
+              [
+                "quoteData",
+                "memoryId"
+              ],
+              [
+                "quoteData",
+                [
+                  "quote",
+                  "approved"
+                ]
+              ],
+              [
+                "quoteData",
+                [
+                  "quote",
+                  "autonomous-memory-host"
+                ]
+              ],
+              "nowMs",
+              [
+                "quoteData",
+                [
+                  "quote",
+                  "auto-stored held-out verified eval winner"
+                ]
+              ]
             ]
           ]
         ],
         [
           "return",
           {
+            "autoStored": true,
             "memoryId": "memoryId",
             "program": [
               "array/concat",
@@ -5013,6 +5087,443 @@
             ],
             "gid"
           ]
+        ]
+      ]
+    },
+    {
+      "name": "buildAutonomousMemoryReconcileProgram",
+      "export": true,
+      "doc": "Builds an idempotent additive Lion program that automatically settles legacy/staged uncontaminated host-verified pending proposals into active memories + l0_entry, auto-rejects contaminated pending proposals, preserves MINJA quarantine for untrusted external proposals, and auto-demotes noisy guardrails tripping shouldAutoDemoteNoisyGuardrail.",
+      "params": [
+        [
+          "db",
+          "LogicDatabase"
+        ]
+      ],
+      "returns": "AutonomousMemoryReconcileOutput",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "contamRuns", ["new", "Set<string>"]],
+        ["define", "screenRel", [".call", [".", "db", "facts"], "get", ["quote", "trace_screening"]]],
+        [
+          "if",
+          ["!=", "screenRel", ["undefined"]],
+          [
+            "for-of",
+            "srow",
+            [".call", "screenRel", "values"],
+            [
+              "if",
+              ["=", ["index", "srow", 2], true],
+              [".call", "contamRuns", "add", ["ts/call", ["global", "String"], ["index", "srow", 0]]]
+            ]
+          ]
+        ],
+        ["define", "memInfo", ["new", "Map<string, { readonly content: string; readonly sourceRunId: string; readonly topic: string }>"]],
+        ["define", "procRel", [".call", [".", "db", "facts"], "get", ["quote", "procedural_memory"]]],
+        [
+          "if",
+          ["!=", "procRel", ["undefined"]],
+          [
+            "for-of",
+            "row",
+            [".call", "procRel", "values"],
+            [
+              ".call",
+              "memInfo",
+              "set",
+              ["ts/call", ["global", "String"], ["index", "row", 0]],
+              {
+                "content": ["template", ["quote", "[strategy] "], ["ts/call", ["global", "String"], ["??", ["index", "row", 4], ["quote", ""]]]],
+                "sourceRunId": ["ts/call", ["global", "String"], ["??", ["index", "row", 10], ["quote", ""]]],
+                "topic": ["ts/call", ["global", "String"], ["??", ["index", "row", 1], ["quote", "general"]]]
+              }
+            ]
+          ]
+        ],
+        ["define", "guardRel", [".call", [".", "db", "facts"], "get", ["quote", "failure_guardrail"]]],
+        [
+          "if",
+          ["!=", "guardRel", ["undefined"]],
+          [
+            "for-of",
+            "row",
+            [".call", "guardRel", "values"],
+            [
+              ".call",
+              "memInfo",
+              "set",
+              ["ts/call", ["global", "String"], ["index", "row", 0]],
+              {
+                "content": ["template", ["quote", "[guardrail] "], ["ts/call", ["global", "String"], ["??", ["index", "row", 3], ["quote", ""]]]],
+                "sourceRunId": ["ts/call", ["global", "String"], ["??", ["index", "row", 9], ["quote", ""]]],
+                "topic": ["ts/call", ["global", "String"], ["??", ["index", "row", 1], ["quote", "general"]]]
+              }
+            ]
+          ]
+        ],
+        ["define", "addedDecls", ["new", "Set<string>"]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "autoApprovedIds", ["as", ["array/make"], "string[]"]],
+        ["define", "autoRejectedIds", ["as", ["array/make"], "string[]"]],
+        ["define", "autoDemotedIds", ["as", ["array/make"], "string[]"]],
+        ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+        [
+          "define",
+          "ensureDecls",
+          [
+            "lambda",
+            [["schemaForms", "readonly unknown[]"]],
+            [
+              "for-of",
+              "decl",
+              "schemaForms",
+              [
+                "if",
+                [".call", ["global", "Array"], "isArray", "decl"],
+                [
+                  "block",
+                  ["define", "relName", ["index", "decl", 1]],
+                  [
+                    "if",
+                    [
+                      "and",
+                      ["=", ["typeof", "relName"], ["quote", "string"]],
+                      ["not", [".call", [".", "db", "relations"], "has", "relName"]],
+                      ["not", [".call", "addedDecls", "has", "relName"]]
+                    ],
+                    [
+                      "block",
+                      [".call", "addedDecls", "add", "relName"],
+                      [".call", "forms", "push", "decl"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "propRel", [".call", [".", "db", "facts"], "get", ["quote", "curation_proposal"]]],
+        [
+          "if",
+          ["!=", "propRel", ["undefined"]],
+          [
+            "for-of",
+            "prow",
+            [".call", "propRel", "values"],
+            [
+              "block",
+              ["define", "status", ["ts/call", ["global", "String"], ["??", ["index", "prow", 5], ["quote", ""]]]],
+              ["define", "proposalId", ["ts/call", ["global", "String"], ["index", "prow", 0]]],
+              ["define", "propKey", ["ts/call", ["global", "String"], ["??", ["index", "prow", 1], ["quote", ""]]]],
+              ["define", "propKind", ["ts/call", ["global", "String"], ["??", ["index", "prow", 2], ["quote", ""]]]],
+              ["define", "propPayload", ["index", "prow", 3]],
+              ["define", "evidenceTx", ["ts/call", ["global", "Number"], ["??", ["index", "prow", 4], 0]]],
+              ["define", "allowAuto", ["=", ["index", "prow", 6], true]],
+              [
+                "define",
+                "payloadObj",
+                [
+                  "if",
+                  ["and", ["=", ["typeof", "propPayload"], ["quote", "object"]], ["!=", "propPayload", null]],
+                  ["as", "propPayload", "Record<string, unknown>"],
+                  ["as", {}, "Record<string, unknown>"]
+                ]
+              ],
+              [
+                "define",
+                "rawMemId",
+                ["index", "payloadObj", ["quote", "memoryId"]]
+              ],
+              [
+                "define",
+                "memoryId",
+                [
+                  "if",
+                  ["and", ["=", ["typeof", "rawMemId"], ["quote", "string"]], ["number/greaterThan", [".", ["as", "rawMemId", "string"], "length"], 0]],
+                  ["as", "rawMemId", "string"],
+                  "proposalId"
+                ]
+              ],
+              ["define", "info", [".call", "memInfo", "get", "memoryId"]],
+              [
+                "define",
+                "rawSrcRun",
+                ["index", "payloadObj", ["quote", "sourceRunId"]]
+              ],
+              [
+                "define",
+                "srcRun",
+                [
+                  "if",
+                  ["and", ["=", ["typeof", "rawSrcRun"], ["quote", "string"]], ["number/greaterThan", [".", ["as", "rawSrcRun", "string"], "length"], 0]],
+                  ["as", "rawSrcRun", "string"],
+                  ["if", ["!=", "info", ["undefined"]], [".", "info", "sourceRunId"], ["quote", ""]]
+                ]
+              ],
+              [
+                "define",
+                "rawTier",
+                ["index", "payloadObj", ["quote", "trustTier"]]
+              ],
+              [
+                "define",
+                "trustTier",
+                [
+                  "if",
+                  ["=", ["typeof", "rawTier"], ["quote", "string"]],
+                  ["as", "rawTier", "string"],
+                  ["quote", "untrusted"]
+                ]
+              ],
+              ["define", "isContaminated", ["and", ["number/greaterThan", [".", "srcRun", "length"], 0], [".call", "contamRuns", "has", "srcRun"]]],
+              [
+                "define",
+                "isHostVerifiedOrigin",
+                [
+                  "and",
+                  ["!=", "trustTier", ["quote", "untrusted"]],
+                  [
+                    "or",
+                    ["=", "trustTier", ["quote", "host_attested"]],
+                    [".call", "propKey", "startsWith", ["quote", "worker-memory:"]],
+                    [".call", "propKey", "startsWith", ["quote", "contrastive-repair:"]],
+                    [".call", "propKey", "startsWith", ["quote", "meta-optimize:"]]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "action",
+                [
+                  "classifyPendingMemoryProposalAction",
+                  ["=", "status", ["quote", "pending"]],
+                  "isContaminated",
+                  "isHostVerifiedOrigin",
+                  "allowAuto"
+                ]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "auto_approve"]],
+                [
+                  "block",
+                  ["ensureDecls", "MEMORY_SURFACE_SCHEMA_FORMS"],
+                  [
+                    ".call",
+                    "forms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "fact"],
+                      [
+                        "array/make",
+                        ["quote", "curation_proposal"],
+                        ["quoteData", "proposalId"],
+                        ["quoteData", "propKey"],
+                        ["quoteData", "propKind"],
+                        ["quoteData", "propPayload"],
+                        "evidenceTx",
+                        ["quote", "approved"],
+                        true
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "forms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "fact"],
+                      [
+                        "array/make",
+                        ["quote", "memory_approval"],
+                        ["quoteData", "memoryId"],
+                        ["quoteData", ["quote", "approved"]],
+                        ["quoteData", ["quote", "autonomous-memory-host"]],
+                        "nowMs",
+                        ["quoteData", ["quote", "auto-stored verified host memory"]]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["!=", "info", ["undefined"]],
+                    [
+                      ".call",
+                      "forms",
+                      "push",
+                      [
+                        "array/make",
+                        ["quote", "fact"],
+                        [
+                          "array/make",
+                          ["quote", "l0_entry"],
+                          ["quoteData", ["template", ["quote", "tm:"], "memoryId"]],
+                          ["quoteData", [".", "info", "topic"]],
+                          ["quoteData", [".", "info", "content"]],
+                          ["quoteData", ["array/make", 0]],
+                          1,
+                          0,
+                          null
+                        ]
+                      ]
+                    ]
+                  ],
+                  [".call", "autoApprovedIds", "push", "proposalId"]
+                ]
+              ],
+              [
+                "if",
+                ["=", "action", ["quote", "auto_reject"]],
+                [
+                  "block",
+                  ["ensureDecls", "MEMORY_SURFACE_SCHEMA_FORMS"],
+                  [
+                    ".call",
+                    "forms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "fact"],
+                      [
+                        "array/make",
+                        ["quote", "curation_proposal"],
+                        ["quoteData", "proposalId"],
+                        ["quoteData", "propKey"],
+                        ["quoteData", "propKind"],
+                        ["quoteData", "propPayload"],
+                        "evidenceTx",
+                        ["quote", "rejected"],
+                        false
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "forms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "fact"],
+                      [
+                        "array/make",
+                        ["quote", "proposal_rejection"],
+                        ["quoteData", "propKey"],
+                        "nowMs",
+                        ["quoteData", ["quote", "auto-rejected contaminated trace"]]
+                      ]
+                    ]
+                  ],
+                  [".call", "autoRejectedIds", "push", "proposalId"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "utilRows", ["collectGuardrailUtilityRows", "db"]],
+        [
+          "for-of",
+          "ur",
+          "utilRows",
+          [
+            "if",
+            [
+              "shouldAutoDemoteNoisyGuardrail",
+              [".", "ur", "appliedCount"],
+              [".", "ur", "passAfterInject"],
+              [".", "ur", "bounceAfterInject"],
+              [".", "ur", "demoted"]
+            ],
+            [
+              "block",
+              ["ensureDecls", "GUARDRAIL_UTILITY_SCHEMA_FORMS"],
+              [
+                ".call",
+                "forms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "proc/guardrail_demoted"],
+                    ["quoteData", [".", "ur", "id"]],
+                    ["quoteData", ["quote", "auto-demoted: post-injection utility below threshold"]],
+                    ["quoteData", ["quote", "autonomous-memory-decay"]],
+                    "nowMs"
+                  ]
+                ]
+              ],
+              [".call", "autoDemotedIds", "push", [".", "ur", "id"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "forms", "length"], 0],
+          [
+            "return",
+            {
+              "autoApprovedIds": "autoApprovedIds",
+              "autoDemotedIds": "autoDemotedIds",
+              "autoRejectedIds": "autoRejectedIds",
+              "program": ["array/make", ["quote", "begin"]],
+              "wroteFacts": false
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "autoApprovedIds": "autoApprovedIds",
+            "autoDemotedIds": "autoDemotedIds",
+            "autoRejectedIds": "autoRejectedIds",
+            "program": ["array/concat", ["array/make", ["quote", "begin"]], "forms"],
+            "wroteFacts": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "reconcileAutonomousTraceMemoriesOnSession",
+      "export": true,
+      "async": true,
+      "doc": "Commits any eligible autonomous memory settlements (legacy host-verified pending proposals, contaminated rejections, and noisy guardrail auto-demotions) onto a live LionRuntimeSession with zero human intervention.",
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ]
+      ],
+      "returns": "Promise<AutonomousMemoryReconcileSummary>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "plan", ["buildAutonomousMemoryReconcileProgram", [".", "session", "database"]]],
+        [
+          "if",
+          [".", "plan", "wroteFacts"],
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [".call", "session", "commit", [".", "plan", "program"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "autoApproved": [".", [".", "plan", "autoApprovedIds"], "length"],
+            "autoDemoted": [".", [".", "plan", "autoDemotedIds"], "length"],
+            "autoRejected": [".", [".", "plan", "autoRejectedIds"], "length"],
+            "changed": [".", "plan", "wroteFacts"]
+          }
         ]
       ]
     }

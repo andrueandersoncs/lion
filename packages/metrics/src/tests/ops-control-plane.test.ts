@@ -228,6 +228,12 @@ describe("Lion Mission Control (ops-kernel, ops-ui, formal proofs)", () => {
       "guardrail_premature_demotion_bug_caught",
       "guardrail_decay_liveness",
       "guardrail_decay_refinement",
+      "autonomous_memory_storage_sound",
+      "autonomous_memory_auto_decay_sound",
+      "autonomous_memory_lifecycle_safety",
+      "autonomous_memory_taint_bypass_bug_caught",
+      "autonomous_memory_storage_liveness",
+      "autonomous_memory_storage_refinement",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true

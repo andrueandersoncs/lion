@@ -443,6 +443,7 @@
       "!packages/metrics/src/policy-types.ts",
       "!packages/metrics/src/policy.ts",
       "!packages/metrics/src/policy/agent-hook-schema.ts",
+      "!packages/metrics/src/policy/autonomous-memory-storage.ts",
       "!packages/metrics/src/policy/bundled-asset-paths.ts",
       "!packages/metrics/src/policy/cli-docs-parity.ts",
       "!packages/metrics/src/policy/component-boundaries.ts",

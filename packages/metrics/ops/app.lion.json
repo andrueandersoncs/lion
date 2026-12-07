@@ -8960,6 +8960,32 @@
                 ],
                 [
                   "define",
+                  "tm_guardrails",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "guardrailCount"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
+                  "tm_procedures",
+                  [
+                    "object/get",
+                    "trace_mem",
+                    [
+                      "quote",
+                      "proceduralCount"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "define",
                   "tm_pending",
                   [
                     "object/get",
@@ -9179,6 +9205,22 @@
                       ],
                       [
                         "number/toString",
+                        "tm_guardrails"
+                      ],
+                      [
+                        "quote",
+                        " guardrail(s) · "
+                      ],
+                      [
+                        "number/toString",
+                        "tm_procedures"
+                      ],
+                      [
+                        "quote",
+                        " strategy(ies) · "
+                      ],
+                      [
+                        "number/toString",
                         "tm_wfs"
                       ],
                       [
@@ -9196,7 +9238,7 @@
                     ],
                     "title": [
                       "quote",
-                      "Trace Memory & Proposals"
+                      "Autonomous Trace Memory"
                     ]
                   },
                   [
@@ -9372,12 +9414,16 @@
                         [
                           "string/concat",
                           [
+                            "quote",
+                            "Automatic storage active — verified worker guardrails, strategies, and held-out eval winners store automatically ("
+                          ],
+                          [
                             "number/toString",
                             "tm_pending"
                           ],
                           [
                             "quote",
-                            " pending operator approval proposal(s). Use lion_memory_approve with operatorToken to review."
+                            " quarantined untrusted proposals); noisy memories auto-demote after ≥3 outcomes."
                           ]
                         ]
                       ]
@@ -9385,7 +9431,36 @@
                     [
                       "else",
                       [
-                        "ui/table",
+                        "ui/stack",
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "ops-ov-tm-quarantine-box"
+                          ]
+                        },
+                        [
+                          "ui/text",
+                          {
+                            "id": [
+                              "quote",
+                              "ops-ov-tm-quarantine-hdr"
+                            ],
+                            "tone": [
+                              "quote",
+                              "warn"
+                            ]
+                          },
+                          [
+                            "quote",
+                            "Untrusted external memory quarantine (MINJA taint guard) — autonomous Lion session memories store automatically without approval:"
+                          ]
+                        ],
+                        [
+                          "ui/table",
                         {
                           "columns": [
                             "array/make",
@@ -9590,6 +9665,7 @@
                             ]
                           ]
                         }
+                      ]
                       ]
                     ]
                   ],

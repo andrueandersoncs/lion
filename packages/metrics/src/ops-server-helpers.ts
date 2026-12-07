@@ -18,6 +18,7 @@ import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, queryRows, releaseWorkLease, reopenWorkTaskForRetry, unexpediteWorkTask } from "./work-queue.ts";
+import { reconcileAutonomousTraceMemoriesOnSession } from "./worker-memory-loop.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, readQaCommitFullDiff, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
 import { existsSync, readFileSync } from "node:fs";
@@ -775,4 +776,24 @@ export const stopManagedOpsProcess = (procs: readonly ManagedProcRecord[], actio
     }
   }
   return `Sent SIGTERM to ${pidTarget}`;
+};
+
+/** Non-fatally settles legacy pending host-verified memory proposals, rejects contaminated proposals, and auto-demotes flagged_demote noisy guardrails on the active Mission Control Conductor tick with zero SQLite work when clean. */
+export const reconcileOpsAutonomousMemoriesOnStore = async (repoRoot: string, storePath: string | undefined, snap: OpsSnapshot): Promise<boolean> => {
+  const tm = snap.traceMemory;
+  if (tm === undefined) {
+    return false;
+  }
+  const hasWork = (tm.flaggedDemoteCount > 0) || ((tm.pendingProposalCount > 0) && ((tm.contaminatedPassCount > 0) || tm.pendingProposals.some(((p) => p.proposalKey.startsWith("worker-memory:") || p.proposalKey.startsWith("contrastive-repair:") || p.proposalKey.startsWith("meta-optimize:")))));
+  if (!(hasWork)) {
+    return false;
+  }
+  try {
+    {
+      const summary = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await reconcileAutonomousTraceMemoriesOnSession(h.session)));
+      return summary.changed;
+    }
+  } catch (_memRecErr) {
+    return false;
+  }
 };

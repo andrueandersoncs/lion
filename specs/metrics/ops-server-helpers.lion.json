@@ -125,6 +125,12 @@
       ]
     },
     {
+      "from": "./worker-memory-loop.ts",
+      "names": [
+        "reconcileAutonomousTraceMemoriesOnSession"
+      ]
+    },
+    {
       "from": "./research-execute.ts",
       "names": [
         "hydrateResearchLeadMetadata",
@@ -7948,6 +7954,99 @@
             ],
             "pidTarget"
           ]
+        ]
+      ]
+    },
+    {
+      "name": "reconcileOpsAutonomousMemoriesOnStore",
+      "export": true,
+      "async": true,
+      "doc": "Non-fatally settles legacy pending host-verified memory proposals, rejects contaminated proposals, and auto-demotes flagged_demote noisy guardrails on the active Mission Control Conductor tick with zero SQLite work when clean.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "storePath",
+          "string | undefined"
+        ],
+        [
+          "snap",
+          "OpsSnapshot"
+        ]
+      ],
+      "returns": "Promise<boolean>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tm", [".", "snap", "traceMemory"]],
+        [
+          "if",
+          ["=", "tm", ["undefined"]],
+          ["return", false]
+        ],
+        [
+          "define",
+          "hasWork",
+          [
+            "or",
+            ["number/greaterThan", [".", "tm", "flaggedDemoteCount"], 0],
+            [
+              "and",
+              ["number/greaterThan", [".", "tm", "pendingProposalCount"], 0],
+              [
+                "or",
+                ["number/greaterThan", [".", "tm", "contaminatedPassCount"], 0],
+                [
+                  ".call",
+                  [".", "tm", "pendingProposals"],
+                  "some",
+                  [
+                    "lambda",
+                    ["p"],
+                    [
+                      "or",
+                      [".call", [".", "p", "proposalKey"], "startsWith", ["quote", "worker-memory:"]],
+                      [".call", [".", "p", "proposalKey"], "startsWith", ["quote", "contrastive-repair:"]],
+                      [".call", [".", "p", "proposalKey"], "startsWith", ["quote", "meta-optimize:"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", "hasWork"],
+          ["return", false]
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "define",
+              "summary",
+              [
+                "ts/await",
+                [
+                  "withSharedQueueRetry",
+                  "repoRoot",
+                  "storePath",
+                  [
+                    "ts/async-lambda",
+                    [["h", "SharedQueueSessionHandle"]],
+                    ["ts/await", ["reconcileAutonomousTraceMemoriesOnSession", [".", "h", "session"]]]
+                  ]
+                ]
+              ]
+            ],
+            ["return", [".", "summary", "changed"]]
+          ],
+          "_memRecErr",
+          ["return", false]
         ]
       ]
     }
