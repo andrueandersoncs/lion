@@ -13,6 +13,7 @@ export default defineConfig({
     "src/html.ts",
     "src/vdom.ts",
     "src/lower-ui.ts",
+    "src/pagination-kernel.ts",
     "src/types.ts",
     "src/artifact.ts",
     "src/browser-runtime.ts",

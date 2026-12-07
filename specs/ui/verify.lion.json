@@ -13491,6 +13491,78 @@
         "begin",
         [
           "define",
+          "parts",
+          [
+            ".call",
+            [".call", "sel", "split", ["quote", ","]],
+            "map",
+            ["lambda", [["p", "string"]], [".call", "p", "trim"]]
+          ]
+        ],
+        [
+          "define",
+          "touchesGapScale",
+          [
+            ".call",
+            "parts",
+            "some",
+            [
+              "lambda",
+              [["p", "string"]],
+              [
+                ".call",
+                "REQUIRED_LAYOUT_GAP_CLASSES",
+                "some",
+                ["lambda", [["cls", "string"]], ["matchesSelectorClass", "p", "cls"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          "touchesGapScale",
+          [
+            "for-of",
+            "reqCls",
+            "REQUIRED_LAYOUT_GAP_CLASSES",
+            [".call", "facts", "push", ["array/make", ["quote", "css_gap_token_required"], "reqCls"]]
+          ]
+        ],
+        [
+          "if",
+          ["hasPositiveVerticalGap", "decls"],
+          [
+            "for-of",
+            "reqCls",
+            "REQUIRED_LAYOUT_GAP_CLASSES",
+            [
+              "if",
+              [
+                ".call",
+                "parts",
+                "some",
+                ["lambda", [["p", "string"]], ["matchesSelectorClass", "p", "reqCls"]]
+              ],
+              [".call", "facts", "push", ["array/make", ["quote", "css_gap_token_defined"], "reqCls"]]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "lowerLayoutGapCssFacts",
+      "params": [
+        ["sel", "string"],
+        ["decls", "ReadonlyMap<string, string>"],
+        ["facts", "unknown[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
           "sel",
           [
             ".call",
@@ -13956,6 +14028,16 @@
             "decls"
           ],
           "facts"
+        ],
+        [
+          "lowerLayoutGapCssFacts",
+          "sel",
+          [
+            ".",
+            "rule",
+            "decls"
+          ],
+          "facts"
         ]
       ],
       "export": false,
@@ -14204,6 +14286,18 @@
           ["quote", "relation"],
           ["quote", "css_overflow_x_scroll"],
           ["array/make", ["quote", "sel"], ["quote", "non_shrinking"]]
+        ],
+        [
+          "array/make",
+          ["quote", "relation"],
+          ["quote", "css_gap_token_required"],
+          ["array/make", ["quote", "sel"]]
+        ],
+        [
+          "array/make",
+          ["quote", "relation"],
+          ["quote", "css_gap_token_defined"],
+          ["array/make", ["quote", "sel"]]
         ],
         [
           "array/make",
@@ -14708,6 +14802,19 @@
             ["quote", "Rule sets overflow-x: auto|scroll without flex-shrink: 0, allowing flex-column stacks to collapse it to border height (e.g. 2px)"]
           ],
           ["array/make", ["quote", "css_overflow_x_scroll"], ["quote", "?sel"], 0]
+        ],
+        [
+          "array/make",
+          ["quote", "rule"],
+          [
+            "array/make",
+            ["quote", "css_violation"],
+            ["quote", "css/missing-layout-gap-token"],
+            ["quote", "?sel"],
+            ["quote", "Stylesheet defines .gap-* scale utilities but omits a positive gap declaration for this required layout token, causing 0px sibling collisions"]
+          ],
+          ["array/make", ["quote", "css_gap_token_required"], ["quote", "?sel"]],
+          ["array/make", ["quote", "not"], ["array/make", ["quote", "css_gap_token_defined"], ["quote", "?sel"]]]
         ]
       ],
       "export": false,
@@ -16527,6 +16634,19 @@
         { "bodyClass": ["quote", ".lion-ui-dialog-body"], "kind": ["quote", "dialog"], "rootClass": ["quote", ".lion-ui-dialog"] },
         { "bodyClass": ["quote", ".lion-ui-alert-body"], "kind": ["quote", "alert"], "rootClass": ["quote", ".lion-ui-alert"] },
         { "bodyClass": ["quote", ".lion-ui-popover"], "kind": ["quote", "popover"], "rootClass": ["quote", ".lion-ui-popover"] }
+      ]
+    },
+    {
+      "export": false,
+      "name": "REQUIRED_LAYOUT_GAP_CLASSES",
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", ".gap-xs"],
+        ["quote", ".gap-sm"],
+        ["quote", ".gap-md"],
+        ["quote", ".gap-lg"]
       ]
     }
   ]

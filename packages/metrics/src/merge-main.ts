@@ -626,3 +626,7 @@ export const formatLiftedMergeClobberError = (clobbers: readonly LiftedMergeClob
   const first = clobbers[0];
   return `merge-main stopped: ${clobbers.length} target file(s) were lifted into new Lion specs on this branch while main concurrently modified the handwritten TypeScript:\n${lines.join("\n")}\nRunning \`bun run extract --changed\` would silently overwrite main's edits. Reconcile before continuing:\n  1. Inspect main's changes (e.g. \`git checkout MERGE_HEAD -- ${first?.targetPath ?? "<target>"}\` and \`bun run extract --lift ${first?.targetPath ?? "<target>"}\` or port the diff into ${first?.specPath ?? "<spec>"})\n  2. Run \`bun run extract --changed\` and stage the updated spec + target\n  3. Run \`bun run merge-main --continue\``;
 };
+
+/** Returns true iff any path in files affects specs/ or the generated spec-targets manifest files. */
+export const touchesSpecManifestFiles = (files: readonly string[], manifestFile = "policy/spec-targets.json"): boolean =>
+  files.some(((file) => ((file.startsWith("specs/") || (file === manifestFile)) || (file === ".gitattributes")) || (file === "biome.jsonc")));

@@ -31,6 +31,7 @@
     "./html": "./dist/html.mjs",
     "./lower-ui": "./dist/lower-ui.mjs",
     "./oracle": "./dist/oracle.mjs",
+    "./pagination-kernel": "./dist/pagination-kernel.mjs",
     "./proof-inspect": "./dist/proof-inspect.mjs",
     "./session": "./dist/session.mjs",
     "./share-codec": "./dist/share-codec.mjs",

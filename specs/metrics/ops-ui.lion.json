@@ -5022,6 +5022,22 @@
                 "quote",
                 "clear-toast"
               ]
+            ],
+            [
+              "!=",
+              "actType",
+              [
+                "quote",
+                "set-page"
+              ]
+            ],
+            [
+              "!=",
+              "actType",
+              [
+                "quote",
+                "set-page-size"
+              ]
             ]
           ]
         ],

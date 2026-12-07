@@ -1129,6 +1129,10 @@
       "target": "packages/metrics/jaz-eval.ts"
     },
     {
+      "spec": "specs/metrics/lion-gates-cli.lion.json",
+      "target": "packages/metrics/lion-gates.ts"
+    },
+    {
       "spec": "specs/metrics/mcp-repo-cli.lion.json",
       "target": "packages/metrics/mcp-repo.ts"
     },
@@ -1227,6 +1231,14 @@
     {
       "spec": "specs/metrics/affected-root-scope.lion.json",
       "target": "packages/metrics/src/affected-root-scope.ts"
+    },
+    {
+      "spec": "specs/metrics/affected-test-cache-kernel.lion.json",
+      "target": "packages/metrics/src/affected-test-cache-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/affected-test-cache.lion.json",
+      "target": "packages/metrics/src/affected-test-cache.ts"
     },
     {
       "spec": "specs/metrics/affected.lion.json",
@@ -1425,6 +1437,10 @@
       "target": "packages/metrics/src/jaz-eval.ts"
     },
     {
+      "spec": "specs/metrics/lion-cli-gates.lion.json",
+      "target": "packages/metrics/src/lion-cli-gates.ts"
+    },
+    {
       "spec": "specs/lion-compiler.lion.json",
       "target": "packages/metrics/src/lion-compiler.ts"
     },
@@ -1515,6 +1531,10 @@
     {
       "spec": "specs/metrics/mutations.lion.json",
       "target": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-active-workers.lion.json",
+      "target": "packages/metrics/src/ops-active-workers.ts"
     },
     {
       "spec": "specs/metrics/ops-alignment.lion.json",
@@ -1693,6 +1713,10 @@
       "target": "packages/metrics/src/policy/lion-app-formal-artifacts.ts"
     },
     {
+      "spec": "specs/metrics/policy-lion-cli-gates.lion.json",
+      "target": "packages/metrics/src/policy/lion-cli-gates.ts"
+    },
+    {
       "spec": "specs/metrics/policy-living-arch-and-hook-hygiene.lion.json",
       "target": "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts"
     },
@@ -1767,6 +1791,10 @@
     {
       "spec": "specs/metrics/policy-research-live-probes.lion.json",
       "target": "packages/metrics/src/policy/research-live-probes.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-session-bottleneck-autonomy.lion.json",
+      "target": "packages/metrics/src/policy/session-bottleneck-autonomy.ts"
     },
     {
       "spec": "specs/metrics/policy-site-catalog-sync.lion.json",
@@ -2093,6 +2121,10 @@
       "target": "packages/metrics/src/semantic-merge-engines.ts"
     },
     {
+      "spec": "specs/metrics/session-bottleneck.lion.json",
+      "target": "packages/metrics/src/session-bottleneck.ts"
+    },
+    {
       "spec": "specs/metrics/shared-merge-lock.lion.json",
       "target": "packages/metrics/src/shared-merge-lock.ts"
     },
@@ -2255,6 +2287,10 @@
     {
       "spec": "specs/metrics/worker-procedure-kernel.lion.json",
       "target": "packages/metrics/src/worker-procedure-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-signal-checkpoint.lion.json",
+      "target": "packages/metrics/src/worker-signal-checkpoint.ts"
     },
     {
       "spec": "specs/metrics/worker-verifier-kernel.lion.json",
@@ -2721,6 +2757,10 @@
       "target": "packages/ui/src/oracle.ts"
     },
     {
+      "spec": "specs/ui/pagination-kernel.lion.json",
+      "target": "packages/ui/src/pagination-kernel.ts"
+    },
+    {
       "spec": "specs/ui/proof-inspect.lion.json",
       "target": "packages/ui/src/proof-inspect.ts"
     },
@@ -3076,6 +3116,7 @@
     "packages/metrics/efficacy.ts",
     "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
+    "packages/metrics/lion-gates.ts",
     "packages/metrics/mcp-repo.ts",
     "packages/metrics/merge-queue.ts",
     "packages/metrics/mirrors.ts",
@@ -3101,6 +3142,8 @@
     "packages/metrics/src/affected-new-files.ts",
     "packages/metrics/src/affected-planning.ts",
     "packages/metrics/src/affected-root-scope.ts",
+    "packages/metrics/src/affected-test-cache-kernel.ts",
+    "packages/metrics/src/affected-test-cache.ts",
     "packages/metrics/src/affected.ts",
     "packages/metrics/src/agent-runner.ts",
     "packages/metrics/src/api-spec-verifier.ts",
@@ -3150,6 +3193,7 @@
     "packages/metrics/src/jaz-eval-cli.ts",
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
+    "packages/metrics/src/lion-cli-gates.ts",
     "packages/metrics/src/lion-compiler.ts",
     "packages/metrics/src/lockfile-workspace-versions.ts",
     "packages/metrics/src/loop-diff.ts",
@@ -3173,6 +3217,7 @@
     "packages/metrics/src/mirrors-restatements.ts",
     "packages/metrics/src/mutation.ts",
     "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/ops-active-workers.ts",
     "packages/metrics/src/ops-alignment.ts",
     "packages/metrics/src/ops-autonomy-data.ts",
     "packages/metrics/src/ops-autonomy-kernel.ts",
@@ -3217,6 +3262,7 @@
     "packages/metrics/src/policy/immutable-research-sources.ts",
     "packages/metrics/src/policy/iteration-speed-telemetry.ts",
     "packages/metrics/src/policy/lion-app-formal-artifacts.ts",
+    "packages/metrics/src/policy/lion-cli-gates.ts",
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
@@ -3236,6 +3282,7 @@
     "packages/metrics/src/policy/research-comprehensiveness-proof.ts",
     "packages/metrics/src/policy/research-core-parity.ts",
     "packages/metrics/src/policy/research-live-probes.ts",
+    "packages/metrics/src/policy/session-bottleneck-autonomy.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
     "packages/metrics/src/policy/site-nav-hygiene.ts",
     "packages/metrics/src/policy/spec-default-call.ts",
@@ -3317,6 +3364,7 @@
     "packages/metrics/src/salesworlds.ts",
     "packages/metrics/src/scenario-qa.ts",
     "packages/metrics/src/semantic-merge-engines.ts",
+    "packages/metrics/src/session-bottleneck.ts",
     "packages/metrics/src/shared-merge-lock.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
@@ -3358,6 +3406,7 @@
     "packages/metrics/src/worker-memory-loop-kernel.ts",
     "packages/metrics/src/worker-memory-loop.ts",
     "packages/metrics/src/worker-procedure-kernel.ts",
+    "packages/metrics/src/worker-signal-checkpoint.ts",
     "packages/metrics/src/worker-verifier-kernel.ts",
     "packages/metrics/src/worker-verifier.ts",
     "packages/metrics/src/workloads.ts",
@@ -3474,6 +3523,7 @@
     "packages/ui/src/lower-ui.ts",
     "packages/ui/src/oracle-physics-kernel.ts",
     "packages/ui/src/oracle.ts",
+    "packages/ui/src/pagination-kernel.ts",
     "packages/ui/src/proof-inspect.ts",
     "packages/ui/src/render-rich.ts",
     "packages/ui/src/session.ts",

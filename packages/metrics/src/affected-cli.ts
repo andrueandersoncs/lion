@@ -14,6 +14,8 @@ import { type Change, checkedOf, classifyMergeFiles, classifyScopedRootChange, i
 import { changedFilesForPackageScope, filterMutationsForCheckScope, selectCheckMutations, sumSeconds as seconds } from "./affected-check-scope.ts";
 import { maybePersistSpine, refreshMapChanged, refreshMapOnly, refreshMapUntraced, runAutoTracePicked, runCheckMode, runReplayMode, spawnAsync } from "./affected-modes.ts";
 import { resolveScopedNewFileConsumers } from "./affected-new-files.ts";
+import { closurePassCacheKey, collectExtraClosureInputs, partitionPackageTestsByClosureCache, readClosurePassCache, recordClosurePassEntries } from "./affected-test-cache.ts";
+import { shouldSkipVitestSpawn, uncachedTestCount } from "./affected-test-cache-kernel.ts";
 import { type AffectedCheckTiming as AffectedCheckTimingImpl, type AffectedCliOptions as AffectedCliOptionsImpl, type AffectedContext, canonicalCheckKey as canonicalCheckKeyImpl, findRuntimeFilesMissingDocs as findRuntimeFilesMissingDocsImpl, formatAffectedTimingSummary as formatAffectedTimingSummaryImpl, formatParallelProgress as formatParallelProgressImpl, formatReachMapStatus as formatReachMapStatusImpl, mapPackagesOf as mapPackagesOfImpl, type PackageRunPlan as PackageRunPlanImpl, type ParallelProgressDetails as ParallelProgressDetailsImpl, type PickedCommandResult, planPackageRuns as planPackageRunsImpl, printFailureSummary, runWithConcurrency as runWithConcurrencyImpl, selectAffectedConcurrency as selectAffectedConcurrencyImpl, selectContentionTimeoutScale as selectContentionTimeoutScaleImpl, selectRefreshTargets as selectRefreshTargetsImpl } from "./affected-planning.ts";
 import { probeReads, rulePredictions } from "./at-risk.ts";
 import { resolveComputeSlotDir, selectVitestMaxWorkers as selectVitestMaxWorkersFromSlots, withComputeSlot } from "./compute-slots.ts";
@@ -155,9 +157,9 @@ const byFunction = (id: string, files: readonly string[], before: string, after?
   return { files, functions, id, ...((scopedRoot.length === 0 ? {  } : { scopedRoot })), whole };
 };
 
-const changeOf = (id: string, files: readonly string[], before: string, map: ReachMap, useFunctions: boolean, after?: string): Change => {
+const changeOf = (id: string, files: readonly string[], before: string, map: ReachMap, useFunctions: boolean, after?: string, resolveNewFilesOnDisk?: boolean): Change => {
   const packages = mapPackagesOf(map);
-  const scopedNewFiles = after === undefined ? resolveScopedNewFileConsumers(REPOSITORY, files, map) : [];
+  const scopedNewFiles = resolveNewFilesOnDisk ?? (after === undefined) ? resolveScopedNewFileConsumers(REPOSITORY, files, map) : [];
   const newFileField = scopedNewFiles.length === 0 ? {  } : { scopedNewFiles };
   if (useFunctions) {
     {
@@ -273,20 +275,50 @@ const collectCachedPasses = (tree: string, noCache: boolean): Set<string> => {
   return cachedPasses;
 };
 
-const runNormalPicked = async (normal: readonly Reached[], cachedPasses: ReadonlySet<string>, tree: string): Promise<PickedCommandResult[]> => {
+const runNormalPicked = async (normal: readonly Reached[], cachedPasses: ReadonlySet<string>, tree: string, noCache = false, extraInputsByTest?: ReadonlyMap<string, readonly string[]>): Promise<PickedCommandResult[]> => {
   if (normal.length === 0) {
     {
       return [];
     }
   }
+  const closureDisabled = noCache || (process.env.LION_AFFECTED_NO_CACHE === "1");
+  const closureCachedKeys = closureDisabled ? new Set<string>() : readClosurePassCache(REPOSITORY);
+  const hashMemo = new Map<string, string>();
+  const partition = partitionPackageTestsByClosureCache(REPOSITORY, normal, closureCachedKeys, hashMemo, closureDisabled, extraInputsByTest);
+  const closureCachedResults = [] as PickedCommandResult[];
+  if (partition.cached.length > 0) {
+    {
+      const cachedByPkg = new Map<string, number>();
+      for (const item of partition.cached) {
+        {
+          cachedByPkg.set(item.package, ((cachedByPkg.get(item.package) ?? 0) + 1));
+        }
+      }
+      for (const pkg of ([...(cachedByPkg.keys())]).sort()) {
+        {
+          const count = cachedByPkg.get(pkg) ?? 0;
+          closureCachedResults.push({ "timing": { "cached": true, "check": `${pkg}: ${count} test file(s) (closure cache)`, "passed": true, "seconds": 0 } });
+        }
+      }
+      const vitestTotal = (normal.filter(((t) => !(t.test.includes(": "))))).length;
+      const remainingVitest = uncachedTestCount(vitestTotal, partition.cached.length);
+      console.log(`Closure cache: ${partition.cached.length} of ${vitestTotal} Vitest test file(s) unchanged and already verified (${remainingVitest} remaining).`);
+    }
+  }
+  if (shouldSkipVitestSpawn(normal.length, partition.cached.length)) {
+    {
+      return closureCachedResults;
+    }
+  }
+  const uncachedTests = partition.uncached;
   const slotDir = resolveComputeSlotDir(((reachMapStatus(REPOSITORY)).shared)?.path, REPOSITORY);
-  return await withComputeSlot(slotDir, (async (computeSlot) => {
-  const packageCount = (new Set(normal.map(((t) => t.package)))).size || 1;
+  const ranResults = await withComputeSlot(slotDir, (async (computeSlot) => {
+  const packageCount = (new Set(uncachedTests.map(((t) => t.package)))).size || 1;
   const concurrency = Math.min(defaultAffectedConcurrency(), packageCount);
   const maxWorkers = selectVitestMaxWorkers((cpus()).length, concurrency, process.env.LION_VITEST_MAX_WORKERS, ((loadavg())[0] ?? 0), Math.max(1, computeSlot.activeSlots));
   const timeoutScale = selectContentionTimeoutScale(concurrency, process.env.LION_TRACE_TIMEOUT_SCALE);
   const extraEnv = timeoutScale === undefined ? undefined : { "LION_TRACE_TIMEOUT_SCALE": timeoutScale };
-  const plans = planPackageRuns(normal, { "fileExists": (rel) => existsSync(join(REPOSITORY, rel)), ...((maxWorkers === undefined ? {  } : { maxWorkers })) });
+  const plans = planPackageRuns(uncachedTests, { "fileExists": (rel) => existsSync(join(REPOSITORY, rel)), ...((maxWorkers === undefined ? {  } : { maxWorkers })) });
   const totalCommands = plans.reduce(((sum, plan) => sum + plan.commands.length), 0);
   const buffered = concurrency > 1;
   if (buffered) {
@@ -303,16 +335,38 @@ const runNormalPicked = async (normal: readonly Reached[], cachedPasses: Readonl
       const program = __item1[0];
       const words = __item1.slice(1);
       commandCursor += 1;
-      groupResults.push((await runPickedCommand({ buffered, cachedPasses, "cmdIndex": commandCursor, ...((extraEnv === undefined ? {  } : { extraEnv })), "folder": plan.folder, program, totalCommands, tree, words })));
+      const cmdResult = await runPickedCommand({ buffered, cachedPasses, "cmdIndex": commandCursor, ...((extraEnv === undefined ? {  } : { extraEnv })), "folder": plan.folder, program, totalCommands, tree, words });
+      groupResults.push(cmdResult);
+      if (((cmdResult.timing.passed && !(closureDisabled)) && (program === "bunx")) && (words[0] === "vitest")) {
+        {
+          const passedKeys = [] as string[];
+          for (const t of uncachedTests) {
+            {
+              if ((t.package === plan.folder) && !(t.test.includes(": "))) {
+                {
+                  const digest = partition.digestsByTest.get(t.test);
+                  if (digest !== undefined) {
+                    {
+                      passedKeys.push(closurePassCacheKey(t.test, digest));
+                    }
+                  }
+                }
+              }
+            }
+          }
+          recordClosurePassEntries(REPOSITORY, passedKeys);
+        }
+      }
     }
   }
   return groupResults;
 }));
   return results.flat();
 }));
+  return [...(closureCachedResults), ...(ranResults)];
 };
 
-const runPicked = async (tests: readonly Reached[], noCache = false) => {
+const runPicked = async (tests: readonly Reached[], noCache = false, extraInputsByTest?: ReadonlyMap<string, readonly string[]>) => {
   const wallStarted = performance.now();
   const tree = (git("write-tree"))[0] ?? "unknown";
   const cachedPasses = collectCachedPasses(tree, noCache);
@@ -320,7 +374,7 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
   const __d2 = partitionPickedForAutoTrace(tests, new Set(((raw?.tests ?? [])).map(((entry) => entry.test))), new Set(testFiles()), ((raw !== undefined) && (process.env.LION_AUTO_TRACE_UNTRACED !== "0")));
   const normal = __d2.normal;
   const toAutoTrace = __d2.toAutoTrace;
-  const results = await runNormalPicked(normal, cachedPasses, tree);
+  const results = await runNormalPicked(normal, cachedPasses, tree, noCache, extraInputsByTest);
   if ((toAutoTrace.length > 0) && (raw !== undefined)) {
     {
       results.push(runAutoTracePicked(toAutoTrace, raw));
@@ -415,9 +469,9 @@ const buildMergeChanges = (map: ReachMap, byFunctions: boolean, mergeBase: strin
   const conflictFiles = expandSpecTargets(sets.conflict);
   const headFiles = expandSpecTargets(sets.head);
   const otherFiles = expandSpecTargets(sets.other);
-  const conflictChange = changeOf("merge_conflict", conflictFiles, "HEAD", map, byFunctions);
-  const headChange = changeOf("merge_head", headFiles, mergeBase, map, byFunctions, "HEAD");
-  const otherChange = changeOf("merge_other", otherFiles, mergeBase, map, byFunctions, mergeHead);
+  const conflictChange = changeOf("merge_conflict", conflictFiles, "HEAD", map, byFunctions, undefined, true);
+  const headChange = changeOf("merge_head", headFiles, mergeBase, map, byFunctions, "HEAD", true);
+  const otherChange = changeOf("merge_other", otherFiles, mergeBase, map, byFunctions, mergeHead, true);
   return { "changes": [conflictChange, headChange, otherChange], conflictChange, "counts": { "conflict": conflictFiles.length, "head": headFiles.length, "other": otherFiles.length }, "spec": { "conflict": "merge_conflict", "head": "merge_head", "id": "now", "other": "merge_other" } };
 };
 
@@ -433,6 +487,7 @@ const now = async (__p0: AffectedContext, options: AffectedCliOptions) => {
   let picked: Picked;
   let change: Change;
   let header: string;
+  let scopedNewFiles = [] as (readonly [string, readonly string[]])[];
   if (liveMerge === undefined) {
     {
       const files = changedSince(ref);
@@ -444,6 +499,7 @@ const now = async (__p0: AffectedContext, options: AffectedCliOptions) => {
         }
       }
       picked = await ask([change]);
+      scopedNewFiles = [...((change.scopedNewFiles ?? []))];
       header = `${change.files.length} files changed since ${ref}.`;
     }
   } else {
@@ -451,6 +507,7 @@ const now = async (__p0: AffectedContext, options: AffectedCliOptions) => {
       const merge = buildMergeChanges(map, byFunctions, liveMerge.mergeBase, liveMerge.mergeHead);
       change = merge.conflictChange;
       picked = await ask(merge.changes, false, [merge.spec]);
+      scopedNewFiles = merge.changes.flatMap(((c) => [...((c.scopedNewFiles ?? []))]));
       header = `Merge commit (HEAD + ${liveMerge.mergeHead.slice(0, 7)}): ${merge.counts.conflict} conflict/edited, ${merge.counts.head} HEAD-branch, ${merge.counts.other} MERGE_HEAD-branch files.`;
     }
   }
@@ -486,7 +543,8 @@ const now = async (__p0: AffectedContext, options: AffectedCliOptions) => {
   }
   if (options.run) {
     {
-      await runPicked(tests, (options.noCache ?? false));
+      const extraInputs = collectExtraClosureInputs(tests, (picked.unmapped.now ?? []), scopedNewFiles);
+      await runPicked(tests, (options.noCache ?? false), extraInputs);
     }
   }
 };

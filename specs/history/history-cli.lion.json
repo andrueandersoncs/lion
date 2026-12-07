@@ -634,7 +634,11 @@
           "cached",
           [
             "readReportCache",
-            "REPOSITORY"
+            "REPOSITORY",
+            [
+              "undefined"
+            ],
+            "fingerprint"
           ]
         ],
         [
@@ -1076,7 +1080,11 @@
           "cached",
           [
             "readReportCache",
-            "REPOSITORY"
+            "REPOSITORY",
+            [
+              "undefined"
+            ],
+            "fingerprint"
           ]
         ],
         [

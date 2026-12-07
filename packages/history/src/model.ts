@@ -140,7 +140,7 @@ const writeFindingsStep = (root: string) => {
 };
 
 const expandSteps = (repository: string, steps: string, scripts: Scripts, writtenSteps: Set<string>) => {
-  const helper = (name: string) => readJson(join(repository, SKILL, "assets", `${name}.json`));
+  const helper = (name: string) => (scripts.legacyUtcShims === undefined ? undefined : scripts.legacyUtcShims[name]) ?? readJson(join(repository, SKILL, "assets", `${name}.json`));
   const helpers = { "utc-minutes": helper("utc-minutes"), "utc-text": helper("utc-text") };
   for (const name of readdirSync(steps)) {
     {

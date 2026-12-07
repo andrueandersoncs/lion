@@ -6,6 +6,7 @@
  */
 
 import { lowerProof, lowerWhy } from "./lower-proof.ts";
+import { buildPaginationSlots, clampPage, clampPageSize, computePageRangeEnd, computePageRangeStart, computeTotalPages, shouldShowPaginationControls } from "./pagination-kernel.ts";
 import { keyOf, lowerAccordion, lowerCheckbox, lowerDialog, lowerForm, lowerGraph, lowerHero, lowerIsland, lowerKv, lowerLink, lowerList, lowerMenu, lowerNav, lowerPalette, lowerPopover, lowerSection, lowerSplit, lowerTabs, lowerTextarea, lowerToast, lowerTooltip, num, parseInlineProse, type RichLowerer, safeDataset, str, toneClass } from "./render-rich.ts";
 import { isUiNode, type UiChild, type UiKind, type UiNode } from "./types.ts";
 import { isSafeHrefProtocol } from "./vdom-kernel.ts";
@@ -108,7 +109,8 @@ const lowerLayout = (kind: "stack" | "row" | "grid"): NodeLowerer =>
   const key = keyOf(node);
   const gap = str(node.props.gap, "md");
   const align = str(node.props.align);
-  const extra = (([`gap-${gap}`, (align ? `align-${align}` : "")]).filter(Boolean)).join(" ");
+  const justify = str(node.props.justify);
+  const extra = (([`gap-${gap}`, (align ? `align-${align}` : ""), (justify ? `justify-${justify}` : "")]).filter(Boolean)).join(" ");
   return h("div", { "className": nodeClass(ctx, kind, `lion-ui-${kind}`, node, extra), "dataset": { "uiKey": key, "uiKind": kind }, key, ...((kind === "grid" ? { "style": { "--ui-cols": String(num((node.props.columns ?? node.props.cols), 2)) } } : {  })) }, lowerChildren(node.children, ctx));
 };
 
@@ -156,11 +158,50 @@ const lowerElement = (node: UiNode, ctx: LowerContext): DomVNode =>
 export const lowerUiToVNode = (node: UiNode, options: LowerUiOptions = {  }): DomVNode =>
   lowerElement(node, { "classes": options.classes, "onAction": options.onAction, "onSelectClose": options.onSelectClose, "onSelectToggle": options.onSelectToggle, "unstyled": (options.unstyled ?? false) });
 
+const normalizePaginationSizes = (raw: unknown): readonly number[] => {
+  if (!(Array.isArray(raw))) {
+    return [10, 20, 50, 100];
+  }
+  const out = [] as number[];
+  for (const item of raw) {
+    {
+      const n = num(item, 0);
+      if (n > 0) {
+        {
+          const clamped = clampPageSize(n);
+          if (!(out.includes(clamped))) {
+            out.push(clamped);
+          }
+        }
+      }
+    }
+  }
+  if (out.length === 0) {
+    return [10, 20, 50, 100];
+  }
+  out.sort(((a: number, b: number) => a - b));
+  return out;
+};
+
+const dispatchPaginationAction = (ctx: LowerContext, baseAction: unknown, field: string, val: number): void => {
+  if ((baseAction === undefined) || !(ctx.onAction)) {
+    return;
+  }
+  if (((typeof baseAction) === "object") && (baseAction !== null) && !(Array.isArray(baseAction))) {
+    {
+      const payload = { ...((baseAction as Record<string, unknown>)), [field]: val };
+      (ctx.onAction)?.(payload, val);
+      return;
+    }
+  }
+  (ctx.onAction)?.(baseAction, val);
+};
+
 const lowerButton: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const label = str(node.props.label, (node.children.length > 0 ? "" : "Action"));
   const action = node.props.onClick ?? node.props.action;
-  const variant = (node.props.variant === "primary") || (node.props.variant === "ghost") ? `is-${node.props.variant}` : "";
+  const variant = (node.props.variant === "primary") || (node.props.variant === "secondary") || (node.props.variant === "ghost") ? `is-${node.props.variant}` : "";
   return h("button", { "className": nodeClass(ctx, "button", "lion-ui-button", node, (([variant, toneClass(node.props.tone)]).filter(Boolean)).join(" ")), "dataset": { "uiKey": key, "uiKind": "button", ...(((typeof action) === "string" ? { "uxAction": action } : {  })) }, "disabled": bool(node.props.disabled), "events": ((action !== undefined) && ctx.onAction ? { "click": (() => (ctx.onAction)?.(action, true)) } : undefined), key, "type": "button" }, (node.children.length > 0 ? lowerChildren(node.children, ctx) : [label]));
 };
 
@@ -372,4 +413,44 @@ const lowerMedia: NodeLowerer = (node, ctx) => {
   return h("figure", { "className": nodeClass(ctx, "media", "lion-ui-media", node), "dataset": { mediaKind, "uiKey": key, "uiKind": "media" }, key }, mediaEl, (caption.length > 0 ? h("figcaption", { "className": "lion-ui-media-caption" }, caption) : null));
 };
 
-const LOWERERS: Readonly<Record<UiKind, NodeLowerer>> = { "accordion": wrapRich(lowerAccordion), "alert": lowerAlert, "badge": lowerSimple("span", "badge", "lion-ui-badge"), "button": lowerButton, "card": lowerCard, "chart": lowerChart, "checkbox": wrapRich(lowerCheckbox), "code": lowerCode, "dialog": wrapRich(lowerDialog), "diff": lowerDiff, "divider": lowerDivider, "form": wrapRich(lowerForm), "graph": wrapRich(lowerGraph), "grid": lowerLayout("grid"), "heading": lowerHeading, "hero": wrapRich(lowerHero), "input": lowerInputControl("input"), "island": wrapRich(lowerIsland), "kv": wrapRich(lowerKv), "link": wrapRich(lowerLink), "list": wrapRich(lowerList), "media": lowerMedia, "menu": wrapRich(lowerMenu), "metric": lowerMetric, "nav": wrapRich(lowerNav), "number": lowerInputControl("number"), "palette": wrapRich(lowerPalette), "playground": lowerPlayground, "popover": wrapRich(lowerPopover), "progress": lowerProgress, "proof": ((node, ctx) => lowerProof(node, nodeClass(ctx, "proof", "lion-ui-proof", node), ((tone) => cx(ctx, "badge", "lion-ui-badge", tone)), keyOf(node))), "prose": lowerProse, "row": lowerLayout("row"), "section": wrapRich(lowerSection), "select": lowerSelect, "slider": lowerInputControl("slider"), "source": lowerSource, "split": wrapRich(lowerSplit), "stack": lowerLayout("stack"), "table": lowerTable, "tabs": wrapRich(lowerTabs), "text": lowerSimple("p", "text", "lion-ui-text"), "textarea": wrapRich(lowerTextarea), "timeline": lowerTimeline, "toast": wrapRich(lowerToast), "toggle": lowerToggle, "tooltip": wrapRich(lowerTooltip), "why": ((node, ctx) => lowerWhy(node, nodeClass(ctx, "why", "lion-ui-why", node), keyOf(node))) };
+const lowerPagination: NodeLowerer = (node, ctx) => {
+  const key = keyOf(node);
+  const rawTotal = num(node.props.total, 0);
+  const total = rawTotal < 0 ? 0 : Math.floor(rawTotal);
+  const size = clampPageSize(num(node.props.pageSize, 20));
+  const computedTotalPages = computeTotalPages(total, size);
+  const totalPages = node.props.totalPages === undefined ? computedTotalPages : Math.max(1, Math.floor(num(node.props.totalPages, computedTotalPages)));
+  const page = clampPage(num(node.props.page, 1), totalPages);
+  const siblingCount = Math.max(0, Math.floor(num(node.props.siblingCount, 1)));
+  const startItem = computePageRangeStart(total, page, size);
+  const endItem = computePageRangeEnd(total, page, size);
+  const itemLabel = (str(node.props.itemLabel)).trim();
+  const itemSuffix = itemLabel.length > 0 ? ` ${itemLabel}` : "";
+  const rawSizes = node.props.pageSizes;
+  const sizeOptions = normalizePaginationSizes(rawSizes);
+  const minSizeOpt = (sizeOptions).at(0) ?? 10;
+  const alwaysShow = node.props.alwaysShowControls === true;
+  const showControls = alwaysShow || shouldShowPaginationControls(total, totalPages, minSizeOpt);
+  const showPageNav = alwaysShow || (totalPages > 1);
+  const pageAction = node.props.onPageChange ?? node.props.action;
+  const sizeAction = node.props.onPageSizeChange;
+  const ariaLabel = str(node.props.ariaLabel, `Pagination · Page ${page} / ${totalPages}`);
+  const slots = buildPaginationSlots(page, totalPages, siblingCount);
+  const summaryEl = h("div", { "className": "lion-ui-pagination-summary", "dataset": { "paginationSummary": "" }, "key": "summary" }, (total === 0 ? [`0${itemSuffix.length > 0 ? itemSuffix : " items"}`] : ((totalPages === 1) && !(showControls) ? [h("strong", { "className": "lion-ui-pagination-num" }, str(total)), (itemSuffix.length > 0 ? itemSuffix : (total === 1 ? " item" : " items"))] : ["Showing ", h("strong", { "className": "lion-ui-pagination-num" }, `${startItem}–${endItem}`), " of ", h("strong", { "className": "lion-ui-pagination-num" }, str(total)), itemSuffix])));
+  const prevTarget = page > 1 ? (page - 1) : 1;
+  const nextTarget = page < totalPages ? (page + 1) : totalPages;
+  const navEl = showPageNav ? h("div", { "attrs": { "aria-label": "Page navigation", "role": "group" }, "className": "lion-ui-pagination-nav", "key": "nav" }, h("button", { "attrs": { "aria-label": "Previous page" }, "className": "lion-ui-pagination-btn is-step", "disabled": (page <= 1), "events": ((pageAction !== undefined) && ctx.onAction && (page > 1) ? { "click": (() => dispatchPaginationAction(ctx, pageAction, "page", prevTarget)) } : undefined), "key": "prev", "type": "button" }, svgEl("svg", { "aria-hidden": "true", "class": "lion-ui-pagination-icon", "fill": "none", "height": 14, "stroke": "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": 2, "viewBox": "0 0 24 24", "width": 14 }, svgEl("polyline", { "points": "15 18 9 12 15 6" })), h("span", { "className": "lion-ui-pagination-step-label" }, "Prev")), h("div", { "className": "lion-ui-pagination-pages", "key": "pages" }, slots.map(((slot) => {
+  if ((typeof slot) === "string") {
+    return h("span", { "attrs": { "aria-hidden": "true" }, "className": "lion-ui-pagination-ellipsis", "key": slot }, "…");
+  }
+  const isCurrent = slot === page;
+  return h("button", { "attrs": (isCurrent ? { "aria-current": "page", "aria-label": `Page ${slot}` } : { "aria-label": `Page ${slot}` }), "className": (isCurrent ? "lion-ui-pagination-btn lion-ui-pagination-page is-active" : "lion-ui-pagination-btn lion-ui-pagination-page"), "events": (!(isCurrent) && (pageAction !== undefined) && ctx.onAction ? { "click": (() => dispatchPaginationAction(ctx, pageAction, "page", slot)) } : undefined), "key": `p-${slot}`, "type": "button" }, str(slot));
+}))), h("button", { "attrs": { "aria-label": "Next page" }, "className": "lion-ui-pagination-btn is-step", "disabled": (page >= totalPages), "events": ((pageAction !== undefined) && ctx.onAction && (page < totalPages) ? { "click": (() => dispatchPaginationAction(ctx, pageAction, "page", nextTarget)) } : undefined), "key": "next", "type": "button" }, h("span", { "className": "lion-ui-pagination-step-label" }, "Next"), svgEl("svg", { "aria-hidden": "true", "class": "lion-ui-pagination-icon", "fill": "none", "height": 14, "stroke": "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": 2, "viewBox": "0 0 24 24", "width": 14 }, svgEl("polyline", { "points": "9 18 15 12 9 6" })))) : null;
+  const sizesEl = showControls && (sizeAction !== undefined) && (sizeOptions.length > 0) ? h("div", { "attrs": { "aria-label": "Rows per page", "role": "group" }, "className": "lion-ui-pagination-size-group", "key": "sizes" }, h("span", { "className": "lion-ui-pagination-size-label", "key": "lbl" }, "Rows"), h("div", { "className": "lion-ui-pagination-sizes", "key": "track" }, sizeOptions.map(((optSize) => {
+  const isSelected = optSize === size;
+  return h("button", { "attrs": { "aria-label": `${optSize} rows per page`, "aria-pressed": str(isSelected) }, "className": (isSelected ? "lion-ui-pagination-size-btn is-active" : "lion-ui-pagination-size-btn"), "events": (!(isSelected) && ctx.onAction ? { "click": (() => dispatchPaginationAction(ctx, sizeAction, "pageSize", optSize)) } : undefined), "key": `sz-${optSize}`, "type": "button" }, str(optSize));
+})))) : null;
+  return h("nav", { "attrs": { "aria-label": ariaLabel }, "className": nodeClass(ctx, "pagination", "lion-ui-pagination", node, (!(showControls) ? "is-quiet" : "")), "dataset": { "uiKey": key, "uiKind": "pagination" }, key }, summaryEl, navEl, sizesEl);
+};
+
+const LOWERERS: Readonly<Record<UiKind, NodeLowerer>> = { "accordion": wrapRich(lowerAccordion), "alert": lowerAlert, "badge": lowerSimple("span", "badge", "lion-ui-badge"), "button": lowerButton, "card": lowerCard, "chart": lowerChart, "checkbox": wrapRich(lowerCheckbox), "code": lowerCode, "dialog": wrapRich(lowerDialog), "diff": lowerDiff, "divider": lowerDivider, "form": wrapRich(lowerForm), "graph": wrapRich(lowerGraph), "grid": lowerLayout("grid"), "heading": lowerHeading, "hero": wrapRich(lowerHero), "input": lowerInputControl("input"), "island": wrapRich(lowerIsland), "kv": wrapRich(lowerKv), "link": wrapRich(lowerLink), "list": wrapRich(lowerList), "media": lowerMedia, "menu": wrapRich(lowerMenu), "metric": lowerMetric, "nav": wrapRich(lowerNav), "number": lowerInputControl("number"), "pagination": lowerPagination, "palette": wrapRich(lowerPalette), "playground": lowerPlayground, "popover": wrapRich(lowerPopover), "progress": lowerProgress, "proof": ((node, ctx) => lowerProof(node, nodeClass(ctx, "proof", "lion-ui-proof", node), ((tone) => cx(ctx, "badge", "lion-ui-badge", tone)), keyOf(node))), "prose": lowerProse, "row": lowerLayout("row"), "section": wrapRich(lowerSection), "select": lowerSelect, "slider": lowerInputControl("slider"), "source": lowerSource, "split": wrapRich(lowerSplit), "stack": lowerLayout("stack"), "table": lowerTable, "tabs": wrapRich(lowerTabs), "text": lowerSimple("p", "text", "lion-ui-text"), "textarea": wrapRich(lowerTextarea), "timeline": lowerTimeline, "toast": wrapRich(lowerToast), "toggle": lowerToggle, "tooltip": wrapRich(lowerTooltip), "why": ((node, ctx) => lowerWhy(node, nodeClass(ctx, "why", "lion-ui-why", node), keyOf(node))) };

@@ -1,0 +1,508 @@
+{
+  "module": "ui-pagination-kernel",
+  "target": "packages/ui/src/pagination-kernel.ts",
+  "tier": "verified-kernel",
+  "dynamicTypes": true,
+  "description": "Formally verified pure pagination math and compact ellipsis slot-windowing kernel for @lionlang/ui.",
+  "types": {
+    "PaginationSlot": "number | \"ellipsis-start\" | \"ellipsis-end\"",
+    "PaginationWindowMode": "\"all\" | \"right-ellipsis\" | \"left-ellipsis\" | \"both-ellipsis\""
+  },
+  "functions": [
+    {
+      "name": "clampPageSize",
+      "doc": "Clamps a requested page size into [5, 100], defaulting non-positive inputs to 20.",
+      "params": [
+        ["raw", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "raw", 0], 20],
+        [["number/lessThan", "raw", 5], 5],
+        [["number/greaterThan", "raw", 100], 100],
+        ["else", ["number/floor", "raw"]]
+      ]
+    },
+    {
+      "name": "computeTotalPages",
+      "doc": "Computes total page count >= 1 from total item count and page size.",
+      "params": [
+        ["total", "number"],
+        ["pageSize", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "total", 0], 1],
+        [["number/lessThanOrEqualTo", "pageSize", 0], 1],
+        [
+          "else",
+          [
+            "number/floor",
+            [
+              "number/divide",
+              ["number/subtract", ["number/add", "total", "pageSize"], 1],
+              "pageSize"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampPage",
+      "doc": "Clamps a 1-based page number into [1, max(1, totalPages)].",
+      "params": [
+        ["raw", "number"],
+        ["totalPages", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "totalPages", 1], 1],
+        [["number/lessThan", "raw", 1], 1],
+        [["number/greaterThan", "raw", "totalPages"], ["number/floor", "totalPages"]],
+        ["else", ["number/floor", "raw"]]
+      ]
+    },
+    {
+      "name": "computePageRangeStart",
+      "doc": "Returns the 1-based start item index on the given page, or 0 when total <= 0.",
+      "params": [
+        ["total", "number"],
+        ["page", "number"],
+        ["pageSize", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "total", 0], 0],
+        [
+          "else",
+          [
+            "number/add",
+            ["number/multiply", ["number/subtract", "page", 1], "pageSize"],
+            1
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computePageRangeEnd",
+      "doc": "Returns the 1-based inclusive end item index on the given page, or 0 when total <= 0.",
+      "params": [
+        ["total", "number"],
+        ["page", "number"],
+        ["pageSize", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "total", 0], 0],
+        [
+          ["number/greaterThan", ["number/multiply", "page", "pageSize"], "total"],
+          "total"
+        ],
+        ["else", ["number/multiply", "page", "pageSize"]]
+      ]
+    },
+    {
+      "name": "shouldShowPaginationControls",
+      "doc": "Returns true iff pagination navigation or page-size switching is meaningful (more than one page or total exceeds the smallest size option).",
+      "params": [
+        ["total", "number"],
+        ["totalPages", "number"],
+        ["minPageSizeOption", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/greaterThan", "totalPages", 1],
+        ["number/greaterThan", "total", "minPageSizeOption"]
+      ]
+    },
+    {
+      "name": "computePaginationMaxSlots",
+      "doc": "Returns the exact fixed maximum slot budget (2 * siblingCount + 5) for compact ellipsis pagination.",
+      "params": [
+        ["siblingCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "siblingCount", 0], 5],
+        [
+          "else",
+          [
+            "number/add",
+            ["number/multiply", 2, ["number/floor", "siblingCount"]],
+            5
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computePaginationWindowMode",
+      "doc": "Determines which compact ellipsis pattern to render so total slot count stays constant at min(totalPages, 2*s + 5) with zero single-page ellipses.",
+      "params": [
+        ["currentPage", "number"],
+        ["totalPages", "number"],
+        ["siblingCount", "number"]
+      ],
+      "returns": "PaginationWindowMode",
+      "body": [
+        "cond",
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "totalPages",
+            ["computePaginationMaxSlots", "siblingCount"]
+          ],
+          ["quote", "all"]
+        ],
+        [
+          [
+            "and",
+            [
+              "number/lessThanOrEqualTo",
+              ["number/subtract", "currentPage", "siblingCount"],
+              3
+            ],
+            [
+              "number/lessThan",
+              ["number/add", "currentPage", "siblingCount"],
+              ["number/subtract", "totalPages", 2]
+            ]
+          ],
+          ["quote", "right-ellipsis"]
+        ],
+        [
+          [
+            "and",
+            [
+              "number/greaterThan",
+              ["number/subtract", "currentPage", "siblingCount"],
+              3
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              ["number/add", "currentPage", "siblingCount"],
+              ["number/subtract", "totalPages", 2]
+            ]
+          ],
+          ["quote", "left-ellipsis"]
+        ],
+        [
+          [
+            "and",
+            [
+              "number/greaterThan",
+              ["number/subtract", "currentPage", "siblingCount"],
+              3
+            ],
+            [
+              "number/lessThan",
+              ["number/add", "currentPage", "siblingCount"],
+              ["number/subtract", "totalPages", 2]
+            ]
+          ],
+          ["quote", "both-ellipsis"]
+        ],
+        ["else", ["quote", "all"]]
+      ]
+    },
+    {
+      "name": "appendPageRange",
+      "doc": "Tail-recursively appends integer page numbers [cur..endPage] onto acc.",
+      "export": false,
+      "params": [
+        ["cur", "number"],
+        ["endPage", "number"],
+        ["acc", "readonly PaginationSlot[]"]
+      ],
+      "returns": "readonly PaginationSlot[]",
+      "body": [
+        "cond",
+        [["number/greaterThan", "cur", "endPage"], "acc"],
+        [
+          "else",
+          [
+            "appendPageRange",
+            ["number/add", "cur", 1],
+            "endPage",
+            ["array/concat", "acc", ["array/make", "cur"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildPaginationSlots",
+      "doc": "Builds the ordered compact page-number and ellipsis slots for a pagination bar, always containing page 1, currentPage, and totalPages with fixed max width 2*siblingCount + 5.",
+      "params": [
+        ["rawPage", "number"],
+        ["rawTotalPages", "number"],
+        ["rawSiblingCount", "number", 1]
+      ],
+      "returns": "readonly PaginationSlot[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "totalPages",
+          [
+            "cond",
+            [["number/lessThan", "rawTotalPages", 1], 1],
+            ["else", ["number/floor", "rawTotalPages"]]
+          ]
+        ],
+        ["define", "page", ["clampPage", "rawPage", "totalPages"]],
+        [
+          "define",
+          "sib",
+          [
+            "cond",
+            [["number/lessThan", "rawSiblingCount", 0], 0],
+            ["else", ["number/floor", "rawSiblingCount"]]
+          ]
+        ],
+        ["define", "mode", ["computePaginationWindowMode", "page", "totalPages", "sib"]],
+        [
+          "cond",
+          [
+            ["=", "mode", ["quote", "all"]],
+            ["appendPageRange", 1, "totalPages", ["array/make"]]
+          ],
+          [
+            ["=", "mode", ["quote", "right-ellipsis"]],
+            [
+              "array/concat",
+              [
+                "appendPageRange",
+                1,
+                ["number/add", 3, ["number/multiply", 2, "sib"]],
+                ["array/make"]
+              ],
+              ["array/make", ["quote", "ellipsis-end"], "totalPages"]
+            ]
+          ],
+          [
+            ["=", "mode", ["quote", "left-ellipsis"]],
+            [
+              "appendPageRange",
+              ["number/subtract", "totalPages", ["number/add", 2, ["number/multiply", 2, "sib"]]],
+              "totalPages",
+              ["array/make", 1, ["quote", "ellipsis-start"]]
+            ]
+          ],
+          [
+            "else",
+            [
+              "array/concat",
+              [
+                "appendPageRange",
+                ["number/subtract", "page", "sib"],
+                ["number/add", "page", "sib"],
+                ["array/make", 1, ["quote", "ellipsis-start"]]
+              ],
+              ["array/make", ["quote", "ellipsis-end"], "totalPages"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampPageSize always returns a value within [5, 100] for every integer input",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?s"],
+          [
+            "and",
+            ["schema/fits?", "?s", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampPageSize", "?s"], 5],
+              ["number/greaterThan", ["clampPageSize", "?s"], 100]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampPage always returns a page within [1, max(1, totalPages)] for every integer input",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p", "?tp"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?tp", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampPage", "?p", "?tp"], 1],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?tp", 1],
+                ["number/greaterThan", ["clampPage", "?p", "?tp"], "?tp"]
+              ],
+              [
+                "and",
+                ["number/lessThan", "?tp", 1],
+                ["not", ["=", ["clampPage", "?p", "?tp"], 1]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeTotalPages returns 1 for non-positive inputs and exact ceiling >= 1 across representative totals and canonical page sizes",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?t", "?s"],
+            [
+              "and",
+              ["schema/fits?", "?t", "value/integer?"],
+              ["schema/fits?", "?s", "value/integer?"],
+              ["or", ["number/lessThanOrEqualTo", "?t", 0], ["number/lessThanOrEqualTo", "?s", 0]],
+              ["not", ["=", ["computeTotalPages", "?t", "?s"], 1]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?t", "?s"],
+            [
+              "and",
+              ["in", "?t", ["quote", [1, 5, 10, 11, 20, 67, 100, 265, 1000]]],
+              ["in", "?s", ["quote", [5, 10, 20, 50, 100]]],
+              [
+                "or",
+                ["number/lessThan", ["computeTotalPages", "?t", "?s"], 1],
+                ["number/lessThan", ["number/multiply", ["computeTotalPages", "?t", "?s"], "?s"], "?t"],
+                [
+                  "number/greaterThanOrEqualTo",
+                  ["number/multiply", ["number/subtract", ["computeTotalPages", "?t", "?s"], 1], "?s"],
+                  "?t"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computePageRangeStart and computePageRangeEnd return valid non-empty inclusive bounds within [1, total] for any non-empty page",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?t", "?p", "?s"],
+          [
+            "and",
+            ["schema/fits?", "?t", "value/integer?"],
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?s", "value/integer?"],
+            ["in", "?s", ["quote", [5, 10, 20, 50, 100]]],
+            ["number/greaterThanOrEqualTo", "?t", 1],
+            ["number/greaterThanOrEqualTo", "?p", 1],
+            ["number/lessThanOrEqualTo", ["number/multiply", ["number/subtract", "?p", 1], "?s"], ["number/subtract", "?t", 1]],
+            [
+              "or",
+              ["number/lessThan", ["computePageRangeStart", "?t", "?p", "?s"], 1],
+              ["number/greaterThan", ["computePageRangeStart", "?t", "?p", "?s"], ["computePageRangeEnd", "?t", "?p", "?s"]],
+              ["number/greaterThan", ["computePageRangeEnd", "?t", "?p", "?s"], "?t"],
+              [
+                "number/greaterThan",
+                ["number/add", ["number/subtract", ["computePageRangeEnd", "?t", "?p", "?s"], ["computePageRangeStart", "?t", "?p", "?s"]], 1],
+                "?s"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computePaginationWindowMode never inserts ellipses when totalPages <= 7 with siblingCount 1 and always partitions larger ranges",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p", "?tp"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?tp", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?tp", 1],
+            ["number/greaterThanOrEqualTo", "?p", 1],
+            ["number/lessThanOrEqualTo", "?p", "?tp"],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?tp", 7],
+                ["not", ["=", ["computePaginationWindowMode", "?p", "?tp", 1], ["quote", "all"]]]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?tp", 7],
+                ["=", ["computePaginationWindowMode", "?p", "?tp", 1], ["quote", "all"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildPaginationSlots emits exact fixed slot counts and always includes page 1, current page, and last page",
+      "goal": [
+        "and",
+        ["=", ["buildPaginationSlots", 4, 7, 1], ["quote", [1, 2, 3, 4, 5, 6, 7]]],
+        ["=", ["buildPaginationSlots", 1, 12, 1], ["quote", [1, 2, 3, 4, 5, "ellipsis-end", 12]]],
+        ["=", ["buildPaginationSlots", 6, 12, 1], ["quote", [1, "ellipsis-start", 5, 6, 7, "ellipsis-end", 12]]],
+        ["=", ["buildPaginationSlots", 11, 12, 1], ["quote", [1, "ellipsis-start", 8, 9, 10, 11, 12]]]
+      ]
+    },
+    {
+      "name": "shouldShowPaginationControls hides redundant controls on small single-page tables and shows them whenever multiple pages exist",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?t", "?tp", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?t", "value/integer?"],
+            ["schema/fits?", "?tp", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?tp", 1],
+                ["number/lessThanOrEqualTo", "?t", "?m"],
+                ["=", ["shouldShowPaginationControls", "?t", "?tp", "?m"], true]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?tp", 1],
+                ["=", ["shouldShowPaginationControls", "?t", "?tp", "?m"], false]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "iteration-velocity-caching",
+      "human",
+      "metrics",
+      "promoted",
+      "history/notes/iteration-velocity-caching.json",
+      "probe:affected-per-test-closure-cache"
+    ]
+  ]
+]

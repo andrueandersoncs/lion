@@ -9,8 +9,11 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import type { CoordSessionPhaseSample } from "@lionlang/cli/runtime";
 import { type AgentRunnerKind, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
+import { recordIterationTimingSafe } from "./iteration-speed-telemetry.ts";
+import { finalizeAndQueueSessionSlowestAspect } from "./session-bottleneck.ts";
 import { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
@@ -496,7 +499,22 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   const dailyRemainingCents = Math.max(0, (charter.budget.dailyMaxCents - ledgerSnap.spentTodayCents));
   const weeklyRemainingCents = Math.max(0, (charter.budget.weeklyMaxCents - ledgerSnap.spentWeekCents));
   const remainingBudgetCents = () => computeRemainingRunBudgetCents(charter.budget.perRunMaxCents, dailyRemainingCents, weeklyRemainingCents, Math.round((totalCostUsd * 100)));
+  const researchStartMs = Date.now();
+  const researchPhaseTotals = new Map<string, number>();
+  let activeResearchPhase: string = "";
+  let activeResearchPhaseStartMs: number = researchStartMs;
+  const flushResearchPhaseTiming = (nextPhase: string) => {
+  const nowPhaseMs = Date.now();
+  if (activeResearchPhase.length > 0) {
+    const deltaPhaseMs = Math.max(0, (nowPhaseMs - activeResearchPhaseStartMs));
+    researchPhaseTotals.set(activeResearchPhase, ((researchPhaseTotals.get(activeResearchPhase) ?? 0) + deltaPhaseMs));
+    recordIterationTimingSafe({ "branch": branchName, "detail": slug, "durationMs": deltaPhaseMs, "loopKind": "research_session", "ok": true, "phase": activeResearchPhase, "source": runId }, { "branch": branchName, "storePath": options.storePath });
+  }
+  activeResearchPhase = nextPhase;
+  activeResearchPhaseStartMs = nowPhaseMs;
+};
   const persistPhase = (phaseName: "agent" | "failed" | "landed" | "merged" | "prefetch" | "queued" | "queued_merge" | "repair" | "review" | "staged" | "verify") => {
+  flushResearchPhaseTiming(phaseName);
   try {
     {
       mkdirSync(reportDir, { "recursive": true });
@@ -780,5 +798,17 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   }
   updateInboxLeadStatus(repoRoot, options.leadId, options.url, meta, inboxStatusFromTerminalPhase(terminalPhase), branchName, `${audit.scorecard.passedCount}/${audit.scorecard.totalCount}`);
   process.stderr.write(`[research] finished ${slug}: ok=${ok} phase=${terminalPhase} score=${audit.scorecard.passedCount}/${audit.scorecard.totalCount} branch=${branchName}\n`);
+  try {
+    flushResearchPhaseTiming("");
+    const phaseSamples = [] as CoordSessionPhaseSample[];
+    for (const entry of researchPhaseTotals.entries()) {
+      if (entry[1] > 0) {
+        phaseSamples.push({ "durationMs": entry[1], "loopKind": "research_session", "phase": entry[0] });
+      }
+    }
+    await finalizeAndQueueSessionSlowestAspect(repoRoot, options.storePath, { "branch": branchName, "completedAtMs": Date.now(), "explicitPhases": phaseSamples, "sessionId": runId, "sessionKind": "research_session", "startedAtMs": researchStartMs });
+  } catch (_resSlowErr) {
+    undefined;
+  }
   return finalReport;
 };

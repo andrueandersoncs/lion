@@ -48,6 +48,7 @@ import {
   parseUnclaimedCommitsOutput,
   parseWorktreeList,
   planPreCommitMergeRegen,
+  touchesSpecManifestFiles,
 } from "./src/merge-main.ts";
 import { findUnmappedDiskTests, readRawMap, testFiles } from "./src/reach.ts";
 import {
@@ -414,6 +415,28 @@ const checkPreRegenMergeGuards = (
   return undefined;
 };
 
+const collectMergeFilesToStage = (
+  plan: ReturnType<typeof planPreCommitMergeRegen>,
+  specTargets: ReadonlySet<string>,
+  generatedTargets: ReadonlySet<string>,
+  touchesSpecManifest: boolean
+): Set<string> =>
+  new Set<string>([
+    ...plan.generatedPathsToStage,
+    ...(plan.needsExtract ? collectExtractedTargetsToStage(specTargets) : []),
+    ...(touchesSpecManifest
+      ? [SPEC_TARGETS_MANIFEST_FILE, ".gitattributes", "biome.jsonc"]
+      : []),
+    ...(plan.needsReanchor ? ["packages/metrics/src/mutations.ts"] : []),
+    ...(plan.needsDocs
+      ? collectOutputsToStage(generatedTargets, isDocGeneratedPath)
+      : []),
+    ...(plan.needsArtifacts
+      ? collectOutputsToStage(generatedTargets, isArtifactGeneratedPath)
+      : []),
+    ...(plan.needsHistory ? HISTORY_OUTPUT_FILES : []),
+  ]);
+
 const finalizeStagedMerge = (
   allowLiftedClobberSkip = false
 ): {
@@ -451,59 +474,26 @@ const finalizeStagedMerge = (
   }
   const conflictKind: MergeConflictKind =
     plan.generatedPathsToStage.length > 0 ? "generated" : "none";
-  if (!runPreCommitRegenSteps(plan)) {
-    return { conflictKind, ok: false };
-  }
-  const toStage = new Set<string>(plan.generatedPathsToStage);
-  if (plan.needsExtract) {
-    for (const file of collectExtractedTargetsToStage(specTargets)) {
-      toStage.add(file);
-    }
-  }
-  const touchesSpecManifest = [
+  const touchesSpecManifest = touchesSpecManifestFiles([
     ...changedFiles,
     ...sentinelPaths,
     ...plan.generatedPathsToStage,
-  ].some(
-    (file) =>
-      file.startsWith("specs/") ||
-      file === SPEC_TARGETS_MANIFEST_FILE ||
-      file === ".gitattributes" ||
-      file === "biome.jsonc"
-  );
+  ]);
   if (touchesSpecManifest) {
     console.log(
-      "Synchronizing policy/spec-targets.json, .gitattributes, and biome.jsonc before merge commit..."
+      "Synchronizing policy/spec-targets.json, .gitattributes, and biome.jsonc before merge regen..."
     );
     syncSpecTargetManifest(REPOSITORY, false);
-    toStage.add(SPEC_TARGETS_MANIFEST_FILE);
-    toStage.add(".gitattributes");
-    toStage.add("biome.jsonc");
   }
-  if (plan.needsReanchor) {
-    toStage.add("packages/metrics/src/mutations.ts");
+  if (!runPreCommitRegenSteps(plan)) {
+    return { conflictKind, ok: false };
   }
-  if (plan.needsDocs) {
-    for (const file of collectOutputsToStage(
-      generatedTargets,
-      isDocGeneratedPath
-    )) {
-      toStage.add(file);
-    }
-  }
-  if (plan.needsArtifacts) {
-    for (const file of collectOutputsToStage(
-      generatedTargets,
-      isArtifactGeneratedPath
-    )) {
-      toStage.add(file);
-    }
-  }
-  if (plan.needsHistory) {
-    for (const file of HISTORY_OUTPUT_FILES) {
-      toStage.add(file);
-    }
-  }
+  const toStage = collectMergeFilesToStage(
+    plan,
+    specTargets,
+    generatedTargets,
+    touchesSpecManifest
+  );
   if (toStage.size > 0 && !runChecked(REPOSITORY, "git", ["add", ...toStage])) {
     return { conflictKind, ok: false };
   }

@@ -946,21 +946,55 @@
               ]
             ],
             [
-              "readJson",
+              "??",
               [
-                "join",
-                "repository",
-                "SKILL",
+                "cond",
                 [
-                  "quote",
-                  "assets"
+                  [
+                    "=",
+                    [
+                      ".",
+                      "scripts",
+                      "legacyUtcShims"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "undefined"
+                  ]
                 ],
                 [
-                  "template",
-                  "name",
+                  "else",
+                  [
+                    "index",
+                    [
+                      ".",
+                      "scripts",
+                      "legacyUtcShims"
+                    ],
+                    "name"
+                  ]
+                ]
+              ],
+              [
+                "readJson",
+                [
+                  "join",
+                  "repository",
+                  "SKILL",
                   [
                     "quote",
-                    ".json"
+                    "assets"
+                  ],
+                  [
+                    "template",
+                    "name",
+                    [
+                      "quote",
+                      ".json"
+                    ]
                   ]
                 ]
               ]

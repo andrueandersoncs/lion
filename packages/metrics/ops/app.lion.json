@@ -5445,115 +5445,24 @@
         ],
         [
           "define",
-          "prev_page",
+          "aria_label",
           [
-            "cond",
+            "string/concat",
             [
-              [
-                "number/greaterThan",
-                "page",
-                1
-              ],
-              [
-                "number/subtract",
-                "page",
-                1
-              ]
+              "quote",
+              "Pagination · Page "
             ],
             [
-              "else",
-              1
-            ]
-          ]
-        ],
-        [
-          "define",
-          "next_page",
-          [
-            "cond",
-            [
-              [
-                "number/lessThan",
-                "page",
-                "total_pages"
-              ],
-              [
-                "number/add",
-                "page",
-                1
-              ]
+              "number/toString",
+              "page"
             ],
             [
-              "else",
+              "quote",
+              " / "
+            ],
+            [
+              "number/toString",
               "total_pages"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "range_label",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "total",
-                0
-              ],
-              [
-                "quote",
-                "0 items · Page 1 / 1"
-              ]
-            ],
-            [
-              "else",
-              [
-                "string/concat",
-                [
-                  "quote",
-                  "Showing "
-                ],
-                [
-                  "number/toString",
-                  [
-                    "number/add",
-                    "start_idx",
-                    1
-                  ]
-                ],
-                [
-                  "quote",
-                  "–"
-                ],
-                [
-                  "number/toString",
-                  "end_idx"
-                ],
-                [
-                  "quote",
-                  " of "
-                ],
-                [
-                  "number/toString",
-                  "total"
-                ],
-                [
-                  "quote",
-                  " · Page "
-                ],
-                [
-                  "number/toString",
-                  "page"
-                ],
-                [
-                  "quote",
-                  " / "
-                ],
-                [
-                  "number/toString",
-                  "total_pages"
-                ]
-              ]
             ]
           ]
         ],
@@ -5562,7 +5471,7 @@
           {
             "gap": [
               "quote",
-              "xs"
+              "sm"
             ],
             "id": [
               "string/concat",
@@ -5578,12 +5487,9 @@
             "next_props"
           ],
           [
-            "ui/row",
+            "ui/pagination",
             {
-              "gap": [
-                "quote",
-                "xs"
-              ],
+              "ariaLabel": "aria_label",
               "id": [
                 "string/concat",
                 [
@@ -5591,232 +5497,33 @@
                   "pg-bar-"
                 ],
                 "table_key"
-              ]
-            },
-            [
-              "ui/text",
-              {
-                "id": [
-                  "string/concat",
-                  [
-                    "quote",
-                    "pg-info-"
-                  ],
-                  "table_key"
-                ],
-                "tone": [
+              ],
+              "onPageChange": {
+                "tableKey": "table_key",
+                "type": [
                   "quote",
-                  "muted"
+                  "set-page"
                 ]
               },
-              "range_label"
-            ],
-            [
-              "ui/button",
-              {
-                "action": {
-                  "page": "prev_page",
-                  "tableKey": "table_key",
-                  "type": [
-                    "quote",
-                    "set-page"
-                  ]
-                },
-                "disabled": [
-                  "number/lessThanOrEqualTo",
-                  "page",
-                  1
-                ],
-                "id": [
-                  "string/concat",
-                  [
-                    "quote",
-                    "pg-prev-"
-                  ],
-                  "table_key"
-                ],
-                "label": [
+              "onPageSizeChange": {
+                "tableKey": "table_key",
+                "type": [
                   "quote",
-                  "Prev"
-                ],
-                "variant": [
-                  "quote",
-                  "ghost"
+                  "set-page-size"
                 ]
-              }
-            ],
-            [
-              "ui/button",
-              {
-                "action": {
-                  "page": "next_page",
-                  "tableKey": "table_key",
-                  "type": [
-                    "quote",
-                    "set-page"
-                  ]
-                },
-                "disabled": [
-                  "number/greaterThanOrEqualTo",
-                  "page",
-                  "total_pages"
-                ],
-                "id": [
-                  "string/concat",
-                  [
-                    "quote",
-                    "pg-next-"
-                  ],
-                  "table_key"
-                ],
-                "label": [
-                  "quote",
-                  "Next"
-                ],
-                "variant": [
-                  "quote",
-                  "ghost"
-                ]
-              }
-            ],
-            [
-              "ui/button",
-              {
-                "action": {
-                  "pageSize": 10,
-                  "tableKey": "table_key",
-                  "type": [
-                    "quote",
-                    "set-page-size"
-                  ]
-                },
-                "id": [
-                  "string/concat",
-                  [
-                    "quote",
-                    "pg-sz10-"
-                  ],
-                  "table_key"
-                ],
-                "label": [
-                  "quote",
-                  "10/pg"
-                ],
-                "variant": [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      "size",
-                      10
-                    ],
-                    [
-                      "quote",
-                      "secondary"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      "ghost"
-                    ]
-                  ]
-                ]
-              }
-            ],
-            [
-              "ui/button",
-              {
-                "action": {
-                  "pageSize": 20,
-                  "tableKey": "table_key",
-                  "type": [
-                    "quote",
-                    "set-page-size"
-                  ]
-                },
-                "id": [
-                  "string/concat",
-                  [
-                    "quote",
-                    "pg-sz20-"
-                  ],
-                  "table_key"
-                ],
-                "label": [
-                  "quote",
-                  "20/pg"
-                ],
-                "variant": [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      "size",
-                      20
-                    ],
-                    [
-                      "quote",
-                      "secondary"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      "ghost"
-                    ]
-                  ]
-                ]
-              }
-            ],
-            [
-              "ui/button",
-              {
-                "action": {
-                  "pageSize": 50,
-                  "tableKey": "table_key",
-                  "type": [
-                    "quote",
-                    "set-page-size"
-                  ]
-                },
-                "id": [
-                  "string/concat",
-                  [
-                    "quote",
-                    "pg-sz50-"
-                  ],
-                  "table_key"
-                ],
-                "label": [
-                  "quote",
-                  "50/pg"
-                ],
-                "variant": [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      "size",
-                      50
-                    ],
-                    [
-                      "quote",
-                      "secondary"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "quote",
-                      "ghost"
-                    ]
-                  ]
-                ]
-              }
-            ]
+              },
+              "page": "page",
+              "pageSize": "size",
+              "pageSizes": [
+                "array/make",
+                10,
+                20,
+                50,
+                100
+              ],
+              "total": "total",
+              "totalPages": "total_pages"
+            }
           ]
         ]
       ]
@@ -7662,6 +7369,37 @@
         ],
         [
           "define",
+          "sess_comps",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "ad",
+                null
+              ],
+              [
+                "array/make"
+              ]
+            ],
+            [
+              "else",
+              [
+                "object/get",
+                "ad",
+                [
+                  "quote",
+                  "sessionCompletions"
+                ],
+                [
+                  "array/make"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "ispd",
           [
             "cond",
@@ -9150,6 +8888,271 @@
                                 "quote",
                                 "%"
                               ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  },
+                  10
+                ]
+              ],
+              [
+                "else",
+                null
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    "array/length",
+                    "sess_comps"
+                  ],
+                  0
+                ],
+                [
+                  "paginate_table",
+                  [
+                    "quote",
+                    "ops-session-bottlenecks-table"
+                  ],
+                  {
+                    "columns": [
+                      "array/make",
+                      {
+                        "key": [
+                          "quote",
+                          "session"
+                        ],
+                        "label": [
+                          "quote",
+                          "Completed Session"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "kind"
+                        ],
+                        "label": [
+                          "quote",
+                          "Boundary"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "aspect"
+                        ],
+                        "label": [
+                          "quote",
+                          "Slowest Aspect"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "dur"
+                        ],
+                        "label": [
+                          "quote",
+                          "Duration"
+                        ]
+                      },
+                      {
+                        "key": [
+                          "quote",
+                          "queued"
+                        ],
+                        "label": [
+                          "quote",
+                          "Auto-Queued Optimization"
+                        ]
+                      }
+                    ],
+                    "id": [
+                      "quote",
+                      "ops-session-bottlenecks-table"
+                    ],
+                    "rowKey": [
+                      "quote",
+                      "id"
+                    ],
+                    "rows": [
+                      "array/map",
+                      "sess_comps",
+                      [
+                        "lambda",
+                        [
+                          "sc"
+                        ],
+                        [
+                          "begin",
+                          [
+                            "define",
+                            "cid",
+                            [
+                              "object/get",
+                              "sc",
+                              [
+                                "quote",
+                                "completionId"
+                              ],
+                              [
+                                "quote",
+                                "sc"
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "eq",
+                            [
+                              "object/get",
+                              "sc",
+                              [
+                                "quote",
+                                "enqueuedTaskId"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          {
+                            "aspect": [
+                              "string/concat",
+                              [
+                                "object/get",
+                                "sc",
+                                [
+                                  "quote",
+                                  "slowestLoop"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ],
+                              [
+                                "quote",
+                                ":"
+                              ],
+                              [
+                                "object/get",
+                                "sc",
+                                [
+                                  "quote",
+                                  "slowestPhase"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            "dur": [
+                              "fmt_dur",
+                              [
+                                "object/get",
+                                "sc",
+                                [
+                                  "quote",
+                                  "slowestDurationMs"
+                                ],
+                                0
+                              ]
+                            ],
+                            "id": "cid",
+                            "kind": [
+                              "object/get",
+                              "sc",
+                              [
+                                "quote",
+                                "sessionKind"
+                              ],
+                              [
+                                "quote",
+                                "session"
+                              ]
+                            ],
+                            "queued": [
+                              "ui/badge",
+                              {
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-sc-badge-"
+                                  ],
+                                  "cid"
+                                ],
+                                "tone": [
+                                  "cond",
+                                  [
+                                    [
+                                      "=",
+                                      "eq",
+                                      [
+                                        "quote",
+                                        ""
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "warn"
+                                    ]
+                                  ],
+                                  [
+                                    "else",
+                                    [
+                                      "quote",
+                                      "ok"
+                                    ]
+                                  ]
+                                ]
+                              },
+                              [
+                                "cond",
+                                [
+                                  [
+                                    "=",
+                                    "eq",
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ],
+                                  [
+                                    "quote",
+                                    "Pending Conductor drain"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  "eq"
+                                ]
+                              ]
+                            ],
+                            "session": [
+                              "short_text",
+                              [
+                                "object/get",
+                                "sc",
+                                [
+                                  "quote",
+                                  "sessionId"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ],
+                              40
                             ]
                           }
                         ]
@@ -25520,43 +25523,61 @@
                     ]
                   ],
                   [
-                    "string/concat",
+                    "cond",
                     [
-                      "quote",
-                      "Showing "
-                    ],
-                    [
-                      "number/toString",
                       [
-                        "array/length",
-                        "filtered_roadmap"
+                        "=",
+                        [
+                          "array/length",
+                          "filtered_roadmap"
+                        ],
+                        [
+                          "array/length",
+                          "roadmap"
+                        ]
+                      ],
+                      [
+                        "string/concat",
+                        [
+                          "number/toString",
+                          [
+                            "array/length",
+                            "roadmap"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " open candidates awaiting promotion"
+                        ]
                       ]
                     ],
                     [
-                      "quote",
-                      " of "
-                    ],
-                    [
-                      "number/toString",
+                      "else",
                       [
-                        "array/length",
-                        "filtered_roadmap"
+                        "string/concat",
+                        [
+                          "number/toString",
+                          [
+                            "array/length",
+                            "filtered_roadmap"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " matching of "
+                        ],
+                        [
+                          "number/toString",
+                          [
+                            "array/length",
+                            "roadmap"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " total candidates"
+                        ]
                       ]
-                    ],
-                    [
-                      "quote",
-                      " matching ("
-                    ],
-                    [
-                      "number/toString",
-                      [
-                        "array/length",
-                        "roadmap"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      " total candidates)"
                     ]
                   ]
                 ],

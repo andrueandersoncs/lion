@@ -13,6 +13,7 @@ import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import {
   buildOpsDashboardUi,
   createDefaultOpsUiState,
+  resolveOpsActionMeta,
   runOpsFormalVerification,
 } from "../ops-ui.ts";
 import { resolveSharedQaMediaDir } from "../qa-video-capture.ts";
@@ -175,7 +176,16 @@ describe("Mission Control Autonomy Upgrade: pagination, QA video, goals, visibil
             readonly tree: unknown;
           };
           expect(pageJson.ok).toBe(true);
-          expect(JSON.stringify(pageJson.tree)).toContain("Page 2 /");
+          const treeJson = JSON.stringify(pageJson.tree);
+          expect(treeJson).toContain("Page 2 /");
+          expect(treeJson).toContain('"$ui":"pagination"');
+          expect(treeJson).not.toContain("10/pg");
+          expect(
+            resolveOpsActionMeta("set-page", "queue", "queue").showToast
+          ).toBe(false);
+          expect(
+            resolveOpsActionMeta("set-page-size", "queue", "queue").showToast
+          ).toBe(false);
 
           // 4. Goal steering, feedback & hill-climbing action
           const fbAct = await fetch(
@@ -236,6 +246,23 @@ describe("Mission Control Autonomy Upgrade: pagination, QA video, goals, visibil
           expect(JSON.stringify(holePayload.tree)).toContain(
             "typed-hole-incomplete"
           );
+
+          // Verify formal pagination proofs and TLA+ models are live
+          const formalResults = runOpsFormalVerification(process.cwd());
+          for (const proofName of [
+            "pagination:slot_window_bounds",
+            "pagination:range_invariants",
+            "pagination:fixed_slot_width_smt",
+            "pagination:active_pill_wcag_aa_bounds",
+            "tla:pagination_state_safety",
+            "tla:buggy_unclamped_page_size_counterexample",
+            "tla:pagination_target_reachability_liveness",
+            "tla:pagination_controls_refines",
+          ]) {
+            const match = formalResults.find((r) => r.name === proofName);
+            expect(match?.holds).toBe(true);
+            expect(match?.valid).toBe(true);
+          }
 
           // 6. Snapshot visibility + verifyUiTree across ALL 7 tabs
           const snap = await collectOpsSnapshot({
