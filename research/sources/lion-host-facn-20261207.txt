@@ -1,0 +1,36 @@
+# Lion FateDB host audit (commit 1eafe20d, @lionlang/core 0.27.0)
+
+1. BASELINE CORE PURITY & EDGE STORAGE PRIMITIVES
+core_non_test_ts_files=187
+core_cloudflare_runtime_io_files=0
+core_has_durable_object_store_interface=true
+cli_has_s3_r2_sigv4_store=true
+core_has_read_replica_consistency=true
+core_has_lsm_spine_bloom_and_numeric_zones=true
+cli_has_tenant_host_lru_and_hibernation=true
+
+2. REACTIVE PROJECTIONS, EDGE FETCH ADAPTER & READ TOKENS
+server_has_sse_watch=true
+cli_has_durable_watermark_projections_and_dlq=false
+server_uses_node_http=true
+server_exports_web_fetch_handler=false
+server_has_batched_eval_many=false
+client_has_causal_read_token_propagation=false
+
+3. GRANTS, MCP AUTH, HEADER SCHEMA & OBSERVABILITY
+admission_has_api_key_allowlist_and_delegation=true
+admission_has_explicit_deny_over_wildcard=false
+server_has_oauth21_metadata_or_jwks_auth=false
+spine_has_header_only_tag_counts=false
+spine_has_utf16_truncated_string_bounds=false
+specs_spine_lines=4635
+specs_prolly_lines=9544
+specs_spine_and_prolly_total_lines=14179
+server_has_embedded_console_ui_route=false
+server_has_latency_percentile_observability_route=false
+cli_mcp_protocol_tool_count=18
+
+4. FORMAL VERIFICATION & POLICY SURFACE
+specs_lion_json_files=708
+policy_invariant_files=64
+policy_enforces_mandatory_bug_model_per_spec=false
