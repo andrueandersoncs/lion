@@ -629,7 +629,7 @@
     },
     {
       "name": "shouldTriggerScheduledResearch",
-      "doc": "Fail-closed guard for autonomous scheduled research cycles: returns true iff intervalMin > 0, no overlapping research/scout process is running, both daily and weekly charter budgets have remaining headroom, and elapsedMs >= intervalMin * 60000.",
+      "doc": "Fail-closed guard for autonomous scheduled research cycles: returns true iff intervalMin > 0, no overlapping research/scout process is running, optional positive daily/weekly caps have remaining headroom (<= 0 means uncapped/subscription mode), and elapsedMs >= intervalMin * 60000.",
       "params": [
         [
           "intervalMin",
@@ -674,24 +674,30 @@
           0
         ],
         [
-          "number/greaterThan",
-          "dailyCapCents",
-          0
+          "or",
+          [
+            "number/lessThanOrEqualTo",
+            "dailyCapCents",
+            0
+          ],
+          [
+            "number/lessThan",
+            "spentTodayCents",
+            "dailyCapCents"
+          ]
         ],
         [
-          "number/greaterThan",
-          "weeklyCapCents",
-          0
-        ],
-        [
-          "number/lessThan",
-          "spentTodayCents",
-          "dailyCapCents"
-        ],
-        [
-          "number/lessThan",
-          "spentWeekCents",
-          "weeklyCapCents"
+          "or",
+          [
+            "number/lessThanOrEqualTo",
+            "weeklyCapCents",
+            0
+          ],
+          [
+            "number/lessThan",
+            "spentWeekCents",
+            "weeklyCapCents"
+          ]
         ],
         [
           "number/greaterThanOrEqualTo",
@@ -1628,7 +1634,7 @@
     {
       "name": "shouldAutoHarvestResearchInbox",
       "export": true,
-      "doc": "Decides whether scheduled autonomous research should auto-harvest uncovered MAP-Elites frontier leads when the inbox is empty, strictly guarded by daily and weekly charter spend caps.",
+      "doc": "Decides whether scheduled autonomous research should auto-harvest uncovered MAP-Elites frontier leads when the inbox is empty (non-positive dailyCapCents/weeklyCapCents means uncapped subscription mode).",
       "params": [
         [
           "queuedInboxCount",
@@ -1678,24 +1684,30 @@
           0
         ],
         [
-          "number/greaterThan",
-          "dailyCapCents",
-          0
+          "or",
+          [
+            "number/lessThanOrEqualTo",
+            "dailyCapCents",
+            0
+          ],
+          [
+            "number/lessThan",
+            "spentTodayCents",
+            "dailyCapCents"
+          ]
         ],
         [
-          "number/greaterThan",
-          "weeklyCapCents",
-          0
-        ],
-        [
-          "number/lessThan",
-          "spentTodayCents",
-          "dailyCapCents"
-        ],
-        [
-          "number/lessThan",
-          "spentWeekCents",
-          "weeklyCapCents"
+          "or",
+          [
+            "number/lessThanOrEqualTo",
+            "weeklyCapCents",
+            0
+          ],
+          [
+            "number/lessThan",
+            "spentWeekCents",
+            "weeklyCapCents"
+          ]
         ]
       ]
     },
@@ -5156,14 +5168,30 @@
                 0
               ],
               [
-                "number/greaterThanOrEqualTo",
-                "?st",
-                "?dc"
+                "and",
+                [
+                  "number/greaterThan",
+                  "?dc",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?st",
+                  "?dc"
+                ]
               ],
               [
-                "number/greaterThanOrEqualTo",
-                "?sw",
-                "?wc"
+                "and",
+                [
+                  "number/greaterThan",
+                  "?wc",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?sw",
+                  "?wc"
+                ]
               ],
               [
                 "number/lessThan",
@@ -6682,14 +6710,30 @@
                 0
               ],
               [
-                "number/greaterThanOrEqualTo",
-                "?sd",
-                "?dc"
+                "and",
+                [
+                  "number/greaterThan",
+                  "?dc",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?sd",
+                  "?dc"
+                ]
               ],
               [
-                "number/greaterThanOrEqualTo",
-                "?sw",
-                "?wc"
+                "and",
+                [
+                  "number/greaterThan",
+                  "?wc",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?sw",
+                  "?wc"
+                ]
               ]
             ]
           ]

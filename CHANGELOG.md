@@ -319,6 +319,7 @@
 - add missing .gap-xs/.justify-* layout utilities and theme-aware control tokens enforced by a new verifyUiStylesheet Datalog rule (css/missing-layout-gap-token) (`ui-layout-gap-tokens-and-light-theme-controls` is `supported`)
 - Promote pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a formally verified Lion kernel (`ui-pagination-primitive-and-kernel` is `supported`)
 - Unblock and harden Mission Control autonomous research pipeline (`research-autonomy-pipeline-ready` is `supported`)
+- Remove USD spend caps from Mission Control research and default @lionlang/agent runs (`research-spend-caps-removed` is `supported`)
 
 ### Documentation
 
@@ -494,6 +495,7 @@
 - Record the slowest measured aspect of every completed session in lion_session_completions and automatically queue it for optimization in work/task with full provenance across interactive hooks, workers, merge-queue, research, and Mission Control Conductor (`session-slowest-bottleneck-queue-architecture`: `universal-post-session-slowest-bottleneck-queueing` over `prose-only-agents-md-rule`, `static-sla-only-velocity-queueing`)
 - Promote pagination to a first-class @lionlang/ui primitive (ui/pagination) backed by a formally verified Lion kernel (`first-class-verified-ui-pagination`: `ui-pagination-primitive-and-kernel` over `css-margin-bandaid`, `flat-prev-next-only-buttons`)
 - Eliminate all five structural autonomous research pipeline failure classes in Mission Control with formally verified Lion kernels, TLA+ progress/safety models, zombie watchdog recovery, and live charter budget enforcement (`research-autonomy-pipeline-design`: `verified-autonomous-research-pipeline` over `harvest-only-empty-inbox-deadlock`, `dead-end-scout-harvest-cache`, `overloaded-queued-inbox-status`, `unmonitored-zombie-research-runs`, `unenforced-live-per-run-budgets`)
+- Remove USD spend caps across Mission Control research, research/charter.json, and @lionlang/agent default worktree execution because agy runs on a Google Gemini subscription with no measurable dollar spend (`remove-research-spend-caps-design`: `subscription-uncapped-run-and-turn-bounds` over `arbitrary-charter-usd-caps`, `silent-dogfood-15-usd-default-cap`)
 
 ### Rules
 
@@ -688,6 +690,7 @@
 - Every enumerated session completion boundary records its slowest aspect into lion_session_completions and automatically drains deduplicated optimization tasks into work/task, verified by Lion formal/TLA+/define-then-enumerate proofs, AST policy guard, Mission Control visibility, and AGENTS.md Goal #14 (rule `session-slowest-bottleneck-queue-invariant`)
 - Every Lion UI app and all 44 Mission Control tables render first-class ui/pagination backed by a kernel-verified slot-windowing algorithm, complete CSS layout gap tokens, theme-aware control contrast, and formal + TLA+ proofs (rule `ui-pagination-controls-invariant`)
 - Mission Control autonomously refreshes stale research harvests, feeds latest-harvest leads into frontier execution, dispatches pending inbox leads with preserved relatedUrls/notes using disjoint 'pending' vs 'queued_merge' statuses, recovers zombie research runs with WIP checkpoints, orphan worktree cleanup and idempotent ledger recording, enforces live per-run maxBudgetUsd/maxTurns caps, and proves all properties in Lion formal specs, TLA+, and policy/invariants/research-autonomy-pipeline.json (rule `research-autonomy-pipeline-invariant`)
+- Mission Control, research/charter.json, research-execute, research-watchdog, ops-kernel, ops-zero-click-autonomy, and @lionlang/agent never block subscription runs on USD spend caps, bounding autonomous runs strictly by maxTurns, maxCalls, daily/weekly run-count caps, zero-overlap concurrency, and yield circuit breakers (rule `subscription-no-usd-spend-caps-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

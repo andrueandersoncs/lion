@@ -75,9 +75,8 @@
           "_locErr",
           ["undefined"]
         ],
-        ["define", "bd", [".", "options", "budget"]],
-        ["define", "needsHarvest", ["shouldRefreshResearchHarvest", "pendingCount", [".", "options", "uncoveredNiches"], [".", "options", "runningResearch"], [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"], "harvestAgeMs", "freshnessMs"]],
-        ["define", "actionKind", ["selectScheduledResearchAction", "pendingCount", [".", "options", "uncoveredNiches"], [".", "options", "runningResearch"], [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"], "harvestAgeMs", "freshnessMs", "eligibleLeadCount", "dailyDeepDivesToday", "dailyDeepDiveCap"]],
+        ["define", "needsHarvest", ["shouldRefreshResearchHarvest", "pendingCount", [".", "options", "uncoveredNiches"], [".", "options", "runningResearch"], "harvestAgeMs", "freshnessMs"]],
+        ["define", "actionKind", ["selectScheduledResearchAction", "pendingCount", [".", "options", "uncoveredNiches"], [".", "options", "runningResearch"], "harvestAgeMs", "freshnessMs", "eligibleLeadCount", "dailyDeepDivesToday", "dailyDeepDiveCap"]],
         [
           "if",
           ["=", "actionKind", ["quote", "scout"]],
@@ -136,7 +135,7 @@
           }
         ]
       ],
-      "doc": "Plans the next zero-click autonomous research spawn (none | scout | research) using harvest freshness, disjoint pending inbox leads (forwarding --lead-id), harvested + frontier eligible leads, daily caps, and charter budgets.",
+      "doc": "Plans the next zero-click autonomous research spawn (none | scout | research) using harvest freshness, disjoint pending inbox leads (forwarding --lead-id), harvested + frontier eligible leads, and daily deep-dive count caps (zero USD spend caps).",
       "export": true,
       "name": "planOpsScheduledResearchAction",
       "params": [["options", "OpsResearchScheduleInput"]],

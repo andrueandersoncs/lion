@@ -36,7 +36,7 @@
     { "from": "./sources.ts", "names": ["REPOSITORY"] }
   ],
   "interfaces": {
-    "ResearchCharterBudget": "{\n  readonly circuitBreakerMinPromotions: number;\n  readonly circuitBreakerWindow: number;\n  readonly dailyMaxCents: number;\n  readonly perRunMaxCents: number;\n  readonly tier1TriageCostCents: number;\n  readonly tier2DeepDiveCostCents: number;\n  readonly weeklyMaxCents: number;\n}",
+    "ResearchCharterBudget": "{\n  readonly circuitBreakerMinPromotions: number;\n  readonly circuitBreakerWindow: number;\n  readonly dailyMaxCents?: number | undefined;\n  readonly perRunMaxCents?: number | undefined;\n  readonly tier1TriageCostCents?: number | undefined;\n  readonly tier2DeepDiveCostCents?: number | undefined;\n  readonly weeklyMaxCents?: number | undefined;\n}",
     "ResearchCharterSchedule": "{\n  readonly branchPrefix: string;\n  readonly dailyDeepDiveCap: number;\n  readonly digestDir: string;\n  readonly mergeCommand: string;\n  readonly minExplorePct: number;\n  readonly weeklyDeepDiveCap: number;\n}",
     "ResearchCharterLevelPool": "{\n  readonly isolatedPool: boolean;\n  readonly minWeeklySharePct: number;\n}",
     "ResearchCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoPromoteToQueue?: boolean | undefined;\n  readonly budget: ResearchCharterBudget;\n  readonly channels: {\n    readonly demandPullEnabled: boolean;\n    readonly enabled: readonly string[];\n    readonly limitPerChannel: number;\n  };\n  readonly domainWeights: Readonly<Record<string, number>>;\n  readonly inboxPolicy: {\n    readonly alwaysScreenFirst: boolean;\n    readonly inboxPath: string;\n    readonly overrideScoreBonus: number;\n  };\n  readonly levelPools: Readonly<Record<string, ResearchCharterLevelPool>>;\n  readonly mode: string;\n  readonly schedule: ResearchCharterSchedule;\n  readonly version: number;\n}",
@@ -209,12 +209,12 @@
           "allowance",
           [
             "evaluateRunnerCycleAllowance",
-            [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"],
-            [".", [".", "charter", "budget"], "perRunMaxCents"],
+            ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0],
+            ["??", [".", [".", "charter", "budget"], "perRunMaxCents"], 0],
             "spentToday",
-            [".", [".", "charter", "budget"], "dailyMaxCents"],
+            ["??", [".", [".", "charter", "budget"], "dailyMaxCents"], 0],
             "spentWeek",
-            [".", [".", "charter", "budget"], "weeklyMaxCents"],
+            ["??", [".", [".", "charter", "budget"], "weeklyMaxCents"], 0],
             "recentPromotions",
             [".", [".", "charter", "budget"], "circuitBreakerWindow"],
             [".", [".", "charter", "budget"], "circuitBreakerMinPromotions"]
@@ -613,7 +613,7 @@
         [".call", "lines", "push", ["template", ["quote", "# Lion Nonstop Research Digest ("], [".", "result", "cadence"], ["quote", " — "], [".", "result", "dateCompact"], ["quote", ")"]]],
         [".call", "lines", "push", ["quote", ""]],
         [".call", "lines", "push", ["template", ["quote", "- **Governance:** `"], [".", [".", "result", "charter"], "mode"], ["quote", "` (`allowAutoMergeToMain = "], ["if", [".", [".", "result", "charter"], "allowAutoMergeToMain"], ["quote", "true`; 12/12-gate verified branches auto-land via `"], ["quote", "false`; manual `"]], [".", [".", [".", "result", "charter"], "schedule"], "mergeCommand"], ["quote", "` required)"]]],
-        [".call", "lines", "push", ["template", ["quote", "- **Budget & Circuit Breaker:** `"], [".", "result", "allowance"], ["quote", "` (today: "], [".", "result", "spentTodayCents"], ["quote", " / "], [".", [".", [".", "result", "charter"], "budget"], "dailyMaxCents"], ["quote", " cents; week: "], [".", "result", "spentWeekCents"], ["quote", " / "], [".", [".", [".", "result", "charter"], "budget"], "weeklyMaxCents"], ["quote", " cents)"]]],
+        [".call", "lines", "push", ["template", ["quote", "- **Allowance & Circuit Breaker:** `"], [".", "result", "allowance"], ["quote", "` (subscription mode: uncapped USD; daily run cap: "], [".", [".", [".", "result", "charter"], "schedule"], "dailyDeepDiveCap"], ["quote", ", weekly run cap: "], [".", [".", [".", "result", "charter"], "schedule"], "weeklyDeepDiveCap"], ["quote", ")"]]],
         [".call", "lines", "push", ["template", ["quote", "- **Scheduled Deep Dives:** "], [".", [".", "result", "plannedRuns"], "length"], ["quote", " planned (cap: "], [".", "result", "slotsCap"], ["quote", ", explore quota >= "], [".", "result", "exploreQuota"], ["quote", ")"]]],
         [".call", "lines", "push", ["quote", ""]],
         [".call", "lines", "push", ["quote", "## Ranked Deep-Dive Queue (Branch-Isolated)"]],

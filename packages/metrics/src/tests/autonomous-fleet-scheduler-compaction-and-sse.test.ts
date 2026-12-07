@@ -454,10 +454,8 @@ describe("FIFO task scheduler, SQLite auto-compaction, tab-scoped SSE caching, a
         queuedInbox <= 0 &&
           uncovered > 0 &&
           runningScout <= 0 &&
-          dailyCap > 0 &&
-          weeklyCap > 0 &&
-          spentToday < dailyCap &&
-          spentWeek < weeklyCap
+          (dailyCap <= 0 || spentToday < dailyCap) &&
+          (weeklyCap <= 0 || spentWeek < weeklyCap)
       );
       const spawnPlan = decideOpsScheduledResearchSpawn(
         queuedInbox,

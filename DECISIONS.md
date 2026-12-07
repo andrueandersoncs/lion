@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 700 questions have been decided, 439 records explain them, and of what the records assert, 2243 hold when Lion is run, 0 are broken, 875 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 701 questions have been decided, 440 records explain them, and of what the records assert, 2245 hold when Lion is run, 0 are broken, 876 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -706,6 +706,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`session-slowest-bottleneck-queue-architecture`](#session-slowest-bottleneck-queue-architecture) | `universal-post-session-slowest-bottleneck-queueing` | [Post-session slowest-aspect auto-queueing: record and automatically queue the slowest aspect of every completed session for optimization](#session-slowest-bottleneck-queue) |
 | 2026-12-07 | [`first-class-verified-ui-pagination`](#first-class-verified-ui-pagination) | `ui-pagination-primitive-and-kernel` | [First-class verified ui/pagination primitive, CSS gap-token enforcement, and Mission Control pagination overhaul](#ui-pagination-controls) |
 | 2026-12-07 | [`research-autonomy-pipeline-design`](#research-autonomy-pipeline-design) | `verified-autonomous-research-pipeline` | [Unblock and harden Mission Control autonomous research pipeline](#research-autonomy-pipeline) |
+| 2026-12-07 | [`remove-research-spend-caps-design`](#remove-research-spend-caps-design) | `subscription-uncapped-run-and-turn-bounds` | [Remove USD spend caps from Mission Control research and default @lionlang/agent runs](#remove-research-spend-caps) |
 
 <a id="program-representation"></a>
 
@@ -18145,3 +18146,33 @@ Recorded 2026-12-07 in `history/notes/research-autonomy-pipeline.json`.
 - Stated, not checked by running Lion: decided `research-autonomy-pipeline-design`: `verified-autonomous-research-pipeline`. "Eliminate all five structural autonomous research pipeline failure classes in Mission Control with formally verified Lion kernels, TLA+ progress/safety models, zombie watchdog recovery, and live charter budget enforcement"
 - Holds when Lion is run: rule `research-autonomy-pipeline-invariant` holds. "Mission Control autonomously refreshes stale research harvests, feeds latest-harvest leads into frontier execution, dispatches pending inbox leads with preserved relatedUrls/notes using disjoint 'pending' vs 'queued_merge' statuses, recovers zombie research runs with WIP checkpoints, orphan worktree cleanup and idempotent ledger recording, enforces live per-run maxBudgetUsd/maxTurns caps, and proves all properties in Lion formal specs, TLA+, and policy/invariants/research-autonomy-pipeline.json"
 - Holds when Lion is run: `research-autonomy-pipeline-ready` is `supported`. "Unblock and harden Mission Control autonomous research pipeline"
+
+<a id="remove-research-spend-caps-design"></a>
+
+## remove-research-spend-caps-design
+
+Now: `subscription-uncapped-run-and-turn-bounds`.
+
+- 2026-12-07 `remove-research-spend-caps-design`: `subscription-uncapped-run-and-turn-bounds` over `arbitrary-charter-usd-caps`, `silent-dogfood-15-usd-default-cap`: "Remove USD spend caps across Mission Control research, research/charter.json, and @lionlang/agent default worktree execution because agy runs on a Google Gemini subscription with no measurable dollar spend" (`remove-research-spend-caps.json`)
+
+<a id="remove-research-spend-caps"></a>
+
+### Remove USD spend caps from Mission Control research and default @lionlang/agent runs
+
+Recorded 2026-12-07 in `history/notes/remove-research-spend-caps.json`.
+
+**Context.** Because Lion runs autonomous workers and research through agy on a Google Gemini subscription, there is no real per-request USD billing meter. Keeping USD spend caps (perRunMaxCents/dailyMaxCents/weeklyMaxCents in research/charter.json, live maxBudgetUsd in research-execute.ts, a silent $15 default maxBudgetUsd in packages/agent/src/dogfood-runner.ts, and Daily/Weekly USD budget bars in Mission Control) fabricated estimated costs and stalled autonomous work.
+
+**Decision.** Remove USD spend caps across Mission Control research, research/charter.json, and @lionlang/agent default worktree execution because agy runs on a Google Gemini subscription with no measurable dollar spend: strip USD cent caps from research/charter.json; remove default maxBudgetUsd clamping in specs/agent/dogfood-runner.lion.json and specs/agent/headless.lion.json so BudgetPool maxCostUsd is opt-in only; drop computeRemainingRunBudgetCents/shouldRunFollowupResearchPass and spend-cap arguments from specs/metrics/research-autonomy-kernel.lion.json; treat non-positive USD caps (<= 0) as uncapped in ops-kernel, ops-zero-click-autonomy, and research-runner-kernel; remove maxBudgetUsd forwarding from research-execute.lion.json; replace Mission Control's Spend Today / Daily Budget / Weekly Budget USD widgets in app.lion.json with Daily/Weekly Deep Dives run-count gauges; and update formal/TLA+ proofs, modular policy invariant, docs, and blog.
+
+**Consequences.** Mission Control, research/charter.json, research-execute, research-watchdog, ops-kernel, ops-zero-click-autonomy, and @lionlang/agent never block subscription runs on USD spend caps, bounding autonomous runs strictly by maxTurns, maxCalls, daily/weekly run-count caps, zero-overlap concurrency, and yield circuit breakers.
+
+**Alternatives considered.**
+
+- Raise perRunMaxCents and dailyMaxCents in research/charter.json to higher arbitrary USD numbers. Still invents fictional dollar costs on a flat-rate Google Gemini subscription via agy where no real USD spend meter exists, and leaves a silent $15 default maxBudgetUsd kill-switch inside @lionlang/agent dogfood-runner.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `remove-research-spend-caps-design`: `subscription-uncapped-run-and-turn-bounds`. "Remove USD spend caps across Mission Control research, research/charter.json, and @lionlang/agent default worktree execution because agy runs on a Google Gemini subscription with no measurable dollar spend"
+- Holds when Lion is run: rule `subscription-no-usd-spend-caps-invariant` holds. "Mission Control, research/charter.json, research-execute, research-watchdog, ops-kernel, ops-zero-click-autonomy, and @lionlang/agent never block subscription runs on USD spend caps, bounding autonomous runs strictly by maxTurns, maxCalls, daily/weekly run-count caps, zero-overlap concurrency, and yield circuit breakers"
+- Holds when Lion is run: `research-spend-caps-removed` is `supported`. "Remove USD spend caps from Mission Control research and default @lionlang/agent runs"

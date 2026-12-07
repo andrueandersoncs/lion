@@ -1,64 +1,66 @@
 // Generated from specs/metrics/research-autonomy-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Formally verified pure kernel for Mission Control autonomous research scheduling, freshness-bounded harvest-to-execute transitions, disjoint inbox lifecycle states, zombie run liveness classification, orphan worktree pruning, and live per-run budget enforcement.
+ * Verified kernel for Mission Control's 24/7 autonomous research pipeline (subscription-uncapped): freshness-gated scout harvest vs deep-dive scheduling, disjoint inbox status lifecycle (pending vs running vs queued_merge), PID/staleness zombie run watchdog classification, and orphan research worktree cleanup.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] isResearchHarvestStale returns false iff harvestFreshnessMs > 0 and 0 <= harvestAgeMs < harvestFreshnessMs (proved: true, proof/valid?: true)
- * - [prove] selectScheduledResearchAction always advances from fresh harvest to execute when eligible leads and daily cap remain (proved: true, proof/valid?: true)
- * - [prove] selectScheduledResearchAction enforces zero overlap and daily/weekly budget caps universally (proved: true, proof/valid?: true)
- * - [prove] isInboxLeadPendingResearch and inboxStatusFromTerminalPhase keep pending leads strictly disjoint from running and terminal states (proved: true, proof/valid?: true)
- * - [prove] classifyResearchRunLiveness classifies dead PIDs and stale legacy reports as zombie while preserving terminal and alive runs (proved: true, proof/valid?: true)
- * - [prove] computeRemainingRunBudgetCents is always non-negative and strictly bounded by per-run, daily, and weekly remaining caps (proved: true, proof/valid?: true)
- * - [prove] shouldPruneOrphanResearchWorktree and shouldRunFollowupResearchPass fail closed on alive runs, young worktrees, and exhausted budgets (proved: true, proof/valid?: true)
+ * - [prove] isResearchHarvestStale is always false for non-negative ages strictly below freshnessWindowMs (proved: true, proof/valid?: true)
+ * - [prove] shouldRefreshResearchHarvest never triggers when inbox is pending, frontier is full, research is active, or harvest is fresh (proved: true, proof/valid?: true)
+ * - [prove] selectScheduledResearchAction enforces zero overlap universally without USD spend caps (proved: true, proof/valid?: true)
+ * - [prove] selectScheduledResearchAction deterministically advances fresh harvests with eligible leads to execute (zero harvest deadlock) (proved: true, proof/valid?: true)
+ * - [prove] isInboxLeadPendingResearch and inboxStatusFromTerminalPhase partition unstarted inbox leads strictly disjointly from terminal merge-queued leads (proved: true, proof/valid?: true)
+ * - [prove] classifyResearchRunLiveness and shouldPruneOrphanResearchWorktree distinguish live, terminal, dead-PID, and stale runs while failing closed on unmanaged, young, or active worktrees (proved: true, proof/valid?: true)
  */
 
+/** Default freshness window for .cache/research-scout/latest-harvest.json (6 hours) so stale harvests refresh automatically while fresh harvests advance directly into deep-dive execution. */
 export const DEFAULT_HARVEST_FRESHNESS_MS: number = 21_600_000;
 
+/** Default staleness timeout for non-terminal research runs without a live owner PID or heartbeat update (30 minutes). */
 export const DEFAULT_RESEARCH_STALE_TIMEOUT_MS: number = 1_800_000;
 
+/** Minimum age before pruning an orphaned .cache/research-worktrees/<id> directory that has no live research run report (10 minutes). */
 export const DEFAULT_ORPHAN_RESEARCH_WT_MIN_AGE_MS: number = 600_000;
 
+/** Default bounded maxTurns for an initial autonomous deep-dive research agent pass. */
 export const DEFAULT_RESEARCH_MAX_TURNS: number = 45;
 
+/** Default bounded maxTurns for a targeted 12-gate self-repair pass. */
 export const DEFAULT_RESEARCH_REPAIR_MAX_TURNS: number = 20;
 
+/** Default bounded maxTurns for an adversarial self-review or revision pass. */
 export const DEFAULT_RESEARCH_REVIEW_MAX_TURNS: number = 15;
 
-/** Returns true iff the cached scout harvest is absent (harvestAgeMs < 0) or has aged past harvestFreshnessMs. */
-export const isResearchHarvestStale = (harvestAgeMs: number, harvestFreshnessMs: number): boolean =>
-  (harvestFreshnessMs <= 0) || (harvestAgeMs < 0) || (harvestAgeMs >= harvestFreshnessMs);
+/** Returns true iff no scout harvest exists (harvestAgeMs < 0) or the latest harvest is at least freshnessWindowMs old. */
+export const isResearchHarvestStale = (harvestAgeMs: number, freshnessWindowMs: number): boolean =>
+  (harvestAgeMs < 0) || (harvestAgeMs >= freshnessWindowMs);
 
-/** Returns true iff Mission Control should refresh external scout feeds before executing a frontier deep dive (empty inbox, uncovered niches, zero overlap, budget headroom, and stale/missing harvest cache). */
-export const shouldRefreshResearchHarvest = (pendingInboxCount: number, uncoveredFrontierCount: number, runningResearchCount: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, harvestAgeMs: number, harvestFreshnessMs: number): boolean =>
-  (pendingInboxCount <= 0) && (uncoveredFrontierCount > 0) && (runningResearchCount <= 0) && (dailyCapCents > 0) && (weeklyCapCents > 0) && (spentTodayCents < dailyCapCents) && (spentWeekCents < weeklyCapCents) && isResearchHarvestStale(harvestAgeMs, harvestFreshnessMs);
+/** Returns true iff Mission Control should refresh external scout leads before executing a deep dive: inbox is empty, uncovered MAP-Elites niches remain, no research/scout process is active, and the harvest cache is missing or stale (zero USD spend caps). */
+export const shouldRefreshResearchHarvest = (pendingInboxCount: number, uncoveredFrontierCount: number, runningResearchCount: number, harvestAgeMs: number, harvestFreshnessMs: number): boolean =>
+  (pendingInboxCount <= 0) && (uncoveredFrontierCount > 0) && (runningResearchCount <= 0) && isResearchHarvestStale(harvestAgeMs, harvestFreshnessMs);
 
-/** Deterministically selects the next autonomous research action (none | scout | execute): prioritizes pending inbox leads, refreshes stale harvests at most once per freshness window, and advances fresh harvests directly into deep-dive execution under charter caps. */
-export const selectScheduledResearchAction = (pendingInboxCount: number, uncoveredFrontierCount: number, runningResearchCount: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, harvestAgeMs: number, harvestFreshnessMs: number, eligibleLeadCount: number, dailyDeepDivesToday: number, dailyDeepDiveCap: number): "execute" | "none" | "scout" => {
-  if ((runningResearchCount > 0) || (dailyCapCents <= 0) || (weeklyCapCents <= 0) || (spentTodayCents >= dailyCapCents) || (spentWeekCents >= weeklyCapCents)) {
+/** Deterministically selects the next autonomous research action (execute | scout | none) without USD spend caps: enforces zero overlap, prioritizes pending human inbox leads, refreshes stale scout harvests once per freshness window, respects dailyDeepDiveCap for scheduled frontier runs, and advances directly into deep-dive execution once a fresh harvest or local lead exists. */
+export const selectScheduledResearchAction = (pendingInboxCount: number, uncoveredFrontierCount: number, runningResearchCount: number, harvestAgeMs: number, harvestFreshnessMs: number, eligibleLeadCount: number, dailyDeepDivesToday: number, dailyDeepDiveCap: number): "execute" | "none" | "scout" => {
+  if (runningResearchCount > 0) {
     return "none";
   }
   if (pendingInboxCount > 0) {
     return "execute";
   }
-  if (shouldRefreshResearchHarvest(pendingInboxCount, uncoveredFrontierCount, runningResearchCount, spentTodayCents, dailyCapCents, spentWeekCents, weeklyCapCents, harvestAgeMs, harvestFreshnessMs)) {
+  if (shouldRefreshResearchHarvest(pendingInboxCount, uncoveredFrontierCount, runningResearchCount, harvestAgeMs, harvestFreshnessMs)) {
     return "scout";
   }
-  if ((eligibleLeadCount > 0) && (dailyDeepDiveCap > 0) && (dailyDeepDivesToday < dailyDeepDiveCap)) {
+  if ((dailyDeepDiveCap > 0) && (dailyDeepDivesToday >= dailyDeepDiveCap)) {
+    return "none";
+  }
+  if (eligibleLeadCount > 0) {
     return "execute";
   }
   return "none";
 };
 
-/** Returns true iff an inbox entry is still awaiting deep research: accepts canonical 'pending' (or empty) and legacy unstarted 'queued' only when neither branchName nor runId is present, rejecting running and terminal states. */
+/** Returns true iff an inbox lead is waiting to be researched (new 'pending' status or legacy unstarted 'queued' entry without branchName/runId), strictly disjoint from 'running', 'queued_merge', 'merged', 'landed', 'failed', and 'staged'. */
 export const isInboxLeadPendingResearch = (status: string, hasBranchName: boolean, hasRunId: boolean): boolean => {
   const norm = ((status).trim()).toLowerCase();
-  if ((norm === "") || (norm === "pending")) {
-    return true;
-  }
-  if (norm === "queued") {
-    return !(hasBranchName) && !(hasRunId);
-  }
-  return false;
+  return (norm === "") || (norm === "pending") || ((norm === "queued") && !(hasBranchName) && !(hasRunId));
 };
 
 /** Maps a research run terminal landing phase into a disjoint research/inbox.json status, translating merge-queue 'queued' to 'queued_merge' so terminal inbox entries never collide with pending leads. */
@@ -108,22 +110,3 @@ export const classifyResearchRunLiveness = (isTerminalPhase: boolean, ownerPid: 
 /** Fail-closed guard for pruning orphaned .cache/research-worktrees/<runId> checkouts: requires valid managed slug, zero alive matching runs, and ageMs >= minAgeMs. */
 export const shouldPruneOrphanResearchWorktree = (isManagedResearchSlug: boolean, hasAliveRun: boolean, ageMs: number, minAgeMs: number): boolean =>
   isManagedResearchSlug && !(hasAliveRun) && (minAgeMs >= 0) && (ageMs >= minAgeMs);
-
-/** Computes remaining live budget in cents for an executing research run, strictly bounded by min(perRunMaxCents, dailyRemainingCents, weeklyRemainingCents) - spentSoFarCents and floored at 0. */
-export const computeRemainingRunBudgetCents = (perRunMaxCents: number, dailyRemainingCents: number, weeklyRemainingCents: number, spentSoFarCents: number): number => {
-  if ((perRunMaxCents <= 0) || (dailyRemainingCents <= 0) || (weeklyRemainingCents <= 0)) {
-    return 0;
-  }
-  const m1 = perRunMaxCents < dailyRemainingCents ? perRunMaxCents : dailyRemainingCents;
-  const cap = m1 < weeklyRemainingCents ? m1 : weeklyRemainingCents;
-  const spent = spentSoFarCents < 0 ? 0 : spentSoFarCents;
-  const rem = cap - spent;
-  if (rem > 0) {
-    return rem;
-  }
-  return 0;
-};
-
-/** Returns true iff remaining live per-run budget still covers the minimum floor needed to launch a self-repair or adversarial self-review pass. */
-export const shouldRunFollowupResearchPass = (remainingBudgetCents: number, minPassCents: number): boolean =>
-  (minPassCents > 0) && (remainingBudgetCents >= minPassCents);

@@ -31,10 +31,10 @@ export interface ResearchExecutionCharter {
   readonly budget: {
     readonly circuitBreakerMinPromotions: number;
     readonly circuitBreakerWindow: number;
-    readonly dailyMaxCents: number;
-    readonly perRunMaxCents: number;
-    readonly tier2DeepDiveCostCents: number;
-    readonly weeklyMaxCents: number;
+    readonly dailyMaxCents?: number | undefined;
+    readonly perRunMaxCents?: number | undefined;
+    readonly tier2DeepDiveCostCents?: number | undefined;
+    readonly weeklyMaxCents?: number | undefined;
   };
   readonly schedule: {
     readonly branchPrefix: string;

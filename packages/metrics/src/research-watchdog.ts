@@ -69,7 +69,7 @@ export const readResearchHarvestAgeMs = (repoRoot: string, nowMs: number = Date.
   }
 };
 
-/** Plans the next zero-click autonomous research spawn (none | scout | research) using harvest freshness, disjoint pending inbox leads (forwarding --lead-id), harvested + frontier eligible leads, daily caps, and charter budgets. */
+/** Plans the next zero-click autonomous research spawn (none | scout | research) using harvest freshness, disjoint pending inbox leads (forwarding --lead-id), harvested + frontier eligible leads, and daily deep-dive count caps (zero USD spend caps). */
 export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput): OpsScheduledResearchPlan => {
   const nowMs = options.nowMs ?? Date.now();
   const freshnessMs = options.harvestFreshnessMs ?? DEFAULT_HARVEST_FRESHNESS_MS;
@@ -111,9 +111,8 @@ export const planOpsScheduledResearchAction = (options: OpsResearchScheduleInput
   } catch (_locErr) {
     undefined;
   }
-  const bd = options.budget;
-  const needsHarvest = shouldRefreshResearchHarvest(pendingCount, options.uncoveredNiches, options.runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, harvestAgeMs, freshnessMs);
-  const actionKind = selectScheduledResearchAction(pendingCount, options.uncoveredNiches, options.runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, harvestAgeMs, freshnessMs, eligibleLeadCount, dailyDeepDivesToday, dailyDeepDiveCap);
+  const needsHarvest = shouldRefreshResearchHarvest(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs);
+  const actionKind = selectScheduledResearchAction(pendingCount, options.uncoveredNiches, options.runningResearch, harvestAgeMs, freshnessMs, eligibleLeadCount, dailyDeepDivesToday, dailyDeepDiveCap);
   if (actionKind === "scout") {
     return { "args": ["run", "research-scout", "harvest", "--limit", "5"], dailyDeepDiveCap, dailyDeepDivesToday, eligibleLeadCount, harvestAgeMs, "kind": "scout", "leadId": undefined, needsHarvest, "pendingInboxCount": pendingCount };
   }

@@ -159,7 +159,7 @@
     },
     {
       "name": "evaluateRunnerCycleAllowance",
-      "doc": "Deterministically checks per-run, daily, weekly budget caps and consecutive low-yield circuit-breaker conditions before scheduling deep dives.",
+      "doc": "Deterministically checks optional positive USD spend caps (<= 0 means uncapped/subscription mode) and consecutive low-yield circuit-breaker conditions before scheduling deep dives.",
       "params": [
         ["runCostCents", "number"],
         ["perRunMaxCents", "number"],
@@ -198,9 +198,9 @@
         ],
         [
           "cond",
-          [["number/greaterThan", "runCostCents", "perRunMaxCents"], ["quote", "pause_per_run_cap"]],
-          [["number/greaterThan", ["number/add", "spentTodayCents", "runCostCents"], "dailyMaxCents"], ["quote", "pause_daily_cap"]],
-          [["number/greaterThan", ["number/add", "spentWeekCents", "runCostCents"], "weeklyMaxCents"], ["quote", "pause_weekly_cap"]],
+          [["and", ["number/greaterThan", "perRunMaxCents", 0], ["number/greaterThan", "runCostCents", "perRunMaxCents"]], ["quote", "pause_per_run_cap"]],
+          [["and", ["number/greaterThan", "dailyMaxCents", 0], ["number/greaterThan", ["number/add", "spentTodayCents", "runCostCents"], "dailyMaxCents"]], ["quote", "pause_daily_cap"]],
+          [["and", ["number/greaterThan", "weeklyMaxCents", 0], ["number/greaterThan", ["number/add", "spentWeekCents", "runCostCents"], "weeklyMaxCents"]], ["quote", "pause_weekly_cap"]],
           [
             [
               "and",
@@ -254,9 +254,11 @@
       ]
     },
     {
-      "name": "evaluateRunnerCycleAllowance enforces per-run, daily, weekly, and yield circuit-breaker pause gates",
+      "name": "evaluateRunnerCycleAllowance treats non-positive spend caps as uncapped while enforcing explicit positive caps and yield circuit breaker",
       "goal": [
         "and",
+        ["=", ["evaluateRunnerCycleAllowance", 400, 0, 99999, 0, 99999, 0, ["array/make", 1, 0, 1], 3, 1], ["quote", "allow"]],
+        ["=", ["evaluateRunnerCycleAllowance", 400, 0, 99999, 0, 99999, 0, ["array/make", 0, 0, 0], 3, 1], ["quote", "pause_yield_circuit_breaker"]],
         ["=", ["evaluateRunnerCycleAllowance", 400, 400, 400, 1200, 2000, 10000, ["array/make", 1, 0, 1], 3, 1], ["quote", "allow"]],
         ["=", ["evaluateRunnerCycleAllowance", 500, 400, 0, 1200, 0, 10000, ["array/make"], 3, 1], ["quote", "pause_per_run_cap"]],
         ["=", ["evaluateRunnerCycleAllowance", 400, 400, 900, 1200, 900, 10000, ["array/make"], 3, 1], ["quote", "pause_daily_cap"]],

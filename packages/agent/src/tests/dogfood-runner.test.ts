@@ -343,6 +343,24 @@ describe("@lionlang/agent Stage-4 dogfooding properties", () => {
 
           expect(res.ok).toBe(true);
           expect(res.turns).toBe(3);
+          expect(res.budgetSnapshot.maxCostUsd).toBe(1);
+
+          // Subscription mode (omitted maxBudgetUsd) enforces maxCalls/maxTurns only without a default USD cap
+          const uncappedRes = await runLionAgentWorktreeTask({
+            cwd: tmpRoot,
+            maxTurns: 4,
+            modelAdapter: {
+              generate: () =>
+                Effect.succeed({
+                  text: "uncapped ok",
+                  usage: { completionTokens: 10, promptTokens: 20 },
+                }),
+              summarize: () => Effect.succeed("summary"),
+            },
+            prompt: `Check uncapped subscription run ${fileStem}`,
+          });
+          expect(uncappedRes.ok).toBe(true);
+          expect(uncappedRes.budgetSnapshot.maxCostUsd).toBeUndefined();
           expect(res.toolCalls).toContain("write-file");
           expect(res.toolCalls).toContain("memory-query");
           expect(res.toolCalls).toContain("edit-file");

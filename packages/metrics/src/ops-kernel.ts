@@ -132,9 +132,9 @@ export const validateInboxUrl = (rawUrl: string): boolean => {
   return ((s).startsWith("https://") || (s).startsWith("http://")) && ((s).length > 10) && (s).includes(".") && !((s).includes(" "));
 };
 
-/** Fail-closed guard for autonomous scheduled research cycles: returns true iff intervalMin > 0, no overlapping research/scout process is running, both daily and weekly charter budgets have remaining headroom, and elapsedMs >= intervalMin * 60000. */
+/** Fail-closed guard for autonomous scheduled research cycles: returns true iff intervalMin > 0, no overlapping research/scout process is running, optional positive daily/weekly caps have remaining headroom (<= 0 means uncapped/subscription mode), and elapsedMs >= intervalMin * 60000. */
 export const shouldTriggerScheduledResearch = (intervalMin: number, runningCount: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, elapsedMs: number): boolean =>
-  (intervalMin > 0) && (runningCount <= 0) && (dailyCapCents > 0) && (weeklyCapCents > 0) && (spentTodayCents < dailyCapCents) && (spentWeekCents < weeklyCapCents) && (elapsedMs >= (intervalMin * 60_000));
+  (intervalMin > 0) && (runningCount <= 0) && ((dailyCapCents <= 0) || (spentTodayCents < dailyCapCents)) && ((weeklyCapCents <= 0) || (spentWeekCents < weeklyCapCents)) && (elapsedMs >= (intervalMin * 60_000));
 
 /** Fail-closed guard for automatic background branch landing: returns true iff auto-land is enabled, queuedCount > 0, no merge-queue cycle is currently running, cooldownMs >= 0, and elapsedMs >= cooldownMs. */
 export const shouldAutoLandMergeQueue = (enabled: boolean, queuedCount: number, runningMergeCount: number, elapsedMs: number, cooldownMs: number): boolean =>
@@ -244,9 +244,9 @@ export const shouldAutoCompactSharedDb = (dbBytes: number, thresholdBytes: numbe
 export const shouldBroadcastTabUpdate = (tabFingerprintChanged: boolean, uiDirty: boolean, clientCount: number): boolean =>
   (clientCount > 0) && (tabFingerprintChanged || uiDirty);
 
-/** Decides whether scheduled autonomous research should auto-harvest uncovered MAP-Elites frontier leads when the inbox is empty, strictly guarded by daily and weekly charter spend caps. */
+/** Decides whether scheduled autonomous research should auto-harvest uncovered MAP-Elites frontier leads when the inbox is empty (non-positive dailyCapCents/weeklyCapCents means uncapped subscription mode). */
 export const shouldAutoHarvestResearchInbox = (queuedInboxCount: number, uncoveredFrontierCount: number, runningScoutCount: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number): boolean =>
-  (queuedInboxCount <= 0) && (uncoveredFrontierCount > 0) && (runningScoutCount <= 0) && (dailyCapCents > 0) && (weeklyCapCents > 0) && (spentTodayCents < dailyCapCents) && (spentWeekCents < weeklyCapCents);
+  (queuedInboxCount <= 0) && (uncoveredFrontierCount > 0) && (runningScoutCount <= 0) && ((dailyCapCents <= 0) || (spentTodayCents < dailyCapCents)) && ((weeklyCapCents <= 0) || (spentWeekCents < weeklyCapCents));
 
 /** Decides whether self-eval should proactively enqueue a deduplicated fix-ceiling-* modular split task when a tooling/test file reaches or exceeds thresholdBps (default 9800 = 98.0%). */
 export const shouldEnqueueCeilingSplitTask = (usedPctBps: number, thresholdBps: number, existingOpenSplit: boolean): boolean =>

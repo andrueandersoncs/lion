@@ -96,12 +96,10 @@
       "from": "./research-autonomy-kernel.ts",
       "fromSpec": "specs/metrics/research-autonomy-kernel.lion.json",
       "names": [
-        "computeRemainingRunBudgetCents",
         "DEFAULT_RESEARCH_MAX_TURNS",
         "DEFAULT_RESEARCH_REPAIR_MAX_TURNS",
         "DEFAULT_RESEARCH_REVIEW_MAX_TURNS",
-        "inboxStatusFromTerminalPhase",
-        "shouldRunFollowupResearchPass"
+        "inboxStatusFromTerminalPhase"
       ]
     },
     {
@@ -4387,75 +4385,15 @@
           "allowance",
           [
             "evaluateRunnerCycleAllowance",
-            [
-              ".",
-              [
-                ".",
-                "charter",
-                "budget"
-              ],
-              "tier2DeepDiveCostCents"
-            ],
-            [
-              ".",
-              [
-                ".",
-                "charter",
-                "budget"
-              ],
-              "perRunMaxCents"
-            ],
-            [
-              ".",
-              "ledgerSnap",
-              "spentTodayCents"
-            ],
-            [
-              ".",
-              [
-                ".",
-                "charter",
-                "budget"
-              ],
-              "dailyMaxCents"
-            ],
-            [
-              ".",
-              "ledgerSnap",
-              "spentWeekCents"
-            ],
-            [
-              ".",
-              [
-                ".",
-                "charter",
-                "budget"
-              ],
-              "weeklyMaxCents"
-            ],
-            [
-              ".",
-              "ledgerSnap",
-              "recentPromotions"
-            ],
-            [
-              ".",
-              [
-                ".",
-                "charter",
-                "budget"
-              ],
-              "circuitBreakerWindow"
-            ],
-            [
-              ".",
-              [
-                ".",
-                "charter",
-                "budget"
-              ],
-              "circuitBreakerMinPromotions"
-            ]
+            ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0],
+            ["??", [".", [".", "charter", "budget"], "perRunMaxCents"], 0],
+            [".", "ledgerSnap", "spentTodayCents"],
+            ["??", [".", [".", "charter", "budget"], "dailyMaxCents"], 0],
+            [".", "ledgerSnap", "spentWeekCents"],
+            ["??", [".", [".", "charter", "budget"], "weeklyMaxCents"], 0],
+            [".", "ledgerSnap", "recentPromotions"],
+            [".", [".", "charter", "budget"], "circuitBreakerWindow"],
+            [".", [".", "charter", "budget"], "circuitBreakerMinPromotions"]
           ]
         ],
         [
@@ -5208,25 +5146,6 @@
         ],
         [
           "define",
-          "dailyRemainingCents",
-          [".call", ["global", "Math"], "max", 0, ["number/subtract", [".", [".", "charter", "budget"], "dailyMaxCents"], [".", "ledgerSnap", "spentTodayCents"]]]
-        ],
-        [
-          "define",
-          "weeklyRemainingCents",
-          [".call", ["global", "Math"], "max", 0, ["number/subtract", [".", [".", "charter", "budget"], "weeklyMaxCents"], [".", "ledgerSnap", "spentWeekCents"]]]
-        ],
-        [
-          "define",
-          "remainingBudgetCents",
-          [
-            "lambda",
-            [],
-            ["computeRemainingRunBudgetCents", [".", [".", "charter", "budget"], "perRunMaxCents"], "dailyRemainingCents", "weeklyRemainingCents", [".call", ["global", "Math"], "round", ["number/multiply", "totalCostUsd", 100]]]
-          ]
-        ],
-        [
-          "define",
           "researchStartMs",
           [".call", ["global", "Date"], "now"]
         ],
@@ -5441,7 +5360,7 @@
                     ["rmSync", "wtDir", { "force": true, "recursive": true }]
                   ]
                 ],
-                ["define", "sigCents", ["estimateResearchRunCostCents", "totalCostUsd", "totalInputTokens", "totalOutputTokens", "totalCacheReadTokens", "totalTokens", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"]]],
+                ["define", "sigCents", ["estimateResearchRunCostCents", "totalCostUsd", "totalInputTokens", "totalOutputTokens", "totalCacheReadTokens", "totalTokens", ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0]]],
                 [
                   "if",
                   ["not", "ledgerRecorded"],
@@ -5749,8 +5668,6 @@
                       "DEFAULT_RESEARCH_MODEL"
                     ]
                   ],
-                  ["define", "passBudgetCents", ["ts/call", "remainingBudgetCents"]],
-                  ["define", "passMaxBudgetUsd", ["cond", [["number/greaterThan", "passBudgetCents", 0], ["number/divide", "passBudgetCents", 100]], ["else", 0.01]]],
                   ["define", "passMaxTurns", ["??", "maxTurnsOverride", ["if", "isRepair", "DEFAULT_RESEARCH_REPAIR_MAX_TURNS", "DEFAULT_RESEARCH_MAX_TURNS"]]],
                   [
                     ".call",
@@ -5775,11 +5692,6 @@
                         " ("
                       ],
                       "modelId",
-                      [
-                        "quote",
-                        ", budget=$"
-                      ],
-                      "passMaxBudgetUsd",
                       [
                         "quote",
                         ", maxTurns="
@@ -5825,7 +5737,6 @@
                               "url"
                             ]
                           },
-                          "maxBudgetUsd": "passMaxBudgetUsd",
                           "maxTurns": "passMaxTurns",
                           "model": "modelId",
                           "onProgress": [
@@ -6361,16 +6272,12 @@
             [
               "if",
               [
-                "and",
+                "=",
+                "dec1",
                 [
-                  "=",
-                  "dec1",
-                  [
-                    "quote",
-                    "run_repair"
-                  ]
-                ],
-                ["shouldRunFollowupResearchPass", ["ts/call", "remainingBudgetCents"], 25]
+                  "quote",
+                  "run_repair"
+                ]
               ],
               [
                 "block",
@@ -7047,16 +6954,12 @@
                 [
                   "if",
                   [
-                    "and",
+                    "=",
+                    "revDec",
                     [
-                      "=",
-                      "revDec",
-                      [
-                        "quote",
-                        "run_revision"
-                      ]
-                    ],
-                    ["shouldRunFollowupResearchPass", ["ts/call", "remainingBudgetCents"], 25]
+                      "quote",
+                      "run_revision"
+                    ]
                   ],
                   [
                     "block",
@@ -8540,15 +8443,7 @@
             "totalOutputTokens",
             "totalCacheReadTokens",
             "totalTokens",
-            [
-              ".",
-              [
-                ".",
-                "charter",
-                "budget"
-              ],
-              "tier2DeepDiveCostCents"
-            ]
+            ["??", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], 0]
           ]
         ],
         [

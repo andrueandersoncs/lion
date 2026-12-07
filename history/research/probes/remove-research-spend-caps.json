@@ -1,0 +1,36 @@
+[
+  {
+    "area": "metrics",
+    "case": "research-spend-caps-removed",
+    "program": [
+      "begin",
+      ["define", "charter", ["repo/read", "research/charter.json"]],
+      ["define", "dogfood", ["repo/read", "packages/agent/src/dogfood-runner.ts"]],
+      ["define", "kern", ["repo/read", "packages/metrics/src/research-autonomy-kernel.ts"]],
+      ["define", "exec", ["repo/read", "packages/metrics/src/research-execute.ts"]],
+      ["define", "opsKern", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy/research-autonomy-pipeline.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["boolean/not", ["string/includes", "charter", "perRunMaxCents"]],
+            ["boolean/not", ["string/includes", "charter", "dailyMaxCents"]],
+            ["boolean/not", ["string/includes", "charter", "weeklyMaxCents"]],
+            ["boolean/not", ["string/includes", "dogfood", "options.maxBudgetUsd ?? 15)"]],
+            ["boolean/not", ["string/includes", "kern", "computeRemainingRunBudgetCents"]],
+            ["boolean/not", ["string/includes", "exec", "maxBudgetUsd"]],
+            ["string/includes", "opsKern", "dailyCapCents <= 0"],
+            ["string/includes", "app", "Daily Deep Dives"],
+            ["boolean/not", ["string/includes", "app", "Spend Today"]],
+            ["string/includes", "pol", "no-usd-spend-cap"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

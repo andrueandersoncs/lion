@@ -14,15 +14,19 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { cleanGitEnv } from "../git-env.ts";
 import { decideOpsScheduledResearchSpawn } from "../ops-conductor.ts";
+import {
+  shouldAutoHarvestResearchInbox,
+  shouldTriggerScheduledResearch,
+} from "../ops-kernel.ts";
 import { runOpsQueueAndInboxActions } from "../ops-server-helpers.ts";
 import {
   createDefaultOpsUiState,
   runOpsFormalVerification,
 } from "../ops-ui.ts";
+import { shouldAutoDispatchInboxResearch } from "../ops-zero-click-autonomy.ts";
 import { collectResearchAutonomyPipelineAtoms } from "../policy/research-autonomy-pipeline.ts";
 import {
   classifyResearchRunLiveness,
-  computeRemainingRunBudgetCents,
   DEFAULT_HARVEST_FRESHNESS_MS,
   DEFAULT_RESEARCH_STALE_TIMEOUT_MS,
   inboxStatusFromTerminalPhase,
@@ -32,7 +36,6 @@ import {
   selectScheduledResearchAction,
   shouldPruneOrphanResearchWorktree,
   shouldRefreshResearchHarvest,
-  shouldRunFollowupResearchPass,
 } from "../research-autonomy-kernel.ts";
 import { executeAutonomousResearchLead } from "../research-execute.ts";
 import {
@@ -41,6 +44,7 @@ import {
   recordResearchLedgerEntry,
 } from "../research-ledger.ts";
 import { loadResearchCharter } from "../research-runner.ts";
+import { evaluateRunnerCycleAllowance } from "../research-runner-kernel.ts";
 import { loadFrontierLocalData } from "../research-scout.ts";
 import { resolveSharedResearchRunsDir } from "../research-self-review.ts";
 import {
@@ -74,11 +78,6 @@ const writeMinimalCharter = (repoDir: string, dailyCap = 2): void => {
         budget: {
           circuitBreakerMinPromotions: 1,
           circuitBreakerWindow: 3,
-          dailyMaxCents: 1200,
-          perRunMaxCents: 400,
-          tier1TriageCostCents: 10,
-          tier2DeepDiveCostCents: 400,
-          weeklyMaxCents: 10_000,
         },
         channels: {
           demandPullEnabled: false,
@@ -112,20 +111,18 @@ const writeMinimalCharter = (repoDir: string, dailyCap = 2): void => {
 
 describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", () => {
   it.prop(
-    "verified research-autonomy-kernel enforces freshness-bounded scheduling, disjoint inbox states, zombie liveness, and live budget bounds",
+    "verified research-autonomy-kernel enforces freshness-bounded scheduling, disjoint inbox states, zombie liveness, and uncapped subscription execution",
     {
       ageMs: intRange(-1000, 30_000_000),
-      dCap: intRange(0, 2000),
       diveCap: intRange(0, 4),
       dives: intRange(0, 5),
-      dSpent: intRange(0, 2500),
+      dSpent: intRange(0, 50_000),
       hasBranch: Schema.Boolean,
       hasRun: Schema.Boolean,
       isTerm: Schema.Boolean,
       leads: intRange(0, 10),
       minAge: intRange(-5, 1000),
       pending: intRange(0, 3),
-      perRun: intRange(0, 1500),
       phase: Schema.Literals([
         "queued",
         "queued_merge",
@@ -138,7 +135,6 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
       pid: intRange(-1, 50_000),
       pidAlive: Schema.Boolean,
       running: intRange(0, 2),
-      spentSoFar: intRange(-50, 1600),
       status: Schema.Literals([
         "",
         "pending",
@@ -151,12 +147,10 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
         "failed",
       ]),
       uncov: intRange(0, 20),
-      wCap: intRange(0, 12_000),
-      wSpent: intRange(0, 13_000),
+      wSpent: intRange(0, 500_000),
     },
     ({
       ageMs,
-      dCap,
       diveCap,
       dives,
       dSpent,
@@ -166,45 +160,31 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
       leads,
       minAge,
       pending,
-      perRun,
       phase,
       pid,
       pidAlive,
       running,
-      spentSoFar,
       status,
       uncov,
-      wCap,
       wSpent,
     }) => {
       const freshMs = DEFAULT_HARVEST_FRESHNESS_MS;
       const stale = isResearchHarvestStale(ageMs, freshMs);
       expect(stale).toBe(ageMs < 0 || ageMs >= freshMs);
 
-      const budgetOk = dCap > 0 && wCap > 0 && dSpent < dCap && wSpent < wCap;
       const refresh = shouldRefreshResearchHarvest(
         pending,
         uncov,
         running,
-        dSpent,
-        dCap,
-        wSpent,
-        wCap,
         ageMs,
         freshMs
       );
-      expect(refresh).toBe(
-        pending <= 0 && uncov > 0 && running <= 0 && budgetOk && stale
-      );
+      expect(refresh).toBe(pending <= 0 && uncov > 0 && running <= 0 && stale);
 
       const action = selectScheduledResearchAction(
         pending,
         uncov,
         running,
-        dSpent,
-        dCap,
-        wSpent,
-        wCap,
         ageMs,
         freshMs,
         leads,
@@ -212,12 +192,14 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
         diveCap
       );
       let expectedAction: "execute" | "none" | "scout" = "none";
-      if (running <= 0 && budgetOk) {
+      if (running <= 0) {
         if (pending > 0) {
           expectedAction = "execute";
         } else if (refresh) {
           expectedAction = "scout";
-        } else if (leads > 0 && diveCap > 0 && dives < diveCap) {
+        } else if (diveCap > 0 && dives >= diveCap) {
+          expectedAction = "none";
+        } else if (leads > 0) {
           expectedAction = "execute";
         }
       }
@@ -228,7 +210,6 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
         pending === 0 &&
         uncov > 0 &&
         running === 0 &&
-        budgetOk &&
         ageMs >= 0 &&
         ageMs < freshMs &&
         leads > 0 &&
@@ -237,6 +218,20 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
       ) {
         expect(action).toBe("execute");
       }
+
+      // Subscription uncapped mode (0 daily/weekly USD caps) never blocks on spend
+      expect(
+        shouldTriggerScheduledResearch(60, 0, dSpent, 0, wSpent, 0, 3_600_000)
+      ).toBe(true);
+      expect(
+        shouldAutoHarvestResearchInbox(0, 5, 0, dSpent, 0, wSpent, 0)
+      ).toBe(true);
+      expect(shouldAutoDispatchInboxResearch(1, 0, dSpent, 0, wSpent, 0)).toBe(
+        true
+      );
+      expect(
+        evaluateRunnerCycleAllowance(5000, 0, dSpent, 0, wSpent, 0, [1], 3, 1)
+      ).toBe("allow");
 
       const expectedPending =
         status === "" ||
@@ -278,23 +273,6 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
       expect(
         shouldPruneOrphanResearchWorktree(true, pidAlive, ageMs, minAge)
       ).toBe(!pidAlive && minAge >= 0 && ageMs >= minAge);
-
-      const dRem = Math.max(0, dCap - dSpent);
-      const wRem = Math.max(0, wCap - wSpent);
-      const rem = computeRemainingRunBudgetCents(
-        perRun,
-        dRem,
-        wRem,
-        spentSoFar
-      );
-      expect(rem).toBeGreaterThanOrEqual(0);
-      if (perRun > 0 && dRem > 0 && wRem > 0) {
-        const cap = Math.min(perRun, dRem, wRem);
-        expect(rem).toBe(Math.max(0, cap - Math.max(0, spentSoFar)));
-      } else {
-        expect(rem).toBe(0);
-      }
-      expect(shouldRunFollowupResearchPass(rem, 25)).toBe(rem >= 25);
     },
     { arbitrary: { runs: 100 } }
   );
@@ -309,11 +287,11 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           writeMinimalCharter(tmp, 2);
           const nowMs = Date.now();
           const budget = {
-            dailyCapCents: 1200,
+            dailyCapCents: 0,
             dateCompact: "20261207",
             spentTodayCents: 0,
             spentWeekCents: 0,
-            weeklyCapCents: 10_000,
+            weeklyCapCents: 0,
           };
 
           // 1. Stale/missing harvest with empty inbox & uncovered frontier -> scout
@@ -815,18 +793,18 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
           ) as { readonly items: readonly { readonly status: string }[] };
           expect(inboxAfter.items[0]?.status).toBe("failed");
 
-          // Exhausting perRunMaxCents on pass 1 blocks launching an extra self-repair pass
-          let capCalls = 0;
-          const capRep = await executeAutonomousResearchLead({
+          // Subscription mode has zero USD spend caps: high mock costUsd never blocks self-repair
+          let subCalls = 0;
+          const subRep = await executeAutonomousResearchLead({
             autoLand: false,
             charter: loadResearchCharter(repo),
             dateCompact: "20261207",
             deepReview: false,
             executeAgent: () => {
-              capCalls += 1;
+              subCalls += 1;
               return Promise.resolve({
-                costUsd: 4.0,
-                finalText: "exhausted budget",
+                costUsd: 25.0,
+                finalText: "subscription uncapped pass",
                 ok: false,
                 tokens: 8000,
                 turns: 3,
@@ -834,19 +812,37 @@ describe("Autonomous Research Pipeline Kernel, Scheduler, Watchdog & Proofs", ()
             },
             fetchFn: () =>
               Promise.resolve(
-                new Response("<html><title>Cap</title></html>", { status: 200 })
+                new Response("<html><title>Sub</title></html>", { status: 200 })
               ),
             leadId: `cap-${slug}`,
             repoRoot: repo,
             storePath,
-            title: `Cap ${slug}`,
+            title: `Sub ${slug}`,
             url: `https://example.org/cap/${slug}`,
           });
-          expect(capCalls).toBe(1);
-          expect(capRep.repairAttempted).toBe(false);
-          expect(capRep.costCents).toBe(400);
+          expect(subCalls).toBe(2);
+          expect(subRep.repairAttempted).toBe(true);
         } finally {
           rmSync(tmp, { force: true, recursive: true });
+        }
+
+        // 2b. Policy invariant catches reintroduced USD spend caps in research/charter.json
+        const badDir = mkdtempSync(join(tmpdir(), `lion-res-badcap-${slug}-`));
+        try {
+          mkdirSync(join(badDir, "research"), { recursive: true });
+          writeFileSync(
+            join(badDir, "research/charter.json"),
+            JSON.stringify({
+              budget: { dailyMaxCents: 1200, perRunMaxCents: 400 },
+            }),
+            "utf8"
+          );
+          const badAtoms = collectResearchAutonomyPipelineAtoms(badDir);
+          expect(JSON.stringify(badAtoms)).toContain(
+            "no-usd-spend-cap-charter-per-run"
+          );
+        } finally {
+          rmSync(badDir, { force: true, recursive: true });
         }
 
         // 3. Mission Control formal & TLA+ proofs include all 10 research-autonomy-pipeline checks passing

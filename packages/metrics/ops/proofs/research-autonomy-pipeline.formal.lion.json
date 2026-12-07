@@ -19,16 +19,12 @@
     "should_refresh_harvest",
     [
       "lambda",
-      ["pending", "uncov", "running", "dSpent", "dCap", "wSpent", "wCap", "age", "fresh"],
+      ["pending", "uncov", "running", "age", "fresh"],
       [
         "and",
         ["number/lessThanOrEqualTo", "pending", 0],
         ["number/greaterThan", "uncov", 0],
         ["number/lessThanOrEqualTo", "running", 0],
-        ["number/greaterThan", "dCap", 0],
-        ["number/greaterThan", "wCap", 0],
-        ["number/lessThan", "dSpent", "dCap"],
-        ["number/lessThan", "wSpent", "wCap"],
         ["is_harvest_stale", "age", "fresh"]
       ]
     ]
@@ -38,31 +34,21 @@
     "select_action",
     [
       "lambda",
-      ["pending", "uncov", "running", "dSpent", "dCap", "wSpent", "wCap", "age", "fresh", "leads", "dives", "diveCap"],
+      ["pending", "uncov", "running", "age", "fresh", "leads", "dives", "diveCap"],
       [
         "cond",
-        [
-          [
-            "or",
-            ["number/greaterThan", "running", 0],
-            ["number/lessThanOrEqualTo", "dCap", 0],
-            ["number/lessThanOrEqualTo", "wCap", 0],
-            ["number/greaterThanOrEqualTo", "dSpent", "dCap"],
-            ["number/greaterThanOrEqualTo", "wSpent", "wCap"]
-          ],
-          0
-        ],
+        [["number/greaterThan", "running", 0], 0],
         [["number/greaterThan", "pending", 0], 2],
-        [["should_refresh_harvest", "pending", "uncov", "running", "dSpent", "dCap", "wSpent", "wCap", "age", "fresh"], 1],
+        [["should_refresh_harvest", "pending", "uncov", "running", "age", "fresh"], 1],
         [
           [
             "and",
-            ["number/greaterThan", "leads", 0],
             ["number/greaterThan", "diveCap", 0],
-            ["number/lessThan", "dives", "diveCap"]
+            ["number/greaterThanOrEqualTo", "dives", "diveCap"]
           ],
-          2
+          0
         ],
+        [["number/greaterThan", "leads", 0], 2],
         ["else", 0]
       ]
     ]
@@ -114,37 +100,6 @@
   ],
   [
     "define",
-    "rem_budget_cents",
-    [
-      "lambda",
-      ["perRun", "dRem", "wRem", "spent"],
-      [
-        "cond",
-        [
-          [
-            "or",
-            ["number/lessThanOrEqualTo", "perRun", 0],
-            ["number/lessThanOrEqualTo", "dRem", 0],
-            ["number/lessThanOrEqualTo", "wRem", 0]
-          ],
-          0
-        ],
-        [
-          "else",
-          [
-            "begin",
-            ["define", "m1", ["cond", [["number/lessThan", "perRun", "dRem"], "perRun"], ["else", "dRem"]]],
-            ["define", "cap", ["cond", [["number/lessThan", "m1", "wRem"], "m1"], ["else", "wRem"]]],
-            ["define", "s", ["cond", [["number/lessThan", "spent", 0], 0], ["else", "spent"]]],
-            ["define", "diff", ["number/subtract", "cap", "s"]],
-            ["cond", [["number/greaterThan", "diff", 0], "diff"], ["else", 0]]
-          ]
-        ]
-      ]
-    ]
-  ],
-  [
-    "define",
     "p_no_harvest_deadlock",
     [
       "proof/prove",
@@ -154,10 +109,6 @@
           "exists",
           [
             ["?uncov", "value/integer?"],
-            ["?dSpent", "value/integer?"],
-            ["?dCap", "value/integer?"],
-            ["?wSpent", "value/integer?"],
-            ["?wCap", "value/integer?"],
             ["?age", "value/integer?"],
             ["?fresh", "value/integer?"],
             ["?leads", "value/integer?"],
@@ -167,17 +118,13 @@
           [
             "and",
             ["number/greaterThan", "?uncov", 0],
-            ["number/greaterThan", "?dCap", 0],
-            ["number/greaterThan", "?wCap", 0],
-            ["number/lessThan", "?dSpent", "?dCap"],
-            ["number/lessThan", "?wSpent", "?wCap"],
             ["number/greaterThan", "?fresh", 0],
             ["number/greaterThanOrEqualTo", "?age", 0],
             ["number/lessThan", "?age", "?fresh"],
             ["number/greaterThan", "?leads", 0],
             ["number/greaterThan", "?diveCap", 0],
             ["number/lessThan", "?dives", "?diveCap"],
-            ["not", ["=", ["select_action", 0, "?uncov", 0, "?dSpent", "?dCap", "?wSpent", "?wCap", "?age", "?fresh", "?leads", "?dives", "?diveCap"], 2]]
+            ["not", ["=", ["select_action", 0, "?uncov", 0, "?age", "?fresh", "?leads", "?dives", "?diveCap"], 2]]
           ]
         ]
       ]
@@ -185,7 +132,7 @@
   ],
   [
     "define",
-    "p_zero_overlap_budget_safety",
+    "p_zero_overlap_run_cap_safety",
     [
       "proof/prove",
       [
@@ -196,10 +143,6 @@
             ["?pending", "value/integer?"],
             ["?uncov", "value/integer?"],
             ["?running", "value/integer?"],
-            ["?dSpent", "value/integer?"],
-            ["?dCap", "value/integer?"],
-            ["?wSpent", "value/integer?"],
-            ["?wCap", "value/integer?"],
             ["?age", "value/integer?"],
             ["?fresh", "value/integer?"],
             ["?leads", "value/integer?"],
@@ -207,16 +150,22 @@
             ["?diveCap", "value/integer?"]
           ],
           [
-            "and",
+            "or",
             [
-              "or",
+              "and",
               ["number/greaterThan", "?running", 0],
-              ["number/lessThanOrEqualTo", "?dCap", 0],
-              ["number/lessThanOrEqualTo", "?wCap", 0],
-              ["number/greaterThanOrEqualTo", "?dSpent", "?dCap"],
-              ["number/greaterThanOrEqualTo", "?wSpent", "?wCap"]
+              ["not", ["=", ["select_action", "?pending", "?uncov", "?running", "?age", "?fresh", "?leads", "?dives", "?diveCap"], 0]]
             ],
-            ["not", ["=", ["select_action", "?pending", "?uncov", "?running", "?dSpent", "?dCap", "?wSpent", "?wCap", "?age", "?fresh", "?leads", "?dives", "?diveCap"], 0]]
+            [
+              "and",
+              ["number/lessThanOrEqualTo", "?pending", 0],
+              ["number/greaterThan", "?fresh", 0],
+              ["number/greaterThanOrEqualTo", "?age", 0],
+              ["number/lessThan", "?age", "?fresh"],
+              ["number/greaterThan", "?diveCap", 0],
+              ["number/greaterThanOrEqualTo", "?dives", "?diveCap"],
+              ["not", ["=", ["select_action", "?pending", "?uncov", 0, "?age", "?fresh", "?leads", "?dives", "?diveCap"], 0]]
+            ]
           ]
         ]
       ]
@@ -268,7 +217,7 @@
   ],
   [
     "define",
-    "p_budget_smt",
+    "p_turn_bounds_smt",
     [
       "proof/smt",
       {
@@ -276,31 +225,31 @@
           "quote",
           [
             "and",
-            ["number/greaterThan", "perRun", 0],
-            ["number/greaterThan", "dRem", 0],
-            ["number/greaterThan", "wRem", 0],
-            ["number/greaterThanOrEqualTo", "spent", 0],
-            ["number/lessThanOrEqualTo", "cap", "perRun"],
-            ["number/lessThanOrEqualTo", "cap", "dRem"],
-            ["number/lessThanOrEqualTo", "cap", "wRem"],
-            ["=", "rem", ["number/subtract", "cap", "spent"]],
-            ["number/greaterThanOrEqualTo", "rem", 0],
+            ["=", "initMax", 45],
+            ["=", "repairMax", 20],
+            ["=", "reviewMax", 15],
+            ["number/greaterThanOrEqualTo", "tInit", 0],
+            ["number/lessThanOrEqualTo", "tInit", "initMax"],
+            ["number/greaterThanOrEqualTo", "tRepair", 0],
+            ["number/lessThanOrEqualTo", "tRepair", "repairMax"],
+            ["number/greaterThanOrEqualTo", "tReview", 0],
+            ["number/lessThanOrEqualTo", "tReview", "reviewMax"],
+            ["=", "total", ["number/add", ["number/add", "tInit", "tRepair"], "tReview"]],
             [
               "or",
-              ["number/greaterThan", "rem", "perRun"],
-              ["number/greaterThan", "rem", "dRem"],
-              ["number/greaterThan", "rem", "wRem"],
-              ["number/greaterThan", ["number/add", "spent", "rem"], "cap"]
+              ["number/lessThan", "total", 0],
+              ["number/greaterThan", "total", 80]
             ]
           ]
         ],
         "vars": {
-          "cap": "value/integer?",
-          "dRem": "value/integer?",
-          "perRun": "value/integer?",
-          "rem": "value/integer?",
-          "spent": "value/integer?",
-          "wRem": "value/integer?"
+          "initMax": "value/integer?",
+          "repairMax": "value/integer?",
+          "reviewMax": "value/integer?",
+          "tInit": "value/integer?",
+          "tRepair": "value/integer?",
+          "tReview": "value/integer?",
+          "total": "value/integer?"
         }
       }
     ]
@@ -336,12 +285,12 @@
   ["fact", ["res_failure_class", "dead_end_scout_leads"]],
   ["fact", ["res_failure_class", "inbox_queued_collision"]],
   ["fact", ["res_failure_class", "zombie_research_runs"]],
-  ["fact", ["res_failure_class", "unenforced_live_budget"]],
+  ["fact", ["res_failure_class", "unbounded_turns_and_fake_spend_caps"]],
   ["fact", ["res_mitigation", "harvest_deadlock", "research-autonomy-kernel", "selectScheduledResearchAction"]],
   ["fact", ["res_mitigation", "dead_end_scout_leads", "research-scout", "loadFrontierLocalData_latest_harvest"]],
   ["fact", ["res_mitigation", "inbox_queued_collision", "research-autonomy-kernel", "inboxStatusFromTerminalPhase"]],
   ["fact", ["res_mitigation", "zombie_research_runs", "research-watchdog", "reconcileZombieResearchRuns"]],
-  ["fact", ["res_mitigation", "unenforced_live_budget", "research-autonomy-kernel", "computeRemainingRunBudgetCents"]],
+  ["fact", ["res_mitigation", "unbounded_turns_and_fake_spend_caps", "research-autonomy-kernel", "DEFAULT_RESEARCH_MAX_TURNS_no_usd_cap"]],
   ["rule", ["res_class_covered", "?id"], ["res_failure_class", "?id"], ["res_mitigation", "?id", "?_k", "?_g"]],
   ["rule", ["res_class_uncovered", "?id"], ["res_failure_class", "?id"], ["not", ["res_class_covered", "?id"]]],
   ["define", "n_universe", ["array/length", ["find", "?id", ["res_failure_class", "?id"]]]],
@@ -359,18 +308,18 @@
   [
     "array/make",
     {
-      "detail": ["quote", "Fresh harvest cache with uncovered frontier and eligible leads always advances deterministically to execute (eliminates harvest-only deadlock)"],
+      "detail": ["quote", "Fresh harvest cache with uncovered frontier and eligible leads always advances deterministically to execute (eliminates harvest-only deadlock without USD spend caps)"],
       "holds": ["object/get", "p_no_harvest_deadlock", "proved"],
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "res_autonomy:fresh_harvest_advances_to_execute"],
       "valid": ["proof/valid?", "p_no_harvest_deadlock"]
     },
     {
-      "detail": ["quote", "Scheduled research dispatcher enforces zero overlap and strict daily/weekly charter budget ceilings universally"],
-      "holds": ["object/get", "p_zero_overlap_budget_safety", "proved"],
+      "detail": ["quote", "Scheduled research dispatcher enforces zero overlap and daily deep-dive run count caps universally without fake USD spend blocking"],
+      "holds": ["object/get", "p_zero_overlap_run_cap_safety", "proved"],
       "kind": ["quote", "proof/prove"],
-      "name": ["quote", "res_autonomy:zero_overlap_and_budget_safety"],
-      "valid": ["proof/valid?", "p_zero_overlap_budget_safety"]
+      "name": ["quote", "res_autonomy:zero_overlap_and_run_cap_safety"],
+      "valid": ["proof/valid?", "p_zero_overlap_run_cap_safety"]
     },
     {
       "detail": ["quote", "Terminal inbox statuses (queued_merge/staged/merged/landed/failed) are strictly disjoint from pending research dispatch"],
@@ -387,11 +336,11 @@
       "valid": ["proof/valid?", "p_zombie_liveness"]
     },
     {
-      "detail": ["quote", "Remaining live per-run budget never exceeds min(perRunMax, dailyRemaining, weeklyRemaining) and never goes negative (UNSAT)"],
-      "holds": ["boolean/not", ["object/get", "p_budget_smt", "satisfiable"]],
+      "detail": ["quote", "Total autonomous research turns across initial (45), repair (20), and review (15) passes stay strictly in [0, 80] with zero fake USD caps (UNSAT overflow)"],
+      "holds": ["boolean/not", ["object/get", "p_turn_bounds_smt", "satisfiable"]],
       "kind": ["quote", "proof/smt"],
-      "name": ["quote", "res_autonomy:live_budget_bound_smt"],
-      "valid": ["proof/valid?", "p_budget_smt"]
+      "name": ["quote", "res_autonomy:turn_bounds_smt"],
+      "valid": ["proof/valid?", "p_turn_bounds_smt"]
     },
     {
       "detail": ["quote", "Define-then-enumerate over all 5 autonomous research failure classes: 5/5 covered, 0 uncovered, universal omission sensitivity proved, counterfactual retraction caught"],

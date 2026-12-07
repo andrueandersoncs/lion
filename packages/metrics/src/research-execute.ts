@@ -17,7 +17,7 @@ import { finalizeAndQueueSessionSlowestAspect } from "./session-bottleneck.ts";
 import { ensureWorktreeDepsInstalled } from "./worktree-lifecycle.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { computeRemainingRunBudgetCents, DEFAULT_RESEARCH_MAX_TURNS, DEFAULT_RESEARCH_REPAIR_MAX_TURNS, DEFAULT_RESEARCH_REVIEW_MAX_TURNS, inboxStatusFromTerminalPhase, shouldRunFollowupResearchPass } from "./research-autonomy-kernel.ts";
+import { DEFAULT_RESEARCH_MAX_TURNS, DEFAULT_RESEARCH_REPAIR_MAX_TURNS, DEFAULT_RESEARCH_REVIEW_MAX_TURNS, inboxStatusFromTerminalPhase } from "./research-autonomy-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, evaluateResearchSelfReviewVerdict, extractArxivIdFromUrl, extractGitHubRepoFromUrl, extractVerdictExcerpt, isCleanHttpUrl, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision, selectResearchSelfReviewDecision, shouldAutoPromoteAfterReview } from "./research-quality-kernel.ts";
@@ -437,7 +437,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   const dateCompact = options.dateCompact;
   const ledgerPath = options.ledgerPath ?? defaultResearchLedgerPath(repoRoot);
   const ledgerSnap = readResearchLedgerSnapshot(ledgerPath, dateCompact, charter.budget.circuitBreakerWindow);
-  const allowance = evaluateRunnerCycleAllowance(charter.budget.tier2DeepDiveCostCents, charter.budget.perRunMaxCents, ledgerSnap.spentTodayCents, charter.budget.dailyMaxCents, ledgerSnap.spentWeekCents, charter.budget.weeklyMaxCents, ledgerSnap.recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
+  const allowance = evaluateRunnerCycleAllowance((charter.budget.tier2DeepDiveCostCents ?? 0), (charter.budget.perRunMaxCents ?? 0), ledgerSnap.spentTodayCents, (charter.budget.dailyMaxCents ?? 0), ledgerSnap.spentWeekCents, (charter.budget.weeklyMaxCents ?? 0), ledgerSnap.recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
   if (allowance !== "allow") {
     throw new Error(`Research cycle blocked by charter budget/circuit-breaker gate: ${allowance}`);
   }
@@ -496,9 +496,6 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   let selfReviewApproved: boolean = false;
   const startedAt = (new Date()).toISOString();
   let ledgerRecorded: boolean = false;
-  const dailyRemainingCents = Math.max(0, (charter.budget.dailyMaxCents - ledgerSnap.spentTodayCents));
-  const weeklyRemainingCents = Math.max(0, (charter.budget.weeklyMaxCents - ledgerSnap.spentWeekCents));
-  const remainingBudgetCents = () => computeRemainingRunBudgetCents(charter.budget.perRunMaxCents, dailyRemainingCents, weeklyRemainingCents, Math.round((totalCostUsd * 100)));
   const researchStartMs = Date.now();
   const researchPhaseTotals = new Map<string, number>();
   let activeResearchPhase: string = "";
@@ -545,7 +542,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
           rmSync(wtDir, { "force": true, "recursive": true });
         }
       }
-      const sigCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, charter.budget.tier2DeepDiveCostCents);
+      const sigCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, (charter.budget.tier2DeepDiveCostCents ?? 0));
       if (!(ledgerRecorded)) {
         {
           recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "autonomous-execute", "costCents": sigCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": "discard_branch", "promoted": false, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) }, 500);
@@ -593,11 +590,9 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   }
   const runnerKind = options.runner ?? "lion";
   const modelId = (modelOverride ?? options.model) ?? DEFAULT_RESEARCH_MODEL;
-  const passBudgetCents = remainingBudgetCents();
-  const passMaxBudgetUsd = passBudgetCents > 0 ? (passBudgetCents / 100) : 0.01;
   const passMaxTurns = maxTurnsOverride ?? (isRepair ? DEFAULT_RESEARCH_REPAIR_MAX_TURNS : DEFAULT_RESEARCH_MAX_TURNS);
-  process.stderr.write(`[research] launching ${runnerKind} (${modelId}, budget=$${passMaxBudgetUsd}, maxTurns=${passMaxTurns}) ${isRepair ? "self-repair pass" : "deep research pass"}...\n`);
-  const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": branchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "maxBudgetUsd": passMaxBudgetUsd, "maxTurns": passMaxTurns, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? "-repair" : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });
+  process.stderr.write(`[research] launching ${runnerKind} (${modelId}, maxTurns=${passMaxTurns}) ${isRepair ? "self-repair pass" : "deep research pass"}...\n`);
+  const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": branchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "maxTurns": passMaxTurns, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? "-repair" : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });
   return { "cacheReadTokens": res.parsed.cacheReadTokens, "costUsd": res.parsed.costUsd, "error": (res.exitCode === 0 ? undefined : `agent-exit-${res.exitCode}:${res.rawStderr.slice(0, 200)}`), "finalText": res.parsed.finalText, "inputTokens": res.parsed.inputTokens, "ok": (res.exitCode === 0), "outputTokens": res.parsed.outputTokens, "tokens": res.parsed.totalTokens, "turns": res.parsed.turns };
 };
       persistPhase("agent");
@@ -624,7 +619,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
         }
       }
       const dec1 = selectResearchRunDecision(audit.scorecard.passedAll, false);
-      if ((dec1 === "run_repair") && shouldRunFollowupResearchPass(remainingBudgetCents(), 25)) {
+      if (dec1 === "run_repair") {
         {
           repairAttempted = true;
           persistPhase("repair");
@@ -670,7 +665,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
           audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
           selfReview = parseResearchSelfReviewFile(wtDir, slug, audit.scorecard.passedAll, reviewerModel);
           const revDec = selectResearchSelfReviewDecision(audit.scorecard.passedAll, selfReview.approved, false);
-          if ((revDec === "run_revision") && shouldRunFollowupResearchPass(remainingBudgetCents(), 25)) {
+          if (revDec === "run_revision") {
             {
               repairAttempted = true;
               persistPhase("repair");
@@ -771,7 +766,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   }
   gitExec(repoRoot, ["worktree", "remove", "--force", wtDir]);
   rmSync(wtDir, { "force": true, "recursive": true });
-  const costCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, charter.budget.tier2DeepDiveCostCents);
+  const costCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, (charter.budget.tier2DeepDiveCostCents ?? 0));
   const verdictSummary = reportMarkdown.length > 0 ? extractVerdictExcerpt(reportMarkdown) : (errMsg ?? "(no report produced)");
   const landRes = await autoLandVerifiedResearchBranch({ "allowAutoMergeToMain": charter.allowAutoMergeToMain, "autoLand": options.autoLand, baseSha, branchName, commitSha, "landResearchBranch": options.landResearchBranch, "mergeValidateCmd": options.mergeValidateCmd, "noDefaultMergeValidate": options.noDefaultMergeValidate, ok, "onQueued": (() => persistPhase("queued")), repoRoot, runId, "storePath": options.storePath, targetBranch });
   const terminalPhase = selectResearchLandingPhase(ok, landRes.merged, landRes.mergeQueued);

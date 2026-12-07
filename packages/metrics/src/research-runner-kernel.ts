@@ -6,7 +6,7 @@
  * - [prove] assertBranchIsolatedSafety enforces research/auto/* isolation and canAutoLandResearchBranch requires 12/12 gates (proved: true, proof/valid?: true)
  * - [prove] formatAutoBranchName yields a safety-verified branch for valid date+slug and rejects invalid inputs (proved: true, proof/valid?: true)
  * - [prove] clampDailyDeepDiveCap caps daily deep dives to [0, 3] and halts on budget denial (proved: true, proof/valid?: true)
- * - [prove] evaluateRunnerCycleAllowance enforces per-run, daily, weekly, and yield circuit-breaker pause gates (proved: true, proof/valid?: true)
+ * - [prove] evaluateRunnerCycleAllowance treats non-positive spend caps as uncapped while enforcing explicit positive caps and yield circuit breaker (proved: true, proof/valid?: true)
  * - [prove] isResearchBranchCoveredByTarget never marks follow-up runs with report at merge-base or unlanded files as covered (proved: true, proof/valid?: true)
  * - [prove] shouldPruneMergedResearchBranch fails closed on unsafe branches, active worktrees, and unmerged research runs (proved: true, proof/valid?: true)
  * - [prove] selectResearchLandingPhase never reports merged or queued for failing runs and distinguishes merged, queued, and opt-out staged (proved: true, proof/valid?: true)
@@ -66,18 +66,18 @@ export const clampDailyDeepDiveCap = (requested: number, charterCap: number, bud
   return m1;
 };
 
-/** Deterministically checks per-run, daily, weekly budget caps and consecutive low-yield circuit-breaker conditions before scheduling deep dives. */
+/** Deterministically checks optional positive USD spend caps (<= 0 means uncapped/subscription mode) and consecutive low-yield circuit-breaker conditions before scheduling deep dives. */
 export const evaluateRunnerCycleAllowance = (runCostCents: number, perRunMaxCents: number, spentTodayCents: number, dailyMaxCents: number, spentWeekCents: number, weeklyMaxCents: number, recentPromotions: readonly number[], circuitWindow: number, minPromotions: number): string => {
   const recentLen = (recentPromotions).length;
   const tailSlice = (circuitWindow > 0) && (recentLen >= circuitWindow) ? (recentPromotions).slice((recentLen - circuitWindow), recentLen) : [];
   const recentSum = (tailSlice).reduce(((acc, v) => acc + v), 0);
-  if (runCostCents > perRunMaxCents) {
+  if ((perRunMaxCents > 0) && (runCostCents > perRunMaxCents)) {
     return "pause_per_run_cap";
   }
-  if ((spentTodayCents + runCostCents) > dailyMaxCents) {
+  if ((dailyMaxCents > 0) && ((spentTodayCents + runCostCents) > dailyMaxCents)) {
     return "pause_daily_cap";
   }
-  if ((spentWeekCents + runCostCents) > weeklyMaxCents) {
+  if ((weeklyMaxCents > 0) && ((spentWeekCents + runCostCents) > weeklyMaxCents)) {
     return "pause_weekly_cap";
   }
   if ((circuitWindow > 0) && (recentLen >= circuitWindow) && (recentSum < minPromotions)) {
