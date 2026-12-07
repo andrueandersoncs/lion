@@ -382,7 +382,8 @@ describe("FIFO task scheduler, SQLite auto-compaction, tab-scoped SSE caching, a
       expect(rep.violations).toEqual([]);
       const serialized = JSON.stringify(proofsTree);
       expect(serialized).toContain("ops-db-health-card");
-      expect(serialized).toContain("ops-compact-db-btn");
+      expect(serialized).toContain("Auto-Compaction");
+      expect(serialized).not.toContain('"type":"compact-db"');
       h.close();
 
       srv = await startOpsServer({

@@ -4072,32 +4072,21 @@
               [
                 "srr_ok",
                 [
-                  "ui/button",
+                  "ui/badge",
                   {
-                    "action": {
-                      "branchName": "srr_br",
-                      "type": [
-                        "quote",
-                        "enqueue-research-merge"
-                      ]
-                    },
+                    "tone": [
+                      "quote",
+                      "ok"
+                    ],
                     "id": [
                       "quote",
                       "ops-rr-enqueue-merge"
-                    ],
-                    "label": [
-                      "quote",
-                      "Merge Now"
-                    ],
-                    "tone": [
-                      "quote",
-                      "accent"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
                     ]
-                  }
+                  },
+                  [
+                    "quote",
+                    "Auto-integrating"
+                  ]
                 ]
               ],
               [
@@ -4132,32 +4121,21 @@
               [
                 "else",
                 [
-                  "ui/button",
+                  "ui/badge",
                   {
-                    "action": {
-                      "branchName": "srr_br",
-                      "type": [
-                        "quote",
-                        "discard-research-branch"
-                      ]
-                    },
+                    "tone": [
+                      "quote",
+                      "ok"
+                    ],
                     "id": [
                       "quote",
                       "ops-rr-discard"
-                    ],
-                    "label": [
-                      "quote",
-                      "Discard Branch"
-                    ],
-                    "tone": [
-                      "quote",
-                      "error"
-                    ],
-                    "variant": [
-                      "quote",
-                      "ghost"
                     ]
-                  }
+                  },
+                  [
+                    "quote",
+                    "Auto-cleaned"
+                  ]
                 ]
               ]
             ],
@@ -6766,36 +6744,6 @@
                             "ui/button",
                             {
                               "action": {
-                                "goalId": "gid",
-                                "metricName": "gmetric",
-                                "title": "gtitle",
-                                "type": [
-                                  "quote",
-                                  "hill-climb-goal"
-                                ]
-                              },
-                              "id": [
-                                "string/concat",
-                                [
-                                  "quote",
-                                  "ops-g-hc-"
-                                ],
-                                "gid"
-                              ],
-                              "label": [
-                                "quote",
-                                "Hill-Climb"
-                              ],
-                              "variant": [
-                                "quote",
-                                "secondary"
-                              ]
-                            }
-                          ],
-                          [
-                            "ui/button",
-                            {
-                              "action": {
                                 "feedbackAction": [
                                   "cond",
                                   [
@@ -9142,18 +9090,12 @@
                           ],
                           {
                             "ctrl": [
-                              "ui/button",
+                              "ui/badge",
                               {
-                                "action": {
-                                  "loopKind": "blk",
-                                  "loopSharePct": "bsh",
-                                  "p50Ms": "bp50",
-                                  "phase": "bph",
-                                  "type": [
-                                    "quote",
-                                    "optimize-iteration-bottleneck"
-                                  ]
-                                },
+                                "tone": [
+                                  "quote",
+                                  "ok"
+                                ],
                                 "id": [
                                   "string/concat",
                                   [
@@ -9161,16 +9103,12 @@
                                     "ops-iter-opt-"
                                   ],
                                   "bid"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Optimize"
-                                ],
-                                "variant": [
-                                  "quote",
-                                  "secondary"
                                 ]
-                              }
+                              },
+                              [
+                                "quote",
+                                "Auto-optimizing"
+                              ]
                             ],
                             "id": "bid",
                             "p50": [
@@ -14998,62 +14936,21 @@
                       ]
                     },
                     [
-                      "ui/button",
+                      "ui/badge",
                       {
-                        "action": {
-                          "suite": [
-                            "quote",
-                            "trace-memory"
-                          ],
-                          "type": [
-                            "quote",
-                            "run-jaz-eval"
-                          ]
-                        },
+                        "tone": [
+                          "quote",
+                          "ok"
+                        ],
                         "id": [
                           "quote",
                           "ops-btn-run-jaz-trace"
-                        ],
-                        "label": [
-                          "quote",
-                          "Run Trace-Memory Eval"
-                        ],
-                        "tone": [
-                          "quote",
-                          "accent"
-                        ],
-                        "variant": [
-                          "quote",
-                          "soft"
                         ]
-                      }
-                    ],
-                    [
-                      "ui/button",
-                      {
-                        "action": {
-                          "suite": [
-                            "quote",
-                            "meta-optimize"
-                          ],
-                          "type": [
-                            "quote",
-                            "run-jaz-eval"
-                          ]
-                        },
-                        "id": [
-                          "quote",
-                          "ops-btn-run-jaz-meta"
-                        ],
-                        "label": [
-                          "quote",
-                          "Run Meta-Optimize Eval"
-                        ],
-                        "variant": [
-                          "quote",
-                          "ghost"
-                        ]
-                      }
+                      },
+                      [
+                        "quote",
+                        "Auto-evaluating"
+                      ]
                     ]
                   ],
                   [
@@ -20267,7 +20164,7 @@
                   "else",
                   [
                     "quote",
-                    "Auto-drain PAUSED — click Start Workers to launch a manual wave or re-enable Auto-drain open queue."
+                    "Auto-drain PAUSED — re-enable Auto-drain open queue to resume autonomous worker waves."
                   ]
                 ]
               ],
@@ -20809,29 +20706,6 @@
                 }
               ],
               [
-                "ui/button",
-                {
-                  "action": {
-                    "type": [
-                      "quote",
-                      "start-worker"
-                    ]
-                  },
-                  "id": [
-                    "quote",
-                    "ops-btn-launch-worker"
-                  ],
-                  "label": [
-                    "quote",
-                    "Start Workers"
-                  ],
-                  "variant": [
-                    "quote",
-                    "primary"
-                  ]
-                }
-              ],
-              [
                 "cond",
                 [
                   [
@@ -20848,31 +20722,21 @@
                     true
                   ],
                   [
-                    "ui/button",
+                    "ui/badge",
                     {
-                      "action": {
-                        "type": [
-                          "quote",
-                          "reset-auto-drain-breaker"
-                        ]
-                      },
+                      "tone": [
+                        "quote",
+                        "ok"
+                      ],
                       "id": [
                         "quote",
                         "ops-btn-reset-auto-drain-breaker"
-                      ],
-                      "label": [
-                        "quote",
-                        "Reset & Resume"
-                      ],
-                      "tone": [
-                        "quote",
-                        "warn"
-                      ],
-                      "variant": [
-                        "quote",
-                        "primary"
                       ]
-                    }
+                    },
+                    [
+                      "quote",
+                      "Auto-recovering"
+                    ]
                   ]
                 ],
                 [
@@ -22702,60 +22566,27 @@
                                   "sr_ok"
                                 ],
                                 [
-                                  "ui/button",
+                                  "ui/badge",
                                   {
-                                    "action": {
-                                      "epoch": "sr_ep",
-                                      "taskId": "sr_tid",
-                                      "type": [
-                                        "quote",
-                                        "retry-run"
-                                      ]
-                                    },
+                                    "tone": [
+                                      "quote",
+                                      "ok"
+                                    ],
                                     "id": [
                                       "quote",
                                       "ops-btn-retry-run"
-                                    ],
-                                    "label": [
-                                      "quote",
-                                      "Retry Task"
-                                    ],
-                                    "variant": [
-                                      "quote",
-                                      "primary"
                                     ]
-                                  }
+                                  },
+                                  [
+                                    "quote",
+                                    "Auto-retrying"
+                                  ]
                                 ]
                               ],
                               [
                                 "else",
                                 null
                               ]
-                            ],
-                            [
-                              "ui/button",
-                              {
-                                "action": {
-                                  "epoch": "sr_ep",
-                                  "taskId": "sr_tid",
-                                  "type": [
-                                    "quote",
-                                    "archive-run"
-                                  ]
-                                },
-                                "id": [
-                                  "quote",
-                                  "ops-btn-archive-run"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Archive Run"
-                                ],
-                                "variant": [
-                                  "quote",
-                                  "ghost"
-                                ]
-                              }
                             ]
                           ],
                           [
@@ -23671,7 +23502,7 @@
               ],
               "subtitle": [
                 "quote",
-                "Drop one or more related arXiv papers, repos, or article URLs into research/inbox.json (title, domain, and level auto-fill automatically) and click Research Now for a full 12-gate Lion deep dive."
+                "Drop one or more related arXiv papers, repos, or article URLs into research/inbox.json (title, domain, and level auto-fill automatically) — the autonomous Conductor dispatches a full 12-gate Lion deep dive immediately."
               ],
               "title": [
                 "string/concat",
@@ -24372,15 +24203,12 @@
                               }
                             ],
                             "run": [
-                              "ui/button",
+                              "ui/badge",
                               {
-                                "action": {
-                                  "leadId": "it_id",
-                                  "type": [
-                                    "quote",
-                                    "run-inbox-research"
-                                  ]
-                                },
+                                "tone": [
+                                  "quote",
+                                  "ok"
+                                ],
                                 "id": [
                                   "string/concat",
                                   [
@@ -24388,20 +24216,12 @@
                                     "inb-run-"
                                   ],
                                   "it_id"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Research Now"
-                                ],
-                                "tone": [
-                                  "quote",
-                                  "accent"
-                                ],
-                                "variant": [
-                                  "quote",
-                                  "ghost"
                                 ]
-                              }
+                              },
+                              [
+                                "quote",
+                                "Auto-dispatched"
+                              ]
                             ],
                             "status": [
                               "ui/badge",
@@ -24831,73 +24651,21 @@
                 ]
               },
               [
-                "ui/button",
+                "ui/badge",
                 {
-                  "action": {
-                    "type": [
-                      "quote",
-                      "run-research-cycle"
-                    ]
-                  },
+                  "tone": [
+                    "quote",
+                    "ok"
+                  ],
                   "id": [
                     "quote",
                     "ops-res-run"
-                  ],
-                  "label": [
-                    "quote",
-                    "Run Autonomous Research"
-                  ],
-                  "variant": [
-                    "quote",
-                    "primary"
                   ]
-                }
-              ],
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "type": [
-                      "quote",
-                      "run-scout-harvest"
-                    ]
-                  },
-                  "id": [
-                    "quote",
-                    "ops-res-harvest"
-                  ],
-                  "label": [
-                    "quote",
-                    "Harvest Feeds"
-                  ],
-                  "variant": [
-                    "quote",
-                    "ghost"
-                  ]
-                }
-              ],
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "type": [
-                      "quote",
-                      "run-research-digest"
-                    ]
-                  },
-                  "id": [
-                    "quote",
-                    "ops-res-digest"
-                  ],
-                  "label": [
-                    "quote",
-                    "Generate Digest"
-                  ],
-                  "variant": [
-                    "quote",
-                    "ghost"
-                  ]
-                }
+                },
+                [
+                  "quote",
+                  "Auto-researching"
+                ]
               ]
             ]
           ],
@@ -24982,7 +24750,7 @@
                   },
                   [
                     "quote",
-                    "No completed autonomous research runs yet. Drop a URL above and click Research Now (or Run Autonomous Research)."
+                    "No completed autonomous research runs yet. Drop a URL above and the autonomous Conductor dispatches it immediately."
                   ]
                 ]
               ],
@@ -25566,18 +25334,12 @@
                               "llv"
                             ],
                             "queue": [
-                              "ui/button",
+                              "ui/badge",
                               {
-                                "action": {
-                                  "domain": "ldom",
-                                  "level": "llv",
-                                  "title": "lttl",
-                                  "type": [
-                                    "quote",
-                                    "queue-scout-lead"
-                                  ],
-                                  "url": "lurl"
-                                },
+                                "tone": [
+                                  "quote",
+                                  "ok"
+                                ],
                                 "id": [
                                   "string/concat",
                                   [
@@ -25585,20 +25347,12 @@
                                     "sl-q-"
                                   ],
                                   "lid"
-                                ],
-                                "label": [
-                                  "quote",
-                                  "Add to Inbox"
-                                ],
-                                "tone": [
-                                  "quote",
-                                  "accent"
-                                ],
-                                "variant": [
-                                  "quote",
-                                  "ghost"
                                 ]
-                              }
+                              },
+                              [
+                                "quote",
+                                "Auto-harvested"
+                              ]
                             ],
                             "source": [
                               "ui/badge",
@@ -26221,16 +25975,12 @@
                               [
                                 "else",
                                 [
-                                  "ui/button",
+                                  "ui/badge",
                                   {
-                                    "action": {
-                                      "candidateId": "cid",
-                                      "runId": "rid",
-                                      "type": [
-                                        "quote",
-                                        "promote-candidate"
-                                      ]
-                                    },
+                                    "tone": [
+                                      "quote",
+                                      "ok"
+                                    ],
                                     "id": [
                                       "string/concat",
                                       [
@@ -26238,20 +25988,12 @@
                                         "rm-prom-"
                                       ],
                                       "cid"
-                                    ],
-                                    "label": [
-                                      "quote",
-                                      "Promote"
-                                    ],
-                                    "tone": [
-                                      "quote",
-                                      "accent"
-                                    ],
-                                    "variant": [
-                                      "quote",
-                                      "ghost"
                                     ]
-                                  }
+                                  },
+                                  [
+                                    "quote",
+                                    "Auto-promoted"
+                                  ]
                                 ]
                               ]
                             ],
@@ -27410,140 +27152,21 @@
                 ]
               },
               [
-                "ui/button",
+                "ui/badge",
                 {
-                  "action": {
-                    "dryRun": true,
-                    "type": [
-                      "quote",
-                      "run-merge-queue"
-                    ]
-                  },
-                  "disabled": "mq_no_queued",
+                  "tone": [
+                    "quote",
+                    "ok"
+                  ],
                   "id": [
                     "quote",
                     "ops-mq-dry"
-                  ],
-                  "label": [
-                    "quote",
-                    "Dry Run"
-                  ],
-                  "variant": [
-                    "quote",
-                    "ghost"
                   ]
-                }
-              ],
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "dryRun": false,
-                    "type": [
-                      "quote",
-                      "run-merge-queue"
-                    ]
-                  },
-                  "disabled": "mq_no_queued",
-                  "id": [
-                    "quote",
-                    "ops-mq-drain"
-                  ],
-                  "label": [
-                    "quote",
-                    "Drain Queue"
-                  ],
-                  "variant": [
-                    "quote",
-                    "secondary"
-                  ]
-                }
-              ],
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "autoResolve": true,
-                    "dryRun": false,
-                    "type": [
-                      "quote",
-                      "run-merge-queue"
-                    ]
-                  },
-                  "disabled": "mq_no_queued",
-                  "id": [
-                    "quote",
-                    "ops-mq-autoresolve-drain"
-                  ],
-                  "label": [
-                    "quote",
-                    "Auto-Resolve & Drain"
-                  ],
-                  "tone": [
-                    "quote",
-                    "accent"
-                  ],
-                  "variant": [
-                    "quote",
-                    "ghost"
-                  ]
-                }
-              ],
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "type": [
-                      "quote",
-                      "prune-closed-merge-items"
-                    ]
-                  },
-                  "disabled": [
-                    "=",
-                    "mq_prunable_cnt",
-                    0
-                  ],
-                  "id": [
-                    "quote",
-                    "ops-mq-prune-closed"
-                  ],
-                  "label": [
-                    "cond",
-                    [
-                      [
-                        "number/greaterThan",
-                        "mq_prunable_cnt",
-                        0
-                      ],
-                      [
-                        "string/concat",
-                        [
-                          "quote",
-                          "Prune Closed ("
-                        ],
-                        [
-                          "number/toString",
-                          "mq_prunable_cnt"
-                        ],
-                        [
-                          "quote",
-                          ")"
-                        ]
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "quote",
-                        "Prune Closed"
-                      ]
-                    ]
-                  ],
-                  "variant": [
-                    "quote",
-                    "ghost"
-                  ]
-                }
+                },
+                [
+                  "quote",
+                  "Auto-landing"
+                ]
               ]
             ],
             [
@@ -28301,16 +27924,12 @@
                                     ]
                                   },
                                   [
-                                    "ui/button",
+                                    "ui/badge",
                                     {
-                                      "action": {
-                                        "branch": "mbr",
-                                        "id": "mid",
-                                        "type": [
-                                          "quote",
-                                          "requeue-merge-item"
-                                        ]
-                                      },
+                                      "tone": [
+                                        "quote",
+                                        "ok"
+                                      ],
                                       "id": [
                                         "string/concat",
                                         [
@@ -28318,81 +27937,12 @@
                                           "ops-mq-rq-"
                                         ],
                                         "mid"
-                                      ],
-                                      "label": [
-                                        "quote",
-                                        "Requeue"
-                                      ],
-                                      "variant": [
-                                        "quote",
-                                        "ghost"
                                       ]
-                                    }
-                                  ],
-                                  [
-                                    "ui/button",
-                                    {
-                                      "action": {
-                                        "branch": "mbr",
-                                        "type": [
-                                          "quote",
-                                          "auto-resolve-branch"
-                                        ]
-                                      },
-                                      "id": [
-                                        "string/concat",
-                                        [
-                                          "quote",
-                                          "ops-mq-ar-"
-                                        ],
-                                        "mid"
-                                      ],
-                                      "label": [
-                                        "quote",
-                                        "Auto-Resolve & Merge"
-                                      ],
-                                      "tone": [
-                                        "quote",
-                                        "accent"
-                                      ],
-                                      "variant": [
-                                        "quote",
-                                        "ghost"
-                                      ]
-                                    }
-                                  ],
-                                  [
-                                    "ui/button",
-                                    {
-                                      "action": {
-                                        "branch": "mbr",
-                                        "id": "mid",
-                                        "type": [
-                                          "quote",
-                                          "dismiss-merge-item"
-                                        ]
-                                      },
-                                      "id": [
-                                        "string/concat",
-                                        [
-                                          "quote",
-                                          "ops-mq-dm-"
-                                        ],
-                                        "mid"
-                                      ],
-                                      "label": [
-                                        "quote",
-                                        "Dismiss"
-                                      ],
-                                      "tone": [
-                                        "quote",
-                                        "error"
-                                      ],
-                                      "variant": [
-                                        "quote",
-                                        "ghost"
-                                      ]
-                                    }
+                                    },
+                                    [
+                                      "quote",
+                                      "Auto-reconciling"
+                                    ]
                                   ]
                                 ]
                               ],
@@ -28415,16 +27965,12 @@
                                     ]
                                   },
                                   [
-                                    "ui/button",
+                                    "ui/badge",
                                     {
-                                      "action": {
-                                        "branch": "mbr",
-                                        "id": "mid",
-                                        "type": [
-                                          "quote",
-                                          "requeue-merge-item"
-                                        ]
-                                      },
+                                      "tone": [
+                                        "quote",
+                                        "ok"
+                                      ],
                                       "id": [
                                         "string/concat",
                                         [
@@ -28432,65 +27978,24 @@
                                           "ops-mq-rq-"
                                         ],
                                         "mid"
-                                      ],
-                                      "label": [
-                                        "quote",
-                                        "Requeue"
-                                      ],
-                                      "variant": [
-                                        "quote",
-                                        "ghost"
                                       ]
-                                    }
-                                  ],
-                                  [
-                                    "ui/button",
-                                    {
-                                      "action": {
-                                        "branch": "mbr",
-                                        "id": "mid",
-                                        "type": [
-                                          "quote",
-                                          "dismiss-merge-item"
-                                        ]
-                                      },
-                                      "id": [
-                                        "string/concat",
-                                        [
-                                          "quote",
-                                          "ops-mq-dm-"
-                                        ],
-                                        "mid"
-                                      ],
-                                      "label": [
-                                        "quote",
-                                        "Dismiss"
-                                      ],
-                                      "tone": [
-                                        "quote",
-                                        "error"
-                                      ],
-                                      "variant": [
-                                        "quote",
-                                        "ghost"
-                                      ]
-                                    }
+                                    },
+                                    [
+                                      "quote",
+                                      "Auto-reconciling"
+                                    ]
                                   ]
                                 ]
                               ],
                               [
                                 "can_dismiss",
                                 [
-                                  "ui/button",
+                                  "ui/badge",
                                   {
-                                    "action": {
-                                      "branch": "mbr",
-                                      "id": "mid",
-                                      "type": [
-                                        "quote",
-                                        "dismiss-merge-item"
-                                      ]
-                                    },
+                                    "tone": [
+                                      "quote",
+                                      "ok"
+                                    ],
                                     "id": [
                                       "string/concat",
                                       [
@@ -28498,20 +28003,12 @@
                                         "ops-mq-dm-"
                                       ],
                                       "mid"
-                                    ],
-                                    "label": [
-                                      "quote",
-                                      "Dismiss"
-                                    ],
-                                    "tone": [
-                                      "quote",
-                                      "error"
-                                    ],
-                                    "variant": [
-                                      "quote",
-                                      "ghost"
                                     ]
-                                  }
+                                  },
+                                  [
+                                    "quote",
+                                    "Auto-reconciling"
+                                  ]
                                 ]
                               ],
                               [
@@ -28822,15 +28319,12 @@
                               {
                                 "branch": "b",
                                 "discard": [
-                                  "ui/button",
+                                  "ui/badge",
                                   {
-                                    "action": {
-                                      "branchName": "b",
-                                      "type": [
-                                        "quote",
-                                        "discard-research-branch"
-                                      ]
-                                    },
+                                    "tone": [
+                                      "quote",
+                                      "ok"
+                                    ],
                                     "id": [
                                       "string/concat",
                                       [
@@ -28838,20 +28332,12 @@
                                         "rb-del-"
                                       ],
                                       "b"
-                                    ],
-                                    "label": [
-                                      "quote",
-                                      "Discard"
-                                    ],
-                                    "tone": [
-                                      "quote",
-                                      "error"
-                                    ],
-                                    "variant": [
-                                      "quote",
-                                      "ghost"
                                     ]
-                                  }
+                                  },
+                                  [
+                                    "quote",
+                                    "Auto-cleaned"
+                                  ]
                                 ],
                                 "gates": [
                                   "ui/badge",
@@ -28948,15 +28434,12 @@
                                   [
                                     "rr_ok",
                                     [
-                                      "ui/button",
+                                      "ui/badge",
                                       {
-                                        "action": {
-                                          "branchName": "b",
-                                          "type": [
-                                            "quote",
-                                            "enqueue-research-merge"
-                                          ]
-                                        },
+                                        "tone": [
+                                          "quote",
+                                          "ok"
+                                        ],
                                         "id": [
                                           "string/concat",
                                           [
@@ -28964,20 +28447,12 @@
                                             "rb-mq-"
                                           ],
                                           "b"
-                                        ],
-                                        "label": [
-                                          "quote",
-                                          "Enqueue Merge"
-                                        ],
-                                        "tone": [
-                                          "quote",
-                                          "accent"
-                                        ],
-                                        "variant": [
-                                          "quote",
-                                          "ghost"
                                         ]
-                                      }
+                                      },
+                                      [
+                                        "quote",
+                                        "Auto-integrating"
+                                      ]
                                     ]
                                   ],
                                   [
@@ -29261,15 +28736,12 @@
                                     ]
                                   },
                                   [
-                                    "ui/button",
+                                    "ui/badge",
                                     {
-                                      "action": {
-                                        "branch": "br",
-                                        "type": [
-                                          "quote",
-                                          "queue-branch"
-                                        ]
-                                      },
+                                      "tone": [
+                                        "quote",
+                                        "ok"
+                                      ],
                                       "id": [
                                         "string/concat",
                                         [
@@ -29277,52 +28749,12 @@
                                           "ops-qbr-"
                                         ],
                                         "br"
-                                      ],
-                                      "label": [
-                                        "quote",
-                                        "Queue"
-                                      ],
-                                      "tone": [
-                                        "quote",
-                                        "accent"
-                                      ],
-                                      "variant": [
-                                        "quote",
-                                        "ghost"
                                       ]
-                                    }
-                                  ],
-                                  [
-                                    "ui/button",
-                                    {
-                                      "action": {
-                                        "branch": "br",
-                                        "type": [
-                                          "quote",
-                                          "auto-resolve-branch"
-                                        ]
-                                      },
-                                      "id": [
-                                        "string/concat",
-                                        [
-                                          "quote",
-                                          "ops-arbr-"
-                                        ],
-                                        "br"
-                                      ],
-                                      "label": [
-                                        "quote",
-                                        "Auto-Resolve"
-                                      ],
-                                      "tone": [
-                                        "quote",
-                                        "accent"
-                                      ],
-                                      "variant": [
-                                        "quote",
-                                        "ghost"
-                                      ]
-                                    }
+                                    },
+                                    [
+                                      "quote",
+                                      "Auto-queuing"
+                                    ]
                                   ]
                                 ]
                               ],
@@ -29336,15 +28768,12 @@
                                   ]
                                 ],
                                 [
-                                  "ui/button",
+                                  "ui/badge",
                                   {
-                                    "action": {
-                                      "branch": "br",
-                                      "type": [
-                                        "quote",
-                                        "prune-branch"
-                                      ]
-                                    },
+                                    "tone": [
+                                      "quote",
+                                      "ok"
+                                    ],
                                     "id": [
                                       "string/concat",
                                       [
@@ -29352,20 +28781,12 @@
                                         "ops-pbr-"
                                       ],
                                       "br"
-                                    ],
-                                    "label": [
-                                      "quote",
-                                      "Prune"
-                                    ],
-                                    "tone": [
-                                      "quote",
-                                      "error"
-                                    ],
-                                    "variant": [
-                                      "quote",
-                                      "ghost"
                                     ]
-                                  }
+                                  },
+                                  [
+                                    "quote",
+                                    "Auto-pruning"
+                                  ]
                                 ]
                               ],
                               [
@@ -33376,29 +32797,6 @@
                   ]
                 },
                 "ev_summary"
-              ],
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "type": [
-                      "quote",
-                      "run-self-eval"
-                    ]
-                  },
-                  "id": [
-                    "quote",
-                    "ops-run-self-eval-btn"
-                  ],
-                  "label": [
-                    "quote",
-                    "Run Self-Eval Now"
-                  ],
-                  "variant": [
-                    "quote",
-                    "secondary"
-                  ]
-                }
               ]
             ]
           ],
@@ -33491,29 +32889,6 @@
                   ]
                 },
                 "db_summary"
-              ],
-              [
-                "ui/button",
-                {
-                  "action": {
-                    "type": [
-                      "quote",
-                      "compact-db"
-                    ]
-                  },
-                  "id": [
-                    "quote",
-                    "ops-compact-db-btn"
-                  ],
-                  "label": [
-                    "quote",
-                    "Compact DB"
-                  ],
-                  "variant": [
-                    "quote",
-                    "secondary"
-                  ]
-                }
               ]
             ]
           ],
@@ -35724,43 +35099,21 @@
                     ]
                   },
                   [
-                    "ui/button",
+                    "ui/badge",
                     {
-                      "action": {
-                        "commitSha": "qsha",
-                        "surface": "qsurf",
-                        "taskId": "qid",
-                        "type": [
-                          "quote",
-                          "capture-qa-video"
-                        ]
-                      },
+                      "tone": [
+                        "quote",
+                        "ok"
+                      ],
                       "id": [
                         "quote",
                         "ops-qa-insp-capture-video"
-                      ],
-                      "label": [
-                        "cond",
-                        [
-                          "has_video",
-                          [
-                            "quote",
-                            "Re-record QA Video"
-                          ]
-                        ],
-                        [
-                          "else",
-                          [
-                            "quote",
-                            "Capture QA Video"
-                          ]
-                        ]
-                      ],
-                      "variant": [
-                        "quote",
-                        "secondary"
                       ]
-                    }
+                    },
+                    [
+                      "quote",
+                      "Auto-QA Video"
+                    ]
                   ],
                   [
                     "cond",

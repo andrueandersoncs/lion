@@ -1569,6 +1569,10 @@
       "target": "packages/metrics/src/ops-ui.ts"
     },
     {
+      "spec": "specs/metrics/ops-zero-click-autonomy.lion.json",
+      "target": "packages/metrics/src/ops-zero-click-autonomy.ts"
+    },
+    {
       "spec": "specs/metrics/oracle.lion.json",
       "target": "packages/metrics/src/oracle.ts"
     },
@@ -1855,6 +1859,10 @@
     {
       "spec": "specs/metrics/policy-worker-autonomy-guards.lion.json",
       "target": "packages/metrics/src/policy/worker-autonomy-guards.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-zero-click-autonomy.lion.json",
+      "target": "packages/metrics/src/policy/zero-click-autonomy.ts"
     },
     {
       "spec": "specs/metrics/post-landing-closure.lion.json",
@@ -3166,6 +3174,7 @@
     "packages/metrics/src/ops-snapshot-readers.ts",
     "packages/metrics/src/ops-snapshot.ts",
     "packages/metrics/src/ops-ui.ts",
+    "packages/metrics/src/ops-zero-click-autonomy.ts",
     "packages/metrics/src/oracle.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/paired-bench-kernel.ts",
@@ -3238,6 +3247,7 @@
     "packages/metrics/src/policy/vitest-shared-config.ts",
     "packages/metrics/src/policy/wal-relation-arity-evolution.ts",
     "packages/metrics/src/policy/worker-autonomy-guards.ts",
+    "packages/metrics/src/policy/zero-click-autonomy.ts",
     "packages/metrics/src/post-landing-closure.ts",
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",

@@ -21,6 +21,7 @@ import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
 import { applyOpsUiLocalAction, applyOpsWorkerExitCircuitBreaker, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, reconcileOpsAutonomousMemoriesOnStore, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
 import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
+import { resolveEffectiveAutoDrainFailures, shouldAutoDispatchInboxResearch } from "./ops-zero-click-autonomy.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -271,26 +272,20 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     return archived ? `Archived run report ${rid} to .cache/worker-runs/archived/` : `Run report not found: ${rid}`;
   }
   if (type === "retry-run") {
-    {
-      const rr = await prepareOpsRetryRun(repoRoot, storePath, action);
-      const proc = spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, 1, storePath));
-      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rr.rid ? undefined : uiState.selectedRunId };
-      latestSnap = await buildCurrentSnapshot();
-      return `Archived ${rr.rid} and started retry worker for ${rr.tid}`;
-    }
+    const rr = await prepareOpsRetryRun(repoRoot, storePath, action);
+    const proc = spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, 1, storePath));
+    uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rr.rid ? undefined : uiState.selectedRunId };
+    latestSnap = await buildCurrentSnapshot();
+    return `Archived ${rr.rid} and started retry worker for ${rr.tid}`;
   }
   if ((type === "set-auto-drain") || (type === "reset-auto-drain-breaker") || (type === "set-auto-land") || (type === "set-auto-push") || (type === "set-auto-upgrade") || (type === "set-autonomy")) {
-    {
-      const autoRes = applyOpsAutonomyAction(uiState, stateFilePath, type, value, action);
-      uiState = autoRes.uiState;
-      return autoRes.message;
-    }
+    const autoRes = applyOpsAutonomyAction(uiState, stateFilePath, type, value, action);
+    uiState = autoRes.uiState;
+    return autoRes.message;
   }
   if (type === "refresh") {
-    {
-      latestSnap = await buildCurrentSnapshot();
-      return "Refreshed live Mission Control snapshot";
-    }
+    latestSnap = await buildCurrentSnapshot();
+    return "Refreshed live Mission Control snapshot";
   }
   if (type === "refresh-roadmap") {
     {
@@ -472,7 +467,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const bd = latestSnap.budget;
   const nowMs = Date.now();
   const elapsedMs = autoCfg.lastTriggeredAtMs === 0 ? (ivMin * 60_000) : (nowMs - autoCfg.lastTriggeredAtMs);
-  if (!(shouldTriggerScheduledResearch(ivMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs))) {
+  if (!((shouldTriggerScheduledResearch(ivMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs) || shouldAutoDispatchInboxResearch((latestSnap.inboxItems.filter(((i) => i.status === "queued"))).length, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents)))) {
     return false;
   }
   const d = uiState.drafts;
@@ -483,7 +478,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 };
   const maybeAutoDrainWorkers = () => {
   const autoCfg = uiState.autonomy;
-  if (!(autoCfg.autoDrainWorkers) || shouldTripAutoDrainCircuitBreaker((autoCfg.autoDrainFastFailures ?? 0), DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES)) {
+  if (!(autoCfg.autoDrainWorkers) || shouldTripAutoDrainCircuitBreaker(resolveEffectiveAutoDrainFailures((autoCfg.autoDrainFastFailures ?? 0), DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, autoCfg.lastAutoDrainAtMs, Date.now()), DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES)) {
     return false;
   }
   const claimableCount = latestSnap.claimableCount;

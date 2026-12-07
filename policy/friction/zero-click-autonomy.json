@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "zero-click-autonomy",
+      "human",
+      "Human operator caught manual operational-chore buttons (Optimize, Hill-Climb, Capture QA Video, Prune, Drain, Compact, Run Self-Eval, Reset & Resume, Research Now, etc.) in Mission Control and forever-done velocity deduplication requiring manual clicks instead of 100% autonomous execution",
+      "promoted",
+      "history/notes/zero-click-autonomy.json",
+      "policy:zero-click-autonomy"
+    ]
+  ]
+]
