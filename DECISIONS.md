@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 695 questions have been decided, 434 records explain them, and of what the records assert, 2222 hold when Lion is run, 0 are broken, 870 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 698 questions have been decided, 437 records explain them, and of what the records assert, 2237 hold when Lion is run, 0 are broken, 873 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -700,6 +700,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`spec-unresolved-identifiers-design`](#spec-unresolved-identifiers-design) | `unified-spec-unresolved-identifier-guard` | [Fail closed on unresolved camelCase, PascalCase, and forward-local spec identifiers](#spec-unresolved-identifiers) |
 | 2026-12-07 | [`universal-post-landing-closure-design`](#universal-post-landing-closure-design) | `universal-post-landing-closure-and-velocity-auto-enqueue` | [Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing](#universal-post-landing-closure) |
 | 2026-12-07 | [`zero-click-autonomy-architecture`](#zero-click-autonomy-architecture) | `zero-click-autonomous-mission-control` | [Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop](#zero-click-autonomy) |
+| 2026-12-07 | [`iteration-velocity-caching-design`](#iteration-velocity-caching-design) | `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache` | [Per-test closure caching, scoped proof-file reach, and multi-entry history report cache](#iteration-velocity-caching) |
+| 2026-12-07 | [`lion-cli-gates-time-quantity-sensitivity-design`](#lion-cli-gates-time-quantity-sensitivity-design) | `ratcheted-lion-cli-gates-and-native-stdlib` | [Enforce lion check/fmt/verify gates, retire @utc-* onto time/*, and dogfood quantity/*, proof/sensitivity, why, and --json](#lion-cli-gates-time-quantity-sensitivity) |
+| 2026-12-07 | [`worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`](#worker-sigterm-wip-checkpoint-and-active-worker-dedup-design) | `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup` | [Trap SIGTERM/SIGINT for child agy process-group forwarding and WIP checkpointing, and deduplicate Active Workers by highest live epoch with distinct managed worker IDs](#worker-sigterm-wip-checkpoint-and-active-worker-dedup) |
 | 2026-12-07 | [`session-slowest-bottleneck-queue-architecture`](#session-slowest-bottleneck-queue-architecture) | `universal-post-session-slowest-bottleneck-queueing` | [Post-session slowest-aspect auto-queueing: record and automatically queue the slowest aspect of every completed session for optimization](#session-slowest-bottleneck-queue) |
 
 <a id="program-representation"></a>
@@ -17943,6 +17946,108 @@ Recorded 2026-12-07 in `history/notes/zero-click-autonomy.json`.
 - Stated, not checked by running Lion: decided `zero-click-autonomy-architecture`: `zero-click-autonomous-mission-control`. "Eliminate all 22 operational-chore button classes from Mission Control UI and execute every remaining operational loop autonomously inside the active Conductor with zero human clicking"
 - Holds when Lion is run: rule `zero-click-autonomy-invariant` holds. "Mission Control contains zero operational-chore ui/button controls; the active Conductor automatically re-triggers velocity bottlenecks after completion, hill-climbs lagging active goals, captures QA videos for awaiting_qa tasks, self-recovers tripped auto-drain circuit breakers, queues/prunes orphan branches and closed merge items, and dispatches queued inbox research immediately"
 - Holds when Lion is run: `zero-click-autonomy` is `supported`. "Zero-click autonomous Mission Control: eliminate all 22 operational-chore button classes and automate every remaining loop"
+
+<a id="iteration-velocity-caching-design"></a>
+
+## iteration-velocity-caching-design
+
+Now: `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache`.
+
+- 2026-12-07 `iteration-velocity-caching-design`: `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache` over `whole-tree-cache-only-and-single-slot-history-cache`, `bypass-precommit-or-merge-tests`: "Eliminate redundant multi-minute verification tails via three formally verified structural upgrades: a per-test-file shared content-addressed closure cache in affected --run, scoped new package data/proof file resolution in affected-new-files, and a multi-fingerprint shared history report cache with pre-history manifest sync in merge-main" (`iteration-velocity-caching.json`)
+
+<a id="iteration-velocity-caching"></a>
+
+### Per-test closure caching, scoped proof-file reach, and multi-entry history report cache
+
+Recorded 2026-12-07 in `history/notes/iteration-velocity-caching.json`.
+
+**Context.** A 59-minute iteration spent 33 minutes (56%) waiting on verification: affected --run cached only by whole-repo git write-tree (re-running 95-165 metrics tests for 453s + 447s across commit and merge-main), affected-new-files ignored new packages/metrics/ops/proofs/*.lion.json files (exploding every feature commit to all 235 metrics tests), and history/src/cache.ts stored a single-slot report.json where stale local entries shadowed shared hits while merge-main mutated spec manifests after history write (invalidating history check for 45-53s).
+
+**Decision.** Eliminate redundant multi-minute verification tails via three formally verified structural upgrades: a per-test-file shared content-addressed closure cache in affected --run, scoped new package data/proof file resolution in affected-new-files, and a multi-fingerprint shared history report cache with pre-history manifest sync in merge-main. Specifically, specs/metrics/affected-test-cache-kernel.lion.json proves closure-cache eligibility, pass-reuse soundness, batch-count conservation, Vitest spawn skipping, and bounded LRU eviction in Lion, and specs/metrics/affected-test-cache.lion.json wires shared cross-worktree per-test-file content-addressed pass caching into specs/metrics/affected-cli.lion.json; specs/metrics/affected-new-files.lion.json resolves consumers of new package data and proof JSON files such as packages/metrics/ops/proofs/*.lion.json via directory scanners and literal path references so adding a modular proof shard no longer explodes affected to all 235 metrics tests; and specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second.
+
+**Consequences.** Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains. Repeated commits, merge-main landings, and cross-worktree runs reuse passing test-closure hashes and multi-entry history reports with zero loss of soundness and 0 bytes changed in @lionlang/core.
+
+**Alternatives considered.**
+
+- Keep caching affected --run only by whole-repo git write-tree and single-slot local history report.json. Any unrelated file change (merged peer commits, docs, CHANGELOG, manifest sync) invalidates all 95-165 metrics tests and the 45-53s history check, causing 20-33 minutes of redundant re-execution per iteration.
+- Skip affected tests or history check during merge-main or pre-commit via --no-verify. Compromises verification soundness; instead, per-test-file content-addressed closure hashing, scoped new package data-file consumer tracing, and multi-fingerprint shared history caching preserve 100% soundness while eliminating redundant work.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `iteration-velocity-caching-design`: `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache`. "Eliminate redundant multi-minute verification tails via three formally verified structural upgrades: a per-test-file shared content-addressed closure cache in affected --run, scoped new package data/proof file resolution in affected-new-files, and a multi-fingerprint shared history report cache with pre-history manifest sync in merge-main"
+- Holds when Lion is run: rule `affected-per-test-closure-cache-invariant` holds. "specs/metrics/affected-test-cache-kernel.lion.json proves closure-cache eligibility, pass-reuse soundness, batch-count conservation, Vitest spawn skipping, and bounded LRU eviction in Lion, and specs/metrics/affected-test-cache.lion.json wires shared cross-worktree per-test-file content-addressed pass caching into specs/metrics/affected-cli.lion.json"
+- Holds when Lion is run: `affected-per-test-closure-cache` is `supported`. "specs/metrics/affected-test-cache-kernel.lion.json proves closure-cache eligibility, pass-reuse soundness, batch-count conservation, Vitest spawn skipping, and bounded LRU eviction in Lion, and specs/metrics/affected-test-cache.lion.json wires shared cross-worktree per-test-file content-addressed pass caching into specs/metrics/affected-cli.lion.json"
+- Holds when Lion is run: rule `affected-scoped-new-package-data-files-rule` holds. "specs/metrics/affected-new-files.lion.json resolves consumers of new package data and proof JSON files such as packages/metrics/ops/proofs/*.lion.json via directory scanners and literal path references so adding a modular proof shard no longer explodes affected to all 235 metrics tests"
+- Holds when Lion is run: `affected-scoped-new-package-data-files` is `supported`. "specs/metrics/affected-new-files.lion.json resolves consumers of new package data and proof JSON files such as packages/metrics/ops/proofs/*.lion.json via directory scanners and literal path references so adding a modular proof shard no longer explodes affected to all 235 metrics tests"
+- Holds when Lion is run: rule `history-multi-entry-shared-report-cache-rule` holds. "specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second"
+- Holds when Lion is run: `history-multi-entry-shared-report-cache` is `supported`. "specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second"
+- Holds when Lion is run: rule `iteration-velocity-caching-proofs-and-docs-rule` holds. "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains"
+- Holds when Lion is run: `iteration-velocity-caching-proofs-and-docs` is `supported`. "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains"
+
+<a id="lion-cli-gates-time-quantity-sensitivity-design"></a>
+
+## lion-cli-gates-time-quantity-sensitivity-design
+
+Now: `ratcheted-lion-cli-gates-and-native-stdlib`.
+
+- 2026-12-07 `lion-cli-gates-time-quantity-sensitivity-design`: `ratcheted-lion-cli-gates-and-native-stdlib` over `mass-reformat-historical-archives`, `keep-regex-scraping-and-utc-macros`: "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates." (`lion-cli-gates-time-quantity-sensitivity.json`)
+
+<a id="lion-cli-gates-time-quantity-sensitivity"></a>
+
+### Enforce lion check/fmt/verify gates, retire @utc-* onto time/*, and dogfood quantity/*, proof/sensitivity, why, and --json
+
+Recorded 2026-12-07 in `history/notes/lion-cli-gates-time-quantity-sensitivity.json`.
+
+**Context.** The dogfooding audit (research/runs/dogfooding/report.md, candidate df-lion-cli-gates-time-quantity-and-sensitivity) identified that lion fmt --check, lion check, and lion verify had zero repo-wide enforcement, docs-model.ts regex-scraped packages/cli/src/, skills/lion-research shipped 8.5 KB of hand-rolled calendar JSON macros (@utc-minutes/@utc-text) instead of time/*, quantity/* had zero production tooling callers, stale.mjs and history plans did not use proof/sensitivity or why, and loop.ts scraped stdout from bench/scale instead of consuming structured --json outputs.
+
+**Decision.** Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates. Replace CLI_CMD_RE, MCP_TOOL_RE, and HTTP_ROUTE_RE regex scraping in specs/site-runtime/docs-model.lion.json with TypeScript AST extraction. Retire the legacy 8.5 KB skills/lion-research/assets/utc-minutes.json and utc-text.json macros onto compact native time/* compatibility shims in replay.mjs. Dogfood proof/sensitivity and why in research/probes/stale.mjs and history plan diagnostics, quantity/* dimensioned metrics in lion-cli-gates/benchmarks, and structured --json outputs in bench.ts, scale.ts, and loop.ts, backed by Mission Control proof shards and a live blog post.
+
+**Consequences.** Flips both live dogfooding probes (cap-df-lion-fmt-check-verify-enforced and cap-df-time-quantity-sensitivity-dogfooded) to true while preserving caveat df-c-fmt-churn-and-legacy-step-compat, adding zero @lionlang/core LOC, and wiring formal/TLA+ proofs into Mission Control and AGENTS.md.
+
+**Alternatives considered.**
+
+- Mass-reformat all 2,061 historical JSON/Lion archives and delete @utc-* expansion outright without a compatibility shim. Violates caveat df-c-fmt-churn-and-legacy-step-compat by creating noisy git diffs across immutable historical archives and breaking legacy .src.json frames that still reference @utc-minutes or @utc-text.
+- Keep regex scraping in docs-model.ts and stdout scraping in loop.ts while only adding a shell wrapper for lion fmt. Leaves CLI/MCP/HTTP docs drift fragile to formatting changes, keeps 21 regex scrapers in loop.ts, and misses native quantity/*, proof/sensitivity, and why dogfooding.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lion-cli-gates-time-quantity-sensitivity-design`: `ratcheted-lion-cli-gates-and-native-stdlib`. "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates."
+- Holds when Lion is run: rule `lion-cli-gates-time-quantity-sensitivity-invariant` holds. "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates."
+- Holds when Lion is run: `lion-cli-gates-enforced` is `enforced`. "Enforce canonical lion fmt --check ratcheting, full lion check, and lion verify across repo Lion models via root package.json scripts and modular policy extension lion-cli-gates."
+- Holds when Lion is run: `docs-model-ast-symbol-extraction` is `ast-extracted`. "Replace CLI_CMD_RE, MCP_TOOL_RE, and HTTP_ROUTE_RE regex scraping in specs/site-runtime/docs-model.lion.json with TypeScript AST extraction."
+- Holds when Lion is run: `retire-utc-macros-onto-time-stdlib` is `retired-with-shim`. "Retire the legacy 8.5 KB skills/lion-research/assets/utc-minutes.json and utc-text.json macros onto compact native time/* compatibility shims in replay.mjs."
+- Holds when Lion is run: `dogfood-sensitivity-why-quantity-and-json` is `dogfooded`. "Dogfood proof/sensitivity and why in research/probes/stale.mjs and history plan diagnostics, quantity/* dimensioned metrics in lion-cli-gates/benchmarks, and structured --json outputs in bench.ts, scale.ts, and loop.ts, backed by Mission Control proof shards and a live blog post."
+
+<a id="worker-sigterm-wip-checkpoint-and-active-worker-dedup-design"></a>
+
+## worker-sigterm-wip-checkpoint-and-active-worker-dedup-design
+
+Now: `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup`.
+
+- 2026-12-07 `worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`: `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup` over `abrupt-worker-exit-without-wip-checkpoint`, `ui-only-active-worker-deduplication`: "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`." (`worker-sigterm-wip-checkpoint-and-active-worker-dedup.json`)
+
+<a id="worker-sigterm-wip-checkpoint-and-active-worker-dedup"></a>
+
+### Trap SIGTERM/SIGINT for child agy process-group forwarding and WIP checkpointing, and deduplicate Active Workers by highest live epoch with distinct managed worker IDs
+
+Recorded 2026-12-07 in `history/notes/worker-sigterm-wip-checkpoint-and-active-worker-dedup.json`.
+
+**Context.** Autonomous worker pools (`bun run worker`) did not trap SIGTERM/SIGINT, so stopping a worker from Mission Control or the shell could orphan child agy process groups and lose uncommitted worktree edits instead of committing a resumable WIP checkpoint. In parallel, `collectOpsSnapshot` pushed every live `work/worker_heartbeat` row directly into `liveWorkers` without deduplicating by `taskId` (allowing stale lower-epoch heartbeats to duplicate active tasks) or disambiguating colliding `agentId`s across distinct managed worker processes.
+
+**Decision.** Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`. Implement formally verified pure kernels (`resolveSignalExitCode`, `shouldTrapWorkerSignal`, `classifySignalKillTarget`, `selectSignalForwardTargets`, `forwardTerminationToChildGroups`, `commitWorkerWipCheckpoint` in `worker-cli`; `shouldReplaceLiveWorkerEntry`, `dedupeActiveWorkers`, `dedupeManagedProcesses` in `ops-snapshot`), Lion `proof/prove` + `proof/smt` formal proofs, TLA+ `proof/invariant` + negative `proof/bmc` + `proof/liveness` + `proof/refines` shards under `packages/metrics/ops/proofs/`, and `it.prop` property tests.
+
+**Consequences.** Autonomous workers terminated via SIGTERM or SIGINT cleanly forward termination to child agy process groups (never self-signaling their own PID/PGID) and commit uncommitted worktree edits onto their branch as a resumable WIP checkpoint before exiting with POSIX signal exit codes (143/130); Mission Control snapshots emit at most one live worker per taskId preferring the highest live epoch and guarantee distinct managed worker IDs; formal Lion proofs, TLA+ safety/BMC/liveness/refinement checks, and property tests enforce every invariant.
+
+**Alternatives considered.**
+
+- Leave worker-cli without SIGTERM/SIGINT signal traps and rely on OS default abrupt termination. Abrupt termination leaves orphaned child agy process groups running and discards uncommitted worktree edits instead of committing a resumable WIP checkpoint.
+- Deduplicate Active Workers only in the Mission Control UI layer instead of ops-snapshot.lion.json. Leaves API snapshots, SSE fingerprints, liveAlive header counts, and Datalog ops/live_worker facts polluted with duplicate lower-epoch rows and colliding worker IDs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-sigterm-wip-checkpoint-and-active-worker-dedup-design`: `signal-trap-with-process-group-forwarding-and-wip-checkpoint-plus-snapshot-active-worker-dedup`. "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`."
+- Holds when Lion is run: rule `worker-sigterm-wip-checkpoint-and-active-worker-dedup-invariant` holds. "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`."
+- Holds when Lion is run: `worker-sigterm-wip-checkpoint-and-active-worker-dedup-ready` is `supported`. "Trap SIGTERM/SIGINT in `specs/metrics/worker-cli.lion.json` to forward termination to child agy process groups and commit a WIP checkpoint before exiting, and deduplicate Active Workers by `taskId` preferring highest live epoch and distinct managed worker IDs in `specs/metrics/ops-snapshot.lion.json`."
 
 <a id="session-slowest-bottleneck-queue-architecture"></a>
 
