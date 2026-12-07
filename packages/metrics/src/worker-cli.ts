@@ -25,13 +25,13 @@ import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collector
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
 import { type OpsUserPrincipleItem, queryUserPrinciples } from "./ops-alignment.ts";
-import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, postBoardMessage, queryRows, queryWorkGoalFeedback, queryWorkGoals, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkGoalFeedbackRow, type WorkGoalRow, type WorkLeaseReceipt } from "./work-queue.ts";
+import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, DEFAULT_WORKER_PROGRESS_POST_INTERVAL_MS, enqueueMergeItem, markWorkTaskMerging, MAX_WORKER_PROGRESS_POSTS_PER_EPOCH, postBoardMessage, queryRows, queryWorkGoalFeedback, queryWorkGoals, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, resolveWorkerHeartbeatTimestampMs, shouldEmitWorkerProgressPost, type WorkGoalFeedbackRow, type WorkGoalRow, type WorkLeaseReceipt } from "./work-queue.ts";
 import { enqueueDiscoveredFollowups, mergeWorkerMergeReports } from "./worker-followups.ts";
 import { buildGuardrailOutcomeProgram, buildSeedMemoryFormsForLionAgent, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
 import { appendWorkerLogLine, buildWorkerPrompt, collectChangedRepoPaths, DEFAULT_HEARTBEAT_SUMMARY_EVERY, emitDedupedWorkerHeartbeat, execCmdAsync, findPriorWipContext, nextHeartbeatSuppressedCount, resolveSharedWorkerRunsDir, runWorkerValidateGatePipeline, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
-import { loadLiveFleetBriefingSection, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
+import { loadLiveFleetBriefingSection, pruneLiveFleetStateOnExit, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
 import { loadBoardBriefingForWorker } from "./board-cli.ts";
 import { formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 import { shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";
@@ -220,6 +220,16 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   let verifyGateMs: number = -1;
   let activeGate: string = "setup";
   const hbState = { "lastGate": "", "suppressed": 0 };
+  let lastProgressMs: number = taskStartMs;
+  let lastProgressPostMs: number = 0;
+  let progressSteps: number = 0;
+  let progressPostsEmitted: number = 0;
+  let lastProgressSummary: string = "claimed";
+  const noteProgress = (summary: string) => {
+  lastProgressMs = Date.now();
+  progressSteps += 1;
+  lastProgressSummary = summary.slice(0, 140);
+};
   const workerPid = process.pid;
   const workerLogPath = join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.log`);
   appendWorkerLogLine(workerLogPath, `[${agentId}] claimed ${receipt.taskId} (epoch ${receipt.epoch}, pid ${workerPid}, branch ${branch})`);
@@ -250,7 +260,17 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   return (((withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   const hbNow = Date.now();
   await renewWorkLease(s, { agentId, "epoch": receipt.epoch, "nowMs": hbNow, "taskId": receipt.taskId, ttlMs });
-  await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": hbNow });
+  const hbPhase = activeGate.startsWith("verify:") || activeGate.startsWith("validate:") ? "validating" : "running";
+  const hbProgressMs = resolveWorkerHeartbeatTimestampMs(hbNow, lastProgressMs, ((options.executeTask === undefined) && (activeGate === "agent")));
+  await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": hbPhase, "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": hbProgressMs });
+  if (shouldEmitWorkerProgressPost(hbNow, lastProgressMs, lastProgressPostMs, progressPostsEmitted, DEFAULT_WORKER_PROGRESS_POST_INTERVAL_MS, MAX_WORKER_PROGRESS_POSTS_PER_EPOCH)) {
+    {
+      const nextPostIdx = progressPostsEmitted + 1;
+      await postBoardMessage(s, { "author": agentId, "body": `[progress] step=${progressSteps} gate=${activeGate} ${lastProgressSummary}`, "createdMs": hbNow, "kind": "status", "postId": `prog-${receipt.taskId}-e${receipt.epoch}-${nextPostIdx}`, "taskId": receipt.taskId });
+      lastProgressPostMs = hbNow;
+      progressPostsEmitted = nextPostIdx;
+    }
+  }
   try {
     upsertCoordSession(storePath, { "agentId": `worker:${agentId}`, branch, "host": "worker", "intent": (taskTitle ?? receipt.taskId), "nowMs": hbNow, "pid": workerPid, "status": "active", "taskId": receipt.taskId, ttlMs, "worktree": basename(wtDir) });
   } catch (_coordHbErr) {
@@ -425,10 +445,15 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           }
         } else {
           const runRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "effort": (options.effort ?? "high"), "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "lionModelAdapter": options.lionModelAdapter, liveLogPath, "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_WORKER_MODEL), "onLogChunk": ((stream: "stderr" | "stdout", chunk: string) => {
-  for (const ln of formatAgentStreamLogLines(stream, chunk)) {
+  const lines = formatAgentStreamLogLines(stream, chunk);
+  for (const ln of lines) {
     appendWorkerLogLine(workerLogPath, ln);
   }
+  if (lines.length > 0) {
+    noteProgress((lines[(lines.length - 1)] ?? activeGate));
+  }
 }), "onProgress": ((line: string) => {
+  noteProgress(line);
   const formatted = `[${agentId}] ${line}`;
   process.stderr.write(`${formatted}\n`);
   appendWorkerLogLine(workerLogPath, formatted);
@@ -478,9 +503,16 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           const repairDiag = gate.diagnostic.length > 0 ? gate.diagnostic : (errMsg ?? "verification failed");
           process.stderr.write(`[${agentId}] starting self-repair pass ${selfRepairs}/${maxRepairs} after ${errMsg ?? "failure"}\n`);
           const repairPrompt = buildWorkerSelfRepairPrompt(receipt.taskId, taskTitle, selfRepairs, maxRepairs, repairDiag, finalText, changedFiles, DEFAULT_WORKER_VALIDATE_CMD);
-          const repRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "effort": (options.effort ?? "high"), "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "lionModelAdapter": options.lionModelAdapter, "liveLogPath": join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}-r${selfRepairs}.live.ndjson`), "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[${agentId}:repair] ${line}\n`)), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": repairPrompt, "rolloutId": `${receipt.taskId}#e${receipt.epoch}#r${selfRepairs}`, "runner": (options.runner ?? "lion"), "runnerBin": options.runnerBin, "seedMemoryForms": buildSeedMemoryFormsForLionAgent(preloadedGuardrails), agentId, "boardStorePath": storePath, "onLogChunk": ((stream: "stderr" | "stdout", chunk: string) => {
-  for (const ln of formatAgentStreamLogLines(stream, chunk)) {
+          const repRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "effort": (options.effort ?? "high"), "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "lionModelAdapter": options.lionModelAdapter, "liveLogPath": join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}-r${selfRepairs}.live.ndjson`), "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => {
+  noteProgress(line);
+  process.stderr.write(`[${agentId}:repair] ${line}\n`);
+}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": repairPrompt, "rolloutId": `${receipt.taskId}#e${receipt.epoch}#r${selfRepairs}`, "runner": (options.runner ?? "lion"), "runnerBin": options.runnerBin, "seedMemoryForms": buildSeedMemoryFormsForLionAgent(preloadedGuardrails), agentId, "boardStorePath": storePath, "onLogChunk": ((stream: "stderr" | "stdout", chunk: string) => {
+  const lines = formatAgentStreamLogLines(stream, chunk);
+  for (const ln of lines) {
     appendWorkerLogLine(workerLogPath, ln);
+  }
+  if (lines.length > 0) {
+    noteProgress((lines[(lines.length - 1)] ?? activeGate));
   }
 }) });
           if (repRes.atifTrajectory !== undefined) {
@@ -767,6 +799,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
     const outcome = await executeSingleClaimedTask(repoRoot, storePath, targetBranch, agentId, claimed.receipt, claimed.title, claimed.magnitude, ttlMs, options);
     osc7501.reportSubagent(agentId, (outcome.ok ? "completed" : "error"), claimed.receipt.taskId);
     outcomes.push(outcome);
+    pruneLiveFleetStateOnExit(repoRoot, (outcome.ok ? [outcome.taskId] : []), [agentId], storePath);
     if (shouldDrainMerge && outcome.ok && outcome.mergedQueued) {
       await drainMergeNow();
     }
@@ -823,6 +856,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
       staleCount += ((o.stalePaths ?? [])).length;
     }
   }
+  pruneLiveFleetStateOnExit(repoRoot, (outcomes.filter(((o) => o.ok))).map(((o) => o.taskId)), slotIndices.map(((slot) => `${prefix}-${slot}`)), storePath);
   osc7501.clearAll();
   return { completed, concurrency, "failed": (outcomes.length - completed), hotReloadRequested, mergeReport, outcomes, staleCount, storePath, targetBranch, totalTokens, watchWaves };
 };
