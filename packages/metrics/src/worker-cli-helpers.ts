@@ -3,13 +3,19 @@
  * Leaf helpers extracted from worker-cli for log tailing, git porcelain parsing, prior-WIP resume discovery, autonomous worker prompt construction, and async subprocess execution.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] normalizeWorkerGateLabel defaults blank gates to running and preserves explicit gate names (proved: true, proof/valid?: true)
+ * - [prove] shouldEmitWorkerHeartbeatLog emits on gate changes, suppresses intermediate duplicate ticks, and emits on cadence boundary (proved: true, proof/valid?: true)
+ * - [prove] formatWorkerHeartbeatLogLine annotates active gate and appends suppressed count iff positive (proved: true, proof/valid?: true)
+ * - [prove] shouldEmitWorkerHeartbeatLog universally suppresses below cadence on unchanged gate for all integers (proved: true, proof/valid?: true)
+ * - [prove] shouldEmitWorkerHeartbeatLog universally emits at or above cadence on unchanged gate for all integers (proved: true, proof/valid?: true)
+ * - [invariant] worker heartbeat deduplication state machine preserves bounded suppression, no log amplification, and tick conservation (proved: true, proof/valid?: true)
  */
 
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
-import { DEFAULT_MERGE_VALIDATE_CMD, gitExec as gitInDir } from "./merge-queue-cli.ts";
+import { DEFAULT_MERGE_VALIDATE_CMD, gitExec as gitInDir, labelGateCommand, splitShellGateSteps } from "./merge-queue-cli.ts";
 import { DEFAULT_USER_PRINCIPLES, formatActivePrinciplesPromptBlock, type OpsUserPrincipleItem } from "./ops-alignment.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { formatPromptGuardrailsSection, type PromptMemoryGuardrailItem } from "./worker-memory-loop.ts";
@@ -22,6 +28,8 @@ export interface WorkerResumeContext {
   readonly mergedCleanly: boolean;
   readonly missingDeliverables: readonly string[];
 }
+
+export const DEFAULT_HEARTBEAT_SUMMARY_EVERY: number = 4;
 
 /** Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers. */
 export const appendWorkerLogLine = (logPath: string, line: string): void => {
@@ -162,23 +170,6 @@ export const findPriorWipContext = (repoRoot: string, storePath: string, taskId:
   return undefined;
 };
 
-/** Formats active Mission Control goals and recent human alignment feedback into a concise worker prompt section. */
-export const formatActiveGoalsPromptBlock = (goals: readonly WorkGoalRow[] | undefined, feedback: readonly WorkGoalFeedbackRow[] | undefined): string => {
-  const activeGoals = ((goals ?? [])).filter(((g) => g.status === "active"));
-  const recentFb = ((feedback ?? [])).slice(0, 5);
-  if ((activeGoals.length === 0) && (recentFb.length === 0)) {
-    return "";
-  }
-  const lines = ["\nActive Mission Control Goals & Operator Feedback (hill-climb these targets):"] as string[];
-  for (const g of activeGoals.slice(0, 6)) {
-    lines.push(`- [${g.goalId}] ${g.title} (metric=${g.metricName}, target=${g.targetValue}, dir=${g.direction})`);
-  }
-  for (const fb of recentFb) {
-    lines.push(`- Feedback on ${fb.goalId} (${fb.action}): ${fb.note}`);
-  }
-  return `${lines.join("\n")}\n`;
-};
-
 /** Builds the full Lion Procedure instruction prompt for an autonomous worker including DB-first preflight, reified plan, property tests, live docs-model/blog publishing, friction recording, optional prior-WIP resume context, active goals/feedback, and research probe verification. */
 export const buildWorkerPrompt = (taskId: string, taskTitle: string | undefined, agentId: string, epoch: number, branch: string, magnitude: string = "M", resumeContext: WorkerResumeContext | undefined = undefined, guardrails: readonly PromptMemoryGuardrailItem[] | undefined = undefined, userPrinciples: readonly OpsUserPrincipleItem[] | undefined = undefined, activeGoals: readonly WorkGoalRow[] | undefined = undefined, goalFeedback: readonly WorkGoalFeedbackRow[] | undefined = undefined): string => {
   const isResearch = taskId.startsWith("res-");
@@ -214,4 +205,104 @@ export const execCmdAsync = (cmd: string, args: readonly string[], cwd: string):
   child.on("error", ((e) => finish(false, String(e))));
   return child.on("close", ((code) => finish((code === 0), undefined)));
 }));
+};
+
+/** Formats active Mission Control goals and recent human alignment feedback into a concise worker prompt section. */
+export const formatActiveGoalsPromptBlock = (goals: readonly WorkGoalRow[] | undefined, feedback: readonly WorkGoalFeedbackRow[] | undefined): string => {
+  const activeGoals = ((goals ?? [])).filter(((g) => g.status === "active"));
+  const recentFb = ((feedback ?? [])).slice(0, 5);
+  if ((activeGoals.length === 0) && (recentFb.length === 0)) {
+    return "";
+  }
+  const lines = ["\nActive Mission Control Goals & Operator Feedback (hill-climb these targets):"] as string[];
+  for (const g of activeGoals.slice(0, 6)) {
+    lines.push(`- [${g.goalId}] ${g.title} (metric=${g.metricName}, target=${g.targetValue}, dir=${g.direction})`);
+  }
+  for (const fb of recentFb) {
+    lines.push(`- Feedback on ${fb.goalId} (${fb.action}): ${fb.note}`);
+  }
+  return `${lines.join("\n")}\n`;
+};
+
+/** Normalizes the active worker phase/gate label for heartbeat annotations, defaulting blank values to running and capping length at 64 chars. */
+export const normalizeWorkerGateLabel = (gate: string): string => {
+  const trimmed = (gate).trim();
+  if ((trimmed).length === 0) {
+    return "running";
+  }
+  if ((trimmed).length > 64) {
+    return (trimmed).slice(0, 64);
+  }
+  return trimmed;
+};
+
+/** Deduplication guard for worker heartbeat log lines: always emits immediately when the active gate changes and otherwise only once every summaryEvery ticks (clamped >= 1) so Managed Process Logs stay informative without flooding. */
+export const shouldEmitWorkerHeartbeatLog = (lastEmittedGate: string, currentGate: string, suppressedSinceEmit: number, summaryEvery: number): boolean => {
+  const cadence = summaryEvery < 1 ? 1 : summaryEvery;
+  const sup = suppressedSinceEmit < 0 ? 0 : suppressedSinceEmit;
+  return (lastEmittedGate !== currentGate) || ((sup + 1) >= cadence);
+};
+
+/** Advances the consecutive suppressed-heartbeat counter: resets to 0 when a heartbeat log line is emitted and increments by 1 when suppressed. */
+export const nextHeartbeatSuppressedCount = (emitted: boolean, suppressedSinceEmit: number): number =>
+  emitted ? 0 : ((suppressedSinceEmit < 0 ? 0 : suppressedSinceEmit) + 1);
+
+/** Formats a worker heartbeat log line annotated with the active gate name and optional suppressed duplicate count. */
+export const formatWorkerHeartbeatLogLine = (agentId: string, taskId: string, activeGate: string, suppressedCount: number): string => {
+  const gate = normalizeWorkerGateLabel(activeGate);
+  if (suppressedCount > 0) {
+    return `${"["}${agentId}${"] heartbeat "}${taskId}${" [gate="}${gate}${"] (lease renewed, +"}${String(suppressedCount)}${" suppressed)"}`;
+  }
+  return `${"["}${agentId}${"] heartbeat "}${taskId}${" [gate="}${gate}${"] (lease renewed)"}`;
+};
+
+/** Updates deduplication state and writes an active-gate-annotated worker heartbeat line to stderr and the worker log file only on gate transitions or cadence boundaries. */
+export const emitDedupedWorkerHeartbeat = (state: { lastGate: string; suppressed: number }, agentId: string, taskId: string, activeGate: string, workerLogPath: string, summaryEvery: number = DEFAULT_HEARTBEAT_SUMMARY_EVERY): boolean => {
+  const gateLabel = normalizeWorkerGateLabel(activeGate);
+  const emitHb = shouldEmitWorkerHeartbeatLog(state.lastGate, gateLabel, state.suppressed, summaryEvery);
+  if (emitHb) {
+    {
+      const supReport = state.lastGate === gateLabel ? state.suppressed : 0;
+      const hbLine = formatWorkerHeartbeatLogLine(agentId, taskId, gateLabel, supReport);
+      state.lastGate = gateLabel;
+      state.suppressed = nextHeartbeatSuppressedCount(true, state.suppressed);
+      appendWorkerLogLine(workerLogPath, hbLine);
+      process.stderr.write(`${hbLine}\n`);
+      return true;
+    }
+  }
+  state.suppressed = nextHeartbeatSuppressedCount(false, state.suppressed);
+  return false;
+};
+
+/** Executes a worker validation command gate-by-gate while updating the active gate name for heartbeats and streaming explicit per-gate progress lines to stderr and the worker log. */
+export const runWorkerValidateGatePipeline = async (wtDir: string, validateCmd: string, agentId: string, workerLogPath: string, setActiveGate: (gate: string) => void): Promise<{ readonly failedGate?: string | undefined; readonly ok: boolean; readonly output: string }> => {
+  const steps = splitShellGateSteps(validateCmd);
+  const total = steps.length;
+  for (let i = 0; i < total; i += 1) {
+    {
+      const step = steps[i] ?? "";
+      const gateName = labelGateCommand(step);
+      const stepNum = i + 1;
+      setActiveGate(`verify:${gateName}`);
+      const startLine = `[${agentId}] verify [${stepNum}/${total}] ${gateName} (running)`;
+      process.stderr.write(`${startLine}\n`);
+      appendWorkerLogLine(workerLogPath, startLine);
+      const t0 = Date.now();
+      const vRes = await execCmdAsync("sh", ["-c", step], wtDir);
+      const sec = Math.round(((Date.now() - t0) / 100)) / 10;
+      if (!(vRes.ok)) {
+        {
+          const failLine = `[${agentId}] verify [${stepNum}/${total}] ${gateName} (failed, ${sec}s)`;
+          process.stderr.write(`${failLine}\n`);
+          appendWorkerLogLine(workerLogPath, failLine);
+          return { "failedGate": gateName, "ok": false, "output": (`${vRes.stdout}\n${vRes.stderr}`).trim() };
+        }
+      }
+      const okLine = `[${agentId}] verify [${stepNum}/${total}] ${gateName} (ok, ${sec}s)`;
+      process.stderr.write(`${okLine}\n`);
+      appendWorkerLogLine(workerLogPath, okLine);
+    }
+  }
+  return { "ok": true, "output": "" };
 };

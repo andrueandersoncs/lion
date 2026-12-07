@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { expects, expectsField, mustReturn } from "@/errors/evaluation";
+import { mustReturn } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
 import { apply } from "@/evaluation/special-forms/function";
 import { type LogicDatabase, proveWithRegisteredProver } from "@/logic/database";
@@ -15,9 +15,11 @@ import { conjoinPdrLemmas, type PdrLemma, runPdrStrengthening } from "@/logic/pd
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { logicFormToSmtExpr, solveSmt } from "@/logic/smt";
 import { buildOf, forAllGoal, isGoal, isPlainObject, LogicForm, LogicVariable, nameOf, optionalField, schemaOf, show } from "@/logic/terms";
+import { buildSymbolicState, decodeWitnessPair, decodeWitnessState, decodeWitnessTrace, type NamedFnMap, optionalFunctionField, optionsObjectError, parseNamedFnMap, parseTransitionSystemSpec, proofSpecError, requireFunctionField, type SymbolicState, type TransitionSpec, validateVarsSpec } from "@/logic/transition-spec";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
-import { proofSpecLogicError } from "@/logic/solver";
+
+export { buildSymbolicState, decodeWitnessPair, decodeWitnessState, decodeWitnessTrace, optionalFunctionField, optionsObjectError, proofSpecError, requireFunctionField, type SymbolicState, validateVarsSpec } from "@/logic/transition-spec";
 
 export interface InvariantClaimSummary {
   readonly actions?: readonly string[];
@@ -97,17 +99,6 @@ export interface BoundedModelCheckResult {
   readonly trace?: readonly unknown[];
 }
 
-export interface SymbolicState {
-  readonly guards: readonly LogicForm[];
-  readonly state: unknown;
-  readonly varNames: readonly string[];
-}
-
-interface TransitionSpec {
-  readonly actions?: NamedFnMap;
-  readonly nextFn?: unknown;
-}
-
 interface InvariantSpec {
   readonly invFn?: unknown;
   readonly named?: NamedFnMap;
@@ -161,52 +152,6 @@ interface BmcStepEnv {
   readonly varsSpec: unknown;
 }
 
-type NamedFnMap = Readonly<Record<string, unknown>>;
-
-export const optionsObjectError = (caller: string, value: unknown) =>
-  expects(caller, "an options object", value);
-
-export const proofSpecError = (caller: string, kind: string, detail: string) =>
-  Effect.fail(proofSpecLogicError(caller, kind, detail));
-
-export const buildSymbolicState = (prefix: string, varsSpec: unknown): SymbolicState => {
-  if (isPlainObject(varsSpec)) {
-    const stateObj: Record<string, LogicVariable> = {  };
-    const varNames: string[] = [];
-    const guards: LogicForm[] = [];
-    for (const [field, fieldSchema] of Object.entries(varsSpec)) {
-      const varName = `${prefix}_${field}`;
-      const logicVar = new LogicVariable(varName);
-      stateObj[field] = logicVar;
-      varNames.push(varName);
-      guards.push(new LogicForm("schema/fits?", [logicVar, fieldSchema]));
-    }
-    return { guards, "state": stateObj, varNames };
-  }
-  const logicVar = new LogicVariable(prefix);
-  return { "guards": [new LogicForm("schema/fits?", [logicVar, varsSpec])], "state": logicVar, "varNames": [prefix] };
-};
-
-const readWitnessKey = (witness: Record<string, unknown>, name: string): unknown =>
-  `?${name}` in witness ? witness[`?${name}`] : witness[name];
-
-export const decodeWitnessState = (witness: unknown, prefix: string, varsSpec: unknown): unknown => {
-  if (!(isPlainObject(witness))) {
-    return witness;
-  }
-  if (isPlainObject(varsSpec)) {
-    const out: Record<string, unknown> = {  };
-    for (const field of Object.keys(varsSpec)) {
-      out[field] = readWitnessKey(witness, `${prefix}_${field}`);
-    }
-    return out;
-  }
-  return readWitnessKey(witness, prefix);
-};
-
-export const decodeWitnessPair = (witness: unknown, fromPrefix: string, toPrefix: string, varsSpec: unknown) =>
-  ({ "from": decodeWitnessState(witness, fromPrefix, varsSpec), "to": decodeWitnessState(witness, toPrefix, varsSpec) });
-
 export const evalSymbolicFormula = (fn: unknown, args: readonly unknown[], label: string): Effect.Effect<unknown, EvaluationError, LionEnvironmentService> =>
   Effect.gen(function* () {
   const value = yield* writing(apply(fn, args));
@@ -216,51 +161,8 @@ export const evalSymbolicFormula = (fn: unknown, args: readonly unknown[], label
   return value;
 });
 
-export const requireFunctionField = (spec: Record<string, unknown>, field: string, caller: string): Effect.Effect<unknown, EvaluationError> => {
-  const value = spec[field];
-  if ((typeof value) !== "function") {
-    return expectsField(caller, field, "a function", value);
-  }
-  return Effect.succeed(value);
-};
-
-export const optionalFunctionField = (spec: Record<string, unknown>, field: string, caller: string): Effect.Effect<unknown | undefined, EvaluationError> =>
-  spec[field] === undefined ? Effect.succeed(undefined) : requireFunctionField(spec, field, caller);
-
-export const validateVarsSpec = (spec: Record<string, unknown>, caller: string): Effect.Effect<unknown, EvaluationError> => {
-  if (!(("vars" in spec)) || (spec.vars === undefined)) {
-    return proofSpecError(caller, "vars", "missing");
-  }
-  if (isPlainObject(spec.vars) && ((Object.keys(spec.vars)).length === 0)) {
-    return proofSpecError(caller, "vars", "empty");
-  }
-  return Effect.succeed(spec.vars);
-};
-
 const varsFieldList = (varsSpec: unknown): readonly string[] =>
   isPlainObject(varsSpec) ? Object.keys(varsSpec) : ["state"];
-
-const parseNamedFnMap = (raw: unknown, field: string, caller: string): Effect.Effect<NamedFnMap, EvaluationError> => {
-  if (!(isPlainObject(raw)) || ((Object.keys(raw)).length === 0)) {
-    return expectsField(caller, field, "a function", raw);
-  }
-  for (const fn of Object.values(raw)) {
-    if ((typeof fn) !== "function") {
-      return expectsField(caller, field, "a function", fn);
-    }
-  }
-  return Effect.succeed(raw);
-};
-
-const parseTransitionSpec = (spec: Record<string, unknown>, caller: string): Effect.Effect<TransitionSpec, EvaluationError> =>
-  Effect.gen(function* () {
-  if (spec.actions !== undefined) {
-    const actions = yield* parseNamedFnMap(spec.actions, "actions", caller);
-    return { actions };
-  }
-  const nextFn = yield* requireFunctionField(spec, "next", caller);
-  return { nextFn };
-});
 
 const parseInvariantSpec = (spec: Record<string, unknown>, caller: string): Effect.Effect<InvariantSpec, EvaluationError> => {
   if (isPlainObject(spec.invariant)) {
@@ -271,9 +173,6 @@ const parseInvariantSpec = (spec: Record<string, unknown>, caller: string): Effe
 
 export const combineForm = (op: "and" | "or", parts: readonly unknown[]): unknown =>
   parts.length === 1 ? parts[0] : new LogicForm(op, parts);
-
-export const decodeWitnessTrace = (witness: unknown, count: number, prefixAt: (idx: number) => string, varsSpec: unknown): readonly unknown[] =>
-  Array.from({ "length": count }, ((_, idx) => decodeWitnessState(witness, prefixAt(idx), varsSpec)));
 
 const pushSymbolicState = (prefix: string, varsSpec: unknown, states: SymbolicState[], varNames: string[], premises: unknown[]): SymbolicState => {
   const s = buildSymbolicState(prefix, varsSpec);
@@ -604,7 +503,7 @@ export const proveInductiveInvariant = (database: LogicDatabase, spec: unknown):
   }
   const varsSpec = yield* validateVarsSpec(spec, "proof/invariant");
   const initFn = yield* requireFunctionField(spec, "init", "proof/invariant");
-  const trans = yield* parseTransitionSpec(spec, "proof/invariant");
+  const trans = yield* parseTransitionSystemSpec(spec, "proof/invariant");
   const inv = yield* parseInvariantSpec(spec, "proof/invariant");
   const propFn = yield* optionalFunctionField(spec, "property", "proof/invariant");
   const actionPropFn = yield* optionalFunctionField(spec, "actionProperty", "proof/invariant");
@@ -676,7 +575,7 @@ export const proveBoundedModelCheck = (database: LogicDatabase, spec: unknown): 
   }
   const varsSpec = yield* validateVarsSpec(spec, "proof/bmc");
   const initFn = yield* requireFunctionField(spec, "init", "proof/bmc");
-  const trans = yield* parseTransitionSpec(spec, "proof/bmc");
+  const trans = yield* parseTransitionSystemSpec(spec, "proof/bmc");
   const propFn = yield* requireFunctionField(spec, "property", "proof/bmc");
   const actionPropFn = yield* optionalFunctionField(spec, "actionProperty", "proof/bmc");
   const traceInvFn = yield* optionalFunctionField(spec, "traceInvariant", "proof/bmc");

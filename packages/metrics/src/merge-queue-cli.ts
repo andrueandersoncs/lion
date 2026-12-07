@@ -3,6 +3,8 @@
  * Live git-worktree speculative merge-queue conductor CLI (bun run merge-queue) driving runSpeculativeMergeCycle over detached temp worktrees with atomic git update-ref compare-and-swap.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] default merge-queue regen and validation pipelines split into exact labeled gate steps (proved: true, proof/valid?: true)
+ * - [invariant] merge-queue phase/gate progress protocol preserves phase and step bounds with non-silent progress monotonicity (proved: true, proof/valid?: true)
  */
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
@@ -28,7 +30,7 @@ import { dedupeMergeItemsByBranch, enqueueMergeItem, enqueueWorkTask, extractTas
 import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 import { canEnqueueReconcile } from "./worker-procedure-kernel.ts";
 import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
-import { batchKey, cleanupDetachedWorktree, type GitMergeCycleOptions, refreshResearchProbesAfterMerge, resolveGitSha, validateBatchInWorktree } from "./merge-queue-cli-helpers.ts";
+import { batchKey, cleanupDetachedWorktree, emitMergeQueueProgress, formatMergeQueueProgressLine, type GitMergeCycleOptions, refreshResearchProbesAfterMerge, resolveGitSha, validateBatchInWorktree } from "./merge-queue-cli-helpers.ts";
 import { runPostLandingClosureOnSession } from "./post-landing-closure.ts";
 import { appendCoordAgentEvent } from "@lionlang/cli/runtime";
 
@@ -36,7 +38,7 @@ export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 export { gitExec } from "./hot-reload.ts";
 export { advanceTargetRefCas, findCheckedOutBranchWorktree } from "./merge-queue-recovery.ts";
 export { extractFailureDiagnostic, formatRegenFailedReason, isCapabilityAtlasTriggerPath, shouldRunBatchRegen } from "./regen.ts";
-export { type ConflictResolveContext, type GitMergeCycleOptions, refreshResearchProbesAfterMerge, resolveGitSha, resolveHandwrittenMergeConflicts } from "./merge-queue-cli-helpers.ts";
+export { type ConflictResolveContext, formatMergeQueueProgressLine, type GitMergeCycleOptions, labelGateCommand, refreshResearchProbesAfterMerge, resolveGitSha, resolveHandwrittenMergeConflicts, runGatePipelineInDir, splitShellGateSteps } from "./merge-queue-cli-helpers.ts";
 
 export interface GitMergeCycleReport {
   readonly closedReconciles?: readonly string[] | undefined;
@@ -91,6 +93,10 @@ export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --check && bu
 export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun run docs && bun run --cwd packages/site-runtime artifacts && bun run history write";
 
 const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --no-drain-all              Run a single speculative batch instead of draining all queued items (default: drain-all ON)\n  --no-auto-push              Skip pushing target branch to origin after successful landings (default: auto-push ON)\n  --no-auto-resolve-conflicts Skip bounded (<= 2) agent conflict-rebase passes on handwritten spec conflicts (default: ON)\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 2)\n  --runner <lion|agy|cmd>     Agent runner for conflict resolution (default: lion)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --require-verification-gate Require a passed current-epoch work/verification_gate row before landing\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n";
+
+/** Monotonically advances a merge-queue phase gate counter up to total without exceeding total. */
+export const advanceMergePhaseStep = (step: number, total: number): number =>
+  step < total ? (step + 1) : total;
 
 /** Returns the relative repository paths modified by branch relative to targetBranch. */
 export const listBranchTouchedPaths = (repoRoot: string, targetBranch: string, branch: string): readonly string[] => {
@@ -327,6 +333,9 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
   }
   const validatedShas = new Map<string, { readonly expectedBase: string; readonly mergedSha: string }>();
   const resolveStats = { "attemptsByBranch": new Map<string, number>(), "conflictedFilesByBranch": new Map<string, readonly string[]>(), "count": 0 };
+  if (candidates.length > 0) {
+    emitMergeQueueProgress(options, formatMergeQueueProgressLine("cycle", `${candidates.length} candidate(s) targeting ${targetBranch}`, 0, 0, "running", -1));
+  }
   const cycle = await runSpeculativeMergeCycle(candidates, (async (batch: readonly MergeQueueCandidate[]) => {
   const wtDir = mkdtempSync(join(tmpdir(), "lion-mq-wt-"));
   const baseSha = currentTargetSha;
@@ -369,6 +378,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
             throw new Error(`CAS-race retry budget exhausted (3) for ${targetBranch}`);
           }
           casTries += 1;
+          emitMergeQueueProgress(options, formatMergeQueueProgressLine("cas-retry", `${targetBranch} moved, re-validating attempt ${casTries}/3`, 0, 0, "running", -1));
           const retryWt = mkdtempSync(join(tmpdir(), "lion-mq-cas-"));
           try {
             const retryRes = await validateBatchInWorktree(resolveGeneratedMergeConflicts, DEFAULT_MERGE_REGEN_CMD, DEFAULT_MERGE_VALIDATE_CMD, repoRoot, retryWt, resolveGitSha(repoRoot, targetBranch), batch, options, validatedShas, resolveStats, casTries);
@@ -392,6 +402,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
         }
       }
       currentTargetSha = shaToLand;
+      emitMergeQueueProgress(options, formatMergeQueueProgressLine("landed", `${(batch.map(((b) => b.branch))).join(", ")} -> ${shaToLand.slice(0, 7)} on ${targetBranch}`, 0, 0, "ok", -1));
     }
   }
   if (useDb) {
@@ -402,6 +413,7 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
 }));
   }
 }), "onItemRejected": (async (item: MergeQueueCandidate, reason: string) => {
+  emitMergeQueueProgress(options, formatMergeQueueProgressLine("rejected", `${item.branch}: ${reason.slice(0, 120)}`, 0, 0, "failed", -1));
   if (useDb && !(dryRun)) {
     {
       const confFiles = resolveStats.conflictedFilesByBranch.get(item.branch) ?? [];

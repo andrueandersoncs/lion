@@ -657,6 +657,10 @@
       "target": "packages/core/src/logic/object-store.ts"
     },
     {
+      "spec": "specs/obligation-ir.lion.json",
+      "target": "packages/core/src/logic/obligation-ir.ts"
+    },
+    {
       "spec": "specs/ontology-kernel.lion.json",
       "target": "packages/core/src/logic/ontology-kernel.ts"
     },
@@ -843,6 +847,10 @@
     {
       "spec": "specs/trace.lion.json",
       "target": "packages/core/src/logic/trace.ts"
+    },
+    {
+      "spec": "specs/transition-spec.lion.json",
+      "target": "packages/core/src/logic/transition-spec.ts"
     },
     {
       "spec": "specs/transport-kernel.lion.json",
@@ -2890,6 +2898,7 @@
     "packages/core/src/logic/maintain.ts",
     "packages/core/src/logic/model.ts",
     "packages/core/src/logic/object-store.ts",
+    "packages/core/src/logic/obligation-ir.ts",
     "packages/core/src/logic/ontology-kernel.ts",
     "packages/core/src/logic/ontology.ts",
     "packages/core/src/logic/pdr-kernel.ts",
@@ -2937,6 +2946,7 @@
     "packages/core/src/logic/terms.ts",
     "packages/core/src/logic/trace-kernel.ts",
     "packages/core/src/logic/trace.ts",
+    "packages/core/src/logic/transition-spec.ts",
     "packages/core/src/logic/transport-kernel.ts",
     "packages/core/src/logic/transport.ts",
     "packages/core/src/logic/verify-kernel.ts",

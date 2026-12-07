@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 686 questions have been decided, 425 records explain them, and of what the records assert, 2193 hold when Lion is run, 0 are broken, 861 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 688 questions have been decided, 427 records explain them, and of what the records assert, 2200 hold when Lion is run, 0 are broken, 863 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -675,6 +675,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`unused-kernel-exports-policy-gate`](#unused-kernel-exports-policy-gate) | `unused-kernel-exports-policy-gate` | [Enforce structural and semantic redundancy policy gates across kernels, tooling exports, CLIs, grammar, and MCP](#structural-semantic-redundancy-policy-gates) |
 | 2026-12-07 | [`fifo-expedite-and-hot-reload-resilience-design`](#fifo-expedite-and-hot-reload-resilience-design) | `bounded-expedite-lane-and-hot-reload-resilience` | [Add starvation-free expedite lane, hot-reload dist auto-rebuild, and auto-drain crash-loop circuit breaker](#fifo-expedite-and-hot-reload-resilience) |
 | 2026-12-07 | [`unified-core-codecs-and-binary-hashing-design`](#unified-core-codecs-and-binary-hashing-design) | `unified-core-codecs-and-binary-hashing` | [Unify @lionlang/core & @lionlang/cli codecs, byte-safe SHA-256, and canonical formatters](#unified-core-codecs-and-binary-hashing) |
+| 2026-12-07 | [`unified-proof-transition-and-certificate-spine-design`](#unified-proof-transition-and-certificate-spine-design) | `unified-proof-transition-and-certificate-spine` | [Unified proof transition-spec, ACI law prover, kinded certificate spine, and ObligationIR/EGraph solver](#unified-proof-transition-and-certificate-spine) |
 | 2026-12-07 | [`shared-repo-scan-context-and-ts-module-graph`](#shared-repo-scan-context-and-ts-module-graph) | `shared-repo-scan-context-and-ts-module-graph` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`single-dist-freshness-pipeline-and-cache-dedup`](#single-dist-freshness-pipeline-and-cache-dedup) | `single-dist-freshness-pipeline-and-cache-dedup` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`](#single-gitattributes-parser-policy-dedup-and-recursive-spec-trust) | `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
@@ -692,6 +693,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`unified-core-lexical-search-and-query-stats-design`](#unified-core-lexical-search-and-query-stats-design) | `unified-lexical-index-and-observer-query-stats` | [Unified core LexicalIndex, active WAND pruning, wired spine range lookup, and observer-backed query stats](#unified-core-lexical-search-and-query-stats) |
 | 2026-12-07 | [`decompose-mixed-host-monoliths-and-arch-policy-design`](#decompose-mixed-host-monoliths-and-arch-policy-design) | `policy-arch-datalog-layer-and-cycle-enforced` | [Decompose outer mixed host monoliths into verified Lion kernels and enforce .lion/model.json Datalog invariants in bun run policy](#decompose-mixed-host-monoliths-and-arch-policy) |
 | 2026-12-07 | [`mission-control-autonomy-upgrade-design`](#mission-control-autonomy-upgrade-design) | `unified-closed-loop-mission-control-autonomy-and-core-holes` | [Core typed holes, unified site Updates view, agent-first app defaults, and closed-loop Mission Control autonomy](#mission-control-autonomy-upgrade) |
+| 2026-12-07 | [`ops-process-log-progress-and-heartbeat-noise-design`](#ops-process-log-progress-and-heartbeat-noise-design) | `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` | [Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats](#ops-process-log-progress-and-heartbeat-noise) |
 
 <a id="program-representation"></a>
 
@@ -17372,6 +17374,40 @@ Recorded 2026-12-07 in `history/notes/unified-core-codecs-and-binary-hashing.jso
 - Holds when Lion is run: rule `unified-core-codecs-and-binary-hashing-invariant` holds. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
 - Holds when Lion is run: `unified-core-codecs-and-binary-hashing-ready` is `supported`. "unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility"
 
+<a id="unified-proof-transition-and-certificate-spine-design"></a>
+
+## unified-proof-transition-and-certificate-spine-design
+
+Now: `unified-proof-transition-and-certificate-spine`.
+
+- 2026-12-07 `unified-proof-transition-and-certificate-spine-design`: `unified-proof-transition-and-certificate-spine` over `separate-transition-parsers-and-dnf-ackermann`: "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification." (`unified-proof-transition-and-certificate-spine.json`)
+
+<a id="unified-proof-transition-and-certificate-spine"></a>
+
+### Unified proof transition-spec, ACI law prover, kinded certificate spine, and ObligationIR/EGraph solver
+
+Recorded 2026-12-07 in `history/notes/unified-proof-transition-and-certificate-spine.json`.
+
+**Context.** Pillar 5 of the code-redundancy architectural audit identified duplicated transition-system parsing (bmc/pdr/trace/symbolic-temporal), inverted edge tuples requiring actionMiddle in ltl/temporal, duplicated ACI law provers (verify.ts vs proof.ts) with a live silent associative fallback bug on unknown law names, duplicated unwrapTransportSource/unwrapInnerProof and THEORY_CERT_CHECKERS/KINDED_PROOF_VERIFIERS, separate proof/optimize formatting and verification, and quadratic DNF Ackermannization in model.ts.
+
+**Decision.** Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification. Specifically, implement specs/transition-spec.lion.json and specs/obligation-ir.lion.json, consolidate proof-kernel unwrapInnerProof, unify ACI law proving on forAllGoal in verify.ts, merge THEORY_CERT_VERIFIERS into KINDED_PROOF_VERIFIERS while preserving bare Farkas compatibility, fold proof/optimize into proof/bounds, and retire DNF ackermannCongruenceFormula in favor of EGraph congruence propagation on ObligationIR.
+
+**Consequences.** Eliminates Bug #12 (unknown law silent associative fallback), unifies temporal/LTL edges onto canonical [from, actionIdx, to], removes PdrSymbolicState, trace:parseActionsMap, unwrapTransportSource, duplicate THEORY_CERT_CHECKERS, and DNF ackermannCongruenceFormula while preserving Pugh Omega completeness and bare Farkas decoding.
+
+**Alternatives considered.**
+
+- Keep separate transition-system parsers, duplicate ACI law builders, dual certificate registries, and DNF Ackermannization across logic modules. Causes live drift bugs (unknown law silently falling through to associative, liveness/LTL edge-tuple inversion via actionMiddle, duplicated SymbolicState/unwrapTransportSource/THEORY_CERT_CHECKERS) and exponential DNF blowup on EUF congruence chains.
+- Replace Pugh Omega arithmetic solver in solver.ts with an external solver or drop bare Farkas certificate compatibility. Violates Pugh Omega completeness and breaks verification of existing serialized bare Farkas certificates.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-proof-transition-and-certificate-spine-design`: `unified-proof-transition-and-certificate-spine`. "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification."
+- Holds when Lion is run: rule `unified-proof-transition-and-certificate-spine-invariant` holds. "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification."
+- Holds when Lion is run: `transition-spec-and-canonical-edges` is `supported`. "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple)"
+- Holds when Lion is run: `unified-aci-forAllGoal-no-fallback` is `supported`. "unify ACI law proving on forAllGoal"
+- Holds when Lion is run: `unified-kinded-certificate-spine` is `supported`. "standardize kinded certificate dispatch"
+- Holds when Lion is run: `obligation-ir-egraph-unification` is `supported`. "stage ObligationIR/EGraph solver unification"
+
 <a id="shared-repo-scan-context-and-ts-module-graph"></a>
 
 ## shared-repo-scan-context-and-ts-module-graph
@@ -17676,3 +17712,33 @@ Recorded 2026-12-07 in `history/notes/decompose-mixed-host-monoliths-and-arch-po
 Now: `unified-closed-loop-mission-control-autonomy-and-core-holes`.
 
 - 2026-12-07 `mission-control-autonomy-upgrade-design`: `unified-closed-loop-mission-control-autonomy-and-core-holes` over `fragmented-repl-holes-bloated-flags-and-manual-qa-closure`: "Consolidate the website top navigation to page-changing links only with a single unified Updates view covering Blog, Research, Improvement, and Changelog, audit and unify agent-first defaults across all 11 Lion apps, enforce mandatory task provenance, automate post-landing followup/cleanup/Playwright QA video capture, add universal pagination, full agent visibility, and first-class Goals/Metrics/Aligned Autonomy hill-climbing in Mission Control, and enforce immediate Mission Control and AGENTS.md dogfooding via modular policy invariants and formal/TLA+ proofs." (`mission-control-autonomy-upgrade.json`)
+
+<a id="ops-process-log-progress-and-heartbeat-noise-design"></a>
+
+## ops-process-log-progress-and-heartbeat-noise-design
+
+Now: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats`.
+
+- 2026-12-07 `ops-process-log-progress-and-heartbeat-noise-design`: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats` over `silent-buffered-merge-queue-and-flooded-bare-worker-heartbeats`: "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels." (`ops-process-log-progress-and-heartbeat-noise.json`)
+
+<a id="ops-process-log-progress-and-heartbeat-noise"></a>
+
+### Stream merge-queue phase/gate progress and deduplicate/annotate worker verification heartbeats
+
+Recorded 2026-12-07 in `history/notes/ops-process-log-progress-and-heartbeat-noise.json`.
+
+**Context.** In Mission Control's 80-line Managed Process Logs ring buffer, `bun run merge-queue` executed `effectiveRegenCmd` and `effectiveValidateCmd` as monolithic synchronous `spawnSync` commands with zero intermediate progress output, while `bun run worker` emitted identical `[worker-N] heartbeat <task> (running, lease renewed)` lines on every interval without indicating the active verification gate or deduplicating repeats.
+
+**Decision.** Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels.
+
+**Consequences.** Managed Process Logs in Mission Control display live step-by-step merge-queue regen/validation gate progress with elapsed times and concise, gate-annotated, deduplicated worker heartbeats while preserving full DB lease/heartbeat renewal and zero core LOC changes.
+
+**Alternatives considered.**
+
+- Leave merge-queue validation/regen as silent monolithic spawnSync calls and emit bare identical worker heartbeats on every interval. Managed Process Logs stay silent during multi-minute merge-queue regen/validation runs and get flooded with repeated identical `(running, lease renewed)` heartbeat lines that hide which verification gate is active and evict useful lines from the 80-line ring buffer.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-process-log-progress-and-heartbeat-noise-design`: `streamed-merge-queue-gate-progress-and-deduped-annotated-worker-heartbeats`. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
+- Holds when Lion is run: rule `ops-process-log-progress-and-heartbeat-noise-invariant` holds. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."
+- Holds when Lion is run: `ops-process-log-progress-and-heartbeat-noise-ready` is `supported`. "Split simple `&&`-chained regen and validation commands into formally verified gate pipelines that stream explicit `[merge-queue] <phase> [i/n] <gate>` progress lines asynchronously, and track the active worker verification gate while deduplicating repeated identical heartbeat log lines via formally proved Lion kernels."

@@ -4290,6 +4290,7 @@ Result:
         {"constant":-2,"relation":">","sum":{"x":1}},
         {"constant":3,"relation":">","sum":{"x":-1}}
       ],
+      "kind": "linear",
       "sorts": {"x":"integer"},
       "steps": [
         {"from":[[0,1]],"tightened":true},

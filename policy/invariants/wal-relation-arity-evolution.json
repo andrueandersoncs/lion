@@ -495,7 +495,9 @@
     ["locked_policy_relation_arity", ["quote", "work/claimable"], 3],
     ["locked_policy_relation_arity", ["quote", "work/clock"], 2],
     ["locked_policy_relation_arity", ["quote", "work/friction_event"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/expedite_streak"], 3],
     ["locked_policy_relation_arity", ["quote", "work/intent_signal"], 6],
+    ["locked_policy_relation_arity", ["quote", "work/task_expedite"], 4],
     ["locked_policy_relation_arity", ["quote", "work/latest_board_post_ms"], 2],
     ["locked_policy_relation_arity", ["quote", "work/latest_milestone"], 6],
     ["locked_policy_relation_arity", ["quote", "work/latest_milestone_ms"], 2],
@@ -556,8 +558,59 @@
       3
     ],
     ["locked_policy_relation_arity", ["quote", "site_nav_hygiene_problem"], 3],
-    ["locked_policy_relation_arity", ["quote", "work/expedite_streak"], 3],
-    ["locked_policy_relation_arity", ["quote", "work/task_expedite"], 4]
+    ["locked_policy_relation_arity", ["quote", "agent_hook_schema_problem"], 3],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "allowed_bootstrap_duplicate_export"],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "bootstrap_exempt_metrics_cli"],
+      1
+    ],
+    ["locked_policy_relation_arity", ["quote", "grammar_dangling_ref"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "grammar_missing_form_option"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "grammar_missing_special_form"],
+      1
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "grammar_purity_table_single_source"],
+      2
+    ],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "grandfathered_unused_kernel_export"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "kernel_export"], 2],
+    ["locked_policy_relation_arity", ["quote", "kernel_internal_call"], 3],
+    ["locked_policy_relation_arity", ["quote", "kernel_prod_call"], 2],
+    ["locked_policy_relation_arity", ["quote", "kernel_reachable"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "legacy_bypassing_metrics_cli"],
+      1
+    ],
+    ["locked_policy_relation_arity", ["quote", "mcp_dual_registry_drift"], 2],
+    ["locked_policy_relation_arity", ["quote", "mcp_handler_tool_declared"], 2],
+    ["locked_policy_relation_arity", ["quote", "mcp_handler_undeclared_arg"], 2],
+    ["locked_policy_relation_arity", ["quote", "metrics_cli_argv_audit"], 3],
+    ["locked_policy_relation_arity", ["quote", "skill_standalone_script"], 2],
+    ["locked_policy_relation_arity", ["quote", "spec_unresolved_constant"], 2],
+    [
+      "locked_policy_relation_arity",
+      ["quote", "typographic_normalizer_surface"],
+      2
+    ],
+    ["locked_policy_relation_arity", ["quote", "unused_kernel_export"], 2]
   ],
   [
     "rule",

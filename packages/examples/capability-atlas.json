@@ -1696,7 +1696,7 @@
       "pkg_row",
       "@lionlang/core",
       1,
-      164,
+      166,
       "153/163 files spec-extracted above a 10-file TS host boundary: Lisp evaluator, exact math, schemas, Datalog±, Datomic, Lean prover, SAT/SMT/Opt, TLA+, Prolly/LSM/ObjectStore/CALM/Quorum, analysis/lint",
       "#1 Scheme / Racket · #2 Racket Contracts / CIC / JSON Schema · #3 Soufflé / Datalog± / DBSP · #4 Datomic / DataScript · #5 Lean 4 / Coq · #6 Z3 / CP-SAT / E-Graphs · #7 TLA+ / Apalache / TLAPS / TLC · #8 SlateDB / Prolly / Raft / CALM / Vector ANN · #9 Coq Extraction / Self-Hosted Compiler",
       [
@@ -5333,18 +5333,18 @@
           [
             "number/add",
             157,
-            524
+            526
           ],
-          681
+          683
         ],
         [
           "=",
           [
             "number/add",
-            164,
+            166,
             10
           ],
-          174
+          176
         ],
         [
           "=",
@@ -6206,7 +6206,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "681 Specs · 947 Theorems",
+                    "label": "683 Specs · 964 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -6219,7 +6219,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 681 SPECS · 947 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 683 SPECS · 964 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -6249,7 +6249,7 @@
             [
               "ui/metric",
               {
-                "caption": "157 verified-kernel · 524 compiled-module",
+                "caption": "157 verified-kernel · 526 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -7039,7 +7039,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "681 declarative Lion specs (157 verified-kernel + 524 compiled-module) carrying 947 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "683 declarative Lion specs (157 verified-kernel + 526 compiled-module) carrying 964 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7760,7 +7760,7 @@
                         "ui/section",
                         {
                           "step": "04",
-                          "subtitle": "164 of 174 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
+                          "subtitle": "166 of 176 non-test files in @lionlang/core are generated from verified Lion specs; only these 10 files remain handwritten TypeScript.",
                           "title": "Exact 10-File Core TS Host Boundary"
                         },
                         [
@@ -7945,7 +7945,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (157 + 524 = 681 specs, 164 + 10 = 174 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (157 + 526 = 683 specs, 166 + 10 = 176 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

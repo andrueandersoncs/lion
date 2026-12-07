@@ -13,7 +13,6 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "expectsField",
         "mustReturn"
       ]
     },
@@ -21,13 +20,6 @@
       "from": "@/evaluation/special-forms/function",
       "names": [
         "call"
-      ]
-    },
-    {
-      "from": "@/logic/bmc",
-      "names": [
-        "optionsObjectError",
-        "proofSpecError"
       ]
     },
     {
@@ -42,6 +34,15 @@
       "from": "@/logic/trace-kernel",
       "names": [
         "checkTraceCertificate as checkTraceKernel"
+      ]
+    },
+    {
+      "from": "@/logic/transition-spec",
+      "names": [
+        "optionsObjectError",
+        "parseTransitionSystemSpec",
+        "proofSpecError",
+        "requireFunctionField"
       ]
     },
     {
@@ -292,130 +293,6 @@
                 ]
               ]
             ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "parseActionsMap",
-      "doc": "Validates the optional `actions` map of named transition predicates.",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "raw",
-          "unknown"
-        ]
-      ],
-      "returns": "Effect.Effect<Readonly<Record<string, unknown>> | undefined, EvaluationError>",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            "raw",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "return",
-            [
-              "effect/succeed",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "not",
-              [
-                "isPlainObject",
-                "raw"
-              ]
-            ],
-            [
-              "=",
-              [
-                "array/length",
-                [
-                  "object/keys",
-                  "raw"
-                ]
-              ],
-              0
-            ]
-          ],
-          [
-            "return",
-            [
-              "proofSpecError",
-              [
-                "quote",
-                "proof/trace"
-              ],
-              [
-                "quote",
-                "actions"
-              ],
-              [
-                "show",
-                "raw"
-              ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "fn",
-          [
-            "object/values",
-            "raw"
-          ],
-          [
-            "if",
-            [
-              "not",
-              [
-                "=",
-                [
-                  "typeof",
-                  "fn"
-                ],
-                "function"
-              ]
-            ],
-            [
-              "return",
-              [
-                "proofSpecError",
-                [
-                  "quote",
-                  "proof/trace"
-                ],
-                [
-                  "quote",
-                  "actions"
-                ],
-                [
-                  "show",
-                  "fn"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "effect/succeed",
-            "raw"
           ]
         ]
       ]
@@ -825,104 +702,24 @@
           "define",
           "initFn",
           [
-            ".",
-            "spec",
-            "init"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
+            "yield*",
             [
-              "=",
-              [
-                "typeof",
-                "initFn"
-              ],
-              "function"
-            ]
-          ],
-          [
-            "return",
-            [
-              "yield*",
-              [
-                "expectsField",
-                "proof/trace",
-                "init",
-                "a function",
-                "initFn"
-              ]
+              "requireFunctionField",
+              "spec",
+              "init",
+              "proof/trace"
             ]
           ]
         ],
         [
           "define",
-          "actions",
+          "trans",
           [
             "yield*",
             [
-              "parseActionsMap",
-              [
-                ".",
-                "spec",
-                "actions"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "nextFn",
-          [
-            ".",
-            "spec",
-            "next"
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "=",
-              "actions",
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "not",
-              [
-                "=",
-                [
-                  "typeof",
-                  "nextFn"
-                ],
-                "function"
-              ]
-            ]
-          ],
-          [
-            "return",
-            [
-              "yield*",
-              [
-                "proofSpecError",
-                [
-                  "quote",
-                  "proof/trace"
-                ],
-                [
-                  "quote",
-                  "transition"
-                ],
-                [
-                  "quote",
-                  "missing next/actions"
-                ]
-              ]
+              "parseTransitionSystemSpec",
+              "spec",
+              "proof/trace"
             ]
           ]
         ],
@@ -957,7 +754,11 @@
                 ]
               ]
             ],
-            "actions": "actions",
+            "actions": [
+              ".",
+              "trans",
+              "actions"
+            ],
             "entries": "entries",
             "initFn": "initFn",
             "invFn": [
@@ -1016,7 +817,11 @@
                 ]
               ]
             ],
-            "nextFn": "nextFn",
+            "nextFn": [
+              ".",
+              "trans",
+              "nextFn"
+            ],
             "stuttering": [
               "cond",
               [

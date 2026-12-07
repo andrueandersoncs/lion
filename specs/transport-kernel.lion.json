@@ -6,6 +6,13 @@
   "description": "Verified zero-solver proof-kernel certificate verifier for `proof/transport` (refinement and bijection equivalence transport).",
   "imports": [
     {
+      "from": "@/logic/proof-kernel",
+      "fromSpec": "specs/proof-kernel.lion.json",
+      "names": [
+        "unwrapInnerProof"
+      ]
+    },
+    {
       "from": "@/logic/terms",
       "lionAliases": {
         "isPlainObject": "value/object?"
@@ -17,74 +24,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "unwrapTransportSource",
-      "doc": "Unwraps a `{ proved: true, proof: { ... } }` envelope when present, returning the inner certificate record.",
-      "nullAsUndefined": true,
-      "params": [
-        [
-          "source",
-          "unknown"
-        ]
-      ],
-      "returns": "unknown",
-      "body": [
-        "cond",
-        [
-          [
-            "not",
-            [
-              "isPlainObject",
-              "source"
-            ]
-          ],
-          "source"
-        ],
-        [
-          "else",
-          [
-            "begin",
-            [
-              "define",
-              "inner",
-              [
-                "object/get",
-                "source",
-                "proof",
-                null
-              ]
-            ],
-            [
-              "cond",
-              [
-                [
-                  "and",
-                  [
-                    "value/equals?",
-                    [
-                      "object/get",
-                      "source",
-                      "proved",
-                      false
-                    ],
-                    true
-                  ],
-                  [
-                    "isPlainObject",
-                    "inner"
-                  ]
-                ],
-                "inner"
-              ],
-              [
-                "else",
-                "source"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
     {
       "name": "isInvariantSourceKind",
       "doc": "True when a certificate kind is a state-invariant proof class preserved backwards across stuttering-invariant refinement.",
@@ -317,7 +256,7 @@
                 "define",
                 "sourceInner",
                 [
-                  "unwrapTransportSource",
+                  "unwrapInnerProof",
                   "sourceVal"
                 ]
               ],

@@ -9,6 +9,7 @@
  * - [prove] verifyLemmaProof requires non-empty claim and valid subproofs (proved: true, proof/valid?: true)
  * - [prove] verifyInductionProof accepts all 4 valid bases with valid cases and rejects proved:false (proved: true, proof/valid?: true)
  * - [prove] isRuleHeader accepts matching or existential heads and rejects mismatched heads (proved: true, proof/valid?: true)
+ * - [prove] unwrapInnerProof unwraps proved envelopes, preserves bare records, and rejects primitives (proved: true, proof/valid?: true)
  */
 
 import { isPlainObject } from "@/logic/terms";
@@ -74,6 +75,18 @@ export const verifyInductionProof = (rec: Record<string, unknown>, verifySub: (s
 /** Accepts only single-key `{ same: [a, b] }` or justified `{ absent, certificate|induction|because }` records; rejects forged `{ check: true }`. */
 export const isAbsentProofRecord = (rec: Record<string, unknown>): boolean =>
   (Object.hasOwn(rec, "same") && ((Object.keys(rec)).length === 1)) || (Object.hasOwn(rec, "absent") && (Object.hasOwn(rec, "certificate") || Object.hasOwn(rec, "induction") || Object.hasOwn(rec, "because")));
+
+/** Unwraps a `{ proved: true, proof: { ... } }` envelope when present, returning the inner certificate record or `undefined` for non-object values. */
+export const unwrapInnerProof = (value: unknown): Record<string, unknown> | undefined => {
+  if (!(isPlainObject(value))) {
+    return undefined;
+  }
+  const inner = Object.hasOwn(value, "proof") ? (value).proof : undefined;
+  if (((Object.hasOwn(value, "proved") ? (value).proved : false) === true) && isPlainObject(inner)) {
+    return inner;
+  }
+  return value;
+};
 
 /** Whether a value is a well-formed chase existential unknown term `["some", "?var", goal]`. */
 export const isExistentialUnknown = (value: unknown): boolean =>

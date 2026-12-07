@@ -61,7 +61,7 @@
       ["define", "walkFiles", ["repo/files", "packages/core/src/evaluation/ast-walk.ts"]],
       ["define", "terms", ["repo/read", "packages/core/src/logic/terms.ts"]],
       ["define", "fit", ["repo/read", "packages/core/src/logic/fit.ts"]],
-      ["define", "proof", ["repo/read", "packages/core/src/logic/proof.ts"]],
+      ["define", "verify", ["repo/read", "packages/core/src/logic/verify.ts"]],
       ["define", "cliTools", ["repo/read", "packages/cli/src/ast-tools.ts"]],
       ["define", "histHints", ["repo/read", "packages/history/src/probe-hints.ts"]],
       [
@@ -75,7 +75,7 @@
             ["string/includes", "terms", "export const lowerBound"],
             ["string/includes", "terms", "export class BinaryHeap"],
             ["not", ["string/includes", "fit", "const isRecord ="]],
-            ["string/includes", "proof", "ast-walk"],
+            ["string/includes", "verify", "ast-walk"],
             ["string/includes", "cliTools", "evaluation/ast-walk"],
             ["string/includes", "histHints", "evaluation/ast-walk"]
           ],

@@ -16,7 +16,6 @@ import { createQueryStatsObserver } from "@/logic/datomic";
 import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, declareSchemas, type LogicDatabase, queryDatabase, queryIn, relationValue, retract, retractWhere, type SchemaDeclaration } from "@/logic/database";
 import { makeSchema, schemaShapeKnownMsg, schemaShapeNoQuestionMsg } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
-import { certifyMergeAci } from "@/logic/proof";
 import { applyQueryOptions, invalidDeclNameMsg, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, schemaNotDeclaredForRelationMsg, validateRelationParts } from "@/logic/query-options";
 import { Atom, callsOf, type CustomMerge, DeferredCall, type Goal, invoke, isForm, isGoal, isLogicVariableName, isPlainObject, isQuestion, isWaitingForm, lambdaInfo, type LionFunction, LogicForm, LogicValue, LogicVariable, type RelationInfo, render, replaceVariables, sameValue, schemaOf, show, termVariables } from "@/logic/terms";
 import { tellWatchers } from "@/logic/watch";
@@ -26,6 +25,7 @@ import { LionAskerService } from "@/services/asker";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
 import { saveDatabase } from "@/logic/snapshot-write";
+import { certifyMergeAci } from "@/logic/verify";
 
 export type Part = (expression: LionExpressionType) => EvaluateResult;
 
