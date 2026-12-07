@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 661 questions have been decided, 413 records explain them, and of what the records assert, 2129 hold when Lion is run, 0 are broken, 836 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 662 questions have been decided, 414 records explain them, and of what the records assert, 2133 hold when Lion is run, 0 are broken, 837 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -665,6 +665,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`ops-qa-surface-precision-design`](#ops-qa-surface-precision-design) | `ops-qa-surface-precision` | [Built-in Live QA Change Inspector, UI/CLI-ranked diff preview, and precision ops surface classification](#ops-qa-inspector-and-surface-precision) |
 | 2026-12-06 | [`agent-trace-memory-stage9-design`](#agent-trace-memory-stage9-design) | `stage9-agent-latency-modularity-and-closed-loop-guardrail-decay` | [Stage 9: Agent spec modularity, verified parallel read-only shell & line-sliced reads, per-phase latency telemetry, contrastive bounce-to-fix distillation, and guardrail utility/auto-decay in Mission Control](#agent-trace-memory-stage9) |
 | 2026-12-06 | [`verification-config-overlays-and-metamorphic-oracles-design`](#verification-config-overlays-and-metamorphic-oracles-design) | `declarative-overlays-plan-verifier-and-metamorphic-oracles` | [Declarative JSON verification config overlays, per-pass plan verifier, and NoREC/TLP metamorphic Datalog oracles](#verification-config-overlays-and-metamorphic-oracles) |
+| 2026-12-06 | [`self-join-inequality-rewrite-and-monotone-range-pushdown-design`](#self-join-inequality-rewrite-and-monotone-range-pushdown-design) | `verified-self-join-monotone-preimage-and-spine-zone-pushdown` | [SelfJoinAggregate rewrite, monotone preimage + bound-key range seeks, and dynamic LsmSpine zone-map pushdown](#self-join-inequality-rewrite-and-monotone-range-pushdown) |
 | 2026-12-06 | [`duckbox-summarize-and-visual-plan-profiler-design`](#duckbox-summarize-and-visual-plan-profiler-design) | `duckbox-summarize-and-visual-plan-profiler-outer-packages` | [DuckBox table renderer, lion summarize column profiler, framed Unicode query-stats tree, and monotonic progress bar in @lionlang/ui and @lionlang/cli](#duckbox-summarize-and-visual-plan-profiler) |
 | 2026-12-06 | [`paired-bench-regression-and-bwc-matrix-design`](#paired-bench-regression-and-bwc-matrix-design) | `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms` | [Paired alternating median benchmark regression confirmation, cross-version wire/Prolly BWC matrix, declarative API spec, and cooperative maxMs interrupts](#paired-bench-regression-and-bwc-matrix) |
 
@@ -17050,6 +17051,39 @@ Recorded 2026-12-06 in `history/notes/verification-config-overlays-and-metamorph
 - Holds when Lion is run: `declarative-test-config-overlays` is `supported`. "declarative JSON verification config overlays in test/configs/"
 - Holds when Lion is run: `per-pass-plan-and-roundtrip-verifier` is `supported`. "per-pass plan and wire/statement round-trip verification"
 - Holds when Lion is run: `metamorphic-norec-tlp-datalog-oracles` is `supported`. "SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics"
+
+<a id="self-join-inequality-rewrite-and-monotone-range-pushdown-design"></a>
+
+## self-join-inequality-rewrite-and-monotone-range-pushdown-design
+
+Now: `verified-self-join-monotone-preimage-and-spine-zone-pushdown`.
+
+- 2026-12-06 `self-join-inequality-rewrite-and-monotone-range-pushdown-design`: `verified-self-join-monotone-preimage-and-spine-zone-pushdown` over `naive-self-join-and-full-hydration`, `separate-vectorized-optimizer-engine`: "Implement three semantics-preserving Datalog optimizer passes in Lion specs (specs/self-join-aggregate.lion.json, specs/range-index.lion.json + specs/range-index-kernel.lion.json, and specs/spine-pushdown.lion.json)" (`self-join-inequality-rewrite-and-monotone-range-pushdown.json`)
+
+<a id="self-join-inequality-rewrite-and-monotone-range-pushdown"></a>
+
+### SelfJoinAggregate rewrite, monotone preimage + bound-key range seeks, and dynamic LsmSpine zone-map pushdown
+
+Recorded 2026-12-06 in `history/notes/self-join-inequality-rewrite-and-monotone-range-pushdown.json`.
+
+**Context.** DuckDB deep research (research/runs/duckdb/report.md) measured a 6.74x speedup for grouped min != max over naive self-join inequality (v1 < v2), a 47.4x slowdown when a range filter wraps a column in monotone arithmetic (2*a > 19980), SortedColumnIndex being bypassed whenever an equality key is bound (positionsLength !== 0), and missing dynamic min/max zone-map pushdown and EmptyResultPullup in spine-pushdown.ts.
+
+**Decision.** Implement three semantics-preserving Datalog optimizer passes in Lion specs (specs/self-join-aggregate.lion.json, specs/range-index.lion.json + specs/range-index-kernel.lion.json, and specs/spine-pushdown.lion.json), and wire SelfJoinAggregate into compile.ts and weights.ts, monotonePreimage and bound-key seeks into range-index.ts and model.ts, and dynamic join-filter min/max zone-map pushdown with EmptyResultPullup into spine-pushdown.ts and spine.ts.
+
+**Consequences.** Accelerates key-grouped v1 < v2 self-joins via single-pass min != max with lazy canonical why provenance, unlocks O(log N) SortedColumnIndex seeks for monotone-wrapped and equality-keyed range predicates using exact rational preimage inversion, and pushes dynamic join-filter min/max envelopes and EmptyResultPullup directly into LsmSpine zone maps without hydrating spilled relations.
+
+**Alternatives considered.**
+
+- Keep quadratic self-join scans, unwrapped range-index checks, and full spine hydration on range or high-cardinality joins. Leaves a 6.74x slowdown on key-grouped v1 < v2 self-joins, a 47.4x slowdown on monotone-wrapped range predicates, disables SortedColumnIndex whenever an equality key is bound, and forces full LsmSpine hydration on range and wide join-filter queries.
+- Add an external SQL optimizer layer or separate vectorized engine inside @lionlang/core. Violates Lion's single-engine simplicity (Goal #2) and would break lazy why provenance reconstruction and exact rational soundness.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `self-join-inequality-rewrite-and-monotone-range-pushdown-design`: `verified-self-join-monotone-preimage-and-spine-zone-pushdown`. "Implement three semantics-preserving Datalog optimizer passes in Lion specs (specs/self-join-aggregate.lion.json, specs/range-index.lion.json + specs/range-index-kernel.lion.json, and specs/spine-pushdown.lion.json)"
+- Holds when Lion is run: rule `self-join-inequality-rewrite-and-monotone-range-pushdown-invariant` holds. "wire SelfJoinAggregate into compile.ts and weights.ts, monotonePreimage and bound-key seeks into range-index.ts and model.ts, and dynamic join-filter min/max zone-map pushdown with EmptyResultPullup into spine-pushdown.ts and spine.ts."
+- Holds when Lion is run: `self-join-aggregate-rewrite-spec-and-hook` is `supported`. "wire SelfJoinAggregate into compile.ts and weights.ts"
+- Holds when Lion is run: `monotone-preimage-and-bound-key-range-seek` is `supported`. "monotonePreimage and bound-key seeks into range-index.ts and model.ts"
+- Holds when Lion is run: `spine-dynamic-minmax-zone-pushdown-and-empty-pullup` is `supported`. "dynamic join-filter min/max zone-map pushdown with EmptyResultPullup into spine-pushdown.ts and spine.ts"
 
 <a id="duckbox-summarize-and-visual-plan-profiler-design"></a>
 

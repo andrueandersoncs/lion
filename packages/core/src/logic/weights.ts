@@ -10,11 +10,12 @@ import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
 import { aggregator, isMultiplicitySensitive } from "@/logic/aggregates";
 import { tryAsofRule } from "@/logic/asof-join";
+import { trySelfJoinAggregateRule } from "@/logic/self-join-aggregate";
 import { tryWindowTreeRule } from "@/logic/window-segment-tree";
 import { compilable, type CompiledRule, headsOf, isPlainRule, type Literal, makesValues, planLiterals } from "@/logic/compile";
 import { guarded } from "@/logic/magic";
 import { originalName } from "@/logic/magic-kernel";
-import { addNet, aggregateKind, aggregateProblem, changedEach, compareAnswers, compareMatches, complete, depthOf, type Derivation, derivedRow, each, inventedBy, type Inventions, justify, keeping, keyColumns, type LogicEffect, type Match, matchValues, MAX_LATTICE_ROUNDS, type Model, NO_VARS, occurs, plainRow, plainTuple, type Reader, registerRowDeriver, rewriteInventedUnknowns, rowProblem, type Rows, rowsOf, selectsAlone, type Sink, splitNet, startingFacts, type Tuple, tupleOf, TupleSet, tupleSetOf, type Vars } from "@/logic/model";
+import { addNet, aggregateKind, aggregateProblem, changedEach, compareAnswers, compareMatches, complete, depthOf, type Derivation, derivedRow, each, ensure, inventedBy, type Inventions, justify, keeping, keyColumns, type LogicEffect, type Match, matchValues, MAX_LATTICE_ROUNDS, type Model, NO_VARS, occurs, plainRow, plainTuple, type Reader, registerRowDeriver, rewriteInventedUnknowns, rowProblem, type Rows, rowsOf, selectsAlone, type Sink, splitNet, startingFacts, type Tuple, tupleOf, TupleSet, tupleSetOf, type Vars } from "@/logic/model";
 import { aggregateConvergesMsg, type Stratum } from "@/logic/strata";
 import { addMapSet, answerKey, Atom, callsOf, compareValues, getMapMap, getOrSet, isForm, isGroundValue, isPlainObject, LogicValue, LogicVariable, memoWeak, mentioned, type MergeKind, ownVariables, patternParts, pushMap, type RelationInfo, sameValue, show, Unknown, valueChildren, valueKey } from "@/logic/terms";
 import { candidateLevel, endOf, intersectFrom, intersectUntil, isHiddenRelation, nextStageStart, stageOf } from "@/logic/weights-kernel";
@@ -1538,7 +1539,7 @@ const isFlat = ({ members, rules }: Stratum) => {
   return rules.every(((rule) => !(((makesValues(rule) || (shared.has(rule.head) && (rule.aggregates.length > 0))) || rule.body.some(((literal) => (literal instanceof Atom) && members.has(literal.relation.name)))))));
 };
 
-/** Attempts threshold-gated partitioned sort-merge ASOF join or fanout-16 Window Segment Tree execution for a flat rule. Returns true if handled. */
+/** Attempts threshold-gated partitioned sort-merge ASOF join, fanout-16 Window Segment Tree, or single-pass SelfJoinAggregate execution for a flat rule. Returns true if handled. */
 const tryFastRule = (run: Run, rule: CompiledRule): LogicEffect<boolean> => {
   if (!(run.support.flat) || run.optimistic) {
     return Effect.succeed(false);
@@ -1566,6 +1567,25 @@ const tryFastRule = (run: Run, rule: CompiledRule): LogicEffect<boolean> => {
       }
       return Effect.succeed(true);
     }
+  }
+  const sjaPlan = rule.selfJoinAggregate;
+  if ((sjaPlan !== undefined) && (rule.body.length === 3) && (rule.body[0] instanceof Atom)) {
+    return Effect.flatMap(ensure(run.model, ((rule.body[0] as Atom)).relation), (() => {
+  const sjaRows = trySelfJoinAggregateRule(sjaPlan, rule.body.length, getRows);
+  if (sjaRows === undefined) {
+    return Effect.succeed(false);
+  }
+  run.support.fastAggregateUsed = true;
+  const relName = rule.head.relation.name;
+  for (const row of sjaRows) {
+    const problem = rowProblem(rule, row);
+    if (problem !== undefined) {
+      return Effect.fail(problem);
+    }
+    weigh(run, relName, row, valueKey(row), 0, 1);
+  }
+  return Effect.succeed(true);
+}));
   }
   return Effect.succeed(false);
 };

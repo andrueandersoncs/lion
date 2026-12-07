@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>27.5x Faster Monotone Range Seeks, Single-Pass Self-Join Rewrites, and Dynamic LsmSpine Zone-Map Pushdown — Lion Blog</title>
+    <meta name="description" content="Three semantics-preserving Datalog optimizer passes extracted from declarative Lion specs — SelfJoinAggregate (v1 &lt; v2 -&gt; single-pass min != max), exact-rational monotone preimage inversion + bound-key SortedColumnIndex seeks, and dynamic join-filter min/max pushdown into LsmSpine zone maps with EmptyResultPullup — with formal Lion proofs, a TLA+ behavioral model, and lazy canonical why provenance.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/self-join-inequality-rewrite-and-monotone-range-pushdown.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/self-join-inequality-rewrite-and-monotone-range-pushdown.html">
+    <meta property="og:title" content="27.5x Faster Monotone Range Seeks, Single-Pass Self-Join Rewrites, and Dynamic LsmSpine Zone-Map Pushdown">
+    <meta property="og:description" content="Three semantics-preserving Datalog optimizer passes extracted from declarative Lion specs — SelfJoinAggregate (v1 &lt; v2 -&gt; single-pass min != max), exact-rational monotone preimage inversion + bound-key SortedColumnIndex seeks, and dynamic join-filter min/max pushdown into LsmSpine zone maps with EmptyResultPullup — with formal Lion proofs, a TLA+ behavioral model, and lazy canonical why provenance.">
+    <meta property="article:published_time" content="2026-12-06">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="27.5x Faster Monotone Range Seeks, Single-Pass Self-Join Rewrites, and Dynamic LsmSpine Zone-Map Pushdown">
+    <meta name="twitter:description" content="Three semantics-preserving Datalog optimizer passes extracted from declarative Lion specs — SelfJoinAggregate (v1 &lt; v2 -&gt; single-pass min != max), exact-rational monotone preimage inversion + bound-key SortedColumnIndex seeks, and dynamic join-filter min/max pushdown into LsmSpine zone maps with EmptyResultPullup — with formal Lion proofs, a TLA+ behavioral model, and lazy canonical why provenance.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=6dd254b8e9">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article > * { min-width: 0; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; word-break: break-word; white-space: break-spaces; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=6dd254b8e9"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/self-join-inequality-rewrite-and-monotone-range-pushdown.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+<nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">27.5x Faster Monotone Range Seeks, Single-Pass Self-Join Rewrites, and Dynamic LsmSpine Zone-Map Pushdown</h1>
+        <p class="blog-lead">Three semantics-preserving Datalog optimizer passes extracted from declarative Lion specs — SelfJoinAggregate (v1 &lt; v2 -&gt; single-pass min != max), exact-rational monotone preimage inversion + bound-key SortedColumnIndex seeks, and dynamic join-filter min/max pushdown into LsmSpine zone maps with EmptyResultPullup — with formal Lion proofs, a TLA+ behavioral model, and lazy canonical why provenance.</p>
+        <div class="blog-meta"><time datetime="2026-12-06">2026-12-06</time><span>·</span><span>5 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">datalog</span><span class="blog-tag">optimizer</span><span class="blog-tag">range-index</span><span class="blog-tag">lsm-spine</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">duckdb</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=27.5x%20Faster%20Monotone%20Range%20Seeks%2C%20Single-Pass%20Self-Join%20Rewrites%2C%20and%20Dynamic%20LsmSpine%20Zone-Map%20Pushdown&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fself-join-inequality-rewrite-and-monotone-range-pushdown.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/self-join-inequality-rewrite-and-monotone-range-pushdown.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<div data-ui-key="" data-ui-kind="prose"><p>In our DuckDB deep research (<code>research/runs/duckdb/report.md</code>), live probes exposed three concrete optimizer blindspots inside Lion's Datalog engine: key-grouped self-join inequalities (<code>R(g, v1), R(g, v2), v1 &lt; v2</code>) ran quadratic per-group scans (<code>130.75 ms</code> vs <code>19.4 ms</code> grouped <code>min != max</code>), wrapping a column in linear arithmetic (<code>2*a &gt; 19980</code>) bypassed <code>SortedColumnIndex</code> (<code>20.38 ms</code> vs <code>0.43 ms</code>, a <strong>47.4x</strong> slowdown) and binding any equality key disabled <code>SortedColumnIndex</code> completely (<code>positionsLength !== 0</code>), and <code>spine-pushdown.ts</code> lacked dynamic join-filter min/max zone-map pushdown and <code>EmptyResultPullup</code>.</p><p>We closed all three blindspots directly inside Lion's single Datalog engine via verified Lion specs (<code>specs/self-join-aggregate.lion.json</code>, <code>specs/range-index-kernel.lion.json</code>, <code>specs/range-index.lion.json</code>, <code>specs/compile.lion.json</code>, <code>specs/weights.lion.json</code>, <code>specs/model.lion.json</code>, <code>specs/spine.lion.json</code>, and <code>specs/spine-pushdown.lion.json</code>) — adding zero new surface syntax, zero new error kinds, and keeping every rewrite kernel-proved (<code>proof/valid? = true</code>).</p></div>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">27.5x faster</div><div class="blog-metric-label">Monotone-Wrapped Range (2*a &gt; 19980)</div><div class="blog-metric-note">20.38 ms -&gt; 0.74 ms over 10,000 ord rows (matching 0.64 ms direct seek)</div></div>
+<div class="blog-metric"><div class="blog-metric-value">2.75x faster</div><div class="blog-metric-label">Bound-Key Range Seek (cust = c0, a &gt; 9950)</div><div class="blog-metric-note">1.21 ms -&gt; 0.44 ms by seeking SortedColumnIndex when range span &lt; bucket</div></div>
+<div class="blog-metric"><div class="blog-metric-value">8.4x faster</div><div class="blog-metric-label">SelfJoinAggregate (20 groups x 100 vals)</div><div class="blog-metric-note">130.75 ms -&gt; 15.61 ms end-to-end (0.75 ms query-only) via single-pass min &lt; max</div></div>
+<div class="blog-metric"><div class="blog-metric-value">100% proof/valid?</div><div class="blog-metric-label">Formal &amp; TLA+ Verification</div><div class="blog-metric-note">13 kernel-checked spec theorems + proof/prove, proof/smt, proof/bounds, invariant, bmc, liveness (WF), refines</div></div>
+</div>
+<h2 id="1-selfjoinaggregate-single-pass-min-max-with-lazy-why-provenance">1. SelfJoinAggregate: Single-Pass min != max with Lazy why Provenance</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/self-join-aggregate.lion.json</code> detects pure, non-recursive key-grouped self-join inequalities (<code>R(g, v1), R(g, v2), v1 &lt; v2</code> or <code>&gt;</code>, over numbers or strings) at rule compile time (<code>compile.ts</code> attaches <code>CompiledRule.selfJoinAggregate</code>) whenever <code>v1</code> and <code>v2</code> are projected away from the rule head. At evaluation time, <code>tryFastRule</code> in <code>weights.ts</code> runs <code>trySelfJoinAggregateRule</code> in a single O(N) pass tracking per-group <code>(min, max)</code> and emitting every group where <code>min &lt; max</code>.</p><p>Because Lion's <code>why</code> provenance (<code>weights.ts</code>'s <code>givenFrom</code>) reconstructs derivation witnesses lazily for a single queried tuple by running the original rule body with the group key bound, <code>why</code> still returns the exact canonical least witness pair <code>(v1, v2)</code> — and <code>followRows</code> cleanly re-derives the flat stratum under <code>assuming</code> add/retract.</p></div>
+<div class="blog-code-wrap"><div class="blog-code-label">SelfJoinAggregate accelerates key-grouped v1 &lt; v2 rules in O(N) while preserving lazy canonical why witnesses</div><div class="code-block"><pre><code data-highlight="lion">[
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;reading&quot;, [&quot;grp&quot;, &quot;val&quot;]],
+  [&quot;fact&quot;, [&quot;reading&quot;, &quot;g0&quot;, 10], [&quot;reading&quot;, &quot;g0&quot;, 25], [&quot;reading&quot;, &quot;g1&quot;, 42], [&quot;reading&quot;, &quot;g1&quot;, 42]],
+  [&quot;relation&quot;, &quot;disputed&quot;, [&quot;grp&quot;]],
+  [
+    &quot;rule&quot;,
+    [&quot;disputed&quot;, &quot;?g&quot;],
+    [&quot;reading&quot;, &quot;?g&quot;, &quot;?v1&quot;],
+    [&quot;reading&quot;, &quot;?g&quot;, &quot;?v2&quot;],
+    [&quot;number/lessThan&quot;, &quot;?v1&quot;, &quot;?v2&quot;]
+  ],
+  {
+    &quot;disputed&quot;: [&quot;find&quot;, &quot;?g&quot;, [&quot;disputed&quot;, &quot;?g&quot;]],
+    &quot;witness&quot;: [&quot;why&quot;, [&quot;disputed&quot;, &quot;g0&quot;]]
+  }
+]</code></pre></div></div>
+<h2 id="2-exact-rational-monotone-preimage-inversion-bound-key-range-seeks">2. Exact-Rational Monotone Preimage Inversion &amp; Bound-Key Range Seeks</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/range-index-kernel.lion.json</code> and <code>specs/range-index.lion.json</code> introduce <code>monotonePreimage</code>: a recursive, exact-rational inverter over pure strictly monotone arithmetic wrappers (<code>number/add</code>, <code>number/subtract</code>, <code>number/multiply</code>, <code>number/divide</code>, and unary negation). Because Lion's arithmetic uses exact arbitrary-precision <code>BigInt</code>/Rationals (<code>exact.ts</code>), inverting <code>2 * ?a + 10 &gt; 19990</code> to <code>?a &gt; 9990</code> or <code>100 - 2 * ?a &gt;= 20</code> to <code>?a &lt;= 40</code> has zero floating-point rounding drift — while zero factors (<code>0 * ?a</code>), right-hand division (<code>10 / ?a</code>), and non-monotone calls (<code>number/absolute</code>, <code>number/remainder</code>) cleanly return <code>undefined</code> and fall back.</p><p>In <code>specs/model.lion.json</code>, <code>rangeCandidates</code> no longer short-circuits when <code>positionsLength !== 0</code>: when an equality key is bound (<code>ord(?id, "c0", ?a), ?a &gt; 9950</code>), <code>SortedColumnIndex.lookupRange</code> compares the binary-searched range span against the equality hash bucket size via the kernel-proved predicate <code>shouldUseKeyedRange(span, bucketCount)</code>. Whenever the range slice is smaller than the bucket, Lion filters the range slice by the bound key positions in canonical slot order; whenever the equality bucket is smaller, Lion keeps the hash bucket.</p></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Monotone-wrapped and bound-key range queries both hit O(log N) SortedColumnIndex seeks</div><div class="code-block"><pre><code data-highlight="lion">[
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;ord&quot;, [&quot;id&quot;, &quot;cust&quot;, &quot;amt&quot;]],
+  [&quot;fact&quot;, [&quot;ord&quot;, 1, &quot;c0&quot;, 50], [&quot;ord&quot;, 2, &quot;c0&quot;, 10000], [&quot;ord&quot;, 3, &quot;c1&quot;, 10005]],
+  {
+    &quot;monotone&quot;: [&quot;find&quot;, &quot;?id&quot;, [&quot;and&quot;, [&quot;ord&quot;, &quot;?id&quot;, &quot;?c&quot;, &quot;?a&quot;], [&quot;number/greaterThan&quot;, [&quot;number/multiply&quot;, &quot;?a&quot;, 2], 19980]]],
+    &quot;boundKey&quot;: [&quot;find&quot;, &quot;?id&quot;, [&quot;and&quot;, [&quot;ord&quot;, &quot;?id&quot;, &quot;c0&quot;, &quot;?a&quot;], [&quot;number/greaterThan&quot;, &quot;?a&quot;, 9950]]]
+  }
+]</code></pre></div></div>
+<h2 id="3-dynamic-join-filter-min-max-pushdown-into-lsmspine-zone-maps-emptyresultpullup">3. Dynamic Join-Filter Min/Max Pushdown into LsmSpine Zone Maps &amp; EmptyResultPullup</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/spine.lion.json</code> exposes <code>LsmSpine.columnZoneBounds(position)</code> aggregating <code>[min, max]</code> across the memtable and all flushed SST runs, and <code>specs/spine-pushdown.lion.json</code> upgrades out-of-core query pushdown with three capabilities:</p><p>- <strong>Explicit &amp; monotone-wrapped range pushdown</strong>: comparison predicates (including <code>monotonePreimage</code>-inverted expressions) push directly into <code>LsmSpine.rangeLookup</code>, skipping non-overlapping SST runs via <code>zoneMayOverlap</code> without hydrating full relations (<code>hydratedSpines.size === 0</code>).</p><p>- <strong>Dynamic join-filter min/max envelopes</strong>: when a join variable carries more than <code>MAX_PUSHDOWN_PROBES = 256</code> distinct numeric values (previously forcing full hydration), <code>deriveJoinRangeEnvelopes</code> computes the exact <code>[min, max]</code> envelope and pushes it into <code>LsmSpine.rangeLookup</code>, pruning irrelevant SST runs before filtering to exact join-key membership.</p><p>- <strong>EmptyResultPullup</strong>: contradictory ranges (<code>isRangeBoundsEmpty</code>), empty filtered candidate sets, or spine columns whose <code>columnZoneBounds</code> fail <code>zoneMayOverlap</code> short-circuit the entire conjunction with <strong>zero Prolly block reads</strong>.</p></div>
+<div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Benchmark (`research/probes/duckdb/run.mjs`)</th><th>Before</th><th>After</th><th>Speedup</th></tr></thead><tbody>
+<tr><td><strong>Monotone-wrapped range (<code>2*a &gt; 19980</code>, 10k rows)</strong></td><td>20.38 ms</td><td><strong>0.74 ms</strong></td><td><strong>27.5x faster</strong></td></tr>
+<tr><td><strong>Bound-key range (<code>cust = c0, a &gt; 9950</code>, 10k rows)</strong></td><td>1.21 ms</td><td><strong>0.44 ms</strong></td><td><strong>2.75x faster</strong></td></tr>
+<tr><td><strong>SelfJoinAggregate (<code>v1 &lt; v2</code>, 20x100 rows)</strong></td><td>130.75 ms</td><td><strong>15.61 ms</strong> (0.75 ms query)</td><td><strong>8.4x faster</strong></td></tr>
+<tr><td><strong>Spilled <code>EmptyResultPullup</code> / disjoint zone map</strong></td><td>Full spine hydration</td><td><strong>0 block reads, 0 hydrations</strong></td><td><strong>Zero I/O</strong></td></tr>
+</tbody></table></div>
+<h2 id="4-caveats-tradeoffs-measured-core-footprint">4. Caveats, Tradeoffs &amp; Measured Core Footprint</h2>
+<ul class="blog-list">
+<li><strong>Core footprint (<code>bun run measure --against main</code>)</strong>: <code>+802</code> extracted code lines (<code>+1.8%</code>) across <code>@lionlang/core</code> specs with <code>0</code> new special forms (<code>29</code>), <code>0</code> new library functions (<code>215</code>), <code>0</code> new error kinds (<code>12</code>), <code>0</code> new messages (<code>252</code>), and max cyclomatic complexity unchanged at <code>14</code>.</li>
+<li><strong>Pure-relation &amp; homogeneity gating</strong>: <code>SelfJoinAggregate</code> activates strictly on non-computed, non-recursive relations and checks every scanned value against the operator's domain (<code>number</code> or <code>string</code>), falling back cleanly on mixed types so runtime <code>LogicError</code> behavior is 100% preserved.</li>
+<li><strong>Safe over-approximation at IEEE-754 zone-map boundary</strong>: <code>LsmSpine</code> zone maps store <code>toNearest</code> doubles, which is monotone (<code>a &lt;= v &lt;= b =&gt; toNearest(a) &lt;= toNearest(v) &lt;= toNearest(b)</code>), guaranteeing zero false negatives for arbitrary-precision rationals/<code>BigInt</code>s while exact <code>Model</code> evaluation enforces strict endpoints and full precision.</li>
+</ul>
+<h2 id="summary-for-x-twitter">Summary for X / Twitter</h2>
+<div data-ui-key="" data-ui-kind="prose"><p>Shipped 3 DuckDB-inspired, kernel-proved Datalog optimizer passes in Lion: SelfJoinAggregate (v1 &lt; v2 -&gt; O(N) min != max with lazy why provenance, 8.4x faster), exact-rational monotone preimage inversion + bound-key SortedColumnIndex seeks (27.5x faster on 2*a &gt; 19980), and dynamic join-filter min/max LsmSpine zone-map pushdown + zero-read EmptyResultPullup — all extracted from Lion specs with 13 formal theorems, a TLA+ behavioral model, and zero new syntax.</p></div>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=27.5x%20Faster%20Monotone%20Range%20Seeks%2C%20Single-Pass%20Self-Join%20Rewrites%2C%20and%20Dynamic%20LsmSpine%20Zone-Map%20Pushdown&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fself-join-inequality-rewrite-and-monotone-range-pushdown.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+<footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,14 +1,14 @@
 // Generated from specs/range-index.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Ordered value-sorted column index (AVET / BTSet contiguous array) with O(log N) binary search and comparison predicate pushdown.
+ * Ordered value-sorted column index (AVET / BTSet contiguous array) with O(log N) binary search, exact rational monotone preimage inversion, bound-key range seeks, and comparison predicate pushdown.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import type { Literal } from "@/logic/compile";
-import { clampRangeEnd, clampRangeStart, flipComparisonOp, isInclusiveRangeOp, isLowerBoundOp, isUpperBoundOp } from "@/logic/range-index-kernel";
-import { Atom, compareValues, DeferredCall, LogicVariable, lowerBound, nameOf } from "@/logic/terms";
-import { isNumber } from "@/numbers/exact";
+import { clampRangeEnd, clampRangeStart, flipComparisonOp, invertMonotoneOp, isInclusiveRangeOp, isLowerBoundOp, isRangeContradictoryCmp, isUpperBoundOp, shouldUseKeyedRange } from "@/logic/range-index-kernel";
+import { Atom, compareValues, DeferredCall, LogicVariable, lowerBound, nameOf, sameValue } from "@/logic/terms";
+import { compareNumbers, difference, isNumber, type LionNumber, product, quotient, sum } from "@/numbers/exact";
 
 interface SortedEntry {
   readonly key: string;
@@ -27,6 +27,15 @@ export interface RangeBounds {
   readonly upper: unknown;
   readonly upperInclusive: boolean;
 }
+
+export interface ParsedComparisonBound {
+  readonly boundVal: unknown;
+  readonly kind: "number" | "string";
+  readonly op: string;
+  readonly varName: string;
+}
+
+const MAX_MONOTONE_DEPTH: number = 16;
 
 /** Contiguous array-backed ordered column index (DataScript BTSet insight) built lazily on first range query and maintained incrementally. */
 export class SortedColumnIndex {
@@ -90,7 +99,7 @@ export class SortedColumnIndex {
     }
   }
 
-  lookupRange(bounds: RangeBounds): readonly (readonly unknown[])[] | undefined {
+  lookupRange(bounds: RangeBounds, boundPositions?: readonly number[], boundValues?: readonly unknown[], maxCount?: number): readonly (readonly unknown[])[] | undefined {
     if (!(this.isHomogeneous(bounds.kind))) {
       return undefined;
     }
@@ -102,14 +111,19 @@ export class SortedColumnIndex {
     if (start === end) {
       return [];
     }
-    if (((end - start) * 2) > len) {
+    const span = end - start;
+    if ((boundPositions !== undefined) && (boundValues !== undefined) && (boundPositions.length > 0)) {
+      {
+        if ((maxCount !== undefined) && !(shouldUseKeyedRange(span, maxCount))) {
+          return undefined;
+        }
+        return filterSliceByBound(this.entries, start, end, boundPositions, boundValues);
+      }
+    }
+    if ((span * 2) > len) {
       return undefined;
     }
-    const matched = this.entries.slice(start, end);
-    if (matched.length > 1) {
-      matched.sort(((a, b) => a.slot - b.slot));
-    }
-    return matched.map(((e) => e.tuple));
+    return finalizeMatchedEntries(this.entries.slice(start, end));
   }
 }
 
@@ -131,37 +145,172 @@ const findLowerBound = (entries: readonly SortedEntry[], target: unknown, strict
 const findInsertAt = (entries: readonly SortedEntry[], entry: SortedEntry): number =>
   lowerBound(entries, ((other) => compareEntries(other, entry) < 0));
 
-const resolveOperand = (arg: unknown, vars: ReadonlyMap<string, unknown>): { readonly bound: boolean; readonly value: unknown } => {
-  if (arg instanceof LogicVariable) {
-    if (vars.has(arg.name)) {
-      return { "bound": true, "value": vars.get(arg.name) };
+const tupleMatchesBound = (tuple: readonly unknown[], positions: readonly number[], values: readonly unknown[]): boolean => {
+  for (let i = 0; i < positions.length; i += 1) {
+    if (!(sameValue(tuple[(positions[i] as number)], values[i]))) {
+      return false;
     }
-    return { "bound": false, "value": undefined };
   }
-  if (arg instanceof DeferredCall) {
-    return { "bound": false, "value": undefined };
-  }
-  return { "bound": true, "value": arg };
+  return true;
 };
 
-const orientComparison = (a0: unknown, a1: unknown, rawOp: string, unboundPos: ReadonlyMap<string, number>, vars: ReadonlyMap<string, unknown>): { readonly boundVal: unknown; readonly op: string; readonly varName: string } | undefined => {
-  if ((a0 instanceof LogicVariable) && unboundPos.has(a0.name)) {
-    {
-      const r1 = resolveOperand(a1, vars);
-      return r1.bound ? { "boundVal": r1.value, "op": rawOp, "varName": a0.name } : undefined;
+const finalizeMatchedEntries = (matched: SortedEntry[]): readonly (readonly unknown[])[] => {
+  if (matched.length > 1) {
+    matched.sort(((a, b) => a.slot - b.slot));
+  }
+  return matched.map(((e) => e.tuple));
+};
+
+const filterSliceByBound = (entries: readonly SortedEntry[], start: number, end: number, boundPositions: readonly number[], boundValues: readonly unknown[]): readonly (readonly unknown[])[] => {
+  const filtered = [] as SortedEntry[];
+  for (let i = start; i < end; i += 1) {
+    const e = entries[i] as SortedEntry;
+    if (tupleMatchesBound(e.tuple, boundPositions, boundValues)) {
+      filtered.push(e);
     }
   }
-  if ((a1 instanceof LogicVariable) && unboundPos.has(a1.name)) {
-    {
-      const r0 = resolveOperand(a0, vars);
-      const flipped = flipComparisonOp(rawOp);
-      return r0.bound && (flipped !== undefined) ? { "boundVal": r0.value, "op": flipped, "varName": a1.name } : undefined;
-    }
+  return finalizeMatchedEntries(filtered);
+};
+
+const evalGroundArith = (op: string, a: LionNumber, b: LionNumber): LionNumber | undefined => {
+  if (op === "number/add") {
+    return sum(a, b);
+  }
+  if (op === "number/subtract") {
+    return difference(a, b);
+  }
+  if (op === "number/multiply") {
+    return product(a, b);
+  }
+  if (op === "number/divide") {
+    return quotient(a, b);
   }
   return undefined;
 };
 
-const parseComparisonBound = (lit: Literal, unboundPos: ReadonlyMap<string, number>, vars: ReadonlyMap<string, unknown>): { readonly boundVal: unknown; readonly kind: "number" | "string"; readonly op: string; readonly varName: string } | undefined => {
+const resolveOperand = (arg: unknown, vars: ReadonlyMap<string, unknown>, depth = 0): { readonly bound: boolean; readonly value: unknown } => {
+  if (arg instanceof LogicVariable) {
+    return vars.has(arg.name) ? { "bound": true, "value": vars.get(arg.name) } : { "bound": false, "value": undefined };
+  }
+  if (arg instanceof DeferredCall) {
+    {
+      if (depth >= MAX_MONOTONE_DEPTH) {
+        return { "bound": false, "value": undefined };
+      }
+      const op = nameOf(arg.fn);
+      if ((op === undefined) || (arg.args.length !== 2)) {
+        return { "bound": false, "value": undefined };
+      }
+      const r0 = resolveOperand(arg.args[0], vars, (depth + 1));
+      const r1 = resolveOperand(arg.args[1], vars, (depth + 1));
+      if (!(r0.bound) || !(r1.bound) || !(isNumber(r0.value)) || !(isNumber(r1.value))) {
+        return { "bound": false, "value": undefined };
+      }
+      const val = evalGroundArith(op, r0.value, r1.value);
+      return val === undefined ? { "bound": false, "value": undefined } : { "bound": true, "value": val };
+    }
+  }
+  return { "bound": true, "value": arg };
+};
+
+const invertArithBound = (arithOp: string, argIsLeft: boolean, boundVal: LionNumber, cVal: LionNumber): LionNumber | undefined => {
+  if (arithOp === "number/add") {
+    return difference(boundVal, cVal);
+  }
+  if (arithOp === "number/subtract") {
+    if (argIsLeft) {
+      return sum(boundVal, cVal);
+    }
+    return difference(cVal, boundVal);
+  }
+  if (arithOp === "number/multiply") {
+    return quotient(boundVal, cVal);
+  }
+  if (arithOp === "number/divide") {
+    if (argIsLeft) {
+      return product(boundVal, cVal);
+    }
+    return undefined;
+  }
+  return undefined;
+};
+
+const canInvertCall = (expr: unknown, cmpOp: string, boundVal: unknown, depth: number): boolean =>
+  (expr instanceof DeferredCall) && (depth < MAX_MONOTONE_DEPTH) && cmpOp.startsWith("number/") && isNumber(boundVal);
+
+const invertBinaryStep = (args: readonly unknown[], arithOp: string, cmpOp: string, boundVal: LionNumber, vars: ReadonlyMap<string, unknown>, nextDepth: number): { readonly boundVal: LionNumber; readonly inner: unknown; readonly op: string } | undefined => {
+  if (args.length !== 2) {
+    return undefined;
+  }
+  const r0 = resolveOperand(args[0], vars, nextDepth);
+  const r1 = resolveOperand(args[1], vars, nextDepth);
+  if (r0.bound === r1.bound) {
+    return undefined;
+  }
+  const argIsLeft = !(r0.bound);
+  const inner = argIsLeft ? args[0] : args[1];
+  const cRaw = argIsLeft ? r1.value : r0.value;
+  if (!(isNumber(cRaw))) {
+    return undefined;
+  }
+  const nextOp = invertMonotoneOp(cmpOp, arithOp, argIsLeft, compareNumbers(cRaw, 0));
+  if (nextOp === undefined) {
+    return undefined;
+  }
+  const nextBound = invertArithBound(arithOp, argIsLeft, boundVal, cRaw);
+  if (nextBound === undefined) {
+    return undefined;
+  }
+  return { "boundVal": nextBound, inner, "op": nextOp };
+};
+
+/** Recursively inverts pure strictly monotone exact-rational wrappers (`number/add`, `number/subtract`, `number/multiply`, `number/divide`) around an unbound variable (`2*a + 10 > 19990` <=> `a > 9990`), returning the equivalent direct comparison bound or `undefined` for non-monotone, volatile, or zero-factor expressions. */
+export const monotonePreimage = (expr: unknown, cmpOp: string, boundVal: unknown, unboundPos: ReadonlyMap<string, number>, vars: ReadonlyMap<string, unknown>, depth = 0): { readonly boundVal: unknown; readonly op: string; readonly varName: string } | undefined => {
+  if ((expr instanceof LogicVariable) && unboundPos.has(expr.name)) {
+    return { boundVal, "op": cmpOp, "varName": expr.name };
+  }
+  if (!(canInvertCall(expr, cmpOp, boundVal, depth))) {
+    return undefined;
+  }
+  const call = expr as DeferredCall;
+  const arithOp = nameOf(call.fn);
+  if (arithOp === undefined) {
+    return undefined;
+  }
+  const nextDepth = depth + 1;
+  if ((arithOp === "number/subtract") && (call.args.length === 1)) {
+    {
+      const flipped = flipComparisonOp(cmpOp);
+      return flipped === undefined ? undefined : monotonePreimage(call.args[0], flipped, difference(0, (boundVal as LionNumber)), unboundPos, vars, nextDepth);
+    }
+  }
+  const step = invertBinaryStep(call.args, arithOp, cmpOp, (boundVal as LionNumber), vars, nextDepth);
+  if (step === undefined) {
+    return undefined;
+  }
+  return monotonePreimage(step.inner, step.op, step.boundVal, unboundPos, vars, nextDepth);
+};
+
+const orientComparison = (a0: unknown, a1: unknown, rawOp: string, unboundPos: ReadonlyMap<string, number>, vars: ReadonlyMap<string, unknown>): { readonly boundVal: unknown; readonly op: string; readonly varName: string } | undefined => {
+  const r1 = resolveOperand(a1, vars);
+  if (r1.bound) {
+    {
+      const inv0 = monotonePreimage(a0, rawOp, r1.value, unboundPos, vars);
+      if (inv0 !== undefined) {
+        return inv0;
+      }
+    }
+  }
+  const r0 = resolveOperand(a0, vars);
+  const flipped = flipComparisonOp(rawOp);
+  if (r0.bound && (flipped !== undefined)) {
+    return monotonePreimage(a1, flipped, r0.value, unboundPos, vars);
+  }
+  return undefined;
+};
+
+/** Parses a comparison literal (direct or monotone-wrapped) into a canonical variable bound when one side resolves to a constant/bound operand and the other reduces to an unbound variable in `unboundPos`. */
+export const parseComparisonBound = (lit: Literal, unboundPos: ReadonlyMap<string, number>, vars: ReadonlyMap<string, unknown>): ParsedComparisonBound | undefined => {
   if (!((lit instanceof DeferredCall)) || (lit.args.length !== 2)) {
     return undefined;
   }
@@ -180,7 +329,8 @@ const parseComparisonBound = (lit: Literal, unboundPos: ReadonlyMap<string, numb
   return { "boundVal": oriented.boundVal, "kind": ((isNumOp ? "number" : "string") as "number" | "string"), "op": oriented.op, "varName": oriented.varName };
 };
 
-const tightenRangeBounds = (cur: { hasLower: boolean; hasUpper: boolean; kind: "number" | "string"; lower: unknown; lowerInclusive: boolean; position: number; upper: unknown; upperInclusive: boolean }, op: string, boundVal: unknown): void => {
+/** Tightens a mutable `RangeBounds` accumulator with one additional oriented comparison operator and bound value. */
+export const tightenRangeBounds = (cur: { hasLower: boolean; hasUpper: boolean; kind: "number" | "string"; lower: unknown; lowerInclusive: boolean; position: number; upper: unknown; upperInclusive: boolean }, op: string, boundVal: unknown): void => {
   const inc = isInclusiveRangeOp(op);
   if (isLowerBoundOp(op)) {
     if (!(cur.hasLower) || (compareValues(boundVal, cur.lower) > 0) || ((compareValues(boundVal, cur.lower) === 0) && !(inc))) {
@@ -199,9 +349,30 @@ const tightenRangeBounds = (cur: { hasLower: boolean; hasUpper: boolean; kind: "
   }
 };
 
-/** Scans trailing comparison literals in `body` after `at` for lower/upper bounds on an unbound variable of plain `atom`, returning tightened `RangeBounds` when an ordered index seek applies. */
+/** True when tightened `RangeBounds` are contradictory (`lower > upper` or `lower == upper` with a strict endpoint). */
+export const isRangeBoundsEmpty = (bounds: RangeBounds): boolean => {
+  if (!(bounds.hasLower) || !(bounds.hasUpper)) {
+    return false;
+  }
+  return isRangeContradictoryCmp(compareValues(bounds.lower, bounds.upper), true, bounds.lowerInclusive, true, bounds.upperInclusive);
+};
+
+const pickBestRangeBounds = (boundsByVar: ReadonlyMap<string, RangeBounds>): RangeBounds | undefined => {
+  let best = undefined as RangeBounds | undefined;
+  for (const cand of boundsByVar.values()) {
+    if (isRangeBoundsEmpty(cand)) {
+      return cand;
+    }
+    if ((best === undefined) || (cand.hasLower && cand.hasUpper)) {
+      best = cand;
+    }
+  }
+  return best;
+};
+
+/** Scans trailing comparison literals in `body` after `at` for direct or monotone-wrapped lower/upper bounds on an unbound variable of plain `atom`, returning tightened `RangeBounds` when an ordered index seek applies. */
 export const extractRangeBounds = (atom: Atom, body: readonly Literal[], at: number, vars: ReadonlyMap<string, unknown>): RangeBounds | undefined => {
-  const unboundPos = new Map<string, number>();
+  const unboundPos = new Map(([] as readonly (readonly [string, number])[]));
   for (let i = 0; i < atom.args.length; i += 1) {
     const arg = atom.args[i];
     if ((arg instanceof LogicVariable) && !(vars.has(arg.name)) && !(unboundPos.has(arg.name))) {
@@ -211,7 +382,7 @@ export const extractRangeBounds = (atom: Atom, body: readonly Literal[], at: num
   if (unboundPos.size === 0) {
     return undefined;
   }
-  const boundsByVar = new Map<string, { hasLower: boolean; hasUpper: boolean; kind: "number" | "string"; lower: unknown; lowerInclusive: boolean; position: number; upper: unknown; upperInclusive: boolean }>();
+  const boundsByVar = new Map(([] as readonly (readonly [string, { hasLower: boolean; hasUpper: boolean; kind: "number" | "string"; lower: unknown; lowerInclusive: boolean; position: number; upper: unknown; upperInclusive: boolean }])[]));
   for (let j = at + 1; j < body.length; j += 1) {
     const parsed = parseComparisonBound((body[j] as Literal), unboundPos, vars);
     if (parsed === undefined) {
@@ -228,11 +399,5 @@ export const extractRangeBounds = (atom: Atom, body: readonly Literal[], at: num
       tightenRangeBounds(cur, parsed.op, parsed.boundVal);
     }
   }
-  let best: RangeBounds | undefined = undefined;
-  for (const cand of boundsByVar.values()) {
-    if ((best === undefined) || (cand.hasLower && cand.hasUpper)) {
-      best = cand;
-    }
-  }
-  return best;
+  return pickBestRangeBounds(boundsByVar);
 };

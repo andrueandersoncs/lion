@@ -251,6 +251,7 @@ packages/core/src/logic/sat-kernel.ts merge=lion-generated
 packages/core/src/logic/sat.ts merge=lion-generated
 packages/core/src/logic/search-index-kernel.ts merge=lion-generated
 packages/core/src/logic/search-index.ts merge=lion-generated
+packages/core/src/logic/self-join-aggregate.ts merge=lion-generated
 packages/core/src/logic/simp-kernel.ts merge=lion-generated
 packages/core/src/logic/simp.ts merge=lion-generated
 packages/core/src/logic/smt-arena-kernel.ts merge=lion-generated
