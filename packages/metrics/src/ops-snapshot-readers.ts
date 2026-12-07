@@ -218,9 +218,6 @@ export const readWorkerRunReports = (repoRoot: string, storePath: string | undef
       }
       seenIds.add(cand.report.id);
       out.push(cand.report);
-      if (out.length >= 25) {
-        break;
-      }
     }
   }
   return out;
@@ -238,7 +235,7 @@ export const readResearchRunReports = (repoRoot: string, storePath: string | und
         continue;
       }
       const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
-      for (const f of (files.slice(-20)).reverse()) {
+      for (const f of (files.slice()).reverse()) {
         try {
           {
             const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;

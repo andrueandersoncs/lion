@@ -24,11 +24,21 @@
         "queryExpediteState",
         "queryRows"
       ]
+    },
+    {
+      "from": "./work-provenance.ts",
+      "names": [
+        "buildMissingRelationDeclForm",
+        "validateTaskProvenance"
+      ],
+      "typeNames": [
+        "WorkTaskProvenanceInput"
+      ]
     }
   ],
   "interfaces": {
     "WorkScopeLockInput": "{\n  readonly mode: \"read\" | \"write\";\n  readonly pathPrefix: string;\n}",
-    "WorkTaskInput": "{\n  readonly blockedBy?: readonly string[];\n  readonly createdAtMs?: number;\n  readonly expedited?: boolean | undefined;\n  readonly id: string;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly title: string;\n}",
+    "WorkTaskInput": "{\n  readonly blockedBy?: readonly string[];\n  readonly createdAtMs?: number;\n  readonly expedited?: boolean | undefined;\n  readonly id: string;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly provenance?: WorkTaskProvenanceInput | undefined;\n  readonly title: string;\n}",
     "WorkClaimableTask": "{\n  readonly createdAt: number;\n  readonly expedited?: boolean | undefined;\n  readonly expeditedAt?: number | undefined;\n  readonly magnitude: string;\n  readonly taskId: string;\n  readonly title: string;\n}",
     "WorkClaimRequest": "{\n  readonly agentId: string;\n  readonly nowMs: number;\n  readonly scopeLocks?: readonly WorkScopeLockInput[];\n  readonly taskId: string;\n  readonly ttlMs?: number;\n}",
     "WorkLeaseReceipt": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly expiresAtMs: number;\n  readonly revision: number;\n  readonly taskId: string;\n}",
@@ -619,6 +629,42 @@
             "array/make"
           ],
           "unknown[]"
+        ],
+        [
+          "define",
+          "prov",
+          [
+            "validateTaskProvenance",
+            [".", "task", "id"],
+            [".", "task", "title"],
+            [".", "task", "provenance"]
+          ]
+        ],
+        [
+          "define",
+          "provDecl",
+          ["buildMissingRelationDeclForm", "session", ["quote", "work/task_provenance"]]
+        ],
+        [
+          "if",
+          ["!=", "provDecl", ["undefined"]],
+          [".call", "forms", "push", "provDecl"]
+        ],
+        [
+          ".call",
+          "atoms",
+          "push",
+          [
+            "array/make",
+            ["quote", "work/task_provenance"],
+            ["qStr", [".", "prov", "taskId"]],
+            ["qStr", [".", "prov", "originKind"]],
+            ["qStr", [".", "prov", "originRef"]],
+            ["qStr", [".", "prov", "enqueuedBy"]],
+            ["qStr", [".", "prov", "rationale"]],
+            ["qStr", [".", "prov", "goalId"]],
+            [".", "prov", "recordedMs"]
+          ]
         ],
         [
           "if",
@@ -10127,6 +10173,49 @@
         "WorkStalledTaskRow",
         "WorkVerificationGateInput",
         "WorkVerificationGateRow"
+      ]
+    },
+    {
+      "from": "./work-provenance.ts",
+      "names": [
+        "DEFAULT_AUTONOMY_GOALS",
+        "DEFAULT_NORTH_STAR_GOAL_ID",
+        "VALID_TASK_ORIGIN_KINDS",
+        "ensureDefaultAutonomyGoals",
+        "inferDefaultTaskProvenance",
+        "isValidTaskOriginKindValue",
+        "normalizeTaskOriginKind",
+        "queryTaskProvenance",
+        "queryWorkFeatureWiring",
+        "queryWorkGoalFeedback",
+        "queryWorkGoals",
+        "queryWorkMetricSamples",
+        "queryWorkQaArtifacts",
+        "recordWorkFeatureWiring",
+        "recordWorkGoalFeedback",
+        "recordWorkMetricSample",
+        "recordWorkQaArtifact",
+        "upsertWorkGoal",
+        "validateTaskProvenance"
+      ],
+      "typeNames": [
+        "WorkFeatureWiringInput",
+        "WorkFeatureWiringRow",
+        "WorkGoalDirection",
+        "WorkGoalFeedbackAction",
+        "WorkGoalFeedbackInput",
+        "WorkGoalFeedbackRow",
+        "WorkGoalInput",
+        "WorkGoalRow",
+        "WorkGoalStatus",
+        "WorkMetricSampleInput",
+        "WorkMetricSampleRow",
+        "WorkQaArtifactInput",
+        "WorkQaArtifactKind",
+        "WorkQaArtifactRow",
+        "WorkTaskOriginKind",
+        "WorkTaskProvenanceInput",
+        "WorkTaskProvenanceRow"
       ]
     }
   ]

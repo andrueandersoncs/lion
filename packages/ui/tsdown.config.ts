@@ -18,6 +18,7 @@ export default defineConfig({
     "src/browser-runtime.ts",
     "src/verify.ts",
     "src/geometry-scene.ts",
+    "src/hole-inspect.ts",
     "src/skills.ts",
     "src/ssr.ts",
     "src/compile.ts",

@@ -2208,13 +2208,66 @@
           ]
         ],
         [
+          "define",
+          "fireworksKey",
+          [
+            ".",
+            "env",
+            "FIREWORKS_API_KEY"
+          ]
+        ],
+        [
+          "define",
+          "useFireworks",
+          [
+            "or",
+            [
+              "=",
+              "explicit",
+              [
+                "quote",
+                "fireworks"
+              ]
+            ],
+            [
+              "and",
+              [
+                "not",
+                [
+                  "=",
+                  "explicit",
+                  [
+                    "quote",
+                    "agy"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                "useSubq"
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Boolean"
+                ],
+                "fireworksKey"
+              ]
+            ]
+          ]
+        ],
+        [
           "if",
           [
-            "=",
-            "explicit",
+            "and",
             [
-              "quote",
-              "agy"
+              "not",
+              "useSubq"
+            ],
+            [
+              "not",
+              "useFireworks"
             ]
           ],
           [
@@ -2554,15 +2607,6 @@
               "FIREWORKS_MODEL_ID"
             ],
             "FIREWORKS_DEFAULT_MODEL_ID"
-          ]
-        ],
-        [
-          "define",
-          "fireworksKey",
-          [
-            ".",
-            "env",
-            "FIREWORKS_API_KEY"
           ]
         ],
         [

@@ -20,6 +20,7 @@ import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainRetryCooldownMs, com
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
 import { applyOpsUiLocalAction, applyOpsWorkerExitCircuitBreaker, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
+import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -198,34 +199,36 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(isAllowedOpsAction(type))) {
     throw new Error(`Unsupported ops action: ${type}`);
   }
-  if (type === "take-conductor") {
-    {
-      passiveMirrorMode = false;
-      conductorStatus = tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, true);
-      latestSnap = { ...(latestSnap), "conductor": conductorStatus };
-      return "Acquired active Mission Control conductor lease";
+  const autonomyRes = await handleOpsAutonomyAction({ authToken, "opsBaseUrl": `http://${host}:${boundPort}`, repoRoot, storePath }, action, (uiState.pages ?? {  }), (uiState.pageSizes ?? {  }), ((uiState.drafts as unknown) as Record<string, unknown>));
+  if (autonomyRes.handled) {
+    uiState = (autonomyRes.nextPages !== undefined) || (autonomyRes.nextPageSizes !== undefined) ? { ...(uiState), ...(autonomyRes.nextPages !== undefined ? { "pages": autonomyRes.nextPages } : {}), ...(autonomyRes.nextPageSizes !== undefined ? { "pageSizes": autonomyRes.nextPageSizes } : {}) } : uiState;
+    if ((autonomyRes.nextPages === undefined) && (autonomyRes.nextPageSizes === undefined)) {
+      latestSnap = await buildCurrentSnapshot();
     }
+    return autonomyRes.message ?? "Updated Mission Control state";
+  }
+  if (type === "take-conductor") {
+    passiveMirrorMode = false;
+    conductorStatus = tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, true);
+    latestSnap = { ...(latestSnap), "conductor": conductorStatus };
+    return "Acquired active Mission Control conductor lease";
   }
   if (type === "run-jaz-eval") {
-    {
-      const suite = normalizeOpsJazEvalSuite(String((action["suite"] ?? "trace-memory")));
-      const runningEval = (procs.filter(((p) => (p.status === "running") && p.command.includes("jaz-eval")))).length;
-      const evalModel = uiState.drafts.workerModel ?? "gemini-4-neon-medium";
-      if (!(shouldSpawnOpsJazEval(runningEval, true, evalModel.startsWith("gemini-4-neon")))) {
-        return runningEval > 0 ? "A jaz-eval staging run is already in progress" : "Refused jaz-eval: model must be a Gemini 4 Neon model";
-      }
-      spawnManaged("worker", buildOpsJazEvalArgs(suite, evalModel, (storePath ?? "")));
-      return `Started live jaz-eval (${suite}, ${evalModel}) with --stage-proposals`;
+    const suite = normalizeOpsJazEvalSuite(String((action["suite"] ?? "trace-memory")));
+    const runningEval = (procs.filter(((p) => (p.status === "running") && p.command.includes("jaz-eval")))).length;
+    const evalModel = uiState.drafts.workerModel ?? "gemini-4-neon-medium";
+    if (!(shouldSpawnOpsJazEval(runningEval, true, evalModel.startsWith("gemini-4-neon")))) {
+      return runningEval > 0 ? "A jaz-eval staging run is already in progress" : "Refused jaz-eval: model must be a Gemini 4 Neon model";
     }
+    spawnManaged("worker", buildOpsJazEvalArgs(suite, evalModel, (storePath ?? "")));
+    return `Started live jaz-eval (${suite}, ${evalModel}) with --stage-proposals`;
   }
   if (type === "run-self-eval") {
-    {
-      if (selfEvalInFlight) {
-        return "Self-improvement evaluation is already running";
-      }
-      startSelfEval(true);
-      return "Started self-improvement evaluation cycle (quality + proc-eval)";
+    if (selfEvalInFlight) {
+      return "Self-improvement evaluation is already running";
     }
+    startSelfEval(true);
+    return "Started self-improvement evaluation cycle (quality + proc-eval)";
   }
   if (type === "compact-db") {
     if (compactInFlight) {
@@ -249,13 +252,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   {
     const localRes = applyOpsUiLocalAction(uiState, type, value, action);
     if (localRes.handled) {
-      {
-        uiState = localRes.uiState;
-        if (localRes.clearToastTimer === true) {
-          toastSetAtMs = 0;
-        }
-        return localRes.message ?? "OK";
+      uiState = localRes.uiState;
+      if (localRes.clearToastTimer === true) {
+        toastSetAtMs = 0;
       }
+      return localRes.message ?? "OK";
     }
   }
   if (type === "archive-run") {
@@ -451,7 +452,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }), "setToast": ((m: string, t: "error" | "ok") => {
   toastSetAtMs = Date.now();
   uiState = { ...(uiState), "toast": { "message": m, "tone": t } };
-}), sseClients }, req, res, rawUrl, pathOnly, reqMethod, corsHeaderOrigin);
+}), sseClients, storePath }, req, res, rawUrl, pathOnly, reqMethod, corsHeaderOrigin);
     }
   } catch (reqErr) {
     {

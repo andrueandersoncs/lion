@@ -33,9 +33,13 @@
         ["quote", "dry-run"],
         ["quote", "help"],
         ["quote", "json"],
+        ["quote", "no-auto-push"],
+        ["quote", "no-auto-resolve-conflicts"],
         ["quote", "no-default-validate"],
+        ["quote", "no-drain-all"],
         ["quote", "no-refresh-probes"],
         ["quote", "require-verification-gate"],
+        ["quote", "single-batch"],
         ["quote", "status"]
       ]
     }
@@ -213,13 +217,13 @@
         [
           "return",
           {
-            "autoPush": [".call", "args", "flag", ["quote", "auto-push"]],
-            "autoResolveConflicts": [".call", "args", "flag", ["quote", "auto-resolve-conflicts"]],
+            "autoPush": ["not", [".call", "args", "flag", ["quote", "no-auto-push"]]],
+            "autoResolveConflicts": ["not", [".call", "args", "flag", ["quote", "no-auto-resolve-conflicts"]]],
             "branches": "branches",
             "conflictEffort": [".call", "args", "option", ["quote", "effort"]],
             "conflictModel": [".call", "args", "option", ["quote", "model"]],
-            "conflictRunner": ["as", [".call", "args", "option", ["quote", "runner"]], "\"agy\" | \"cmd\" | \"lion\" | \"lion-agent\" | undefined"],
-            "drainAll": [".call", "args", "flag", ["quote", "drain-all"]],
+            "conflictRunner": ["as", ["??", [".call", "args", "option", ["quote", "runner"]], ["quote", "lion"]], "\"agy\" | \"cmd\" | \"lion\" | \"lion-agent\" | undefined"],
+            "drainAll": ["and", ["not", [".call", "args", "flag", ["quote", "no-drain-all"]]], ["not", [".call", "args", "flag", ["quote", "single-batch"]]]],
             "dryRun": [".call", "args", "flag", ["quote", "dry-run"]],
             "help": [".call", "args", "flag", ["quote", "help"]],
             "json": [".call", "args", "flag", ["quote", "json"]],

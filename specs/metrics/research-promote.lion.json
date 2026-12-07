@@ -403,7 +403,7 @@
                     ["continue"]
                   ]
                 ],
-                ["ts/await", ["enqueueWorkTask", [".", "handle", "session"], { "blockedBy": "blockedBy", "createdAtMs": [".call", ["global", "Date"], "now"], "id": [".", "item", "taskId"], "magnitude": [".", "item", "magnitude"], "title": "taskTitle" }]],
+                ["ts/await", ["enqueueWorkTask", [".", "handle", "session"], { "blockedBy": "blockedBy", "createdAtMs": [".call", ["global", "Date"], "now"], "id": [".", "item", "taskId"], "magnitude": [".", "item", "magnitude"], "provenance": { "enqueuedBy": ["quote", "research-promote"], "goalId": ["quote", "aligned-autonomy-100"], "originKind": ["quote", "research"], "originRef": ["template", [".", "item", "runId"], ["quote", ":"], [".", "item", "candidateId"]], "rationale": ["template", ["quote", "Promoted research candidate "], [".", "item", "candidateId"], ["quote", " (verdict="], [".", "item", "verdict"], ["quote", ", stage="], [".", "item", "stage"], ["quote", ")"]] }, "title": "taskTitle" }]],
                 [".call", "existingIds", "add", [".", "item", "taskId"]],
                 [".call", "existingTokenSets", "push", "candTokens"],
                 ["set!", "enqueuedCount", ["number/add", "enqueuedCount", 1]],

@@ -706,6 +706,101 @@
           ]
         ],
         [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "__p0",
+              "incomplete"
+            ],
+            true
+          ],
+          [
+            "block",
+            [
+              "define",
+              "incReport",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    ".call",
+                    [
+                      "runIncomplete",
+                      "program",
+                      "stdlib"
+                    ],
+                    "pipe",
+                    [
+                      ".call",
+                      "Effect",
+                      "provideService",
+                      [
+                        ".",
+                        "Console",
+                        "Console"
+                      ],
+                      [
+                        "makeConsole",
+                        "logs"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "Effect",
+                      "provideService",
+                      [
+                        ".",
+                        "Scheduler",
+                        "PreventSchedulerYield"
+                      ],
+                      true
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "incMs",
+              [
+                "number/subtract",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "performance"
+                  ],
+                  "now"
+                ],
+                "started"
+              ]
+            ],
+            [
+              "return",
+              {
+                "holeReport": "incReport",
+                "id": "id",
+                "logs": "logs",
+                "ms": "incMs",
+                "ok": true,
+                "value": [
+                  "formatValue",
+                  [
+                    ".",
+                    "incReport",
+                    "partialResult"
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
           "define",
           "exit",
           [
@@ -867,6 +962,15 @@
       ]
     },
     {
+      "from": "@lionlang/core/evaluation/incomplete",
+      "names": [
+        "runIncomplete"
+      ],
+      "typeNames": [
+        "IncompleteEvalReport"
+      ]
+    },
+    {
       "from": "@lionlang/core/evaluation/reading",
       "names": [
         "readJson"
@@ -909,10 +1013,10 @@
     }
   ],
   "interfaces": {
-    "EvaluateRequest": "{\n  readonly id: number;\n  readonly source: string;\n}"
+    "EvaluateRequest": "{\n  readonly id: number;\n  readonly incomplete?: boolean;\n  readonly source: string;\n}"
   },
   "types": {
-    "EvaluateResponse": "| {\n      readonly id: number;\n      readonly ok: true;\n      readonly value: string;\n      readonly logs: readonly string[];\n      readonly ms: number;\n    }\n  | {\n      readonly id: number;\n      readonly ok: false;\n      readonly error: string;\n      readonly logs: readonly string[];\n      /** How long the program ran. A program that did not run has no time. */\n      readonly ms?: number;\n    }"
+    "EvaluateResponse": "| {\n      readonly id: number;\n      readonly ok: true;\n      readonly value: string;\n      readonly logs: readonly string[];\n      readonly ms: number;\n      readonly holeReport?: IncompleteEvalReport;\n    }\n  | {\n      readonly id: number;\n      readonly ok: false;\n      readonly error: string;\n      readonly logs: readonly string[];\n      /** How long the program ran. A program that did not run has no time. */\n      readonly ms?: number;\n    }"
   },
   "constants": [
     {

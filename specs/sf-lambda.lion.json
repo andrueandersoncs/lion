@@ -2133,6 +2133,19 @@
         ],
         [
           "define",
+          "activeHoles",
+          [
+            "?.",
+            [
+              ".",
+              "lambda",
+              "environment"
+            ],
+            "holes"
+          ]
+        ],
+        [
+          "define",
           "scope",
           [
             "object/spread",
@@ -2151,6 +2164,35 @@
               "made",
               [
                 "makingScope"
+              ]
+            ],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "activeHoles",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "holes",
+                      "activeHoles"
+                    ]
+                  ]
+                ]
               ]
             ],
             [

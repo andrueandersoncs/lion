@@ -263,7 +263,7 @@ describe("ops-snapshot Worker Run Reports newest-first sorting", () => {
         }
 
         const reports = readWorkerRunReports(root, storePath);
-        expect(reports.length).toBe(25);
+        expect(reports.length).toBe(oldCount + recentCount);
         expect(reports.some((r) => r.id.includes("fleet-state"))).toBe(false);
 
         // Every recent a-q run must appear at the very front in newest-first order
@@ -415,7 +415,7 @@ describe("ops-snapshot Worker Run Reports newest-first sorting", () => {
         );
 
         const reports = readWorkerRunReports(root, storePath);
-        expect(reports.length).toBe(25);
+        expect(reports.length).toBe(29);
         expect(new Set(reports.map((r) => r.id)).size).toBe(reports.length);
 
         expect(reports[0]?.id).toBe(`${newestTaskId}-e1`);

@@ -72,6 +72,10 @@
         ],
         [
           "quote",
+          "capture-qa-video"
+        ],
+        [
+          "quote",
           "clear-toast"
         ],
         [
@@ -93,6 +97,14 @@
         [
           "quote",
           "enqueue-task"
+        ],
+        [
+          "quote",
+          "goal-feedback"
+        ],
+        [
+          "quote",
+          "hill-climb-goal"
         ],
         [
           "quote",
@@ -169,6 +181,18 @@
         [
           "quote",
           "run-merge-queue"
+        ],
+        [
+          "quote",
+          "set-page"
+        ],
+        [
+          "quote",
+          "set-page-size"
+        ],
+        [
+          "quote",
+          "upsert-goal"
         ],
         [
           "quote",

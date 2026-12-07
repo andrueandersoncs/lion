@@ -943,7 +943,7 @@
       "params": [
         [
           "page",
-          "\"blog\" | \"changelog\" | \"docs\" | \"improvement\" | \"index\" | \"research\""
+          "\"blog\" | \"changelog\" | \"docs\" | \"improvement\" | \"index\" | \"playground\" | \"research\" | \"updates\""
         ],
         [
           "basePrefix?",
@@ -967,92 +967,18 @@
           ]
         ],
         [
-          "define",
-          "prefix",
-          [
-            "cond",
-            [
-              [
-                "=",
-                "page",
-                [
-                  "quote",
-                  "index"
-                ]
-              ],
-              [
-                "quote",
-                ""
-              ]
-            ],
-            [
-              "else",
-              [
-                "template",
-                "root",
-                [
-                  "quote",
-                  "index.html"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "anchorLinks",
-          [
-            "array/make",
-            {
-              "href": [
-                "template",
-                "prefix",
-                [
-                  "quote",
-                  "#proof-apps"
-                ]
-              ],
-              "label": [
-                "quote",
-                "Proof Apps"
-              ]
-            },
-            {
-              "href": [
-                "template",
-                "prefix",
-                [
-                  "quote",
-                  "#agents"
-                ]
-              ],
-              "label": [
-                "quote",
-                "For agents"
-              ]
-            },
-            {
-              "href": [
-                "template",
-                "prefix",
-                [
-                  "quote",
-                  "#packages"
-                ]
-              ],
-              "label": [
-                "quote",
-                "Packages"
-              ]
-            }
-          ],
-          "SiteNavLink[]"
-        ],
-        [
           "return",
           [
             "array/make",
             {
+              "current": [
+                "=",
+                "page",
+                [
+                  "quote",
+                  "playground"
+                ]
+              ],
               "href": [
                 "template",
                 "root",
@@ -1066,10 +992,6 @@
                 "Studio"
               ]
             },
-            [
-              "spread",
-              "anchorLinks"
-            ],
             {
               "current": [
                 "=",
@@ -1112,7 +1034,7 @@
                 "page",
                 [
                   "quote",
-                  "blog"
+                  "updates"
                 ]
               ],
               "href": [
@@ -1120,56 +1042,12 @@
                 "root",
                 [
                   "quote",
-                  "blog.html"
+                  "updates.html"
                 ]
               ],
               "label": [
                 "quote",
-                "Blog"
-              ]
-            },
-            {
-              "current": [
-                "=",
-                "page",
-                [
-                  "quote",
-                  "research"
-                ]
-              ],
-              "href": [
-                "template",
-                "root",
-                [
-                  "quote",
-                  "research.html"
-                ]
-              ],
-              "label": [
-                "quote",
-                "Research"
-              ]
-            },
-            {
-              "current": [
-                "=",
-                "page",
-                [
-                  "quote",
-                  "improvement"
-                ]
-              ],
-              "href": [
-                "template",
-                "root",
-                [
-                  "quote",
-                  "improvement.html"
-                ]
-              ],
-              "label": [
-                "quote",
-                "Improvement"
+                "Updates"
               ]
             },
             [
@@ -1221,28 +1099,6 @@
                 ]
               ]
             ],
-            {
-              "current": [
-                "=",
-                "page",
-                [
-                  "quote",
-                  "changelog"
-                ]
-              ],
-              "href": [
-                "template",
-                "root",
-                [
-                  "quote",
-                  "changelog.html"
-                ]
-              ],
-              "label": [
-                "quote",
-                "Changelog"
-              ]
-            },
             {
               "className": [
                 "quote",
@@ -1371,14 +1227,21 @@
             "current"
           ],
           [
-            "stmt",
+            "return",
             [
-              ".call",
-              "attrs",
-              "push",
+              "template",
               [
                 "quote",
-                "aria-current=\"page\""
+                "<span class=\"nav-current\" aria-current=\"page\">"
+              ],
+              [
+                ".",
+                "link",
+                "label"
+              ],
+              [
+                "quote",
+                "</span>"
               ]
             ]
           ]
@@ -1460,7 +1323,7 @@
       "params": [
         [
           "options",
-          "{\n  readonly basePrefix?: string;\n  readonly page: \"blog\" | \"docs\" | \"improvement\" | \"index\";\n  readonly scrolled?: boolean;\n}"
+          "{\n  readonly basePrefix?: string;\n  readonly page: \"blog\" | \"changelog\" | \"docs\" | \"improvement\" | \"index\" | \"playground\" | \"research\" | \"updates\";\n  readonly scrolled?: boolean;\n}"
         ]
       ],
       "returns": "string",
@@ -1498,7 +1361,7 @@
         ],
         [
           "define",
-          "logoHref",
+          "logoHtml",
           [
             "cond",
             [
@@ -1516,17 +1379,21 @@
               ],
               [
                 "quote",
-                "#top"
+                "<span class=\"logo\" aria-label=\"Lion\">\n          <span class=\"logo-mark\" aria-hidden=\"true\">[ ]</span>\n          <span class=\"logo-icon\">Lion</span>\n        </span>"
               ]
             ],
             [
               "else",
               [
                 "template",
+                [
+                  "quote",
+                  "<a href=\""
+                ],
                 "root",
                 [
                   "quote",
-                  "index.html"
+                  "index.html\" class=\"logo\" aria-label=\"Lion home\">\n          <span class=\"logo-mark\" aria-hidden=\"true\">[ ]</span>\n          <span class=\"logo-icon\">Lion</span>\n        </a>"
                 ]
               ]
             ]
@@ -1630,12 +1497,12 @@
             "navClass",
             [
               "quote",
-              "\">\n      <div class=\"nav-content\">\n        <a href=\""
+              "\">\n      <div class=\"nav-content\">\n        "
             ],
-            "logoHref",
+            "logoHtml",
             [
               "quote",
-              "\" class=\"logo\" aria-label=\"Lion home\">\n          <span class=\"logo-mark\" aria-hidden=\"true\">[ ]</span>\n          <span class=\"logo-icon\">Lion</span>\n        </a>\n        <div class=\"nav-links\">\n          "
+              "\n        <div class=\"nav-links\">\n          "
             ],
             "desktop",
             [
@@ -1996,11 +1863,15 @@
               "base",
               "playground.html\">Lion Studio</a>\n            <a href=\"",
               "base",
-              "artifacts/capability-atlas.html\">Capabilities</a>\n            <a href=\"#proof-apps\">Proof Apps</a>\n            <a href=\"",
+              "artifacts/capability-atlas.html\">Capabilities</a>\n            <a href=\"",
               "base",
               "docs.html\">Documentation</a>\n            <a href=\"",
               "base",
+              "updates.html\">Updates</a>\n            <a href=\"",
+              "base",
               "blog.html\">Blog</a>\n            <a href=\"",
+              "base",
+              "research.html\">Research</a>\n            <a href=\"",
               "base",
               "improvement.html\">Improvement</a>\n            <a href=\"",
               "base",
@@ -2017,6 +1888,8 @@
               "playground.html\">Lion Studio</a>\n            <a href=\"",
               "base",
               "docs.html\">Documentation</a>\n            <a href=\"",
+              "base",
+              "updates.html\">Updates</a>\n            <a href=\"",
               "base",
               "blog.html\">Blog</a>\n            <a href=\"",
               "base",

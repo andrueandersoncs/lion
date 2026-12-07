@@ -300,7 +300,9 @@ export const resolveAgentModelFromEnv = (env: Readonly<Record<string, string | u
   const subqKey = env.SUBQ_API_KEY ?? env.SUBQUADRATIC_API_KEY;
   const useSubq = ((explicit === "subq") || (explicit === "subquadratic")) || ((explicit !== "fireworks") && Boolean(subqKey));
   const systemPrompt = env.LION_AGENT_SYSTEM_PROMPT ?? DEFAULT_AGENT_SYSTEM_PROMPT;
-  if (explicit === "agy") {
+  const fireworksKey = env.FIREWORKS_API_KEY;
+  const useFireworks = (explicit === "fireworks") || ((explicit !== "agy") && !(useSubq) && Boolean(fireworksKey));
+  if (!(useSubq) && !(useFireworks)) {
     {
       const modelId = env.LION_AGENT_AGY_MODEL ?? AGY_DEFAULT_MODEL_ID;
       const effort = env.LION_AGENT_EFFORT ?? AGY_DEFAULT_EFFORT;
@@ -321,7 +323,6 @@ export const resolveAgentModelFromEnv = (env: Readonly<Record<string, string | u
     }
   }
   const modelId = env.FIREWORKS_MODEL_ID ?? FIREWORKS_DEFAULT_MODEL_ID;
-  const fireworksKey = env.FIREWORKS_API_KEY;
   const tier = resolveExplicitTier(env.LION_AGENT_TIER, "guided-scaffold");
   const profile = AGENT_TIER_PROFILES[tier];
   return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": FIREWORKS_DEFAULT_COMPACT_THRESHOLD, "contextLimit": FIREWORKS_DEFAULT_CONTEXT_LIMIT, "model": createFireworksModelAdapter({ ...((fireworksKey === undefined ? {  } : { "apiKey": fireworksKey })), modelId, systemPrompt, tier }), modelId, "provider": "fireworks", systemPrompt, tier };
