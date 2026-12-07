@@ -785,6 +785,164 @@
     { "assert": "none" }
   ],
   [
+    "relation",
+    "work/task_provenance",
+    [
+      "task_id",
+      "origin_kind",
+      "origin_ref",
+      "enqueued_by",
+      "rationale",
+      "goal_id",
+      "recorded_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Mandatory provenance lineage for every enqueued work/task (origin_kind, origin_ref, enqueued_by, rationale, linked goal_id, timestamp)",
+      "key": ["task_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/task_unattributed",
+    ["task_id"],
+    {
+      "certified": true,
+      "description": "Derived legacy or unattributed work/task rows lacking a companion work/task_provenance fact"
+    }
+  ],
+  [
+    "rule",
+    ["work/task_unattributed", "?tid"],
+    ["work/task", "?tid", "?_title", "?_mag", "?_st", "?_ts"],
+    ["not", ["work/task_provenance", "?tid", "?_ok", "?_or", "?_by", "?_rat", "?_gid", "?_rts"]]
+  ],
+  [
+    "relation",
+    "work/goal",
+    [
+      "goal_id",
+      "title",
+      "kind",
+      "metric_name",
+      "target_value",
+      "direction",
+      "status",
+      "updated_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Visible logical goal or hill-climbing metric target in Mission Control (direction: up|down|target; status: active|achieved|paused|retired)",
+      "key": ["goal_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/metric_sample",
+    [
+      "sample_id",
+      "metric_name",
+      "value",
+      "unit",
+      "source",
+      "recorded_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Time-series measurement sample feeding Mission Control goal and Aligned Autonomy Index hill-climbing",
+      "key": ["sample_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/goal_feedback",
+    [
+      "feedback_id",
+      "goal_id",
+      "action",
+      "target_override",
+      "weight_delta",
+      "note",
+      "recorded_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Human operator alignment feedback on a Mission Control goal/metric (action: endorse|adjust_target|boost_priority|steer_intent|pause|resume)",
+      "key": ["feedback_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/qa_artifact",
+    [
+      "artifact_id",
+      "task_id",
+      "epoch",
+      "commit_sha",
+      "kind",
+      "rel_file",
+      "summary",
+      "passed",
+      "created_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Automated Playwright QA video, poster screenshot, or oracle report attached to a landed work/task for human QA inspection (kind: video|poster|report; passed: 0|1)",
+      "key": ["artifact_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/feature_wiring",
+    [
+      "feature_id",
+      "area",
+      "ops_wired",
+      "agents_md_wired",
+      "dogfood_status",
+      "updated_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Tracks immediate dogfood wiring of every shipped Lion feature into Mission Control (bun run ops) and AGENTS.md",
+      "key": ["feature_id"]
+    }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/goal", "?_gid", "?_t", "?_k", "?_m", "?_tv", "?dir", "?_st", "?_ts"],
+      ["not", ["=", "?dir", ["quote", "up"]]],
+      ["not", ["=", "?dir", ["quote", "down"]]],
+      ["not", ["=", "?dir", ["quote", "target"]]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/goal", "?_gid", "?_t", "?_k", "?_m", "?_tv", "?_dir", "?st", "?_ts"],
+      ["not", ["=", "?st", ["quote", "active"]]],
+      ["not", ["=", "?st", ["quote", "achieved"]]],
+      ["not", ["=", "?st", ["quote", "paused"]]],
+      ["not", ["=", "?st", ["quote", "retired"]]]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/qa_artifact", "?_aid", "?_tid", "?_ep", "?_sha", "?kind", "?_file", "?_sum", "?_pass", "?_ts"],
+      ["not", ["=", "?kind", ["quote", "video"]]],
+      ["not", ["=", "?kind", ["quote", "poster"]]],
+      ["not", ["=", "?kind", ["quote", "report"]]]
+    ],
+    { "assert": "none" }
+  ],
+  [
     "fact",
     ["work/clock", ["quote", "now"], 0],
     ["work/stall_threshold", ["quote", "default"], 900000]

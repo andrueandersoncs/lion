@@ -88,6 +88,10 @@
         ],
         [
           "quote",
+          "no-strict-procedure"
+        ],
+        [
+          "quote",
           "once"
         ],
         [
@@ -615,12 +619,15 @@
               ]
             ],
             "strictProcedure": [
-              ".call",
-              "args",
-              "flag",
+              "not",
               [
-                "quote",
-                "strict-procedure"
+                ".call",
+                "args",
+                "flag",
+                [
+                  "quote",
+                  "no-strict-procedure"
+                ]
               ]
             ],
             "targetBranch": [

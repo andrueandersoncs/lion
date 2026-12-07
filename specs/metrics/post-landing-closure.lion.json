@@ -1,0 +1,847 @@
+{
+  "description": "Lifted from packages/metrics/src/post-landing-closure.ts",
+  "functions": [
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "low",
+          [
+            ".call",
+            [
+              ".call",
+              "taskId",
+              "trim"
+            ],
+            "toLowerCase"
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "DERIVED_TASK_PREFIXES",
+            "some",
+            [
+              "lambda",
+              [
+                "prefix"
+              ],
+              [
+                ".call",
+                "low",
+                "startsWith",
+                "prefix"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "isDerivedPostLandingTaskId",
+      "params": [
+        [
+          "taskId",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "PostLandingCandidateTask[]"
+          ],
+          "PostLandingCandidateTask[]"
+        ],
+        [
+          "define",
+          "seg",
+          [
+            ".call",
+            [
+              "normalizeBranchSlug",
+              [
+                ".",
+                "input",
+                "parentTaskId"
+              ]
+            ],
+            "slice",
+            0,
+            32
+          ]
+        ],
+        [
+          "define",
+          "sha",
+          [
+            "or",
+            [
+              ".call",
+              [
+                "normalizeBranchSlug",
+                [
+                  ".",
+                  "input",
+                  "commitSha"
+                ]
+              ],
+              "slice",
+              0,
+              8
+            ],
+            [
+              "quote",
+              "head"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasFeatureCode",
+          [
+            ".call",
+            [
+              ".",
+              "input",
+              "changedFiles"
+            ],
+            "some",
+            [
+              "lambda",
+              [
+                "f"
+              ],
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "or",
+                    [
+                      "or",
+                      [
+                        "or",
+                        [
+                          "or",
+                          [
+                            "or",
+                            [
+                              ".call",
+                              "f",
+                              "startsWith",
+                              [
+                                "quote",
+                                "specs/"
+                              ]
+                            ],
+                            [
+                              ".call",
+                              "f",
+                              "startsWith",
+                              [
+                                "quote",
+                                "packages/core/src/"
+                              ]
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "f",
+                            "startsWith",
+                            [
+                              "quote",
+                              "packages/cli/src/"
+                            ]
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "f",
+                          "startsWith",
+                          [
+                            "quote",
+                            "packages/repl/src/"
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "f",
+                        "startsWith",
+                        [
+                          "quote",
+                          "packages/agent/src/"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "f",
+                      "startsWith",
+                      [
+                        "quote",
+                        "packages/ui/src/"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "f",
+                      "includes",
+                      [
+                        "quote",
+                        "/tests/"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "f",
+                    "endsWith",
+                    [
+                      "quote",
+                      ".test.ts"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "touchedOps",
+          [
+            ".call",
+            [
+              ".",
+              "input",
+              "changedFiles"
+            ],
+            "some",
+            [
+              "lambda",
+              [
+                "f"
+              ],
+              [
+                "or",
+                [
+                  ".call",
+                  "f",
+                  "includes",
+                  [
+                    "quote",
+                    "ops-"
+                  ]
+                ],
+                [
+                  ".call",
+                  "f",
+                  "includes",
+                  [
+                    "quote",
+                    "packages/metrics/ops/"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "touchedAgentsDoc",
+          [
+            ".call",
+            [
+              ".",
+              "input",
+              "changedFiles"
+            ],
+            "some",
+            [
+              "lambda",
+              [
+                "f"
+              ],
+              [
+                "or",
+                [
+                  "or",
+                  [
+                    "=",
+                    "f",
+                    [
+                      "quote",
+                      "AGENTS.md"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "f",
+                    [
+                      "quote",
+                      "docs-model/repo/agents.json"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  "f",
+                  [
+                    "quote",
+                    "docs-model/repo/guidelines.json"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "and",
+              "hasFeatureCode",
+              [
+                "not",
+                "touchedOps"
+              ]
+            ],
+            [
+              "not",
+              "touchedAgentsDoc"
+            ]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "goalId": [
+                  "quote",
+                  "zero-prompt-closure-100"
+                ],
+                "id": [
+                  "template",
+                  [
+                    "quote",
+                    "wire-"
+                  ],
+                  "seg",
+                  [
+                    "quote",
+                    "-"
+                  ],
+                  "sha"
+                ],
+                "magnitude": [
+                  "quote",
+                  "S"
+                ],
+                "originKind": [
+                  "quote",
+                  "wire_up"
+                ],
+                "rationale": [
+                  "template",
+                  [
+                    "quote",
+                    "Landed feature task "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " ("
+                  ],
+                  "sha",
+                  [
+                    "quote",
+                    ") touched runtime specs without wiring Mission Control or AGENTS.md"
+                  ]
+                ],
+                "title": [
+                  "template",
+                  [
+                    "quote",
+                    "Wire & dogfood "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " into Mission Control and AGENTS.md [qa:auto]"
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              ".",
+              "input",
+              "diffText"
+            ],
+            [
+              ".call",
+              "TODO_ADDED_RE",
+              "test",
+              [
+                ".",
+                "input",
+                "diffText"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "goalId": [
+                  "quote",
+                  "zero-prompt-closure-100"
+                ],
+                "id": [
+                  "template",
+                  [
+                    "quote",
+                    "cleanup-"
+                  ],
+                  "seg",
+                  [
+                    "quote",
+                    "-"
+                  ],
+                  "sha"
+                ],
+                "magnitude": [
+                  "quote",
+                  "S"
+                ],
+                "originKind": [
+                  "quote",
+                  "cleanup"
+                ],
+                "rationale": [
+                  "template",
+                  [
+                    "quote",
+                    "Landed diff for "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " ("
+                  ],
+                  "sha",
+                  [
+                    "quote",
+                    ") left residual TODO/FIXME markers"
+                  ]
+                ],
+                "title": [
+                  "template",
+                  [
+                    "quote",
+                    "Resolve residual TODO/FIXME cleanup from "
+                  ],
+                  [
+                    ".",
+                    "input",
+                    "parentTaskId"
+                  ],
+                  [
+                    "quote",
+                    " ("
+                  ],
+                  "sha",
+                  [
+                    "quote",
+                    ") [qa:auto]"
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
+      ],
+      "export": true,
+      "name": "inspectLandedDiffForClosure",
+      "params": [
+        [
+          "input",
+          "PostLandingClosureInput"
+        ]
+      ],
+      "returns": "readonly PostLandingCandidateTask[]",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "derivedParent",
+          [
+            "isDerivedPostLandingTaskId",
+            [
+              ".",
+              "input",
+              "parentTaskId"
+            ]
+          ]
+        ],
+        [
+          "if",
+          "derivedParent",
+          [
+            "block",
+            [
+              "return",
+              {
+                "enqueuedTaskIds": [
+                  "array/make"
+                ],
+                "skippedDerived": true
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "candidates",
+          [
+            "inspectLandedDiffForClosure",
+            "input"
+          ]
+        ],
+        [
+          "define",
+          "enqueuedTaskIds",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ],
+          "string[]"
+        ],
+        [
+          "for-of",
+          "cand",
+          "candidates",
+          [
+            "block",
+            [
+              "define",
+              "existing",
+              [
+                "ts/await",
+                [
+                  "queryRows",
+                  "session",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "query"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "work/task"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "quote"
+                        ],
+                        [
+                          ".",
+                          "cand",
+                          "id"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "?_t"
+                      ],
+                      [
+                        "quote",
+                        "?_m"
+                      ],
+                      [
+                        "quote",
+                        "?_s"
+                      ],
+                      [
+                        "quote",
+                        "?_c"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "canSpawnPostLandingTask",
+                "derivedParent",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "existing",
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "block",
+                [
+                  "ts/await",
+                  [
+                    "enqueueWorkTask",
+                    "session",
+                    {
+                      "createdAtMs": [
+                        ".call",
+                        [
+                          "global",
+                          "Date"
+                        ],
+                        "now"
+                      ],
+                      "id": [
+                        ".",
+                        "cand",
+                        "id"
+                      ],
+                      "magnitude": [
+                        ".",
+                        "cand",
+                        "magnitude"
+                      ],
+                      "provenance": {
+                        "enqueuedBy": [
+                          "quote",
+                          "post-landing-conductor"
+                        ],
+                        "goalId": [
+                          ".",
+                          "cand",
+                          "goalId"
+                        ],
+                        "originKind": [
+                          ".",
+                          "cand",
+                          "originKind"
+                        ],
+                        "originRef": [
+                          "template",
+                          [
+                            ".",
+                            "input",
+                            "parentTaskId"
+                          ],
+                          [
+                            "quote",
+                            "@"
+                          ],
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "input",
+                              "commitSha"
+                            ],
+                            "slice",
+                            0,
+                            8
+                          ]
+                        ],
+                        "rationale": [
+                          ".",
+                          "cand",
+                          "rationale"
+                        ]
+                      },
+                      "title": [
+                        ".",
+                        "cand",
+                        "title"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  ".call",
+                  "enqueuedTaskIds",
+                  "push",
+                  [
+                    ".",
+                    "cand",
+                    "id"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "enqueuedTaskIds": "enqueuedTaskIds",
+            "skippedDerived": false
+          }
+        ]
+      ],
+      "export": true,
+      "name": "runPostLandingClosureOnSession",
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "input",
+          "PostLandingClosureInput"
+        ]
+      ],
+      "returns": "Promise<PostLandingClosureReport>",
+      "runtimeOnly": true,
+      "async": true
+    }
+  ],
+  "module": "metrics-post-landing-closure",
+  "target": "packages/metrics/src/post-landing-closure.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "../../cli/src/mcp.ts",
+      "typeNames": [
+        "LionRuntimeSession"
+      ]
+    },
+    {
+      "from": "./ops-autonomy-kernel.ts",
+      "names": [
+        "canSpawnPostLandingTask"
+      ]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": [
+        "enqueueWorkTask",
+        "queryRows"
+      ],
+      "typeNames": [
+        "WorkTaskOriginKind"
+      ]
+    },
+    {
+      "from": "./merge-queue-recovery.ts",
+      "names": [
+        "normalizeBranchSlug"
+      ]
+    }
+  ],
+  "interfaces": {
+    "PostLandingCandidateTask": "{\n  readonly goalId: string;\n  readonly id: string;\n  readonly magnitude: \"S\" | \"M\";\n  readonly originKind: WorkTaskOriginKind;\n  readonly rationale: string;\n  readonly title: string;\n}",
+    "PostLandingClosureInput": "{\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly diffText?: string | undefined;\n  readonly parentTaskId: string;\n  readonly requiresManualQa: boolean;\n}",
+    "PostLandingClosureReport": "{\n  readonly enqueuedTaskIds: readonly string[];\n  readonly skippedDerived: boolean;\n}"
+  },
+  "constants": [
+    {
+      "export": false,
+      "name": "DERIVED_TASK_PREFIXES",
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "followup-"
+        ],
+        [
+          "quote",
+          "reconcile-"
+        ],
+        [
+          "quote",
+          "cleanup-"
+        ],
+        [
+          "quote",
+          "wire-"
+        ],
+        [
+          "quote",
+          "qa-capture-"
+        ],
+        [
+          "quote",
+          "qa-fix-"
+        ]
+      ]
+    },
+    {
+      "export": false,
+      "name": "TODO_ADDED_RE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^\\+[^+].*\\b(?:TODO|FIXME|XXX)\\b",
+        "m"
+      ]
+    }
+  ]
+}

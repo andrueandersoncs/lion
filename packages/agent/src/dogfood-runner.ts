@@ -10,9 +10,10 @@
  * - [prove] shouldWarnDogfoodToolStepBudget never fires for non-positive maxSteps or below 75% and always fires at >= 75% (proved: true, proof/valid?: true)
  */
 
+import { existsSync } from "node:fs";
 import { Effect } from "effect";
 import type { AgentBoardAdapter } from "./board.ts";
-import { createSqliteSharedBoard } from "./board-sqlite.ts";
+import { createSqliteSharedBoard, resolveDefaultBoardDbPath } from "./board-sqlite.ts";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool, type HookContext } from "./governance.ts";
 import { computeBlockedToolsForFork } from "./meta-optimize.ts";
 import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_DEFAULT_COMPACT_THRESHOLD, SUBQ_DEFAULT_CONTEXT_LIMIT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
@@ -134,7 +135,7 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
   const workspace = options.workspace ?? createNodeWorkspace(options.cwd);
   const shell = options.quarantined === true ? undefined : (options.shell !== undefined ? options.shell : (options.enableShellExec === false ? undefined : createNodeShellAdapter({ "cwd": options.cwd })));
   const sysPrompt = options.systemPrompt ?? DEFAULT_AGENT_SYSTEM_PROMPT;
-  const resolvedBoard = options.board !== undefined ? options.board : (options.boardStorePath !== undefined ? createSqliteSharedBoard({ "storePath": options.boardStorePath }) : undefined);
+  const resolvedBoard = options.board !== undefined ? options.board : (options.boardStorePath !== undefined ? createSqliteSharedBoard({ "storePath": options.boardStorePath }) : ((options.workspace === undefined) && (options.quarantined !== true) && (process.env.LION_BOARD_EPHEMERAL !== "1") && existsSync(resolveDefaultBoardDbPath(options.cwd)) ? createSqliteSharedBoard({ "storePath": resolveDefaultBoardDbPath(options.cwd) }) : undefined));
   const host = await Effect.runPromise(createAgentHost({ ...(options.agentId !== undefined ? { "agentId": options.agentId } : {}), "autoCompactMode": options.autoCompactMode ?? "overflow_only", ...(resolvedBoard !== undefined ? { "board": resolvedBoard } : {}), budgetPool, "compactThreshold": options.compactThreshold ?? SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": options.contextLimit ?? SUBQ_DEFAULT_CONTEXT_LIMIT, "contextWindow": options.contextWindow ?? 1_000_000, hooks, "maxToolOutputChars": 24_000, maxToolSteps, "model": resolved.model, ...(resolved.pricing !== undefined ? { "pricingPerMillionTokens": resolved.pricing } : {}), ...(shell !== undefined ? { shell } : {}), "systemPrompt": sysPrompt, workspace }));
   if (resolvedBoard !== undefined) {
     try {

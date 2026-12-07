@@ -321,6 +321,95 @@
             ],
             [
               "define",
+              "wantIncomplete",
+              [
+                "or",
+                ["=", [".", [".", "params", "action"], "incomplete"], true],
+                ["=", [".", [".", "params", "drafts"], "boardEvalIncomplete"], true],
+                ["=", "presetKey", ["quote", "typed-hole-demo"]]
+              ]
+            ],
+            [
+              "let",
+              "parsedAst",
+              ["as", ["undefined"], "unknown"]
+            ],
+            [
+              "try",
+              ["set!", "parsedAst", [".call", ["global", "JSON"], "parse", "rawQuery"]],
+              "_pErr",
+              ["set!", "parsedAst", ["undefined"]]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["!=", "parsedAst", ["undefined"]],
+                [
+                  "or",
+                  "wantIncomplete",
+                  ["number/greaterThan", [".", [".", ["lowerAstWithTypedHoles", "parsedAst"], "holes"], "length"], 0]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "incReport",
+                  [
+                    ".call",
+                    "Effect",
+                    "runSync",
+                    [
+                      "runIncomplete",
+                      "parsedAst",
+                      "safeStdlib",
+                      { "database": [".", [".", [".", "params", "replicaHandle"], "session"], "database"] }
+                    ]
+                  ]
+                ],
+                ["define", "incJson", [".call", ["global", "JSON"], "stringify", "incReport", ["null"], 2]],
+                [
+                  "define",
+                  "incSummary",
+                  [
+                    "template",
+                    ["quote", "Typed-hole incomplete eval ("],
+                    [".", [".", "incReport", "holes"], "length"],
+                    ["quote", " hole(s), completion="],
+                    [".", "incReport", "completionPct"],
+                    ["quote", "%, complete="],
+                    [".", "incReport", "complete"],
+                    ["quote", ")"]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "prop",
+                      "boardEvalResult",
+                      {
+                        "engine": ["quote", "typed-hole-incomplete"],
+                        "holds": [".", "incReport", "complete"],
+                        "ok": true,
+                        "outputJson": ["cond", [["number/greaterThan", [".", "incJson", "length"], 4000], ["template", [".call", "incJson", "slice", 0, 3999], ["quote", "…"]]], ["else", "incJson"]],
+                        "queryJson": "rawQuery",
+                        "revision": [".", [".", [".", "params", "replicaHandle"], "session"], "revision"],
+                        "summary": "incSummary",
+                        "valid": [".", "incReport", "complete"]
+                      }
+                    ],
+                    ["when", ["!=", "presetQuery", ["undefined"]], "draftPatch", { "boardEvalQuery": "presetQuery" }],
+                    ["prop", "message", ["template", ["quote", "Evaluated: "], "incSummary"]],
+                    ["prop", "refreshSnapshot", false]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
               "cert",
               [
                 "evaluateAndCertifyBoardProof",
@@ -2739,6 +2828,19 @@
   "tier": "compiled-module",
   "imports": [
     {
+      "from": "@lionlang/core/evaluation/incomplete",
+      "names": [
+        "lowerAstWithTypedHoles",
+        "runIncomplete"
+      ]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": [
+        "safeStdlib"
+      ]
+    },
+    {
       "from": "../../agent/src/board.ts",
       "names": [
         "collectBoardSnapshotFromDatabase",
@@ -2790,7 +2892,7 @@
   ],
   "interfaces": {
     "OpsBoardEvalResult": "{\n  readonly engine: string;\n  readonly error?: string | undefined;\n  readonly holds: boolean;\n  readonly ok: boolean;\n  readonly outputJson: string;\n  readonly queryJson: string;\n  readonly revision: number;\n  readonly summary: string;\n  readonly valid: boolean;\n}",
-    "OpsBoardActionDrafts": "{\n  readonly boardAuthor: string;\n  readonly boardBody: string;\n  readonly boardChannel: string;\n  readonly boardChannelFilter: string;\n  readonly boardClaimTopic: string;\n  readonly boardEvalQuery: string;\n  readonly boardKind: string;\n  readonly boardMentions: string;\n  readonly boardPath: string;\n  readonly boardProofProgram: string;\n  readonly boardReplyTo: string;\n  readonly boardRequireProof: boolean;\n  readonly boardTaskId: string;\n}",
+    "OpsBoardActionDrafts": "{\n  readonly boardAuthor: string;\n  readonly boardBody: string;\n  readonly boardChannel: string;\n  readonly boardChannelFilter: string;\n  readonly boardClaimTopic: string;\n  readonly boardEvalIncomplete?: boolean | undefined;\n  readonly boardEvalQuery: string;\n  readonly boardKind: string;\n  readonly boardMentions: string;\n  readonly boardPath: string;\n  readonly boardProofProgram: string;\n  readonly boardReplyTo: string;\n  readonly boardRequireProof: boolean;\n  readonly boardTaskId: string;\n}",
     "OpsBoardActionOutcome": "{\n  readonly boardEvalResult?: OpsBoardEvalResult | undefined;\n  readonly draftPatch?: Partial<OpsBoardActionDrafts> | undefined;\n  readonly message: string;\n  readonly refreshSnapshot: boolean;\n}"
   },
   "constants": [
@@ -2819,6 +2921,10 @@
         "task-blockers": [
           "quote",
           "[\"query\", [\"board/task_blocker\", \"?task_id\", \"?msg_id\", \"?author\", \"?body\"]]"
+        ],
+        "typed-hole-demo": [
+          "quote",
+          "[\"begin\", [\"define\", \"base\", 40], [\"number/add\", \"base\", [\"func/hole\", \"delta\", \"value/number?\"]]]"
         ],
         "verified-proofs": [
           "quote",

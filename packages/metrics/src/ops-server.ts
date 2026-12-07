@@ -20,6 +20,7 @@ import { buildOpsJazEvalArgs, clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EX
 import { collectOpsSnapshot, type OpsSnapshot } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, broadcastOpsSseClients, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsResearchSpawnSpec, buildOpsWorkerCmdArgs, computeDirtyOpsSseTabs, computeOpsTabFingerprint, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, persistOpsTokenFile, runOpsFormalVerificationAsync, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet } from "./ops-ui.ts";
 import { applyOpsUiLocalAction, autoIntegratePendingResearchBranches, buildOpsAutoLandSpawnArgs, handleOpsAlignmentAction, handleOpsHttpApiRoute, type ManagedProcRecord, prepareOpsRetryRun, runOpsBranchAction, runOpsQueueAndInboxActions, spawnOpsManagedProcess, stopManagedOpsProcess } from "./ops-server-helpers.ts";
+import { handleOpsAutonomyAction } from "./ops-autonomy-data.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -195,13 +196,20 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(isAllowedOpsAction(type))) {
     throw new Error(`Unsupported ops action: ${type}`);
   }
-  if (type === "take-conductor") {
-    {
-      passiveMirrorMode = false;
-      conductorStatus = tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, true);
-      latestSnap = { ...(latestSnap), "conductor": conductorStatus };
-      return "Acquired active Mission Control conductor lease";
+  const autonomyRes = await handleOpsAutonomyAction({ authToken, "opsBaseUrl": `http://${host}:${boundPort}`, repoRoot, storePath }, action, (uiState.pages ?? {  }), (uiState.pageSizes ?? {  }), ((uiState.drafts as unknown) as Record<string, unknown>));
+  if (autonomyRes.handled) {
+    if ((autonomyRes.nextPages !== undefined) || (autonomyRes.nextPageSizes !== undefined)) {
+      uiState = { ...(uiState), ...(autonomyRes.nextPages !== undefined ? { "pages": autonomyRes.nextPages } : {}), ...(autonomyRes.nextPageSizes !== undefined ? { "pageSizes": autonomyRes.nextPageSizes } : {}) };
+    } else {
+      latestSnap = await buildCurrentSnapshot();
     }
+    return autonomyRes.message ?? "Updated Mission Control state";
+  }
+  if (type === "take-conductor") {
+    passiveMirrorMode = false;
+    conductorStatus = tryAcquireOrRenewOpsConductor(repoRoot, storePath, process.pid, boundPort, true);
+    latestSnap = { ...(latestSnap), "conductor": conductorStatus };
+    return "Acquired active Mission Control conductor lease";
   }
   if (type === "run-jaz-eval") {
     {
@@ -216,13 +224,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     }
   }
   if (type === "run-self-eval") {
-    {
-      if (selfEvalInFlight) {
-        return "Self-improvement evaluation is already running";
-      }
-      startSelfEval(true);
-      return "Started self-improvement evaluation cycle (quality + proc-eval)";
+    if (selfEvalInFlight) {
+      return "Self-improvement evaluation is already running";
     }
+    startSelfEval(true);
+    return "Started self-improvement evaluation cycle (quality + proc-eval)";
   }
   if (type === "compact-db") {
     if (compactInFlight) {
@@ -448,7 +454,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }), "setToast": ((m: string, t: "error" | "ok") => {
   toastSetAtMs = Date.now();
   uiState = { ...(uiState), "toast": { "message": m, "tone": t } };
-}), sseClients }, req, res, rawUrl, pathOnly, reqMethod, corsHeaderOrigin);
+}), sseClients, storePath }, req, res, rawUrl, pathOnly, reqMethod, corsHeaderOrigin);
     }
   } catch (reqErr) {
     {

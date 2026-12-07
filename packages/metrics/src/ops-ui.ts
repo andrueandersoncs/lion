@@ -50,6 +50,7 @@ export interface OpsDraftState {
   readonly boardChannel: string;
   readonly boardChannelFilter: string;
   readonly boardClaimTopic: string;
+  readonly boardEvalIncomplete?: boolean | undefined;
   readonly boardEvalQuery: string;
   readonly boardKind: string;
   readonly boardMentions: string;
@@ -60,6 +61,15 @@ export interface OpsDraftState {
   readonly boardTaskId: string;
   readonly boardDraftBody?: string | undefined;
   readonly boardDraftTaskId?: string | undefined;
+  readonly goalDirection?: string | undefined;
+  readonly goalFeedbackAction?: string | undefined;
+  readonly goalFeedbackGoalId?: string | undefined;
+  readonly goalFeedbackNote?: string | undefined;
+  readonly goalFeedbackTarget?: string | undefined;
+  readonly goalId?: string | undefined;
+  readonly goalMetricName?: string | undefined;
+  readonly goalTargetValue?: string | undefined;
+  readonly goalTitle?: string | undefined;
   readonly inboxDomain: string;
   readonly inboxLevel: string;
   readonly inboxNotes: string;
@@ -72,6 +82,8 @@ export interface OpsDraftState {
   readonly qaMismatchKind?: string | undefined;
   readonly qaNote?: string | undefined;
   readonly queueFilter?: string | undefined;
+  readonly queueGoalFilter?: string | undefined;
+  readonly queueOriginFilter?: string | undefined;
   readonly researchModel: string;
   readonly researchRunner: "agy" | "lion";
   readonly researchScheduleMin: string;
@@ -79,8 +91,12 @@ export interface OpsDraftState {
   readonly selectedQaTaskId?: string | undefined;
   readonly signalNote?: string | undefined;
   readonly taskBlockedBy: string;
+  readonly taskGoalId?: string | undefined;
   readonly taskId: string;
   readonly taskMagnitude: "XS" | "S" | "M" | "L" | "P-N";
+  readonly taskOriginKind?: string | undefined;
+  readonly taskOriginRef?: string | undefined;
+  readonly taskRationale?: string | undefined;
   readonly taskTitle: string;
   readonly workerConcurrency: string;
   readonly workerDrainMerge: boolean;
@@ -107,6 +123,8 @@ export interface OpsUiState {
   readonly boardEvalResult?: OpsBoardEvalResult | undefined;
   readonly autonomy: OpsAutonomyState;
   readonly drafts: OpsDraftState;
+  readonly pageSizes?: Readonly<Record<string, number>> | undefined;
+  readonly pages?: Readonly<Record<string, number>> | undefined;
   readonly roadmapLoading: boolean;
   readonly selectedLiveWorkerId: string | undefined;
   readonly selectedProcessId: string | undefined;
@@ -147,7 +165,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "lion", "researchScheduleMin": "60", "roadmapRunFilter": "all", "selectedQaTaskId": "", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "lion", "workerStrictProcedure": true, "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastSelfEvalAtMs": 0, "lastSelfEvalHeadSha": "", "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60, "selfEvalIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "principleStatement": "", "principleTitle": "", "qaMismatchKind": "wrong_intent", "qaNote": "", "queueFilter": "all", "researchModel": "gemini-4-neon-high", "researchRunner": "lion", "researchScheduleMin": "60", "roadmapRunFilter": "all", "selectedQaTaskId": "", "signalNote": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "lion", "workerStrictProcedure": true, "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false, "boardAuthor": "operator", "boardBody": "", "boardChannel": "general", "boardChannelFilter": "all", "boardClaimTopic": "", "boardEvalQuery": "[\"query\", [\"board/open_item\", \"?msg_id\", \"?channel\", \"?author\", \"?kind\", \"?body\", \"?task_id\"]]", "boardKind": "note", "boardMentions": "", "boardPath": "", "boardProofProgram": "", "boardReplyTo": "", "boardRequireProof": false, "boardTaskId": "" }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined, "boardEvalResult": undefined, "pageSizes": {  }, "pages": {  } });
 
 /** Discovers Mission Control's root formal-spec.lion.json, tla-model.lion.json, and all modular proof shards under packages/metrics/ops/proofs/*.lion.json in deterministic sorted order so new proofs avoid append-only monolith contention. */
 export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly string[] => {
@@ -157,6 +175,14 @@ export const discoverOpsProofPaths = (repoRoot: string = REPOSITORY): readonly s
     const shards = ((readdirSync(proofsDir)).filter(((entry: string) => entry.endsWith(".lion.json")))).sort();
     for (const shard of shards) {
       paths.push(join(proofsDir, shard));
+    }
+  }
+  for (const coreProofRel of ["packages/core/typed-hole/formal-spec.lion.json", "packages/core/typed-hole/tla-model.lion.json"]) {
+    {
+      const coreProofAbs = join(repoRoot, coreProofRel);
+      if (existsSync(coreProofAbs)) {
+        paths.push(coreProofAbs);
+      }
     }
   }
   return paths;
@@ -693,7 +719,7 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
   const cookieHeader = (typeof req.headers["cookie"]) === "string" ? (req.headers["cookie"] as string) : "";
   const cookieOk = matchesOpsToken(parseCookieValue(cookieHeader, "lion_ops_session"), authToken);
   const isDocRoot = (reqMethod === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"));
-  const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/") || (pathOnly === "/api/ops/qa-diff") || pathOnly.startsWith("/api/ops/doc/") || pathOnly.startsWith("/docs/"));
+  const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/") || pathOnly.startsWith("/api/ops/qa-media/") || (pathOnly === "/api/ops/qa-diff") || pathOnly.startsWith("/api/ops/doc/") || pathOnly.startsWith("/docs/"));
   const queryOk = isDocRoot && matchesOpsToken(parseOpsQueryToken(rawUrl), authToken);
   const requireAuth = reqMethod !== "OPTIONS";
   const tokenOk = isDocRoot ? (bearerOk || cookieOk || queryOk) : (isSessionAssetOrSse ? (bearerOk || cookieOk) : bearerOk);
@@ -763,7 +789,7 @@ export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileNam
 export const computeOpsTabFingerprint = (snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[], tab: OpsUiState["activeTab"]): string => {
   const cond = snap.conductor;
   const dbH = snap.dbHealth;
-  const header = { "activeTab": tab, "autonomy": { "autoDrainWorkers": state.autonomy.autoDrainWorkers, "autoLandBranches": state.autonomy.autoLandBranches, "autoPushMain": state.autonomy.autoPushMain, "autoUpgradeOnCodeChange": state.autonomy.autoUpgradeOnCodeChange, "researchIntervalMin": state.autonomy.researchIntervalMin }, "claimable": snap.claimableCount, "conductor": (cond === undefined ? undefined : { "isConductor": cond.isConductor, "ownerAlive": cond.ownerAlive, "ownerPid": cond.ownerPid, "ownerPort": cond.ownerPort }), "dailyCap": snap.budget.dailyCapCents, "inboxQueued": (snap.inboxItems.filter(((i) => i.status === "queued"))).length, "liveAlive": (((snap.liveWorkers ?? [])).filter(((w) => w.alive))).length, "mergeOpen": (snap.mergeItems.filter(((m) => (m.status !== "merged") && (m.status !== "dismissed")))).length, "proofPass": (proofChecks.filter(((p) => p.holds && p.valid))).length, "proofTotal": proofChecks.length, "runningProcs": (snap.processes.filter(((p) => p.status === "running"))).length, "spentToday": snap.budget.spentTodayCents, "toast": state.toast, "totalTasks": snap.tasks.length };
+  const header = { "activeTab": tab, "autonomyIdx": (snap.autonomyData !== undefined ? snap.autonomyData.alignedAutonomyIndexPct : -1), "autonomyEvents": (snap.autonomyData !== undefined ? snap.autonomyData.agentEvents.length : 0), "autonomyGoals": (snap.autonomyData !== undefined ? snap.autonomyData.goals.length : 0), "autonomyQaMedia": (snap.autonomyData !== undefined ? snap.autonomyData.qaArtifacts.length : 0), "pages": state.pages, "pageSizes": state.pageSizes, "autonomy": { "autoDrainWorkers": state.autonomy.autoDrainWorkers, "autoLandBranches": state.autonomy.autoLandBranches, "autoPushMain": state.autonomy.autoPushMain, "autoUpgradeOnCodeChange": state.autonomy.autoUpgradeOnCodeChange, "researchIntervalMin": state.autonomy.researchIntervalMin }, "claimable": snap.claimableCount, "conductor": (cond === undefined ? undefined : { "isConductor": cond.isConductor, "ownerAlive": cond.ownerAlive, "ownerPid": cond.ownerPid, "ownerPort": cond.ownerPort }), "dailyCap": snap.budget.dailyCapCents, "inboxQueued": (snap.inboxItems.filter(((i) => i.status === "queued"))).length, "liveAlive": (((snap.liveWorkers ?? [])).filter(((w) => w.alive))).length, "mergeOpen": (snap.mergeItems.filter(((m) => (m.status !== "merged") && (m.status !== "dismissed")))).length, "proofPass": (proofChecks.filter(((p) => p.holds && p.valid))).length, "proofTotal": proofChecks.length, "runningProcs": (snap.processes.filter(((p) => p.status === "running"))).length, "spentToday": snap.budget.spentTodayCents, "toast": state.toast, "totalTasks": snap.tasks.length };
   if (tab === "proofs") {
     return JSON.stringify({ "dbHealth": (dbH === undefined ? undefined : { "dbBytes": dbH.dbBytes, "lastCompactedAt": dbH.lastCompactedAt, "lastSavedBytes": dbH.lastSavedBytes, "needsCompact": dbH.needsCompact, "uncompactedRevisions": dbH.uncompactedRevisions, "walBytes": dbH.walBytes }), header, "proofSig": (proofChecks.map(((p) => `${p.name}:${p.holds}:${p.valid}`))).join("|"), "selfEval": snap.selfEval });
   }

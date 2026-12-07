@@ -83,11 +83,19 @@
               ],
               [
                 "quote",
+                "by"
+              ],
+              [
+                "quote",
                 "category"
               ],
               [
                 "quote",
                 "epoch"
+              ],
+              [
+                "quote",
+                "goal"
               ],
               [
                 "quote",
@@ -108,6 +116,18 @@
               [
                 "quote",
                 "now"
+              ],
+              [
+                "quote",
+                "origin-kind"
+              ],
+              [
+                "quote",
+                "origin-ref"
+              ],
+              [
+                "quote",
+                "rationale"
               ],
               [
                 "quote",
@@ -448,6 +468,51 @@
                   "quote",
                   "now"
                 ]
+              ]
+            ],
+            "enqueuedBy": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "by"
+              ]
+            ],
+            "goalId": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "goal"
+              ]
+            ],
+            "originKind": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "origin-kind"
+              ]
+            ],
+            "originRef": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "origin-ref"
+              ]
+            ],
+            "rationale": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "rationale"
               ]
             ],
             "scopes": [

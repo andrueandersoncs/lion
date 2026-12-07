@@ -14,6 +14,7 @@
     "docs/index.html",
     "docs/llms-full.txt",
     "docs/llms.txt",
+    "docs/updates.html",
     "packages/core/README.md"
   ],
   "docsPrefixes": [
@@ -50,6 +51,7 @@
     "docs/llms.txt",
     "docs/playground.html",
     "docs/research.html",
+    "docs/updates.html",
     "docs/view.html",
     "packages/core/README.md",
     "packages/examples/capability-atlas.json"
@@ -73,6 +75,7 @@
     { "pattern": "docs/blog.html", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/blog/*.html", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/improvement.html", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/updates.html", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/llms.txt", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/llms-full.txt", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/playground.html", "driver": "lion-generated", "kind": "docs" },

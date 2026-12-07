@@ -904,12 +904,9 @@
       "quote",
       [
         ["playground.html", "Studio"],
-        ["index.html#proof-apps", "Proof Apps"],
-        ["index.html#agents", "For agents"],
-        ["index.html#packages", "Packages"],
         ["docs.html", "Docs"],
-        ["research.html", "Research"],
-        ["improvement.html", "Improvement"],
+        ["artifacts/capability-atlas.html", "Capabilities"],
+        ["updates.html", "Updates"],
         ["llms.txt", "llms.txt"]
       ]
     ]
@@ -4359,14 +4356,13 @@
       "<a href=\"index.html\" class=\"logo\" aria-label=\"Lion home\"><span class=\"logo-mark\" aria-hidden=\"true\">[ ]</span><span class=\"logo-icon\">Lion</span></a>",
       "<div class=\"nav-links\">\n          ",
       "navLinks",
-      "\n          <a href=\"changelog.html\" aria-current=\"page\">Changelog</a>",
       "\n          <a href=\"https://github.com/andrueandersoncs/lion\" target=\"_blank\" rel=\"noopener\" class=\"nav-github\">",
       "GITHUB_ICON",
       "GitHub</a></div>",
       "<button type=\"button\" class=\"mobile-menu-btn\" aria-label=\"Toggle menu\" aria-expanded=\"false\" aria-controls=\"mobile-menu\"><span></span><span></span><span></span></button></div>",
       "<div class=\"mobile-menu\" id=\"mobile-menu\">",
       "navLinks",
-      "<a href=\"changelog.html\" aria-current=\"page\">Changelog</a><a href=\"https://github.com/andrueandersoncs/lion\" target=\"_blank\" rel=\"noopener\">GitHub</a></div></nav>\n",
+      "<a href=\"https://github.com/andrueandersoncs/lion\" target=\"_blank\" rel=\"noopener\">GitHub</a></div></nav>\n",
       "<main class=\"changelog\" id=\"top\">\n",
       "<header class=\"changelog-hero\">",
       ["ui/render-html", ["ui/text", { "className": "changelog-eyebrow" }, ["quote", "Changelog"]]],

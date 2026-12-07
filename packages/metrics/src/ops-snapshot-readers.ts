@@ -128,7 +128,7 @@ export const readWorkerRunReports = (repoRoot: string, storePath: string | undef
         continue;
       }
       const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json") && (f !== "fleet-state.json")))).sort();
-      for (const f of (files.slice(-25)).reverse()) {
+      for (const f of (files.slice()).reverse()) {
         try {
           {
             const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
@@ -147,7 +147,7 @@ export const readWorkerRunReports = (repoRoot: string, storePath: string | undef
       }
     }
   }
-  return out.slice(0, 25);
+  return out;
 };
 
 export const readResearchRunReports = (repoRoot: string, storePath: string | undefined = undefined): readonly OpsResearchRunReport[] => {
@@ -162,7 +162,7 @@ export const readResearchRunReports = (repoRoot: string, storePath: string | und
         continue;
       }
       const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
-      for (const f of (files.slice(-20)).reverse()) {
+      for (const f of (files.slice()).reverse()) {
         try {
           {
             const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;

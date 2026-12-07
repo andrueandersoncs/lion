@@ -378,55 +378,47 @@ describe("the unified site navigation and generated landing page", () => {
       for (const page of [
         "blog",
         "docs",
+        "updates",
         "changelog",
         "improvement",
         "research",
       ] as const) {
         const navLinks = siteNavLinksFor(page);
+        expect(navLinks.length).toBeLessThanOrEqual(7);
+        expect(navLinks.some((l) => l.href.startsWith("#"))).toBe(false);
         expect(navLinks.some((l) => l.href === "playground.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "docs.html")).toBe(true);
         expect(
           navLinks.some((l) => l.href === "artifacts/capability-atlas.html")
         ).toBe(true);
-        expect(navLinks.some((l) => l.href === "blog.html")).toBe(true);
-        expect(navLinks.some((l) => l.href === "research.html")).toBe(true);
         expect(
           navLinks.some(
             (l) =>
-              l.href === "improvement.html" &&
-              Boolean(l.current) === (page === "improvement")
+              l.href === "updates.html" &&
+              Boolean(l.current) === (page === "updates")
           )
         ).toBe(true);
         expect(navLinks.some((l) => l.href === "llms.txt")).toBe(true);
-        expect(navLinks.some((l) => l.href === "changelog.html")).toBe(true);
-        for (const link of navLinks) {
-          if (link.href.startsWith("index.html#")) {
-            const anchorId = link.href.slice("index.html#".length);
-            expect(html).toContain(`id="${anchorId}"`);
-          }
-        }
       }
 
       const nestedNav = siteNavLinksFor("blog", "../");
-      expect(
-        nestedNav.some((l) => l.href === "../blog.html" && l.current)
-      ).toBe(true);
+      expect(nestedNav.some((l) => l.href === "../updates.html")).toBe(true);
       expect(nestedNav.some((l) => l.href === "../docs.html")).toBe(true);
-      expect(nestedNav.some((l) => l.href === "../improvement.html")).toBe(
-        true
-      );
       expect(
         nestedNav.some((l) => l.href === "../artifacts/capability-atlas.html")
       ).toBe(true);
+      expect(renderSiteNav({ page: "updates", scrolled: true })).toContain(
+        '<span class="nav-current" aria-current="page">Updates</span>'
+      );
       expect(renderSiteNav({ page: "improvement", scrolled: true })).toContain(
-        'href="improvement.html" aria-current="page"'
+        'href="updates.html"'
       );
       expect(renderSiteFooter({ variant: "index" })).toContain(
-        'href="improvement.html"'
+        'href="updates.html"'
       );
       expect(
         renderSiteFooter({ basePrefix: "../", variant: "blog" })
-      ).toContain('href="../improvement.html"');
+      ).toContain('href="../updates.html"');
       expect(
         ARTIFACT_SPECS.some(
           (a) =>
@@ -1074,7 +1066,7 @@ describe("improvement record loader and DOM-free SSR renderer", () => {
       expect(html).toContain(
         'name="twitter:card" content="summary_large_image"'
       );
-      expect(html).toContain('href="improvement.html" aria-current="page"');
+      expect(html).toContain('href="updates.html"');
       expect(html).toContain(`href="styles.css?v=${version}"`);
       expect(html).toContain(`src="script.js?v=${version}"`);
       expect(html).toContain('id="scoreboard"');

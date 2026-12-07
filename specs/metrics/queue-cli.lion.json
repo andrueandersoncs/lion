@@ -84,8 +84,10 @@
         "claimWorkTask",
         "completeWorkTask",
         "DEFAULT_LEASE_TTL_MS",
+        "DEFAULT_NORTH_STAR_GOAL_ID",
         "enqueueMergeItem",
         "enqueueWorkTask",
+        "normalizeTaskOriginKind",
         "queryClaimableWork",
         "recordWorkFriction",
         "releaseWorkLease",
@@ -109,7 +111,7 @@
     "SharedQueueSessionOptions": "{\n  readonly readOnly?: boolean;\n}",
     "SharedQueueSessionHandle": "{\n  readonly close: () => void;\n  readonly session: LionRuntimeSession;\n  readonly storePath: string;\n}",
     "QueueStatusSnapshot": "{\n  readonly claimable: readonly WorkClaimableTask[];\n  readonly expiredLeases: readonly Record<string, unknown>[];\n  readonly liveLeases: readonly Record<string, unknown>[];\n  readonly mergeItems: readonly Record<string, unknown>[];\n  readonly scopeLocks: readonly Record<string, unknown>[];\n  readonly storePath: string;\n  readonly tasks: readonly Record<string, unknown>[];\n}",
-    "QueueCliOptions": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha?: string | undefined;\n  readonly blockedBy: readonly string[];\n  readonly branch?: string | undefined;\n  readonly category?: string | undefined;\n  readonly command: string;\n  readonly epoch?: number | undefined;\n  readonly headSha?: string | undefined;\n  readonly help: boolean;\n  readonly intervalMs?: number | undefined;\n  readonly iterations?: number | undefined;\n  readonly json: boolean;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly next: boolean;\n  readonly nowMs?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly scopes: readonly string[];\n  readonly source: \"agent\" | \"human\";\n  readonly storePath?: string | undefined;\n  readonly summary?: string | undefined;\n  readonly targetId?: string | undefined;\n  readonly title?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly turn: number;\n  readonly unknownFlags: readonly string[];\n}"
+    "QueueCliOptions": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha?: string | undefined;\n  readonly blockedBy: readonly string[];\n  readonly branch?: string | undefined;\n  readonly category?: string | undefined;\n  readonly command: string;\n  readonly enqueuedBy?: string | undefined;\n  readonly epoch?: number | undefined;\n  readonly goalId?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly help: boolean;\n  readonly intervalMs?: number | undefined;\n  readonly iterations?: number | undefined;\n  readonly json: boolean;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly next: boolean;\n  readonly nowMs?: number | undefined;\n  readonly originKind?: string | undefined;\n  readonly originRef?: string | undefined;\n  readonly rationale?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly scopes: readonly string[];\n  readonly source: \"agent\" | \"human\";\n  readonly storePath?: string | undefined;\n  readonly summary?: string | undefined;\n  readonly targetId?: string | undefined;\n  readonly title?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly turn: number;\n  readonly unknownFlags: readonly string[];\n}"
   },
   "constants": [
     {
@@ -3036,6 +3038,33 @@
                       "args",
                       "magnitude"
                     ],
+                    "provenance": {
+                      "enqueuedBy": [
+                        "??",
+                        [".", "args", "enqueuedBy"],
+                        ["??", [".", "args", "agentId"], ["quote", "queue-cli"]]
+                      ],
+                      "goalId": [
+                        "??",
+                        [".", "args", "goalId"],
+                        "DEFAULT_NORTH_STAR_GOAL_ID"
+                      ],
+                      "originKind": [
+                        "normalizeTaskOriginKind",
+                        [".", "args", "originKind"],
+                        ["quote", "human"]
+                      ],
+                      "originRef": [
+                        "??",
+                        [".", "args", "originRef"],
+                        "id"
+                      ],
+                      "rationale": [
+                        "??",
+                        [".", "args", "rationale"],
+                        "title"
+                      ]
+                    },
                     "title": "title"
                   }
                 ]

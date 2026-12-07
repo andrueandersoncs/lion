@@ -4686,6 +4686,14 @@
         ],
         [
           "define",
+          "improvementRecord",
+          [
+            "loadImprovementRecord",
+            "REPOSITORY"
+          ]
+        ],
+        [
+          "define",
           "improvementHtml",
           [
             "stampPage",
@@ -4695,10 +4703,7 @@
             ],
             [
               "renderImprovementHtml",
-              [
-                "loadImprovementRecord",
-                "REPOSITORY"
-              ]
+              "improvementRecord"
             ],
             "version"
           ]
@@ -4706,6 +4711,35 @@
         [
           "checkLinks",
           "improvementHtml"
+        ],
+        [
+          "define",
+          "updatesHtml",
+          [
+            "stampPage",
+            [
+              "quote",
+              "updates.html"
+            ],
+            [
+              "renderUpdatesHtml",
+              [
+                "loadUpdatesFeed",
+                "REPOSITORY",
+                [
+                  ".",
+                  "model",
+                  "blogPosts"
+                ],
+                "improvementRecord"
+              ]
+            ],
+            "version"
+          ]
+        ],
+        [
+          "checkLinks",
+          "updatesHtml"
         ],
         [
           "return",
@@ -4720,7 +4754,8 @@
               ".",
               "model",
               "repo"
-            ]
+            ],
+            "updatesHtml": "updatesHtml"
           }
         ]
       ],
@@ -4891,6 +4926,13 @@
       "names": [
         "loadImprovementRecord",
         "renderImprovementHtml"
+      ]
+    },
+    {
+      "from": "./src/render-updates.ts",
+      "names": [
+        "loadUpdatesFeed",
+        "renderUpdatesHtml"
       ]
     },
     {
@@ -5095,6 +5137,18 @@
             ".",
             "built",
             "improvementHtml"
+          ]
+        ],
+        [
+          "array/make",
+          [
+            "quote",
+            "docs/updates.html"
+          ],
+          [
+            ".",
+            "built",
+            "updatesHtml"
           ]
         ],
         [

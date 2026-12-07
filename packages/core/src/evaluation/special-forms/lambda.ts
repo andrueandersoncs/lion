@@ -245,7 +245,8 @@ const runBody = (lambda: Lambda, args: readonly unknown[], depth: number, meter?
     bindings.set(parameter, args[at]);
   }
   predeclare(bindings, lambda.defined);
-  const scope: Environment = { bindings, "body": true, "made": makingScope(), ...((meter === undefined ? {  } : { meter })), "parent": lambda.environment };
+  const activeHoles = lambda.environment?.holes;
+  const scope: Environment = { bindings, "body": true, "made": makingScope(), ...((activeHoles === undefined ? {  } : { "holes": activeHoles })), ...((meter === undefined ? {  } : { meter })), "parent": lambda.environment };
   lambda.compiled ??= compile(lambda.body, asWritten(scope));
   const result = lambda.compiled(scope, (depth + 1));
   const returnSchema = lambda.contract?.returns;

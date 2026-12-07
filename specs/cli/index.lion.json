@@ -1792,6 +1792,12 @@
       ]
     },
     {
+      "from": "@lionlang/core/evaluation/incomplete",
+      "names": [
+        "runIncomplete"
+      ]
+    },
+    {
       "from": "@lionlang/core/evaluation/reading",
       "names": [
         "readJson",
@@ -2616,6 +2622,18 @@
     },
     {
       "export": false,
+      "name": "incompleteFlag",
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [".call", "Flag", "Boolean", ["quote", "incomplete"]],
+        "pipe",
+        [".call", "Flag", "withDescription", ["quote", "Evaluate incomplete programs with core typed-hole live membranes (func/hole, ?, ??, [\"hole\", ...])"]],
+        [".call", "Flag", "withDefault", false]
+      ]
+    },
+    {
+      "export": false,
       "name": "summarizeFile",
       "runtimeOnly": true,
       "value": [
@@ -2668,7 +2686,8 @@
             "largeNumbers": "largeNumbersFlag",
             "profileTree": "profileTreeFlag",
             "noFold": "noFoldFlag",
-            "progress": "progressFlag"
+            "progress": "progressFlag",
+            "incomplete": "incompleteFlag"
           },
           [
             ".call",
@@ -2743,6 +2762,7 @@
                 ["define", "profileTree", [".", "__p0", "profileTree"]],
                 ["define", "noFold", [".", "__p0", "noFold"]],
                 ["define", "showProgress", [".", "__p0", "progress"]],
+                ["define", "incompleteMode", [".", "__p0", "incomplete"]],
                 [
                   "define",
                   "maxStepsVal",
@@ -2991,39 +3011,85 @@
                         [
                           ".call",
                           [
-                            "run",
-                            "program",
+                            "cond",
                             [
-                              "object/spread",
+                              "incompleteMode",
                               [
-                                "...",
-                                "stdlib"
-                              ],
-                              [
-                                "...",
-                                "bindings"
+                                "runIncomplete",
+                                "program",
+                                [
+                                  "object/spread",
+                                  [
+                                    "...",
+                                    "stdlib"
+                                  ],
+                                  [
+                                    "...",
+                                    "bindings"
+                                  ]
+                                ],
+                                [
+                                  "cond",
+                                  [
+                                    [
+                                      "=",
+                                      "execLimits",
+                                      [
+                                        "undefined"
+                                      ]
+                                    ],
+                                    {
+                                      "database": "store"
+                                    }
+                                  ],
+                                  [
+                                    "else",
+                                    {
+                                      "database": "store",
+                                      "limits": "execLimits"
+                                    }
+                                  ]
+                                ]
                               ]
                             ],
                             [
-                              "cond",
+                              "else",
                               [
+                                "run",
+                                "program",
                                 [
-                                  "=",
-                                  "execLimits",
+                                  "object/spread",
                                   [
-                                    "undefined"
+                                    "...",
+                                    "stdlib"
+                                  ],
+                                  [
+                                    "...",
+                                    "bindings"
                                   ]
                                 ],
-                                {
-                                  "database": "store"
-                                }
-                              ],
-                              [
-                                "else",
-                                {
-                                  "database": "store",
-                                  "limits": "execLimits"
-                                }
+                                [
+                                  "cond",
+                                  [
+                                    [
+                                      "=",
+                                      "execLimits",
+                                      [
+                                        "undefined"
+                                      ]
+                                    ],
+                                    {
+                                      "database": "store"
+                                    }
+                                  ],
+                                  [
+                                    "else",
+                                    {
+                                      "database": "store",
+                                      "limits": "execLimits"
+                                    }
+                                  ]
+                                ]
                               ]
                             ]
                           ],
@@ -4579,7 +4645,7 @@
                 "withDefault",
                 [
                   "quote",
-                  "https://lionlang.org/view.html"
+                  "https://lionlang.dev/view.html"
                 ]
               ]
             ]

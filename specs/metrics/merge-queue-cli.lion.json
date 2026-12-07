@@ -198,6 +198,19 @@
       "typeNames": [
         "GitMergeCycleOptions"
       ]
+    },
+    {
+      "from": "./post-landing-closure.ts",
+      "names": [
+        "runPostLandingClosureOnSession"
+      ]
+    },
+    {
+      "from": "../../cli/src/agent-coord-sqlite.ts",
+      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "names": [
+        "appendCoordAgentEvent"
+      ]
     }
   ],
   "interfaces": {
@@ -229,7 +242,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all                 Loop across deferred sub-batches until every queued item settles\n  --auto-push                 Push target branch to origin automatically after successful landings\n  --auto-resolve-conflicts    Run a bounded (<= 2) agent conflict-rebase pass on handwritten spec conflicts\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 1)\n  --runner <agy|claude|cmd>   Agent runner for conflict resolution (default: agy)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
+        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --no-drain-all              Run a single speculative batch instead of draining all queued items (default: drain-all ON)\n  --no-auto-push              Skip pushing target branch to origin after successful landings (default: auto-push ON)\n  --no-auto-resolve-conflicts Skip bounded (<= 2) agent conflict-rebase passes on handwritten spec conflicts (default: ON)\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 2)\n  --runner <lion|agy|cmd>     Agent runner for conflict resolution (default: lion)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --require-verification-gate Require a passed current-epoch work/verification_gate row before landing\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n"
       ]
     }
   ],
@@ -4774,6 +4787,13 @@
                                   "quote",
                                   "M"
                                 ],
+                                "provenance": {
+                                  "enqueuedBy": ["quote", "merge-queue-conductor"],
+                                  "goalId": ["quote", "aligned-autonomy-100"],
+                                  "originKind": ["quote", "reconcile"],
+                                  "originRef": [".", [".", "rej", "item"], "branch"],
+                                  "rationale": ["template", ["quote", "Merge-queue conflict reconciliation for "], [".", [".", "rej", "item"], "branch"], ["quote", ": "], [".call", [".", "rej", "reason"], "slice", 0, 140]]
+                                },
                                 "title": [
                                   "template",
                                   [
@@ -5081,6 +5101,67 @@
                   ["undefined"]
                 ],
                 ["try", ["finalizeLandedResearchBranch", "repoRoot", [".", "mItem", "branch"], "targetBranch", [".", "options", "storePath"], "branchPromoted"], "finErr", ["undefined"]]
+              ],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "mTaskId", ["extractTaskIdFromMergeItem", [".", "mItem", "id"], [".", "mItem", "branch"]]],
+                  [
+                    "if",
+                    ["!=", "mTaskId", ["undefined"]],
+                    [
+                      "block",
+                      ["define", "mFiles", ["listBranchTouchedPaths", "repoRoot", [".", "mItem", "baseSha"], [".", "mItem", "headSha"]]],
+                      ["define", "mDiffRes", ["gitExec", "repoRoot", ["array/make", ["quote", "diff"], ["quote", "-U0"], ["template", [".", "mItem", "baseSha"], ["quote", ".."], [".", "mItem", "headSha"]]]]],
+                      [
+                        "ts/await",
+                        [
+                          "withSharedQueueRetry",
+                          "repoRoot",
+                          [".", "options", "storePath"],
+                          [
+                            "ts/async-lambda",
+                            [["ch", "SharedQueueSessionHandle"]],
+                            [
+                              "ts/await",
+                              [
+                                "runPostLandingClosureOnSession",
+                                [".", "ch", "session"],
+                                {
+                                  "changedFiles": "mFiles",
+                                  "commitSha": [".", "mItem", "headSha"],
+                                  "diffText": ["if", [".", "mDiffRes", "ok"], [".call", [".", "mDiffRes", "stdout"], "slice", 0, 16000], ["quote", ""]],
+                                  "parentTaskId": "mTaskId",
+                                  "requiresManualQa": false
+                                }
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["!=", [".", "options", "storePath"], ["undefined"]],
+                    [
+                      "appendCoordAgentEvent",
+                      [".", "options", "storePath"],
+                      {
+                        "agentId": ["quote", "merge-queue:conductor"],
+                        "branch": [".", "mItem", "branch"],
+                        "detail": ["template", ["quote", "Merged "], [".", "mItem", "branch"], ["quote", " into "], "targetBranch"],
+                        "eventKind": ["quote", "merge_landed"],
+                        "host": ["quote", "conductor"],
+                        "pathOrTool": ["quote", "merge-queue"],
+                        "taskId": ["??", "mTaskId", [".", "mItem", "id"]]
+                      }
+                    ]
+                  ]
+                ],
+                "_plcErr",
+                ["undefined"]
               ]
             ]
           ]

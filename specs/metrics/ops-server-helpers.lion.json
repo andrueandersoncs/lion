@@ -112,6 +112,7 @@
         "advanceWorkClock",
         "enqueueMergeItem",
         "enqueueWorkTask",
+        "normalizeTaskOriginKind",
         "queryRows",
         "releaseWorkLease",
         "reopenWorkTaskForRetry"
@@ -135,6 +136,13 @@
         "readQaCommitFullDiff",
         "recordIntentSignal",
         "toggleUserPrinciple"
+      ]
+    },
+    {
+      "from": "./ops-autonomy-data.ts",
+      "names": [
+        "serveQaMediaAsset",
+        "sliceOpsPaginatedCollection"
       ]
     },
     {
@@ -164,7 +172,7 @@
     "ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsManagedSpawnContext": "{\n  readonly broadcastUi: () => unknown;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getLatestSnap: () => OpsSnapshot;\n  readonly nextProcId: (kind: ManagedProcRecord[\"kind\"]) => string;\n  readonly procs: ManagedProcRecord[];\n  readonly repoRoot: string;\n  readonly reportSubagent: (id: string, state: \"completed\" | \"error\" | \"inferring\", label: string) => void;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly snapshotProcs: () => readonly OpsManagedProcess[];\n  readonly sseClients: ReadonlyMap<ServerResponse, OpsUiState[\"activeTab\"]>;\n}",
     "OpsQueueInboxActionContext": "{\n  readonly drafts: OpsUiState[\"drafts\"];\n  readonly repoRoot: string;\n  readonly storePath: string | undefined;\n}",
-    "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly repoRoot: string;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n}"
+    "OpsHttpApiRouteContext": "{\n  readonly broadcastUi: (tab?: OpsUiState[\"activeTab\"]) => UiNode | undefined;\n  readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;\n  readonly getRev: () => number;\n  readonly getUiState: () => OpsUiState;\n  readonly handleAction: (action: Record<string, unknown>, value: unknown) => Promise<string>;\n  readonly renderForTab: (tab: OpsUiState[\"activeTab\"]) => UiNode;\n  readonly repoRoot: string;\n  readonly setLatestSnap: (snap: OpsSnapshot) => void;\n  readonly setToast: (message: string, tone: \"error\" | \"ok\") => void;\n  readonly sseClients: Map<ServerResponse, OpsUiState[\"activeTab\"]>;\n  readonly storePath?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -1002,6 +1010,35 @@
                         ],
                         "id": "tid",
                         "magnitude": "mag",
+                        "provenance": {
+                          "enqueuedBy": ["quote", "mission-control-operator"],
+                          "goalId": [
+                            "??",
+                            [".", "d", "taskGoalId"],
+                            ["quote", "aligned-autonomy-100"]
+                          ],
+                          "originKind": [
+                            "normalizeTaskOriginKind",
+                            [".", "d", "taskOriginKind"],
+                            ["quote", "human"]
+                          ],
+                          "originRef": [
+                            "cond",
+                            [
+                              ["and", ["!=", [".", "d", "taskOriginRef"], ["undefined"]], ["number/greaterThan", [".", [".call", [".", "d", "taskOriginRef"], "trim"], "length"], 0]],
+                              [".call", [".", "d", "taskOriginRef"], "trim"]
+                            ],
+                            ["else", ["quote", "ops-ui"]]
+                          ],
+                          "rationale": [
+                            "cond",
+                            [
+                              ["and", ["!=", [".", "d", "taskRationale"], ["undefined"]], ["number/greaterThan", [".", [".call", [".", "d", "taskRationale"], "trim"], "length"], 0]],
+                              [".call", [".", "d", "taskRationale"], "trim"]
+                            ],
+                            ["else", "ttl"]
+                          ]
+                        },
                         "title": "ttl"
                       }
                     ]
@@ -2266,6 +2303,57 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          [
+            "and",
+            ["=", "reqMethod", ["quote", "GET"]],
+            [".call", "pathOnly", "startsWith", ["quote", "/api/ops/qa-media/"]]
+          ],
+          [
+            "block",
+            ["serveQaMediaAsset", "req", "res", [".", "ctx", "repoRoot"], [".", "ctx", "storePath"], [".call", "pathOnly", "slice", 18]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", "reqMethod", ["quote", "GET"]],
+            ["=", "pathOnly", ["quote", "/api/ops/collection"]]
+          ],
+          [
+            "block",
+            ["define", "qIdx", [".call", "rawUrl", "indexOf", ["quote", "?"]]],
+            ["define", "qs", ["new", "URLSearchParams", ["if", ["number/greaterThanOrEqualTo", "qIdx", 0], [".call", "rawUrl", "slice", ["number/add", "qIdx", 1]], ["quote", ""]]]],
+            ["define", "name", ["??", [".call", "qs", "get", ["quote", "name"]], ["quote", "tasks"]]],
+            ["define", "page", ["ts/call", ["global", "Number"], ["??", [".call", "qs", "get", ["quote", "page"]], ["quote", "1"]]]],
+            ["define", "pageSize", ["ts/call", ["global", "Number"], ["??", [".call", "qs", "get", ["quote", "pageSize"]], ["quote", "20"]]]],
+            ["define", "snap", ["ts/await", ["ts/call", [".", "ctx", "buildCurrentSnapshot"]]]],
+            ["define", "ad", [".", "snap", "autonomyData"]],
+            [
+              "define",
+              "list",
+              [
+                "cond",
+                [["=", "name", ["quote", "tasks"]], [".", "snap", "tasks"]],
+                [["=", "name", ["quote", "mergeItems"]], [".", "snap", "mergeItems"]],
+                [["=", "name", ["quote", "workerRuns"]], [".", "snap", "workerRuns"]],
+                [["=", "name", ["quote", "telemetry"]], [".", "snap", "telemetry"]],
+                [["=", "name", ["quote", "frictionEvents"]], [".", "snap", "frictionEvents"]],
+                [["=", "name", ["quote", "sessions"]], ["if", ["!=", "ad", ["undefined"]], [".", "ad", "liveSessions"], ["array/make"]]],
+                [["=", "name", ["quote", "events"]], ["if", ["!=", "ad", ["undefined"]], [".", "ad", "agentEvents"], ["array/make"]]],
+                [["=", "name", ["quote", "goals"]], ["if", ["!=", "ad", ["undefined"]], [".", "ad", "goals"], ["array/make"]]],
+                [["=", "name", ["quote", "goalFeedback"]], ["if", ["!=", "ad", ["undefined"]], [".", "ad", "goalFeedback"], ["array/make"]]],
+                [["=", "name", ["quote", "qaArtifacts"]], ["if", ["!=", "ad", ["undefined"]], [".", "ad", "qaArtifacts"], ["array/make"]]],
+                ["else", [".", "snap", "tasks"]]
+              ]
+            ],
+            ["sendJson", "res", 200, ["sliceOpsPaginatedCollection", ["as", "list", "readonly unknown[]"], "page", "pageSize"], "corsHeaderOrigin"],
+            ["return"]
+          ]
+        ],
         [
           "if",
           [

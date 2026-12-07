@@ -30,15 +30,17 @@
       ["define", "indexHtml", ["repo/read", "docs/index.html"]],
       ["define", "docsHtml", ["repo/read", "docs/docs.html"]],
       ["define", "playgroundHtml", ["repo/read", "docs/playground.html"]],
+      ["define", "updatesHtml", ["repo/read", "docs/updates.html"]],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "catalog", "research.html"],
-            ["string/includes", "indexHtml", "research.html"],
-            ["string/includes", "docsHtml", "research.html"],
-            ["string/includes", "playgroundHtml", "research.html"]
+            ["string/includes", "catalog", "updates.html"],
+            ["string/includes", "indexHtml", "updates.html"],
+            ["string/includes", "docsHtml", "updates.html"],
+            ["string/includes", "playgroundHtml", "updates.html"],
+            ["string/includes", "updatesHtml", "research.html"]
           ],
           ["quote", "wired"]
         ],

@@ -19,7 +19,7 @@
       "name": "KNOWN_QUALITY_FLAGS",
       "export": false,
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "json"], ["quote", "proof"]]
+      "value": ["array/make", ["quote", "json"], ["quote", "no-proof"], ["quote", "proof"]]
     }
   ],
   "functions": [
@@ -49,7 +49,7 @@
           "return",
           {
             "json": [".call", "args", "flag", ["quote", "json"]],
-            "proof": [".call", "args", "flag", ["quote", "proof"]],
+            "proof": ["not", [".call", "args", "flag", ["quote", "no-proof"]]],
             "top": "top"
           }
         ]

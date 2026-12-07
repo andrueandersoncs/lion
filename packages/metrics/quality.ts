@@ -8,7 +8,7 @@
 import { type QualityCliOptions, runQualityCli } from "./src/quality.ts";
 import { assertKnownFlags, readArguments } from "./src/report.ts";
 
-const KNOWN_QUALITY_FLAGS: readonly string[] = ["json", "proof"];
+const KNOWN_QUALITY_FLAGS: readonly string[] = ["json", "no-proof", "proof"];
 
 /** Parses and validates CLI flags for bun run quality. */
 export const parseQualityArgs = (argv: readonly string[]): QualityCliOptions => {
@@ -17,7 +17,7 @@ export const parseQualityArgs = (argv: readonly string[]): QualityCliOptions => 
   const rawTop = args.option("top");
   const parsedTop = rawTop === undefined ? 5 : Number(rawTop);
   const top = Number.isInteger(parsedTop) && (parsedTop > 0) ? parsedTop : 5;
-  return { "json": args.flag("json"), "proof": args.flag("proof"), top };
+  return { "json": args.flag("json"), "proof": !(args.flag("no-proof")), top };
 };
 
 if (import.meta.main) {

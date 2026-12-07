@@ -210,8 +210,7 @@
                 [
                   ".call",
                   "files",
-                  "slice",
-                  -25
+                  "slice"
                 ],
                 "reverse"
               ],
@@ -920,13 +919,7 @@
         ],
         [
           "return",
-          [
-            ".call",
-            "out",
-            "slice",
-            0,
-            25
-          ]
+          "out"
         ]
       ]
     },
@@ -1069,8 +1062,7 @@
                 [
                   ".call",
                   "files",
-                  "slice",
-                  -20
+                  "slice"
                 ],
                 "reverse"
               ],

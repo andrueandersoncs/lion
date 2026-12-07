@@ -38,6 +38,13 @@
       ]
     },
     {
+      "from": "@/evaluation/incomplete",
+      "fromSpec": "specs/eval-incomplete.lion.json",
+      "names": [
+        "describeExtractedHole"
+      ]
+    },
+    {
       "from": "@/logic/compile",
       "names": [
         "listWrittenAsCall"
@@ -5308,170 +5315,45 @@
               "ctx"
             ],
             [
-              "if",
+              "block",
               [
-                "and",
+                "define",
+                "desc",
                 [
-                  ".call",
+                  "describeExtractedHole",
+                  "node",
                   [
-                    "global",
-                    "Array"
-                  ],
-                  "isArray",
-                  "node"
-                ],
-                [
-                  "=",
-                  [
-                    "index",
-                    "node",
-                    0
-                  ],
-                  [
-                    "quote",
-                    "func/hole"
+                    "pathToPointer",
+                    [
+                      ".",
+                      "ctx",
+                      "path"
+                    ]
                   ]
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    ".",
-                    "node",
-                    "length"
-                  ],
-                  2
                 ]
               ],
               [
-                "block",
+                "if",
                 [
-                  "define",
-                  "hName",
+                  "not",
                   [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "node",
-                            1
-                          ]
-                        ],
-                        "string"
-                      ],
-                      [
-                        "index",
-                        "node",
-                        1
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        ".call",
-                        [
-                          "global",
-                          "JSON"
-                        ],
-                        "stringify",
-                        [
-                          "index",
-                          "node",
-                          1
-                        ]
-                      ]
-                    ]
+                    "=",
+                    "desc",
+                    null
                   ]
                 ],
                 [
-                  "define",
-                  "hKind",
+                  "block",
                   [
-                    "as",
-                    [
-                      "cond",
-                      [
-                        [
-                          ".call",
-                          "hName",
-                          "startsWith",
-                          [
-                            "quote",
-                            "pending_"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "pending"
-                        ]
-                      ],
-                      [
-                        [
-                          ".call",
-                          "hName",
-                          "startsWith",
-                          [
-                            "quote",
-                            "conflict_"
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "conflict"
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "quote",
-                          "hole"
-                        ]
-                      ]
-                    ],
-                    "\"hole\" | \"pending\" | \"conflict\""
+                    ".call",
+                    "holes",
+                    "push",
+                    "desc"
+                  ],
+                  [
+                    "return",
+                    false
                   ]
-                ],
-                [
-                  ".call",
-                  "holes",
-                  "push",
-                  {
-                    "kind": "hKind",
-                    "meta": [
-                      "??",
-                      [
-                        "index",
-                        "node",
-                        3
-                      ],
-                      null
-                    ],
-                    "name": "hName",
-                    "pointer": [
-                      "pathToPointer",
-                      [
-                        ".",
-                        "ctx",
-                        "path"
-                      ]
-                    ],
-                    "schema": [
-                      "??",
-                      [
-                        "index",
-                        "node",
-                        2
-                      ],
-                      null
-                    ]
-                  }
-                ],
-                [
-                  "return",
-                  false
                 ]
               ]
             ]

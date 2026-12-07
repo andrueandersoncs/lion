@@ -4011,7 +4011,7 @@
                 "log",
                 [
                   "quote",
-                  "Usage: bun run jaz-eval [--provider agy|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--stage-proposals] [--store path.sqlite] [--dry-run] [--json]"
+                  "Usage: bun run jaz-eval [--provider agy|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--no-stage-proposals] [--store path.sqlite] [--dry-run] [--json]"
                 ]
               ]
             ],

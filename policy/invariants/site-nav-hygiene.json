@@ -1,0 +1,32 @@
+[
+  "begin",
+  [
+    "relation",
+    "site_nav_hygiene_problem",
+    ["page_path", "kind", "detail"],
+    {
+      "certified": true,
+      "description": "Live website top navigation contains same-page hash anchors, self-page no-op links, >7 nav links, or omits consolidated updates.html",
+      "key": ["page_path", "kind", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "site-nav-hygiene-problem",
+      "Keep lionlang.dev top navigation slim (<=7 links), strictly page-changing (0 same-page # anchors or self links), and unified around updates.html ({subject}: {detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "site-nav-hygiene-problem",
+      "?page_path",
+      "?detail"
+    ],
+    ["site_nav_hygiene_problem", "?page_path", "?kind", "?msg"],
+    ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
+  ]
+]

@@ -17,9 +17,10 @@ import { archiveWorkerRunReportFiles, type OpsUiState, parseOpsQueryTab, readOps
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
-import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, queryRows, releaseWorkLease, reopenWorkTaskForRetry } from "./work-queue.ts";
+import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, normalizeTaskOriginKind, queryRows, releaseWorkLease, reopenWorkTaskForRetry } from "./work-queue.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, readQaCommitFullDiff, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
+import { serveQaMediaAsset, sliceOpsPaginatedCollection } from "./ops-autonomy-data.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import type { UiNode } from "@lionlang/ui/types";
@@ -66,6 +67,7 @@ export interface OpsHttpApiRouteContext {
   readonly setLatestSnap: (snap: OpsSnapshot) => void;
   readonly setToast: (message: string, tone: "error" | "ok") => void;
   readonly sseClients: Map<ServerResponse, OpsUiState["activeTab"]>;
+  readonly storePath?: string | undefined;
 }
 
 /** Per-repo timestamp throttle (5 min) so background temp-worktree hygiene never runs git worktree list on every 2.5s tick. */
@@ -146,7 +148,7 @@ export const runOpsQueueAndInboxActions = async (ctx: OpsQueueInboxActionContext
       }
       const deps = ((d.taskBlockedBy.split(",")).map(((s: string) => s.trim()))).filter(((s: string) => s.length > 0));
       const mag = d.taskMagnitude as "XS" | "S" | "M" | "L" | "P-N";
-      await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h: SharedQueueSessionHandle) => await enqueueWorkTask(h.session, { "blockedBy": deps, "createdAtMs": Date.now(), "id": tid, "magnitude": mag, "title": ttl })));
+      await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h: SharedQueueSessionHandle) => await enqueueWorkTask(h.session, { "blockedBy": deps, "createdAtMs": Date.now(), "id": tid, "magnitude": mag, "provenance": { "enqueuedBy": "mission-control-operator", "goalId": (d.taskGoalId ?? "aligned-autonomy-100"), "originKind": normalizeTaskOriginKind(d.taskOriginKind, "human"), "originRef": ((d.taskOriginRef !== undefined) && ((d.taskOriginRef.trim()).length > 0) ? d.taskOriginRef.trim() : "ops-ui"), "rationale": ((d.taskRationale !== undefined) && ((d.taskRationale.trim()).length > 0) ? d.taskRationale.trim() : ttl) }, "title": ttl })));
       return { "drafts": { ...(d), "taskBlockedBy": "", "taskId": "", "taskTitle": "" }, "message": `Enqueued task ${tid} [${mag}]` };
     }
   }
@@ -236,6 +238,26 @@ export const runOpsQueueAndInboxActions = async (ctx: OpsQueueInboxActionContext
 
 /** Dispatches authenticated Mission Control HTTP API routes (/api/ops/snapshot, /api/ops/ui, /api/ops/events, /api/ops/qa-diff, /api/ops/doc/*, /api/ops/action, and 404). */
 export const handleOpsHttpApiRoute = async (ctx: OpsHttpApiRouteContext, req: IncomingMessage, res: ServerResponse, rawUrl: string, pathOnly: string, reqMethod: string, corsHeaderOrigin: string | undefined): Promise<void> => {
+  if ((reqMethod === "GET") && pathOnly.startsWith("/api/ops/qa-media/")) {
+    {
+      serveQaMediaAsset(req, res, ctx.repoRoot, ctx.storePath, pathOnly.slice(18));
+      return;
+    }
+  }
+  if ((reqMethod === "GET") && (pathOnly === "/api/ops/collection")) {
+    {
+      const qIdx = rawUrl.indexOf("?");
+      const qs = new URLSearchParams((qIdx >= 0 ? rawUrl.slice((qIdx + 1)) : ""));
+      const name = qs.get("name") ?? "tasks";
+      const page = Number((qs.get("page") ?? "1"));
+      const pageSize = Number((qs.get("pageSize") ?? "20"));
+      const snap = await ctx.buildCurrentSnapshot();
+      const ad = snap.autonomyData;
+      const list = name === "tasks" ? snap.tasks : (name === "mergeItems" ? snap.mergeItems : (name === "workerRuns" ? snap.workerRuns : (name === "telemetry" ? snap.telemetry : (name === "frictionEvents" ? snap.frictionEvents : (name === "sessions" ? (ad !== undefined ? ad.liveSessions : []) : (name === "events" ? (ad !== undefined ? ad.agentEvents : []) : (name === "goals" ? (ad !== undefined ? ad.goals : []) : (name === "goalFeedback" ? (ad !== undefined ? ad.goalFeedback : []) : (name === "qaArtifacts" ? (ad !== undefined ? ad.qaArtifacts : []) : snap.tasks)))))))));
+      sendJson(res, 200, sliceOpsPaginatedCollection((list as readonly unknown[]), page, pageSize), corsHeaderOrigin);
+      return;
+    }
+  }
   if ((reqMethod === "GET") && (pathOnly === "/api/ops/qa-diff")) {
     {
       const qIdx = rawUrl.indexOf("?");

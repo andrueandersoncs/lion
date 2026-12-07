@@ -1,0 +1,32 @@
+[
+  "begin",
+  [
+    "relation",
+    "cli_default_hygiene_problem",
+    ["subject", "kind", "detail"],
+    {
+      "certified": true,
+      "description": "Lion app defaults silently disabled or CLI help contains stale runner/domain text",
+      "key": ["subject", "kind", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "cli-flag-and-default-hygiene",
+      "Keep Lion app defaults agent-first and enabled out of the box with clean --no-* QA opt-outs and up-to-date help text ({subject}: {detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "cli-flag-and-default-hygiene",
+      "?subject",
+      "?detail"
+    ],
+    ["cli_default_hygiene_problem", "?subject", "?kind", "?msg"],
+    ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
+  ]
+]

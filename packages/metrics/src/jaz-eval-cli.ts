@@ -399,7 +399,7 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
   }
   if (options.help) {
     {
-      console.log("Usage: bun run jaz-eval [--provider agy|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--stage-proposals] [--store path.sqlite] [--dry-run] [--json]");
+      console.log("Usage: bun run jaz-eval [--provider agy|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--no-stage-proposals] [--store path.sqlite] [--dry-run] [--json]");
       return { "budgetCapUsd": options.budgetUsd, "budgetSnapshot": (createBudgetPool({ "maxCalls": 0, "maxCostUsd": options.budgetUsd })).getSnapshot(), "live": !(options.dryRun), "model": options.model, "provider": options.provider, "schemaVersion": "jaz-live-eval-v1", "seed": options.seed, "timestamp": (new Date()).toISOString(), "totalCostUsd": 0 };
     }
   }

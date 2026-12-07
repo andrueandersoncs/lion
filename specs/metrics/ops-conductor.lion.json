@@ -2467,6 +2467,13 @@
                                   "quote",
                                   "M"
                                 ],
+                                "provenance": {
+                                  "enqueuedBy": ["quote", "ops-self-eval-conductor"],
+                                  "goalId": ["quote", "aligned-autonomy-100"],
+                                  "originKind": ["quote", "self_eval"],
+                                  "originRef": "headSha",
+                                  "rationale": "title"
+                                },
                                 "title": "title"
                               }
                             ]
@@ -5646,6 +5653,13 @@
                                     "quote",
                                     "M"
                                   ],
+                                  "provenance": {
+                                    "enqueuedBy": ["quote", "ops-ceiling-conductor"],
+                                    "goalId": ["quote", "zero-agent-friction"],
+                                    "originKind": ["quote", "policy_ceiling"],
+                                    "originRef": [".", "item", "subject"],
+                                    "rationale": ["template", ["quote", "Proactive modular split before ceiling breach: "], [".", "item", "subject"], ["quote", " at "], "pctStr", ["quote", "%"]]
+                                  },
                                   "title": [
                                     "template",
                                     [
@@ -7007,6 +7021,13 @@
                                     "quote",
                                     "M"
                                   ],
+                                  "provenance": {
+                                    "enqueuedBy": ["quote", "ops-alignment-conductor"],
+                                    "goalId": ["quote", "intent-alignment-100"],
+                                    "originKind": ["quote", "alignment_eval"],
+                                    "originRef": "shortSha",
+                                    "rationale": ["template", ["quote", "Intent alignment / First-Pass QA regression at "], "shortSha", ["quote", " (alignment="], ["??", "alignmentScorePct", -1], ["quote", "%, firstPassQa="], ["??", "firstPassQaPct", -1], ["quote", "%)"]]
+                                  },
                                   "title": [
                                     "template",
                                     "Investigate and fix Intent Alignment / First-Pass QA regression at ",

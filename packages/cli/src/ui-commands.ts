@@ -371,7 +371,7 @@ export const launchBuiltRepl = Effect.fn((function* (params: {
   const open = __d0.open;
   const port = __d0.port;
   const replDirUrl = __d0.replDirUrl;
-  const rex = __d0.rex;
+  const rex = __d0.rex || Boolean(process.env.REX_BLOCK) || Boolean(process.env.REX_SERVER);
   if ((port < 1) || (port > 65_535)) {
     {
       return yield* new CliError.UserError({ "cause": new Error("Port must be between 1 and 65535.") });

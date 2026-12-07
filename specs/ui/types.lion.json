@@ -8,7 +8,7 @@
     "UiNode": "{\n  readonly $ui: UiKind;\n  readonly children: readonly UiChild[];\n  readonly props: UiProps;\n}"
   },
   "types": {
-    "UiKind": "\"stack\" | \"row\" | \"grid\" | \"split\" | \"section\" | \"card\" | \"hero\" | \"nav\" | \"form\" | \"dialog\" | \"popover\" | \"menu\" | \"tooltip\" | \"palette\" | \"toast\" | \"island\" | \"tabs\" | \"accordion\" | \"divider\" | \"heading\" | \"text\" | \"prose\" | \"badge\" | \"metric\" | \"kv\" | \"list\" | \"link\" | \"alert\" | \"table\" | \"progress\" | \"code\" | \"playground\" | \"chart\" | \"graph\" | \"timeline\" | \"diff\" | \"source\" | \"input\" | \"textarea\" | \"number\" | \"slider\" | \"select\" | \"toggle\" | \"checkbox\" | \"button\" | \"why\" | \"proof\"",
+    "UiKind": "\"stack\" | \"row\" | \"grid\" | \"split\" | \"section\" | \"card\" | \"hero\" | \"nav\" | \"form\" | \"dialog\" | \"popover\" | \"menu\" | \"tooltip\" | \"palette\" | \"toast\" | \"island\" | \"tabs\" | \"accordion\" | \"divider\" | \"heading\" | \"text\" | \"prose\" | \"badge\" | \"metric\" | \"kv\" | \"list\" | \"link\" | \"alert\" | \"table\" | \"progress\" | \"code\" | \"playground\" | \"chart\" | \"graph\" | \"timeline\" | \"diff\" | \"source\" | \"media\" | \"input\" | \"textarea\" | \"number\" | \"slider\" | \"select\" | \"toggle\" | \"checkbox\" | \"button\" | \"why\" | \"proof\"",
     "UiChild": "UiNode | string | number | boolean",
     "UiProps": "Readonly<Record<string, unknown>>"
   },
@@ -56,6 +56,7 @@
         "timeline",
         "diff",
         "source",
+        "media",
         "input",
         "textarea",
         "number",

@@ -101,16 +101,16 @@ const ANTI_MOCK_PATTERNS: readonly { readonly label: string; readonly pattern: R
 
 const IN_MEMORY_LION: Lion = { LogicDatabase, "errors": [], "forms": undefined, "run": (run as Lion["run"]), stdlib };
 
-/** Normalizes an optional integrity-mode CLI flag into standard, strict, or benchmark. */
+/** Normalizes an optional integrity-mode CLI flag into strict (default), standard, or benchmark. */
 export const normalizeIntegrityMode = (raw: string | undefined): WorkerIntegrityMode => {
-  const v = (((raw ?? "standard")).trim()).toLowerCase();
-  if (v === "strict") {
-    return "strict";
+  const v = (((raw ?? "strict")).trim()).toLowerCase();
+  if (v === "standard") {
+    return "standard";
   }
   if (v === "benchmark") {
     return "benchmark";
   }
-  return "standard";
+  return "strict";
 };
 
 const INTEGRITY_MODE_TO_RANK_TABLE: Readonly<Record<string, number>> = {

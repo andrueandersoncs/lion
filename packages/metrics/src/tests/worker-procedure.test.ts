@@ -120,7 +120,7 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
       strictProcedure: Schema.Boolean,
     },
     ({ isResearch, mag, mergedCleanly, slug, strictProcedure }) => {
-      const argv = strictProcedure ? ["--strict-procedure"] : [];
+      const argv = strictProcedure ? [] : ["--no-strict-procedure"];
       const parsed = parseWorkerArgs(argv);
       expect(DEFAULT_WORKER_PRINT_TIMEOUT).toBe("0s");
       expect(parsed.printTimeout).toBe("0s");

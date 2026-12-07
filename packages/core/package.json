@@ -32,6 +32,8 @@
     "./evaluation/environment": "./dist/evaluation/environment.mjs",
     "./evaluation/evaluate": "./dist/evaluation/evaluate.mjs",
     "./evaluation/hoisting": "./dist/evaluation/hoisting.mjs",
+    "./evaluation/hole-kernel": "./dist/evaluation/hole-kernel.mjs",
+    "./evaluation/incomplete": "./dist/evaluation/incomplete.mjs",
     "./evaluation/meta-eval": "./dist/evaluation/meta-eval.mjs",
     "./evaluation/profile": "./dist/evaluation/profile.mjs",
     "./evaluation/reading": "./dist/evaluation/reading.mjs",

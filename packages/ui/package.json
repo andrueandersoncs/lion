@@ -27,6 +27,7 @@
     "./dynamic-document": "./dist/dynamic-document.mjs",
     "./dynamic-document-kernel": "./dist/dynamic-document-kernel.mjs",
     "./geometry-scene": "./dist/geometry-scene.mjs",
+    "./hole-inspect": "./dist/hole-inspect.mjs",
     "./html": "./dist/html.mjs",
     "./lower-ui": "./dist/lower-ui.mjs",
     "./oracle": "./dist/oracle.mjs",

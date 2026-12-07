@@ -7,7 +7,7 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 162 of its 172 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (651 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 164 of its 174 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (664 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
@@ -37,6 +37,8 @@ Invariants: Lion MUST stay a JSON-based Lisp, evaluate entirely in memory, and k
 9. **Persist all Lion-relevant research with a Lion proof of comprehensiveness.** Any Lion-relevant research MUST run via `skills/lion-research/SKILL.md`, be stored in `research/` (never left as an ephemeral chat-only answer), and include a kernel-verified Lion **proof of comprehensiveness** (`proof/prove` + `proof/valid? = true`) over the grounded scope universe (0 unaccounted scope items, disjoint coverage partition, universal omission sensitivity, and counterfactual retraction check), registered via `comprehensiveness_proof` and enforced by `bun run policy`. See [Researching](guidelines/researching.md#researching).
 10. **Always propose and implement structural, class-eliminating solutions — never small-minded point fixes.** Trace every bug, merge conflict, or friction to its underlying structural class (universal engine, compiler/DSL boundary, modular directory sharding by construction, single source of truth, universal verifier) and eliminate the entire class permanently. Never suggest or ship per-file whack-a-mole patches or narrow workarounds for individual symptoms.
 11. **Implement in Lion with formal proofs and TLA+ models.** Every app or feature MUST: (1) be implemented directly in Lion (generate TypeScript from `specs/` only at an unavoidable host boundary), (2) ship comprehensive formal specifications using Lion's proof features (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/valid?`, `verifyUiUx`), and (3) ship a comprehensive TLA+ behavioral model (`proof/invariant`, `proof/bmc` with injected-bug counterexamples, `proof/liveness` with `wf`/`sf`, `proof/refines`).
+12. **Immediately wire & dogfood every new feature in Mission Control and `AGENTS.md`.** AI agents are Lion's primary user. Every new capability MUST immediately be wired into Mission Control (`bun run ops`), documented in `AGENTS.md` (`docs-model/repo/agents.json`), traced to a visible Mission Control Goal/Metric (`work/goal`, `work/task_provenance`) targeting 100% Aligned Autonomy, and automatically closed out (followups, cleanups, wire-ups, and Playwright QA video capture) on landing.
+13. **Use the universal "define then enumerate" approach — prove comprehensiveness/exhaustiveness recursively from intensional definitions in Lion.** Like Haskell's model of computation (algebraic data types, exhaustive pattern matching, and structural recursion), literally any task, goal, audit, or refactor can be solved totally by defining its domain and enumerating every case rather than hand-picking a flat list. Whenever a task involves a finite set or combinatorial pairs (`A × B`), build a recursive, repo-grounded Lion proof chain (`proof/prove` + `proof/valid? = true`): (1) **define the enclosing root domain** from disk/AST (e.g. the whole project), (2) **intensionally define the target concept** via Lion Datalog rules (e.g. `is_app(?x) :- ...` disjoint from `non_app(?x, ?reason)`) proving 0 unclassified and 0 ambiguous items, (3) **prove complete enumeration** of all matching entities (`0` unaccounted), and (4) **recursively define and prove every sub-layer** (e.g. options/features of every app, combinatorial pairs `A × B`, defect-free audits) with universal omission sensitivity (`covered < universe => gap >= 1`) and counterfactual `assuming` retraction at every level — wired into Mission Control (`#proofs`) and verified bijectively against live disk/AST.
 
 ## Guidelines
 
@@ -64,11 +66,12 @@ Run all commands from the repository root using Turbo (`NEVER` use `npx` or `npm
 ```bash
 bun install --frozen-lockfile && bun run prepare       # fresh worktree install + git hooks
 bun run project:prime [--files p1,p2] [--fast|--ephemeral] # prime shared SQLite WAL Project DB + work/preflight
-bun run queue <enqueue|claim|complete|status|watch|compact> # live CALM work queue, WAL compact & swarm watch
-bun run worker [--concurrency N --watch --drain-merge-queue --rex] # generic oldest-first FIFO worktree pool + Rex OSC 7501
-bun run ops [--port 3040 --autonomy --auto-workers N --research-interval <m> --rex] # Mission Control 24/7 UI & API
-bun run board <status|post|inbox|ack|resolve|eval|verify> # shared Lion messaging board (Datalog/SMT/proofs)
-bun run merge-queue [--branches b1,b2] [--drain-all --auto-resolve-conflicts] [--dry-run] # speculative atomic batch merge conductor
+bun run queue <enqueue --origin-kind <k> --goal <g>|claim|complete|status|watch|compact> # CALM queue w/ mandatory provenance
+bun run worker [--concurrency N --watch --no-strict-procedure --rex] # FIFO worktree pool (strict procedure & merge drain ON)
+bun run ops [--port 3040 --no-auto-drain --no-research --rex] # Mission Control 24/7 autonomy ON by default (goals, video QA, pagination)
+bun run board <status|post|inbox|ack|resolve|eval|verify> # shared Lion messaging board (Datalog/SMT/typed-hole eval)
+bun run merge-queue [--branches b1,b2] [--single-batch --no-auto-push --dry-run] # atomic batch merge + post-landing closure & QA video
+lion [--incomplete] <file> && lion holes --live <file> # core Typed-Hole live incomplete evaluation & inspection
 bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB (.mcp.json)
 bun run test && bun run build && bun run check         # workspace tests, build, ultracite lint
 bun run fix && bun run docs && bun run regen           # format, rebuild docs-model/, full regen
@@ -82,7 +85,7 @@ bun run research-scout status && bun run research-runner run --url <url> # auton
 bun run capability [--agents --budget 25]              # capability corpus grading
 bun run proc-eval [--from-db|--agents --concurrency 3 --compare-baseline --compare-v2 --gepa-step --shared --rex]
 bun run jaz-eval [--provider agy|subq|fireworks|dry-run --stage-proposals --budget 10] # paired agent eval & curation
-bun run quality --proof && bun run measure --against main && bun run bench --against main && bun run scale --against main
+bun run quality [--no-proof] && bun run measure --against main && bun run bench --against main && bun run scale --against main
 bun run affected --map [--changed|--only <files>] && bun run affected --run [--no-cache] && bun run affected --check [--changed|--changed-packages]
 bun run mutate [--affected|--in <files>]               # mutation testing
 bun run loop status && bun run loop observe <label> --tries <direction>

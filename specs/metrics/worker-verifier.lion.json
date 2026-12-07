@@ -108,18 +108,18 @@
     {
       "name": "normalizeIntegrityMode",
       "export": true,
-      "doc": "Normalizes an optional integrity-mode CLI flag into standard, strict, or benchmark.",
+      "doc": "Normalizes an optional integrity-mode CLI flag into strict (default), standard, or benchmark.",
       "params": [["raw", "string | undefined"]],
       "returns": "WorkerIntegrityMode",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "v", [".call", [".call", ["??", "raw", ["quote", "standard"]], "trim"], "toLowerCase"]],
+        ["define", "v", [".call", [".call", ["??", "raw", ["quote", "strict"]], "trim"], "toLowerCase"]],
         [
           "cond",
-          [["=", "v", ["quote", "strict"]], ["quote", "strict"]],
+          [["=", "v", ["quote", "standard"]], ["quote", "standard"]],
           [["=", "v", ["quote", "benchmark"]], ["quote", "benchmark"]],
-          ["else", ["quote", "standard"]]
+          ["else", ["quote", "strict"]]
         ]
       ]
     },

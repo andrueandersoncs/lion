@@ -189,7 +189,7 @@ export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, fi
         }
       }
       if (shouldAcceptFollowupEnqueue(parentDepth, maxChainDepth, maxOv, maxOverlapPct)) {
-        await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": fu.id, "magnitude": fu.magnitude, "title": fu.title });
+        await enqueueWorkTask(session, { "createdAtMs": Date.now(), "id": fu.id, "magnitude": fu.magnitude, "provenance": { "enqueuedBy": "worker-followups", "goalId": "zero-prompt-closure-100", "originKind": "followup", "originRef": parentTaskId, "rationale": `Automatic followup from ${parentTaskId}: ${fu.title}` }, "title": fu.title });
         existingTasks.push({ "id": fu.id, "title": fu.title });
         enqueued.push(fu.id);
       }
