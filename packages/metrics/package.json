@@ -18,6 +18,7 @@
     "release": "bun run release.ts",
     "loop": "bun run loop.ts",
     "oracle": "bun run oracle.ts",
+    "verify-overlays": "bun run verify-overlays.ts",
     "variants": "bun run variants.ts",
     "pairs": "bun run pairs.ts",
     "policy": "bun run policy.ts",

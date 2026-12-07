@@ -240,6 +240,10 @@
 - upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json (`ops-qa-change-inspector-and-diff-api` is `supported`)
 - verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post (`ops-qa-inspector-proofs-and-docs` is `supported`)
 - Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done (`ops-qa-surface-precision` is `supported`)
+- declarative JSON verification config overlays in test/configs/ (`declarative-test-config-overlays` is `supported`)
+- SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics (`metamorphic-norec-tlp-datalog-oracles` is `supported`)
+- per-pass plan and wire/statement round-trip verification (`per-pass-plan-and-roundtrip-verifier` is `supported`)
+- formal Lion proofs, a TLA+ behavioral model (`verification-overlays-kernel-and-tla` is `supported`)
 
 ### Documentation
 
@@ -369,6 +373,7 @@
 - Wave 5 extracts a verified federation-kernel spec in specs/rex/federation-kernel.lion.json (`rex-wave5-multi-host-federation-design`: `spec-extracted-multi-host-federation-with-shared-datalog-attention-needed` over `separate-per-host-bridges-and-tabs`, `unprefixed-shared-ids-with-collision-risk`, `server-side-lua-host-state`)
 - upgrade inspectLandedQaCommit with UI/CLI-first ranking plus commitSubject/fileStat/diffPreview/blogPath, expose fail-closed /api/ops/qa-diff and /api/ops/doc/<relPath> routes, and render a built-in Live QA Change Inspector in packages/metrics/ops/app.lion.json (`ops-qa-change-inspector-design`: `ops-qa-change-inspector-and-diff-api` over `alphabetical-name-only-qa-summary`)
 - Tighten classifyQaSurfaceFromPath to visual UI/CLI/user-facing files only and add reconcileFalsePositivePendingQa to graduate backend-only awaiting_qa tasks to done (`ops-qa-surface-precision-design`: `ops-qa-surface-precision` over `broad-ops-prefix-qa-gating`)
+- implement declarative JSON verification config overlays in test/configs/, per-pass plan and wire/statement round-trip verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC (`verification-config-overlays-and-metamorphic-oracles-design`: `declarative-overlays-plan-verifier-and-metamorphic-oracles` over `unbounded-pr-matrix-with-unreasoned-skips`, `in-core-verification-harness`)
 
 ### Rules
 
@@ -516,6 +521,7 @@
 - Implement multi-phase CSV/TSV dialect, header, and schema sniffing with DuckDB MatchAndReplace mismatch checks, non-aborting queryable ingest_reject rows, and Unicode grapheme-width source-span caret diagnostics strictly inside @lionlang/cli (0 @lionlang/core LOC), backed by verified Lion kernels, formal proofs, TLA+ models, and property-based tests. (rule `csv-sniffer-and-rejects-relation-ingest-invariant`)
 - enforcing fail-closed --server target validation, <=16 bounded host registration, collision-free host-scoped session/block IDs, non-overlapping per-host cluster coordinates, mental-model-honest live host-switching over loopback-guarded /rex/host routes, and one shared Datalog attention_needed relation across local and remote Rex servers (rule `rex-wave5-multi-host-federation-invariant`)
 - verify all invariants with modular Lion formal/TLA+ proofs, property-based tests, updated Mission Control docs, and a published blog post (rule `ops-qa-inspector-and-surface-precision-invariant`)
+- implement declarative JSON verification config overlays in test/configs/, per-pass plan and wire/statement round-trip verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles in @lionlang/metrics with formal Lion proofs, a TLA+ behavioral model, and 0 @lionlang/core LOC (rule `verification-config-overlays-and-metamorphic-oracles-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

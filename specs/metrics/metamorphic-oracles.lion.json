@@ -1,0 +1,552 @@
+{
+  "module": "metrics-metamorphic-oracles",
+  "target": "packages/metrics/src/metamorphic-oracles.ts",
+  "tier": "compiled-module",
+  "description": "SQLancer-style NoREC (Non-Optimizing Reference Engine Construction) and TLP (Ternary Logic Partitioning: 2-way P/not-P, 3-way numeric trichotomy, and aggregate conservation) metamorphic Datalog oracles over @lionlang/core.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": ["run"]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": ["LogicDatabase"]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": ["stdlib"]
+    },
+    {
+      "from": "@lionlang/core/types/evaluation",
+      "typeNames": ["EvaluationError"]
+    },
+    {
+      "from": "./lion.ts",
+      "names": ["canonical"]
+    },
+    {
+      "from": "./verification-overlays-kernel.ts",
+      "names": [
+        "isNorecConsistent",
+        "isTlpPartitionConsistent",
+        "isTrichotomyPartitionConsistent"
+      ]
+    }
+  ],
+  "interfaces": {
+    "MetamorphicFactRow": "{\n  readonly group: string;\n  readonly id: string;\n  readonly value: number;\n}",
+    "TlpCase": "{\n  readonly name: string;\n  readonly predicate: unknown;\n  readonly rows: readonly MetamorphicFactRow[];\n}",
+    "TrichotomyCase": "{\n  readonly name: string;\n  readonly pivot: number;\n  readonly rows: readonly MetamorphicFactRow[];\n}",
+    "NorecCase": "{\n  readonly name: string;\n  readonly predicate: unknown;\n  readonly rows: readonly MetamorphicFactRow[];\n}",
+    "MetamorphicVerdict": "{\n  readonly detail: string;\n  readonly kind: \"tlp\" | \"tlp-trichotomy\" | \"tlp-aggregate\" | \"norec\";\n  readonly name: string;\n  readonly ok: boolean;\n  readonly stats: Readonly<Record<string, number>>;\n}",
+    "MetamorphicSuiteReport": "{\n  readonly failed: number;\n  readonly ok: boolean;\n  readonly passed: number;\n  readonly total: number;\n  readonly verdicts: readonly MetamorphicVerdict[];\n}"
+  },
+  "constants": [
+    {
+      "name": "SAMPLE_ROWS",
+      "export": true,
+      "type": "readonly MetamorphicFactRow[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        { "group": ["quote", "a"], "id": ["quote", "r1"], "value": -10 },
+        { "group": ["quote", "a"], "id": ["quote", "r2"], "value": 0 },
+        { "group": ["quote", "b"], "id": ["quote", "r3"], "value": 5 },
+        { "group": ["quote", "b"], "id": ["quote", "r4"], "value": 5 },
+        { "group": ["quote", "c"], "id": ["quote", "r5"], "value": 12 },
+        { "group": ["quote", "a"], "id": ["quote", "r6"], "value": 25 }
+      ]
+    },
+    {
+      "name": "DEFAULT_METAMORPHIC_CASES",
+      "export": true,
+      "type": "readonly TlpCase[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "name": ["quote", "range-gt-5"],
+          "predicate": ["array/make", ["quote", "number/greaterThan"], ["quote", "?val"], 5],
+          "rows": "SAMPLE_ROWS"
+        },
+        {
+          "name": ["quote", "compound-and-group-range"],
+          "predicate": [
+            "array/make",
+            ["quote", "and"],
+            ["array/make", ["quote", "="], ["quote", "?grp"], ["quote", "a"]],
+            ["array/make", ["quote", "number/greaterThanOrEqualTo"], ["quote", "?val"], 0]
+          ],
+          "rows": "SAMPLE_ROWS"
+        },
+        {
+          "name": ["quote", "wrapped-linear-predicate"],
+          "predicate": [
+            "array/make",
+            ["quote", "number/greaterThan"],
+            ["array/make", ["quote", "number/multiply"], 2, ["quote", "?val"]],
+            9
+          ],
+          "rows": "SAMPLE_ROWS"
+        },
+        {
+          "name": ["quote", "disjunctive-or-bounds"],
+          "predicate": [
+            "array/make",
+            ["quote", "or"],
+            ["array/make", ["quote", "number/lessThan"], ["quote", "?val"], 0],
+            ["array/make", ["quote", "number/greaterThan"], ["quote", "?val"], 15]
+          ],
+          "rows": "SAMPLE_ROWS"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "buildFactForms",
+      "export": false,
+      "params": [["rows", "readonly MetamorphicFactRow[]"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "rows", "length"], 0], ["return", ["array/make"]]],
+        [
+          "define",
+          "atoms",
+          [
+            ".call",
+            "rows",
+            "map",
+            [
+              "lambda",
+              [["r", "MetamorphicFactRow"]],
+              ["array/make", ["quote", "item"], [".", "r", "id"], [".", "r", "group"], [".", "r", "value"]]
+            ]
+          ]
+        ],
+        ["return", ["array/make", ["array/make", ["quote", "fact"], ["spread", "atoms"]]]]
+      ]
+    },
+    {
+      "name": "goalToExpr",
+      "export": true,
+      "doc": "Converts a Datalog boolean goal AST (and/or/not) into an equivalent plain Lion boolean expression (boolean/and, boolean/or, boolean/not) for NoREC unoptimized reference execution.",
+      "params": [["goal", "unknown"]],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", [".call", ["global", "Array"], "isArray", "goal"]], ["return", "goal"]],
+        ["define", "arr", ["as", "goal", "readonly unknown[]"]],
+        ["if", ["=", [".", "arr", "length"], 0], ["return", "goal"]],
+        ["define", "head", ["index", "arr", 0]],
+        ["define", "rest", [".call", [".call", "arr", "slice", 1], "map", "goalToExpr"]],
+        [
+          "if",
+          ["=", "head", ["quote", "not"]],
+          ["return", ["array/make", ["quote", "boolean/not"], ["??", ["index", "rest", 0], false]]]
+        ],
+        [
+          "if",
+          ["or", ["=", "head", ["quote", "and"]], ["=", "head", ["quote", "or"]]],
+          [
+            "block",
+            ["define", "op", ["cond", [["=", "head", ["quote", "and"]], ["quote", "boolean/and"]], ["else", ["quote", "boolean/or"]]]],
+            ["if", ["=", [".", "rest", "length"], 0], ["return", ["=", "head", ["quote", "and"]]]],
+            ["if", ["=", [".", "rest", "length"], 1], ["return", ["index", "rest", 0]]],
+            ["let", "acc", ["index", "rest", 0], "unknown"],
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "rest", "length"],
+              ["set!", "acc", ["array/make", "op", "acc", ["index", "rest", "i"]]]
+            ],
+            ["return", "acc"]
+          ]
+        ],
+        ["return", ["array/make", "head", ["spread", "rest"]]]
+      ]
+    },
+    {
+      "name": "canonicalTupleKeys",
+      "export": false,
+      "params": [["tuples", "readonly unknown[]"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [".call", [".call", "tuples", "map", "canonical"], "sort"]
+      ]
+    },
+    {
+      "name": "countSetOverlap",
+      "export": false,
+      "params": [
+        ["a", "readonly string[]"],
+        ["b", "readonly string[]"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "setB", ["new", "Set<string>", "b"]],
+        ["let", "overlap", 0, "number"],
+        [
+          "for-of",
+          "k",
+          "a",
+          ["if", [".call", "setB", "has", "k"], ["set!", "overlap", ["number/add", "overlap", 1]]]
+        ],
+        ["return", "overlap"]
+      ]
+    },
+    {
+      "name": "sameStringList",
+      "export": false,
+      "params": [
+        ["a", "readonly string[]"],
+        ["b", "readonly string[]"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["!=", [".", "a", "length"], [".", "b", "length"]], ["return", false]],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "a", "length"],
+          ["if", ["!=", ["index", "a", "i"], ["index", "b", "i"]], ["return", false]]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "runTlpOracle",
+      "export": true,
+      "doc": "SQLancer TLP 2-way partition oracle: verifies rows(P) and rows(not P) are disjoint and their union equals rows(domain) under both goalDirected=true and goalDirected=false.",
+      "params": [["c", "TlpCase"]],
+      "returns": "Effect.Effect<MetamorphicVerdict, EvaluationError>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "itemAtom", ["array/make", ["quote", "item"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"]]],
+        ["define", "tupleTpl", ["array/make", ["quote", "array/make"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"]]],
+        [
+          "define",
+          "program",
+          [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "relation"], ["quote", "item"], ["array/make", ["quote", "id"], ["quote", "grp"], ["quote", "val"]]],
+            ["spread", ["buildFactForms", [".", "c", "rows"]]],
+            {
+              "all": ["array/make", ["quote", "find"], "tupleTpl", "itemAtom"],
+              "neg": ["array/make", ["quote", "find"], "tupleTpl", ["array/make", ["quote", "and"], "itemAtom", ["array/make", ["quote", "not"], [".", "c", "predicate"]]]],
+              "pos": ["array/make", ["quote", "find"], "tupleTpl", ["array/make", ["quote", "and"], "itemAtom", [".", "c", "predicate"]]]
+            }
+          ]
+        ],
+        ["define", "env", ["object/spread", ["...", "stdlib"]]],
+        ["define", "resOpt", ["as", ["yield*", ["run", "program", "env", { "database": ["new", "LogicDatabase", { "goalDirected": true }] }]], "{ all: unknown[]; neg: unknown[]; pos: unknown[] }"]],
+        ["define", "resFull", ["as", ["yield*", ["run", "program", "env", { "database": ["new", "LogicDatabase", { "goalDirected": false }] }]], "{ all: unknown[]; neg: unknown[]; pos: unknown[] }"]],
+        ["define", "allK", ["canonicalTupleKeys", [".", "resOpt", "all"]]],
+        ["define", "posK", ["canonicalTupleKeys", [".", "resOpt", "pos"]]],
+        ["define", "negK", ["canonicalTupleKeys", [".", "resOpt", "neg"]]],
+        ["define", "overlap", ["countSetOverlap", "posK", "negK"]],
+        ["define", "unionK", [".call", ["array/make", ["spread", "posK"], ["spread", "negK"]], "sort"]],
+        ["define", "cardOk", ["isTlpPartitionConsistent", [".", "allK", "length"], [".", "posK", "length"], [".", "negK", "length"], "overlap"]],
+        ["define", "unionOk", ["sameStringList", "allK", "unionK"]],
+        ["define", "modeOk", ["=", ["canonical", "resOpt"], ["canonical", "resFull"]]],
+        ["define", "ok", ["and", "cardOk", "unionOk", "modeOk"]],
+        [
+          "return",
+          {
+            "detail": ["cond", ["ok", ["quote", "ok"]], ["else", ["template", ["quote", "TLP mismatch: cardOk="], "cardOk", ["quote", " unionOk="], "unionOk", ["quote", " modeOk="], "modeOk"]]],
+            "kind": ["quote", "tlp"],
+            "name": [".", "c", "name"],
+            "ok": "ok",
+            "stats": {
+              "falseCount": [".", "negK", "length"],
+              "overlapCount": "overlap",
+              "totalCount": [".", "allK", "length"],
+              "trueCount": [".", "posK", "length"]
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runTlpTrichotomyOracle",
+      "export": true,
+      "doc": "SQLancer 3-way numeric trichotomy TLP oracle: verifies (val < pivot), (val = pivot), and (val > pivot) are pairwise disjoint and partition all domain rows under Lion exact arithmetic.",
+      "params": [["c", "TrichotomyCase"]],
+      "returns": "Effect.Effect<MetamorphicVerdict, EvaluationError>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "itemAtom", ["array/make", ["quote", "item"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"]]],
+        ["define", "tupleTpl", ["array/make", ["quote", "array/make"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"]]],
+        [
+          "define",
+          "program",
+          [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "relation"], ["quote", "item"], ["array/make", ["quote", "id"], ["quote", "grp"], ["quote", "val"]]],
+            ["spread", ["buildFactForms", [".", "c", "rows"]]],
+            {
+              "all": ["array/make", ["quote", "find"], "tupleTpl", "itemAtom"],
+              "eq": ["array/make", ["quote", "find"], "tupleTpl", ["array/make", ["quote", "and"], "itemAtom", ["array/make", ["quote", "="], ["quote", "?val"], [".", "c", "pivot"]]]],
+              "gt": ["array/make", ["quote", "find"], "tupleTpl", ["array/make", ["quote", "and"], "itemAtom", ["array/make", ["quote", "number/greaterThan"], ["quote", "?val"], [".", "c", "pivot"]]]],
+              "lt": ["array/make", ["quote", "find"], "tupleTpl", ["array/make", ["quote", "and"], "itemAtom", ["array/make", ["quote", "number/lessThan"], ["quote", "?val"], [".", "c", "pivot"]]]]
+            }
+          ]
+        ],
+        ["define", "env", ["object/spread", ["...", "stdlib"]]],
+        ["define", "resOpt", ["as", ["yield*", ["run", "program", "env", { "database": ["new", "LogicDatabase", { "goalDirected": true }] }]], "{ all: unknown[]; eq: unknown[]; gt: unknown[]; lt: unknown[] }"]],
+        ["define", "resFull", ["as", ["yield*", ["run", "program", "env", { "database": ["new", "LogicDatabase", { "goalDirected": false }] }]], "{ all: unknown[]; eq: unknown[]; gt: unknown[]; lt: unknown[] }"]],
+        ["define", "allK", ["canonicalTupleKeys", [".", "resOpt", "all"]]],
+        ["define", "ltK", ["canonicalTupleKeys", [".", "resOpt", "lt"]]],
+        ["define", "eqK", ["canonicalTupleKeys", [".", "resOpt", "eq"]]],
+        ["define", "gtK", ["canonicalTupleKeys", [".", "resOpt", "gt"]]],
+        ["define", "overlap", ["number/add", ["countSetOverlap", "ltK", "eqK"], ["number/add", ["countSetOverlap", "ltK", "gtK"], ["countSetOverlap", "eqK", "gtK"]]]],
+        ["define", "unionK", [".call", ["array/make", ["spread", "ltK"], ["spread", "eqK"], ["spread", "gtK"]], "sort"]],
+        ["define", "cardOk", ["isTrichotomyPartitionConsistent", [".", "allK", "length"], [".", "ltK", "length"], [".", "eqK", "length"], [".", "gtK", "length"], "overlap"]],
+        ["define", "unionOk", ["sameStringList", "allK", "unionK"]],
+        ["define", "modeOk", ["=", ["canonical", "resOpt"], ["canonical", "resFull"]]],
+        ["define", "ok", ["and", "cardOk", "unionOk", "modeOk"]],
+        [
+          "return",
+          {
+            "detail": ["cond", ["ok", ["quote", "ok"]], ["else", ["template", ["quote", "Trichotomy mismatch: cardOk="], "cardOk", ["quote", " unionOk="], "unionOk", ["quote", " modeOk="], "modeOk"]]],
+            "kind": ["quote", "tlp-trichotomy"],
+            "name": [".", "c", "name"],
+            "ok": "ok",
+            "stats": {
+              "eqCount": [".", "eqK", "length"],
+              "gtCount": [".", "gtK", "length"],
+              "ltCount": [".", "ltK", "length"],
+              "overlapCount": "overlap",
+              "totalCount": [".", "allK", "length"]
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "sumStatRows",
+      "export": false,
+      "params": [["rows", "readonly Record<string, unknown>[]"]],
+      "returns": "{ readonly count: number; readonly sum: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "count", 0, "number"],
+        ["let", "sum", 0, "number"],
+        [
+          "for-of",
+          "row",
+          "rows",
+          [
+            "block",
+            ["set!", "count", ["number/add", "count", [".call", ["global", "Number"], "call", ["null"], ["??", ["index", "row", ["quote", "c"]], 0]]]],
+            ["set!", "sum", ["number/add", "sum", [".call", ["global", "Number"], "call", ["null"], ["??", ["index", "row", ["quote", "s"]], 0]]]]
+          ]
+        ],
+        ["return", { "count": "count", "sum": "sum" }]
+      ]
+    },
+    {
+      "name": "runTlpAggregateOracle",
+      "export": true,
+      "doc": "SQLancer TLP aggregate conservation oracle: verifies Datalog aggregate/count and aggregate/sum across P and not-P partitions exactly sum to the unpartitioned aggregate.",
+      "params": [["c", "TlpCase"]],
+      "returns": "Effect.Effect<MetamorphicVerdict, EvaluationError>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "itemAtom", ["array/make", ["quote", "item"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"]]],
+        [
+          "define",
+          "program",
+          [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "relation"], ["quote", "item"], ["array/make", ["quote", "id"], ["quote", "grp"], ["quote", "val"]]],
+            ["spread", ["buildFactForms", [".", "c", "rows"]]],
+            ["array/make", ["quote", "relation"], ["quote", "all_agg"], ["array/make", ["quote", "k"], ["quote", "c"], ["quote", "s"]]],
+            ["array/make", ["quote", "relation"], ["quote", "pos_agg"], ["array/make", ["quote", "k"], ["quote", "c"], ["quote", "s"]]],
+            ["array/make", ["quote", "relation"], ["quote", "neg_agg"], ["array/make", ["quote", "k"], ["quote", "c"], ["quote", "s"]]],
+            ["array/make", ["quote", "rule"], ["array/make", ["quote", "all_agg"], ["quote", "total"], ["array/make", ["quote", "aggregate/count"], ["quote", "?id"]], ["array/make", ["quote", "aggregate/sum"], ["quote", "?val"]]], "itemAtom"],
+            ["array/make", ["quote", "rule"], ["array/make", ["quote", "pos_agg"], ["quote", "total"], ["array/make", ["quote", "aggregate/count"], ["quote", "?id"]], ["array/make", ["quote", "aggregate/sum"], ["quote", "?val"]]], "itemAtom", [".", "c", "predicate"]],
+            ["array/make", ["quote", "rule"], ["array/make", ["quote", "neg_agg"], ["quote", "total"], ["array/make", ["quote", "aggregate/count"], ["quote", "?id"]], ["array/make", ["quote", "aggregate/sum"], ["quote", "?val"]]], "itemAtom", ["array/make", ["quote", "not"], [".", "c", "predicate"]]],
+            {
+              "all": ["array/make", ["quote", "query"], ["array/make", ["quote", "all_agg"], ["quote", "total"], ["quote", "?c"], ["quote", "?s"]]],
+              "neg": ["array/make", ["quote", "query"], ["array/make", ["quote", "neg_agg"], ["quote", "total"], ["quote", "?c"], ["quote", "?s"]]],
+              "pos": ["array/make", ["quote", "query"], ["array/make", ["quote", "pos_agg"], ["quote", "total"], ["quote", "?c"], ["quote", "?s"]]]
+            }
+          ]
+        ],
+        ["define", "env", ["object/spread", ["...", "stdlib"]]],
+        ["define", "resOpt", ["as", ["yield*", ["run", "program", "env", { "database": ["new", "LogicDatabase", { "goalDirected": true }] }]], "{ all: Record<string, unknown>[]; neg: Record<string, unknown>[]; pos: Record<string, unknown>[] }"]],
+        ["define", "resFull", ["as", ["yield*", ["run", "program", "env", { "database": ["new", "LogicDatabase", { "goalDirected": false }] }]], "{ all: Record<string, unknown>[]; neg: Record<string, unknown>[]; pos: Record<string, unknown>[] }"]],
+        ["define", "allS", ["sumStatRows", [".", "resOpt", "all"]]],
+        ["define", "posS", ["sumStatRows", [".", "resOpt", "pos"]]],
+        ["define", "negS", ["sumStatRows", [".", "resOpt", "neg"]]],
+        ["define", "countOk", ["isTlpPartitionConsistent", [".", "allS", "count"], [".", "posS", "count"], [".", "negS", "count"], 0]],
+        ["define", "sumOk", ["=", ["number/add", [".", "posS", "sum"], [".", "negS", "sum"]], [".", "allS", "sum"]]],
+        ["define", "modeOk", ["=", ["canonical", "resOpt"], ["canonical", "resFull"]]],
+        ["define", "ok", ["and", "countOk", "sumOk", "modeOk"]],
+        [
+          "return",
+          {
+            "detail": ["cond", ["ok", ["quote", "ok"]], ["else", ["template", ["quote", "TLP aggregate mismatch: countOk="], "countOk", ["quote", " sumOk="], "sumOk", ["quote", " modeOk="], "modeOk"]]],
+            "kind": ["quote", "tlp-aggregate"],
+            "name": [".", "c", "name"],
+            "ok": "ok",
+            "stats": {
+              "allCount": [".", "allS", "count"],
+              "allSum": [".", "allS", "sum"],
+              "negCount": [".", "negS", "count"],
+              "negSum": [".", "negS", "sum"],
+              "posCount": [".", "posS", "count"],
+              "posSum": [".", "posS", "sum"]
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runNorecOracle",
+      "export": true,
+      "doc": "SQLancer NoREC oracle: compares optimized goal-directed Datalog rule filtering against an unoptimized full-scan reference query that evaluates the predicate into a per-row 1/0 flag with goalDirected=false.",
+      "params": [["c", "NorecCase"]],
+      "returns": "Effect.Effect<MetamorphicVerdict, EvaluationError>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "itemAtom", ["array/make", ["quote", "item"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"]]],
+        ["define", "tupleTpl", ["array/make", ["quote", "array/make"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"]]],
+        [
+          "define",
+          "optProgram",
+          [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "relation"], ["quote", "item"], ["array/make", ["quote", "id"], ["quote", "grp"], ["quote", "val"]]],
+            ["spread", ["buildFactForms", [".", "c", "rows"]]],
+            ["array/make", ["quote", "relation"], ["quote", "matched"], ["array/make", ["quote", "id"], ["quote", "grp"], ["quote", "val"]]],
+            ["array/make", ["quote", "rule"], ["array/make", ["quote", "matched"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"]], "itemAtom", [".", "c", "predicate"]],
+            ["array/make", ["quote", "find"], "tupleTpl", ["array/make", ["quote", "matched"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"]]]
+          ]
+        ],
+        [
+          "define",
+          "flagExpr",
+          [
+            "array/make",
+            ["quote", "cond"],
+            ["array/make", ["goalToExpr", [".", "c", "predicate"]], 1],
+            ["array/make", ["quote", "else"], 0]
+          ]
+        ],
+        [
+          "define",
+          "refProgram",
+          [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "relation"], ["quote", "item"], ["array/make", ["quote", "id"], ["quote", "grp"], ["quote", "val"]]],
+            ["spread", ["buildFactForms", [".", "c", "rows"]]],
+            ["array/make", ["quote", "relation"], ["quote", "scored"], ["array/make", ["quote", "id"], ["quote", "grp"], ["quote", "val"], ["quote", "flag"]]],
+            ["array/make", ["quote", "rule"], ["array/make", ["quote", "scored"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"], "flagExpr"], "itemAtom"],
+            ["array/make", ["quote", "find"], ["array/make", ["quote", "array/make"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"], ["quote", "?flag"]], ["array/make", ["quote", "scored"], ["quote", "?id"], ["quote", "?grp"], ["quote", "?val"], ["quote", "?flag"]]]
+          ]
+        ],
+        ["define", "env", ["object/spread", ["...", "stdlib"]]],
+        ["define", "optRows", ["as", ["yield*", ["run", "optProgram", "env", { "database": ["new", "LogicDatabase", { "goalDirected": true }] }]], "unknown[]"]],
+        ["define", "scoredRows", ["as", ["yield*", ["run", "refProgram", "env", { "database": ["new", "LogicDatabase", { "goalDirected": false }] }]], "unknown[][]"]],
+        [
+          "define",
+          "refRows",
+          [
+            ".call",
+            [".call", "scoredRows", "filter", ["lambda", [["r", "unknown[]"]], ["=", ["index", "r", 3], 1]]],
+            "map",
+            ["lambda", [["r", "unknown[]"]], ["array/make", ["index", "r", 0], ["index", "r", 1], ["index", "r", 2]]]
+          ]
+        ],
+        ["define", "optK", ["canonicalTupleKeys", "optRows"]],
+        ["define", "refK", ["canonicalTupleKeys", "refRows"]],
+        ["define", "countOk", ["isNorecConsistent", [".", "optK", "length"], [".", "refK", "length"]]],
+        ["define", "rowsOk", ["sameStringList", "optK", "refK"]],
+        ["define", "ok", ["and", "countOk", "rowsOk"]],
+        [
+          "return",
+          {
+            "detail": ["cond", ["ok", ["quote", "ok"]], ["else", ["template", ["quote", "NoREC mismatch: opt="], [".", "optK", "length"], ["quote", " ref="], [".", "refK", "length"]]]],
+            "kind": ["quote", "norec"],
+            "name": [".", "c", "name"],
+            "ok": "ok",
+            "stats": {
+              "optimizedCount": [".", "optK", "length"],
+              "referenceCount": [".", "refK", "length"],
+              "scannedCount": [".", "scoredRows", "length"]
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runMetamorphicSuite",
+      "export": true,
+      "doc": "Runs TLP (2-way, 3-way trichotomy, and aggregate conservation) plus NoREC metamorphic Datalog oracles across a suite of cases.",
+      "params": [["cases", "readonly TlpCase[]", "DEFAULT_METAMORPHIC_CASES"]],
+      "returns": "Effect.Effect<MetamorphicSuiteReport, EvaluationError>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "verdicts", ["as", ["array/make"], "MetamorphicVerdict[]"]],
+        [
+          "for-of",
+          "c",
+          "cases",
+          [
+            "block",
+            [".call", "verdicts", "push", ["yield*", ["runTlpOracle", "c"]]],
+            [".call", "verdicts", "push", ["yield*", ["runTlpAggregateOracle", "c"]]],
+            [".call", "verdicts", "push", ["yield*", ["runNorecOracle", "c"]]]
+          ]
+        ],
+        [
+          ".call",
+          "verdicts",
+          "push",
+          ["yield*", ["runTlpTrichotomyOracle", { "name": ["quote", "trichotomy-pivot-5"], "pivot": 5, "rows": "SAMPLE_ROWS" }]]
+        ],
+        ["define", "passed", [".", [".call", "verdicts", "filter", ["lambda", [["v", "MetamorphicVerdict"]], [".", "v", "ok"]]], "length"]],
+        ["define", "failed", ["number/subtract", [".", "verdicts", "length"], "passed"]],
+        [
+          "return",
+          {
+            "failed": "failed",
+            "ok": ["=", "failed", 0],
+            "passed": "passed",
+            "total": [".", "verdicts", "length"],
+            "verdicts": "verdicts"
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

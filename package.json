@@ -32,6 +32,7 @@
     "affected": "bun run --cwd packages/metrics affected",
     "loop": "bun run --cwd packages/metrics loop",
     "oracle": "bun run --cwd packages/metrics oracle",
+    "verify-overlays": "bun run --cwd packages/metrics verify-overlays",
     "variants": "bun run --cwd packages/metrics variants",
     "stale": "cd research && LION_CLI=\"bun ../packages/cli/dist/bin.mjs\" node ../skills/lion-research/scripts/replay.mjs > /dev/null && cd .. && node research/probes/stale.mjs",
     "pairs": "bun run --cwd packages/metrics pairs",

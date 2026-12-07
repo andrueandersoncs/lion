@@ -1,0 +1,783 @@
+{
+  "module": "metrics-verification-overlays",
+  "target": "packages/metrics/src/verification-overlays.ts",
+  "tier": "compiled-module",
+  "description": "Declarative JSON test-config overlay loader, transitive inherit_skip_tests resolver with cycle detection, PR/nightly CI profile gate, multi-mode differential execution engine (compiled vs interpreter, magic-sets on/off, wire round-trip, forced LsmSpine spill, warnings-as-errors, per-pass plan verification), and stale-skip auto-pruner.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync", "writeFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "effect",
+      "names": ["Cause", "Effect", "Exit"]
+    },
+    {
+      "from": "@lionlang/core/analysis/analyze",
+      "names": ["analyze", "flattenAnalysis"]
+    },
+    {
+      "from": "@lionlang/core/analysis/lint",
+      "names": ["lint"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": ["run"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/meta-eval",
+      "names": ["metaEval"]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": ["LogicDatabase"]
+    },
+    {
+      "from": "@lionlang/core/logic/prolly",
+      "names": ["MemoryBlockStore"]
+    },
+    {
+      "from": "@lionlang/core/logic/spine",
+      "names": ["evictSpilledRelations", "spillRelation"]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": ["stdlib"]
+    },
+    {
+      "from": "@lionlang/core/schemas/lion-expression",
+      "typeNames": ["LionExpressionType"]
+    },
+    {
+      "from": "./lion.ts",
+      "names": ["canonical"]
+    },
+    {
+      "from": "./plan-verifier.ts",
+      "names": [
+        "verifyCompileRulesPass",
+        "verifyMagicSetsPass",
+        "verifyStrataSccPass",
+        "verifyWireStatementRoundTrip"
+      ]
+    },
+    {
+      "from": "./verification-overlays-kernel.ts",
+      "names": [
+        "classifySkipStatus",
+        "hasValidSkipReason",
+        "isValidOverlayTier",
+        "shouldPruneSkipEntry",
+        "shouldRunOverlayInProfile"
+      ],
+      "typeNames": ["CiProfile", "OverlayTier", "SkipDecision"]
+    }
+  ],
+  "interfaces": {
+    "SkipEntry": "{\n  readonly addedAt?: string;\n  readonly pattern: string;\n  readonly reason: string;\n}",
+    "ResolvedSkipEntry": "{\n  readonly inheritedFrom?: string;\n  readonly isInherited: boolean;\n  readonly pattern: string;\n  readonly reason: string;\n}",
+    "OverlayConfig": "{\n  readonly compare_against_goal_directed?: boolean;\n  readonly description: string;\n  readonly fileName: string;\n  readonly force_lsm_spill?: boolean;\n  readonly goal_directed?: boolean;\n  readonly inherit_skip_tests?: readonly string[];\n  readonly mode: string;\n  readonly name: string;\n  readonly skip_tests?: readonly SkipEntry[];\n  readonly spine_compaction_threshold?: number;\n  readonly spine_max_cached_blocks?: number;\n  readonly spine_memtable_limit?: number;\n  readonly tier: OverlayTier;\n  readonly verify_plan?: boolean;\n  readonly verify_wire_dag?: boolean;\n  readonly verify_wire_roundtrip?: boolean;\n  readonly warnings_as_errors?: boolean;\n}",
+    "OverlayCase": "{\n  readonly kind: \"pure\" | \"datalog\";\n  readonly name: string;\n  readonly program: unknown;\n  readonly query?: unknown;\n  readonly tags?: readonly string[];\n}",
+    "OverlayCaseOutcome": "{\n  readonly detail: string;\n  readonly overlay: string;\n  readonly passed: boolean;\n  readonly skipDecision: SkipDecision;\n  readonly skipPattern?: string | undefined;\n  readonly testName: string;\n}",
+    "OverlayRunReport": "{\n  readonly failed: number;\n  readonly ok: boolean;\n  readonly outcomes: readonly OverlayCaseOutcome[];\n  readonly overlaysRun: readonly string[];\n  readonly passed: number;\n  readonly profile: CiProfile;\n  readonly skipped: number;\n}",
+    "SkipCleanupSuggestion": "{\n  readonly fileName: string;\n  readonly overlay: string;\n  readonly pattern: string;\n  readonly reason: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_OVERLAY_CASES",
+      "export": true,
+      "type": "readonly OverlayCase[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "kind": ["quote", "pure"],
+          "name": ["quote", "pure-arith-closure"],
+          "program": [
+            "array/make",
+            ["quote", "begin"],
+            [
+              "array/make",
+              ["quote", "define"],
+              ["quote", "addK"],
+              [
+                "array/make",
+                ["quote", "lambda"],
+                ["array/make", ["quote", "k"]],
+                [
+                  "array/make",
+                  ["quote", "lambda"],
+                  ["array/make", ["quote", "x"]],
+                  ["array/make", ["quote", "number/add"], ["quote", "x"], ["quote", "k"]]
+                ]
+              ]
+            ],
+            ["array/make", ["array/make", ["quote", "addK"], 7], 35]
+          ],
+          "tags": ["array/make", ["quote", "pure-core"]]
+        },
+        {
+          "kind": ["quote", "pure"],
+          "name": ["quote", "pure-cond-record"],
+          "program": [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "define"], ["quote", "x"], 12],
+            {
+              "gt": ["array/make", ["quote", "number/greaterThan"], ["quote", "x"], 5],
+              "val": [
+                "array/make",
+                ["quote", "cond"],
+                ["array/make", ["array/make", ["quote", "number/lessThan"], ["quote", "x"], 10], 1],
+                ["array/make", ["quote", "else"], ["array/make", ["quote", "number/multiply"], ["quote", "x"], 2]]
+              ]
+            }
+          ],
+          "tags": ["array/make", ["quote", "pure-core"]]
+        },
+        {
+          "kind": ["quote", "datalog"],
+          "name": ["quote", "datalog-transitive-reach"],
+          "program": [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "relation"], ["quote", "edge"], ["array/make", ["quote", "from"], ["quote", "to"]]],
+            ["array/make", ["quote", "relation"], ["quote", "reach"], ["array/make", ["quote", "from"], ["quote", "to"]]],
+            [
+              "array/make",
+              ["quote", "fact"],
+              ["array/make", ["quote", "edge"], ["quote", "a"], ["quote", "b"]],
+              ["array/make", ["quote", "edge"], ["quote", "b"], ["quote", "c"]],
+              ["array/make", ["quote", "edge"], ["quote", "c"], ["quote", "d"]],
+              ["array/make", ["quote", "edge"], ["quote", "x"], ["quote", "y"]]
+            ],
+            ["array/make", ["quote", "rule"], ["array/make", ["quote", "reach"], ["quote", "?u"], ["quote", "?v"]], ["array/make", ["quote", "edge"], ["quote", "?u"], ["quote", "?v"]]],
+            ["array/make", ["quote", "rule"], ["array/make", ["quote", "reach"], ["quote", "?u"], ["quote", "?w"]], ["array/make", ["quote", "reach"], ["quote", "?u"], ["quote", "?v"]], ["array/make", ["quote", "edge"], ["quote", "?v"], ["quote", "?w"]]]
+          ],
+          "query": ["array/make", ["quote", "find"], ["quote", "?t"], ["array/make", ["quote", "reach"], ["quote", "a"], ["quote", "?t"]]],
+          "tags": ["array/make", ["quote", "datalog-stateful-relation"]]
+        },
+        {
+          "kind": ["quote", "datalog"],
+          "name": ["quote", "datalog-grouped-aggregate"],
+          "program": [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "relation"], ["quote", "sale"], ["array/make", ["quote", "dept"], ["quote", "amount"]]],
+            ["array/make", ["quote", "relation"], ["quote", "dept_total"], ["array/make", ["quote", "dept"], ["quote", "total"], ["quote", "cnt"]]],
+            [
+              "array/make",
+              ["quote", "fact"],
+              ["array/make", ["quote", "sale"], ["quote", "eng"], 10],
+              ["array/make", ["quote", "sale"], ["quote", "eng"], 25],
+              ["array/make", ["quote", "sale"], ["quote", "ops"], 7],
+              ["array/make", ["quote", "sale"], ["quote", "ops"], 13]
+            ],
+            [
+              "array/make",
+              ["quote", "rule"],
+              ["array/make", ["quote", "dept_total"], ["quote", "?d"], ["array/make", ["quote", "aggregate/sum"], ["quote", "?amt"]], ["array/make", ["quote", "aggregate/count"], ["quote", "?amt"]]],
+              ["array/make", ["quote", "sale"], ["quote", "?d"], ["quote", "?amt"]]
+            ]
+          ],
+          "query": ["array/make", ["quote", "find"], ["array/make", ["quote", "array/make"], ["quote", "?d"], ["quote", "?t"], ["quote", "?c"]], ["array/make", ["quote", "dept_total"], ["quote", "?d"], ["quote", "?t"], ["quote", "?c"]]],
+          "tags": ["array/make", ["quote", "datalog-stateful-relation"]]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "validateOverlayConfig",
+      "export": true,
+      "doc": "Validates a declarative verification overlay config: recognized CI tier, non-empty name/mode, mandatory non-empty reason on every skip entry, and existing inherit_skip_tests targets when knownFiles is supplied.",
+      "params": [
+        ["config", "OverlayConfig"],
+        ["knownFiles", "ReadonlySet<string> | undefined", ["undefined"]]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "errors", ["as", ["array/make"], "string[]"]],
+        ["if", ["=", [".", [".call", [".", "config", "name"], "trim"], "length"], 0], [".call", "errors", "push", ["quote", "overlay name must be non-empty"]]],
+        ["if", ["=", [".", [".call", [".", "config", "mode"], "trim"], "length"], 0], [".call", "errors", "push", ["quote", "overlay mode must be non-empty"]]],
+        ["if", ["not", ["isValidOverlayTier", [".", "config", "tier"]]], [".call", "errors", "push", ["template", ["quote", "invalid overlay tier: "], [".", "config", "tier"]]]],
+        [
+          "for-of",
+          "entry",
+          ["??", [".", "config", "skip_tests"], ["array/make"]],
+          [
+            "block",
+            ["if", ["=", [".", [".call", [".", "entry", "pattern"], "trim"], "length"], 0], [".call", "errors", "push", ["quote", "skip_tests entry requires non-empty pattern"]]],
+            ["if", ["not", ["hasValidSkipReason", [".", "entry", "reason"]]], [".call", "errors", "push", ["template", ["quote", "skip_tests entry \""], [".", "entry", "pattern"], ["quote", "\" requires a non-empty reason"]]]]
+          ]
+        ],
+        [
+          "if",
+          ["!=", "knownFiles", ["undefined"]],
+          [
+            "for-of",
+            "parentFile",
+            ["??", [".", "config", "inherit_skip_tests"], ["array/make"]],
+            [
+              "if",
+              ["not", [".call", "knownFiles", "has", "parentFile"]],
+              [".call", "errors", "push", ["template", ["quote", "inherit_skip_tests references unknown file: "], "parentFile"]]
+            ]
+          ]
+        ],
+        ["return", "errors"]
+      ]
+    },
+    {
+      "name": "loadOverlayConfigs",
+      "export": true,
+      "doc": "Loads, sorts, and strictly validates all declarative JSON overlay configs under configDir (such as test/configs).",
+      "params": [["configDir", "string"]],
+      "returns": "readonly OverlayConfig[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "configDir"]], ["return", ["array/make"]]],
+        [
+          "define",
+          "files",
+          [
+            ".call",
+            [".call", ["readdirSync", "configDir"], "filter", ["lambda", [["f", "string"]], [".call", "f", "endsWith", ["quote", ".json"]]]],
+            "sort"
+          ]
+        ],
+        ["define", "knownFiles", ["new", "Set<string>", "files"]],
+        ["define", "configs", ["as", ["array/make"], "OverlayConfig[]"]],
+        [
+          "for-of",
+          "fileName",
+          "files",
+          [
+            "block",
+            ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "configDir", "fileName"], ["quote", "utf8"]]], "Omit<OverlayConfig, \"fileName\">"]],
+            ["define", "cfg", ["as", ["object/spread", ["...", "raw"], { "fileName": "fileName" }], "OverlayConfig"]],
+            ["define", "errs", ["validateOverlayConfig", "cfg", "knownFiles"]],
+            [
+              "if",
+              ["number/greaterThan", [".", "errs", "length"], 0],
+              ["throw", ["new", "Error", ["template", ["quote", "Invalid verification overlay "], "fileName", ["quote", ": "], [".call", "errs", "join", ["quote", "; "]]]]]
+            ],
+            [".call", "configs", "push", "cfg"]
+          ]
+        ],
+        ["return", "configs"]
+      ]
+    },
+    {
+      "name": "collectInheritedSkips",
+      "export": false,
+      "params": [
+        ["current", "OverlayConfig"],
+        ["byFile", "ReadonlyMap<string, OverlayConfig>"],
+        ["active", "Set<string>"],
+        ["visited", "Set<string>"],
+        ["out", "ResolvedSkipEntry[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [".call", "active", "add", [".", "current", "fileName"]],
+        [
+          "for-of",
+          "parentFile",
+          ["??", [".", "current", "inherit_skip_tests"], ["array/make"]],
+          [
+            "block",
+            [
+              "if",
+              [".call", "active", "has", "parentFile"],
+              ["throw", ["new", "Error", ["template", ["quote", "Cycle detected in inherit_skip_tests involving "], "parentFile"]]]
+            ],
+            ["define", "parentCfg", [".call", "byFile", "get", "parentFile"]],
+            [
+              "if",
+              ["=", "parentCfg", ["undefined"]],
+              ["throw", ["new", "Error", ["template", ["quote", "Missing inherited overlay config: "], "parentFile"]]]
+            ],
+            [
+              "if",
+              ["not", [".call", "visited", "has", "parentFile"]],
+              [
+                "block",
+                ["collectInheritedSkips", "parentCfg", "byFile", "active", "visited", "out"],
+                [".call", "visited", "add", "parentFile"],
+                [
+                  "for-of",
+                  "skip",
+                  ["??", [".", "parentCfg", "skip_tests"], ["array/make"]],
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    {
+                      "inheritedFrom": "parentFile",
+                      "isInherited": true,
+                      "pattern": [".", "skip", "pattern"],
+                      "reason": [".", "skip", "reason"]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [".call", "active", "delete", [".", "current", "fileName"]]
+      ]
+    },
+    {
+      "name": "resolveEffectiveSkips",
+      "export": true,
+      "doc": "Resolves all effective skip entries for an overlay by traversing inherit_skip_tests with cycle detection and combining inherited and direct skips.",
+      "params": [
+        ["overlay", "OverlayConfig"],
+        ["byFile", "ReadonlyMap<string, OverlayConfig>"]
+      ],
+      "returns": "readonly ResolvedSkipEntry[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "ResolvedSkipEntry[]"]],
+        ["collectInheritedSkips", "overlay", "byFile", ["new", "Set<string>"], ["new", "Set<string>"], "out"],
+        [
+          "for-of",
+          "skip",
+          ["??", [".", "overlay", "skip_tests"], ["array/make"]],
+          [
+            ".call",
+            "out",
+            "push",
+            {
+              "isInherited": false,
+              "pattern": [".", "skip", "pattern"],
+              "reason": [".", "skip", "reason"]
+            }
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "matchesSkipEntry",
+      "export": false,
+      "params": [
+        ["testCase", "OverlayCase"],
+        ["pattern", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", [".call", [".", "testCase", "name"], "includes", "pattern"], ["return", true]],
+        [
+          "for-of",
+          "tag",
+          ["??", [".", "testCase", "tags"], ["array/make"]],
+          ["if", [".call", "tag", "includes", "pattern"], ["return", true]]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "checkWarningsOnProgram",
+      "export": false,
+      "params": [
+        ["program", "unknown"],
+        ["database", "LogicDatabase"]
+      ],
+      "returns": "Effect.Effect<readonly string[]>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "warnings", ["as", ["array/make"], "string[]"]],
+        ["define", "nodes", ["flattenAnalysis", ["analyze", ["as", "program", "LionExpressionType"], "stdlib"]]],
+        [
+          "for-of",
+          "node",
+          "nodes",
+          [
+            "block",
+            ["if", ["!=", [".", "node", "diagnostic"], ["undefined"]], [".call", "warnings", "push", ["template", ["quote", "diagnostic: "], [".", "node", "diagnostic"]]]],
+            ["if", ["!=", [".", "node", "warning"], ["undefined"]], [".call", "warnings", "push", ["template", ["quote", "warning: "], [".", "node", "warning"]]]]
+          ]
+        ],
+        ["define", "linted", ["yield*", ["lint", "program", ["array/make"], "database"]]],
+        [
+          "for-of",
+          "item",
+          "linted",
+          [".call", "warnings", "push", ["template", ["quote", "lint: "], [".", "item", "warning"]]]
+        ],
+        ["return", "warnings"]
+      ]
+    },
+    {
+      "name": "runCaseInDatabase",
+      "export": false,
+      "params": [
+        ["testCase", "OverlayCase"],
+        ["database", "LogicDatabase"]
+      ],
+      "returns": "Effect.Effect<{ readonly error?: string; readonly ok: boolean; readonly value: unknown }>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "env", ["object/spread", ["...", "stdlib"]]],
+        ["define", "firstExit", ["yield*", [".call", "Effect", "exit", ["run", [".", "testCase", "program"], "env", { "database": "database" }]]]],
+        [
+          "if",
+          [".call", "Exit", "isFailure", "firstExit"],
+          ["return", { "error": [".call", ["global", "String"], "call", ["null"], [".call", "Cause", "squash", [".", "firstExit", "cause"]]], "ok": false, "value": ["undefined"] }]
+        ],
+        [
+          "if",
+          ["=", [".", "testCase", "query"], ["undefined"]],
+          ["return", { "ok": true, "value": [".", "firstExit", "value"] }]
+        ],
+        ["define", "queryExit", ["yield*", [".call", "Effect", "exit", ["run", [".", "testCase", "query"], "env", { "database": "database" }]]]],
+        [
+          "if",
+          [".call", "Exit", "isFailure", "queryExit"],
+          ["return", { "error": [".call", ["global", "String"], "call", ["null"], [".call", "Cause", "squash", [".", "queryExit", "cause"]]], "ok": false, "value": ["undefined"] }]
+        ],
+        ["return", { "ok": true, "value": [".", "queryExit", "value"] }]
+      ]
+    },
+    {
+      "name": "verifyForcedSpillOnCase",
+      "export": false,
+      "params": [
+        ["testCase", "OverlayCase"],
+        ["overlay", "OverlayConfig"],
+        ["expectedCanon", "string"]
+      ],
+      "returns": "Effect.Effect<string | undefined>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["if", ["=", [".", "testCase", "query"], ["undefined"]], ["return", ["undefined"]]],
+        ["define", "dbSpill", ["new", "LogicDatabase", { "goalDirected": ["??", [".", "overlay", "goal_directed"], true] }]],
+        ["define", "env", ["object/spread", ["...", "stdlib"]]],
+        ["define", "setupExit", ["yield*", [".call", "Effect", "exit", ["run", [".", "testCase", "program"], "env", { "database": "dbSpill" }]]]],
+        ["if", [".call", "Exit", "isFailure", "setupExit"], ["return", ["quote", "forced-spill setup failed"]]],
+        [
+          "define",
+          "spineOpts",
+          {
+            "compactionThreshold": ["??", [".", "overlay", "spine_compaction_threshold"], 2],
+            "maxCachedBlocks": ["??", [".", "overlay", "spine_max_cached_blocks"], 2],
+            "memtableLimit": ["??", [".", "overlay", "spine_memtable_limit"], 2]
+          }
+        ],
+        [
+          "for-of",
+          "relName",
+          [".call", [".", "dbSpill", "facts"], "keys"],
+          [
+            "block",
+            ["define", "spExit", ["yield*", [".call", "Effect", "exit", ["spillRelation", "dbSpill", "relName", ["new", "MemoryBlockStore"], "spineOpts"]]]],
+            ["if", [".call", "Exit", "isFailure", "spExit"], ["return", ["template", ["quote", "spillRelation failed on "], "relName"]]]
+          ]
+        ],
+        ["evictSpilledRelations", "dbSpill"],
+        ["define", "qExit", ["yield*", [".call", "Effect", "exit", ["run", [".", "testCase", "query"], "env", { "database": "dbSpill" }]]]],
+        ["if", [".call", "Exit", "isFailure", "qExit"], ["return", ["quote", "query failed after forced LsmSpine spill and eviction"]]],
+        [
+          "if",
+          ["!=", ["canonical", [".", "qExit", "value"]], "expectedCanon"],
+          ["return", ["quote", "forced LsmSpine spill query result diverged from in-memory result"]]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "executeOverlayOnCase",
+      "export": true,
+      "doc": "Executes all enabled verification overlay checks on a single OverlayCase and returns undefined on pass or an error detail string on divergence/failure.",
+      "params": [
+        ["overlay", "OverlayConfig"],
+        ["testCase", "OverlayCase"]
+      ],
+      "returns": "Effect.Effect<string | undefined>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "dbMain", ["new", "LogicDatabase", { "goalDirected": ["??", [".", "overlay", "goal_directed"], true] }]],
+        ["define", "mainRes", ["yield*", ["runCaseInDatabase", "testCase", "dbMain"]]],
+        ["if", ["not", [".", "mainRes", "ok"]], ["return", ["??", [".", "mainRes", "error"], ["quote", "evaluation failed"]]]],
+        ["define", "mainCanon", ["canonical", [".", "mainRes", "value"]]],
+        [
+          "if",
+          ["=", [".", "overlay", "mode"], ["quote", "compiled-vs-interpreter"]],
+          [
+            "block",
+            ["define", "interpVal", ["metaEval", [".", "testCase", "program"], {}]],
+            ["if", ["!=", ["canonical", "interpVal"], "mainCanon"], ["return", ["quote", "compiled run() diverged from metaEval() interpreter"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "overlay", "compare_against_goal_directed"], true],
+          [
+            "block",
+            ["define", "altDb", ["new", "LogicDatabase", { "goalDirected": ["not", ["??", [".", "overlay", "goal_directed"], true]] }]],
+            ["define", "altRes", ["yield*", ["runCaseInDatabase", "testCase", "altDb"]]],
+            ["if", ["not", [".", "altRes", "ok"]], ["return", ["quote", "goalDirected differential counterpart failed"]]],
+            ["if", ["!=", ["canonical", [".", "altRes", "value"]], "mainCanon"], ["return", ["quote", "goalDirected=true diverged from goalDirected=false"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "overlay", "verify_plan"], true],
+          [
+            "block",
+            ["define", "p1", ["verifyCompileRulesPass", "dbMain"]],
+            ["define", "p2", ["verifyStrataSccPass", "dbMain"]],
+            ["define", "p3", ["verifyMagicSetsPass", "dbMain"]],
+            ["if", ["not", ["and", [".", "p1", "ok"], [".", "p2", "ok"], [".", "p3", "ok"]]], ["return", ["quote", "per-pass plan verification reported structural defects"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "overlay", "verify_wire_roundtrip"], true],
+          [
+            "block",
+            ["define", "wRep", ["yield*", ["verifyWireStatementRoundTrip", [".", "testCase", "program"]]]],
+            ["if", ["not", [".", "wRep", "ok"]], ["return", ["quote", "wire/wire-DAG statement round-trip verification failed"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "overlay", "warnings_as_errors"], true],
+          [
+            "block",
+            ["define", "warns", ["yield*", ["checkWarningsOnProgram", [".", "testCase", "program"], "dbMain"]]],
+            ["if", ["number/greaterThan", [".", "warns", "length"], 0], ["return", ["template", ["quote", "warnings-as-errors: "], [".call", "warns", "join", ["quote", "; "]]]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "overlay", "force_lsm_spill"], true],
+          [
+            "block",
+            ["define", "spillErr", ["yield*", ["verifyForcedSpillOnCase", "testCase", "overlay", "mainCanon"]]],
+            ["if", ["!=", "spillErr", ["undefined"]], ["return", "spillErr"]]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "runOverlayMatrix",
+      "export": true,
+      "doc": "Runs all overlays permitted by profile (pr/nightly/all) over cases, honoring inherited and direct skips and returning a structured OverlayRunReport.",
+      "params": [
+        ["configs", "readonly OverlayConfig[]"],
+        ["profile", "CiProfile"],
+        ["cases", "readonly OverlayCase[]", "DEFAULT_OVERLAY_CASES"],
+        ["filterOverlay", "string | undefined", ["undefined"]]
+      ],
+      "returns": "Effect.Effect<OverlayRunReport>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "byFile", ["new", "Map<string, OverlayConfig>"]],
+        ["for-of", "cfg", "configs", [".call", "byFile", "set", [".", "cfg", "fileName"], "cfg"]],
+        ["define", "outcomes", ["as", ["array/make"], "OverlayCaseOutcome[]"]],
+        ["define", "overlaysRun", ["as", ["array/make"], "string[]"]],
+        ["let", "passed", 0, "number"],
+        ["let", "failed", 0, "number"],
+        ["let", "skipped", 0, "number"],
+        [
+          "for-of",
+          "overlay",
+          "configs",
+          [
+            "block",
+            ["if", ["not", ["shouldRunOverlayInProfile", [".", "overlay", "tier"], "profile"]], ["continue"]],
+            ["if", ["and", ["!=", "filterOverlay", ["undefined"]], ["!=", [".", "overlay", "name"], "filterOverlay"]], ["continue"]],
+            [".call", "overlaysRun", "push", [".", "overlay", "name"]],
+            ["define", "skips", ["resolveEffectiveSkips", "overlay", "byFile"]],
+            [
+              "for-of",
+              "testCase",
+              "cases",
+              [
+                "block",
+                ["define", "directMatch", [".call", "skips", "find", ["lambda", [["s", "ResolvedSkipEntry"]], ["and", ["not", [".", "s", "isInherited"]], ["matchesSkipEntry", "testCase", [".", "s", "pattern"]]]]]],
+                ["define", "inheritedMatch", [".call", "skips", "find", ["lambda", [["s", "ResolvedSkipEntry"]], ["and", [".", "s", "isInherited"], ["matchesSkipEntry", "testCase", [".", "s", "pattern"]]]]]],
+                ["define", "decision", ["classifySkipStatus", ["!=", "directMatch", ["undefined"]], ["!=", "inheritedMatch", ["undefined"]]]],
+                [
+                  "if",
+                  ["!=", "decision", ["quote", "run"]],
+                  [
+                    "block",
+                    ["define", "matchedSkip", ["??", "directMatch", "inheritedMatch"]],
+                    ["set!", "skipped", ["number/add", "skipped", 1]],
+                    [
+                      ".call",
+                      "outcomes",
+                      "push",
+                      {
+                        "detail": ["cond", [["!=", "matchedSkip", ["undefined"]], [".", "matchedSkip", "reason"]], ["else", ["quote", "skipped"]]],
+                        "overlay": [".", "overlay", "name"],
+                        "passed": true,
+                        "skipDecision": "decision",
+                        "skipPattern": ["cond", [["!=", "matchedSkip", ["undefined"]], [".", "matchedSkip", "pattern"]], ["else", ["undefined"]]],
+                        "testName": [".", "testCase", "name"]
+                      }
+                    ],
+                    ["continue"]
+                  ]
+                ],
+                ["define", "err", ["yield*", ["executeOverlayOnCase", "overlay", "testCase"]]],
+                ["define", "ok", ["=", "err", ["undefined"]]],
+                ["if", "ok", ["set!", "passed", ["number/add", "passed", 1]], ["set!", "failed", ["number/add", "failed", 1]]],
+                [
+                  ".call",
+                  "outcomes",
+                  "push",
+                  {
+                    "detail": ["??", "err", ["quote", "ok"]],
+                    "overlay": [".", "overlay", "name"],
+                    "passed": "ok",
+                    "skipDecision": ["quote", "run"],
+                    "testName": [".", "testCase", "name"]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "failed": "failed",
+            "ok": ["=", "failed", 0],
+            "outcomes": "outcomes",
+            "overlaysRun": "overlaysRun",
+            "passed": "passed",
+            "profile": "profile",
+            "skipped": "skipped"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "planSkipCleanup",
+      "export": true,
+      "doc": "Evaluates every direct (non-inherited) skip entry against matching cases and returns stale skip entries whose matching cases now pass, ready for automatic pruning.",
+      "params": [
+        ["configs", "readonly OverlayConfig[]"],
+        ["cases", "readonly OverlayCase[]", "DEFAULT_OVERLAY_CASES"]
+      ],
+      "returns": "Effect.Effect<readonly SkipCleanupSuggestion[]>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "suggestions", ["as", ["array/make"], "SkipCleanupSuggestion[]"]],
+        [
+          "for-of",
+          "overlay",
+          "configs",
+          [
+            "for-of",
+            "skip",
+            ["??", [".", "overlay", "skip_tests"], ["array/make"]],
+            [
+              "block",
+              ["define", "matched", [".call", "cases", "filter", ["lambda", [["c", "OverlayCase"]], ["matchesSkipEntry", "c", [".", "skip", "pattern"]]]]],
+              ["let", "allPassed", true, "boolean"],
+              [
+                "for-of",
+                "c",
+                "matched",
+                [
+                  "block",
+                  ["define", "err", ["yield*", ["executeOverlayOnCase", "overlay", "c"]]],
+                  ["if", ["!=", "err", ["undefined"]], ["set!", "allPassed", false]]
+                ]
+              ],
+              [
+                "if",
+                ["shouldPruneSkipEntry", false, ["number/greaterThan", [".", "matched", "length"], 0], "allPassed"],
+                [
+                  ".call",
+                  "suggestions",
+                  "push",
+                  {
+                    "fileName": [".", "overlay", "fileName"],
+                    "overlay": [".", "overlay", "name"],
+                    "pattern": [".", "skip", "pattern"],
+                    "reason": [".", "skip", "reason"]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "suggestions"]
+      ]
+    },
+    {
+      "name": "cleanupOverlaySkips",
+      "export": true,
+      "doc": "Identifies stale direct skips under configDir and, when write=true, prunes them from their JSON overlay files while leaving inherited skips untouched.",
+      "params": [
+        ["configDir", "string"],
+        ["cases", "readonly OverlayCase[]", "DEFAULT_OVERLAY_CASES"],
+        ["write", "boolean", false]
+      ],
+      "returns": "Effect.Effect<readonly SkipCleanupSuggestion[]>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "configs", ["loadOverlayConfigs", "configDir"]],
+        ["define", "suggestions", ["yield*", ["planSkipCleanup", "configs", "cases"]]],
+        ["if", ["or", ["not", "write"], ["=", [".", "suggestions", "length"], 0]], ["return", "suggestions"]],
+        ["define", "byFile", ["new", "Map<string, Set<string>>"]],
+        [
+          "for-of",
+          "s",
+          "suggestions",
+          [
+            "block",
+            ["define", "set", ["??", [".call", "byFile", "get", [".", "s", "fileName"]], ["new", "Set<string>"]]],
+            [".call", "set", "add", [".", "s", "pattern"]],
+            [".call", "byFile", "set", [".", "s", "fileName"], "set"]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [".call", "byFile", "entries"],
+          [
+            "block",
+            ["define", "fileName", ["index", "entry", 0]],
+            ["define", "patterns", ["index", "entry", 1]],
+            ["define", "absPath", ["join", "configDir", "fileName"]],
+            ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "absPath", ["quote", "utf8"]]], "Record<string, unknown>"]],
+            ["define", "existing", ["as", ["??", ["index", "raw", ["quote", "skip_tests"]], ["array/make"]], "readonly SkipEntry[]"]],
+            ["define", "kept", [".call", "existing", "filter", ["lambda", [["e", "SkipEntry"]], ["not", [".call", "patterns", "has", [".", "e", "pattern"]]]]]],
+            ["define", "updated", ["object/spread", ["...", "raw"], { "skip_tests": "kept" }]],
+            ["writeFileSync", "absPath", ["template", [".call", ["global", "JSON"], "stringify", "updated", ["null"], 2], ["quote", "\n"]]]
+          ]
+        ],
+        ["return", "suggestions"]
+      ]
+    }
+  ],
+  "theorems": []
+}

@@ -1,0 +1,559 @@
+{
+  "module": "metrics-plan-verifier",
+  "target": "packages/metrics/src/plan-verifier.ts",
+  "tier": "compiled-module",
+  "description": "DuckDB LogicalPlanVerifier and ClientContext::StatementVerification adapted to Lion: per-pass verification across rule compilation, Tarjan SCC stratification, Magic Sets adornment/guard rewrites, and wire/wire-DAG statement round-trip equivalence.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect", "Exit"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": ["run"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/profile",
+      "names": ["explainPlan"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/wire",
+      "names": [
+        "decodeWire",
+        "encodeWire",
+        "parseWire",
+        "parseWireDag",
+        "stringifyWire",
+        "stringifyWireDag"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/compile",
+      "names": ["bindVariables", "headsOf", "planLiterals"],
+      "typeNames": ["CompiledRule", "Literal"]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": ["LogicDatabase"]
+    },
+    {
+      "from": "@lionlang/core/logic/magic",
+      "names": ["rewriteQueries"]
+    },
+    {
+      "from": "@lionlang/core/logic/magic-kernel",
+      "names": ["MAGIC_TAG", "originalName", "REWRITTEN_PREFIX"]
+    },
+    {
+      "from": "@lionlang/core/logic/strata",
+      "names": ["dependencyEdges", "strataOf"]
+    },
+    {
+      "from": "@lionlang/core/logic/terms",
+      "names": ["Atom", "LogicVariable", "termVariables"]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": ["stdlib"]
+    },
+    {
+      "from": "./lion.ts",
+      "names": ["canonical"]
+    },
+    {
+      "from": "./verification-overlays-kernel.ts",
+      "names": ["isPlanPassSound"]
+    }
+  ],
+  "interfaces": {
+    "PlanDefect": "{\n  readonly detail: string;\n  readonly pass: \"compile-rules\" | \"strata-scc\" | \"magic-sets\" | \"wire-roundtrip\";\n  readonly subject: string;\n}",
+    "PassVerificationReport": "{\n  readonly checkedCount: number;\n  readonly defects: readonly PlanDefect[];\n  readonly ok: boolean;\n  readonly pass: \"compile-rules\" | \"strata-scc\" | \"magic-sets\" | \"wire-roundtrip\";\n}",
+    "FullPlanVerificationReport": "{\n  readonly ok: boolean;\n  readonly passes: readonly PassVerificationReport[];\n  readonly totalDefects: number;\n}"
+  },
+  "functions": [
+    {
+      "name": "pushDefect",
+      "export": false,
+      "params": [
+        ["defects", "PlanDefect[]"],
+        ["pass", "PlanDefect[\"pass\"]"],
+        ["subject", "string"],
+        ["detail", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "stmt",
+        [
+          ".call",
+          "defects",
+          "push",
+          { "detail": "detail", "pass": "pass", "subject": "subject" }
+        ]
+      ]
+    },
+    {
+      "name": "verifySingleCompiledRule",
+      "export": false,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["rule", "CompiledRule"],
+        ["defects", "PlanDefect[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "ruleName", [".", [".", [".", "rule", "head"], "relation"], "name"]],
+        [
+          "for-of",
+          "head",
+          ["headsOf", "rule"],
+          [
+            "block",
+            ["define", "hName", [".", [".", "head", "relation"], "name"]],
+            ["define", "relInfo", [".call", [".", "database", "relations"], "get", "hName"]],
+            [
+              "if",
+              ["=", "relInfo", ["undefined"]],
+              ["pushDefect", "defects", ["quote", "compile-rules"], "hName", ["quote", "rule head references undeclared relation"]],
+              [
+                "if",
+                ["!=", [".", [".", "head", "args"], "length"], [".", [".", "relInfo", "columns"], "length"]],
+                ["pushDefect", "defects", ["quote", "compile-rules"], "hName", ["quote", "rule head arity does not match declared relation columns"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "planned", ["planLiterals", [".", "rule", "body"]]],
+        [
+          "if",
+          ["!=", [".", "planned", "length"], [".", [".", "rule", "body"], "length"]],
+          ["pushDefect", "defects", ["quote", "compile-rules"], "ruleName", ["quote", "planLiterals changed body literal cardinality"]]
+        ],
+        ["define", "bound", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "lit",
+          [".", "rule", "body"],
+          [
+            "block",
+            [
+              "if",
+              ["instanceof", "lit", "Atom"],
+              [
+                "block",
+                ["define", "bRel", [".call", [".", "database", "relations"], "get", [".", [".", "lit", "relation"], "name"]]],
+                [
+                  "if",
+                  ["and", ["!=", "bRel", ["undefined"]], ["!=", [".", [".", "lit", "args"], "length"], [".", [".", "bRel", "columns"], "length"]]],
+                  ["pushDefect", "defects", ["quote", "compile-rules"], [".", [".", "lit", "relation"], "name"], ["quote", "body atom arity does not match declared relation columns"]]
+                ]
+              ]
+            ],
+            ["bindVariables", "lit", "bound"]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", [".", "rule", "invents"], ["undefined"]], ["=", [".", [".", "rule", "aggregates"], "length"], 0], ["not", [".", "rule", "equates"]]],
+          [
+            "for-of",
+            "arg",
+            [".", [".", "rule", "head"], "args"],
+            [
+              "for-of",
+              "vName",
+              ["termVariables", "arg"],
+              [
+                "if",
+                ["not", [".call", "bound", "has", "vName"]],
+                ["pushDefect", "defects", ["quote", "compile-rules"], "ruleName", ["template", ["quote", "head variable "], "vName", ["quote", " is not bound by rule body"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "verifyCompileRulesPass",
+      "export": true,
+      "doc": "Pass 1: Structurally verifies every compiled rule in database.rules for declared head/body arities, planLiterals cardinality preservation, and range-restricted head variable bindings.",
+      "params": [["database", "LogicDatabase"]],
+      "returns": "PassVerificationReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "defects", ["as", ["array/make"], "PlanDefect[]"]],
+        [
+          "for-of",
+          "rule",
+          [".", "database", "rules"],
+          ["verifySingleCompiledRule", "database", "rule", "defects"]
+        ],
+        [
+          "return",
+          {
+            "checkedCount": [".", [".", "database", "rules"], "length"],
+            "defects": "defects",
+            "ok": ["=", [".", "defects", "length"], 0],
+            "pass": ["quote", "compile-rules"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "verifyStrataSccPass",
+      "export": true,
+      "doc": "Pass 2: Structurally verifies Tarjan SCC stratification, explainPlan relation coverage, topological dependency ordering, and recursive SCC tagging.",
+      "params": [["database", "LogicDatabase"]],
+      "returns": "PassVerificationReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "defects", ["as", ["array/make"], "PlanDefect[]"]],
+        ["define", "plan", ["explainPlan", "database"]],
+        ["define", "edges", ["dependencyEdges", [".", "database", "rules"]]],
+        ["define", "strataMap", ["strataOf", [".", "database", "rules"]]],
+        ["define", "stratumIndex", ["new", "Map<string, number>"]],
+        [
+          "for-range",
+          "idx",
+          0,
+          [".", [".", "plan", "strata"], "length"],
+          [
+            "block",
+            ["define", "stratum", ["index", [".", "plan", "strata"], "idx"]],
+            ["if", ["=", "stratum", ["undefined"]], ["continue"]],
+            [
+              "if",
+              ["and", ["number/greaterThan", [".", [".", "stratum", "relations"], "length"], 1], ["not", [".", "stratum", "recursive"]]],
+              ["pushDefect", "defects", ["quote", "strata-scc"], [".call", [".", "stratum", "relations"], "join", ["quote", ","]], ["quote", "multi-relation SCC missing recursive flag"]]
+            ],
+            [
+              "for-of",
+              "relName",
+              [".", "stratum", "relations"],
+              [
+                "block",
+                [
+                  "if",
+                  [".call", "stratumIndex", "has", "relName"],
+                  ["pushDefect", "defects", ["quote", "strata-scc"], "relName", ["quote", "relation appears in multiple strata"]]
+                ],
+                [".call", "stratumIndex", "set", "relName", "idx"],
+                ["define", "selfEdges", [".call", "edges", "get", "relName"]],
+                [
+                  "if",
+                  ["and", ["!=", "selfEdges", ["undefined"]], [".call", "selfEdges", "has", "relName"], ["not", [".", "stratum", "recursive"]]],
+                  ["pushDefect", "defects", ["quote", "strata-scc"], "relName", ["quote", "self-recursive relation missing recursive flag"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "relName",
+          [".call", [".", "database", "relations"], "keys"],
+          [
+            "if",
+            ["not", [".call", "stratumIndex", "has", "relName"]],
+            ["pushDefect", "defects", ["quote", "strata-scc"], "relName", ["quote", "declared relation missing from explainPlan strata"]]
+          ]
+        ],
+        [
+          "for-of",
+          "edgeEntry",
+          [".call", "edges", "entries"],
+          [
+            "block",
+            ["define", "fromRel", ["index", "edgeEntry", 0]],
+            ["define", "targets", ["index", "edgeEntry", 1]],
+            ["define", "fromIdx", [".call", "stratumIndex", "get", "fromRel"]],
+            ["if", ["=", "fromIdx", ["undefined"]], ["continue"]],
+            [
+              "for-of",
+              "toRel",
+              "targets",
+              [
+                "block",
+                ["define", "toIdx", [".call", "stratumIndex", "get", "toRel"]],
+                [
+                  "if",
+                  ["and", ["!=", "toIdx", ["undefined"]], ["number/greaterThan", "toIdx", "fromIdx"]],
+                  ["pushDefect", "defects", ["quote", "strata-scc"], "fromRel", ["template", ["quote", "stratum order violated: depends on later stratum relation "], "toRel"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "stEntry",
+          [".call", "strataMap", "entries"],
+          [
+            "block",
+            ["define", "stRel", ["index", "stEntry", 0]],
+            ["define", "stVal", ["index", "stEntry", 1]],
+            [
+              "if",
+              ["=", [".", [".", "stVal", "rules"], "length"], 0],
+              ["pushDefect", "defects", ["quote", "strata-scc"], "stRel", ["quote", "strataOf entry contains zero rules"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "checkedCount": [".", [".", "plan", "strata"], "length"],
+            "defects": "defects",
+            "ok": ["=", [".", "defects", "length"], 0],
+            "pass": ["quote", "strata-scc"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildMagicProbeBody",
+      "export": false,
+      "params": [["database", "LogicDatabase"]],
+      "returns": "readonly Literal[] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "rule",
+          [".", "database", "rules"],
+          [
+            "block",
+            ["if", ["or", ["number/greaterThan", [".", [".", "rule", "aggregates"], "length"], 0], ["!=", [".", "rule", "invents"], ["undefined"]], [".", "rule", "equates"]], ["continue"]],
+            ["define", "rel", [".", [".", "rule", "head"], "relation"]],
+            ["if", ["=", [".", [".", "rel", "columns"], "length"], 0], ["continue"]],
+            ["define", "args", ["as", ["array/make", ["quote", "__magic_probe__"]], "unknown[]"]],
+            [
+              "for-range",
+              "i",
+              1,
+              [".", [".", "rel", "columns"], "length"],
+              [".call", "args", "push", ["new", "LogicVariable", ["template", ["quote", "?p"], "i"]]]
+            ],
+            ["return", ["array/make", ["new", "Atom", "rel", "args"]]]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "verifyMagicSetsPass",
+      "export": true,
+      "doc": "Pass 3: Structurally verifies Magic Sets query rewriting (adorned head recovery, magic guard presence on adorned rules, and base-fact shadow relation validity).",
+      "params": [
+        ["database", "LogicDatabase"],
+        ["probeBody", "readonly Literal[] | undefined", ["undefined"]]
+      ],
+      "returns": "PassVerificationReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "defects", ["as", ["array/make"], "PlanDefect[]"]],
+        ["define", "body", ["??", "probeBody", ["buildMagicProbeBody", "database"]]],
+        [
+          "if",
+          ["=", "body", ["undefined"]],
+          ["return", { "checkedCount": 0, "defects": "defects", "ok": true, "pass": ["quote", "magic-sets"] }]
+        ],
+        [
+          "define",
+          "magic",
+          [
+            "rewriteQueries",
+            [".", "database", "rules"],
+            ["array/make", "body"],
+            [
+              "lambda",
+              [["rel", "string"]],
+              [
+                "begin",
+                ["define", "factSet", [".call", [".", "database", "facts"], "get", "rel"]],
+                ["and", ["!=", "factSet", ["undefined"]], ["number/greaterThan", [".", "factSet", "size"], 0]]
+              ]
+            ],
+            ["lambda", [["_rel", "string"]], false]
+          ]
+        ],
+        [
+          "if",
+          ["=", "magic", ["undefined"]],
+          ["return", { "checkedCount": 0, "defects": "defects", "ok": true, "pass": ["quote", "magic-sets"] }]
+        ],
+        [
+          "if",
+          ["!=", [".", [".", "magic", "bodies"], "length"], 1],
+          ["pushDefect", "defects", ["quote", "magic-sets"], ["quote", "bodies"], ["quote", "magic rewrite changed query body count"]]
+        ],
+        [
+          "for-of",
+          "factRel",
+          [".", "magic", "facts"],
+          [
+            "if",
+            ["not", [".call", [".", "database", "relations"], "has", "factRel"]],
+            ["pushDefect", "defects", ["quote", "magic-sets"], "factRel", ["quote", "magic.facts references undeclared relation"]]
+          ]
+        ],
+        ["define", "magicPrefix", ["template", "REWRITTEN_PREFIX", "MAGIC_TAG"]],
+        [
+          "for-of",
+          "mRule",
+          [".", "magic", "rules"],
+          [
+            "block",
+            ["define", "hName", [".", [".", [".", "mRule", "head"], "relation"], "name"]],
+            ["define", "orig", ["originalName", "hName"]],
+            [
+              "if",
+              ["not", [".call", [".", "database", "relations"], "has", "orig"]],
+              ["pushDefect", "defects", ["quote", "magic-sets"], "hName", ["template", ["quote", "originalName("], "orig", ["quote", ") is not a declared relation"]]]
+            ],
+            [
+              "if",
+              ["and", ["not", [".", "mRule", "demand"]], [".call", "hName", "startsWith", "REWRITTEN_PREFIX"], ["not", [".call", "hName", "startsWith", "magicPrefix"]]],
+              [
+                "block",
+                [
+                  "define",
+                  "hasGuard",
+                  [
+                    ".call",
+                    [".", "mRule", "body"],
+                    "some",
+                    [
+                      "lambda",
+                      [["lit", "Literal"]],
+                      ["and", ["instanceof", "lit", "Atom"], [".call", [".", [".", "lit", "relation"], "name"], "startsWith", "magicPrefix"]]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["not", "hasGuard"],
+                  ["pushDefect", "defects", ["quote", "magic-sets"], "orig", ["quote", "adorned magic rule is missing its magic demand guard atom"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "checkedCount": [".", [".", "magic", "rules"], "length"],
+            "defects": "defects",
+            "ok": ["=", [".", "defects", "length"], 0],
+            "pass": ["quote", "magic-sets"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "verifyWireStatementRoundTrip",
+      "export": true,
+      "doc": "Pass 4: Round-trips both the statement AST and its evaluated result through encodeWire/decodeWire, stringifyWire/parseWire, and stringifyWireDag/parseWireDag, asserting exact structural and semantic equivalence.",
+      "params": [
+        ["program", "unknown"],
+        ["environment", "Readonly<Record<string, unknown>>", {}]
+      ],
+      "returns": "Effect.Effect<PassVerificationReport>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "defects", ["as", ["array/make"], "PlanDefect[]"]],
+        ["define", "origAstCanon", ["canonical", "program"]],
+        ["define", "decodedDirect", ["yield*", [".call", ["decodeWire", ["encodeWire", "program"]], "pipe", [".call", "Effect", "catch", ["lambda", ["err"], [".call", "Effect", "succeed", { "__wireErr": [".call", ["global", "String"], "call", ["null"], "err"] }]]]]]],
+        ["if", ["!=", ["canonical", "decodedDirect"], "origAstCanon"], ["pushDefect", "defects", ["quote", "wire-roundtrip"], ["quote", "ast-encode-decode"], ["quote", "encodeWire/decodeWire altered statement AST"]]],
+        ["define", "wireAstText", ["stringifyWire", "program"]],
+        ["define", "parsedAst", ["yield*", [".call", ["parseWire", "wireAstText"], "pipe", [".call", "Effect", "catch", ["lambda", ["err"], [".call", "Effect", "succeed", { "__wireErr": [".call", ["global", "String"], "call", ["null"], "err"] }]]]]]],
+        ["if", ["!=", ["canonical", "parsedAst"], "origAstCanon"], ["pushDefect", "defects", ["quote", "wire-roundtrip"], ["quote", "ast-wire-string"], ["quote", "stringifyWire/parseWire altered statement AST"]]],
+        ["define", "dagAstText", ["stringifyWireDag", "program"]],
+        ["define", "parsedDagAst", ["yield*", [".call", ["parseWireDag", "dagAstText"], "pipe", [".call", "Effect", "catch", ["lambda", ["err"], [".call", "Effect", "succeed", { "__wireErr": [".call", ["global", "String"], "call", ["null"], "err"] }]]]]]],
+        ["if", ["!=", ["canonical", "parsedDagAst"], "origAstCanon"], ["pushDefect", "defects", ["quote", "wire-roundtrip"], ["quote", "ast-wire-dag"], ["quote", "stringifyWireDag/parseWireDag altered statement AST"]]],
+        ["define", "env", ["object/spread", ["...", "stdlib"], ["...", "environment"]]],
+        ["define", "origEval", ["yield*", [".call", "Effect", "exit", ["run", "program", "env", { "database": ["new", "LogicDatabase"] }]]]],
+        ["define", "rtEval", ["yield*", [".call", "Effect", "exit", ["run", "parsedAst", "env", { "database": ["new", "LogicDatabase"] }]]]],
+        [
+          "if",
+          ["!=", [".call", "Exit", "isSuccess", "origEval"], [".call", "Exit", "isSuccess", "rtEval"]],
+          ["pushDefect", "defects", ["quote", "wire-roundtrip"], ["quote", "eval-exit"], ["quote", "round-tripped statement diverged in success/failure status"]],
+          [
+            "if",
+            ["and", [".call", "Exit", "isSuccess", "origEval"], [".call", "Exit", "isSuccess", "rtEval"]],
+            [
+              "block",
+              ["define", "v1", [".", "origEval", "value"]],
+              ["define", "v2", [".", "rtEval", "value"]],
+              ["if", ["!=", ["canonical", "v1"], ["canonical", "v2"]], ["pushDefect", "defects", ["quote", "wire-roundtrip"], ["quote", "eval-value"], ["quote", "round-tripped statement produced different evaluated value"]]],
+              ["define", "valWire", ["yield*", [".call", ["parseWire", ["stringifyWire", "v1"]], "pipe", [".call", "Effect", "catch", ["lambda", ["err"], [".call", "Effect", "succeed", { "__wireErr": [".call", ["global", "String"], "call", ["null"], "err"] }]]]]]],
+              ["if", ["!=", ["canonical", "valWire"], ["canonical", "v1"]], ["pushDefect", "defects", ["quote", "wire-roundtrip"], ["quote", "value-wire"], ["quote", "stringifyWire/parseWire altered evaluated value"]]],
+              ["define", "valDag", ["yield*", [".call", ["parseWireDag", ["stringifyWireDag", "v1"]], "pipe", [".call", "Effect", "catch", ["lambda", ["err"], [".call", "Effect", "succeed", { "__wireErr": [".call", ["global", "String"], "call", ["null"], "err"] }]]]]]],
+              ["if", ["!=", ["canonical", "valDag"], ["canonical", "v1"]], ["pushDefect", "defects", ["quote", "wire-roundtrip"], ["quote", "value-wire-dag"], ["quote", "stringifyWireDag/parseWireDag altered evaluated value"]]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "checkedCount": 5,
+            "defects": "defects",
+            "ok": ["=", [".", "defects", "length"], 0],
+            "pass": ["quote", "wire-roundtrip"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "verifyAllPlanPasses",
+      "export": true,
+      "doc": "Evaluates a Lion program into a fresh LogicDatabase and executes all four per-pass verification stages (compile-rules, strata-scc, magic-sets, wire-roundtrip), gating overall soundness on isPlanPassSound.",
+      "params": [
+        ["program", "unknown"],
+        ["environment", "Readonly<Record<string, unknown>>", {}]
+      ],
+      "returns": "Effect.Effect<FullPlanVerificationReport>",
+      "runtimeOnly": true,
+      "body": [
+        "effect/gen",
+        ["define", "db", ["new", "LogicDatabase"]],
+        ["define", "env", ["object/spread", ["...", "stdlib"], ["...", "environment"]]],
+        ["yield*", [".call", "Effect", "exit", ["run", "program", "env", { "database": "db" }]]],
+        ["define", "p1", ["verifyCompileRulesPass", "db"]],
+        ["define", "p2", ["verifyStrataSccPass", "db"]],
+        ["define", "p3", ["verifyMagicSetsPass", "db"]],
+        ["define", "p4", ["yield*", ["verifyWireStatementRoundTrip", "program", "environment"]]],
+        ["define", "passes", ["array/make", "p1", "p2", "p3", "p4"]],
+        [
+          "define",
+          "totalDefects",
+          [
+            "number/add",
+            ["number/add", [".", [".", "p1", "defects"], "length"], [".", [".", "p2", "defects"], "length"]],
+            ["number/add", [".", [".", "p3", "defects"], "length"], [".", [".", "p4", "defects"], "length"]]
+          ]
+        ],
+        [
+          "define",
+          "ok",
+          [
+            "isPlanPassSound",
+            [".", [".", "p1", "defects"], "length"],
+            [".", [".", "p2", "defects"], "length"],
+            [".", [".", "p3", "defects"], "length"],
+            [".", [".", "p4", "defects"], "length"]
+          ]
+        ],
+        ["return", { "ok": "ok", "passes": "passes", "totalDefects": "totalDefects" }]
+      ]
+    }
+  ],
+  "theorems": []
+}

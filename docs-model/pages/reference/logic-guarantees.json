@@ -656,7 +656,8 @@
                     "What the database has derived for earlier queries never changes an answer: a query gives what it would give on a database that has derived nothing yet.",
                     "A snapshot, evaluated into an empty database, gives the same answers as the database it was taken from, and taking a snapshot of that gives the same program.",
                     "The relation option `\"schema\"` and the invariant it stands for keep the same changes, with the same messages, and are saved as the same snapshot.",
-                    "What rules derive is kept, and brought up to date when facts or rules change; what is kept is what evaluation from nothing would give."
+                    "What rules derive is kept, and brought up to date when facts or rules change; what is kept is what evaluation from nothing would give.",
+                    "Lion continuously cross-checks these equivalences across declarative JSON verification overlays in `test/configs/` (compiled vs `metaEval` interpreter, goal-directed Magic Sets on/off, wire and wire-DAG round-trip, forced `LsmSpine` spill, and warnings-as-errors), per-pass plan verification, and SQLancer-style NoREC/TLP metamorphic Datalog oracles via `bun run verify-overlays`."
                   ]
                 }
               ]

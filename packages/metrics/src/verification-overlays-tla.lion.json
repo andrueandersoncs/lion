@@ -1,0 +1,332 @@
+[
+  "begin",
+  [
+    "define",
+    "tlp_partition_conservation_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?total", "?pos", "?neg", "?overlap"],
+          [
+            "and",
+            ["schema/fits?", "?total", "value/integer?"],
+            ["schema/fits?", "?pos", "value/integer?"],
+            ["schema/fits?", "?neg", "value/integer?"],
+            ["schema/fits?", "?overlap", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?pos", 0],
+            ["number/greaterThanOrEqualTo", "?neg", 0],
+            ["=", "?overlap", 0],
+            ["=", ["number/add", "?pos", "?neg"], "?total"],
+            [
+              "or",
+              ["number/greaterThan", "?pos", "?total"],
+              ["number/greaterThan", "?neg", "?total"],
+              ["number/lessThan", "?total", 0]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "trichotomy_partition_smt_proof",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "lt", 0],
+            ["number/greaterThanOrEqualTo", "eq", 0],
+            ["number/greaterThanOrEqualTo", "gt", 0],
+            ["=", ["number/add", "lt", ["number/add", "eq", "gt"]], "total"],
+            ["number/greaterThan", ["number/add", "lt", "eq"], "total"]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "eq": "int",
+            "gt": "int",
+            "lt": "int",
+            "total": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "overlay_matrix_ci_bounds",
+    [
+      "proof/bounds",
+      ["number/add", "?pr_overlays", "?nightly_overlays"],
+      [
+        "and",
+        ["schema/fits?", "?pr_overlays", "value/integer?"],
+        ["schema/fits?", "?nightly_overlays", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?pr_overlays", 1],
+        ["number/lessThanOrEqualTo", "?pr_overlays", 5],
+        ["number/greaterThanOrEqualTo", "?nightly_overlays", 0],
+        ["number/lessThanOrEqualTo", "?nightly_overlays", 3]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "overlay_matrix_ci_bounds_valid",
+    ["proof/valid?", "overlay_matrix_ci_bounds", { "atLeast": 1, "atMost": 8 }]
+  ],
+  [
+    "define",
+    "overlay_skip_hygiene_safety_invariant",
+    [
+      "proof/invariant",
+      {
+        "vars": {
+          "reasoned_skips": "value/integer?",
+          "unreasoned_skips": "value/integer?",
+          "pruned_skips": "value/integer?",
+          "verified_passes": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "reasoned_skips"], 0],
+            ["=", ["object/get", "s", "unreasoned_skips"], 0],
+            ["=", ["object/get", "s", "pruned_skips"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "verified_passes"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "reasoned_skips"], ["number/add", ["object/get", "s", "reasoned_skips"], 1]],
+              ["=", ["object/get", "s2", "unreasoned_skips"], ["object/get", "s", "unreasoned_skips"]],
+              ["=", ["object/get", "s2", "pruned_skips"], ["object/get", "s", "pruned_skips"]],
+              ["=", ["object/get", "s2", "verified_passes"], ["object/get", "s", "verified_passes"]]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "reasoned_skips"], 1],
+              ["=", ["object/get", "s2", "reasoned_skips"], ["number/subtract", ["object/get", "s", "reasoned_skips"], 1]],
+              ["=", ["object/get", "s2", "unreasoned_skips"], ["object/get", "s", "unreasoned_skips"]],
+              ["=", ["object/get", "s2", "pruned_skips"], ["number/add", ["object/get", "s", "pruned_skips"], 1]],
+              ["=", ["object/get", "s2", "verified_passes"], ["number/add", ["object/get", "s", "verified_passes"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "reasoned_skips"], ["object/get", "s", "reasoned_skips"]],
+              ["=", ["object/get", "s2", "unreasoned_skips"], ["object/get", "s", "unreasoned_skips"]],
+              ["=", ["object/get", "s2", "pruned_skips"], ["object/get", "s", "pruned_skips"]],
+              ["=", ["object/get", "s2", "verified_passes"], ["number/add", ["object/get", "s", "verified_passes"], 1]]
+            ]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "reasoned_skips"], 0],
+            ["=", ["object/get", "s", "unreasoned_skips"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "pruned_skips"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "verified_passes"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "unreasoned_skips"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "reasoned_skips"], 0]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "unreasoned_skip_injected_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "vars": {
+          "skip_reason_len": "value/integer?",
+          "unreasoned_skips": "value/integer?"
+        },
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "skip_reason_len"], 12],
+            ["=", ["object/get", "s", "unreasoned_skips"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "skip_reason_len"], 0],
+              ["=", ["object/get", "s2", "unreasoned_skips"], ["object/get", "s", "unreasoned_skips"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "skip_reason_len"], 0],
+              ["=", ["object/get", "s2", "skip_reason_len"], 0],
+              ["=", ["object/get", "s2", "unreasoned_skips"], ["number/add", ["object/get", "s", "unreasoned_skips"], 1]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "unreasoned_skips"], 0]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "overlay_lifecycle_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["boolean/and", ["=", "action", "start_pr_overlay"], ["=", "s", "clean"]], "running_pr"],
+        [["boolean/and", ["=", "action", "start_nightly_overlay"], ["=", "s", "clean"]], "running_nightly"],
+        [["boolean/and", ["=", "action", "detect_stale_skip"], ["=", "s", "running_pr"]], "stale_skip_detected"],
+        [["boolean/and", ["=", "action", "detect_stale_skip"], ["=", "s", "running_nightly"]], "stale_skip_detected"],
+        [["boolean/and", ["=", "action", "defer_cleanup"], ["=", "s", "stale_skip_detected"]], "stale_skip_detected"],
+        [["boolean/and", ["=", "action", "prune_passing_skip"], ["=", "s", "stale_skip_detected"]], "pruning_skips"],
+        [["boolean/and", ["=", "action", "seal_clean"], ["=", "s", "pruning_skips"]], "clean"],
+        [["boolean/and", ["=", "action", "finish_clean"], ["=", "s", "running_pr"]], "clean"],
+        [["boolean/and", ["=", "action", "finish_clean"], ["=", "s", "running_nightly"]], "clean"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "overlay_lifecycle_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "clean"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "clean"], ["=", "a2", "clean"]],
+              ["and", ["=", "a1", "clean"], ["=", "a2", "verifying"]],
+              ["and", ["=", "a1", "verifying"], ["=", "a2", "verifying"]],
+              ["and", ["=", "a1", "verifying"], ["=", "a2", "clean"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "start_pr_overlay",
+            "start_nightly_overlay",
+            "detect_stale_skip",
+            "defer_cleanup",
+            "prune_passing_skip",
+            "seal_clean",
+            "finish_clean"
+          ],
+          "init": ["array/make", "clean"],
+          "step": "overlay_lifecycle_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "clean"], "clean"], ["else", "verifying"]]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "skip_cleanup_liveness_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "start_pr_overlay",
+          "start_nightly_overlay",
+          "detect_stale_skip",
+          "defer_cleanup",
+          "prune_passing_skip",
+          "seal_clean",
+          "finish_clean"
+        ],
+        "init": ["array/make", "clean"],
+        "p": ["lambda", ["s"], ["=", "s", "stale_skip_detected"]],
+        "q": ["lambda", ["s"], ["=", "s", "clean"]],
+        "step": "overlay_lifecycle_step",
+        "wf": ["array/make", "prune_passing_skip", "seal_clean"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "skip_cleanup_liveness_no_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": [
+          "array/make",
+          "start_pr_overlay",
+          "start_nightly_overlay",
+          "detect_stale_skip",
+          "defer_cleanup",
+          "prune_passing_skip",
+          "seal_clean",
+          "finish_clean"
+        ],
+        "init": ["array/make", "clean"],
+        "p": ["lambda", ["s"], ["=", "s", "stale_skip_detected"]],
+        "q": ["lambda", ["s"], ["=", "s", "clean"]],
+        "step": "overlay_lifecycle_step"
+      }
+    ]
+  ],
+  {
+    "tlp_partition_proved": ["object/get", "tlp_partition_conservation_proof", "proved"],
+    "tlp_partition_valid": ["proof/valid?", "tlp_partition_conservation_proof"],
+    "trichotomy_smt_proved": ["=", ["object/get", "trichotomy_partition_smt_proof", "satisfiable"], false],
+    "trichotomy_smt_valid": ["proof/valid?", ["object/get", "trichotomy_partition_smt_proof", "proof"]],
+    "ci_bounds_valid": "overlay_matrix_ci_bounds_valid",
+    "safety_invariant_proved": ["object/get", "overlay_skip_hygiene_safety_invariant", "proved"],
+    "safety_invariant_valid": ["proof/valid?", ["object/get", "overlay_skip_hygiene_safety_invariant", "proof"]],
+    "injected_bug_bmc_caught": ["boolean/not", ["object/get", "unreasoned_skip_injected_bug_bmc", "proved"]],
+    "injected_bug_bmc_trace_len": ["array/length", ["object/get", "unreasoned_skip_injected_bug_bmc", "trace"]],
+    "refines_proved": ["object/get", "overlay_lifecycle_refines", "refines"],
+    "refines_valid": ["proof/valid?", "overlay_lifecycle_refines"],
+    "liveness_wf_proved": ["object/get", "skip_cleanup_liveness_wf", "holds"],
+    "liveness_wf_valid": ["proof/valid?", "skip_cleanup_liveness_wf"],
+    "liveness_no_wf_proved": ["object/get", "skip_cleanup_liveness_no_wf", "holds"]
+  }
+]

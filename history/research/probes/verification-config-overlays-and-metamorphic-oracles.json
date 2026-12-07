@@ -1,0 +1,154 @@
+[
+  {
+    "area": "tests",
+    "case": "verification-overlays-kernel-and-tla",
+    "program": [
+      "begin",
+      ["define", "src_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "has_k", ["array/includes?", "src_files", ["quote", "packages/metrics/src/verification-overlays-kernel.ts"]]],
+      ["define", "has_tla", ["array/includes?", "src_files", ["quote", "packages/metrics/src/verification-overlays-tla.lion.json"]]],
+      [
+        "cond",
+        [
+          ["and", "has_k", "has_tla"],
+          [
+            "begin",
+            ["define", "exps", ["repo/exports", ["quote", "packages/metrics/src/verification-overlays-kernel.ts"]]],
+            ["define", "tla", ["repo/read", ["quote", "packages/metrics/src/verification-overlays-tla.lion.json"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "exps", ["quote", "shouldRunOverlayInProfile"]],
+                  ["array/includes?", "exps", ["quote", "hasValidSkipReason"]],
+                  ["array/includes?", "exps", ["quote", "shouldPruneSkipEntry"]],
+                  ["array/includes?", "exps", ["quote", "isTlpPartitionConsistent"]],
+                  ["array/includes?", "exps", ["quote", "isTrichotomyPartitionConsistent"]],
+                  ["array/includes?", "exps", ["quote", "isNorecConsistent"]],
+                  ["array/includes?", "exps", ["quote", "isPlanPassSound"]],
+                  ["repo/includes-tokens?", "tla", ["quote", ["proof/prove", "proof/smt", "proof/bounds", "proof/invariant", "proof/bmc", "proof/liveness", "proof/refines", "proof/valid?"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "tests",
+    "case": "declarative-test-config-overlays",
+    "program": [
+      "begin",
+      ["define", "cfg_files", ["repo/files", ["quote", "test/configs/*.json"]]],
+      ["define", "src_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "pkg_files", ["repo/files", ["quote", "packages/metrics"]]],
+      ["define", "has_mod", ["array/includes?", "src_files", ["quote", "packages/metrics/src/verification-overlays.ts"]]],
+      ["define", "has_cli", ["array/includes?", "pkg_files", ["quote", "packages/metrics/verify-overlays.ts"]]],
+      [
+        "cond",
+        [
+          ["and", ["number/greaterThan", ["array/length", "cfg_files"], 5], "has_mod", "has_cli"],
+          [
+            "begin",
+            ["define", "exps", ["repo/exports", ["quote", "packages/metrics/src/verification-overlays.ts"]]],
+            ["define", "cli", ["repo/read", ["quote", "packages/metrics/verify-overlays.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "exps", ["quote", "loadOverlayConfigs"]],
+                  ["array/includes?", "exps", ["quote", "validateOverlayConfig"]],
+                  ["array/includes?", "exps", ["quote", "resolveEffectiveSkips"]],
+                  ["array/includes?", "exps", ["quote", "runOverlayMatrix"]],
+                  ["array/includes?", "exps", ["quote", "planSkipCleanup"]],
+                  ["array/includes?", "exps", ["quote", "cleanupOverlaySkips"]],
+                  ["repo/includes-tokens?", "cli", ["quote", ["assertKnownFlags", "cleanup-skips"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "tests",
+    "case": "per-pass-plan-and-roundtrip-verifier",
+    "program": [
+      "begin",
+      ["define", "src_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "has_mod", ["array/includes?", "src_files", ["quote", "packages/metrics/src/plan-verifier.ts"]]],
+      [
+        "cond",
+        [
+          "has_mod",
+          [
+            "begin",
+            ["define", "exps", ["repo/exports", ["quote", "packages/metrics/src/plan-verifier.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "exps", ["quote", "verifyCompileRulesPass"]],
+                  ["array/includes?", "exps", ["quote", "verifyStrataSccPass"]],
+                  ["array/includes?", "exps", ["quote", "verifyMagicSetsPass"]],
+                  ["array/includes?", "exps", ["quote", "verifyWireStatementRoundTrip"]],
+                  ["array/includes?", "exps", ["quote", "verifyAllPlanPasses"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "tests",
+    "case": "metamorphic-norec-tlp-datalog-oracles",
+    "program": [
+      "begin",
+      ["define", "src_files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "has_mod", ["array/includes?", "src_files", ["quote", "packages/metrics/src/metamorphic-oracles.ts"]]],
+      [
+        "cond",
+        [
+          "has_mod",
+          [
+            "begin",
+            ["define", "exps", ["repo/exports", ["quote", "packages/metrics/src/metamorphic-oracles.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "exps", ["quote", "runTlpOracle"]],
+                  ["array/includes?", "exps", ["quote", "runTlpTrichotomyOracle"]],
+                  ["array/includes?", "exps", ["quote", "runTlpAggregateOracle"]],
+                  ["array/includes?", "exps", ["quote", "runNorecOracle"]],
+                  ["array/includes?", "exps", ["quote", "runMetamorphicSuite"]],
+                  ["array/includes?", "exps", ["quote", "DEFAULT_METAMORPHIC_CASES"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
