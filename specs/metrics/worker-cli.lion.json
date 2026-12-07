@@ -54,14 +54,6 @@
       ]
     },
     {
-      "from": "../../cli/src/agent-coord-sqlite.ts",
-      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
-      "names": [
-        "releaseCoordSessionLocks",
-        "upsertCoordSession"
-      ]
-    },
-    {
       "from": "../../agent/src/runtime.ts",
       "typeNames": [
         "AgentPhaseLatency",
@@ -84,13 +76,6 @@
       "from": "./git-env.ts",
       "names": [
         "cleanGitEnv"
-      ]
-    },
-    {
-      "from": "./worktree-lifecycle.ts",
-      "names": [
-        "ensureWorktreeDepsInstalledAsync",
-        "removeWorktreeCleanly"
       ]
     },
     {
@@ -281,6 +266,20 @@
       "from": "../../agent/src/guardrail-utility-kernel.ts",
       "names": [
         "shouldDistillContrastiveBounce"
+      ]
+    },
+    {
+      "from": "./worktree-lifecycle.ts",
+      "names": [
+        "ensureWorktreeDepsInstalledAsync",
+        "removeWorktreeCleanly"
+      ]
+    },
+    {
+      "from": "@lionlang/cli/runtime",
+      "names": [
+        "releaseCoordSessionLocks",
+        "upsertCoordSession"
       ]
     }
   ],

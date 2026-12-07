@@ -16,7 +16,7 @@
     },
     {
       "name": "isKnownTypesafeMember",
-      "doc": "Returns true iff member is one of the documented TypeSafe Lion module bindings.",
+      "doc": "Returns true iff member is one of the 11 documented TypeSafe Lion module bindings.",
       "params": [["member", "string"]],
       "returns": "boolean",
       "body": [
@@ -26,7 +26,12 @@
         ["value/equals?", "member", "choice"],
         ["value/equals?", "member", "score"],
         ["value/equals?", "member", "system-one"],
-        ["value/equals?", "member", "models"]
+        ["value/equals?", "member", "models"],
+        ["value/equals?", "member", "abstain"],
+        ["value/equals?", "member", "driftAudit"],
+        ["value/equals?", "member", "graduate"],
+        ["value/equals?", "member", "snapshotFallback"],
+        ["value/equals?", "member", "wilson"]
       ]
     },
     {

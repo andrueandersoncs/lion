@@ -5,20 +5,21 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { randomBytes, timingSafeEqual } from "node:crypto";
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { randomBytes } from "node:crypto";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import { createRexClient, defaultRexSocketPath, removeRexLuaConfig, type RexClient, setupRexLuaConfig, verifyRexLiveContracts } from "./client.ts";
 import { type RexCanvasEdgeFact, type RexCanvasTileFact, RexWorkspaceConductor } from "./conductor.ts";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode } from "./loopback-http-kernel.ts";
 import { renderLionRexLuaPlugin } from "./lua-kernel.ts";
-import { chooseRexAttachmentTier, isControlFrameWithinCeiling, isDataFrameWithinCeiling, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_MIRROR_PER_PANE_BYTES, REX_MIRROR_TOTAL_BYTES, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV } from "./protocol-kernel.ts";
+import { chooseRexAttachmentTier, isDataFrameWithinCeiling, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_MIRROR_PER_PANE_BYTES, REX_MIRROR_TOTAL_BYTES, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV } from "./protocol-kernel.ts";
 import { capVtChunk, chooseVtStreamMode, REX_VT_BUFFER_MAX_BYTES, stripUnsafeOsc52 } from "./vt-kernel.ts";
 import { classifyPtyTransportState, extractWsAuthTokenFromSubprotocol, hasTerminalV1Subprotocol, REX_BRIDGE_PTY_FRAME_DELTA, REX_BRIDGE_PTY_FRAME_MODE, REX_BRIDGE_PTY_FRAME_SNAPSHOT, REX_DATA_SUBPROTOCOL, REX_PTY_CHUNK_MAX_BYTES, REX_PTY_FLUSH_INTERVAL_MS, REX_PTY_TARGET_LATENCY_MS } from "./pty-stream-kernel.ts";
 import { computeWsAcceptKey, createWsFrameDecoder, encodeBridgePtyFrame, encodeWsFrame, openRexDataStream, type RexDataEndpoint, type RexDataStreamHandle, sanitizePtyDeltaChunk } from "./pty-stream-transport.ts";
 import { parseServerFlagList, type RexFederatedHostView, splitFederatedId } from "./federation-kernel.ts";
 import { createRexFederationRegistry, type RexHostSwitchResult } from "./federation-registry.ts";
+import { isLoopbackHost, listenHttpServer, readBodyBounded, timingSafeTokenEqual } from "./host-http.ts";
 
 export interface RexBridgeOptions {
   readonly activeServer?: string;
@@ -68,45 +69,11 @@ const BLOCK_ACTION_RE = /^\/rex\/block\/([^/]+)\/([^/]+)\/(format|write|focus|st
 
 const BLOCK_PTY_WS_RE = /^\/rex\/block\/([^/]+)\/([^/]+)\/pty$/;
 
-export const listenHttpServer = (server: Server, port: number, host: string): Promise<void> =>
-  new Promise<void>(((resolve, reject) => {
-  server.once("error", reject);
-  return server.listen(port, host, (() => resolve()));
-}));
-
-const isLocalBindHost = (host: string): boolean =>
-  ((host === "127.0.0.1") || (host === "::1")) || (host === "localhost");
-
-const readBodyBounded = async (req: IncomingMessage, maxBytes: number): Promise<string> =>
-  new Promise(((resolve, reject) => {
-  const chunks = [] as Buffer[];
-  let total = 0;
-  req.on("data", ((chunk: Buffer) => {
-  total += chunk.byteLength;
-  if ((total > maxBytes) || !(isControlFrameWithinCeiling(total))) {
-    {
-      reject(new Error(`Request body exceeded ${maxBytes} byte ceiling`));
-      req.destroy();
-      return;
-    }
-  }
-  return chunks.push(chunk);
-}));
-  req.on("end", (() => resolve((Buffer.concat(chunks)).toString("utf8"))));
-  return req.on("error", reject);
-}));
-
 const sendJson = (res: ServerResponse, status: number, body: unknown, corsOrigin?: string): void => {
   const payload = JSON.stringify(body);
   const hdrs = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY", ...((corsOrigin !== undefined ? { "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-origin": corsOrigin, "vary": "Origin" } : {  })) };
   res.writeHead(status, hdrs);
   res.end(payload);
-};
-
-const tokensMatch = (expected: string, actual: string): boolean => {
-  const a = Buffer.from(expected, "utf8");
-  const b = Buffer.from(actual, "utf8");
-  return (a.byteLength === b.byteLength) && timingSafeEqual(a, b);
 };
 
 const extractToken = (req: IncomingMessage): string => {
@@ -277,7 +244,7 @@ const attachPtySocketSession = async (socket: Duplex, head: Buffer, wsKey: strin
 
 export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<RexBridgeHandle> => {
   const host = options.host ?? "127.0.0.1";
-  if (!(isLocalBindHost(host))) {
+  if (!(isLoopbackHost(host))) {
     {
       throw new Error(`Refusing to bind Rex bridge on non-loopback host "${host}". Use Tailscale Serve or an SSH tunnel in front of 127.0.0.1.`);
     }
@@ -662,7 +629,7 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const isPreflight = req.method === "OPTIONS";
   const isHealth = (pathname === "/rex/health") && (req.method === "GET");
   const requireAuth = !(isPreflight) && !(isHealth);
-  const tokenOk = requireAuth ? tokensMatch(authToken, extractToken(req)) : true;
+  const tokenOk = requireAuth ? timingSafeTokenEqual(authToken, extractToken(req)) : true;
   const verdict = classifyLoopbackHttpAdmission(hostOk, crossSite, hasOrigin, originSame, originAllowedCors, requireAuth, tokenOk);
   if (verdict !== "admit") {
     {
@@ -724,7 +691,7 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   const bearerTok = extractToken(req);
   const subprotoTok = extractWsAuthTokenFromSubprotocol(wsProtoHdr);
   const presentedTok = bearerTok.length > 0 ? bearerTok : subprotoTok;
-  const tokenOk = tokensMatch(authToken, presentedTok);
+  const tokenOk = timingSafeTokenEqual(authToken, presentedTok);
   const verdict = classifyLoopbackHttpAdmission(hostOk, crossSite, hasOrigin, originSame, originAllowedCors, true, tokenOk);
   if (verdict !== "admit") {
     {

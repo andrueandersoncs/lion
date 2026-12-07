@@ -29,8 +29,8 @@
   [
     "relation",
     "rex_callback_event",
-    ["seq", "block_id", "session_id", "source", "payload"],
-    { "key": ["seq"] }
+    ["id", "session_id", "block_id", "source", "payload", "ts"],
+    { "key": ["id"] }
   ],
   [
     "relation",

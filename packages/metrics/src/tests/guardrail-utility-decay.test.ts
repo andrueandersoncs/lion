@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   classifyGuardrailHealth,
@@ -7,7 +8,6 @@ import {
   shouldAutoFlagDemotion,
   shouldDistillContrastiveBounce,
 } from "../../../agent/src/guardrail-utility-kernel.ts";
-import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
 import { isAllowedOpsAction } from "../ops-kernel.ts";
 import {
   buildAutoDistilledWorkerMemoryProgram,

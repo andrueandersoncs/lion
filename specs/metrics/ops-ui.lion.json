@@ -44,7 +44,7 @@
       ]
     },
     {
-      "from": "../../cli/src/admission.ts",
+      "from": "@lionlang/cli/runtime",
       "names": [
         "classifyLoopbackHttpAdmission",
         "isAllowedCorsOrigin",
@@ -52,6 +52,9 @@
         "isExactLoopbackHostHeader",
         "isSameLoopbackOrigin",
         "parseCookieValue"
+      ],
+      "typeNames": [
+        "LionRuntimeSession"
       ]
     },
     {
@@ -76,12 +79,6 @@
       "from": "effect",
       "names": [
         "Effect"
-      ]
-    },
-    {
-      "from": "../../cli/src/mcp.ts",
-      "typeNames": [
-        "LionRuntimeSession"
       ]
     },
     {
@@ -497,9 +494,9 @@
             "gemini-4-neon-high"
           ],
           "researchRunner": [
-              "quote",
-              "lion"
-            ],
+            "quote",
+            "lion"
+          ],
           "researchScheduleMin": [
             "quote",
             "60"
@@ -547,9 +544,9 @@
           ],
           "workerOnce": true,
           "workerRunner": [
-              "quote",
-              "lion"
-            ],
+            "quote",
+            "lion"
+          ],
           "workerStrictProcedure": true,
           "workerTimeoutSec": [
             "quote",
@@ -647,14 +644,42 @@
           "paths",
           [
             "array/make",
-            ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/formal-spec.lion.json"]],
-            ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/tla-model.lion.json"]]
+            [
+              "resolveLionProgramPath",
+              "repoRoot",
+              [
+                "quote",
+                "packages/metrics/ops/formal-spec.lion.json"
+              ]
+            ],
+            [
+              "resolveLionProgramPath",
+              "repoRoot",
+              [
+                "quote",
+                "packages/metrics/ops/tla-model.lion.json"
+              ]
+            ]
           ]
         ],
-        ["define", "proofsDir", ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/proofs"]]],
+        [
+          "define",
+          "proofsDir",
+          [
+            "resolveLionProgramPath",
+            "repoRoot",
+            [
+              "quote",
+              "packages/metrics/ops/proofs"
+            ]
+          ]
+        ],
         [
           "if",
-          ["existsSync", "proofsDir"],
+          [
+            "existsSync",
+            "proofsDir"
+          ],
           [
             "begin",
             [
@@ -664,9 +689,29 @@
                 ".call",
                 [
                   ".call",
-                  ["readdirSync", "proofsDir"],
+                  [
+                    "readdirSync",
+                    "proofsDir"
+                  ],
                   "filter",
-                  ["lambda", [["entry", "string"]], [".call", "entry", "endsWith", ["quote", ".lion.json"]]]
+                  [
+                    "lambda",
+                    [
+                      [
+                        "entry",
+                        "string"
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "entry",
+                      "endsWith",
+                      [
+                        "quote",
+                        ".lion.json"
+                      ]
+                    ]
+                  ]
                 ],
                 "sort"
               ]
@@ -675,11 +720,23 @@
               "for-of",
               "shard",
               "shards",
-              [".call", "paths", "push", ["join", "proofsDir", "shard"]]
+              [
+                ".call",
+                "paths",
+                "push",
+                [
+                  "join",
+                  "proofsDir",
+                  "shard"
+                ]
+              ]
             ]
           ]
         ],
-        ["return", "paths"]
+        [
+          "return",
+          "paths"
+        ]
       ]
     },
     {

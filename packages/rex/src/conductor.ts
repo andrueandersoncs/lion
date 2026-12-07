@@ -190,18 +190,23 @@ export class RexWorkspaceConductor {
 
   async recordCallback(input: {
     readonly blockId: string;
+    readonly id?: string;
     readonly payload: unknown;
     readonly sessionId: string;
     readonly source: string;
+    readonly timestampMs?: number;
   }): Promise<number> {
     const seq = this.#callbackSeq++;
+    const id = input.id ?? `cb-${seq}`;
+    const timestampMs = input.timestampMs ?? Date.now();
     await this.evalForm(
       buildRecordCallbackForm(
-        seq,
-        input.blockId,
+        id,
         input.sessionId,
+        input.blockId,
         input.source,
-        JSON.stringify(input.payload)
+        JSON.stringify(input.payload),
+        timestampMs
       )
     );
     return seq;

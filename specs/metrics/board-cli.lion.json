@@ -140,14 +140,44 @@
         ],
         [
           "if",
-          ["number/greaterThan", [".", [".", "snap", "presence"], "length"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              [
+                ".",
+                "snap",
+                "presence"
+              ],
+              "length"
+            ],
+            0
+          ],
           [
             "block",
-            [".call", "lines", "push", ["quote", "  Active agents:"]],
+            [
+              ".call",
+              "lines",
+              "push",
+              [
+                "quote",
+                "  Active agents:"
+              ]
+            ],
             [
               "for-of",
               "p",
-              [".call", [".", "snap", "presence"], "slice", 0, 12],
+              [
+                ".call",
+                [
+                  ".",
+                  "snap",
+                  "presence"
+                ],
+                "slice",
+                0,
+                12
+              ],
               [
                 "block",
                 [
@@ -156,16 +186,83 @@
                   "push",
                   [
                     "template",
-                    ["quote", "    "],
-                    [".", "p", "agentId"],
-                    ["quote", " ["],
-                    [".", "p", "role"],
-                    ["quote", " · "],
-                    [".", "p", "status"],
-                    ["quote", " · #"],
-                    [".", "p", "channel"],
-                    ["quote", "]"],
-                    ["cond", [["number/greaterThan", [".", [".", "p", "taskId"], "length"], 0], ["template", ["quote", ": "], [".", "p", "taskId"]]], ["else", ["quote", ""]]]
+                    [
+                      "quote",
+                      "    "
+                    ],
+                    [
+                      ".",
+                      "p",
+                      "agentId"
+                    ],
+                    [
+                      "quote",
+                      " ["
+                    ],
+                    [
+                      ".",
+                      "p",
+                      "role"
+                    ],
+                    [
+                      "quote",
+                      " · "
+                    ],
+                    [
+                      ".",
+                      "p",
+                      "status"
+                    ],
+                    [
+                      "quote",
+                      " · #"
+                    ],
+                    [
+                      ".",
+                      "p",
+                      "channel"
+                    ],
+                    [
+                      "quote",
+                      "]"
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "p",
+                              "taskId"
+                            ],
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          "template",
+                          [
+                            "quote",
+                            ": "
+                          ],
+                          [
+                            ".",
+                            "p",
+                            "taskId"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1101,30 +1198,287 @@
               "try",
               [
                 "begin",
-                ["define", "coord", ["readCoordSnapshot", "resolved"]],
-                ["define", "otherPeers", [".call", [".", "coord", "sessions"], "filter", ["lambda", ["p"], ["and", ["!=", [".", "p", "agentId"], "agentId"], ["!=", [".", "p", "agentId"], ["template", ["quote", "worker:"], "agentId"]]]]]],
+                [
+                  "define",
+                  "coord",
+                  [
+                    "readCoordSnapshot",
+                    "resolved"
+                  ]
+                ],
+                [
+                  "define",
+                  "otherPeers",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "coord",
+                      "sessions"
+                    ],
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "and",
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "p",
+                            "agentId"
+                          ],
+                          "agentId"
+                        ],
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "p",
+                            "agentId"
+                          ],
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "worker:"
+                            ],
+                            "agentId"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  ["number/greaterThan", [".", "otherPeers", "length"], 0],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "otherPeers",
+                      "length"
+                    ],
+                    0
+                  ],
                   [
                     "begin",
-                    [".call", "lines", "push", ["template", ["quote", "Active peer sessions ("], [".", "otherPeers", "length"], ["quote", "):"]]],
+                    [
+                      ".call",
+                      "lines",
+                      "push",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Active peer sessions ("
+                        ],
+                        [
+                          ".",
+                          "otherPeers",
+                          "length"
+                        ],
+                        [
+                          "quote",
+                          "):"
+                        ]
+                      ]
+                    ],
                     [
                       "for-of",
                       "p",
-                      [".call", "otherPeers", "slice", 0, 8],
+                      [
+                        ".call",
+                        "otherPeers",
+                        "slice",
+                        0,
+                        8
+                      ],
                       [
                         "begin",
-                        ["define", "pLocks", [".call", [".call", [".", "coord", "locks"], "filter", ["lambda", ["l"], ["=", [".", "l", "agentId"], [".", "p", "agentId"]]]], "map", ["lambda", ["l"], [".", "l", "path"]]]],
-                        ["define", "lockTxt", ["cond", [["number/greaterThan", [".", "pLocks", "length"], 0], ["template", ["quote", " | locks: "], [".call", [".call", "pLocks", "slice", 0, 4], "join", ["quote", ", "]]]], ["else", ["quote", ""]]]],
-                        [".call", "lines", "push", ["template", ["quote", "- "], [".", "p", "agentId"], ["quote", " ["], [".", "p", "host"], ["quote", ", branch="], [".", "p", "branch"], ["quote", "]"], ["cond", [["number/greaterThan", [".", [".", "p", "intent"], "length"], 0], ["template", ["quote", ": "], [".", "p", "intent"]]], ["else", ["quote", ""]]], "lockTxt"]]
+                        [
+                          "define",
+                          "pLocks",
+                          [
+                            ".call",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "coord",
+                                "locks"
+                              ],
+                              "filter",
+                              [
+                                "lambda",
+                                [
+                                  "l"
+                                ],
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "l",
+                                    "agentId"
+                                  ],
+                                  [
+                                    ".",
+                                    "p",
+                                    "agentId"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                "l"
+                              ],
+                              [
+                                ".",
+                                "l",
+                                "path"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "lockTxt",
+                          [
+                            "cond",
+                            [
+                              [
+                                "number/greaterThan",
+                                [
+                                  ".",
+                                  "pLocks",
+                                  "length"
+                                ],
+                                0
+                              ],
+                              [
+                                "template",
+                                [
+                                  "quote",
+                                  " | locks: "
+                                ],
+                                [
+                                  ".call",
+                                  [
+                                    ".call",
+                                    "pLocks",
+                                    "slice",
+                                    0,
+                                    4
+                                  ],
+                                  "join",
+                                  [
+                                    "quote",
+                                    ", "
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "lines",
+                          "push",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "- "
+                            ],
+                            [
+                              ".",
+                              "p",
+                              "agentId"
+                            ],
+                            [
+                              "quote",
+                              " ["
+                            ],
+                            [
+                              ".",
+                              "p",
+                              "host"
+                            ],
+                            [
+                              "quote",
+                              ", branch="
+                            ],
+                            [
+                              ".",
+                              "p",
+                              "branch"
+                            ],
+                            [
+                              "quote",
+                              "]"
+                            ],
+                            [
+                              "cond",
+                              [
+                                [
+                                  "number/greaterThan",
+                                  [
+                                    ".",
+                                    [
+                                      ".",
+                                      "p",
+                                      "intent"
+                                    ],
+                                    "length"
+                                  ],
+                                  0
+                                ],
+                                [
+                                  "template",
+                                  [
+                                    "quote",
+                                    ": "
+                                  ],
+                                  [
+                                    ".",
+                                    "p",
+                                    "intent"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            "lockTxt"
+                          ]
+                        ]
                       ]
                     ]
                   ]
                 ]
               ],
               "_coordBriefErr",
-              ["begin"]
+              [
+                "begin"
+              ]
             ],
             [
               "return",
@@ -1677,26 +2031,89 @@
                 ]
               ]
             ],
-            ["let", "statusSnap", "snap"],
+            [
+              "let",
+              "statusSnap",
+              "snap"
+            ],
             [
               "try",
               [
                 "begin",
-                ["define", "coord", ["readCoordSnapshot", "resolvedStore"]],
-                ["define", "merged", ["mergeCoordSessionsIntoPresence", [".", "snap", "presence"], [".", "coord", "sessions"]]],
+                [
+                  "define",
+                  "coord",
+                  [
+                    "readCoordSnapshot",
+                    "resolvedStore"
+                  ]
+                ],
+                [
+                  "define",
+                  "merged",
+                  [
+                    "mergeCoordSessionsIntoPresence",
+                    [
+                      ".",
+                      "snap",
+                      "presence"
+                    ],
+                    [
+                      ".",
+                      "coord",
+                      "sessions"
+                    ]
+                  ]
+                ],
                 [
                   "set!",
                   "statusSnap",
                   [
                     "object/spread",
-                    ["...", "snap"],
-                    ["prop", "presence", [".", "merged", "presence"]],
-                    ["prop", "stats", ["object/spread", ["...", [".", "snap", "stats"]], ["prop", "activeAgents", [".", "merged", "activeAgents"]]]]
+                    [
+                      "...",
+                      "snap"
+                    ],
+                    [
+                      "prop",
+                      "presence",
+                      [
+                        ".",
+                        "merged",
+                        "presence"
+                      ]
+                    ],
+                    [
+                      "prop",
+                      "stats",
+                      [
+                        "object/spread",
+                        [
+                          "...",
+                          [
+                            ".",
+                            "snap",
+                            "stats"
+                          ]
+                        ],
+                        [
+                          "prop",
+                          "activeAgents",
+                          [
+                            ".",
+                            "merged",
+                            "activeAgents"
+                          ]
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ],
               "_statusCoordErr",
-              ["begin"]
+              [
+                "begin"
+              ]
             ],
             [
               "if",
@@ -2605,7 +3022,11 @@
             ],
             [
               "if",
-              [".", "res", "ok"],
+              [
+                ".",
+                "res",
+                "ok"
+              ],
               [
                 "try",
                 [
@@ -2614,16 +3035,88 @@
                   {
                     "author": "author",
                     "body": "body",
-                    "channel": ["??", [".", "options", "channel"], ["quote", "general"]],
-                    "kind": ["??", [".", "options", "kind"], ["quote", "note"]],
-                    "mentions": [".", "options", "mentions"],
-                    "msgId": ["??", [".", "res", "messageId"], ["template", ["quote", "msg-"], [".call", ["global", "Date"], "now"]]],
-                    "path": ["??", [".", "options", "path"], ["quote", ""]],
-                    "taskId": ["??", [".", "options", "taskId"], ["quote", ""]]
+                    "channel": [
+                      "??",
+                      [
+                        ".",
+                        "options",
+                        "channel"
+                      ],
+                      [
+                        "quote",
+                        "general"
+                      ]
+                    ],
+                    "kind": [
+                      "??",
+                      [
+                        ".",
+                        "options",
+                        "kind"
+                      ],
+                      [
+                        "quote",
+                        "note"
+                      ]
+                    ],
+                    "mentions": [
+                      ".",
+                      "options",
+                      "mentions"
+                    ],
+                    "msgId": [
+                      "??",
+                      [
+                        ".",
+                        "res",
+                        "messageId"
+                      ],
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "msg-"
+                        ],
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Date"
+                          ],
+                          "now"
+                        ]
+                      ]
+                    ],
+                    "path": [
+                      "??",
+                      [
+                        ".",
+                        "options",
+                        "path"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ],
+                    "taskId": [
+                      "??",
+                      [
+                        ".",
+                        "options",
+                        "taskId"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
                   }
                 ],
                 "_postFeedErr",
-                ["begin"]
+                [
+                  "begin"
+                ]
               ]
             ],
             [
@@ -2856,8 +3349,24 @@
             ],
             [
               "if",
-              [".", "res", "ok"],
-              ["try", ["ackCoordBoardFeedMessage", "resolvedStore", "msgId", "agentId"], "_ackFeedErr", ["begin"]]
+              [
+                ".",
+                "res",
+                "ok"
+              ],
+              [
+                "try",
+                [
+                  "ackCoordBoardFeedMessage",
+                  "resolvedStore",
+                  "msgId",
+                  "agentId"
+                ],
+                "_ackFeedErr",
+                [
+                  "begin"
+                ]
+              ]
             ],
             [
               ".call",
@@ -3077,8 +3586,23 @@
             ],
             [
               "if",
-              [".", "res", "ok"],
-              ["try", ["resolveCoordBoardFeedMessage", "resolvedStore", "msgId"], "_resFeedErr", ["begin"]]
+              [
+                ".",
+                "res",
+                "ok"
+              ],
+              [
+                "try",
+                [
+                  "resolveCoordBoardFeedMessage",
+                  "resolvedStore",
+                  "msgId"
+                ],
+                "_resFeedErr",
+                [
+                  "begin"
+                ]
+              ]
             ],
             [
               ".call",
@@ -3790,8 +4314,7 @@
       ]
     },
     {
-      "from": "../../cli/src/agent-coord-sqlite.ts",
-      "fromSpec": "specs/cli/agent-coord-sqlite.lion.json",
+      "from": "@lionlang/cli/runtime",
       "names": [
         "ackCoordBoardFeedMessage",
         "mergeCoordSessionsIntoPresence",

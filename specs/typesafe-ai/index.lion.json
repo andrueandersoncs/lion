@@ -439,6 +439,48 @@
       ],
       "returns": "Record<string, unknown>",
       "runtimeOnly": true
+    },
+    {
+      "name": "classifyTypesafeMember",
+      "export": true,
+      "params": [
+        [
+          "member",
+          "string"
+        ]
+      ],
+      "returns": "\"network\" | \"pure\" | \"unknown\"",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "isNetworkTypesafeMember",
+            "member"
+          ],
+          [
+            "quote",
+            "network"
+          ]
+        ],
+        [
+          [
+            "isKnownTypesafeMember",
+            "member"
+          ],
+          [
+            "quote",
+            "pure"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unknown"
+          ]
+        ]
+      ]
     }
   ],
   "module": "typesafe-ai-index",
@@ -473,6 +515,8 @@
     {
       "from": "./binding-kernel.ts",
       "names": [
+        "isKnownTypesafeMember",
+        "isNetworkTypesafeMember",
         "qualifyTypesafeBinding"
       ]
     },
@@ -491,6 +535,13 @@
     }
   ],
   "reExports": [
+    {
+      "from": "./binding-kernel.ts",
+      "names": [
+        "isKnownTypesafeMember",
+        "isNetworkTypesafeMember"
+      ]
+    },
     {
       "from": "./shadow-proxy.ts",
       "typeNames": [
