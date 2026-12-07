@@ -10,12 +10,25 @@ import {
   formatVtModeBadge,
   normalizeBridgeBaseUrl,
   REX_XTERM_DARK_THEME,
+  type RexCanvasFederatedAttentionEntry,
 } from "./canvas-controller.ts";
 import {
-  REX_CANVAS_STYLES,
   type RexCanvasEdgeView,
   type RexCanvasTileView,
+  renderRexCanvasShellHtml,
+  renderRexEdgesSvgHtml,
+  renderRexHostClusterHeaderHtml,
+  renderRexHudStatusHtml,
 } from "./canvas-kernel.ts";
+import {
+  computeHostClusterBoxes,
+  filterTilesByHost,
+  formatServerCliFlag,
+  pickHostAccentColor,
+  type RexFederatedHostView,
+  type RexHostClusterBox,
+  resolveTileHostId,
+} from "./federation-kernel.ts";
 import {
   REX_BRIDGE_PTY_FRAME_DELTA,
   REX_BRIDGE_PTY_FRAME_MODE,
@@ -80,6 +93,7 @@ interface TileDomRecord {
   readonly denialEl: HTMLDivElement;
   readonly el: HTMLDivElement;
   readonly fallbackEl: HTMLPreElement;
+  readonly hostBadge: HTMLSpanElement;
   tile: RexCanvasTileView;
   readonly titleEl: HTMLSpanElement;
   readonly vtBadge: HTMLSpanElement | null;
@@ -88,12 +102,18 @@ interface TileDomRecord {
 }
 
 export interface RexCanvasElementState {
+  readonly activeHostId?: string;
   readonly apiRevision: number | null;
+  readonly attentionNeeded?: readonly RexCanvasFederatedAttentionEntry[];
   readonly bridgeToken?: string;
   readonly bridgeUrl?: string;
   readonly connected: boolean;
   readonly edges: readonly RexCanvasEdgeView[];
+  readonly hostFilter?: string;
+  readonly hostSwitchError?: string | null;
+  readonly hosts?: readonly RexFederatedHostView[];
   readonly onFocusBlock?: (sessionId: string, blockId: string) => void;
+  readonly onHostFilterChange?: (hostFilter: string) => void;
   readonly onLayoutChange?: (tiles: readonly RexCanvasTileView[]) => void;
   readonly onSendWrite?: (
     sessionId: string,
@@ -104,6 +124,9 @@ export interface RexCanvasElementState {
     readonly allowed: boolean;
     readonly reasons?: readonly string[];
   }>;
+  readonly onSwitchHost?: (
+    serverOrHostId: string
+  ) => Promise<{ readonly error?: string; readonly ok: boolean }>;
   readonly revision: number;
   readonly tier: "tier1-documented" | "tier2-live";
   readonly tiles: readonly RexCanvasTileView[];
@@ -206,21 +229,7 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     if (!this.#root) {
       return;
     }
-    this.#root.innerHTML = `<style>${REX_CANVAS_STYLES}</style>
-      <div class="hud">
-        <div class="hud-group" data-hud-status></div>
-        <div class="hud-group">
-          <button class="hud-btn" type="button" data-zoom="out">-</button>
-          <span data-zoom-label>100%</span>
-          <button class="hud-btn" type="button" data-zoom="in">+</button>
-          <button class="hud-btn" type="button" data-zoom="reset">Fit</button>
-        </div>
-      </div>
-      <div class="viewport" data-viewport>
-        <svg class="edges" data-edges></svg>
-        <div data-tiles></div>
-      </div>
-      <div class="marquee" data-marquee></div>`;
+    this.#root.innerHTML = renderRexCanvasShellHtml();
     this.#viewportEl = this.#root.querySelector("[data-viewport]");
     this.#marqueeEl = this.#root.querySelector("[data-marquee]");
     this.#root
@@ -232,8 +241,118 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     this.#root
       .querySelector('[data-zoom="reset"]')
       ?.addEventListener("click", () => this.resetView());
+    this.#wireServerSwitchControls();
     this.#renderHud();
     this.#applyTransform();
+  }
+
+  #wireServerSwitchControls(): void {
+    if (!this.#root) {
+      return;
+    }
+    const input = this.#root.querySelector(
+      "[data-server-input]"
+    ) as HTMLInputElement | null;
+    const btn = this.#root.querySelector(
+      "[data-server-switch-btn]"
+    ) as HTMLButtonElement | null;
+    const triggerSwitch = () => {
+      const value = input?.value.trim() ?? "";
+      if (!value) {
+        return;
+      }
+      const res = this.#state.onSwitchHost?.(value);
+      if (res && typeof res.then === "function") {
+        res
+          .then((outcome) => {
+            if (outcome.ok && input) {
+              input.value = "";
+            }
+          })
+          .catch(() => undefined);
+      }
+    };
+    btn?.addEventListener("click", triggerSwitch);
+    input?.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        triggerSwitch();
+      }
+    });
+  }
+
+  #buildHostPill(
+    h: RexFederatedHostView,
+    hostFilter: string,
+    activeHostId: string
+  ): HTMLButtonElement {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const isSelected =
+      hostFilter === h.id || (hostFilter === "all" && activeHostId === h.id);
+    btn.className = `host-pill${isSelected ? " active" : ""}`;
+    btn.setAttribute("data-host-pill", h.id);
+    const flagParts = formatServerCliFlag(h.serverArg);
+    btn.title =
+      flagParts.length > 0
+        ? `Switch to ${flagParts.join(" ")}`
+        : "Local Rex server";
+    const dot = document.createElement("span");
+    dot.className = `host-dot ${h.connected ? "host-dot-online" : "host-dot-offline"}`;
+    const lbl = document.createElement("span");
+    lbl.textContent = h.label;
+    btn.append(dot, lbl);
+    if (h.attentionCount > 0) {
+      const badge = document.createElement("span");
+      badge.className = "host-pill-attn";
+      badge.textContent = `${h.attentionCount}`;
+      btn.appendChild(badge);
+    }
+    btn.addEventListener("click", () => {
+      this.#state.onHostFilterChange?.(h.id);
+      this.#state.onSwitchHost?.(h.serverArg || h.id)?.catch(() => undefined);
+    });
+    return btn;
+  }
+
+  #renderHostBar(): void {
+    if (!this.#root) {
+      return;
+    }
+    const pillsHost = this.#root.querySelector("[data-host-pills]");
+    if (pillsHost) {
+      const hosts = this.#state.hosts ?? [];
+      const hostFilter = this.#state.hostFilter ?? "all";
+      const activeHostId = this.#state.activeHostId ?? "local";
+      const totalAttn = (this.#state.attentionNeeded ?? []).length;
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = `host-pill${hostFilter === "all" ? " active" : ""}`;
+      allBtn.setAttribute("data-host-pill", "all");
+      allBtn.textContent = `All Hosts (${Math.max(hosts.length, 1)})`;
+      if (totalAttn > 0) {
+        const attn = document.createElement("span");
+        attn.className = "host-pill-attn";
+        attn.textContent = `${totalAttn} attn`;
+        allBtn.appendChild(attn);
+      }
+      allBtn.addEventListener("click", () => {
+        this.#state.onHostFilterChange?.("all");
+      });
+      pillsHost.replaceChildren(
+        allBtn,
+        ...hosts.map((h) => this.#buildHostPill(h, hostFilter, activeHostId))
+      );
+    }
+
+    const errEl = this.#root.querySelector(
+      "[data-host-error]"
+    ) as HTMLSpanElement | null;
+    if (errEl) {
+      const errMsg = this.#state.hostSwitchError ?? "";
+      errEl.hidden = errMsg.length === 0;
+      errEl.textContent = errMsg;
+    }
   }
 
   #renderHud(): void {
@@ -242,23 +361,21 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     }
     const statusEl = this.#root.querySelector("[data-hud-status]");
     if (statusEl) {
-      const tierCls =
-        this.#state.tier === "tier2-live"
-          ? "pill pill-tier2"
-          : "pill pill-tier1";
-      const tierLabel =
-        this.#state.tier === "tier2-live"
-          ? "Tier 2 Live (/api/data)"
-          : "Tier 1 Documented (help.all + format)";
-      const connLabel = this.#state.connected
-        ? `Rex API rev ${this.#state.apiRevision ?? "?"}`
-        : "Demo / Offline Journaled Workspace";
-      statusEl.innerHTML = `<span class="${tierCls}">${tierLabel}</span><span>${connLabel}</span><span>Journal rev ${this.#state.revision}</span><span>Selected: ${this.#selectedIds.size}</span>`;
+      statusEl.innerHTML = renderRexHudStatusHtml(
+        this.#state.tier,
+        this.#state.connected,
+        this.#state.apiRevision,
+        this.#state.activeHostId ?? "local",
+        (this.#state.attentionNeeded ?? []).length,
+        this.#state.revision,
+        this.#selectedIds.size
+      );
     }
     const zoomEl = this.#root.querySelector("[data-zoom-label]");
     if (zoomEl) {
       zoomEl.textContent = `${Math.round(this.#viewport.getState().zoom * 100)}%`;
     }
+    this.#renderHostBar();
   }
 
   #applyTransform(): void {
@@ -384,7 +501,7 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
 
   #onPointerDown(pe: PointerEvent): void {
     const target = pe.target as HTMLElement | null;
-    if (target?.closest("input, button, .tile-vt-host")) {
+    if (target?.closest("input, button, .tile-vt-host, .host-cluster-header")) {
       return;
     }
     const rect = this.getBoundingClientRect();
@@ -856,6 +973,11 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     const badgesWrap = document.createElement("span");
     badgesWrap.className = "tile-badges";
 
+    const hostBadge = document.createElement("span");
+    hostBadge.className = "tile-host-badge";
+    hostBadge.setAttribute("data-tile-host", "true");
+    badgesWrap.appendChild(hostBadge);
+
     let vtBadge: HTMLSpanElement | null = null;
     if (tile.tile_kind === "rex-terminal") {
       vtBadge = document.createElement("span");
@@ -900,6 +1022,7 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
       denialEl,
       el,
       fallbackEl,
+      hostBadge,
       tile,
       titleEl,
       vtBadge,
@@ -911,6 +1034,10 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
 
   #updateTileRecord(record: TileDomRecord, tile: RexCanvasTileView): void {
     record.tile = tile;
+    const hostId = resolveTileHostId(tile);
+    record.el.setAttribute("data-tile-host-id", hostId);
+    record.hostBadge.textContent = hostId;
+    record.hostBadge.style.borderColor = pickHostAccentColor(hostId);
     record.el.className = [
       "tile",
       tile.tile_kind === "lion-node" ? "tile-lion" : "",
@@ -962,6 +1089,52 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     this.#syncDenialBanner(record);
   }
 
+  #renderHostClusterBox(box: RexHostClusterBox): HTMLDivElement {
+    const clusterEl = document.createElement("div");
+    clusterEl.className = `host-cluster${box.active ? " active" : ""}`;
+    clusterEl.setAttribute("data-host-cluster", box.hostId);
+    clusterEl.style.left = `${box.x}px`;
+    clusterEl.style.top = `${box.y}px`;
+    clusterEl.style.width = `${box.w}px`;
+    clusterEl.style.height = `${box.h}px`;
+    clusterEl.style.borderColor = box.accentColor;
+
+    const header = document.createElement("div");
+    header.className = "host-cluster-header";
+    header.innerHTML = renderRexHostClusterHeaderHtml(box);
+    header.addEventListener("click", () => {
+      this.#state
+        .onSwitchHost?.(box.serverArg || box.hostId)
+        ?.catch(() => undefined);
+    });
+    clusterEl.appendChild(header);
+    return clusterEl;
+  }
+
+  #renderHostClusters(visibleTiles: readonly RexCanvasTileView[]): void {
+    if (!this.#root) {
+      return;
+    }
+    const clustersHost = this.#root.querySelector("[data-host-clusters]");
+    if (!clustersHost) {
+      return;
+    }
+    const hostFilter = this.#state.hostFilter ?? "all";
+    const allHosts = this.#state.hosts ?? [];
+    const filteredHosts =
+      hostFilter === "all" || hostFilter.length === 0
+        ? allHosts
+        : allHosts.filter((h) => h.id === hostFilter);
+    const boxes = computeHostClusterBoxes(
+      filteredHosts,
+      visibleTiles,
+      this.#state.attentionNeeded ?? []
+    );
+    clustersHost.replaceChildren(
+      ...boxes.map((b) => this.#renderHostClusterBox(b))
+    );
+  }
+
   #renderWorld(): void {
     if (!this.#root) {
       return;
@@ -972,25 +1145,14 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
       return;
     }
 
-    const tileById = new Map(this.#tiles.map((t) => [t.id, t]));
-    const edgePaths: string[] = [];
-    for (const edge of this.#state.edges) {
-      const a = tileById.get(edge.from_tile);
-      const b = tileById.get(edge.to_tile);
-      if (!(a && b)) {
-        continue;
-      }
-      const x1 = a.x + a.w / 2;
-      const y1 = a.y + a.h / 2;
-      const x2 = b.x + b.w / 2;
-      const y2 = b.y + b.h / 2;
-      const cx = (x1 + x2) / 2;
-      edgePaths.push(
-        `<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="rgba(167,139,250,0.55)" stroke-width="2" stroke-dasharray="5 4" />`,
-        `<text x="${cx}" y="${(y1 + y2) / 2 - 6}" fill="#c4b5fd" font-size="11" text-anchor="middle">${edge.label.replace(/</g, "&lt;")}</text>`
-      );
-    }
-    edgesSvg.innerHTML = edgePaths.join("");
+    const visibleTiles = filterTilesByHost(
+      this.#tiles,
+      this.#state.hostFilter ?? "all"
+    ) as readonly RexCanvasTileView[];
+    this.#renderHostClusters(visibleTiles);
+
+    const tileById = new Map(visibleTiles.map((t) => [t.id, t]));
+    edgesSvg.innerHTML = renderRexEdgesSvgHtml(this.#state.edges, visibleTiles);
 
     // Dispose removed tiles cleanly (zero leaked xterm instances or SSE streams).
     for (const [id, rec] of this.#tileRecords.entries()) {
@@ -1002,7 +1164,7 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     }
 
     // Reconcile tiles in place so xterm.js terminals preserve cursor/scrollback across drag & state updates.
-    for (const tile of this.#tiles) {
+    for (const tile of visibleTiles) {
       let rec = this.#tileRecords.get(tile.id);
       if (!rec) {
         rec = this.#createTileRecord(tile);

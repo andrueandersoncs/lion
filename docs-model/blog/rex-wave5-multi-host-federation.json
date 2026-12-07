@@ -1,0 +1,118 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "rex-wave5-multi-host-federation",
+      "2026-12-06",
+      "Wave 5: Multi-Host Rex Canvas Federation with Live --server <host> Switching and Shared Datalog attention_needed",
+      "Federating local and remote Superlogical Rex servers onto one <lion-rex-canvas> with live --server <host> host-switching, fail-closed CLI target validation, collision-free host-scoped IDs, non-overlapping per-host visual clustering, unified Datalog attention_needed routing, and 12 kernel-verified Lion & TLA+ proofs.",
+      [
+        "quote",
+        ["rex", "multi-host", "federation", "datalog", "tla-plus", "canvas"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "When AI agents run simultaneously across your local workstation and remote Linux/GPU build hosts over Superlogical Rex, supervising blocked permission prompts and live terminals across separate tabs breaks situational awareness. Previously, `<lion-rex-canvas>` connected to only one local Rex server, `lion rex bridge` ignored `--server <host>`, and `attention_queue` did not carry host provenance.",
+              "Wave 5 adds **multi-host Rex canvas federation** directly from declarative Lion specs (`specs/rex/federation-kernel.lion.json` and `specs/rex/federation-registry.lion.json`), extends `packages/rex/src/conductor.json` with `rex_host` and the derived Datalog `attention_needed` relation, wires live `--server <host>` host-switching into `bridge`, `events`, `canvas-controller`, `<lion-rex-canvas>`, and `@lionlang/repl` — with `0` new npm dependencies and `0` `@lionlang/core` LOC added."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Federated Host Cap",
+                "note": "Bounded concurrent local + remote Rex hosts per shared canvas",
+                "value": "<= 16 hosts"
+              },
+              {
+                "label": "Cluster Separation",
+                "note": "SMT-proved horizontal world gap between adjacent host clusters (844px stride)",
+                "value": ">= 72 px"
+              },
+              {
+                "label": "Formal & TLA+ Proofs",
+                "note": "6 federation-kernel theorems + 6 TLA+/SMT checks (proof/valid? = true)",
+                "value": "12 / 12 valid"
+              },
+              {
+                "label": "Core & Dep Delta",
+                "note": "Zero @lionlang/core LOC, zero new npm dependencies, loopback-hardened routes",
+                "value": "0 core LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. One Shared Datalog attention_needed Canvas Across Local & Remote Hosts"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`packages/rex/src/conductor.json` now stores registered local and remote servers in `rex_host(id, label, server_arg, active, connected, tier, api_revision)` and derives `attention_needed(host_id, block_id, session_id, priority, reason, msg)` by joining `attention_queue` with `rex_session` inside one `JournaledDatabase`.",
+              "- **Zero cross-host ID collisions**: Remote session and block IDs are canonically scoped via `makeFederatedId(hostId, rawId)` (`<hostId>::<rawId>`) while local IDs remain unprefixed for 100% backwards compatibility. Two Rex servers can both emit `session-1` / `block-1` with zero key collisions.",
+              "- **Per-host routing & `unsafe_rex_write` isolation**: Every block write, terminal capture, focus, SSE stream, and binary PTY WebSocket upgrade resolves `{ hostId, rawSessionId, rawBlockId, client }` via `splitFederatedId` and dispatches to the exact remote host's `RexClient` (`-S <server>`), while `conductor.proposeWrite` enforces `unsafe_rex_write` (`proof/valid? = true`) per host.",
+              "- **Counterfactual `assuming` across hosts**: `simulateApprovalFederated(blockId)` evaluates the impact of approving a remote blocked pane inside `assuming` without mutating the base journal revision."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Live --server <host> Host-Switching & Per-Host Clustering"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`lion rex bridge --server <host>` (or comma-separated `--server local,prod-eu-1,gpu-box`) now seeds a multi-host federation registry on startup, and exposes loopback-hardened `GET /rex/hosts`, `POST /rex/host` (`/rex/hosts/select`), and `POST /rex/hosts/remove` endpoints behind all 4 predicates of `loopback-http-guard-hardening-invariant`.",
+              "Inside `<lion-rex-canvas>`, `computeHostClusterBoxes` renders one accented visual cluster frame per host (with `--server <host>` label, honest live/offline status indicator, pane count, and `attention_needed` badge). Operators can view `All Hosts` side-by-side on one canvas, click any host pill or cluster header to focus and switch active `--server <host>`, or type a new `--server <host>` target live in the HUD switcher — with fail-closed validation blocking CLI flag injection (`-S`, `--autostart`) and shell metacharacters."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"smt\", [\"proof/smt\", {\"formula\": [\"quote\", [\"and\", [\"=\", \"tile_w\", 340], [\"=\", \"tile_gap\", 36], [\"=\", \"pad\", 28], [\"=\", \"cluster_gap\", 72], [\"number/greaterThanOrEqualTo\", \"h1\", 0], [\"number/lessThan\", \"h1\", \"h2\"], [\"number/lessThan\", \"h2\", 16], [\"=\", \"h1_right_box\", [\"number/add\", 48, [\"number/add\", [\"number/multiply\", 844, \"h1\"], [\"number/add\", [\"number/add\", \"tile_w\", \"tile_gap\"], [\"number/add\", \"tile_w\", \"pad\"]]]]], [\"=\", \"h2_left_box\", [\"number/subtract\", [\"number/add\", 48, [\"number/multiply\", 844, \"h2\"]], \"pad\"]], [\"number/greaterThan\", [\"number/add\", \"h1_right_box\", \"cluster_gap\"], \"h2_left_box\"]]], \"sorts\": [\"quote\", {\"cluster_gap\": \"int\", \"h1\": \"int\", \"h1_right_box\": \"int\", \"h2\": \"int\", \"h2_left_box\": \"int\", \"pad\": \"int\", \"tile_gap\": \"int\", \"tile_w\": \"int\"}]}]],\n  {\"unsat\": [\"=\", [\"object/get\", \"smt\", \"satisfiable\"], false], \"valid\": [\"proof/valid?\", [\"object/get\", \"smt\", \"proof\"]]}\n]",
+            "kind": "code",
+            "label": "Runnable Lion SMT proof certifying >=72px non-overlapping horizontal separation across all 16 per-host clusters",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. TLA+ Behavioral Model & Property-Based Verification"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`packages/rex/federation-tla.lion.json` verifies the multi-host federation state machine across all 6 Lion formal pillars: `proof/prove` (fail-closed target admission, `<= 16` host bound, `unsafe_rex_write` gating), `proof/smt` (`>= 72px` cluster non-overlap across all `0 <= h1 < h2 < 16`), TLA+ `proof/invariant` (active host always registered, zero cross-host collisions, and exact `totalAttn == localAttn + remoteAttn` conservation), negative `proof/bmc` (catching an injected dangling-host and dropped-attention bug with a concrete trace), weak-fairness `proof/liveness` (guaranteed convergence of `--server` switches to synced or honest-offline fallback), and `proof/refines` onto the 3-state abstract federated canvas contract.",
+              "`packages/rex/src/tests/federation.test.ts` hammers the full stack with `it.prop` and `it.effect.prop` across live multi-host mock bridges, host-scoped event ingestion, counterfactual `assuming` simulations, per-host block write/format routing, and the offline multi-host controller."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Host pills and cluster headers stay mental-model honest: green online indicators appear only when a host's Rex client actually connects and lists sessions; unreachable remote targets stay visible with their exact error and Offline status rather than faking live connectivity.",
+            "title": "Mental-model honest multi-host status",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & tradeoffs"
+          },
+          {
+            "items": [
+              "**Remote binary PTY transport**: Local hosts automatically verify Unix socket ownership for Tier-2 `/api/data` binary PTY streaming; remote `--server <host>` targets default to Tier-1 documented `block.method` (`?format=vt`) snapshots unless fronted by a local forwarded endpoint (`--server unix:///...` or SSH tunnel).",
+              "**Federated ID delimiter**: Remote scoping uses `::` (`<hostId>::<rawId>`). Raw Rex IDs are ULID/UUID/slug tokens without `::`; local host IDs remain unprefixed so existing single-host layouts and tests require zero migration.",
+              "**Host removal preserves audit history**: Removing a remote host stops its live `rex events` stream and falls back `activeHostId` to `local` while keeping prior `JournaledDatabase` revisions queryable via temporal queries."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

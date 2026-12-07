@@ -3650,6 +3650,32 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "shouldPauseConductorSpawnsForHotReload",
+      "doc": "Drain-gate predicate eliminating active-Conductor hot-reload starvation: returns true iff a host code or main-ref upgrade is pending under supervised hot-reload (codeChanged && autoUpgradeEnabled && exitOnHotReload), pausing new child spawns so runningProcs monotonically reaches 0 and triggers reload.",
+      "export": true,
+      "params": [
+        [
+          "codeChanged",
+          "boolean"
+        ],
+        [
+          "autoUpgradeEnabled",
+          "boolean"
+        ],
+        [
+          "exitOnHotReload",
+          "boolean"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "codeChanged",
+        "autoUpgradeEnabled",
+        "exitOnHotReload"
+      ]
     }
   ],
   "theorems": [
@@ -7707,6 +7733,92 @@
               "quote",
               "secret.json"
             ]
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "shouldPauseConductorSpawnsForHotReload pauses spawns iff codeChanged, autoUpgradeEnabled, and exitOnHotReload all hold (exhaustive 8-state proof)",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            true,
+            true,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            false,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            true,
+            false,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            true,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            false,
+            false,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            false,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            true,
+            false,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "shouldPauseConductorSpawnsForHotReload",
+            false,
+            false,
+            false
           ],
           false
         ]

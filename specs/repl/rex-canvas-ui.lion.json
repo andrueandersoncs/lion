@@ -18,9 +18,9 @@
     }
   ],
   "interfaces": {
-    "RexCanvasAttentionBadge": "{\n  readonly block_id: string;\n  readonly msg: string;\n  readonly priority: number;\n  readonly reason: string;\n  readonly session_id: string;\n}",
+    "RexCanvasAttentionBadge": "{\n  readonly block_id: string;\n  readonly host_id?: string;\n  readonly msg: string;\n  readonly priority: number;\n  readonly reason: string;\n  readonly session_id: string;\n}",
     "RexCanvasBridgeParams": "{\n  readonly bridgeUrl: string | null;\n  readonly enabled: boolean;\n  readonly token: string | null;\n}",
-    "RexCanvasUiState": "{\n  readonly apiRevision: number | null;\n  readonly attentionQueue: readonly RexCanvasAttentionBadge[];\n  readonly bridgeUrl: string | null;\n  readonly connected: boolean;\n  readonly revision: number;\n  readonly simulationNote: string | null;\n  readonly tier: \"tier1-documented\" | \"tier2-live\";\n}"
+    "RexCanvasUiState": "{\n  readonly activeHostId?: string;\n  readonly apiRevision: number | null;\n  readonly attentionNeeded?: readonly RexCanvasAttentionBadge[];\n  readonly attentionQueue: readonly RexCanvasAttentionBadge[];\n  readonly bridgeUrl: string | null;\n  readonly connected: boolean;\n  readonly hosts?: readonly { readonly connected: boolean; readonly id: string }[];\n  readonly revision: number;\n  readonly simulationNote: string | null;\n  readonly tier: \"tier1-documented\" | \"tier2-live\";\n}"
   },
   "functions": [
     {
@@ -391,14 +391,19 @@
         ],
         [
           "define",
+          "attentionList",
+          [
+            "??",
+            [".", "state", "attentionNeeded"],
+            [".", "state", "attentionQueue"]
+          ]
+        ],
+        [
+          "define",
           "attentionBadges",
           [
             ".call",
-            [
-              ".",
-              "state",
-              "attentionQueue"
-            ],
+            "attentionList",
             "map",
             [
               "lambda",
@@ -437,20 +442,38 @@
                   ]
                 },
                 [
-                  "template",
+                  "cond",
                   [
-                    ".",
-                    "item",
-                    "reason"
+                    [".", "item", "host_id"],
+                    [
+                      "template",
+                      ["quote", "["],
+                      [".", "item", "host_id"],
+                      ["quote", "] "],
+                      [".", "item", "reason"],
+                      ["quote", " · "],
+                      [".", "item", "block_id"]
+                    ]
                   ],
                   [
-                    "quote",
-                    " · "
-                  ],
-                  [
-                    ".",
-                    "item",
-                    "block_id"
+                    "else",
+                    [
+                      "template",
+                      [
+                        ".",
+                        "item",
+                        "reason"
+                      ],
+                      [
+                        "quote",
+                        " · "
+                      ],
+                      [
+                        ".",
+                        "item",
+                        "block_id"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -552,6 +575,26 @@
                   "revision"
                 ]
               ]
+            ],
+            [
+              "cond",
+              [
+                [".", "state", "activeHostId"],
+                [
+                  "ui",
+                  ["quote", "badge"],
+                  {
+                    "id": ["quote", "rex-host-badge"],
+                    "tone": ["quote", "accent"]
+                  },
+                  [
+                    "template",
+                    ["quote", "Host · "],
+                    [".", "state", "activeHostId"]
+                  ]
+                ]
+              ],
+              ["else", ["null"]]
             ],
             [
               "spread",
@@ -694,6 +737,11 @@
             ],
             {
               "attrs": {
+                "data-active-host": [
+                  "??",
+                  [".", "state", "activeHostId"],
+                  ["quote", "local"]
+                ],
                 "data-connected": [
                   "cond",
                   [

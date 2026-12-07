@@ -1,0 +1,233 @@
+{
+  "module": "cli-csv-sniffer-kernel",
+  "target": "packages/cli/src/csv-sniffer-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified kernel for DuckDB-inspired multi-phase CSV/TSV dialect sniffing, MatchAndReplace mismatch checks, store_rejects option validation, header distinction, and join-semilattice scalar type widening.",
+  "types": {
+    "CsvScalarType": "\"null\" | \"boolean\" | \"integer\" | \"number\" | \"string\"",
+    "CsvOptionMatchResult": "\"adopted\" | \"matched\" | \"mismatch\"",
+    "CsvSnifferConfidence": "\"high\" | \"ambiguous\" | \"insufficient\"",
+    "CsvStoreRejectsStatus": "\"ok\" | \"conflict\" | \"disabled\"",
+    "CsvRejectReason": "\"column_count_mismatch\" | \"unclosed_quote\" | \"type_coercion_error\" | \"missing_required_column\" | \"duplicate_conflicting_key\" | \"malformed_json\" | \"dialect_mismatch\"",
+    "CsvRejectFindingKind": "\"unreadable\" | \"unbacked\" | \"contested\""
+  },
+  "functions": [
+    {
+      "name": "matchAndReplaceOption",
+      "export": true,
+      "doc": "DuckDB MatchAndReplace semantics: adopts the sniffed value when unset by user, confirms match when equal, or flags explicit mismatch when user input disagrees with sniffed dialect.",
+      "params": [
+        ["userSet", "boolean"],
+        ["userVal", "string"],
+        ["sniffedVal", "string"]
+      ],
+      "returns": "CsvOptionMatchResult",
+      "body": [
+        "cond",
+        [["not", "userSet"], ["quote", "adopted"]],
+        [["=", "userVal", "sniffedVal"], ["quote", "matched"]],
+        ["else", ["quote", "mismatch"]]
+      ]
+    },
+    {
+      "name": "classifySnifferConfidence",
+      "export": true,
+      "doc": "Classifies dialect sniffing confidence into insufficient (no usable rows/score), ambiguous (runner-up delimiter within 10% of best score), or high.",
+      "params": [
+        ["bestScore", "number"],
+        ["runnerUpScore", "number"],
+        ["sampleRows", "number"]
+      ],
+      "returns": "CsvSnifferConfidence",
+      "body": [
+        "cond",
+        [["or", ["number/lessThanOrEqualTo", "sampleRows", 0], ["number/lessThanOrEqualTo", "bestScore", 0]], ["quote", "insufficient"]],
+        [
+          [
+            "and",
+            ["number/greaterThan", "runnerUpScore", 0],
+            ["number/lessThanOrEqualTo", ["number/multiply", ["number/subtract", "bestScore", "runnerUpScore"], 10], "bestScore"]
+          ],
+          ["quote", "ambiguous"]
+        ],
+        ["else", ["quote", "high"]]
+      ]
+    },
+    {
+      "name": "shouldStoreReject",
+      "export": true,
+      "doc": "DuckDB CSVReaderOptions::Verify consistency check: rejects incompatible store_rejects=true paired with user-set ignore_errors=false.",
+      "params": [
+        ["storeRejects", "boolean"],
+        ["ignoreErrorsSetByUser", "boolean"],
+        ["ignoreErrors", "boolean"]
+      ],
+      "returns": "CsvStoreRejectsStatus",
+      "body": [
+        "cond",
+        [["not", "storeRejects"], ["quote", "disabled"]],
+        [["and", "ignoreErrorsSetByUser", ["not", "ignoreErrors"]], ["quote", "conflict"]],
+        ["else", ["quote", "ok"]]
+      ]
+    },
+    {
+      "name": "widenCsvType",
+      "export": true,
+      "doc": "Join-semilattice type widening over null < { boolean, integer < number } < string for deterministic multi-row CSV schema inference.",
+      "params": [
+        ["a", "CsvScalarType"],
+        ["b", "CsvScalarType"]
+      ],
+      "returns": "CsvScalarType",
+      "body": [
+        "cond",
+        [["=", "a", ["quote", "null"]], "b"],
+        [["=", "b", ["quote", "null"]], "a"],
+        [["=", "a", "b"], "a"],
+        [
+          [
+            "or",
+            ["and", ["=", "a", ["quote", "integer"]], ["=", "b", ["quote", "number"]]],
+            ["and", ["=", "a", ["quote", "number"]], ["=", "b", ["quote", "integer"]]]
+          ],
+          ["quote", "number"]
+        ],
+        ["else", ["quote", "string"]]
+      ]
+    },
+    {
+      "name": "isCsvTypeCompatible",
+      "export": true,
+      "doc": "Returns true iff an observed CSV cell scalar type satisfies a declared target column scalar type without coercion loss.",
+      "params": [
+        ["declared", "CsvScalarType"],
+        ["observed", "CsvScalarType"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", "declared", ["quote", "string"]],
+        ["=", "observed", ["quote", "null"]],
+        ["=", "declared", "observed"],
+        ["and", ["=", "declared", ["quote", "number"]], ["=", "observed", ["quote", "integer"]]]
+      ]
+    },
+    {
+      "name": "isHeaderRowDistinct",
+      "export": true,
+      "doc": "Deterministic Phase-2 CSV header detector: requires all-string unique non-empty first-row labels plus either typed data rows, header-only input, or clean identifier-like column names.",
+      "params": [
+        ["firstRowAllStrings", "boolean"],
+        ["firstRowAllUniqueNonEmpty", "boolean"],
+        ["dataRowCount", "number"],
+        ["dataHasNonString", "boolean"],
+        ["firstRowAllIdentifierLike", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "firstRowAllStrings",
+        "firstRowAllUniqueNonEmpty",
+        [
+          "or",
+          ["number/lessThanOrEqualTo", "dataRowCount", 0],
+          "dataHasNonString",
+          "firstRowAllIdentifierLike"
+        ]
+      ]
+    },
+    {
+      "name": "classifyRejectFindingKind",
+      "export": true,
+      "doc": "Maps each ingest_reject reason to its canonical ingest_finding completeness kind so rejects and completeness findings remain strictly aligned.",
+      "params": [["reason", "CsvRejectReason"]],
+      "returns": "CsvRejectFindingKind",
+      "body": [
+        "cond",
+        [["=", "reason", ["quote", "missing_required_column"]], ["quote", "unbacked"]],
+        [["=", "reason", ["quote", "duplicate_conflicting_key"]], ["quote", "contested"]],
+        ["else", ["quote", "unreadable"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "matchAndReplaceOption distinguishes adopted, matched, and mismatch cleanly",
+      "goal": [
+        "and",
+        ["=", ["matchAndReplaceOption", false, "", ","], "adopted"],
+        ["=", ["matchAndReplaceOption", true, ",", ","], "matched"],
+        ["=", ["matchAndReplaceOption", true, ";", ","], "mismatch"]
+      ]
+    },
+    {
+      "name": "classifySnifferConfidence flags insufficient, ambiguous within 10%, and high confidence",
+      "goal": [
+        "and",
+        ["=", ["classifySnifferConfidence", 0, 0, 5], "insufficient"],
+        ["=", ["classifySnifferConfidence", 500, 0, 0], "insufficient"],
+        ["=", ["classifySnifferConfidence", 500, 480, 5], "ambiguous"],
+        ["=", ["classifySnifferConfidence", 500, 500, 5], "ambiguous"],
+        ["=", ["classifySnifferConfidence", 500, 100, 5], "high"],
+        ["=", ["classifySnifferConfidence", 500, 0, 5], "high"]
+      ]
+    },
+    {
+      "name": "shouldStoreReject enforces DuckDB store_rejects vs ignore_errors=false conflict check",
+      "goal": [
+        "and",
+        ["=", ["shouldStoreReject", false, true, false], "disabled"],
+        ["=", ["shouldStoreReject", true, true, false], "conflict"],
+        ["=", ["shouldStoreReject", true, false, false], "ok"],
+        ["=", ["shouldStoreReject", true, true, true], "ok"]
+      ]
+    },
+    {
+      "name": "widenCsvType satisfies identity, absorbing top, commutativity, and integer-to-number promotion",
+      "goal": [
+        "and",
+        ["=", ["widenCsvType", "null", "integer"], "integer"],
+        ["=", ["widenCsvType", "integer", "null"], "integer"],
+        ["=", ["widenCsvType", "integer", "number"], "number"],
+        ["=", ["widenCsvType", "number", "integer"], "number"],
+        ["=", ["widenCsvType", "boolean", "integer"], "string"],
+        ["=", ["widenCsvType", "integer", "boolean"], "string"],
+        ["=", ["widenCsvType", "string", "number"], "string"],
+        ["=", ["widenCsvType", "boolean", "boolean"], "boolean"]
+      ]
+    },
+    {
+      "name": "isCsvTypeCompatible accepts integer for number, null for any, and rejects string for integer",
+      "goal": [
+        "and",
+        ["=", ["isCsvTypeCompatible", "number", "integer"], true],
+        ["=", ["isCsvTypeCompatible", "integer", "number"], false],
+        ["=", ["isCsvTypeCompatible", "integer", "null"], true],
+        ["=", ["isCsvTypeCompatible", "string", "boolean"], true],
+        ["=", ["isCsvTypeCompatible", "integer", "string"], false]
+      ]
+    },
+    {
+      "name": "isHeaderRowDistinct rejects numeric or duplicate first rows and accepts typed-data headers",
+      "goal": [
+        "and",
+        ["=", ["isHeaderRowDistinct", false, true, 5, true, true], false],
+        ["=", ["isHeaderRowDistinct", true, false, 5, true, true], false],
+        ["=", ["isHeaderRowDistinct", true, true, 5, true, false], true],
+        ["=", ["isHeaderRowDistinct", true, true, 0, false, false], true],
+        ["=", ["isHeaderRowDistinct", true, true, 5, false, false], false]
+      ]
+    },
+    {
+      "name": "classifyRejectFindingKind maps every reject reason to its canonical ingest_finding kind",
+      "goal": [
+        "and",
+        ["=", ["classifyRejectFindingKind", "missing_required_column"], "unbacked"],
+        ["=", ["classifyRejectFindingKind", "duplicate_conflicting_key"], "contested"],
+        ["=", ["classifyRejectFindingKind", "column_count_mismatch"], "unreadable"],
+        ["=", ["classifyRejectFindingKind", "unclosed_quote"], "unreadable"],
+        ["=", ["classifyRejectFindingKind", "type_coercion_error"], "unreadable"]
+      ]
+    }
+  ]
+}

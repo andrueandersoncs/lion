@@ -46,6 +46,7 @@
  * - [prove] buildOpsJazEvalArgs always pins --provider agy and --stage-proposals (proved: true, proof/valid?: true)
  * - [prove] isLeaseWallClockExpired expires iff expiresAtMs >= 1e12 and wallNowMs >= expiresAtMs (proved: true, proof/valid?: true)
  * - [prove] isValidGitCommitSha and isSafeOpsDocRelPath accept safe QA diff SHAs and docs asset paths while rejecting flags, traversal, and scripts (proved: true, proof/valid?: true)
+ * - [prove] shouldPauseConductorSpawnsForHotReload pauses spawns iff codeChanged, autoUpgradeEnabled, and exitOnHotReload all hold (exhaustive 8-state proof) (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -439,3 +440,7 @@ export const isSafeOpsDocRelPath = (raw: string): boolean => {
   const len = (s).length;
   return (len > 0) && (len <= 180) && !((s).startsWith("/")) && !((s).startsWith(".")) && !((s).includes("..")) && !((s).includes("\\")) && !((s).includes("://")) && !((s).includes("?")) && !((s).includes("#")) && !((s).includes(" ")) && ((s).endsWith(".html") || (s).endsWith(".css") || (s).endsWith(".js") || (s).endsWith(".svg"));
 };
+
+/** Drain-gate predicate eliminating active-Conductor hot-reload starvation: returns true iff a host code or main-ref upgrade is pending under supervised hot-reload (codeChanged && autoUpgradeEnabled && exitOnHotReload), pausing new child spawns so runningProcs monotonically reaches 0 and triggers reload. */
+export const shouldPauseConductorSpawnsForHotReload = (codeChanged: boolean, autoUpgradeEnabled: boolean, exitOnHotReload: boolean): boolean =>
+  codeChanged && autoUpgradeEnabled && exitOnHotReload;

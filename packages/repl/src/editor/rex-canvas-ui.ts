@@ -13,6 +13,7 @@ import { ui } from "./ui-helpers.ts";
 
 export interface RexCanvasAttentionBadge {
   readonly block_id: string;
+  readonly host_id?: string;
   readonly msg: string;
   readonly priority: number;
   readonly reason: string;
@@ -26,10 +27,13 @@ export interface RexCanvasBridgeParams {
 }
 
 export interface RexCanvasUiState {
+  readonly activeHostId?: string;
   readonly apiRevision: number | null;
+  readonly attentionNeeded?: readonly RexCanvasAttentionBadge[];
   readonly attentionQueue: readonly RexCanvasAttentionBadge[];
   readonly bridgeUrl: string | null;
   readonly connected: boolean;
+  readonly hosts?: readonly { readonly connected: boolean; readonly id: string }[];
   readonly revision: number;
   readonly simulationNote: string | null;
   readonly tier: "tier1-documented" | "tier2-live";
@@ -75,6 +79,7 @@ export const parseRexCanvasBridgeParams = (search: string): RexCanvasBridgeParam
 /** Builds the verified @lionlang/ui Rex infinite-canvas shell containing the attention-queue toolbar and opaque <lion-rex-canvas> island. */
 export const buildRexCanvasIslandUi = (state: RexCanvasUiState): UiNode => {
   const tierTone = state.connected ? "accent" : "muted";
-  const attentionBadges = state.attentionQueue.map(((item) => ui("badge", { "id": `rex-attn-${item.block_id}`, "tone": rexAttentionTone(item.reason) }, `${item.reason} · ${item.block_id}`)));
-  return ui("stack", { "className": "rex-canvas-shell", "gap": "xs", "id": "rex-canvas-shell" }, ui("row", { "className": "rex-canvas-toolbar", "gap": "sm", "id": "rex-canvas-toolbar" }, ui("badge", { "id": "rex-tier-badge", "tone": tierTone }, rexTierLabel(state.tier, state.connected)), ui("badge", { "id": "rex-rev-badge", "tone": "muted" }, `Journal r${state.revision}`), ...(attentionBadges), (state.simulationNote !== null ? ui("badge", { "id": "rex-sim-note", "tone": "ok" }, state.simulationNote) : null), ui("button", { "action": { "type": "rex-sync" }, "id": "rex-btn-sync", "label": "Sync Rex", "variant": "ghost" }), ui("button", { "action": { "type": "rex-simulate-approval" }, "id": "rex-btn-assume", "label": "Simulate Approval (assuming)", "variant": "ghost" }), ui("button", { "action": { "type": "rex-toggle-view" }, "id": "rex-btn-back", "label": "Back to Graph", "variant": "primary" })), ui("island", { "attrs": { "data-connected": (state.connected ? "true" : "false"), "data-testid": "rex-canvas", "data-tier": state.tier }, "className": "repl-rex-canvas-island", "element": "lion-rex-canvas", "id": "rex-canvas-island", "opaque": true, "reason": "Interactive infinite-canvas workspace combining Rex terminal panes and Lion proof nodes" }));
+  const attentionList = state.attentionNeeded ?? state.attentionQueue;
+  const attentionBadges = attentionList.map(((item) => ui("badge", { "id": `rex-attn-${item.block_id}`, "tone": rexAttentionTone(item.reason) }, (item.host_id ? `[${item.host_id}] ${item.reason} · ${item.block_id}` : `${item.reason} · ${item.block_id}`))));
+  return ui("stack", { "className": "rex-canvas-shell", "gap": "xs", "id": "rex-canvas-shell" }, ui("row", { "className": "rex-canvas-toolbar", "gap": "sm", "id": "rex-canvas-toolbar" }, ui("badge", { "id": "rex-tier-badge", "tone": tierTone }, rexTierLabel(state.tier, state.connected)), ui("badge", { "id": "rex-rev-badge", "tone": "muted" }, `Journal r${state.revision}`), (state.activeHostId ? ui("badge", { "id": "rex-host-badge", "tone": "accent" }, `Host · ${state.activeHostId}`) : null), ...(attentionBadges), (state.simulationNote !== null ? ui("badge", { "id": "rex-sim-note", "tone": "ok" }, state.simulationNote) : null), ui("button", { "action": { "type": "rex-sync" }, "id": "rex-btn-sync", "label": "Sync Rex", "variant": "ghost" }), ui("button", { "action": { "type": "rex-simulate-approval" }, "id": "rex-btn-assume", "label": "Simulate Approval (assuming)", "variant": "ghost" }), ui("button", { "action": { "type": "rex-toggle-view" }, "id": "rex-btn-back", "label": "Back to Graph", "variant": "primary" })), ui("island", { "attrs": { "data-active-host": (state.activeHostId ?? "local"), "data-connected": (state.connected ? "true" : "false"), "data-testid": "rex-canvas", "data-tier": state.tier }, "className": "repl-rex-canvas-island", "element": "lion-rex-canvas", "id": "rex-canvas-island", "opaque": true, "reason": "Interactive infinite-canvas workspace combining Rex terminal panes and Lion proof nodes" }));
 };

@@ -1061,7 +1061,7 @@
       [
         "quote",
         {
-          "code": "lion ingest [--contract] <manifest-or-contract> [--root <dir>] [--database <path>] [--program]",
+          "code": "lion ingest [--contract|--csv] <manifest-csv-or-contract> [--root <dir>] [--delimiter <char>] [--no-header] [--relation <name>] [--store-rejects] [--database <path>] [--program]",
           "lang": "shell"
         }
       ]
@@ -1087,7 +1087,7 @@
                 "quote",
                 {
                   "text": [
-                    "Ingests JSON and JSONL sources declaratively from a manifest without aborting on malformed rows or missing files, retaining all valid rows while deriving canonical completeness and diagnostic findings in Lion. Loss findings (`missing`, `coverage`, `unread`, `unreadable`, `unbacked`) set `ok: false`; diagnostic findings (`contested`, `orphan`, `unchecked` for declared checks under absent optional landmarks) keep `ok: true` and set `quiet: false`. Pass `--database` to assert both valid rows and `ingest_finding` facts into a Lion database, or `--program` to print the generated Lion program."
+                    "Ingests JSON, JSONL, CSV, and TSV sources declaratively from a manifest or directly from standalone `.csv`/`.tsv` files (`--csv`, `--delimiter`, `--no-header`, `--relation`, `--store-rejects`) without aborting on malformed rows or missing files, retaining all valid rows while deriving canonical completeness and diagnostic findings in Lion. For CSV/TSV sources, a multi-phase sniffer detects delimiter, quote/escape rules, headers, and join-semilattice column types, surfaces explicit DuckDB-style `MatchAndReplace` mismatches and ambiguity confidence warnings, and routes every rejected row into the queryable `ingest_reject` relation alongside `ingest_finding` with Unicode grapheme-width source-span caret diagnostics. Loss findings (`missing`, `coverage`, `unread`, `unreadable`, `unbacked`) set `ok: false`; diagnostic findings (`contested`, `orphan`, `unchecked` for declared checks under absent optional landmarks) keep `ok: true` and set `quiet: false`. Pass `--database` to assert valid rows, `ingest_finding`, and `ingest_reject` facts into a Lion database, or `--program` to print the generated Lion program. Both `lion` and `lion check` also format JSON parse errors and RFC 6901 JSON Pointer analysis errors with Unicode grapheme-width source-span carets on stderr."
                   ]
                 }
               ]
@@ -1234,8 +1234,8 @@
                     },
                     {
                       "cells": [
-                        "`lion rex [status|setup|remove|lua|bridge|verify-contracts] [--config <path>] [--server <target>] [--host <addr>] [--port <n>] [--bridge-url <url>] [--skip-reload]`",
-                        "Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and `rex config check` rollback, prints the generated Lua plugin, runs the hardened loopback infinite-canvas bridge upgrading `<lion-rex-canvas>` interactive `xterm.js` tiles to sub-50ms real-time binary PTY streaming over Rex's ticketed `data.connect` / `/api/data` (`rex.data.terminal.v1`) channel (with automatic Tier-1 `?format=vt` SSE fallback, OSC-52 and `rex1` nonce stripping, strict 64 KiB chunk caps, 4-predicate loopback WebSocket admission, and `unsafe_rex_write`-gated keystroke forwarding; also launchable via `lion repl --rex [--open]`), or runs `verify-contracts` to audit every declared Rex API schema, CLI flag, and generated Lua plugin live against the host binary."
+                        "`lion rex [status|setup|remove|lua|bridge|verify-contracts] [--config <path>] [--server <target[,target2]>] [--host <addr>] [--port <n>] [--bridge-url <url>] [--skip-reload]`",
+                        "Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and `rex config check` rollback, prints the generated Lua plugin, runs the hardened loopback infinite-canvas bridge supporting multi-host federation (`--server <host>` / comma-separated `--server <h1,h2>`, live `/rex/host` host-switching, `<= 16` bounded hosts, collision-free host-scoped session/block IDs, non-overlapping per-host visual clustering, and one shared Datalog `attention_needed` relation) plus sub-50ms real-time binary PTY streaming over Rex's ticketed `data.connect` / `/api/data` (`rex.data.terminal.v1`) channel (with automatic Tier-1 `?format=vt` SSE fallback, OSC-52 and `rex1` nonce stripping, strict 64 KiB chunk caps, 4-predicate loopback WebSocket admission, and `unsafe_rex_write`-gated keystroke forwarding; also launchable via `lion repl --rex [--open]`), or runs `verify-contracts` to audit every declared Rex API schema, CLI flag, and generated Lua plugin live against the host binary."
                       ],
                       "entry": "lion rex"
                     },

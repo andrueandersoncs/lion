@@ -1819,6 +1819,14 @@
       ]
     },
     {
+      "from": "./span-caret.ts",
+      "fromSpec": "specs/cli/span-caret.lion.json",
+      "names": [
+        "formatAnalysisFindingsWithCarets",
+        "formatJsonParseErrorWithCaret"
+      ]
+    },
+    {
       "from": "./ui-commands.ts",
       "names": [
         "launchBuiltRepl",
@@ -2552,8 +2560,18 @@
                             "Effect",
                             "mapError",
                             [
-                              "withOptionalLabel",
-                              "label"
+                              "lambda",
+                              ["cause"],
+                              [
+                                "new",
+                                "Error",
+                                [
+                                  "formatJsonParseErrorWithCaret",
+                                  "text",
+                                  [".", "cause", "message"],
+                                  "label"
+                                ]
+                              ]
                             ]
                           ]
                         ]
@@ -3326,12 +3344,40 @@
                 ],
                 [
                   "define",
+                  "checkLabel",
+                  [".call", "Option", "getOrUndefined", "file"]
+                ],
+                [
+                  "define",
                   "program",
                   [
                     "yield*",
                     [
-                      "readJson",
-                      "text"
+                      ".call",
+                      [
+                        "readJson",
+                        "text"
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        [
+                          "lambda",
+                          ["cause"],
+                          [
+                            "new",
+                            "Error",
+                            [
+                              "formatJsonParseErrorWithCaret",
+                              "text",
+                              [".", "cause", "message"],
+                              "checkLabel"
+                            ]
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ],
@@ -3514,6 +3560,11 @@
                   [
                     "block",
                     [
+                      "define",
+                      "caretSummary",
+                      ["formatAnalysisFindingsWithCarets", "text", "found", "checkLabel"]
+                    ],
+                    [
                       "return",
                       [
                         "yield*",
@@ -3525,8 +3576,15 @@
                               "new",
                               "Error",
                               [
-                                "quote",
-                                "The program has parts that fail when they run."
+                                "cond",
+                                [
+                                  ["number/greaterThan", [".", "caretSummary", "length"], 0],
+                                  ["string/concat", ["quote", "The program has parts that fail when they run.\n"], "caretSummary"]
+                                ],
+                                [
+                                  "else",
+                                  ["quote", "The program has parts that fail when they run."]
+                                ]
                               ]
                             ]
                           }
