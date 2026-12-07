@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 674 questions have been decided, 419 records explain them, and of what the records assert, 2155 hold when Lion is run, 0 are broken, 849 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 676 questions have been decided, 420 records explain them, and of what the records assert, 2158 hold when Lion is run, 0 are broken, 851 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -680,6 +680,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`](#single-gitattributes-parser-policy-dedup-and-recursive-spec-trust) | `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`unified-metrics-cli-flag-parsing`](#unified-metrics-cli-flag-parsing) | `unified-metrics-cli-flag-parsing` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
 | 2026-12-07 | [`unified-semantic-merger-and-stage0-spec-dialect-table`](#unified-semantic-merger-and-stage0-spec-dialect-table) | `unified-semantic-merger-and-stage0-spec-dialect-table` | [Unify repo scanning, dist freshness, policy parsing, semantic merging, spec dialect tables, and metrics CLI flags](#unified-repo-scan-dist-freshness-and-tooling-spine) |
+| 2026-12-07 | [`merge-queue-qa-settlement-parity-design`](#merge-queue-qa-settlement-parity-design) | `merge-queue-branch-scoped-qa-settlement` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
+| 2026-12-07 | [`ops-qa-gate-classification-parity-design`](#ops-qa-gate-classification-parity-design) | `unified-qa-gate-classification-parity` | [Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification](#ops-qa-gate-classification-parity) |
 
 <a id="program-representation"></a>
 
@@ -17394,3 +17396,44 @@ Now: `unified-metrics-cli-flag-parsing`.
 Now: `unified-semantic-merger-and-stage0-spec-dialect-table`.
 
 - 2026-12-07 `unified-semantic-merger-and-stage0-spec-dialect-table`: `unified-semantic-merger-and-stage0-spec-dialect-table` over `duplicated-dialect-tables-and-unhooked-mergers`: "mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion." (`unified-repo-scan-dist-freshness-and-tooling-spine.json`)
+
+<a id="merge-queue-qa-settlement-parity-design"></a>
+
+## merge-queue-qa-settlement-parity-design
+
+Now: `merge-queue-branch-scoped-qa-settlement`.
+
+- 2026-12-07 `merge-queue-qa-settlement-parity-design`: `merge-queue-branch-scoped-qa-settlement` over `post-land-two-dot-diff-settlement`: "Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa" (`ops-qa-gate-classification-parity.json`)
+
+<a id="ops-qa-gate-classification-parity"></a>
+
+### Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification
+
+Recorded 2026-12-07 in `history/notes/ops-qa-gate-classification-parity.json`.
+
+**Context.** Pre-land #queue QA Gate badges and post-land merge-queue awaiting_qa settlement diverged in three structural ways: (1) classifyTaskQaSurfacePreview ignored inline [scope:write:...] tags and fell back to broad prose keywords ('mission control', 'dashboard', 'viewer'), (2) classifyQaSurfaceFromPath treated internal CLI backend plumbing (mcp-protocol, mcp-tools.json, s3-object-store, vector-ann-codec, arch-ops, ast-tools, *-kernel) as visual CLI UX and missed bare directory scope prefixes (packages/ui, packages/cli), and (3) classifyBranchQaSurface ran a two-dot baseSha..headSha diff while merge-queue-cli did not pass pre-computed branch touchedPaths, allowing unrelated UI commits on main to contaminate internal worker branches.
+
+**Decision.** Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json; Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa; and Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs.
+
+**Consequences.** Eliminates badge-vs-settlement divergence on Mission Control #queue and prevents internal CLI plumbing or diverged main UI commits from creating false-positive Awaiting Live Manual QA interruptions, with 0 LOC added to @lionlang/core.
+
+**Alternatives considered.**
+
+- Keep separate prose-keyword heuristics in classifyTaskQaSurfacePreview and two-dot baseSha..headSha git diff in classifyBranchQaSurface. Prose keywords like 'mission control', 'dashboard', and 'viewer' mislabel internal backend tasks as Manual QA in #queue, while 2-dot git diff contaminates internal worker branches whenever main advances with an unrelated UI/CLI commit.
+- Gate every file under packages/cli/ and specs/cli/ into awaiting_qa regardless of whether it is internal plumbing or visual CLI UX. Backend MCP protocol/schema, object-store, vector-ann codec, arch-ops, ast-tools, and *-kernel modules housed in packages/cli/ falsely pause autonomous workers in Awaiting Live Manual QA.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-qa-gate-classification-parity-design`: `unified-qa-gate-classification-parity`. "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json"
+- Stated, not checked by running Lion: decided `merge-queue-qa-settlement-parity-design`: `merge-queue-branch-scoped-qa-settlement`. "Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa"
+- Holds when Lion is run: rule `ops-qa-gate-classification-parity-invariant` holds. "Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs"
+- Holds when Lion is run: `qa-gate-classification-parity` is `supported`. "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json"
+- Holds when Lion is run: `qa-gate-parity-proofs-and-tests` is `supported`. "Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs"
+
+<a id="ops-qa-gate-classification-parity-design"></a>
+
+## ops-qa-gate-classification-parity-design
+
+Now: `unified-qa-gate-classification-parity`.
+
+- 2026-12-07 `ops-qa-gate-classification-parity-design`: `unified-qa-gate-classification-parity` over `prose-heuristic-preview-and-two-dot-diff`: "Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json" (`ops-qa-gate-classification-parity.json`)

@@ -273,6 +273,8 @@
 - Policy scanning uses listSpecFilesRecursive in spec-proof-trust.ts, collapses the three .gitattributes parsers in policy.ts into one canonical parser without parseGitattributesMergeDrivers, delegates findRawTestTimeouts to the shared AST timeout helper, and delegates policy-extension-exports.ts to policy-modularity.ts. (`single-gitattributes-parser-policy-dedup-and-recursive-spec-trust` is `supported`)
 - A shared runMetricsCli helper in report.ts unifies CLI argument parsing and unknown-flag validation across all non-bootstrap packages/metrics/*.ts root CLIs, retiring all 11 legacy_bypassing_metrics_cli exemptions. (`unified-metrics-cli-flag-parsing` is `supported`)
 - mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion. (`unified-semantic-merger-and-stage0-spec-dialect-table` is `supported`)
+- Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json (`qa-gate-classification-parity` is `supported`)
+- Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs (`qa-gate-parity-proofs-and-tests` is `supported`)
 
 ### Documentation
 
@@ -419,6 +421,8 @@
 - Policy scanning uses listSpecFilesRecursive in spec-proof-trust.ts, collapses the three .gitattributes parsers in policy.ts into one canonical parser without parseGitattributesMergeDrivers, delegates findRawTestTimeouts to the shared AST timeout helper, and delegates policy-extension-exports.ts to policy-modularity.ts. (`single-gitattributes-parser-policy-dedup-and-recursive-spec-trust`: `single-gitattributes-parser-policy-dedup-and-recursive-spec-trust` over `three-gitattributes-parsers-and-regex-timeout-scanner`)
 - A shared runMetricsCli helper in report.ts unifies CLI argument parsing and unknown-flag validation across all non-bootstrap packages/metrics/*.ts root CLIs, retiring all 11 legacy_bypassing_metrics_cli exemptions. (`unified-metrics-cli-flag-parsing`: `unified-metrics-cli-flag-parsing` over `ad-hoc-process-argv-parsing`)
 - mergeLionProgramJson supports conflict hooks backed by verified kernel classifyThreeWayMergeConflict while Stage-0-safe extract-ts-barrel.ts hosts the canonical SPEC_DIALECT_TABLE shared by extract-ts-core, spec-grammar-helpers, and spec-grammar-rules with zero Stage-0 bootstrap inversion. (`unified-semantic-merger-and-stage0-spec-dialect-table`: `unified-semantic-merger-and-stage0-spec-dialect-table` over `duplicated-dialect-tables-and-unhooked-mergers`)
+- Pass pre-computed branch touchedPaths from merge-queue-cli into settleMergedItemWithSelectiveQa and run read-only-guarded reconcileFalsePositivePendingQa so internal CLI plumbing and diverged branches never enter awaiting_qa (`merge-queue-qa-settlement-parity-design`: `merge-queue-branch-scoped-qa-settlement` over `post-land-two-dot-diff-settlement`)
+- Unify pre-land #queue QA Gate preview and post-land merge-queue awaiting_qa classification onto one formally verified path kernel (classifyQaSurfaceFromPath, mergeQaSurfaces, selectQaDiffMode, selectQaPreviewPathSource) in ops-kernel.lion.json and ops-alignment.lion.json (`ops-qa-gate-classification-parity-design`: `unified-qa-gate-classification-parity` over `prose-heuristic-preview-and-two-dot-diff`)
 
 ### Rules
 
@@ -581,6 +585,7 @@
 - Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker. (rule `fifo-expedite-and-hot-reload-resilience-invariant`)
 - unify @lionlang/core and @lionlang/cli cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, JSON stringification, and Lion program formatting with v1 read compatibility (rule `unified-core-codecs-and-binary-hashing-invariant`)
 - Implement unified-repo-scan-dist-freshness-and-tooling-spine across @lionlang/metrics and @lionlang/history while preserving acyclic package edges and Stage-0 bootstrap independence. (rule `unified-repo-scan-dist-freshness-and-tooling-spine-invariant`)
+- Verify QA gate classification parity with kernel proof/prove theorems, modular formal/SMT + TLA+ shards (invariant, negative BMC, liveness, refinement), property-based tests, and live docs (rule `ops-qa-gate-classification-parity-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
