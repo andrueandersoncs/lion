@@ -2214,9 +2214,25 @@
       "locked_policy_relation_arity",
       [
         "quote",
+        "work/expedite_streak"
+      ],
+      3
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
         "work/intent_signal"
       ],
       6
+    ],
+    [
+      "locked_policy_relation_arity",
+      [
+        "quote",
+        "work/task_expedite"
+      ],
+      4
     ],
     [
       "locked_policy_relation_arity",

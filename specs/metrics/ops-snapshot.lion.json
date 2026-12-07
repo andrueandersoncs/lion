@@ -89,14 +89,17 @@
       "names": [
         "compareClaimableTasksFifo",
         "dedupeMergeItemsByBranch",
+        "DEFAULT_MAX_CONSECUTIVE_EXPEDITED",
         "extractTaskIdFromMergeItem",
         "queryBoardPosts",
         "queryChildApprovalDecisions",
+        "queryExpediteState",
         "queryPendingChildApprovals",
         "queryRows",
         "queryVerificationGates",
         "queryWorkBriefs",
-        "queryWorkMilestones"
+        "queryWorkMilestones",
+        "shouldYieldExpediteLane"
       ],
       "typeNames": [
         "WorkBoardPostRow",
@@ -199,7 +202,7 @@
     }
   ],
   "interfaces": {
-    "OpsTaskItem": "{\n  readonly blockedBy: readonly string[];\n  readonly createdAt: number;\n  readonly hasExpiredLease: boolean;\n  readonly id: string;\n  readonly isBlocked: boolean;\n  readonly isClaimable: boolean;\n  readonly leaseAgent: string | undefined;\n  readonly leaseEpoch: number | undefined;\n  readonly magnitude: string;\n  readonly qaSurface?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n  readonly scheduleLane?: OpsTaskLane | undefined;\n  readonly scheduleOrder?: number | undefined;\n  readonly status: string;\n  readonly title: string;\n}",
+    "OpsTaskItem": "{\n  readonly blockedBy: readonly string[];\n  readonly createdAt: number;\n  readonly expedited?: boolean | undefined;\n  readonly expeditedAt?: number | undefined;\n  readonly hasExpiredLease: boolean;\n  readonly id: string;\n  readonly isBlocked: boolean;\n  readonly isClaimable: boolean;\n  readonly leaseAgent: string | undefined;\n  readonly leaseEpoch: number | undefined;\n  readonly magnitude: string;\n  readonly qaSurface?: string | undefined;\n  readonly requiresManualQa?: boolean | undefined;\n  readonly scheduleLane?: OpsTaskLane | undefined;\n  readonly scheduleOrder?: number | undefined;\n  readonly status: string;\n  readonly title: string;\n}",
     "OpsScopeLockItem": "{\n  readonly agentId: string;\n  readonly mode: string;\n  readonly pathPrefix: string;\n  readonly taskId: string;\n}",
     "OpsMergeItem": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly branchExists?: boolean | undefined;\n  readonly commitsAhead?: number | undefined;\n  readonly conflictedFiles?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly reason?: string | undefined;\n  readonly rejectionReason?: string | undefined;\n  readonly status: string;\n  readonly supersededByMerged?: boolean | undefined;\n}",
     "OpsTelemetryItem": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
@@ -212,7 +215,7 @@
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly avgCacheHitPct: number;\n  readonly avgModelMs: number;\n  readonly avgReconcileMs: number;\n  readonly avgToolMs: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly demotedGuardrailCount: number;\n  readonly flaggedDemoteCount: number;\n  readonly guardrailCount: number;\n  readonly guardrailUtility: readonly GuardrailUtilityRow[];\n  readonly latencySampleCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly totalParallelReadCalls: number;\n  readonly totalParallelReadWaves: number;\n  readonly traceCount: number;\n}",
-    "OpsSnapshot": "{\n  readonly alignment?: OpsAlignmentSummary | undefined;\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly dbHealth?: OpsDbHealth | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly alignment?: OpsAlignmentSummary | undefined;\n  readonly board?: BoardSnapshot | undefined;\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly childApprovalDecisions?: readonly WorkChildApprovalDecisionRow[] | undefined;\n  readonly claimableCount: number;\n  readonly conductor?: OpsConductorStatus | undefined;\n  readonly dbHealth?: OpsDbHealth | undefined;\n  readonly expediteMaxStreak?: number | undefined;\n  readonly expediteStreak?: number | undefined;\n  readonly expediteYielding?: boolean | undefined;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly pendingChildApprovals?: readonly WorkChildApprovalPendingRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly selfEval?: OpsSelfEvalStatus | undefined;\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -1277,6 +1280,8 @@
             "OpsTaskItem[]"
           ]
         ],
+        ["let", "expediteStreak", 0, "number"],
+        ["let", "expediteYielding", false, "boolean"],
         [
           "define",
           "scopeLocks",
@@ -2985,6 +2990,12 @@
             ],
             [
               "define",
+              "expState",
+              ["ts/await", ["queryExpediteState", [".", "handle", "session"]]]
+            ],
+            ["set!", "expediteStreak", [".", "expState", "consecutiveExpedited"]],
+            [
+              "define",
               "claimableOrderById",
               [
                 "new",
@@ -2996,6 +3007,7 @@
               "claimableRankIdx",
               0
             ],
+            ["let", "hasNormalClaimable", false, "boolean"],
             [
               "for-of",
               "c",
@@ -3014,6 +3026,11 @@
                     "claimableRankIdx",
                     1
                   ]
+                ],
+                [
+                  "if",
+                  ["!=", [".", "c", "expedited"], true],
+                  ["set!", "hasNormalClaimable", true]
                 ],
                 [
                   ".call",
@@ -3038,6 +3055,7 @@
                 ]
               ]
             ],
+            ["set!", "expediteYielding", ["shouldYieldExpediteLane", "expediteStreak", "DEFAULT_MAX_CONSECUTIVE_EXPEDITED", "hasNormalClaimable"]],
             [
               "set!",
               "claimableCount",
@@ -3543,6 +3561,8 @@
                         "tid"
                       ]
                     ],
+                    "expedited": [".call", [".", "expState", "expeditedByTask"], "has", "tid"],
+                    "expeditedAt": ["?.", [".call", [".", "expState", "expeditedByTask"], "get", "tid"], "updatedAt"],
                     "scheduleOrder": [
                       ".call",
                       "claimableOrderById",
@@ -6995,7 +7015,10 @@
               "repoRoot",
               "resolvedStore",
               "dbRevision"
-            ]
+            ],
+            "expediteMaxStreak": "DEFAULT_MAX_CONSECUTIVE_EXPEDITED",
+            "expediteStreak": "expediteStreak",
+            "expediteYielding": "expediteYielding"
           }
         ]
       ]

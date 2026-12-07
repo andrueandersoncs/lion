@@ -27,6 +27,10 @@
     {
       "from": "./src/report.ts",
       "names": ["readArguments"]
+    },
+    {
+      "from": "./src/sources.ts",
+      "names": ["REPOSITORY"]
     }
   ],
   "interfaces": {
@@ -132,7 +136,7 @@
           ["and", ["not", [".", "opts", "noHotReload"]], ["!=", ["index", [".", ["global", "process"], "env"], ["quote", "LION_OPS_CHILD"]], ["quote", "1"]]],
           [
             "block",
-            ["define", "code", ["ts/await", ["runSupervisedHotReloadLoop", { "argv": [".call", [".", ["global", "process"], "argv"], "slice", 2], "childEnvKey": ["quote", "LION_OPS_CHILD"], "entryScript": ["quote", "ops.ts"], "label": ["quote", "ops"] }]]],
+            ["define", "code", ["ts/await", ["runSupervisedHotReloadLoop", { "argv": [".call", [".", ["global", "process"], "argv"], "slice", 2], "childEnvKey": ["quote", "LION_OPS_CHILD"], "entryScript": ["quote", "ops.ts"], "label": ["quote", "ops"], "repoRoot": "REPOSITORY" }]]],
             [".call", ["global", "process"], "exit", "code"]
           ]
         ],

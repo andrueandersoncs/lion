@@ -47,6 +47,8 @@
  * - [prove] isLeaseWallClockExpired expires iff expiresAtMs >= 1e12 and wallNowMs >= expiresAtMs (proved: true, proof/valid?: true)
  * - [prove] isValidGitCommitSha and isSafeOpsDocRelPath accept safe QA diff SHAs and docs asset paths while rejecting flags, traversal, and scripts (proved: true, proof/valid?: true)
  * - [prove] shouldPauseConductorSpawnsForHotReload pauses spawns iff codeChanged, autoUpgradeEnabled, and exitOnHotReload all hold (exhaustive 8-state proof) (proved: true, proof/valid?: true)
+ * - [prove] shouldTripAutoDrainCircuitBreaker and nextAutoDrainFastFailureStreak halt crash loops at maxFastFailures and reset on clean or sustained exits (proved: true, proof/valid?: true)
+ * - [prove] computeAutoDrainRetryCooldownMs stays inside [baseCooldownMs, maxCooldownMs] and grows monotonically across fast crashes (proved: true, proof/valid?: true)
  */
 
 export type OpsRejectedMergeDisposition = "not_rejected" | "retry_resolve" | "already_landed" | "superseded_merged" | "closed_gone" | "manual_only";
@@ -59,9 +61,13 @@ export type OpsQaSurface = "ui" | "cli" | "user-facing" | "internal";
 
 export type OpsTaskLane = "urgent" | "roadmap" | "followup";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "select-qa-item", "run-jaz-eval", "demote-guardrail"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "approve-child", "auto-resolve-branch", "autofill-inbox-url", "board-ack", "board-eval", "board-eval-preset", "board-post", "board-resolve", "clear-toast", "deny-child", "discard-research-branch", "dismiss-merge-item", "enqueue-research-merge", "enqueue-task", "expedite-task", "unexpedite-task", "reset-auto-drain-breaker", "post-board", "promote-candidate", "promote-run", "prune-branch", "prune-closed-merge-items", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "requeue-merge-item", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models", "run-self-eval", "take-conductor", "compact-db", "approve-qa", "fail-qa", "record-intent-signal", "add-user-principle", "toggle-user-principle", "adopt-user-principle", "dismiss-user-principle", "select-qa-item", "run-jaz-eval", "demote-guardrail"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
+
+export const DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES: number = 3;
+
+export const DEFAULT_AUTO_DRAIN_FAST_FAIL_MS: number = 15_000;
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -444,3 +450,48 @@ export const isSafeOpsDocRelPath = (raw: string): boolean => {
 /** Drain-gate predicate eliminating active-Conductor hot-reload starvation: returns true iff a host code or main-ref upgrade is pending under supervised hot-reload (codeChanged && autoUpgradeEnabled && exitOnHotReload), pausing new child spawns so runningProcs monotonically reaches 0 and triggers reload. */
 export const shouldPauseConductorSpawnsForHotReload = (codeChanged: boolean, autoUpgradeEnabled: boolean, exitOnHotReload: boolean): boolean =>
   codeChanged && autoUpgradeEnabled && exitOnHotReload;
+
+/** Returns true iff a managed worker process exited non-zero within fastFailThresholdMs, identifying startup/import crash loops (such as stale dist/ SyntaxError) rather than long-running task executions. */
+export const isAutoDrainFastCrash = (exitCode: number, elapsedMs: number, fastFailThresholdMs: number): boolean =>
+  (exitCode !== 0) && (fastFailThresholdMs > 0) && (elapsedMs >= 0) && (elapsedMs < fastFailThresholdMs);
+
+/** Advances the consecutive auto-drain fast-crash counter: resets to 0 on any clean exit or sustained worker run (>= fastFailThresholdMs), and increments non-negative streaks by 1 on fast crashes. */
+export const nextAutoDrainFastFailureStreak = (prevFailures: number, exitCode: number, elapsedMs: number, fastFailThresholdMs: number): number => {
+  if (!(isAutoDrainFastCrash(exitCode, elapsedMs, fastFailThresholdMs))) {
+    return 0;
+  }
+  if (prevFailures < 0) {
+    return 1;
+  }
+  return prevFailures + 1;
+};
+
+/** Fail-closed auto-drain crash-loop circuit breaker: returns true iff maxFastFailures > 0 and consecutiveFastFailures >= maxFastFailures, halting unbounded worker spawn storms. */
+export const shouldTripAutoDrainCircuitBreaker = (consecutiveFastFailures: number, maxFastFailures: number): boolean =>
+  (maxFastFailures > 0) && (consecutiveFastFailures >= maxFastFailures);
+
+/** Computes bounded deterministic backoff cooldown (1x -> 2x -> 4x capped at maxCooldownMs) before the auto-drain circuit breaker trips. */
+export const computeAutoDrainRetryCooldownMs = (baseCooldownMs: number, consecutiveFastFailures: number, maxCooldownMs: number): number => {
+  if (baseCooldownMs <= 0) {
+    return 0;
+  }
+  if (consecutiveFastFailures <= 0) {
+    return baseCooldownMs;
+  }
+  if (consecutiveFastFailures === 1) {
+    if (maxCooldownMs < baseCooldownMs) {
+      return baseCooldownMs;
+    }
+    if ((baseCooldownMs + baseCooldownMs) > maxCooldownMs) {
+      return maxCooldownMs;
+    }
+    return baseCooldownMs + baseCooldownMs;
+  }
+  if (maxCooldownMs < baseCooldownMs) {
+    return baseCooldownMs;
+  }
+  if (((baseCooldownMs + baseCooldownMs) + (baseCooldownMs + baseCooldownMs)) > maxCooldownMs) {
+    return maxCooldownMs;
+  }
+  return (baseCooldownMs + baseCooldownMs) + (baseCooldownMs + baseCooldownMs);
+};

@@ -125,6 +125,16 @@ export interface WorkChildApprovalDecisionRow {
   readonly requestId: string;
 }
 
+export interface WorkExpediteEntry {
+  readonly reason: string;
+  readonly updatedAt: number;
+}
+
+export interface WorkExpediteState {
+  readonly consecutiveExpedited: number;
+  readonly expeditedByTask: ReadonlyMap<string, WorkExpediteEntry>;
+}
+
 export const qStr = (s: string): readonly ["quote", string] =>
   ["quote", s];
 
@@ -253,4 +263,64 @@ export const queryPendingChildApprovals = async (session: LionRuntimeSession, ta
 export const queryChildApprovalDecisions = async (session: LionRuntimeSession): Promise<readonly WorkChildApprovalDecisionRow[]> => {
   const rows = await queryRows(session, ["query", ["work/child_approval_decision", "?request_id", "?decision", "?decided_by", "?note", "?decided_ms"]]);
   return (rows.map(((r) => ({ "decidedBy": String((r.decided_by ?? "")), "decidedMs": Number((r.decided_ms ?? 0)), "decision": String((r.decision ?? "")), "note": String((r.note ?? "")), "requestId": String((r.request_id ?? "")) })))).sort(((a, b) => b.decidedMs - a.decidedMs));
+};
+
+/** Reads active operator work/task_expedite flags and the bounded consecutive expedited-claim streak from work/expedite_streak. */
+export const queryExpediteState = async (session: LionRuntimeSession): Promise<WorkExpediteState> => {
+  const expeditedByTask = new Map() as Map<string, WorkExpediteEntry>;
+  if (session.database.relations.has("work/task_expedite")) {
+    const expRows = await queryRows(session, ["query", ["work/task_expedite", "?tid", "?active", "?reason", "?ts"]]);
+    for (const row of expRows) {
+      if (Number((row.active ?? 0)) === 1) {
+        expeditedByTask.set(String((row.tid ?? "")), { "reason": String((row.reason ?? "operator")), "updatedAt": Number((row.ts ?? 0)) });
+      }
+    }
+  }
+  let consecutiveExpedited: number = 0;
+  if (session.database.relations.has("work/expedite_streak")) {
+    const sRows = await queryRows(session, ["query", ["work/expedite_streak", qStr("global"), "?c", "?_ts"]]);
+    const sRow = sRows[0];
+    if (sRow !== undefined) {
+      consecutiveExpedited = Math.max(0, Number((sRow.c ?? 0)));
+    }
+  }
+  return { consecutiveExpedited, expeditedByTask };
+};
+
+/** Marks an existing work/task as operator-expedited (work/task_expedite active=1) under starvation-free bounded aging. */
+export const expediteWorkTask = async (session: LionRuntimeSession, taskId: string, reason = "operator", nowMs: number | undefined = undefined): Promise<number> => {
+  const tid = taskId.trim();
+  if (tid.length === 0) {
+    throw new Error("Task ID is required to expedite a task.");
+  }
+  const tRows = await queryRows(session, ["query", ["work/task", qStr(tid), "?_t", "?_m", "?status", "?_c"]]);
+  if (tRows.length === 0) {
+    throw new Error(`Unknown work/task: ${tid}`);
+  }
+  const cleanReason = (reason.trim()).slice(0, 200);
+  const finalReason = cleanReason.length > 0 ? cleanReason : "operator";
+  const ts = nowMs ?? Date.now();
+  const forms: unknown[] = [];
+  if (!(session.database.relations.has("work/task_expedite"))) {
+    forms.push(["relation", "work/task_expedite", ["task_id", "active", "reason", "updated_at"], { "certified": true, "key": ["task_id"] }]);
+  }
+  forms.push(["fact", ["work/task_expedite", qStr(tid), 1, qStr(finalReason), ts]]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Clears operator expedite priority on a work/task (work/task_expedite active=0), returning it to standard oldest-first FIFO order. */
+export const unexpediteWorkTask = async (session: LionRuntimeSession, taskId: string, nowMs: number | undefined = undefined): Promise<number> => {
+  const tid = taskId.trim();
+  if (tid.length === 0) {
+    throw new Error("Task ID is required to unexpedite a task.");
+  }
+  const ts = nowMs ?? Date.now();
+  const forms: unknown[] = [];
+  if (!(session.database.relations.has("work/task_expedite"))) {
+    forms.push(["relation", "work/task_expedite", ["task_id", "active", "reason", "updated_at"], { "certified": true, "key": ["task_id"] }]);
+  }
+  forms.push(["fact", ["work/task_expedite", qStr(tid), 0, qStr("cleared"), ts]]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)]));
+  return Number((res.revision ?? session.revision));
 };

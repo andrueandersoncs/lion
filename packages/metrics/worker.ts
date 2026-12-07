@@ -9,6 +9,7 @@ import { clampWorkerConcurrency, DEFAULT_WORKER_MODEL, resolveRunnerKind } from 
 import { runSupervisedHotReloadLoop } from "./src/hot-reload.ts";
 import { clampLeaseTtlMs } from "./src/queue-cli.ts";
 import { readArguments } from "./src/report.ts";
+import { REPOSITORY } from "./src/sources.ts";
 import { DEFAULT_LEASE_TTL_MS } from "./src/work-queue.ts";
 import { DEFAULT_WORKER_PRINT_TIMEOUT, normalizeIntegrityMode, runWorkerCli, type WorkerCliOptions } from "./src/worker-cli.ts";
 
@@ -35,7 +36,7 @@ if (import.meta.main) {
   const isChild = process.env.LION_WORKER_CHILD === "1";
   if (parsed.watch && !(parsed.noHotReload) && !(parsed.help) && (parsed.unknownFlags.length === 0) && !(isChild)) {
     {
-      const code = await runSupervisedHotReloadLoop({ "argv": rawArgv, "childEnvKey": "LION_WORKER_CHILD", "entryScript": "worker.ts", "label": "worker" });
+      const code = await runSupervisedHotReloadLoop({ "argv": rawArgv, "childEnvKey": "LION_WORKER_CHILD", "entryScript": "worker.ts", "label": "worker", "repoRoot": REPOSITORY });
       process.exit(code);
     }
   } else {

@@ -11,13 +11,13 @@ import { Effect } from "effect";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { pruneMergedResearchBranches, pruneStaleTempWorktrees, resolveMergeLockDir } from "./merge-queue-recovery.ts";
-import { classifyRejectedMergeItem, isSafeOpsDocRelPath, shouldEvictManagedProc, validateInboxUrl } from "./ops-kernel.ts";
+import { classifyRejectedMergeItem, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES, isSafeOpsDocRelPath, nextAutoDrainFastFailureStreak, shouldEvictManagedProc, shouldTripAutoDrainCircuitBreaker, validateInboxUrl } from "./ops-kernel.ts";
 import { clearOpsBranchCache, type OpsManagedProcess, type OpsSnapshot, type OpsWorkerBranchDetail, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, sendOpsStaticAsset, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, type OpsAutonomyState, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, sendOpsJson as sendJson, sendOpsStaticAsset, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
-import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, queryRows, releaseWorkLease, reopenWorkTaskForRetry } from "./work-queue.ts";
+import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, expediteWorkTask, queryRows, releaseWorkLease, reopenWorkTaskForRetry, unexpediteWorkTask } from "./work-queue.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { addUserPrinciple, adoptUserPrinciple, approveTaskQa, dismissUserPrinciple, failTaskQa, readQaCommitFullDiff, recordIntentSignal, toggleUserPrinciple } from "./ops-alignment.ts";
 import { existsSync, readFileSync } from "node:fs";
@@ -41,6 +41,7 @@ export interface OpsManagedSpawnContext {
   readonly buildCurrentSnapshot: () => Promise<OpsSnapshot>;
   readonly getLatestSnap: () => OpsSnapshot;
   readonly nextProcId: (kind: ManagedProcRecord["kind"]) => string;
+  readonly onProcessExit?: ((rec: ManagedProcRecord, elapsedMs: number) => void) | undefined;
   readonly procs: ManagedProcRecord[];
   readonly repoRoot: string;
   readonly reportSubagent: (id: string, state: "completed" | "error" | "inferring", label: string) => void;
@@ -80,6 +81,7 @@ export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: Manage
   ctx.procs.unshift(rec);
   trimManagedProcs(ctx.procs, 20);
   ctx.reportSubagent(id, "inferring", cmdText);
+  const startedMs = Date.now();
   let chunkTimer: ReturnType<typeof setTimeout> | null = null;
   const scheduleLogBroadcast = () => {
   if (chunkTimer === null) {
@@ -126,12 +128,34 @@ export const spawnOpsManagedProcess = (ctx: OpsManagedSpawnContext, kind: Manage
   trimManagedProcs(ctx.procs, 20);
   rec.logLines.push(`[exited code=${code ?? -1}]`);
   ctx.reportSubagent(id, (code === 0 ? "completed" : "error"), cmdText);
+  if (ctx.onProcessExit !== undefined) {
+    ctx.onProcessExit(rec, (Date.now() - startedMs));
+  }
   return (ctx.buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
   ctx.setLatestSnap(s);
   return ctx.broadcastUi();
 }));
 }));
   return rec;
+};
+
+/** Updates the Mission Control auto-drain fast-crash circuit breaker on managed worker exit: resets on clean or sustained runs, increments streak on fast crashes, and trips autoDrainWorkers with the last crash line once DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES is reached. */
+export const applyOpsWorkerExitCircuitBreaker = (autonomy: OpsAutonomyState, rec: ManagedProcRecord, elapsedMs: number): { readonly autonomy: OpsAutonomyState; readonly toast?: { readonly message: string; readonly tone: "error" } | undefined } => {
+  if (rec.kind !== "worker") {
+    return { autonomy };
+  }
+  const code = rec.exitCode ?? 1;
+  const prevFails = autonomy.autoDrainFastFailures ?? 0;
+  const nextFails = nextAutoDrainFastFailureStreak(prevFails, code, elapsedMs, DEFAULT_AUTO_DRAIN_FAST_FAIL_MS);
+  const tripped = shouldTripAutoDrainCircuitBreaker(nextFails, DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES);
+  const tailLines = rec.logLines.filter(((l) => !(l.startsWith("[started]")) && !(l.startsWith("[exited"))));
+  const lastLine = tailLines[(tailLines.length - 1)] ?? `worker exited code ${code}`;
+  const crashSummary = nextFails > 0 ? lastLine.slice(0, 220) : "";
+  const nextAuto = { ...(autonomy), "autoDrainCircuitTripped": tripped, "autoDrainFastFailures": nextFails, "autoDrainLastCrash": crashSummary, "autoDrainWorkers": tripped ? false : autonomy.autoDrainWorkers };
+  if (tripped) {
+    return { "autonomy": nextAuto, "toast": { "message": `Auto-drain circuit breaker tripped after ${nextFails} fast worker crashes: ${crashSummary}`, "tone": "error" } };
+  }
+  return { "autonomy": nextAuto };
 };
 
 /** Handles Mission Control queue mutations and inbox management actions (enqueue-task, release-task, advance-clock, promote-candidate, promote-run, remove-inbox-lead, queue-scout-lead). */
@@ -148,6 +172,21 @@ export const runOpsQueueAndInboxActions = async (ctx: OpsQueueInboxActionContext
       const mag = d.taskMagnitude as "XS" | "S" | "M" | "L" | "P-N";
       await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h: SharedQueueSessionHandle) => await enqueueWorkTask(h.session, { "blockedBy": deps, "createdAtMs": Date.now(), "id": tid, "magnitude": mag, "title": ttl })));
       return { "drafts": { ...(d), "taskBlockedBy": "", "taskId": "", "taskTitle": "" }, "message": `Enqueued task ${tid} [${mag}]` };
+    }
+  }
+  if (type === "expedite-task") {
+    {
+      const tid = String((action["taskId"] ?? ""));
+      const reason = String((action["reason"] ?? "operator"));
+      await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h: SharedQueueSessionHandle) => await expediteWorkTask(h.session, tid, reason)));
+      return { "message": `Expedited task ${tid} (starvation-free priority lane)` };
+    }
+  }
+  if (type === "unexpedite-task") {
+    {
+      const tid = String((action["taskId"] ?? ""));
+      await withSharedQueueRetry(ctx.repoRoot, ctx.storePath, (async (h: SharedQueueSessionHandle) => await unexpediteWorkTask(h.session, tid)));
+      return { "message": `Returned task ${tid} to standard oldest-first FIFO lane` };
     }
   }
   if (type === "release-task") {

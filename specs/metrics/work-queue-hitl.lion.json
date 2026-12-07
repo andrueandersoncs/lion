@@ -29,7 +29,9 @@
     "WorkMilestoneRow": "{\n  readonly createdMs: number;\n  readonly epoch: number;\n  readonly gitSha: string;\n  readonly milestoneId: string;\n  readonly openObligations: string;\n  readonly summary: string;\n  readonly taskId: string;\n}",
     "WorkChildApprovalRequestInput": "{\n  readonly argsJson: string;\n  readonly callId: string;\n  readonly childRunId: string;\n  readonly requestId: string;\n  readonly requestedMs?: number;\n  readonly taskId: string;\n  readonly toolName: string;\n}",
     "WorkChildApprovalPendingRow": "{\n  readonly argsJson: string;\n  readonly callId: string;\n  readonly childRunId: string;\n  readonly requestId: string;\n  readonly requestedMs: number;\n  readonly taskId: string;\n  readonly toolName: string;\n}",
-    "WorkChildApprovalDecisionRow": "{\n  readonly decidedBy: string;\n  readonly decidedMs: number;\n  readonly decision: string;\n  readonly note: string;\n  readonly requestId: string;\n}"
+    "WorkChildApprovalDecisionRow": "{\n  readonly decidedBy: string;\n  readonly decidedMs: number;\n  readonly decision: string;\n  readonly note: string;\n  readonly requestId: string;\n}",
+    "WorkExpediteEntry": "{\n  readonly reason: string;\n  readonly updatedAt: number;\n}",
+    "WorkExpediteState": "{\n  readonly consecutiveExpedited: number;\n  readonly expeditedByTask: ReadonlyMap<string, WorkExpediteEntry>;\n}"
   },
   "constants": [],
   "functions": [
@@ -3344,6 +3346,287 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "queryExpediteState",
+      "doc": "Reads active operator work/task_expedite flags and the bounded consecutive expedited-claim streak from work/expedite_streak.",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ]
+      ],
+      "returns": "Promise<WorkExpediteState>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "expeditedByTask",
+          ["as", ["new", "Map"], "Map<string, WorkExpediteEntry>"]
+        ],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/task_expedite"]],
+          [
+            "begin",
+            [
+              "define",
+              "expRows",
+              [
+                "ts/await",
+                [
+                  "queryRows",
+                  "session",
+                  [
+                    "array/make",
+                    ["quote", "query"],
+                    ["array/make", ["quote", "work/task_expedite"], ["quote", "?tid"], ["quote", "?active"], ["quote", "?reason"], ["quote", "?ts"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "row",
+              "expRows",
+              [
+                "if",
+                ["=", ["ts/call", ["global", "Number"], ["??", [".", "row", "active"], 0]], 1],
+                [
+                  ".call",
+                  "expeditedByTask",
+                  "set",
+                  ["ts/call", ["global", "String"], ["??", [".", "row", "tid"], ["quote", ""]]],
+                  {
+                    "reason": ["ts/call", ["global", "String"], ["??", [".", "row", "reason"], ["quote", "operator"]]],
+                    "updatedAt": ["ts/call", ["global", "Number"], ["??", [".", "row", "ts"], 0]]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["let", "consecutiveExpedited", 0, "number"],
+        [
+          "if",
+          [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/expedite_streak"]],
+          [
+            "begin",
+            [
+              "define",
+              "sRows",
+              [
+                "ts/await",
+                [
+                  "queryRows",
+                  "session",
+                  [
+                    "array/make",
+                    ["quote", "query"],
+                    ["array/make", ["quote", "work/expedite_streak"], ["qStr", ["quote", "global"]], ["quote", "?c"], ["quote", "?_ts"]]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "sRow", ["index", "sRows", 0]],
+            [
+              "if",
+              ["not", ["=", "sRow", ["undefined"]]],
+              [
+                "set!",
+                "consecutiveExpedited",
+                [".call", ["global", "Math"], "max", 0, ["ts/call", ["global", "Number"], ["??", [".", "sRow", "c"], 0]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "consecutiveExpedited": "consecutiveExpedited",
+            "expeditedByTask": "expeditedByTask"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "expediteWorkTask",
+      "doc": "Marks an existing work/task as operator-expedited (work/task_expedite active=1) under starvation-free bounded aging.",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "reason",
+          "string",
+          ["quote", "operator"]
+        ],
+        [
+          "nowMs",
+          "number | undefined",
+          ["undefined"]
+        ]
+      ],
+      "returns": "Promise<number>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tid", [".call", "taskId", "trim"]],
+        [
+          "if",
+          ["=", [".", "tid", "length"], 0],
+          ["throw", ["new", "Error", ["quote", "Task ID is required to expedite a task."]]]
+        ],
+        [
+          "define",
+          "tRows",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                ["quote", "query"],
+                ["array/make", ["quote", "work/task"], ["qStr", "tid"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?status"], ["quote", "?_c"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "tRows", "length"], 0],
+          ["throw", ["new", "Error", ["template", "Unknown work/task: ", "tid"]]]
+        ],
+        ["define", "cleanReason", [".call", [".call", "reason", "trim"], "slice", 0, 200]],
+        ["define", "finalReason", ["cond", [["number/greaterThan", [".", "cleanReason", "length"], 0], "cleanReason"], ["else", ["quote", "operator"]]]],
+        ["define", "ts", ["??", "nowMs", [".call", ["global", "Date"], "now"]]],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/task_expedite"]]],
+          [
+            ".call",
+            "forms",
+            "push",
+            [
+              "array/make",
+              ["quote", "relation"],
+              ["quote", "work/task_expedite"],
+              ["array/make", ["quote", "task_id"], ["quote", "active"], ["quote", "reason"], ["quote", "updated_at"]],
+              { "certified": true, "key": ["array/make", ["quote", "task_id"]] }
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "forms",
+          "push",
+          [
+            "array/make",
+            ["quote", "fact"],
+            ["array/make", ["quote", "work/task_expedite"], ["qStr", "tid"], 1, ["qStr", "finalReason"], "ts"]
+          ]
+        ],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]]]
+            ]
+          ]
+        ],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
+      ]
+    },
+    {
+      "name": "unexpediteWorkTask",
+      "doc": "Clears operator expedite priority on a work/task (work/task_expedite active=0), returning it to standard oldest-first FIFO order.",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "taskId",
+          "string"
+        ],
+        [
+          "nowMs",
+          "number | undefined",
+          ["undefined"]
+        ]
+      ],
+      "returns": "Promise<number>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tid", [".call", "taskId", "trim"]],
+        [
+          "if",
+          ["=", [".", "tid", "length"], 0],
+          ["throw", ["new", "Error", ["quote", "Task ID is required to unexpedite a task."]]]
+        ],
+        ["define", "ts", ["??", "nowMs", [".call", ["global", "Date"], "now"]]],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "if",
+          ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/task_expedite"]]],
+          [
+            ".call",
+            "forms",
+            "push",
+            [
+              "array/make",
+              ["quote", "relation"],
+              ["quote", "work/task_expedite"],
+              ["array/make", ["quote", "task_id"], ["quote", "active"], ["quote", "reason"], ["quote", "updated_at"]],
+              { "certified": true, "key": ["array/make", ["quote", "task_id"]] }
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "forms",
+          "push",
+          [
+            "array/make",
+            ["quote", "fact"],
+            ["array/make", ["quote", "work/task_expedite"], ["qStr", "tid"], 0, ["qStr", ["quote", "cleared"]], "ts"]
+          ]
+        ],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]]]
+            ]
+          ]
+        ],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
       ]
     }
   ],

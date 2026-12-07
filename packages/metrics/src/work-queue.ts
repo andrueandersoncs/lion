@@ -8,13 +8,16 @@
  * - [prove] isLeaseExpired holds iff expiresAtMs <= nowMs (proved: true, proof/valid?: true)
  * - [prove] compareClaimableTasksFifo strictly orders older createdAt before newer createdAt regardless of lexical taskId (proved: true, proof/valid?: true)
  * - [prove] compareClaimableTasksFifo tie-breaks identical timestamps deterministically by taskId and returns 0 when identical (proved: true, proof/valid?: true)
+ * - [prove] shouldYieldExpediteLane always yields once consecutiveExpedited >= maxConsecutiveExpedited with a normal task waiting, and never yields when 0 <= consecutiveExpedited < maxConsecutiveExpedited (proved: true, proof/valid?: true)
+ * - [prove] nextExpediteStreak resets to 0 on normal FIFO claims and strictly increments non-negative streaks on expedited claims (proved: true, proof/valid?: true)
+ * - [prove] compareClaimableTasksWithExpedite advances expedited ahead of normal until yieldExpedite holds, yields to normal FIFO on bound, and delegates same-tier normal tasks strictly to compareClaimableTasksFifo (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
-import { commitFactRev, qStr, queryRows } from "./work-queue-hitl.ts";
+import { commitFactRev, qStr, queryExpediteState, queryRows } from "./work-queue-hitl.ts";
 
-export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";
+export { approveWorkBrief, buildMilestoneHandoffContext, decideWorkChildApproval, expediteWorkTask, postBoardMessage, queryBoardPosts, queryChildApprovalDecisions, queryExpediteState, queryPendingChildApprovals, queryRows, queryStalledTasks, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, recordChildApprovalRequest, recordVerificationGate, recordWorkBrief, recordWorkMilestone, unexpediteWorkTask, type WorkBoardPostInput, type WorkBoardPostRow, type WorkBriefInput, type WorkBriefRow, type WorkChildApprovalDecisionRow, type WorkChildApprovalPendingRow, type WorkChildApprovalRequestInput, type WorkExpediteEntry, type WorkExpediteState, type WorkMilestoneInput, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateInput, type WorkVerificationGateRow } from "./work-queue-hitl.ts";
 
 export interface WorkScopeLockInput {
   readonly mode: "read" | "write";
@@ -24,6 +27,7 @@ export interface WorkScopeLockInput {
 export interface WorkTaskInput {
   readonly blockedBy?: readonly string[];
   readonly createdAtMs?: number;
+  readonly expedited?: boolean | undefined;
   readonly id: string;
   readonly magnitude: "XS" | "S" | "M" | "L" | "P-N";
   readonly title: string;
@@ -31,6 +35,8 @@ export interface WorkTaskInput {
 
 export interface WorkClaimableTask {
   readonly createdAt: number;
+  readonly expedited?: boolean | undefined;
+  readonly expeditedAt?: number | undefined;
   readonly magnitude: string;
   readonly taskId: string;
   readonly title: string;
@@ -148,6 +154,8 @@ export interface WorkMergeSettleRequest {
 
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
 
+export const DEFAULT_MAX_CONSECUTIVE_EXPEDITED: number = 3;
+
 /** Computes the strictly increasing Kleppmann fencing epoch for a new or reclaimed lease. */
 export const nextLeaseEpoch = (currentEpoch: number): number =>
   currentEpoch < 0 ? 1 : (currentEpoch + 1);
@@ -206,7 +214,15 @@ export const enqueueWorkTask = async (session: LionRuntimeSession, task: WorkTas
   for (const blocker of task.blockedBy ?? []) {
     atoms.push(["work/blocks", qStr(blocker), qStr(task.id)]);
   }
-  const res = await Effect.runPromise(session.commit(["fact", ...(atoms)]));
+  const forms: unknown[] = [];
+  if (task.expedited === true) {
+    if (!(session.database.relations.has("work/task_expedite"))) {
+      forms.push(["relation", "work/task_expedite", ["task_id", "active", "reason", "updated_at"], { "certified": true, "key": ["task_id"] }]);
+    }
+    atoms.push(["work/task_expedite", qStr(task.id), 1, qStr("enqueue"), (task.createdAtMs ?? Date.now())]);
+  }
+  forms.push(["fact", ...(atoms)]);
+  const res = await Effect.runPromise(session.commit((forms.length === 1 ? forms[0] : ["begin", ...(forms)])));
   return Number((res.revision ?? session.revision));
 };
 
@@ -219,11 +235,22 @@ export const advanceWorkClock = async (session: LionRuntimeSession, nowMs: numbe
 /** Returns all currently claimable unblocked tasks without an active lease, ordered strictly oldest-first FIFO (createdAt ASC, taskId ASC tie-break). */
 export const queryClaimableWork = async (session: LionRuntimeSession): Promise<readonly WorkClaimableTask[]> => {
   const rows = await queryRows(session, ["query", ["and", ["work/claimable", "?id", "?title", "?mag"], ["work/task", "?id", "?_t", "?_m", "?_s", "?created"]]]);
+  const expState = await queryExpediteState(session);
   const out: WorkClaimableTask[] = [];
+  let hasNormal: boolean = false;
   for (const row of rows) {
-    out.push({ "createdAt": Number((row.created ?? 0)), "magnitude": String((row.mag ?? "")), "taskId": String((row.id ?? "")), "title": String((row.title ?? "")) });
+    {
+      const tid = String((row.id ?? ""));
+      const expEntry = expState.expeditedByTask.get(tid);
+      const isExp = expEntry !== undefined;
+      if (!(isExp)) {
+        hasNormal = true;
+      }
+      out.push({ "createdAt": Number((row.created ?? 0)), "expedited": isExp, "expeditedAt": (expEntry !== undefined ? expEntry.updatedAt : undefined), "magnitude": String((row.mag ?? "")), "taskId": tid, "title": String((row.title ?? "")) });
+    }
   }
-  out.sort(((a, b) => compareClaimableTasksFifo(a.createdAt, a.taskId, b.createdAt, b.taskId)));
+  const yieldExpedite = shouldYieldExpediteLane(expState.consecutiveExpedited, DEFAULT_MAX_CONSECUTIVE_EXPEDITED, hasNormal);
+  out.sort(((a, b) => compareClaimableTasksWithExpedite((a.expedited === true), (a.expeditedAt ?? 0), a.createdAt, a.taskId, (b.expedited === true), (b.expeditedAt ?? 0), b.createdAt, b.taskId, yieldExpedite)));
   return out;
 };
 
@@ -266,6 +293,13 @@ export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimR
   const facts: unknown[] = [["work/task", qStr(req.taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("claimed"), Number((taskRow.created ?? 0))], ["work/lease", qStr(req.taskId), qStr(req.agentId), epoch, expiresAtMs]];
   for (const lock of req.scopeLocks ?? []) {
     facts.push(["work/scope_lock", qStr(req.taskId), qStr(req.agentId), qStr(normalizeScopePath(lock.pathPrefix)), qStr(lock.mode)]);
+  }
+  const expState = await queryExpediteState(session);
+  if ((expState.expeditedByTask.size > 0) || (expState.consecutiveExpedited > 0)) {
+    if (!(session.database.relations.has("work/expedite_streak"))) {
+      forms.push(["relation", "work/expedite_streak", ["slot", "consecutive", "updated_at"], { "certified": true, "key": ["slot"] }]);
+    }
+    facts.push(["work/expedite_streak", qStr("global"), nextExpediteStreak(expState.consecutiveExpedited, expState.expeditedByTask.has(req.taskId)), req.nowMs]);
   }
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
@@ -655,6 +689,44 @@ export const compareClaimableTasksFifo = (aCreatedAt: number, aTaskId: string, b
     return 1;
   }
   return 0;
+};
+
+/** Starvation-free bounded aging guard for the operator expedite lane: returns true iff at least one normal FIFO task is claimable and consecutiveExpedited has reached maxConsecutiveExpedited (or maxConsecutiveExpedited <= 0). */
+export const shouldYieldExpediteLane = (consecutiveExpedited: number, maxConsecutiveExpedited: number, hasNormalTask: boolean): boolean =>
+  hasNormalTask && ((maxConsecutiveExpedited <= 0) || (consecutiveExpedited >= maxConsecutiveExpedited));
+
+/** Advances the bounded consecutive expedite streak: resets strictly to 0 whenever a normal FIFO task is claimed, and increments by 1 (from max(0, prevStreak)) on each expedited claim. */
+export const nextExpediteStreak = (prevStreak: number, claimedExpedited: boolean): number => {
+  if (!(claimedExpedited)) {
+    return 0;
+  }
+  if (prevStreak < 0) {
+    return 1;
+  }
+  return prevStreak + 1;
+};
+
+/** Starvation-free expedite comparator built atop compareClaimableTasksFifo: expedited tasks precede normal tasks until yieldExpedite holds (forcing the oldest normal FIFO task to take the next slot), with oldest-expedited FIFO within expedited tasks and strict oldest-first FIFO within normal tasks. */
+export const compareClaimableTasksWithExpedite = (aExpedited: boolean, aExpeditedAt: number, aCreatedAt: number, aTaskId: string, bExpedited: boolean, bExpeditedAt: number, bCreatedAt: number, bTaskId: string, yieldExpedite: boolean): number => {
+  if (aExpedited && !(bExpedited)) {
+    if (yieldExpedite) {
+      return 1;
+    }
+    return -1;
+  }
+  if (!(aExpedited) && bExpedited) {
+    if (yieldExpedite) {
+      return -1;
+    }
+    return 1;
+  }
+  if (aExpedited && bExpedited && (aExpeditedAt < bExpeditedAt)) {
+    return -1;
+  }
+  if (aExpedited && bExpedited && (aExpeditedAt > bExpeditedAt)) {
+    return 1;
+  }
+  return compareClaimableTasksFifo(aCreatedAt, aTaskId, bCreatedAt, bTaskId);
 };
 
 /** Reopens a failed, claimed, or quarantined work/task back to open while preserving its original created_at (oldest-first FIFO position) and monotonic Kleppmann lease epoch, expiring any lease and retracting stale scope locks. */

@@ -4480,9 +4480,33 @@
         ],
         [
           "define",
+          "is_expedited",
+          [
+            "=",
+            [
+              "object/get",
+              "t",
+              [
+                "quote",
+                "expedited"
+              ],
+              false
+            ],
+            true
+          ]
+        ],
+        [
+          "define",
           "base_label",
           [
             "cond",
+            [
+              "is_expedited",
+              [
+                "quote",
+                "Expedited"
+              ]
+            ],
             [
               [
                 "=",
@@ -4525,6 +4549,13 @@
           "tone",
           [
             "cond",
+            [
+              "is_expedited",
+              [
+                "quote",
+                "warn"
+              ]
+            ],
             [
               [
                 "=",
@@ -10407,7 +10438,64 @@
                 ],
                 [
                   "quote",
-                  " claimable · open rows in live fair-share order"
+                  " claimable · oldest-first FIFO + bounded expedite ("
+                ],
+                [
+                  "number/toString",
+                  [
+                    "object/get",
+                    "snap",
+                    [
+                      "quote",
+                      "expediteStreak"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  "quote",
+                  "/"
+                ],
+                [
+                  "number/toString",
+                  [
+                    "object/get",
+                    "snap",
+                    [
+                      "quote",
+                      "expediteMaxStreak"
+                    ],
+                    3
+                  ]
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "snap",
+                        [
+                          "quote",
+                          "expediteYielding"
+                        ],
+                        false
+                      ],
+                      true
+                    ],
+                    [
+                      "quote",
+                      " · yielding next slot to oldest FIFO)"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      ")"
+                    ]
+                  ]
                 ]
               ],
               "title": [
@@ -10678,6 +10766,116 @@
                                 "label": [
                                   "quote",
                                   "Release"
+                                ],
+                                "tone": [
+                                  "quote",
+                                  "warn"
+                                ],
+                                "variant": [
+                                  "quote",
+                                  "ghost"
+                                ]
+                              }
+                            ]
+                          ],
+                          [
+                            [
+                              "and",
+                              [
+                                "=",
+                                [
+                                  "object/get",
+                                  "t",
+                                  [
+                                    "quote",
+                                    "isClaimable"
+                                  ],
+                                  false
+                                ],
+                                true
+                              ],
+                              [
+                                "=",
+                                [
+                                  "object/get",
+                                  "t",
+                                  [
+                                    "quote",
+                                    "expedited"
+                                  ],
+                                  false
+                                ],
+                                true
+                              ]
+                            ],
+                            [
+                              "ui/button",
+                              {
+                                "action": {
+                                  "taskId": "tid",
+                                  "type": [
+                                    "quote",
+                                    "unexpedite-task"
+                                  ]
+                                },
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-unexp-"
+                                  ],
+                                  "tid"
+                                ],
+                                "label": [
+                                  "quote",
+                                  "Normal"
+                                ],
+                                "tone": [
+                                  "quote",
+                                  "muted"
+                                ],
+                                "variant": [
+                                  "quote",
+                                  "ghost"
+                                ]
+                              }
+                            ]
+                          ],
+                          [
+                            [
+                              "=",
+                              [
+                                "object/get",
+                                "t",
+                                [
+                                  "quote",
+                                  "isClaimable"
+                                ],
+                                false
+                              ],
+                              true
+                            ],
+                            [
+                              "ui/button",
+                              {
+                                "action": {
+                                  "taskId": "tid",
+                                  "type": [
+                                    "quote",
+                                    "expedite-task"
+                                  ]
+                                },
+                                "id": [
+                                  "string/concat",
+                                  [
+                                    "quote",
+                                    "ops-exp-"
+                                  ],
+                                  "tid"
+                                ],
+                                "label": [
+                                  "quote",
+                                  "Expedite"
                                 ],
                                 "tone": [
                                   "quote",
@@ -13312,6 +13510,56 @@
               "subtitle": [
                 "cond",
                 [
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "auto_cfg",
+                      [
+                        "quote",
+                        "autoDrainCircuitTripped"
+                      ],
+                      false
+                    ],
+                    true
+                  ],
+                  [
+                    "string/concat",
+                    [
+                      "quote",
+                      "Circuit breaker TRIPPED after "
+                    ],
+                    [
+                      "number/toString",
+                      [
+                        "object/get",
+                        "auto_cfg",
+                        [
+                          "quote",
+                          "autoDrainFastFailures"
+                        ],
+                        3
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " fast worker crashes — "
+                    ],
+                    [
+                      "object/get",
+                      "auto_cfg",
+                      [
+                        "quote",
+                        "autoDrainLastCrash"
+                      ],
+                      [
+                        "quote",
+                        "inspect Managed Process Logs before resuming"
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   "auto_drain",
                   [
                     "string/concat",
@@ -13904,6 +14152,55 @@
                     "primary"
                   ]
                 }
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      "object/get",
+                      "auto_cfg",
+                      [
+                        "quote",
+                        "autoDrainCircuitTripped"
+                      ],
+                      false
+                    ],
+                    true
+                  ],
+                  [
+                    "ui/button",
+                    {
+                      "action": {
+                        "type": [
+                          "quote",
+                          "reset-auto-drain-breaker"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "ops-btn-reset-auto-drain-breaker"
+                      ],
+                      "label": [
+                        "quote",
+                        "Reset & Resume"
+                      ],
+                      "tone": [
+                        "quote",
+                        "warn"
+                      ],
+                      "variant": [
+                        "quote",
+                        "primary"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "else",
+                  null
+                ]
               ]
             ]
           ],

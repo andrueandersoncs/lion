@@ -108,9 +108,11 @@
     {
       "from": "./ops-kernel.ts",
       "names": [
+        "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
         "HOT_RELOAD_EXIT_CODE",
         "buildOpsJazEvalArgs",
         "clampOpsPort",
+        "computeAutoDrainRetryCooldownMs",
         "computeAutoDrainSlots",
         "isAllowedOpsAction",
         "isLoopbackHost",
@@ -121,7 +123,8 @@
         "shouldPauseConductorSpawnsForHotReload",
         "shouldRunConductorAutonomy",
         "shouldSpawnOpsJazEval",
-        "shouldTriggerScheduledResearch"
+        "shouldTriggerScheduledResearch",
+        "shouldTripAutoDrainCircuitBreaker"
       ]
     },
     {
@@ -165,6 +168,7 @@
       "from": "./ops-server-helpers.ts",
       "names": [
         "applyOpsUiLocalAction",
+        "applyOpsWorkerExitCircuitBreaker",
         "autoIntegratePendingResearchBranches",
         "buildOpsAutoLandSpawnArgs",
         "handleOpsAlignmentAction",
@@ -1441,6 +1445,15 @@
                   [],
                   "latestSnap"
                 ],
+                "onProcessExit": [
+                  "lambda",
+                  [["rec", "ManagedProcRecord"], ["elapsedMs", "number"]],
+                  [
+                    "begin",
+                    ["define", "cb", ["applyOpsWorkerExitCircuitBreaker", [".", "uiState", "autonomy"], "rec", "elapsedMs"]],
+                    ["set!", "uiState", ["object/spread", "uiState", { "autonomy": [".", "cb", "autonomy"], "toast": ["??", [".", "cb", "toast"], [".", "uiState", "toast"]] }]]
+                  ]
+                ],
                 "nextProcId": [
                   "lambda",
                   [
@@ -2453,6 +2466,14 @@
                     [
                       "quote",
                       "set-auto-drain"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "type",
+                    [
+                      "quote",
+                      "reset-auto-drain-breaker"
                     ]
                   ],
                   [
@@ -4648,12 +4669,9 @@
               [
                 "if",
                 [
-                  "not",
-                  [
-                    ".",
-                    "autoCfg",
-                    "autoDrainWorkers"
-                  ]
+                  "or",
+                  ["not", [".", "autoCfg", "autoDrainWorkers"]],
+                  ["shouldTripAutoDrainCircuitBreaker", ["??", [".", "autoCfg", "autoDrainFastFailures"], 0], "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"]
                 ],
                 [
                   "return",
@@ -4824,7 +4842,7 @@
               [
                 "define",
                 "cooldownMs",
-                30000
+                ["computeAutoDrainRetryCooldownMs", 30000, ["??", [".", "autoCfg", "autoDrainFastFailures"], 0], 120000]
               ],
               [
                 "define",

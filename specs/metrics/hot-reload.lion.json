@@ -21,6 +21,10 @@
       "names": ["cleanGitEnv"]
     },
     {
+      "from": "./dist-freshness.ts",
+      "names": ["findStaleBuiltPackages", "refreshStaleBuiltPackages"]
+    },
+    {
       "from": "./ops-kernel.ts",
       "names": ["clampAutoWorkerCount", "HOT_RELOAD_EXIT_CODE", "shouldAutoFastForwardCheckout", "shouldTriggerHotReload"]
     },
@@ -37,7 +41,8 @@
   "interfaces": {
     "CheckoutUpgradeResult": "{\n  readonly fromSha: string;\n  readonly reason: string;\n  readonly toSha: string;\n  readonly upgraded: boolean;\n}",
     "CheckoutUpgradeState": "{\n  readonly branch: string;\n  readonly canFastForward: boolean;\n  readonly headSha: string;\n  readonly isCleanTree: boolean;\n  readonly isMainCheckout: boolean;\n  readonly mode: \"ff-merge\" | \"none\" | \"sync-updated-ref\";\n  readonly targetSha: string;\n}",
-    "SupervisedHotReloadOptions": "{\n  readonly argv: readonly string[];\n  readonly childEnvKey: string;\n  readonly cwd?: string | undefined;\n  readonly entryScript: string;\n  readonly label: string;\n  readonly maxCrashes?: number | undefined;\n}"
+    "SupervisedHotReloadOptions": "{\n  readonly argv: readonly string[];\n  readonly childEnvKey: string;\n  readonly cwd?: string | undefined;\n  readonly entryScript: string;\n  readonly label: string;\n  readonly maxCrashes?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly skipDistFreshness?: boolean | undefined;\n}",
+    "HotReloadDistRefreshResult": "{\n  readonly ok: boolean;\n  readonly packages: readonly string[];\n  readonly rebuiltCount: number;\n}"
   },
   "constants": [
     {
@@ -313,16 +318,24 @@
         ["let", "msg", ["quote", "Updated autonomy settings"], "string"],
         [
           "if",
-          ["=", "type", ["quote", "set-auto-drain"]],
+          ["=", "type", ["quote", "reset-auto-drain-breaker"]],
           [
             "block",
-            ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", "auto", "autoDrainWorkers"]]]]],
-            ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoDrainWorkers": "nextVal" }] }]],
-            ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic queue-draining workers"], ["quote", "Paused automatic queue-draining workers"]]]
+            ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoDrainCircuitTripped": false, "autoDrainFastFailures": 0, "autoDrainLastCrash": ["quote", ""], "autoDrainWorkers": true }] }]],
+            ["set!", "msg", ["quote", "Reset auto-drain circuit breaker and resumed worker waves"]]
           ],
           [
             "if",
-            ["=", "type", ["quote", "set-auto-land"]],
+            ["=", "type", ["quote", "set-auto-drain"]],
+            [
+              "block",
+              ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", "auto", "autoDrainWorkers"]]]]],
+              ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoDrainCircuitTripped": ["if", "nextVal", false, ["=", [".", "auto", "autoDrainCircuitTripped"], true]], "autoDrainFastFailures": ["if", "nextVal", 0, ["??", [".", "auto", "autoDrainFastFailures"], 0]], "autoDrainWorkers": "nextVal" }] }]],
+              ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic queue-draining workers"], ["quote", "Paused automatic queue-draining workers"]]]
+            ],
+            [
+              "if",
+              ["=", "type", ["quote", "set-auto-land"]],
             [
               "block",
               ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", "auto", "autoLandBranches"]]]]],
@@ -385,6 +398,7 @@
               ]
             ]
           ]
+          ]
         ],
         ["if", ["number/greaterThan", [".", "stateFilePath", "length"], 0], ["savePersistedOpsAutonomy", "stateFilePath", [".", "nextState", "autonomy"]]],
         ["return", { "message": "msg", "uiState": "nextState" }]
@@ -429,16 +443,39 @@
       ]
     },
     {
+      "name": "ensureFreshBuiltPackagesForHotReload",
+      "export": true,
+      "doc": "Detects stale built workspace dist/ packages via SHA-256 content hashes and runs filtered rebuilds before launching or hot-reloading a supervised daemon so code upgrades never crash-loop on stale dist exports.",
+      "params": [
+        ["repoRoot", "string"],
+        ["label", "string", ["quote", "ops"]]
+      ],
+      "returns": "HotReloadDistRefreshResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", ["join", "repoRoot", ["quote", "packages"]]]], ["return", { "ok": true, "packages": ["array/make"], "rebuiltCount": 0 }]],
+        ["define", "stale", ["findStaleBuiltPackages", "repoRoot"]],
+        ["if", ["=", [".", "stale", "length"], 0], ["return", { "ok": true, "packages": ["array/make"], "rebuiltCount": 0 }]],
+        ["define", "names", [".call", "stale", "map", ["lambda", ["p"], [".", "p", "name"]]]],
+        [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[hot-reload] "], "label", ["quote", " detected "], [".", "stale", "length"], ["quote", " stale dist package(s) ("], [".call", "names", "join", ["quote", ", "]], ["quote", ") — rebuilding before launch...\n"]]],
+        ["define", "res", ["refreshStaleBuiltPackages", "repoRoot", "stale"]],
+        ["if", ["not", [".", "res", "ok"]], [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[hot-reload] "], "label", ["quote", " stale dist rebuild failed for: "], [".call", "names", "join", ["quote", ", "]], ["quote", "\n"]]]],
+        ["return", { "ok": [".", "res", "ok"], "packages": "names", "rebuiltCount": [".", "names", "length"] }]
+      ]
+    },
+    {
       "name": "runSupervisedHotReloadLoop",
       "export": true,
       "async": true,
-      "doc": "Thin parent supervisor loop that spawns a Lion daemon child and automatically respawns it on HOT_RELOAD_EXIT_CODE (75) with crash-loop protection.",
+      "doc": "Thin parent supervisor loop that refreshes stale dist/ packages before launch/respawn, spawns a Lion daemon child, and automatically respawns it on HOT_RELOAD_EXIT_CODE (75) with crash-loop protection.",
       "params": [["options", "SupervisedHotReloadOptions"]],
       "returns": "Promise<number>",
       "runtimeOnly": true,
       "body": [
         "begin",
         ["define", "maxCrashes", ["??", [".", "options", "maxCrashes"], 3]],
+        ["define", "distRepoRoot", ["??", [".", "options", "repoRoot"], [".", "options", "cwd"]]],
         ["let", "crashCount", 0, "number"],
         ["let", "stopping", false, "boolean"],
         ["let", "activeChild", ["null"], "ReturnType<typeof spawn> | null"],
@@ -460,6 +497,11 @@
         [
           "while",
           ["not", "stopping"],
+          [
+            "if",
+            ["and", ["!=", [".", "options", "skipDistFreshness"], true], ["!=", "distRepoRoot", ["undefined"]], ["number/greaterThan", [".", "distRepoRoot", "length"], 0]],
+            ["ensureFreshBuiltPackagesForHotReload", "distRepoRoot", [".", "options", "label"]]
+          ],
           [
             "define",
             "startedAt",

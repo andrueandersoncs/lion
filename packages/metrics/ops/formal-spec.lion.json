@@ -7576,6 +7576,95 @@
     ]
   ],
   [
+    "define",
+    "expedite_lane_starvation_free_bound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?c", "?m", "?has_normal"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["schema/fits?", "?has_normal", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?has_normal", 0],
+            ["number/lessThanOrEqualTo", "?has_normal", 1],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?has_normal", 1],
+                ["number/greaterThanOrEqualTo", "?c", "?m"],
+                ["not", ["and", ["=", "?has_normal", 1], ["or", ["number/lessThanOrEqualTo", "?m", 0], ["number/greaterThanOrEqualTo", "?c", "?m"]]]]
+              ],
+              [
+                "and",
+                ["=", "?has_normal", 1],
+                ["number/greaterThan", "?m", 0],
+                ["number/greaterThanOrEqualTo", "?c", 0],
+                ["number/lessThan", "?c", "?m"],
+                ["and", ["=", "?has_normal", 1], ["or", ["number/lessThanOrEqualTo", "?m", 0], ["number/greaterThanOrEqualTo", "?c", "?m"]]]
+              ],
+              [
+                "and",
+                ["=", "?has_normal", 0],
+                ["and", ["=", "?has_normal", 1], ["or", ["number/lessThanOrEqualTo", "?m", 0], ["number/greaterThanOrEqualTo", "?c", "?m"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_circuit_breaker_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?fails", "?max_fails", "?exit_code", "?elapsed"],
+          [
+            "and",
+            ["schema/fits?", "?fails", "value/integer?"],
+            ["schema/fits?", "?max_fails", "value/integer?"],
+            ["schema/fits?", "?exit_code", "value/integer?"],
+            ["schema/fits?", "?elapsed", "value/integer?"],
+            ["number/greaterThan", "?max_fails", 0],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?fails", "?max_fails"],
+                ["not", ["and", ["number/greaterThan", "?max_fails", 0], ["number/greaterThanOrEqualTo", "?fails", "?max_fails"]]]
+              ],
+              [
+                "and",
+                ["number/lessThan", "?fails", "?max_fails"],
+                ["and", ["number/greaterThan", "?max_fails", 0], ["number/greaterThanOrEqualTo", "?fails", "?max_fails"]]
+              ],
+              [
+                "and",
+                ["=", "?exit_code", 0],
+                ["and", ["not", ["=", "?exit_code", 0]], ["number/greaterThanOrEqualTo", "?elapsed", 0], ["number/lessThan", "?elapsed", 15000]]
+              ],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?elapsed", 15000],
+                ["and", ["not", ["=", "?exit_code", 0]], ["number/greaterThanOrEqualTo", "?elapsed", 0], ["number/lessThan", "?elapsed", 15000]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": [
@@ -9512,6 +9601,60 @@
       "valid": [
         "proof/valid?",
         "guardrail_utility_decay_sound_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "shouldYieldExpediteLane guarantees bounded normal-FIFO yield once streak >= max while preserving immediate expedite dispatch below max"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "expedite_lane_starvation_free_bound_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "expedite_lane_starvation_free_bound"
+      ],
+      "valid": [
+        "proof/valid?",
+        "expedite_lane_starvation_free_bound_proof"
+      ]
+    },
+    {
+      "detail": [
+        "quote",
+        "auto-drain fast-crash circuit breaker trips iff consecutive fast failures >= max and never treats clean or sustained runs as fast crashes"
+      ],
+      "holds": [
+        "=",
+        [
+          "object/get",
+          "auto_drain_circuit_breaker_sound_proof",
+          "proved"
+        ],
+        true
+      ],
+      "kind": [
+        "quote",
+        "proof/prove"
+      ],
+      "name": [
+        "quote",
+        "auto_drain_circuit_breaker_sound"
+      ],
+      "valid": [
+        "proof/valid?",
+        "auto_drain_circuit_breaker_sound_proof"
       ]
     }
   ]

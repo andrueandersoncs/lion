@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 663 questions have been decided, 415 records explain them, and of what the records assert, 2138 hold when Lion is run, 0 are broken, 838 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 664 questions have been decided, 416 records explain them, and of what the records assert, 2142 hold when Lion is run, 0 are broken, 839 are stated but not checked by running Lion, and 46 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -669,6 +669,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-06 | [`duckbox-summarize-and-visual-plan-profiler-design`](#duckbox-summarize-and-visual-plan-profiler-design) | `duckbox-summarize-and-visual-plan-profiler-outer-packages` | [DuckBox table renderer, lion summarize column profiler, framed Unicode query-stats tree, and monotonic progress bar in @lionlang/ui and @lionlang/cli](#duckbox-summarize-and-visual-plan-profiler) |
 | 2026-12-06 | [`paired-bench-regression-and-bwc-matrix-design`](#paired-bench-regression-and-bwc-matrix-design) | `paired-alternating-confirmation-bwc-matrix-api-spec-and-max-ms` | [Paired alternating median benchmark regression confirmation, cross-version wire/Prolly BWC matrix, declarative API spec, and cooperative maxMs interrupts](#paired-bench-regression-and-bwc-matrix) |
 | 2026-12-06 | [`skills-dedup-and-grounded-text-primitives-design`](#skills-dedup-and-grounded-text-primitives-design) | `skills-eval-grade-lib-extracted` | [Consolidate skills eval graders, safe-runner probe helpers, and synced typographic quote normalization](#skills-dedup-and-grounded-text-primitives) |
+| 2026-12-07 | [`fifo-expedite-and-hot-reload-resilience-design`](#fifo-expedite-and-hot-reload-resilience-design) | `bounded-expedite-lane-and-hot-reload-resilience` | [Add starvation-free expedite lane, hot-reload dist auto-rebuild, and auto-drain crash-loop circuit breaker](#fifo-expedite-and-hot-reload-resilience) |
 
 <a id="program-representation"></a>
 
@@ -17187,3 +17188,36 @@ Recorded 2026-12-06 in `history/notes/skills-dedup-and-grounded-text-primitives.
 - Holds when Lion is run: `safe-runner-helpers-and-policy-reuse` is `supported`. "unify research/probes/safe-runner.mjs helpers"
 - Holds when Lion is run: `typographic-quote-normalizer-synced-and-gated` is `supported`. "sync typographic quote normalization across standalone skills, site-runtime, and @lionlang/agent"
 - Holds when Lion is run: `skills-standalone-and-git-env-fixed` is `supported`. "keep published skills standalone with symlink-safe check-report.mjs isMain and 15-var replay.mjs cleanGitEnv"
+
+<a id="fifo-expedite-and-hot-reload-resilience-design"></a>
+
+## fifo-expedite-and-hot-reload-resilience-design
+
+Now: `bounded-expedite-lane-and-hot-reload-resilience`.
+
+- 2026-12-07 `fifo-expedite-and-hot-reload-resilience-design`: `bounded-expedite-lane-and-hot-reload-resilience` over `task-specific-worker-filters`, `unprioritized-fifo-and-unguarded-auto-drain`: "Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker." (`fifo-expedite-and-hot-reload-resilience.json`)
+
+<a id="fifo-expedite-and-hot-reload-resilience"></a>
+
+### Add starvation-free expedite lane, hot-reload dist auto-rebuild, and auto-drain crash-loop circuit breaker
+
+Recorded 2026-12-07 in `history/notes/fifo-expedite-and-hot-reload-resilience.json`.
+
+**Context.** Live Mission Control dogfooding exposed two structural operational gaps: (1) strict unprioritized FIFO (91793aad) placed 9 urgent operator fixes behind 61 older open roadmap tasks with no sanctioned expedite lane; (2) landing an @lionlang/core export change triggered exit-75 hot-reload without rebuilding stale packages/*/dist, causing autoDrainWorkers to crash-loop 1,150+ times overnight with no circuit breaker.
+
+**Decision.** Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker.
+
+**Consequences.** Operators can expedite urgent fixes in one click on #queue or via bun run queue expedite without abandoning generic workers or starving older FIFO items, supervised hot-reloads never respawn onto stale dist/ artifacts, and worker startup crashes trip a bounded circuit breaker instead of crash-looping overnight. Zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Restore per-task worker flags (--task, --run) and per-row Run buttons in Mission Control. Reintroduces task-filter plumbing across 10 specs and weakens generic-worker simplicity established by fifo-generic-work-queue.
+- Keep strict unprioritized FIFO with no expedite lane and no hot-reload dist freshness or auto-drain circuit breaker. Forces urgent operator fixes behind 60+ older backlog tasks (hours of wait) and allows stale dist/ upgrades to crash-loop autoDrainWorkers 1,150+ times overnight.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `fifo-expedite-and-hot-reload-resilience-design`: `bounded-expedite-lane-and-hot-reload-resilience`. "Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker."
+- Holds when Lion is run: rule `fifo-expedite-and-hot-reload-resilience-invariant` holds. "Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker."
+- Holds when Lion is run: `expedite-lane-starvation-free-aging` is `supported`. "Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker."
+- Holds when Lion is run: `hot-reload-dist-freshness-and-auto-drain-breaker` is `supported`. "Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker."
+- Holds when Lion is run: `expedite-and-breaker-formal-tla-proofs` is `supported`. "Add a sanctioned starvation-free expedite lane with bounded consecutive aging on top of generic oldest-first FIFO workers, auto-rebuild stale workspace dist/ artifacts during supervised hot-reloads, and guard autoDrainWorkers with a formally verified fast-crash circuit breaker."

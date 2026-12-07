@@ -11,6 +11,7 @@ import { clampAutoWorkerCount, clampOpsPort } from "./src/ops-kernel.ts";
 import { startOpsServer } from "./src/ops-server.ts";
 import { collectOpsSnapshot } from "./src/ops-snapshot.ts";
 import { readArguments } from "./src/report.ts";
+import { REPOSITORY } from "./src/sources.ts";
 
 export interface OpsCliOptions {
   readonly autoWorkers: number;
@@ -70,7 +71,7 @@ export const runOpsCli = async (opts: OpsCliOptions): Promise<void> => {
   }
   if (!(opts.noHotReload) && (process.env["LION_OPS_CHILD"] !== "1")) {
     {
-      const code = await runSupervisedHotReloadLoop({ "argv": process.argv.slice(2), "childEnvKey": "LION_OPS_CHILD", "entryScript": "ops.ts", "label": "ops" });
+      const code = await runSupervisedHotReloadLoop({ "argv": process.argv.slice(2), "childEnvKey": "LION_OPS_CHILD", "entryScript": "ops.ts", "label": "ops", "repoRoot": REPOSITORY });
       process.exit(code);
     }
   }

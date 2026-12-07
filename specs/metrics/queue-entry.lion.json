@@ -29,6 +29,10 @@
         "array/make",
         [
           "quote",
+          "expedite"
+        ],
+        [
+          "quote",
           "help"
         ],
         [
@@ -108,6 +112,10 @@
               [
                 "quote",
                 "now"
+              ],
+              [
+                "quote",
+                "reason"
               ],
               [
                 "quote",
@@ -377,6 +385,15 @@
                 ]
               ]
             ],
+            "expedite": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "expedite"
+              ]
+            ],
             "headSha": [
               ".call",
               "args",
@@ -448,6 +465,15 @@
                   "quote",
                   "now"
                 ]
+              ]
+            ],
+            "reason": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "reason"
               ]
             ],
             "scopes": [

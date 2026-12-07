@@ -95,6 +95,18 @@
         ],
         [
           "quote",
+          "expedite-task"
+        ],
+        [
+          "quote",
+          "unexpedite-task"
+        ],
+        [
+          "quote",
+          "reset-auto-drain-breaker"
+        ],
+        [
+          "quote",
           "post-board"
         ],
         [
@@ -284,6 +296,18 @@
       "export": true,
       "type": "number",
       "value": 75
+    },
+    {
+      "name": "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES",
+      "export": true,
+      "type": "number",
+      "value": 3
+    },
+    {
+      "name": "DEFAULT_AUTO_DRAIN_FAST_FAIL_MS",
+      "export": true,
+      "type": "number",
+      "value": 15000
     }
   ],
   "functions": [
@@ -3679,6 +3703,91 @@
         "codeChanged",
         "autoUpgradeEnabled",
         "exitOnHotReload"
+      ]
+    },
+    {
+      "name": "isAutoDrainFastCrash",
+      "doc": "Returns true iff a managed worker process exited non-zero within fastFailThresholdMs, identifying startup/import crash loops (such as stale dist/ SyntaxError) rather than long-running task executions.",
+      "export": true,
+      "params": [
+        ["exitCode", "number"],
+        ["elapsedMs", "number"],
+        ["fastFailThresholdMs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", ["=", "exitCode", 0]],
+        ["number/greaterThan", "fastFailThresholdMs", 0],
+        ["number/greaterThanOrEqualTo", "elapsedMs", 0],
+        ["number/lessThan", "elapsedMs", "fastFailThresholdMs"]
+      ]
+    },
+    {
+      "name": "nextAutoDrainFastFailureStreak",
+      "doc": "Advances the consecutive auto-drain fast-crash counter: resets to 0 on any clean exit or sustained worker run (>= fastFailThresholdMs), and increments non-negative streaks by 1 on fast crashes.",
+      "export": true,
+      "params": [
+        ["prevFailures", "number"],
+        ["exitCode", "number"],
+        ["elapsedMs", "number"],
+        ["fastFailThresholdMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["not", ["isAutoDrainFastCrash", "exitCode", "elapsedMs", "fastFailThresholdMs"]], 0],
+        [["number/lessThan", "prevFailures", 0], 1],
+        ["else", ["number/add", "prevFailures", 1]]
+      ]
+    },
+    {
+      "name": "shouldTripAutoDrainCircuitBreaker",
+      "doc": "Fail-closed auto-drain crash-loop circuit breaker: returns true iff maxFastFailures > 0 and consecutiveFastFailures >= maxFastFailures, halting unbounded worker spawn storms.",
+      "export": true,
+      "params": [
+        ["consecutiveFastFailures", "number"],
+        ["maxFastFailures", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "maxFastFailures", 0],
+        ["number/greaterThanOrEqualTo", "consecutiveFastFailures", "maxFastFailures"]
+      ]
+    },
+    {
+      "name": "computeAutoDrainRetryCooldownMs",
+      "doc": "Computes bounded deterministic backoff cooldown (1x -> 2x -> 4x capped at maxCooldownMs) before the auto-drain circuit breaker trips.",
+      "export": true,
+      "params": [
+        ["baseCooldownMs", "number"],
+        ["consecutiveFastFailures", "number"],
+        ["maxCooldownMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "baseCooldownMs", 0], 0],
+        [["number/lessThanOrEqualTo", "consecutiveFastFailures", 0], "baseCooldownMs"],
+        [
+          ["=", "consecutiveFastFailures", 1],
+          [
+            "cond",
+            [["number/lessThan", "maxCooldownMs", "baseCooldownMs"], "baseCooldownMs"],
+            [["number/greaterThan", ["number/add", "baseCooldownMs", "baseCooldownMs"], "maxCooldownMs"], "maxCooldownMs"],
+            ["else", ["number/add", "baseCooldownMs", "baseCooldownMs"]]
+          ]
+        ],
+        [
+          "else",
+          [
+            "cond",
+            [["number/lessThan", "maxCooldownMs", "baseCooldownMs"], "baseCooldownMs"],
+            [["number/greaterThan", ["number/add", ["number/add", "baseCooldownMs", "baseCooldownMs"], ["number/add", "baseCooldownMs", "baseCooldownMs"]], "maxCooldownMs"], "maxCooldownMs"],
+            ["else", ["number/add", ["number/add", "baseCooldownMs", "baseCooldownMs"], ["number/add", "baseCooldownMs", "baseCooldownMs"]]]
+          ]
+        ]
       ]
     }
   ],
@@ -7825,6 +7934,75 @@
             false
           ],
           false
+        ]
+      ]
+    },
+    {
+      "name": "shouldTripAutoDrainCircuitBreaker and nextAutoDrainFastFailureStreak halt crash loops at maxFastFailures and reset on clean or sustained exits",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?f", "?m", "?e"],
+          [
+            "and",
+            ["schema/fits?", "?f", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["schema/fits?", "?e", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThan", "?m", 0],
+                ["number/greaterThanOrEqualTo", "?f", "?m"],
+                ["not", ["shouldTripAutoDrainCircuitBreaker", "?f", "?m"]]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?m", 0],
+                ["number/lessThan", "?f", "?m"],
+                ["shouldTripAutoDrainCircuitBreaker", "?f", "?m"]
+              ],
+              ["not", ["=", ["nextAutoDrainFastFailureStreak", "?f", 0, "?e", 15000], 0]],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?e", 15000],
+                ["not", ["=", ["nextAutoDrainFastFailureStreak", "?f", 1, "?e", 15000], 0]]
+              ],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?f", 0],
+                ["number/greaterThanOrEqualTo", "?e", 0],
+                ["number/lessThan", "?e", 15000],
+                ["not", ["=", ["nextAutoDrainFastFailureStreak", "?f", 1, "?e", 15000], ["number/add", "?f", 1]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeAutoDrainRetryCooldownMs stays inside [baseCooldownMs, maxCooldownMs] and grows monotonically across fast crashes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?base", "?max"],
+          [
+            "and",
+            ["schema/fits?", "?base", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            ["number/greaterThan", "?base", 0],
+            ["number/greaterThanOrEqualTo", "?max", "?base"],
+            [
+              "or",
+              ["not", ["=", ["computeAutoDrainRetryCooldownMs", "?base", 0, "?max"], "?base"]],
+              ["number/lessThan", ["computeAutoDrainRetryCooldownMs", "?base", 1, "?max"], "?base"],
+              ["number/greaterThan", ["computeAutoDrainRetryCooldownMs", "?base", 1, "?max"], "?max"],
+              ["number/lessThan", ["computeAutoDrainRetryCooldownMs", "?base", 2, "?max"], ["computeAutoDrainRetryCooldownMs", "?base", 1, "?max"]],
+              ["number/greaterThan", ["computeAutoDrainRetryCooldownMs", "?base", 2, "?max"], "?max"]
+            ]
+          ]
         ]
       ]
     }

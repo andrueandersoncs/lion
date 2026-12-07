@@ -9,6 +9,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
+import { findStaleBuiltPackages, refreshStaleBuiltPackages } from "./dist-freshness.ts";
 import { clampAutoWorkerCount, HOT_RELOAD_EXIT_CODE, shouldAutoFastForwardCheckout, shouldTriggerHotReload } from "./ops-kernel.ts";
 import type { OpsAutonomyState, OpsUiState } from "./ops-ui.ts";
 import { loadResearchRoadmapAsync, type RoadmapCandidateItem } from "./research-promote.ts";
@@ -37,6 +38,14 @@ export interface SupervisedHotReloadOptions {
   readonly entryScript: string;
   readonly label: string;
   readonly maxCrashes?: number | undefined;
+  readonly repoRoot?: string | undefined;
+  readonly skipDistFreshness?: boolean | undefined;
+}
+
+export interface HotReloadDistRefreshResult {
+  readonly ok: boolean;
+  readonly packages: readonly string[];
+  readonly rebuiltCount: number;
 }
 
 export const OPS_WATCHED_PATHS: readonly string[] = ["packages/metrics/src/hot-reload.ts", "packages/metrics/src/merge-queue-cli.ts", "packages/metrics/src/merge-queue-recovery.ts", "packages/metrics/src/ops-alignment.ts", "packages/metrics/src/ops-conductor.ts", "packages/metrics/src/ops-kernel.ts", "packages/metrics/src/ops-server-helpers.ts", "packages/metrics/src/ops-server.ts", "packages/metrics/src/ops-snapshot-readers.ts", "packages/metrics/src/ops-snapshot.ts", "packages/metrics/src/ops-ui.ts", "packages/metrics/src/queue-cli.ts"];
@@ -175,10 +184,15 @@ export const applyOpsAutonomyAction = (uiState: OpsUiState, stateFilePath: strin
   const auto = uiState.autonomy;
   let nextState: OpsUiState = uiState;
   let msg: string = "Updated autonomy settings";
-  if (type === "set-auto-drain") {
+  if (type === "reset-auto-drain-breaker") {
+    {
+      nextState = { ...(uiState), "autonomy": { ...(auto), "autoDrainCircuitTripped": false, "autoDrainFastFailures": 0, "autoDrainLastCrash": "", "autoDrainWorkers": true } };
+      msg = "Reset auto-drain circuit breaker and resumed worker waves";
+    }
+  } else if (type === "set-auto-drain") {
     {
       const nextVal = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(auto.autoDrainWorkers));
-      nextState = { ...(uiState), "autonomy": { ...(auto), "autoDrainWorkers": nextVal } };
+      nextState = { ...(uiState), "autonomy": { ...(auto), "autoDrainCircuitTripped": nextVal ? false : (auto.autoDrainCircuitTripped === true), "autoDrainFastFailures": nextVal ? 0 : (auto.autoDrainFastFailures ?? 0), "autoDrainWorkers": nextVal } };
       msg = nextVal ? "Enabled automatic queue-draining workers" : "Paused automatic queue-draining workers";
     }
   } else if (type === "set-auto-land") {
@@ -261,9 +275,28 @@ export const syncOpsRoadmapIfChanged = async (repoRoot: string, prevMtime: numbe
   }
 };
 
-/** Thin parent supervisor loop that spawns a Lion daemon child and automatically respawns it on HOT_RELOAD_EXIT_CODE (75) with crash-loop protection. */
+/** Detects stale built workspace dist/ packages via SHA-256 content hashes and runs filtered rebuilds before launching or hot-reloading a supervised daemon so code upgrades never crash-loop on stale dist exports. */
+export const ensureFreshBuiltPackagesForHotReload = (repoRoot: string, label = "ops"): HotReloadDistRefreshResult => {
+  if (!(existsSync(join(repoRoot, "packages")))) {
+    return { "ok": true, "packages": [], "rebuiltCount": 0 };
+  }
+  const stale = findStaleBuiltPackages(repoRoot);
+  if (stale.length === 0) {
+    return { "ok": true, "packages": [], "rebuiltCount": 0 };
+  }
+  const names = stale.map(((p) => p.name));
+  process.stderr.write(`[hot-reload] ${label} detected ${stale.length} stale dist package(s) (${names.join(", ")}) — rebuilding before launch...\n`);
+  const res = refreshStaleBuiltPackages(repoRoot, stale);
+  if (!(res.ok)) {
+    process.stderr.write(`[hot-reload] ${label} stale dist rebuild failed for: ${names.join(", ")}\n`);
+  }
+  return { "ok": res.ok, "packages": names, "rebuiltCount": names.length };
+};
+
+/** Thin parent supervisor loop that refreshes stale dist/ packages before launch/respawn, spawns a Lion daemon child, and automatically respawns it on HOT_RELOAD_EXIT_CODE (75) with crash-loop protection. */
 export const runSupervisedHotReloadLoop = async (options: SupervisedHotReloadOptions): Promise<number> => {
   const maxCrashes = options.maxCrashes ?? 3;
+  const distRepoRoot = options.repoRoot ?? options.cwd;
   let crashCount: number = 0;
   let stopping: boolean = false;
   let activeChild: ReturnType<typeof spawn> | null = null;
@@ -276,6 +309,9 @@ export const runSupervisedHotReloadLoop = async (options: SupervisedHotReloadOpt
   process.on("SIGINT", forwardStop);
   process.on("SIGTERM", forwardStop);
   while (!(stopping)) {
+    if ((options.skipDistFreshness !== true) && (distRepoRoot !== undefined) && (distRepoRoot.length > 0)) {
+      ensureFreshBuiltPackagesForHotReload(distRepoRoot, options.label);
+    }
     const startedAt = Date.now();
     const childEnv = { ...(process.env), "LION_HOT_RELOAD_SUPERVISED": "1" } as NodeJS.ProcessEnv;
     childEnv[options.childEnvKey] = "1";
