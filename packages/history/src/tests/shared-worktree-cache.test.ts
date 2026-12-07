@@ -103,6 +103,26 @@ describe("shared cross-worktree history cache", () => {
           writeText: "wrote",
         });
         expect(readReportCache(wtRepo)?.fingerprint).toBe(entryA.fingerprint);
+        // Writing a second distinct fingerprint in wtRepo preserves entryA in shared report.json
+        if (entryA.fingerprint !== entryB.fingerprint) {
+          writeReportCache(wtRepo, {
+            checkText: "ok-b",
+            fingerprint: entryB.fingerprint,
+            ok: true,
+            pages: {
+              "CHANGELOG.md": "c",
+              "DECISIONS.md": "d",
+              "docs/changelog.html": "h",
+            },
+            writeText: "wrote-b",
+          });
+          expect(
+            readReportCache(mainRepo, undefined, entryB.fingerprint)?.checkText
+          ).toBe("ok-b");
+          expect(
+            readReportCache(wtRepo, undefined, entryA.fingerprint)?.checkText
+          ).toBe("ok");
+        }
 
         // Query cache written in mainRepo is readable in fresh sibling worktree
         writeQueryCache(mainRepo, {

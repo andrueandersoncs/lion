@@ -23183,6 +23183,122 @@
         {
           "name": [
             "quote",
+            "metrics-affected-test-cache-kernel: isTestEligibleForClosureCache ignores isNoCache flag"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/affected-test-cache-kernel.ts"
+          ],
+          "find": [
+            "quote",
+            "!(isNoCache) && !(isShellCmd) && (reachesCount > 0) && (!(isRepositoryWide) || (scopeCount > 0));"
+          ],
+          "replace": [
+            "quote",
+            "!(isShellCmd) && (reachesCount > 0) && (!(isRepositoryWide) || (scopeCount > 0));"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/iteration-velocity-caching.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-affected-test-cache: computeTestClosureDigest omits reached-directory listing hash"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/affected-test-cache.ts"
+          ],
+          "find": [
+            "quote",
+            "hash.update(`DIR=${dir}\\u0000${hashDirListingMemo(repoRoot, dir, memo)}\\n`);"
+          ],
+          "replace": [
+            "quote",
+            "hash.update(`DIR=${dir}\\n`);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/iteration-velocity-caching.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-affected-new-files: collectNewFileCandidates drops package data file scoping"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/affected-new-files.ts"
+          ],
+          "find": [
+            "quote",
+            "if ((pkgMatch !== null) && isScopedPackageDataFile(true, DATA_JSON_RE.test(file), CONFIG_JSON_RE.test(file))) {"
+          ],
+          "replace": [
+            "quote",
+            "if (false) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/iteration-velocity-caching.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "history-cache: readReportCache skips shared multi-entry fingerprint fallback"
+          ],
+          "package": [
+            "quote",
+            "history"
+          ],
+          "file": [
+            "quote",
+            "packages/history/src/cache.ts"
+          ],
+          "find": [
+            "quote",
+            "const sharedHit = shared === undefined ? undefined : shared.entries[fingerprint];"
+          ],
+          "replace": [
+            "quote",
+            "const sharedHit = undefined;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/shared-worktree-cache.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
             "agent-tool-batch-kernel: canPrefetchReadOnlyBatch allows mutating tool batch"
           ],
           "package": [

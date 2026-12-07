@@ -822,10 +822,14 @@
             "cond",
             [
               [
-                "=",
-                "after",
+                "??",
+                "resolveNewFilesOnDisk",
                 [
-                  "undefined"
+                  "=",
+                  "after",
+                  [
+                    "undefined"
+                  ]
                 ]
               ],
               [
@@ -978,6 +982,10 @@
         [
           "after?",
           "string"
+        ],
+        [
+          "resolveNewFilesOnDisk?",
+          "boolean"
         ]
       ],
       "returns": "Change",
@@ -1892,6 +1900,340 @@
         ],
         [
           "define",
+          "closureDisabled",
+          [
+            "or",
+            "noCache",
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "env"
+                ],
+                "LION_AFFECTED_NO_CACHE"
+              ],
+              [
+                "quote",
+                "1"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "closureCachedKeys",
+          [
+            "cond",
+            [
+              "closureDisabled",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "else",
+              [
+                "readClosurePassCache",
+                "REPOSITORY"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hashMemo",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "define",
+          "partition",
+          [
+            "partitionPackageTestsByClosureCache",
+            "REPOSITORY",
+            "normal",
+            "closureCachedKeys",
+            "hashMemo",
+            "closureDisabled",
+            "extraInputsByTest"
+          ]
+        ],
+        [
+          "define",
+          "closureCachedResults",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "PickedCommandResult[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              [
+                ".",
+                "partition",
+                "cached"
+              ],
+              "length"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "define",
+              "cachedByPkg",
+              [
+                "new",
+                "Map<string, number>"
+              ]
+            ],
+            [
+              "for-of",
+              "item",
+              [
+                ".",
+                "partition",
+                "cached"
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "cachedByPkg",
+                  "set",
+                  [
+                    ".",
+                    "item",
+                    "package"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "??",
+                      [
+                        ".call",
+                        "cachedByPkg",
+                        "get",
+                        [
+                          ".",
+                          "item",
+                          "package"
+                        ]
+                      ],
+                      0
+                    ],
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "pkg",
+              [
+                ".call",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      "cachedByPkg",
+                      "keys"
+                    ]
+                  ]
+                ],
+                "sort"
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "count",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "cachedByPkg",
+                      "get",
+                      "pkg"
+                    ],
+                    0
+                  ]
+                ],
+                [
+                  ".call",
+                  "closureCachedResults",
+                  "push",
+                  {
+                    "timing": {
+                      "cached": true,
+                      "check": [
+                        "template",
+                        "pkg",
+                        [
+                          "quote",
+                          ": "
+                        ],
+                        "count",
+                        [
+                          "quote",
+                          " test file(s) (closure cache)"
+                        ]
+                      ],
+                      "passed": true,
+                      "seconds": 0
+                    }
+                  }
+                ]
+              ]
+            ],
+            [
+              "define",
+              "vitestTotal",
+              [
+                ".",
+                [
+                  ".call",
+                  "normal",
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      "t"
+                    ],
+                    [
+                      "not",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "t",
+                          "test"
+                        ],
+                        "includes",
+                        [
+                          "quote",
+                          ": "
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "length"
+              ]
+            ],
+            [
+              "define",
+              "remainingVitest",
+              [
+                "uncachedTestCount",
+                "vitestTotal",
+                [
+                  ".",
+                  [
+                    ".",
+                    "partition",
+                    "cached"
+                  ],
+                  "length"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "template",
+                [
+                  "quote",
+                  "Closure cache: "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "partition",
+                    "cached"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " of "
+                ],
+                "vitestTotal",
+                [
+                  "quote",
+                  " Vitest test file(s) unchanged and already verified ("
+                ],
+                "remainingVitest",
+                [
+                  "quote",
+                  " remaining)."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "shouldSkipVitestSpawn",
+            [
+              ".",
+              "normal",
+              "length"
+            ],
+            [
+              ".",
+              [
+                ".",
+                "partition",
+                "cached"
+              ],
+              "length"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              "closureCachedResults"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "uncachedTests",
+          [
+            ".",
+            "partition",
+            "uncached"
+          ]
+        ],
+        [
+          "define",
           "slotDir",
           [
             "resolveComputeSlotDir",
@@ -1911,7 +2253,8 @@
           ]
         ],
         [
-          "return",
+          "define",
+          "ranResults",
           [
             "ts/await",
             [
@@ -1936,7 +2279,7 @@
                           "Set",
                           [
                             ".call",
-                            "normal",
+                            "uncachedTests",
                             "map",
                             [
                               "lambda",
@@ -2074,7 +2417,7 @@
                     "plans",
                     [
                       "planPackageRuns",
-                      "normal",
+                      "uncachedTests",
                       [
                         "object/spread",
                         [
@@ -2307,9 +2650,8 @@
                                   ]
                                 ],
                                 [
-                                  ".call",
-                                  "groupResults",
-                                  "push",
+                                  "define",
+                                  "cmdResult",
                                   [
                                     "ts/await",
                                     [
@@ -2385,6 +2727,170 @@
                                       ]
                                     ]
                                   ]
+                                ],
+                                [
+                                  ".call",
+                                  "groupResults",
+                                  "push",
+                                  "cmdResult"
+                                ],
+                                [
+                                  "if",
+                                  [
+                                    "and",
+                                    [
+                                      "and",
+                                      [
+                                        "and",
+                                        [
+                                          ".",
+                                          [
+                                            ".",
+                                            "cmdResult",
+                                            "timing"
+                                          ],
+                                          "passed"
+                                        ],
+                                        [
+                                          "not",
+                                          "closureDisabled"
+                                        ]
+                                      ],
+                                      [
+                                        "=",
+                                        "program",
+                                        [
+                                          "quote",
+                                          "bunx"
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "=",
+                                      [
+                                        "index",
+                                        "words",
+                                        0
+                                      ],
+                                      [
+                                        "quote",
+                                        "vitest"
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "block",
+                                    [
+                                      "define",
+                                      "passedKeys",
+                                      [
+                                        "as",
+                                        [
+                                          "array/make"
+                                        ],
+                                        "string[]"
+                                      ]
+                                    ],
+                                    [
+                                      "for-of",
+                                      "t",
+                                      "uncachedTests",
+                                      [
+                                        "block",
+                                        [
+                                          "if",
+                                          [
+                                            "and",
+                                            [
+                                              "=",
+                                              [
+                                                ".",
+                                                "t",
+                                                "package"
+                                              ],
+                                              [
+                                                ".",
+                                                "plan",
+                                                "folder"
+                                              ]
+                                            ],
+                                            [
+                                              "not",
+                                              [
+                                                ".call",
+                                                [
+                                                  ".",
+                                                  "t",
+                                                  "test"
+                                                ],
+                                                "includes",
+                                                [
+                                                  "quote",
+                                                  ": "
+                                                ]
+                                              ]
+                                            ]
+                                          ],
+                                          [
+                                            "block",
+                                            [
+                                              "define",
+                                              "digest",
+                                              [
+                                                ".call",
+                                                [
+                                                  ".",
+                                                  "partition",
+                                                  "digestsByTest"
+                                                ],
+                                                "get",
+                                                [
+                                                  ".",
+                                                  "t",
+                                                  "test"
+                                                ]
+                                              ]
+                                            ],
+                                            [
+                                              "if",
+                                              [
+                                                "not",
+                                                [
+                                                  "=",
+                                                  "digest",
+                                                  [
+                                                    "undefined"
+                                                  ]
+                                                ]
+                                              ],
+                                              [
+                                                "block",
+                                                [
+                                                  ".call",
+                                                  "passedKeys",
+                                                  "push",
+                                                  [
+                                                    "closurePassCacheKey",
+                                                    [
+                                                      ".",
+                                                      "t",
+                                                      "test"
+                                                    ],
+                                                    "digest"
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ],
+                                    [
+                                      "recordClosurePassEntries",
+                                      "REPOSITORY",
+                                      "passedKeys"
+                                    ]
+                                  ]
                                 ]
                               ]
                             ],
@@ -2409,6 +2915,20 @@
               ]
             ]
           ]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            [
+              "spread",
+              "closureCachedResults"
+            ],
+            [
+              "spread",
+              "ranResults"
+            ]
+          ]
         ]
       ],
       "export": false,
@@ -2425,6 +2945,15 @@
         [
           "tree",
           "string"
+        ],
+        [
+          "noCache",
+          "boolean",
+          false
+        ],
+        [
+          "extraInputsByTest?",
+          "ReadonlyMap<string, readonly string[]>"
         ]
       ],
       "returns": "Promise<PickedCommandResult[]>",
@@ -2591,7 +3120,9 @@
               "runNormalPicked",
               "normal",
               "cachedPasses",
-              "tree"
+              "tree",
+              "noCache",
+              "extraInputsByTest"
             ]
           ]
         ],
@@ -2796,6 +3327,10 @@
           "noCache",
           "boolean",
           false
+        ],
+        [
+          "extraInputsByTest?",
+          "ReadonlyMap<string, readonly string[]>"
         ]
       ],
       "returns": "",
@@ -3776,7 +4311,11 @@
               "HEAD"
             ],
             "map",
-            "byFunctions"
+            "byFunctions",
+            [
+              "undefined"
+            ],
+            true
           ]
         ],
         [
@@ -3795,7 +4334,8 @@
             [
               "quote",
               "HEAD"
-            ]
+            ],
+            true
           ]
         ],
         [
@@ -3811,7 +4351,8 @@
             "mergeBase",
             "map",
             "byFunctions",
-            "mergeHead"
+            "mergeHead",
+            true
           ]
         ],
         [
@@ -3995,6 +4536,17 @@
           "string"
         ],
         [
+          "let",
+          "scopedNewFiles",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "(readonly [string, readonly string[]])[]"
+          ]
+        ],
+        [
           "if",
           [
             "=",
@@ -4086,6 +4638,27 @@
             ],
             [
               "set!",
+              "scopedNewFiles",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "change",
+                      "scopedNewFiles"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set!",
               "header",
               [
                 "template",
@@ -4159,6 +4732,42 @@
                       ".",
                       "merge",
                       "spec"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "scopedNewFiles",
+              [
+                ".call",
+                [
+                  ".",
+                  "merge",
+                  "changes"
+                ],
+                "flatMap",
+                [
+                  "lambda",
+                  [
+                    "c"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "c",
+                          "scopedNewFiles"
+                        ],
+                        [
+                          "array/make"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -4738,6 +5347,30 @@
           [
             "block",
             [
+              "define",
+              "extraInputs",
+              [
+                "collectExtraClosureInputs",
+                "tests",
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "picked",
+                      "unmapped"
+                    ],
+                    "now"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "scopedNewFiles"
+              ]
+            ],
+            [
               "ts/await",
               [
                 "runPicked",
@@ -4750,7 +5383,8 @@
                     "noCache"
                   ],
                   false
-                ]
+                ],
+                "extraInputs"
               ]
             ]
           ]
@@ -6380,6 +7014,23 @@
       "from": "./affected-new-files.ts",
       "names": [
         "resolveScopedNewFileConsumers"
+      ]
+    },
+    {
+      "from": "./affected-test-cache.ts",
+      "names": [
+        "closurePassCacheKey",
+        "collectExtraClosureInputs",
+        "partitionPackageTestsByClosureCache",
+        "readClosurePassCache",
+        "recordClosurePassEntries"
+      ]
+    },
+    {
+      "from": "./affected-test-cache-kernel.ts",
+      "names": [
+        "shouldSkipVitestSpawn",
+        "uncachedTestCount"
       ]
     },
     {

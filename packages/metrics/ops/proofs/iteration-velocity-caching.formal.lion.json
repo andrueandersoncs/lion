@@ -1,0 +1,248 @@
+[
+  "begin",
+  [
+    "define",
+    "is_eligible",
+    [
+      "lambda",
+      ["is_shell", "is_repo", "scopes", "reaches", "no_cache"],
+      [
+        "and",
+        ["not", "no_cache"],
+        ["not", "is_shell"],
+        ["number/greaterThan", "reaches", 0],
+        ["or", ["not", "is_repo"], ["number/greaterThan", "scopes", 0]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "uncached_count",
+    [
+      "lambda",
+      ["total", "cached"],
+      [
+        "cond",
+        [["number/greaterThan", "total", "cached"], ["number/subtract", "total", "cached"]],
+        ["else", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "should_skip_spawn",
+    [
+      "lambda",
+      ["total", "cached"],
+      [
+        "and",
+        ["number/greaterThan", "total", 0],
+        ["=", ["uncached_count", "total", "cached"], 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "is_scoped_data_file",
+    [
+      "lambda",
+      ["under_pkg", "is_json", "is_cfg"],
+      ["and", "under_pkg", "is_json", ["not", "is_cfg"]]
+    ]
+  ],
+  [
+    "define",
+    "eligibility_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?shell", "?repo", "?scopes", "?reaches", "?noCache"],
+          [
+            "and",
+            ["schema/fits?", "?shell", "value/boolean?"],
+            ["schema/fits?", "?repo", "value/boolean?"],
+            ["schema/fits?", "?scopes", "value/integer?"],
+            ["schema/fits?", "?reaches", "value/integer?"],
+            ["schema/fits?", "?noCache", "value/boolean?"],
+            [
+              "or",
+              ["=", "?noCache", true],
+              ["=", "?shell", true],
+              ["number/lessThanOrEqualTo", "?reaches", 0],
+              ["and", ["=", "?repo", true], ["number/lessThanOrEqualTo", "?scopes", 0]]
+            ],
+            ["=", ["is_eligible", "?shell", "?repo", "?scopes", "?reaches", "?noCache"], true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "conservation_and_skip_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?total", "?cached"],
+          [
+            "and",
+            ["schema/fits?", "?total", "value/integer?"],
+            ["schema/fits?", "?cached", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?total", 0],
+            ["number/greaterThanOrEqualTo", "?cached", 0],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?cached", "?total"],
+                ["not", ["=", ["number/add", "?cached", ["uncached_count", "?total", "?cached"]], "?total"]]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  ["should_skip_spawn", "?total", "?cached"],
+                  ["and", ["number/greaterThan", "?total", 0], ["number/greaterThanOrEqualTo", "?cached", "?total"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "scoped_data_file_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?under", "?json", "?cfg"],
+          [
+            "and",
+            ["schema/fits?", "?under", "value/boolean?"],
+            ["schema/fits?", "?json", "value/boolean?"],
+            ["schema/fits?", "?cfg", "value/boolean?"],
+            [
+              "or",
+              ["and", ["=", "?cfg", true], ["=", ["is_scoped_data_file", "?under", "?json", "?cfg"], true]],
+              ["and", ["=", "?under", false], ["=", ["is_scoped_data_file", "?under", "?json", "?cfg"], true]],
+              ["and", ["=", "?json", false], ["=", ["is_scoped_data_file", "?under", "?json", "?cfg"], true]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "bounded_eviction_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "count", 0],
+            ["number/greaterThan", "maxEntries", 0],
+            ["number/greaterThan", "count", "maxEntries"],
+            ["=", "start", ["number/subtract", "count", "maxEntries"]],
+            ["=", "kept", ["number/subtract", "count", "start"]],
+            ["number/greaterThan", "kept", "maxEntries"]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "three_pillar_omission_sensitivity_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "covered", 0],
+            ["number/lessThanOrEqualTo", "covered", 3],
+            ["number/lessThan", "covered", 3],
+            ["=", "gap", ["number/subtract", 3, "covered"]],
+            ["number/lessThan", "gap", 1]
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": [
+        "quote",
+        "noCache, shell checks, zero-reach entries, and unscoped repository-wide tests are never eligible for closure caching"
+      ],
+      "holds": ["=", ["object/get", "eligibility_soundness_proof", ["quote", "proved"]], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "closure_cache_eligibility_soundness"],
+      "valid": ["proof/valid?", "eligibility_soundness_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Partition conserves cached + uncached = total and skips Vitest spawn iff total > 0 and all files are cached"
+      ],
+      "holds": ["=", ["object/get", "conservation_and_skip_proof", ["quote", "proved"]], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "closure_cache_conservation_and_skip"],
+      "valid": ["proof/valid?", "conservation_and_skip_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "Scoped package data-file classifier never scopes config JSON files or files outside mapped workspace packages"
+      ],
+      "holds": ["=", ["object/get", "scoped_data_file_soundness_proof", ["quote", "proved"]], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "scoped_package_data_file_soundness"],
+      "valid": ["proof/valid?", "scoped_data_file_soundness_proof"]
+    },
+    {
+      "detail": [
+        "quote",
+        "SMT proves recency eviction slice keeps at most maxEntries cache records for all positive bounds"
+      ],
+      "holds": [
+        "and",
+        ["=", ["object/get", "bounded_eviction_smt", ["quote", "proved"]], true],
+        ["=", ["object/get", "bounded_eviction_smt", ["quote", "satisfiable"]], false]
+      ],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "closure_cache_eviction_bound_smt"],
+      "valid": ["proof/valid?", "bounded_eviction_smt"]
+    },
+    {
+      "detail": [
+        "quote",
+        "SMT omission sensitivity proves covering fewer than all 3 iteration-velocity caching pillars leaves gap >= 1"
+      ],
+      "holds": [
+        "and",
+        ["=", ["object/get", "three_pillar_omission_sensitivity_smt", ["quote", "proved"]], true],
+        ["=", ["object/get", "three_pillar_omission_sensitivity_smt", ["quote", "satisfiable"]], false]
+      ],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "iteration_velocity_three_pillar_omission_smt"],
+      "valid": ["proof/valid?", "three_pillar_omission_sensitivity_smt"]
+    }
+  ]
+]

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 693 questions have been decided, 432 records explain them, and of what the records assert, 2218 hold when Lion is run, 0 are broken, 868 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 694 questions have been decided, 433 records explain them, and of what the records assert, 2226 hold when Lion is run, 0 are broken, 869 are stated but not checked by running Lion, and 47 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -699,6 +699,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-07 | [`df-fts-bm25-and-vector-ann-repo-search-design`](#df-fts-bm25-and-vector-ann-repo-search-design) | `targeted-fts-static-bm25-and-persistent-vector-ann` | [Dogfood native db/search BM25/fuzzy and persistent @lionlang/cli/vector-ann across Project DB, docs, UI, REPL, and scout dedup](#df-fts-bm25-and-vector-ann-repo-search) |
 | 2026-12-07 | [`spec-unresolved-identifiers-design`](#spec-unresolved-identifiers-design) | `unified-spec-unresolved-identifier-guard` | [Fail closed on unresolved camelCase, PascalCase, and forward-local spec identifiers](#spec-unresolved-identifiers) |
 | 2026-12-07 | [`universal-post-landing-closure-design`](#universal-post-landing-closure-design) | `universal-post-landing-closure-and-velocity-auto-enqueue` | [Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing](#universal-post-landing-closure) |
+| 2026-12-07 | [`iteration-velocity-caching-design`](#iteration-velocity-caching-design) | `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache` | [Per-test closure caching, scoped proof-file reach, and multi-entry history report cache](#iteration-velocity-caching) |
 
 <a id="program-representation"></a>
 
@@ -17910,3 +17911,40 @@ Recorded 2026-12-07 in `history/notes/universal-post-landing-closure.json`.
 - Stated, not checked by running Lion: decided `universal-post-landing-closure-design`: `universal-post-landing-closure-and-velocity-auto-enqueue`. "Run post-landing closure, QA surface classification, merge_landed event emission, and automatic velocity-bottleneck hill-climbing for every non-dry-run merged branch"
 - Holds when Lion is run: rule `universal-post-landing-closure-invariant` holds. "Every merged branch—whether queued via work/merge_item or passed via --branches, worker or interactive—runs depth<=1 post-landing closure, classifies QA surface via mergeQaSurfaces, emits merge_landed events to the shared Project DB, and auto-enqueues deduplicated speed-* bottleneck tasks when velocity falls below SLA"
 - Holds when Lion is run: `universal-post-landing-closure` is `supported`. "Universal post-landing closure, QA surface classification, and automatic velocity-bottleneck enqueueing"
+
+<a id="iteration-velocity-caching-design"></a>
+
+## iteration-velocity-caching-design
+
+Now: `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache`.
+
+- 2026-12-07 `iteration-velocity-caching-design`: `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache` over `whole-tree-cache-only-and-single-slot-history-cache`, `bypass-precommit-or-merge-tests`: "Eliminate redundant multi-minute verification tails via three formally verified structural upgrades: a per-test-file shared content-addressed closure cache in affected --run, scoped new package data/proof file resolution in affected-new-files, and a multi-fingerprint shared history report cache with pre-history manifest sync in merge-main" (`iteration-velocity-caching.json`)
+
+<a id="iteration-velocity-caching"></a>
+
+### Per-test closure caching, scoped proof-file reach, and multi-entry history report cache
+
+Recorded 2026-12-07 in `history/notes/iteration-velocity-caching.json`.
+
+**Context.** A 59-minute iteration spent 33 minutes (56%) waiting on verification: affected --run cached only by whole-repo git write-tree (re-running 95-165 metrics tests for 453s + 447s across commit and merge-main), affected-new-files ignored new packages/metrics/ops/proofs/*.lion.json files (exploding every feature commit to all 235 metrics tests), and history/src/cache.ts stored a single-slot report.json where stale local entries shadowed shared hits while merge-main mutated spec manifests after history write (invalidating history check for 45-53s).
+
+**Decision.** Eliminate redundant multi-minute verification tails via three formally verified structural upgrades: a per-test-file shared content-addressed closure cache in affected --run, scoped new package data/proof file resolution in affected-new-files, and a multi-fingerprint shared history report cache with pre-history manifest sync in merge-main. Specifically, specs/metrics/affected-test-cache-kernel.lion.json proves closure-cache eligibility, pass-reuse soundness, batch-count conservation, Vitest spawn skipping, and bounded LRU eviction in Lion, and specs/metrics/affected-test-cache.lion.json wires shared cross-worktree per-test-file content-addressed pass caching into specs/metrics/affected-cli.lion.json; specs/metrics/affected-new-files.lion.json resolves consumers of new package data and proof JSON files such as packages/metrics/ops/proofs/*.lion.json via directory scanners and literal path references so adding a modular proof shard no longer explodes affected to all 235 metrics tests; and specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second.
+
+**Consequences.** Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains. Repeated commits, merge-main landings, and cross-worktree runs reuse passing test-closure hashes and multi-entry history reports with zero loss of soundness and 0 bytes changed in @lionlang/core.
+
+**Alternatives considered.**
+
+- Keep caching affected --run only by whole-repo git write-tree and single-slot local history report.json. Any unrelated file change (merged peer commits, docs, CHANGELOG, manifest sync) invalidates all 95-165 metrics tests and the 45-53s history check, causing 20-33 minutes of redundant re-execution per iteration.
+- Skip affected tests or history check during merge-main or pre-commit via --no-verify. Compromises verification soundness; instead, per-test-file content-addressed closure hashing, scoped new package data-file consumer tracing, and multi-fingerprint shared history caching preserve 100% soundness while eliminating redundant work.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `iteration-velocity-caching-design`: `per-test-closure-cache-scoped-proof-files-and-multi-entry-history-cache`. "Eliminate redundant multi-minute verification tails via three formally verified structural upgrades: a per-test-file shared content-addressed closure cache in affected --run, scoped new package data/proof file resolution in affected-new-files, and a multi-fingerprint shared history report cache with pre-history manifest sync in merge-main"
+- Holds when Lion is run: rule `affected-per-test-closure-cache-invariant` holds. "specs/metrics/affected-test-cache-kernel.lion.json proves closure-cache eligibility, pass-reuse soundness, batch-count conservation, Vitest spawn skipping, and bounded LRU eviction in Lion, and specs/metrics/affected-test-cache.lion.json wires shared cross-worktree per-test-file content-addressed pass caching into specs/metrics/affected-cli.lion.json"
+- Holds when Lion is run: `affected-per-test-closure-cache` is `supported`. "specs/metrics/affected-test-cache-kernel.lion.json proves closure-cache eligibility, pass-reuse soundness, batch-count conservation, Vitest spawn skipping, and bounded LRU eviction in Lion, and specs/metrics/affected-test-cache.lion.json wires shared cross-worktree per-test-file content-addressed pass caching into specs/metrics/affected-cli.lion.json"
+- Holds when Lion is run: rule `affected-scoped-new-package-data-files-rule` holds. "specs/metrics/affected-new-files.lion.json resolves consumers of new package data and proof JSON files such as packages/metrics/ops/proofs/*.lion.json via directory scanners and literal path references so adding a modular proof shard no longer explodes affected to all 235 metrics tests"
+- Holds when Lion is run: `affected-scoped-new-package-data-files` is `supported`. "specs/metrics/affected-new-files.lion.json resolves consumers of new package data and proof JSON files such as packages/metrics/ops/proofs/*.lion.json via directory scanners and literal path references so adding a modular proof shard no longer explodes affected to all 235 metrics tests"
+- Holds when Lion is run: rule `history-multi-entry-shared-report-cache-rule` holds. "specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second"
+- Holds when Lion is run: `history-multi-entry-shared-report-cache` is `supported`. "specs/history/cache.lion.json and specs/history/history-cli.lion.json upgrade report.json to a bounded multi-fingerprint map merged across local and shared caches, and packages/metrics/merge-main.ts synchronizes spec target manifests before running history write so pre-commit history check hits the warm cache in under a second"
+- Holds when Lion is run: rule `iteration-velocity-caching-proofs-and-docs-rule` holds. "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains"
+- Holds when Lion is run: `iteration-velocity-caching-proofs-and-docs` is `supported`. "Modular Mission Control proof shards in packages/metrics/ops/proofs/iteration-velocity-caching.{formal,tla}.lion.json, mutation anchors, property tests, and docs-model/blog/iteration-velocity-caching.json formally verify and document cache soundness and velocity gains"

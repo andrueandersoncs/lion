@@ -356,6 +356,8 @@
       "!packages/metrics/src/affected-new-files.ts",
       "!packages/metrics/src/affected-planning.ts",
       "!packages/metrics/src/affected-root-scope.ts",
+      "!packages/metrics/src/affected-test-cache-kernel.ts",
+      "!packages/metrics/src/affected-test-cache.ts",
       "!packages/metrics/src/affected.ts",
       "!packages/metrics/src/agent-runner.ts",
       "!packages/metrics/src/api-spec-verifier.ts",

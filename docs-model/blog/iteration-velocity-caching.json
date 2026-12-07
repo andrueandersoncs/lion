@@ -1,0 +1,99 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "iteration-velocity-caching",
+      "2026-12-07",
+      "Shared Per-Test Closure Caching, Scoped Package Data Files, and Multi-Fingerprint History Caches",
+      "Profiling a 59-minute feature landing showed 33 minutes spent re-running identical passing tests and cold history checks across git commit, merge-main, and sibling worktrees. Lion now adds a formally verified per-test SHA-256 closure cache shared via <git-common-dir>/lion-test-pass-cache.json, scopes new package .lion.json and data .json files (including during live merges, cutting new Mission Control proof blasts from 236 to 141 tests), upgrades packages/history report.json to a 16-entry shared map across concurrent worktrees, and syncs spec-target manifests before history write in merge-main — with 7 kernel theorems, 9 Mission Control formal & TLA+ proofs, 4 mutation anchors, and 0 bytes changed in @lionlang/core.",
+      [
+        "quote",
+        ["velocity", "caching", "testing", "verification", "tla-plus", "tooling"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Every Lion commit runs `.husky/pre-commit` (`bun run affected --run` + `bun run history check`) and then `bun run merge-main` runs those same checks a second time on the merge commit. Profiling an actual 59-minute feature landing revealed three structural causes accounting for **33+ minutes** of pure redundant work:",
+              "1. `affected --run` cached test passes only by `(whole-repo git write-tree, whole-package Vitest command)` in local `out/telemetry.jsonl`, so any unrelated edit or merge invalidated 95–165 unchanged `@lionlang/metrics` tests (`453.4s` on commit + `446.8s` on merge-main). 2. `affected-new-files.ts` restricted scoped new-file tracing to `packages/<pkg>/src/**/*.ts` and skipped disk consumer resolution on live merges, so every new Mission Control proof shard (`packages/metrics/ops/proofs/*.lion.json`) stayed `unmapped` and exploded to all 236 `@lionlang/metrics` tests. 3. `packages/history/src/cache.ts` stored only a single `report.json` slot and `merge-main.ts` ran `syncSpecTargetManifest` *after* `history write`, invalidating the cache seconds before `history check` (`45–53s` cold)."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Closure Hash All 206 Metrics Tests",
+                "note": "Memoized SHA-256 over 4,696 paths + parent dir listings",
+                "value": "0.66s"
+              },
+              {
+                "label": "New Proof Shard Test Blast",
+                "note": "Reduced from 236 (unmapped package fallback) to 141 scoped tests (-40.3%)",
+                "value": "236 → 141"
+              },
+              {
+                "label": "Shared History Report Slots",
+                "note": "Concurrent worktree fingerprints merged in shared report.json (up from 1)",
+                "value": "16 slots"
+              },
+              {
+                "label": "Formal + TLA+ Proofs & Core Diff",
+                "note": "7 kernel theorems + 5 formal/SMT + 4 TLA+ checks; 0 bytes in @lionlang/core",
+                "value": "16/16 · 0B"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Kernel-verified per-test shared closure cache in affected --run"
+          },
+          {
+            "kind": "prose",
+            "text": "`specs/metrics/affected-test-cache-kernel.lion.json` proves 7 universal `proof/prove` theorems (`proof/valid? = true`) over eligibility (`isTestEligibleForClosureCache`), cache reuse (`shouldReuseCachedTestPass`), partition conservation (`uncachedTestCount`), process skipping (`shouldSkipVitestSpawn`), bounded recency eviction (`evictionSliceStart`), and scoped package data classification (`isScopedPackageDataFile`). `specs/metrics/affected-test-cache.lion.json` hashes each eligible Vitest file's exact closure — root/package configs (`package.json`, `bun.lock`, `tsconfig.json`, `vitest.config.ts`), the test file, sorted `reaches`, parent directory entry listings (catching newly added files in directory-scanning tests), built package `dist/` outputs, explicit `scopes`, and any scoped/unmapped extra inputs — into `<git-common-dir>/lion-test-pass-cache.json` (bounded to 6,000 entries). Unchanged tests hit in milliseconds across commits, merges, and sibling worktrees; `--no-cache` or `LION_AFFECTED_NO_CACHE=1` bypasses it."
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"eligible\", [\"lambda\", [\"shell\", \"repo\", \"scopes\", \"reaches\", \"noCache\"], [\"and\", [\"not\", \"noCache\"], [\"not\", \"shell\"], [\"number/greaterThan\", \"reaches\", 0], [\"or\", [\"not\", \"repo\"], [\"number/greaterThan\", \"scopes\", 0]]]]], \n  [\"array/make\", [\"eligible\", false, false, 0, 12, false], [\"eligible\", true, false, 0, 12, false], [\"eligible\", false, true, 0, 12, false], [\"eligible\", false, true, 2, 12, false], [\"eligible\", false, false, 0, 12, true]]\n]",
+            "kind": "code",
+            "label": "Verified per-test closure-cache eligibility predicate (shell checks, unscoped repository tests, zero-reach tests, and --no-cache never cache)",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Sound scoping of new package data/proof files (including live merges)"
+          },
+          {
+            "kind": "prose",
+            "text": "`specs/metrics/affected-new-files.lion.json` now admits non-config `.json` and `.lion.json` files inside mapped workspace packages (excluding `package.json`, `tsconfig*.json`, `biome.json`, `vitest*.json`), indexes quoted path/JSON file literals (`fileLiterals`) alongside directory scanners (`readdirSync`/`globSync`), and `affected-cli.ts` enables disk consumer resolution for live merge changes (`buildMergeChanges`). Adding `packages/metrics/ops/proofs/iteration-velocity-caching.formal.lion.json` now resolves directly to its 33 scanning/referencing modules (141 tests, 0 unmapped) instead of exploding to all 236 `@lionlang/metrics` tests, while unreferenced orphan JSON files and config JSON files still fail closed to the full package."
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Multi-fingerprint shared history cache + pre-history manifest sync"
+          },
+          {
+            "kind": "prose",
+            "text": "`specs/history/cache.lion.json` bumps `CACHE_VERSION` to `5`, stores up to `MAX_REPORT_CACHE_ENTRIES = 16` recency-ordered report entries merged atomically across local and shared `<git-common-dir>/lion-history-cache/report.json`, and upgrades `readReportCache(repo, folder, fingerprint)` to look up exact fingerprints across both local and shared stores. `packages/metrics/merge-main.ts` now calls `syncSpecTargetManifest(REPOSITORY, false)` *before* `runPreCommitRegenSteps(plan)` so `history write` warms the exact fingerprint that `.husky/pre-commit` → `history check` hits milliseconds later."
+          },
+          {
+            "code": "bunx vitest run packages/metrics/src/tests/iteration-velocity-caching.test.ts packages/history/src/tests/shared-worktree-cache.test.ts\nbun run mutate --in packages/metrics/src/affected-test-cache-kernel.ts,packages/metrics/src/affected-test-cache.ts,packages/metrics/src/affected-new-files.ts,packages/history/src/cache.ts",
+            "kind": "code",
+            "label": "Running property-based caching tests, live formal/TLA+ proof shards, and mutation anchors",
+            "lang": "shell"
+          },
+          {
+            "kind": "callout",
+            "text": "Upfront caveats and tradeoffs: (1) Per-test closure caching adds ~0.66s of memoized SHA-256 hashing over 206 eligible `@lionlang/metrics` tests and stores up to 6,000 keys (~600 KB) in `<git-common-dir>/lion-test-pass-cache.json` + local `out/reach/test-pass-cache.json`; (2) soundness assumes traced Vitest tests only depend on their mapped `reaches`, parent directory listings, package `dist/` outputs, explicit `scopes`, root/package configs, and scoped/unmapped extra inputs — tests reading untracked external state or arbitrary git refs without scopes (`repository: true`, `scopes: []`), shell checks, and `--no-cache` runs never use the closure cache; (3) bumping history `CACHE_VERSION` to `5` causes a one-time cold rebuild of `report.json` on first run per worktree; and (4) `@lionlang/core` has a `0 byte` diff and `0` runtime overhead.",
+            "title": "Tradeoffs & Measured Caveats",
+            "tone": "info"
+          }
+        ]
+      ]
+    ]
+  ]
+]

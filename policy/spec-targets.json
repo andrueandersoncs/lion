@@ -1229,6 +1229,14 @@
       "target": "packages/metrics/src/affected-root-scope.ts"
     },
     {
+      "spec": "specs/metrics/affected-test-cache-kernel.lion.json",
+      "target": "packages/metrics/src/affected-test-cache-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/affected-test-cache.lion.json",
+      "target": "packages/metrics/src/affected-test-cache.ts"
+    },
+    {
       "spec": "specs/metrics/affected.lion.json",
       "target": "packages/metrics/src/affected.ts"
     },
@@ -3081,6 +3089,8 @@
     "packages/metrics/src/affected-new-files.ts",
     "packages/metrics/src/affected-planning.ts",
     "packages/metrics/src/affected-root-scope.ts",
+    "packages/metrics/src/affected-test-cache-kernel.ts",
+    "packages/metrics/src/affected-test-cache.ts",
     "packages/metrics/src/affected.ts",
     "packages/metrics/src/agent-runner.ts",
     "packages/metrics/src/api-spec-verifier.ts",
