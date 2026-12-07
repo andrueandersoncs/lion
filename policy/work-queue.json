@@ -957,6 +957,84 @@
   ],
   [
     "relation",
+    "work/fresh_worker_heartbeat",
+    [
+      "task_id",
+      "agent_id",
+      "epoch"
+    ],
+    {
+      "certified": true,
+      "description": "Derived active non-stopped worker heartbeat whose updated_at is within work/stall_threshold of work/clock"
+    }
+  ],
+  [
+    "rule",
+    [
+      "work/fresh_worker_heartbeat",
+      "?t",
+      "?a",
+      "?e"
+    ],
+    [
+      "work/worker_heartbeat",
+      "?a",
+      "?t",
+      "?e",
+      "?_pid",
+      "?_br",
+      "?phase",
+      "?hb_ts"
+    ],
+    [
+      "not",
+      [
+        "=",
+        "?phase",
+        [
+          "quote",
+          "stopped"
+        ]
+      ]
+    ],
+    [
+      "number/greaterThan",
+      "?hb_ts",
+      0
+    ],
+    [
+      "work/clock",
+      [
+        "quote",
+        "now"
+      ],
+      "?now"
+    ],
+    [
+      "work/stall_threshold",
+      [
+        "quote",
+        "default"
+      ],
+      "?thresh"
+    ],
+    [
+      "number/greaterThan",
+      "?thresh",
+      0
+    ],
+    [
+      "number/lessThan",
+      [
+        "number/subtract",
+        "?now",
+        "?hb_ts"
+      ],
+      "?thresh"
+    ]
+  ],
+  [
+    "relation",
     "work/stalled_task",
     [
       "task_id",
@@ -1029,6 +1107,15 @@
       "?e"
     ],
     [
+      "not",
+      [
+        "work/fresh_worker_heartbeat",
+        "?t",
+        "?a",
+        "?e"
+      ]
+    ],
+    [
       "work/latest_board_post_ms",
       "?t",
       "?last_ts"
@@ -1092,6 +1179,15 @@
       "?t",
       "?a",
       "?e"
+    ],
+    [
+      "not",
+      [
+        "work/fresh_worker_heartbeat",
+        "?t",
+        "?a",
+        "?e"
+      ]
     ],
     [
       "not",
