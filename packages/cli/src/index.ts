@@ -6,6 +6,7 @@
  */
 
 import { readFile, writeFile } from "node:fs/promises";
+import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { lint } from "@lionlang/core/analysis/lint";
@@ -20,6 +21,9 @@ import cliPackageJson from "../package.json";
 import { buildAnchorCommand, buildArtifactCommand, buildFmtCommand, formatDiffCliOutput, loadGitBaseText } from "./arch-commands.ts";
 import { abortCommand, checkCertificateCommand, docCommand, doneCommand, editCommand, findCommand, holesCommand, mergeFileCommand, moveCommand, refsCommand, renameCommand, skillCommand, verifyCommand, viewCommand } from "./ast-commands.ts";
 import { diffDatabases, inspectDatabase } from "./db-diff-ops.ts";
+import { formatCliOutput, formatCliTableOutput, parseLargeNumberMode } from "./duckbox.ts";
+import { createMonotonicProgressTracker, isQueryStatsEnvelope, renderMonotonicProgressBar, renderQueryStatsTree } from "./profiler-tree.ts";
+import { summarizeDatabase, summarizeProfilesToTable, summarizeRecords, summarizeTextFile } from "./summarize.ts";
 import { hookCommand, hooksCommand } from "./hook-commands.ts";
 import { memoryCommand } from "./memory-commands.ts";
 import { contractDiffCommand, ingestCommand, mcpCommand, ossieCommand, schemaCommand, serveCommand, traceCommand } from "./runtime-commands.ts";
@@ -56,6 +60,26 @@ const checkDatabase = (Flag.String("database")).pipe(Flag.withDescription("Lion 
 const bindFlag = (Flag.String("bind")).pipe(Flag.withAlias("b"), Flag.withDescription("Bind a top-level name to a JSON value, as name=<json> (repeatable; exact numbers preserved)"), Flag.atLeast(0));
 
 const bindFileFlag = (Flag.String("bind-file")).pipe(Flag.withDescription("Bind a top-level name to the JSON value in a file, as name=<path> (repeatable; exact numbers preserved)"), Flag.atLeast(0));
+
+const outputFormatFlag = (Flag.String("format")).pipe(Flag.withDescription("Output format: json, box, markdown, or csv (raw json is unconditional on non-TTY pipes unless explicitly overridden)"), Flag.optional);
+
+const ttyBoxFlag = (Flag.Boolean("tty-box")).pipe(Flag.withDescription("Enable DuckBox TTY table rendering on interactive terminals (ignored on non-TTY pipes)"), Flag.withDefault(false));
+
+const maxRowsFlag = (Flag.Int("max-rows")).pipe(Flag.withDescription("Maximum visible rows before middle-elision in DuckBox/Markdown output"), Flag.withDefault(20));
+
+const maxWidthFlag = (Flag.Int("max-width")).pipe(Flag.withDescription("Maximum render width in columns for DuckBox/Markdown output (0 = auto)"), Flag.withDefault(0));
+
+const largeNumbersFlag = (Flag.String("large-numbers")).pipe(Flag.withDescription("DuckBox large-number rendering mode: none, footer, or all"), Flag.withDefault("footer"));
+
+const profileTreeFlag = (Flag.Boolean("profile-tree")).pipe(Flag.withDescription("Render a framed Unicode query-stats tree when evaluating query(..., { stats: true })"), Flag.withDefault(false));
+
+const noFoldFlag = (Flag.Boolean("no-fold")).pipe(Flag.withDescription("Expand all low-heat clauses in --profile-tree output"), Flag.withDefault(false));
+
+const progressFlag = (Flag.Boolean("progress")).pipe(Flag.withDescription("Display a monotonic progress bar on stderr while evaluating program sources"), Flag.withDefault(false));
+
+const summarizeFile = (Argument.String("file")).pipe(Argument.withDescription("Path to a saved Lion database, CSV/TSV, JSON, or JSONL file to summarize"), Argument.optional);
+
+const summarizeRelationFlag = (Flag.String("relation")).pipe(Flag.withDescription("Limit lion summarize to one named relation in a Lion database"), Flag.optional);
 
 const host = (Flag.String("host")).pipe(Flag.withDescription("Host address for the graph editor"), Flag.withDefault("127.0.0.1"));
 
@@ -222,13 +246,61 @@ const readBaselineModelForLink = (link: boolean, gitRef: string | undefined, bef
   return yield* (Effect.try((() => JSON.parse(rawBase)))).pipe(Effect.orElseSucceed((() => undefined)));
 });
 
-const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, database, "readOnly": readOnlyFlag, "bind": bindFlag, "bindFile": bindFileFlag }, Effect.fn((function* (__p0) {
+/** Loads column summary profiles for lion summarize from --eval, a CSV/TSV/JSON/JSONL file, or a saved Lion database. */
+const loadSummarizeProfiles = (filePath: string | undefined, dbPath: string | undefined, inline: string | undefined, relation: string | undefined, derived: boolean, bind: readonly string[], bindFile: readonly string[]): Effect.Effect<readonly import("@lionlang/ui/duckbox").SummarizeColumnProfile[], unknown> =>
+  Effect.gen((function* () {
+  if (inline !== undefined) {
+    {
+      const store = dbPath === undefined ? new LogicDatabase() : ((yield* readDatabase(dbPath))).store;
+      const bindings = yield* readBindings(bind, bindFile);
+      const program = yield* (readJson(inline)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(inline, cause.message, undefined)))));
+      const val = yield* run(program, { ...(stdlib), ...(bindings) }, { "database": store });
+      if (Array.isArray(val)) {
+        {
+          const recs = val.map(((item) => ((typeof item) === "object") && (item !== null) && !(Array.isArray(item)) ? (item as Record<string, unknown>) : { "value": item }));
+          return summarizeRecords(recs, relation);
+        }
+      }
+      if (((typeof val) === "object") && (val !== null)) {
+        return summarizeRecords([(val as Record<string, unknown>)], relation);
+      }
+      return summarizeRecords([{ "value": val }], relation);
+    }
+  }
+  const target = filePath ?? dbPath;
+  if (target === undefined) {
+    return yield* Effect.fail(new Error("Give a database, CSV/TSV/JSON/JSONL file, --database <path>, or --eval '<json>' to summarize."));
+  }
+  const ext = (extname(target)).toLowerCase();
+  if ((ext === ".csv") || (ext === ".tsv") || (ext === ".jsonl") || (ext === ".ndjson")) {
+    {
+      const rawText = yield* Effect.tryPromise({ "catch": ((cause) => cause), "try": (() => readFile(target, "utf8")) });
+      return summarizeTextFile(rawText, ext, target);
+    }
+  }
+  const loadedDb = yield* (loadExistingDatabase(target)).pipe(Effect.option);
+  if (Option.isSome(loadedDb)) {
+    return yield* summarizeDatabase(loadedDb.value, { derived, relation });
+  }
+  const jsonText = yield* Effect.tryPromise({ "catch": ((cause) => cause), "try": (() => readFile(target, "utf8")) });
+  return summarizeTextFile(jsonText, ".json", target);
+}));
+
+const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, database, "readOnly": readOnlyFlag, "bind": bindFlag, "bindFile": bindFileFlag, "format": outputFormatFlag, "ttyBox": ttyBoxFlag, "maxRows": maxRowsFlag, "maxWidth": maxWidthFlag, "largeNumbers": largeNumbersFlag, "profileTree": profileTreeFlag, "noFold": noFoldFlag, "progress": progressFlag }, Effect.fn((function* (__p0) {
   const fileList = __p0.files;
   const inline = __p0.eval;
   const database = __p0.database;
   const readOnly = __p0.readOnly;
   const bind = __p0.bind;
   const bindFile = __p0.bindFile;
+  const formatOpt = __p0.format;
+  const ttyBox = __p0.ttyBox;
+  const maxRows = __p0.maxRows;
+  const maxWidth = __p0.maxWidth;
+  const largeNumbers = __p0.largeNumbers;
+  const profileTree = __p0.profileTree;
+  const noFold = __p0.noFold;
+  const showProgress = __p0.progress;
   const path = Option.getOrUndefined(database);
   const __d4 = path === undefined ? { "existed": false, "store": new LogicDatabase() } : (yield* readDatabase(path));
   const existed = __d4.existed;
@@ -237,15 +309,34 @@ const evaluateCommand = (Command.make("lion", { files, "eval": evalFlag, databas
   const bindings = yield* readBindings(bind, bindFile);
   const sources = yield* readProgramSources(fileList, inline);
   let result: unknown;
+  const tracker = createMonotonicProgressTracker(sources.length, "evaluating");
+  let stepIdx = 0;
   for (const __item5 of sources) {
     {
       const label = __item5[0];
       const text = __item5[1];
       const program = yield* (readJson(text)).pipe(Effect.mapError(((cause) => new Error(formatJsonParseErrorWithCaret(text, cause.message, label)))));
       result = yield* (run(program, { ...(stdlib), ...(bindings) }, { "database": store })).pipe(Effect.mapError(((cause) => (sources.length > 1) && (label !== undefined) ? new Error(`${label}: ${cause instanceof Error ? cause.message : String(cause)}`) : cause)));
+      stepIdx += 1;
+      if (showProgress) {
+        {
+          const pState = tracker.advance(stepIdx, (label ?? "eval"));
+          yield* Console.error(renderMonotonicProgressBar(pState, {  }));
+        }
+      }
     }
   }
-  yield* Console.log((yield* writeJson(result, 2)));
+  if (profileTree && isQueryStatsEnvelope(result)) {
+    {
+      const treeRes = renderQueryStatsTree(result.stats, { noFold });
+      yield* Console.log(treeRes.rendered);
+    }
+  } else {
+    {
+      const formattedOut = yield* formatCliOutput(result, { "explicitFormat": Option.getOrUndefined(formatOpt), "largeNumberMode": parseLargeNumberMode(largeNumbers), maxRows, maxWidth, "ttyOptIn": ttyBox });
+      yield* Console.log(formattedOut);
+    }
+  }
   if (((path !== undefined) && !(readOnly)) && (!(existed) || (store.revision !== before))) {
     {
       yield* writeDatabase(path, store);
@@ -299,6 +390,18 @@ const inspectCommand = (Command.make("inspect", { "file": inspectFile, "database
   const summary = yield* inspectDatabase(store, { derived });
   return yield* Console.log((yield* writeJson(summary, 2)));
 }), Effect.mapError(((cause) => new CliError.UserError({ cause })))))).pipe(Command.withDescription("Summarize a saved Lion database's relations, columns, keys, merges, schemas, invariants, and counts as JSON without modifying it"));
+
+const summarizeCommand = (Command.make("summarize", { "file": summarizeFile, "database": checkDatabase, "relation": summarizeRelationFlag, "derived": derivedFlag, "eval": evalFlag, "bind": bindFlag, "bindFile": bindFileFlag, "format": outputFormatFlag, "ttyBox": ttyBoxFlag, "maxRows": maxRowsFlag, "maxWidth": maxWidthFlag, "largeNumbers": largeNumbersFlag }, Effect.fn((function* (__p0) {
+  const filePath = Option.getOrUndefined(__p0.file);
+  const dbPath = Option.getOrUndefined(__p0.database);
+  const inline = Option.getOrUndefined(__p0.eval);
+  const relation = Option.getOrUndefined(__p0.relation);
+  const profiles = yield* loadSummarizeProfiles(filePath, dbPath, inline, relation, __p0.derived, __p0.bind, __p0.bindFile);
+  const title = relation ?? (filePath ?? (dbPath ?? "Summary"));
+  const table = summarizeProfilesToTable(profiles, title);
+  const out = yield* formatCliTableOutput(table, profiles, { "explicitFormat": Option.getOrUndefined(__p0.format), "largeNumberMode": parseLargeNumberMode(__p0.largeNumbers), "maxRows": __p0.maxRows, "maxWidth": __p0.maxWidth, title, "ttyOptIn": __p0.ttyBox });
+  return yield* Console.log(out);
+}), Effect.mapError(((cause) => new CliError.UserError({ cause })))))).pipe(Command.withDescription("Profile columns of a Lion database, query (--eval), or CSV/TSV/JSON/JSONL file (min, max, distinct, avg, std, q25, q50, q75, count, null_percentage)"));
 
 const diffCommand = (Command.make("diff", { "before": diffBeforeFile, "after": diffAfterFile, "apply": applyFlag, "eval": evalFlag, "derived": derivedFlag, "bind": bindFlag, "bindFile": bindFileFlag, "format": (Flag.String("format")).pipe(Flag.withDescription("json or markdown"), Flag.withDefault("json")), "gitBase": (Flag.String("git-base")).pipe(Flag.withDescription("Git base ref for PR diff"), Flag.optional), "evidenceBefore": (Flag.String("evidence-before")).pipe(Flag.optional), "evidenceAfter": (Flag.String("evidence-after")).pipe(Flag.optional), "link": (Flag.Boolean("link")).pipe(Flag.withDefault(false)), "viewerUrl": (Flag.String("viewer-url")).pipe(Flag.withDefault("https://lionlang.org/view.html")) }, Effect.fn((function* (__p0) {
   const beforePath = __p0.before;
@@ -367,7 +470,7 @@ const diffCommand = (Command.make("diff", { "before": diffBeforeFile, "after": d
   return yield* Console.log(rendered.output);
 }), Effect.mapError(((cause) => new CliError.UserError({ cause })))))).pipe(Command.withDescription("Compute the semantic diff between two Lion databases (or --git-base / --apply / --eval), as json or markdown with --derived and --link"));
 
-export const CLI_SUBCOMMAND_REGISTRY = [{ "command": replCommand, "name": "repl" }, { "command": workerCommand, "name": "worker" }, { "command": artifactCommand, "name": "artifact" }, { "command": uiCommand, "name": "ui" }, { "command": anchorCommand, "name": "anchor" }, { "command": fmtCommand, "name": "fmt" }, { "command": checkCommand, "name": "check" }, { "command": viewCommand, "name": "view" }, { "command": holesCommand, "name": "holes" }, { "command": editCommand, "name": "edit" }, { "command": doneCommand, "name": "done" }, { "command": abortCommand, "name": "abort" }, { "command": renameCommand, "name": "rename" }, { "command": moveCommand, "name": "move" }, { "command": findCommand, "name": "find" }, { "command": refsCommand, "name": "refs" }, { "command": mergeFileCommand, "name": "merge-file" }, { "command": verifyCommand, "name": "verify" }, { "command": checkCertificateCommand, "name": "check-certificate" }, { "command": docCommand, "name": "doc" }, { "command": skillCommand, "name": "skill" }, { "command": rexCommand, "name": "rex" }, { "command": schemaCommand, "name": "schema" }, { "command": ossieCommand, "name": "ossie" }, { "command": ingestCommand, "name": "ingest" }, { "command": contractDiffCommand, "name": "contract-diff" }, { "command": traceCommand, "name": "trace" }, { "command": memoryCommand, "name": "memory" }, { "command": inspectCommand, "name": "inspect" }, { "command": diffCommand, "name": "diff" }, { "command": serveCommand, "name": "serve" }, { "command": mcpCommand, "name": "mcp" }, { "command": hookCommand, "name": "hook" }, { "command": hooksCommand, "name": "hooks" }] as const;
+export const CLI_SUBCOMMAND_REGISTRY = [{ "command": replCommand, "name": "repl" }, { "command": workerCommand, "name": "worker" }, { "command": artifactCommand, "name": "artifact" }, { "command": uiCommand, "name": "ui" }, { "command": anchorCommand, "name": "anchor" }, { "command": fmtCommand, "name": "fmt" }, { "command": checkCommand, "name": "check" }, { "command": viewCommand, "name": "view" }, { "command": holesCommand, "name": "holes" }, { "command": editCommand, "name": "edit" }, { "command": doneCommand, "name": "done" }, { "command": abortCommand, "name": "abort" }, { "command": renameCommand, "name": "rename" }, { "command": moveCommand, "name": "move" }, { "command": findCommand, "name": "find" }, { "command": refsCommand, "name": "refs" }, { "command": mergeFileCommand, "name": "merge-file" }, { "command": verifyCommand, "name": "verify" }, { "command": checkCertificateCommand, "name": "check-certificate" }, { "command": docCommand, "name": "doc" }, { "command": skillCommand, "name": "skill" }, { "command": rexCommand, "name": "rex" }, { "command": schemaCommand, "name": "schema" }, { "command": ossieCommand, "name": "ossie" }, { "command": ingestCommand, "name": "ingest" }, { "command": contractDiffCommand, "name": "contract-diff" }, { "command": traceCommand, "name": "trace" }, { "command": memoryCommand, "name": "memory" }, { "command": inspectCommand, "name": "inspect" }, { "command": summarizeCommand, "name": "summarize" }, { "command": diffCommand, "name": "diff" }, { "command": serveCommand, "name": "serve" }, { "command": mcpCommand, "name": "mcp" }, { "command": hookCommand, "name": "hook" }, { "command": hooksCommand, "name": "hooks" }] as const;
 
 export const command = evaluateCommand.pipe(Command.withSubcommands(CLI_SUBCOMMAND_REGISTRY.map(((entry) => entry.command))), Command.withDescription("Evaluate Lion programs, inspect and diff databases, serve the graph editor or HTTP/MCP server, and print Lion for a browser"));
 

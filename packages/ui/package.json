@@ -22,6 +22,8 @@
     "./browser-runtime": "./dist/browser-runtime.mjs",
     "./compile": "./dist/compile.mjs",
     "./dom": "./dist/dom.mjs",
+    "./duckbox": "./dist/duckbox.mjs",
+    "./duckbox-kernel": "./dist/duckbox-kernel.mjs",
     "./dynamic-document": "./dist/dynamic-document.mjs",
     "./dynamic-document-kernel": "./dist/dynamic-document-kernel.mjs",
     "./geometry-scene": "./dist/geometry-scene.mjs",

@@ -1,0 +1,323 @@
+{
+  "module": "ui-duckbox-kernel",
+  "target": "packages/ui/src/duckbox-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for DuckDB-inspired DuckBox TTY table rendering, non-TTY pipe JSON safety, middle-elision conservation, large-number footer gating, query-stats timing-heat folding, and monotonic progress bars.",
+  "types": {
+    "DuckBoxFormat": "\"json\" | \"box\" | \"markdown\" | \"csv\"",
+    "LargeNumberMode": "\"none\" | \"footer\" | \"all\"",
+    "LargeNumberScale": "\"none\" | \"thousand\" | \"million\" | \"billion\" | \"trillion\" | \"quadrillion\"",
+    "TimingHeat": "\"critical\" | \"high\" | \"moderate\" | \"low\"",
+    "ProfilerOperatorKind": "\"scan\" | \"join\" | \"aggregate\" | \"filter\" | \"order\" | \"project\""
+  },
+  "interfaces": {
+    "ElisionPlan": "{\n  readonly elided: boolean;\n  readonly head: number;\n  readonly hidden: number;\n  readonly tail: number;\n}"
+  },
+  "functions": [
+    {
+      "name": "resolveOutputFormat",
+      "export": true,
+      "doc": "Caveat gate (dk-c-cli-tty-pipe-script-breakage): returns explicit format if valid; otherwise unconditionally returns json on non-TTY/piped stdout, and returns box only when isTty and ttyOptIn are both true.",
+      "params": [
+        ["explicitFormat", "string"],
+        ["isTty", "boolean"],
+        ["ttyOptIn", "boolean"]
+      ],
+      "returns": "DuckBoxFormat",
+      "body": [
+        "cond",
+        [["=", "explicitFormat", ["quote", "box"]], ["quote", "box"]],
+        [["=", "explicitFormat", ["quote", "markdown"]], ["quote", "markdown"]],
+        [["=", "explicitFormat", ["quote", "csv"]], ["quote", "csv"]],
+        [["=", "explicitFormat", ["quote", "json"]], ["quote", "json"]],
+        [["and", "isTty", "ttyOptIn"], ["quote", "box"]],
+        ["else", ["quote", "json"]]
+      ]
+    },
+    {
+      "name": "resolveColorEnabled",
+      "export": true,
+      "doc": "ANSI styling gate: never emits escape codes on non-TTY streams or when NO_COLOR is set; enabled only when isTty && !noColorEnv && colorOptIn.",
+      "params": [
+        ["isTty", "boolean"],
+        ["noColorEnv", "boolean"],
+        ["colorOptIn", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isTty",
+        ["not", "noColorEnv"],
+        "colorOptIn"
+      ]
+    },
+    {
+      "name": "computeElisionHead",
+      "export": true,
+      "doc": "Computes the number of leading items shown in a middle-elided DuckBox row or column layout.",
+      "params": [
+        ["total", "number"],
+        ["maxVisible", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "total", 0], 0],
+        [["or", ["number/lessThanOrEqualTo", "maxVisible", 0], ["number/lessThanOrEqualTo", "total", "maxVisible"]], "total"],
+        [["=", "maxVisible", 1], 1],
+        ["else", ["number/floor", ["number/divide", ["number/add", "maxVisible", 1], 2]]]
+      ]
+    },
+    {
+      "name": "computeElisionTail",
+      "export": true,
+      "doc": "Computes the number of trailing items shown after the middle-elision marker.",
+      "params": [
+        ["total", "number"],
+        ["maxVisible", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["or", ["number/lessThanOrEqualTo", "total", 0], ["number/lessThanOrEqualTo", "maxVisible", 1], ["number/lessThanOrEqualTo", "total", "maxVisible"]], 0],
+        ["else", ["number/subtract", "maxVisible", ["computeElisionHead", "total", "maxVisible"]]]
+      ]
+    },
+    {
+      "name": "computeElisionHidden",
+      "export": true,
+      "doc": "Computes the exact number of middle-elided hidden items (conserving head + tail + hidden === total).",
+      "params": [
+        ["total", "number"],
+        ["maxVisible", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["or", ["number/lessThanOrEqualTo", "total", 0], ["number/lessThanOrEqualTo", "maxVisible", 0], ["number/lessThanOrEqualTo", "total", "maxVisible"]], 0],
+        ["else", ["number/subtract", "total", "maxVisible"]]
+      ]
+    },
+    {
+      "name": "computeElisionPlan",
+      "export": true,
+      "doc": "Returns the complete middle-elision plan { elided, head, hidden, tail } for DuckBox rows or columns.",
+      "params": [
+        ["total", "number"],
+        ["maxVisible", "number"]
+      ],
+      "returns": "ElisionPlan",
+      "body": [
+        "begin",
+        ["define", "head", ["computeElisionHead", "total", "maxVisible"]],
+        ["define", "tail", ["computeElisionTail", "total", "maxVisible"]],
+        ["define", "hidden", ["computeElisionHidden", "total", "maxVisible"]],
+        {
+          "elided": ["number/greaterThan", "hidden", 0],
+          "head": "head",
+          "hidden": "hidden",
+          "tail": "tail"
+        }
+      ]
+    },
+    {
+      "name": "shouldRenderLargeNumberFooter",
+      "export": true,
+      "doc": "Matches DuckDB LargeNumberRendering::FOOTER: renders a second human-readable footer row iff mode is footer, rowCount === 1, and at least one numeric cell is >= 1000 in magnitude.",
+      "params": [
+        ["mode", "LargeNumberMode"],
+        ["rowCount", "number"],
+        ["hasLargeNumber", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["=", "mode", ["quote", "footer"]],
+        ["=", "rowCount", 1],
+        "hasLargeNumber"
+      ]
+    },
+    {
+      "name": "classifyLargeNumberScale",
+      "export": true,
+      "doc": "Classifies a non-negative numeric magnitude into DuckDB human-readable large-number scale buckets.",
+      "params": [
+        ["absValue", "number"]
+      ],
+      "returns": "LargeNumberScale",
+      "body": [
+        "cond",
+        [["number/greaterThanOrEqualTo", "absValue", 1000000000000000], ["quote", "quadrillion"]],
+        [["number/greaterThanOrEqualTo", "absValue", 1000000000000], ["quote", "trillion"]],
+        [["number/greaterThanOrEqualTo", "absValue", 1000000000], ["quote", "billion"]],
+        [["number/greaterThanOrEqualTo", "absValue", 1000000], ["quote", "million"]],
+        [["number/greaterThanOrEqualTo", "absValue", 1000], ["quote", "thousand"]],
+        ["else", ["quote", "none"]]
+      ]
+    },
+    {
+      "name": "classifyTimingHeat",
+      "export": true,
+      "doc": "Maps a query clause's timing percentage [0..100] onto DuckDB TreeRenderType heat categories: critical (>=50%), high (>=20%), moderate (>=5%), or low (<5%).",
+      "params": [
+        ["sharePct", "number"]
+      ],
+      "returns": "TimingHeat",
+      "body": [
+        "cond",
+        [["number/greaterThanOrEqualTo", "sharePct", 50], ["quote", "critical"]],
+        [["number/greaterThanOrEqualTo", "sharePct", 20], ["quote", "high"]],
+        [["number/greaterThanOrEqualTo", "sharePct", 5], ["quote", "moderate"]],
+        ["else", ["quote", "low"]]
+      ]
+    },
+    {
+      "name": "shouldFoldProfilerNode",
+      "export": true,
+      "doc": "Determines whether a visual query-stats profiler tree node should be folded: root (depth<=0) is never folded, nodes beyond maxDepth fold, high/critical nodes (>=20%) stay visible within maxDepth, and low-share nodes below minSharePct fold.",
+      "params": [
+        ["depth", "number"],
+        ["maxDepth", "number"],
+        ["sharePct", "number"],
+        ["minSharePct", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "depth", 0], false],
+        [["number/greaterThan", "depth", "maxDepth"], true],
+        [["number/greaterThanOrEqualTo", "sharePct", 20], false],
+        [["number/lessThan", "sharePct", "minSharePct"], true],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "clampProgressPct",
+      "export": true,
+      "doc": "Clamps a raw progress percentage strictly into [0, 100].",
+      "params": [
+        ["rawPct", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "rawPct", 0], 0],
+        [["number/greaterThan", "rawPct", 100], 100],
+        ["else", "rawPct"]
+      ]
+    },
+    {
+      "name": "advanceMonotonicProgress",
+      "export": true,
+      "doc": "Advances a monotonic progress percentage in [0, 100] matching DuckDB verify_progress.json: output is bounded in [0, 100] and never regresses below clamped prevPct.",
+      "params": [
+        ["prevPct", "number"],
+        ["nextRawPct", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "prev", ["clampProgressPct", "prevPct"]],
+        ["define", "next", ["clampProgressPct", "nextRawPct"]],
+        [
+          "cond",
+          [["number/greaterThan", "next", "prev"], "next"],
+          ["else", "prev"]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "resolveOutputFormat enforces unconditional json on non-TTY pipes unless explicit format given",
+      "goal": [
+        "and",
+        ["=", ["resolveOutputFormat", "", false, false], "json"],
+        ["=", ["resolveOutputFormat", "", false, true], "json"],
+        ["=", ["resolveOutputFormat", "", true, false], "json"],
+        ["=", ["resolveOutputFormat", "", true, true], "box"],
+        ["=", ["resolveOutputFormat", "box", false, false], "box"],
+        ["=", ["resolveOutputFormat", "markdown", false, false], "markdown"],
+        ["=", ["resolveOutputFormat", "csv", false, false], "csv"],
+        ["=", ["resolveOutputFormat", "json", true, true], "json"]
+      ]
+    },
+    {
+      "name": "resolveColorEnabled forbids ANSI escape output on non-TTY pipes and when NO_COLOR is set",
+      "goal": [
+        "and",
+        ["=", ["resolveColorEnabled", false, false, true], false],
+        ["=", ["resolveColorEnabled", true, true, true], false],
+        ["=", ["resolveColorEnabled", true, false, false], false],
+        ["=", ["resolveColorEnabled", true, false, true], true]
+      ]
+    },
+    {
+      "name": "computeElisionPlan conserves head + tail + hidden === total across elided and unelided tables",
+      "goal": [
+        "and",
+        ["=", ["number/add", ["number/add", ["computeElisionHead", 5, 20], ["computeElisionTail", 5, 20]], ["computeElisionHidden", 5, 20]], 5],
+        ["=", ["computeElisionHidden", 5, 20], 0],
+        ["=", ["number/add", ["number/add", ["computeElisionHead", 100, 20], ["computeElisionTail", 100, 20]], ["computeElisionHidden", 100, 20]], 100],
+        ["=", ["computeElisionHead", 100, 20], 10],
+        ["=", ["computeElisionTail", 100, 20], 10],
+        ["=", ["computeElisionHidden", 100, 20], 80],
+        ["=", ["computeElisionHead", 10, 5], 3],
+        ["=", ["computeElisionTail", 10, 5], 2],
+        ["=", ["computeElisionHidden", 10, 5], 5],
+        ["=", ["computeElisionHead", 10, 1], 1],
+        ["=", ["computeElisionTail", 10, 1], 0],
+        ["=", ["computeElisionHidden", 10, 1], 9]
+      ]
+    },
+    {
+      "name": "shouldRenderLargeNumberFooter fires strictly for footer mode with single row and large number",
+      "goal": [
+        "and",
+        ["=", ["shouldRenderLargeNumberFooter", "footer", 1, true], true],
+        ["=", ["shouldRenderLargeNumberFooter", "footer", 2, true], false],
+        ["=", ["shouldRenderLargeNumberFooter", "footer", 1, false], false],
+        ["=", ["shouldRenderLargeNumberFooter", "none", 1, true], false],
+        ["=", ["shouldRenderLargeNumberFooter", "all", 1, true], false]
+      ]
+    },
+    {
+      "name": "classifyLargeNumberScale partitions magnitude thresholds deterministically",
+      "goal": [
+        "and",
+        ["=", ["classifyLargeNumberScale", 999], "none"],
+        ["=", ["classifyLargeNumberScale", 1000], "thousand"],
+        ["=", ["classifyLargeNumberScale", 1000000], "million"],
+        ["=", ["classifyLargeNumberScale", 1000000000], "billion"],
+        ["=", ["classifyLargeNumberScale", 1000000000000], "trillion"],
+        ["=", ["classifyLargeNumberScale", 1000000000000000], "quadrillion"]
+      ]
+    },
+    {
+      "name": "classifyTimingHeat and shouldFoldProfilerNode protect root and hot nodes while folding cold nodes",
+      "goal": [
+        "and",
+        ["=", ["classifyTimingHeat", 75], "critical"],
+        ["=", ["classifyTimingHeat", 50], "critical"],
+        ["=", ["classifyTimingHeat", 25], "high"],
+        ["=", ["classifyTimingHeat", 10], "moderate"],
+        ["=", ["classifyTimingHeat", 2], "low"],
+        ["=", ["shouldFoldProfilerNode", 0, 4, 1, 5], false],
+        ["=", ["shouldFoldProfilerNode", 2, 4, 55, 5], false],
+        ["=", ["shouldFoldProfilerNode", 2, 4, 2, 5], true],
+        ["=", ["shouldFoldProfilerNode", 5, 4, 80, 5], true]
+      ]
+    },
+    {
+      "name": "advanceMonotonicProgress clamps to [0, 100] and never regresses",
+      "goal": [
+        "and",
+        ["=", ["advanceMonotonicProgress", 0, 25], 25],
+        ["=", ["advanceMonotonicProgress", 60, 40], 60],
+        ["=", ["advanceMonotonicProgress", 60, 150], 100],
+        ["=", ["advanceMonotonicProgress", -10, -5], 0],
+        ["=", ["advanceMonotonicProgress", 100, 0], 100]
+      ]
+    }
+  ]
+}
