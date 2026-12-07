@@ -1135,12 +1135,23 @@ const fewest = (atom: Atom, found: Found, vars: Vars, rows: Rows, laters: readon
   return rows.having(tuples);
 };
 
-const rangeCandidates = (atom: Atom, positionsLength: number, tuples: Rows, vars: Vars, body: readonly Literal[] | undefined, at: number | undefined, eager: boolean): readonly Tuple[] | undefined => {
-  if (!(atom.plain) || (positionsLength !== 0) || !((tuples instanceof TupleSet)) || (body === undefined) || (at === undefined)) {
+const rangeCandidates = (atom: Atom, found: Found, tuples: Rows, vars: Vars, body: readonly Literal[] | undefined, at: number | undefined, eager: boolean): readonly Tuple[] | undefined => {
+  if (!(atom.plain) || !((tuples instanceof TupleSet)) || (body === undefined) || (at === undefined)) {
     return undefined;
   }
   const bounds = extractRangeBounds(atom, body, at, vars);
-  return bounds === undefined ? undefined : tuples.lookupRange(bounds, eager);
+  if (bounds === undefined) {
+    return undefined;
+  }
+  const positions = found.positions;
+  if (positions.length === 0) {
+    return tuples.lookupRange(bounds, eager);
+  }
+  const maxMatches = Array.isArray(found.tuples) ? found.tuples.length : tuples.size;
+  if (maxMatches === 0) {
+    return [];
+  }
+  return tuples.lookupRange(bounds, eager, positions, found.known, maxMatches);
 };
 
 /** Extends each answer with every row a relation goal matches for it, and hands the answers on a batch at a time. */
@@ -1153,7 +1164,7 @@ const matchRows = (model: Model, atom: Atom, answers: readonly Vars[], tuples: R
       return yield* logicError(found);
     }
     const through = laters.length === 0 ? undefined : fewest(atom, found, vars, tuples, laters);
-    const ranged = through === undefined ? rangeCandidates(atom, found.positions.length, tuples, vars, body, at, (answers.length > 1)) : undefined;
+    const ranged = through === undefined ? rangeCandidates(atom, found, tuples, vars, body, at, (answers.length > 1)) : undefined;
     for (const tuple of ranged ?? (through ?? found.tuples)) {
       yield* (addRow(model, found, tuple, vars, out, meet) ?? Effect.void);
       if (out.length >= BATCH) {
@@ -2252,7 +2263,7 @@ export class TupleSet {
   }
 
   /** Looks up tuples matching ordered range bounds on a single column, lazily materializing a sorted column index. */
-  lookupRange(bounds: RangeBounds, eager = false): readonly Tuple[] | undefined {
+  lookupRange(bounds: RangeBounds, eager = false, boundPositions?: readonly number[], boundValues?: readonly unknown[], maxCount?: number): readonly Tuple[] | undefined {
     let idx = this.rangeIndexes.get(bounds.position);
     if (idx === undefined) {
       {
@@ -2278,7 +2289,7 @@ export class TupleSet {
         this.rangeIndexes.set(bounds.position, idx);
       }
     }
-    return idx.lookupRange(bounds);
+    return idx.lookupRange(bounds, boundPositions, boundValues, maxCount);
   }
 
   /** A set with the same tuples, in the same order. */

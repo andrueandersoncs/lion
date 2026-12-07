@@ -9,6 +9,7 @@ import { Effect } from "effect";
 import { arrayIsCallMsg, computesWithUnknown, existsVarFreshMsg, goalShapeMsg, inventsIntoAggregate, LogicError, varsDirectArgsMsg } from "@/errors/evaluation";
 import { aggregateCall } from "@/logic/aggregates";
 import { unlisted } from "@/logic/listing";
+import { detectSelfJoinAggregate, type SelfJoinAggregatePlan } from "@/logic/self-join-aggregate";
 import { isInductiveSchema, symbolic } from "@/logic/symbols";
 import { Atom, callsOf, containsNestedLogic, DeferredCall, getOrSet, type Goal, isForm, isGoal, isQuestion, isRelational, isWaitingForm, LogicForm, logicKey, LogicValue, LogicVariable, memoWeak, type MergeKind, ownVariables, patternParts, type RelationInfo, render, replaceVariables, show, stripRenameSuffix, termVariables } from "@/logic/terms";
 import { solverLimitMsg } from "@/logic/solver";
@@ -63,6 +64,8 @@ export interface CompiledRule {
   readonly key?: string;
   /** The rendered `rule` form. Alternatives of one `or` share it. */
   readonly source: unknown;
+  /** Optional compiled single-pass `min != max` plan for key-grouped self-join inequality rules. */
+  readonly selfJoinAggregate?: SelfJoinAggregatePlan;
   /**
    * The rule as written, when the merge a relation's rules aggregate with
    * made its head give a candidate of that merge.
@@ -864,7 +867,11 @@ export const compileRule = (head: unknown, body: readonly unknown[]) =>
   const rule = { definition, "source": ["rule", render(head), ...(body.map(render))], ...((key === undefined ? {  } : { key })) };
   const makeRule = (headAtom: Atom, literals: readonly Literal[], extra?: Partial<CompiledRule>): CompiledRule => ({ ...(rule), "aggregates": [], "body": literals, "head": headAtom, ...(extra) });
   if (invented.length === 0) {
-    return planned.flatMap((({ body: literals }) => [...((heads.map(merging)).map(((call) => makeRule(call, literals, { "aggregates": aggregatesOf(call) })))), ...(sides.map(((side) => makeRule(side, literals, { "equates": true }))))]));
+    return planned.flatMap((({ body: literals }) => [...((heads.map(merging)).map(((call) => {
+  const aggs = aggregatesOf(call);
+  const sja = aggs.length === 0 ? detectSelfJoinAggregate(call, literals) : undefined;
+  return makeRule(call, literals, (sja === undefined ? { "aggregates": aggs } : { "aggregates": aggs, "selfJoinAggregate": sja }));
+}))), ...(sides.map(((side) => makeRule(side, literals, { "equates": true }))))]));
   }
   return planned.map((({ body: literals, bound }) => makeRule((heads[0] as Atom), literals, { "invents": { "check": planHeld(head, calls, bound), goal, heads, "names": invented } })));
 }));

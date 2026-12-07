@@ -96,9 +96,17 @@ export interface RelationSpine {
     tuple: Tuple,
     weight?: number
   ) => Effect.Effect<void, LogicError>;
+  readonly columnZoneBounds?: (
+    position: number
+  ) => { readonly max: number; readonly min: number } | undefined;
   readonly lookup: (
     positions: readonly number[],
     values: readonly unknown[]
+  ) => Effect.Effect<readonly Tuple[], LogicError>;
+  readonly rangeLookup?: (
+    position: number,
+    min?: number,
+    max?: number
   ) => Effect.Effect<readonly Tuple[], LogicError>;
   readonly remove: (
     tuple: Tuple,
