@@ -8,7 +8,8 @@
 import { Effect } from "effect";
 import { createRexClient, type RexClient } from "./client.ts";
 import { canAllocateSubagentPane, REX_MAX_SUBAGENT_PANES } from "./protocol-kernel.ts";
-import { clampRexShellTimeoutS, computeRexCommandTimeoutMs, matchesRexEnvAllowlistEntry, REX_DEFAULT_MAX_TIMEOUT_S } from "./supervision-kernel.ts";
+import { filterSafeSubprocessEnv } from "./host-security.ts";
+import { clampRexShellTimeoutS, computeRexCommandTimeoutMs, REX_DEFAULT_MAX_TIMEOUT_S } from "./supervision-kernel.ts";
 
 export interface RexShellExecResult {
   readonly durationMs: number;
@@ -55,30 +56,8 @@ interface RexRunJsonShape {
   readonly session_id?: string;
 }
 
-const SECRET_ENV_NAME_RE = /(KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)/i;
-
-const SAFE_DEFAULT_ENV_ALLOWLIST = new Set<string>(["HOME", "LANG", "LC_ALL", "LC_CTYPE", "PATH", "SHELL", "TERM", "TMPDIR", "TZ", "USER"]);
-
-export const filterRexSafeEnv = (env: Readonly<Record<string, string | undefined>>, extraAllowlist?: readonly string[]): Readonly<Record<string, string>> => {
-  const out = {  } as Record<string, string>;
-  for (const entry of Object.entries(env)) {
-    {
-      const k = entry[0];
-      const v = entry[1];
-      if (v === undefined) {
-        continue;
-      }
-      if (SECRET_ENV_NAME_RE.test(k)) {
-        continue;
-      }
-      const extraMatched = (extraAllowlist !== undefined) && extraAllowlist.some(((pat) => matchesRexEnvAllowlistEntry(k, pat)));
-      if (SAFE_DEFAULT_ENV_ALLOWLIST.has(k) || k.startsWith("LION_") || extraMatched) {
-        out[k] = v;
-      }
-    }
-  }
-  return out;
-};
+export const filterRexSafeEnv = (env: Readonly<Record<string, string | undefined>>, extraAllowlist?: readonly string[]): Readonly<Record<string, string>> =>
+  filterSafeSubprocessEnv(env, { ...((extraAllowlist === undefined ? {  } : { extraAllowlist })), "allowLionPrefix": true, "inherit": "core" });
 
 export const buildSafeRexRunArgs = (params: {
   readonly argv: readonly string[];

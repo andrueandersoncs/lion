@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import type { LionRuntimeSession } from "@lionlang/cli/runtime";
 
 export interface WorkBoardPostInput {
   readonly author: string;

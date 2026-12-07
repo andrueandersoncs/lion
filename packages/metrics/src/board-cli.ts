@@ -7,7 +7,7 @@
 
 import { type BoardSnapshot, verifyBoardFormalModels } from "../../agent/src/board.ts";
 import { createSqliteSharedBoard } from "../../agent/src/board-sqlite.ts";
-import { ackCoordBoardFeedMessage, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "../../cli/src/agent-coord-sqlite.ts";
+import { ackCoordBoardFeedMessage, mergeCoordSessionsIntoPresence, readCoordSnapshot, recordCoordBoardFeedMessage, resolveCoordBoardFeedMessage } from "@lionlang/cli/runtime";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 

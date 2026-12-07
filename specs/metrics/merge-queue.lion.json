@@ -5,7 +5,7 @@
   "description": "Zuul-style fenced speculative merge-queue conductor with TCP-AIMD adaptive batching, disjoint path selection, binary bisection, and compute-slot admission.",
   "imports": [
     {
-      "from": "../../cli/src/mcp.ts",
+      "from": "@lionlang/cli/runtime",
       "typeNames": [
         "LionRuntimeSession"
       ]
@@ -953,7 +953,15 @@
                 ],
                 [
                   "if",
-                  ["!=", [".", "options", "atomicSettlement"], true],
+                  [
+                    "!=",
+                    [
+                      ".",
+                      "options",
+                      "atomicSettlement"
+                    ],
+                    true
+                  ],
                   [
                     "ts/await",
                     [
@@ -1118,7 +1126,14 @@
                       ]
                     ]
                   ],
-                  ["let", "commitError", ["undefined"], "string | undefined"],
+                  [
+                    "let",
+                    "commitError",
+                    [
+                      "undefined"
+                    ],
+                    "string | undefined"
+                  ],
                   [
                     "if",
                     [
@@ -1164,16 +1179,37 @@
                             "commitError",
                             [
                               "if",
-                              ["instanceof", "mergeErr", "Error"],
-                              [".", "mergeErr", "message"],
-                              ["ts/call", ["global", "String"], "mergeErr"]
+                              [
+                                "instanceof",
+                                "mergeErr",
+                                "Error"
+                              ],
+                              [
+                                ".",
+                                "mergeErr",
+                                "message"
+                              ],
+                              [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
+                                ],
+                                "mergeErr"
+                              ]
                             ]
                           ]
                         ]
                       ],
                       [
                         "if",
-                        ["=", "commitError", ["undefined"]],
+                        [
+                          "=",
+                          "commitError",
+                          [
+                            "undefined"
+                          ]
+                        ],
                         [
                           "block",
                           [
@@ -1188,7 +1224,15 @@
                             ],
                             [
                               "if",
-                              ["!=", [".", "options", "atomicSettlement"], true],
+                              [
+                                "!=",
+                                [
+                                  ".",
+                                  "options",
+                                  "atomicSettlement"
+                                ],
+                                true
+                              ],
                               [
                                 "ts/await",
                                 [
@@ -1224,8 +1268,18 @@
                     "if",
                     [
                       "=",
-                      ["classifyMergeCommitFailure", [".", "subBatch", "length"]],
-                      ["quote", "reject_single"]
+                      [
+                        "classifyMergeCommitFailure",
+                        [
+                          ".",
+                          "subBatch",
+                          "length"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "reject_single"
+                      ]
                     ],
                     [
                       "block",
@@ -1283,7 +1337,15 @@
                           ],
                           [
                             "if",
-                            ["!=", [".", "options", "atomicSettlement"], true],
+                            [
+                              "!=",
+                              [
+                                ".",
+                                "options",
+                                "atomicSettlement"
+                              ],
+                              true
+                            ],
                             [
                               "ts/await",
                               [
@@ -1538,19 +1600,85 @@
       "doc": "Formally verified recovery action for a work/merge_item when reconciling crashed/abandoned merge-queue state: never interrupts an active merge runner, settles already-landed commits to merged, requeues live branches, and rejects missing branches.",
       "export": true,
       "params": [
-        ["status", "string"],
-        ["activeMergeRunner", "boolean"],
-        ["branchExists", "boolean"],
-        ["alreadyOnTarget", "boolean"]
+        [
+          "status",
+          "string"
+        ],
+        [
+          "activeMergeRunner",
+          "boolean"
+        ],
+        [
+          "branchExists",
+          "boolean"
+        ],
+        [
+          "alreadyOnTarget",
+          "boolean"
+        ]
       ],
       "returns": "string",
       "body": [
         "cond",
-        ["activeMergeRunner", ["quote", "keep"]],
-        [["and", ["not", ["=", "status", ["quote", "testing"]]], ["not", ["=", "status", ["quote", "bisected"]]]], ["quote", "keep"]],
-        ["alreadyOnTarget", ["quote", "settle-merged"]],
-        ["branchExists", ["quote", "requeue"]],
-        ["else", ["quote", "settle-rejected"]]
+        [
+          "activeMergeRunner",
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "status",
+                [
+                  "quote",
+                  "testing"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                "status",
+                [
+                  "quote",
+                  "bisected"
+                ]
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "alreadyOnTarget",
+          [
+            "quote",
+            "settle-merged"
+          ]
+        ],
+        [
+          "branchExists",
+          [
+            "quote",
+            "requeue"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "settle-rejected"
+          ]
+        ]
       ]
     },
     {
@@ -1558,24 +1686,105 @@
       "doc": "Formally verified recovery action for a work/task in merging status: completes tasks whose merge item already merged, keeps tasks with active queued/testing/bisected items, and reopens or quarantines orphaned tasks based on bounded maxAttempts.",
       "export": true,
       "params": [
-        ["taskStatus", "string"],
-        ["hasActiveMergeItem", "boolean"],
-        ["hasMergedItem", "boolean"],
-        ["epoch", "number"],
-        ["maxAttempts", "number"]
+        [
+          "taskStatus",
+          "string"
+        ],
+        [
+          "hasActiveMergeItem",
+          "boolean"
+        ],
+        [
+          "hasMergedItem",
+          "boolean"
+        ],
+        [
+          "epoch",
+          "number"
+        ],
+        [
+          "maxAttempts",
+          "number"
+        ]
       ],
       "returns": "string",
       "body": [
         "cond",
-        [["not", ["=", "taskStatus", ["quote", "merging"]]], ["quote", "keep"]],
-        ["hasMergedItem", ["quote", "complete"]],
-        ["hasActiveMergeItem", ["quote", "keep"]],
+        [
+          [
+            "not",
+            [
+              "=",
+              "taskStatus",
+              [
+                "quote",
+                "merging"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "hasMergedItem",
+          [
+            "quote",
+            "complete"
+          ]
+        ],
+        [
+          "hasActiveMergeItem",
+          [
+            "quote",
+            "keep"
+          ]
+        ],
         [
           "else",
           [
             "begin",
-            ["define", "cap", ["cond", [["number/greaterThan", "maxAttempts", 0], "maxAttempts"], ["else", 1]]],
-            ["cond", [["number/greaterThanOrEqualTo", "epoch", "cap"], ["quote", "quarantine"]], ["else", ["quote", "reopen"]]]
+            [
+              "define",
+              "cap",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "maxAttempts",
+                    0
+                  ],
+                  "maxAttempts"
+                ],
+                [
+                  "else",
+                  1
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThanOrEqualTo",
+                  "epoch",
+                  "cap"
+                ],
+                [
+                  "quote",
+                  "quarantine"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  "reopen"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -1586,80 +1795,749 @@
       "export": true,
       "async": true,
       "params": [
-        ["session", "LionRuntimeSession"],
-        ["req", "{ readonly activeMergeRunner: boolean; readonly branchExists: (branch: string) => boolean; readonly isAncestorOfTarget: (headSha: string) => boolean; readonly maxAttempts?: number | undefined }"]
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "req",
+          "{ readonly activeMergeRunner: boolean; readonly branchExists: (branch: string) => boolean; readonly isAncestorOfTarget: (headSha: string) => boolean; readonly maxAttempts?: number | undefined }"
+        ]
       ],
       "returns": "Promise<ReconcileStuckMergeResult>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "maxAtt", ["if", ["number/greaterThan", ["??", [".", "req", "maxAttempts"], 3], 0], ["??", [".", "req", "maxAttempts"], 3], 3]],
-        ["define", "requeuedItems", ["array/make"], "string[]"],
-        ["define", "settledMergedItems", ["array/make"], "string[]"],
-        ["define", "settledRejectedItems", ["array/make"], "string[]"],
-        ["define", "completedTasks", ["array/make"], "string[]"],
-        ["define", "reopenedTasks", ["array/make"], "string[]"],
-        ["define", "quarantinedTasks", ["array/make"], "string[]"],
-        ["define", "mergeRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?base_sha"], ["quote", "?head_sha"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
         [
-          "for-of",
-          "m",
+          "define",
+          "maxAtt",
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                "??",
+                [
+                  ".",
+                  "req",
+                  "maxAttempts"
+                ],
+                3
+              ],
+              0
+            ],
+            [
+              "??",
+              [
+                ".",
+                "req",
+                "maxAttempts"
+              ],
+              3
+            ],
+            3
+          ]
+        ],
+        [
+          "define",
+          "requeuedItems",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "settledMergedItems",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "settledRejectedItems",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "completedTasks",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "reopenedTasks",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "quarantinedTasks",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
           "mergeRows",
           [
-            "block",
-            ["define", "st", ["ts/call", ["global", "String"], ["??", [".", "m", "status"], ["quote", ""]]]],
-            ["if", ["and", ["!=", "st", ["quote", "testing"]], ["!=", "st", ["quote", "bisected"]]], ["continue"]],
-            ["define", "id", ["ts/call", ["global", "String"], ["??", [".", "m", "id"], ["quote", ""]]]],
-            ["define", "branch", ["ts/call", ["global", "String"], ["??", [".", "m", "branch"], ["quote", ""]]]],
-            ["define", "baseSha", ["ts/call", ["global", "String"], ["??", [".", "m", "base_sha"], ["quote", ""]]]],
-            ["define", "headSha", ["ts/call", ["global", "String"], ["??", [".", "m", "head_sha"], ["quote", ""]]]],
-            ["define", "epoch", ["ts/call", ["global", "Number"], ["??", [".", "m", "epoch"], 1]]],
-            ["define", "existsBr", ["and", ["number/greaterThan", [".", "branch", "length"], 0], ["ts/call", [".", "req", "branchExists"], "branch"]]],
-            ["define", "hasDistinctCommit", ["and", ["number/greaterThan", [".", "headSha", "length"], 0], ["!=", "headSha", "baseSha"]]],
-            ["define", "onTarget", ["and", ["or", "existsBr", "hasDistinctCommit"], ["number/greaterThan", [".", "headSha", "length"], 0], ["ts/call", [".", "req", "isAncestorOfTarget"], "headSha"]]],
-            ["define", "action", ["classifyStuckMergeItem", "st", [".", "req", "activeMergeRunner"], "existsBr", "onTarget"]],
+            "ts/await",
             [
-              "if",
-              ["=", "action", ["quote", "requeue"]],
+              "queryRows",
+              "session",
               [
-                "block",
-                ["ts/await", ["enqueueMergeItem", "session", { "baseSha": "baseSha", "branch": "branch", "epoch": "epoch", "headSha": "headSha", "id": "id", "status": ["quote", "queued"] }]],
-                [".call", "requeuedItems", "push", "id"]
-              ],
-              [
-                "if",
-                ["=", "action", ["quote", "settle-merged"]],
+                "array/make",
                 [
-                  "block",
-                  ["ts/await", ["settleMergeItemAndTaskAtomic", "session", { "agentId": ["quote", "merge-reconciler"], "baseSha": "baseSha", "branch": "branch", "epoch": "epoch", "headSha": "headSha", "id": "id", "maxAttempts": "maxAtt", "outcome": ["quote", "merged"] }]],
-                  [".call", "settledMergedItems", "push", "id"]
+                  "quote",
+                  "query"
                 ],
                 [
-                  "if",
-                  ["=", "action", ["quote", "settle-rejected"]],
+                  "array/make",
                   [
-                    "block",
-                    ["ts/await", ["settleMergeItemAndTaskAtomic", "session", { "agentId": ["quote", "merge-reconciler"], "baseSha": "baseSha", "branch": "branch", "epoch": "epoch", "headSha": "headSha", "id": "id", "maxAttempts": "maxAtt", "outcome": ["quote", "rejected"], "reason": ["quote", "reconciled:missing-branch"] }]],
-                    [".call", "settledRejectedItems", "push", "id"]
+                    "quote",
+                    "work/merge_item"
+                  ],
+                  [
+                    "quote",
+                    "?id"
+                  ],
+                  [
+                    "quote",
+                    "?branch"
+                  ],
+                  [
+                    "quote",
+                    "?base_sha"
+                  ],
+                  [
+                    "quote",
+                    "?head_sha"
+                  ],
+                  [
+                    "quote",
+                    "?epoch"
+                  ],
+                  [
+                    "quote",
+                    "?status"
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "freshMerges", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?branch"], ["quote", "?_base"], ["quote", "?_head"], ["quote", "?epoch"], ["quote", "?status"]]]]]],
-        ["define", "taskRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_title"], ["quote", "?_mag"], ["quote", "?status"], ["quote", "?_created"]]]]]],
-        ["define", "leaseRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/lease"], ["quote", "?task_id"], ["quote", "?_agent"], ["quote", "?epoch"], ["quote", "?_exp"]]]]]],
-        ["define", "leaseEpochByTask", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "m",
+          "mergeRows",
+          [
+            "block",
+            [
+              "define",
+              "st",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "m",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "!=",
+                  "st",
+                  [
+                    "quote",
+                    "testing"
+                  ]
+                ],
+                [
+                  "!=",
+                  "st",
+                  [
+                    "quote",
+                    "bisected"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "id",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "m",
+                    "id"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "branch",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "m",
+                    "branch"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "baseSha",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "m",
+                    "base_sha"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "headSha",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "m",
+                    "head_sha"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "epoch",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "m",
+                    "epoch"
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "define",
+              "existsBr",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "branch",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "ts/call",
+                  [
+                    ".",
+                    "req",
+                    "branchExists"
+                  ],
+                  "branch"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "hasDistinctCommit",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "headSha",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "!=",
+                  "headSha",
+                  "baseSha"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "onTarget",
+              [
+                "and",
+                [
+                  "or",
+                  "existsBr",
+                  "hasDistinctCommit"
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "headSha",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "ts/call",
+                  [
+                    ".",
+                    "req",
+                    "isAncestorOfTarget"
+                  ],
+                  "headSha"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "action",
+              [
+                "classifyStuckMergeItem",
+                "st",
+                [
+                  ".",
+                  "req",
+                  "activeMergeRunner"
+                ],
+                "existsBr",
+                "onTarget"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "action",
+                [
+                  "quote",
+                  "requeue"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "ts/await",
+                  [
+                    "enqueueMergeItem",
+                    "session",
+                    {
+                      "baseSha": "baseSha",
+                      "branch": "branch",
+                      "epoch": "epoch",
+                      "headSha": "headSha",
+                      "id": "id",
+                      "status": [
+                        "quote",
+                        "queued"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  ".call",
+                  "requeuedItems",
+                  "push",
+                  "id"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "action",
+                  [
+                    "quote",
+                    "settle-merged"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "ts/await",
+                    [
+                      "settleMergeItemAndTaskAtomic",
+                      "session",
+                      {
+                        "agentId": [
+                          "quote",
+                          "merge-reconciler"
+                        ],
+                        "baseSha": "baseSha",
+                        "branch": "branch",
+                        "epoch": "epoch",
+                        "headSha": "headSha",
+                        "id": "id",
+                        "maxAttempts": "maxAtt",
+                        "outcome": [
+                          "quote",
+                          "merged"
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "settledMergedItems",
+                    "push",
+                    "id"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "action",
+                    [
+                      "quote",
+                      "settle-rejected"
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "ts/await",
+                      [
+                        "settleMergeItemAndTaskAtomic",
+                        "session",
+                        {
+                          "agentId": [
+                            "quote",
+                            "merge-reconciler"
+                          ],
+                          "baseSha": "baseSha",
+                          "branch": "branch",
+                          "epoch": "epoch",
+                          "headSha": "headSha",
+                          "id": "id",
+                          "maxAttempts": "maxAtt",
+                          "outcome": [
+                            "quote",
+                            "rejected"
+                          ],
+                          "reason": [
+                            "quote",
+                            "reconciled:missing-branch"
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "settledRejectedItems",
+                      "push",
+                      "id"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "freshMerges",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/merge_item"
+                  ],
+                  [
+                    "quote",
+                    "?id"
+                  ],
+                  [
+                    "quote",
+                    "?branch"
+                  ],
+                  [
+                    "quote",
+                    "?_base"
+                  ],
+                  [
+                    "quote",
+                    "?_head"
+                  ],
+                  [
+                    "quote",
+                    "?epoch"
+                  ],
+                  [
+                    "quote",
+                    "?status"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "taskRows",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/task"
+                  ],
+                  [
+                    "quote",
+                    "?id"
+                  ],
+                  [
+                    "quote",
+                    "?_title"
+                  ],
+                  [
+                    "quote",
+                    "?_mag"
+                  ],
+                  [
+                    "quote",
+                    "?status"
+                  ],
+                  [
+                    "quote",
+                    "?_created"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "leaseRows",
+          [
+            "ts/await",
+            [
+              "queryRows",
+              "session",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "query"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "work/lease"
+                  ],
+                  [
+                    "quote",
+                    "?task_id"
+                  ],
+                  [
+                    "quote",
+                    "?_agent"
+                  ],
+                  [
+                    "quote",
+                    "?epoch"
+                  ],
+                  [
+                    "quote",
+                    "?_exp"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "leaseEpochByTask",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
         [
           "for-of",
           "lr",
           "leaseRows",
           [
             "block",
-            ["define", "ltid", ["ts/call", ["global", "String"], ["??", [".", "lr", "task_id"], ["quote", ""]]]],
-            ["define", "lep", ["ts/call", ["global", "Number"], ["??", [".", "lr", "epoch"], 1]]],
-            ["if", ["number/greaterThan", "lep", ["??", [".call", "leaseEpochByTask", "get", "ltid"], 0]], [".call", "leaseEpochByTask", "set", "ltid", "lep"]]
+            [
+              "define",
+              "ltid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "lr",
+                    "task_id"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "lep",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "lr",
+                    "epoch"
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "lep",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "leaseEpochByTask",
+                    "get",
+                    "ltid"
+                  ],
+                  0
+                ]
+              ],
+              [
+                ".call",
+                "leaseEpochByTask",
+                "set",
+                "ltid",
+                "lep"
+              ]
+            ]
           ]
         ],
         [
@@ -1668,49 +2546,386 @@
           "taskRows",
           [
             "block",
-            ["define", "tid", ["ts/call", ["global", "String"], ["??", [".", "tr", "id"], ["quote", ""]]]],
-            ["define", "tst", ["ts/call", ["global", "String"], ["??", [".", "tr", "status"], ["quote", ""]]]],
-            ["if", ["!=", "tst", ["quote", "merging"]], ["continue"]],
-            ["let", "hasActive", false, "boolean"],
-            ["let", "hasMerged", false, "boolean"],
-            ["let", "maxEp", ["??", [".call", "leaseEpochByTask", "get", "tid"], 1], "number"],
+            [
+              "define",
+              "tid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "tr",
+                    "id"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "tst",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "tr",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "!=",
+                "tst",
+                [
+                  "quote",
+                  "merging"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "let",
+              "hasActive",
+              false,
+              "boolean"
+            ],
+            [
+              "let",
+              "hasMerged",
+              false,
+              "boolean"
+            ],
+            [
+              "let",
+              "maxEp",
+              [
+                "??",
+                [
+                  ".call",
+                  "leaseEpochByTask",
+                  "get",
+                  "tid"
+                ],
+                1
+              ],
+              "number"
+            ],
             [
               "for-of",
               "fm",
               "freshMerges",
               [
                 "block",
-                ["define", "fmTid", ["extractTaskIdFromMergeItem", ["ts/call", ["global", "String"], ["??", [".", "fm", "id"], ["quote", ""]]], ["ts/call", ["global", "String"], ["??", [".", "fm", "branch"], ["quote", ""]]]]],
-                ["if", ["!=", "fmTid", "tid"], ["continue"]],
-                ["define", "fmSt", ["ts/call", ["global", "String"], ["??", [".", "fm", "status"], ["quote", ""]]]],
-                ["define", "fmEp", ["ts/call", ["global", "Number"], ["??", [".", "fm", "epoch"], 1]]],
-                ["if", ["number/greaterThan", "fmEp", "maxEp"], ["set!", "maxEp", "fmEp"]],
-                ["if", ["=", "fmSt", ["quote", "merged"]], ["set!", "hasMerged", true]],
-                ["if", ["or", ["=", "fmSt", ["quote", "queued"]], ["=", "fmSt", ["quote", "testing"]], ["=", "fmSt", ["quote", "bisected"]]], ["set!", "hasActive", true]]
+                [
+                  "define",
+                  "fmTid",
+                  [
+                    "extractTaskIdFromMergeItem",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "fm",
+                          "id"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "fm",
+                          "branch"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "!=",
+                    "fmTid",
+                    "tid"
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "define",
+                  "fmSt",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "fm",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "fmEp",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "fm",
+                        "epoch"
+                      ],
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    "fmEp",
+                    "maxEp"
+                  ],
+                  [
+                    "set!",
+                    "maxEp",
+                    "fmEp"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "fmSt",
+                    [
+                      "quote",
+                      "merged"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "hasMerged",
+                    true
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    [
+                      "=",
+                      "fmSt",
+                      [
+                        "quote",
+                        "queued"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "fmSt",
+                      [
+                        "quote",
+                        "testing"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "fmSt",
+                      [
+                        "quote",
+                        "bisected"
+                      ]
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "hasActive",
+                    true
+                  ]
+                ]
               ]
             ],
-            ["define", "tAct", ["classifyOrphanMergingTask", "tst", "hasActive", "hasMerged", "maxEp", "maxAtt"]],
+            [
+              "define",
+              "tAct",
+              [
+                "classifyOrphanMergingTask",
+                "tst",
+                "hasActive",
+                "hasMerged",
+                "maxEp",
+                "maxAtt"
+              ]
+            ],
             [
               "if",
-              ["=", "tAct", ["quote", "complete"]],
+              [
+                "=",
+                "tAct",
+                [
+                  "quote",
+                  "complete"
+                ]
+              ],
               [
                 "block",
-                ["ts/await", ["completeMergedWorkTask", "session", "tid"]],
-                [".call", "completedTasks", "push", "tid"]
+                [
+                  "ts/await",
+                  [
+                    "completeMergedWorkTask",
+                    "session",
+                    "tid"
+                  ]
+                ],
+                [
+                  ".call",
+                  "completedTasks",
+                  "push",
+                  "tid"
+                ]
               ],
               [
                 "if",
-                ["or", ["=", "tAct", ["quote", "reopen"]], ["=", "tAct", ["quote", "quarantine"]]],
+                [
+                  "or",
+                  [
+                    "=",
+                    "tAct",
+                    [
+                      "quote",
+                      "reopen"
+                    ]
+                  ],
+                  [
+                    "=",
+                    "tAct",
+                    [
+                      "quote",
+                      "quarantine"
+                    ]
+                  ]
+                ],
                 [
                   "block",
-                  ["define", "rr", ["ts/await", ["reopenOrQuarantineWorkTask", "session", { "agentId": ["quote", "merge-reconciler"], "epoch": "maxEp", "maxAttempts": "maxAtt", "reason": ["quote", "reconciled:orphaned-merging-task"], "taskId": "tid" }]]],
-                  ["if", [".", "rr", "quarantined"], [".call", "quarantinedTasks", "push", "tid"], [".call", "reopenedTasks", "push", "tid"]]
+                  [
+                    "define",
+                    "rr",
+                    [
+                      "ts/await",
+                      [
+                        "reopenOrQuarantineWorkTask",
+                        "session",
+                        {
+                          "agentId": [
+                            "quote",
+                            "merge-reconciler"
+                          ],
+                          "epoch": "maxEp",
+                          "maxAttempts": "maxAtt",
+                          "reason": [
+                            "quote",
+                            "reconciled:orphaned-merging-task"
+                          ],
+                          "taskId": "tid"
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      ".",
+                      "rr",
+                      "quarantined"
+                    ],
+                    [
+                      ".call",
+                      "quarantinedTasks",
+                      "push",
+                      "tid"
+                    ],
+                    [
+                      ".call",
+                      "reopenedTasks",
+                      "push",
+                      "tid"
+                    ]
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        ["return", { "completedTasks": "completedTasks", "quarantinedTasks": "quarantinedTasks", "reopenedTasks": "reopenedTasks", "requeuedItems": "requeuedItems", "settledMergedItems": "settledMergedItems", "settledRejectedItems": "settledRejectedItems" }]
+        [
+          "return",
+          {
+            "completedTasks": "completedTasks",
+            "quarantinedTasks": "quarantinedTasks",
+            "reopenedTasks": "reopenedTasks",
+            "requeuedItems": "requeuedItems",
+            "settledMergedItems": "settledMergedItems",
+            "settledRejectedItems": "settledRejectedItems"
+          }
+        ]
       ]
     }
   ],
@@ -1719,22 +2934,187 @@
       "name": "classifyStuckMergeItem never disrupts an active runner and settles landed commits without data loss",
       "goal": [
         "and",
-        ["=", ["classifyStuckMergeItem", ["quote", "testing"], true, true, false], ["quote", "keep"]],
-        ["=", ["classifyStuckMergeItem", ["quote", "queued"], false, true, false], ["quote", "keep"]],
-        ["=", ["classifyStuckMergeItem", ["quote", "testing"], false, true, true], ["quote", "settle-merged"]],
-        ["=", ["classifyStuckMergeItem", ["quote", "testing"], false, true, false], ["quote", "requeue"]],
-        ["=", ["classifyStuckMergeItem", ["quote", "bisected"], false, false, false], ["quote", "settle-rejected"]]
+        [
+          "=",
+          [
+            "classifyStuckMergeItem",
+            [
+              "quote",
+              "testing"
+            ],
+            true,
+            true,
+            false
+          ],
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyStuckMergeItem",
+            [
+              "quote",
+              "queued"
+            ],
+            false,
+            true,
+            false
+          ],
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyStuckMergeItem",
+            [
+              "quote",
+              "testing"
+            ],
+            false,
+            true,
+            true
+          ],
+          [
+            "quote",
+            "settle-merged"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyStuckMergeItem",
+            [
+              "quote",
+              "testing"
+            ],
+            false,
+            true,
+            false
+          ],
+          [
+            "quote",
+            "requeue"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyStuckMergeItem",
+            [
+              "quote",
+              "bisected"
+            ],
+            false,
+            false,
+            false
+          ],
+          [
+            "quote",
+            "settle-rejected"
+          ]
+        ]
       ]
     },
     {
       "name": "classifyOrphanMergingTask completes merged tasks, keeps active ones, and quarantines orphans at epoch >= maxAttempts",
       "goal": [
         "and",
-        ["=", ["classifyOrphanMergingTask", ["quote", "open"], false, false, 1, 3], ["quote", "keep"]],
-        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], false, true, 1, 3], ["quote", "complete"]],
-        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], true, false, 1, 3], ["quote", "keep"]],
-        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], false, false, 1, 3], ["quote", "reopen"]],
-        ["=", ["classifyOrphanMergingTask", ["quote", "merging"], false, false, 3, 3], ["quote", "quarantine"]]
+        [
+          "=",
+          [
+            "classifyOrphanMergingTask",
+            [
+              "quote",
+              "open"
+            ],
+            false,
+            false,
+            1,
+            3
+          ],
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyOrphanMergingTask",
+            [
+              "quote",
+              "merging"
+            ],
+            false,
+            true,
+            1,
+            3
+          ],
+          [
+            "quote",
+            "complete"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyOrphanMergingTask",
+            [
+              "quote",
+              "merging"
+            ],
+            true,
+            false,
+            1,
+            3
+          ],
+          [
+            "quote",
+            "keep"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyOrphanMergingTask",
+            [
+              "quote",
+              "merging"
+            ],
+            false,
+            false,
+            1,
+            3
+          ],
+          [
+            "quote",
+            "reopen"
+          ]
+        ],
+        [
+          "=",
+          [
+            "classifyOrphanMergingTask",
+            [
+              "quote",
+              "merging"
+            ],
+            false,
+            false,
+            3,
+            3
+          ],
+          [
+            "quote",
+            "quarantine"
+          ]
+        ]
       ]
     },
     {

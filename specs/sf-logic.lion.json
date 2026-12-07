@@ -81,7 +81,7 @@
     {
       "from": "@/logic/datomic",
       "names": [
-        "queryDatabaseWithStats"
+        "createQueryStatsObserver"
       ]
     },
     {
@@ -93,6 +93,7 @@
         "checkAssertion",
         "declareRelation",
         "declareSchemas",
+        "queryDatabase",
         "queryIn",
         "relationValue",
         "retract",
@@ -115,12 +116,6 @@
       "from": "@/logic/model",
       "names": [
         "plainValue"
-      ]
-    },
-    {
-      "from": "@/logic/verify",
-      "names": [
-        "certifyMergeAci"
       ]
     },
     {
@@ -231,6 +226,12 @@
       "from": "@/logic/snapshot-write",
       "names": [
         "saveDatabase"
+      ]
+    },
+    {
+      "from": "@/logic/verify",
+      "names": [
+        "certifyMergeAci"
       ]
     }
   ],
@@ -4258,18 +4259,36 @@
               ]
             ],
             [
-              "define-destr",
-              "{ rows, stats }",
+              "define",
+              "observer",
               [
-                "rows",
-                "stats"
-              ],
+                "createQueryStatsObserver"
+              ]
+            ],
+            [
+              "define",
+              "rows",
               [
                 "yield*",
                 [
-                  "queryDatabaseWithStats",
+                  "queryDatabase",
                   "store",
-                  "query"
+                  "query",
+                  "observer"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "stats",
+              [
+                ".call",
+                "observer",
+                "finish",
+                [
+                  ".",
+                  "rows",
+                  "length"
                 ]
               ]
             ],

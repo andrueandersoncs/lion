@@ -41,12 +41,13 @@
       ]
     },
     {
-      "from": "../../cli/src/admission.ts",
+      "from": "@lionlang/cli/runtime",
       "names": [
         "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
         "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
         "LOOPBACK_HTTP_MAX_CONNECTIONS",
-        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
+        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS",
+        "isLoopbackHost"
       ]
     },
     {
@@ -115,7 +116,6 @@
         "computeAutoDrainRetryCooldownMs",
         "computeAutoDrainSlots",
         "isAllowedOpsAction",
-        "isLoopbackHost",
         "normalizeOpsJazEvalSuite",
         "shouldAdvanceWorkClock",
         "shouldAutoDrainWorkers",
@@ -1447,11 +1447,60 @@
                 ],
                 "onProcessExit": [
                   "lambda",
-                  [["rec", "ManagedProcRecord"], ["elapsedMs", "number"]],
+                  [
+                    [
+                      "rec",
+                      "ManagedProcRecord"
+                    ],
+                    [
+                      "elapsedMs",
+                      "number"
+                    ]
+                  ],
                   [
                     "begin",
-                    ["define", "cb", ["applyOpsWorkerExitCircuitBreaker", [".", "uiState", "autonomy"], "rec", "elapsedMs"]],
-                    ["set!", "uiState", ["object/spread", "uiState", { "autonomy": [".", "cb", "autonomy"], "toast": ["??", [".", "cb", "toast"], [".", "uiState", "toast"]] }]]
+                    [
+                      "define",
+                      "cb",
+                      [
+                        "applyOpsWorkerExitCircuitBreaker",
+                        [
+                          ".",
+                          "uiState",
+                          "autonomy"
+                        ],
+                        "rec",
+                        "elapsedMs"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "uiState",
+                      [
+                        "object/spread",
+                        "uiState",
+                        {
+                          "autonomy": [
+                            ".",
+                            "cb",
+                            "autonomy"
+                          ],
+                          "toast": [
+                            "??",
+                            [
+                              ".",
+                              "cb",
+                              "toast"
+                            ],
+                            [
+                              ".",
+                              "uiState",
+                              "toast"
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
                   ]
                 ],
                 "nextProcId": [
@@ -4670,8 +4719,27 @@
                 "if",
                 [
                   "or",
-                  ["not", [".", "autoCfg", "autoDrainWorkers"]],
-                  ["shouldTripAutoDrainCircuitBreaker", ["??", [".", "autoCfg", "autoDrainFastFailures"], 0], "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"]
+                  [
+                    "not",
+                    [
+                      ".",
+                      "autoCfg",
+                      "autoDrainWorkers"
+                    ]
+                  ],
+                  [
+                    "shouldTripAutoDrainCircuitBreaker",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "autoCfg",
+                        "autoDrainFastFailures"
+                      ],
+                      0
+                    ],
+                    "DEFAULT_AUTO_DRAIN_MAX_FAST_FAILURES"
+                  ]
                 ],
                 [
                   "return",
@@ -4842,7 +4910,20 @@
               [
                 "define",
                 "cooldownMs",
-                ["computeAutoDrainRetryCooldownMs", 30000, ["??", [".", "autoCfg", "autoDrainFastFailures"], 0], 120000]
+                [
+                  "computeAutoDrainRetryCooldownMs",
+                  30000,
+                  [
+                    "??",
+                    [
+                      ".",
+                      "autoCfg",
+                      "autoDrainFastFailures"
+                    ],
+                    0
+                  ],
+                  120000
+                ]
               ],
               [
                 "define",

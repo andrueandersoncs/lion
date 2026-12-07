@@ -3,6 +3,8 @@
  * Autonomous parallel worker pool CLI (bun run worker) spawning N isolated git branch worktrees, claiming tasks with OCC retries and TTL heartbeats, running agy/lion/cmd agents, enqueuing merge items, and optionally draining the speculative merge queue.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isWorkerHeartbeatDue emits on gate changes and suppresses intermediate ticks under default cadence (proved: true, proof/valid?: true)
+ * - [invariant] worker-cli heartbeat deduplication state machine preserves bounded suppression and tick conservation (proved: true, proof/valid?: true)
  */
 
 import { spawnSync } from "node:child_process";
@@ -11,7 +13,6 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
-import { releaseCoordSessionLocks, upsertCoordSession } from "../../cli/src/agent-coord-sqlite.ts";
 import type { AgentPhaseLatency, ModelAdapter } from "../../agent/src/runtime.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
@@ -28,15 +29,16 @@ import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeI
 import { enqueueDiscoveredFollowups, mergeWorkerMergeReports } from "./worker-followups.ts";
 import { buildGuardrailOutcomeProgram, buildSeedMemoryFormsForLionAgent, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
-import { appendWorkerLogLine, buildWorkerPrompt, collectChangedRepoPaths, execCmdAsync, findPriorWipContext, resolveSharedWorkerRunsDir, sanitizeBranchSegment, type WorkerResumeContext } from "./worker-cli-helpers.ts";
+import { appendWorkerLogLine, buildWorkerPrompt, collectChangedRepoPaths, DEFAULT_HEARTBEAT_SUMMARY_EVERY, emitDedupedWorkerHeartbeat, execCmdAsync, findPriorWipContext, nextHeartbeatSuppressedCount, resolveSharedWorkerRunsDir, runWorkerValidateGatePipeline, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
 import { loadLiveFleetBriefingSection, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
 import { loadBoardBriefingForWorker } from "./board-cli.ts";
 import { formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 import { shouldDistillContrastiveBounce } from "../../agent/src/guardrail-utility-kernel.ts";
+import { releaseCoordSessionLocks, upsertCoordSession } from "@lionlang/cli/runtime";
 
 export { screenCheating } from "./failure-analysis.ts";
-export { appendWorkerLogLine, buildWorkerPrompt, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, type WorkerResumeContext } from "./worker-cli-helpers.ts";
+export { appendWorkerLogLine, buildWorkerPrompt, DEFAULT_HEARTBEAT_SUMMARY_EVERY, formatWorkerHeartbeatLogLine, nextHeartbeatSuppressedCount, normalizeWorkerGateLabel, parsePorcelainZPaths, resolveSharedWorkerRunsDir, sanitizeBranchSegment, shouldEmitWorkerHeartbeatLog, type WorkerResumeContext } from "./worker-cli-helpers.ts";
 export { buildAutoDistilledWorkerMemoryProgram } from "./worker-memory-loop.ts";
 export { buildWorkerRunTraceIngestProgram, formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerTraceRunInput, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 
@@ -212,6 +214,8 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const hbMs = clampHeartbeatMs(ttlMs);
   let hbInFlight: boolean = false;
   let workerStopped: boolean = false;
+  let activeGate: string = "setup";
+  const hbState = { "lastGate": "", "suppressed": 0 };
   const workerPid = process.pid;
   const workerLogPath = join(resolveSharedWorkerRunsDir(repoRoot, storePath), `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.log`);
   appendWorkerLogLine(workerLogPath, `[${agentId}] claimed ${receipt.taskId} (epoch ${receipt.epoch}, pid ${workerPid}, branch ${branch})`);
@@ -243,10 +247,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
 
     }
   }
-}), 3)).then((() => {
-  appendWorkerLogLine(workerLogPath, `[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)`);
-  return process.stderr.write(`[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)\n`);
-}))).catch((() => undefined))).finally((() => {
+}), 3)).then((() => emitDedupedWorkerHeartbeat(hbState, agentId, receipt.taskId, activeGate, workerLogPath, DEFAULT_HEARTBEAT_SUMMARY_EVERY)))).catch((() => undefined))).finally((() => {
   hbInFlight = false;
 }));
 }), hbMs);
@@ -329,6 +330,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
         continue;
       }
       const topic = nf.slice(14, (nf.length - 5));
+      activeGate = `verify:history-plan:${topic}`;
       const pRes = await execCmdAsync("bun", ["run", "history", "plan", topic], wtDir);
       if (!(pRes.ok)) {
         return { "blogUrls": urls, "changedFiles": files, "diagnostic": `\`bun run history plan ${topic}\` did not reach plan_complete:\n${(`${pRes.stdout}\n${pRes.stderr}`).slice(-1200)}`, "error": `history-plan-incomplete:${topic}`, "missingDeliverables": missing, "ok": false };
@@ -336,6 +338,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     }
   }
   if (isRealAgent && isLionRepo && (options.noDefaultValidate !== true) && hasTest) {
+    activeGate = "verify:vitest";
     const tRes = await execCmdAsync("bunx", ["vitest", "run", ...(testFiles)], wtDir);
     if (!(tRes.ok)) {
       const tComb = (`${tRes.stdout}\n${tRes.stderr}`).trim();
@@ -343,10 +346,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     }
   }
   if (effectiveValidateCmd !== undefined) {
-    process.stderr.write(`[${agentId}] running verification gate: ${effectiveValidateCmd}\n`);
-    const vRes = await execCmdAsync("sh", ["-c", effectiveValidateCmd], wtDir);
+    const vRes = await runWorkerValidateGatePipeline(wtDir, effectiveValidateCmd, agentId, workerLogPath, ((g: string) => {
+  activeGate = g;
+}));
     if (!(vRes.ok)) {
-      const comb = (`${vRes.stdout}\n${vRes.stderr}`).trim();
+      const comb = vRes.output;
       return { "blogUrls": urls, "changedFiles": files, "diagnostic": comb.slice(-1600), "error": `validate-failed:${comb.slice(0, 180)}`, "missingDeliverables": missing, "ok": false };
     }
   }
@@ -365,9 +369,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       }
     } else {
       {
+        activeGate = "deps-install";
         if (existsSync(join(wtDir, "bun.lock"))) {
           await ensureWorktreeDepsInstalledAsync(wtDir);
         }
+        activeGate = "agent";
         const liveLogDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
         const liveLogPath = join(liveLogDir, `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.live.ndjson`);
         try {
@@ -440,6 +446,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
       while (isRealAgent && shouldRunSelfRepair(ok, selfRepairs, maxRepairs)) {
         {
           selfRepairs += 1;
+          activeGate = `self-repair:${selfRepairs}`;
           const repairDiag = gate.diagnostic.length > 0 ? gate.diagnostic : (errMsg ?? "verification failed");
           process.stderr.write(`[${agentId}] starting self-repair pass ${selfRepairs}/${maxRepairs} after ${errMsg ?? "failure"}\n`);
           const repairPrompt = buildWorkerSelfRepairPrompt(receipt.taskId, taskTitle, selfRepairs, maxRepairs, repairDiag, finalText, changedFiles, DEFAULT_WORKER_VALIDATE_CMD);
@@ -826,6 +833,14 @@ export const briefWorker = (workerId: string, fleet: readonly FleetWorkerSummary
 /** DuoDiscover Stage 2A bottom-up patch combination gate: merges confirmed worker patches only when true-eval confirmation, full tests, merge-queue bisection, and semantic conflict checks all pass. */
 export const combineConfirmed = (patches: readonly ConfirmedPatchInput[], verification: CombinePatchVerification): CombinedPatchVerdict =>
   combineConfirmedWorkerPatches(patches, verification);
+
+/** Checks whether a worker heartbeat log line should be emitted for the current gate under the default summary cadence. */
+export const isWorkerHeartbeatDue = (lastGate: string, currentGate: string, suppressed: number): boolean =>
+  shouldEmitWorkerHeartbeatLog(lastGate, currentGate, suppressed, DEFAULT_HEARTBEAT_SUMMARY_EVERY);
+
+/** Computes the next suppressed duplicate heartbeat count after an emit or suppress decision. */
+export const advanceWorkerHeartbeatSuppressed = (emitted: boolean, suppressed: number): number =>
+  nextHeartbeatSuppressedCount(emitted, suppressed);
 
 /** Runs one bottom-up progress-driven fleet orchestration round (stall termination, target deduplication, progress-weighted slot allocation, briefing, transfer, and combine selection). */
 export const orchestrateFleetRound = (workers: readonly FleetWorkerSummary[], options: BottomUpFleetOptions): BottomUpFleetPlan =>

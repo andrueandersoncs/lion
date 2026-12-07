@@ -8,6 +8,7 @@
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname } from "node:path";
+import { isSensitiveEnvName } from "@lionlang/rex/host-security";
 
 interface SecretShapeRule {
   readonly keepGroup1: boolean;
@@ -35,8 +36,6 @@ export interface DiagnosticBundleInput {
 export const DIAGNOSTIC_REDACTED = "[REDACTED]";
 
 export const DIAGNOSTIC_PRIVACY_WARNING = "Local diagnostic bundle only (not uploaded). Secrets, auth headers, private keys, session nonces, and home-directory paths have been redacted, but conversation messages and tool outputs may still contain domain data—review before sharing.";
-
-const SECRET_ENV_NAME_RE = /TOKEN|KEY|SECRET|PASSW|CREDENTIAL|AUTH(?!ORS?(?![A-Z]))/i;
 
 const MIN_SECRET_LENGTH = 6;
 
@@ -78,7 +77,7 @@ export const redactSessionNonce = (text: string, nonce: string): string => {
 export const collectRedactionSecrets = (env: Readonly<Record<string, string | undefined>> = process.env, extraSecrets: readonly string[] = []): readonly string[] => {
   const secrets = new Set<string>();
   for (const [key, rawValue] of Object.entries(env)) {
-    if ((rawValue !== undefined) && SECRET_ENV_NAME_RE.test(key) && isSubstantiveSecret(rawValue)) {
+    if ((rawValue !== undefined) && isSensitiveEnvName(key) && isSubstantiveSecret(rawValue)) {
       secrets.add(rawValue);
     }
   }

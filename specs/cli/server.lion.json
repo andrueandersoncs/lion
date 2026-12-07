@@ -8764,21 +8764,6 @@
       ]
     },
     {
-      "from": "@lionlang/rex",
-      "names": [
-        "classifyLoopbackHttpAdmission",
-        "isAllowedCorsOrigin",
-        "isCrossSiteFetchMetadata",
-        "isExactLoopbackHostHeader",
-        "isSameLoopbackOrigin",
-        "listenHttpServer",
-        "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
-        "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
-        "LOOPBACK_HTTP_MAX_CONNECTIONS",
-        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
-      ]
-    },
-    {
       "from": "effect",
       "names": [
         "Effect",
@@ -8791,7 +8776,17 @@
         "ApiError",
         "DEFAULT_MAX_BODY_BYTES",
         "FairSemaphore",
+        "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
+        "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
+        "LOOPBACK_HTTP_MAX_CONNECTIONS",
+        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS",
+        "classifyLoopbackHttpAdmission",
+        "isAllowedCorsOrigin",
+        "isCrossSiteFetchMetadata",
+        "isExactLoopbackHostHeader",
         "isLoopbackHost",
+        "isSameLoopbackOrigin",
+        "listenHttpServer",
         "mapTagToErrorCode",
         "readBody",
         "readOptionalJson",

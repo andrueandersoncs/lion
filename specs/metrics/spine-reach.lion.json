@@ -2114,7 +2114,7 @@
       ]
     },
     {
-      "from": "../../cli/src/storage.ts",
+      "from": "@lionlang/cli/storage",
       "names": [
         "FsObjectStore"
       ]

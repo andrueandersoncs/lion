@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
-import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
 import { projectDbPermissionsForRole } from "../mcp-repo.ts";
 import { claimNextClaimableWork } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";

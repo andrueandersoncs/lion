@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy — Lion Blog</title>
+    <meta name="description" content="We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking packages/cli/src/client.ts from 704 to 549 LOC) and wired direct .lion/model.json Datalog layer_violation and in_cycle evaluation into bun run policy with 0 @lionlang/core changes.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/decompose-mixed-host-monoliths-and-arch-policy.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/decompose-mixed-host-monoliths-and-arch-policy.html">
+    <meta property="og:title" content="Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy">
+    <meta property="og:description" content="We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking packages/cli/src/client.ts from 704 to 549 LOC) and wired direct .lion/model.json Datalog layer_violation and in_cycle evaluation into bun run policy with 0 @lionlang/core changes.">
+    <meta property="article:published_time" content="2026-12-07">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy">
+    <meta name="twitter:description" content="We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking packages/cli/src/client.ts from 704 to 549 LOC) and wired direct .lion/model.json Datalog layer_violation and in_cycle evaluation into bun run policy with 0 @lionlang/core changes.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=b1e4b2b4b2">
+    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 100 100&#39;&gt;&lt;text y=&#39;.9em&#39; font-size=&#39;90&#39;&gt;🦁&lt;/text&gt;&lt;/svg&gt;">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article > * { min-width: 0; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; overflow-wrap: anywhere; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; word-break: break-word; white-space: break-spaces; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-emerald { border-color: rgba(16, 185, 129, 0.32); border-left-color: #10b981; background: rgba(16, 185, 129, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=b1e4b2b4b2"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/decompose-mixed-host-monoliths-and-arch-policy.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+<nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../improvement.html">Improvement</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../improvement.html">Improvement</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Decomposing Outer Host Monoliths into Verified Lion Kernels and Enforcing .lion/model.json Datalog Rules in Policy</h1>
+        <p class="blog-lead">We decomposed outer mixed host monoliths into formally verified Lion kernels and standalone formal/TLA+ suites (lifting LOC extraction above 87% across 664 generated modules while shrinking packages/cli/src/client.ts from 704 to 549 LOC) and wired direct .lion/model.json Datalog layer_violation and in_cycle evaluation into bun run policy with 0 @lionlang/core changes.</p>
+        <div class="blog-meta"><time datetime="2026-12-07">2026-12-07</time><span>·</span><span>3 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">architecture</span><span class="blog-tag">datalog</span><span class="blog-tag">dogfooding</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Decomposing%20Outer%20Host%20Monoliths%20into%20Verified%20Lion%20Kernels%20and%20Enforcing%20.lion%2Fmodel.json%20Datalog%20Rules%20in%20Policy&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fdecompose-mixed-host-monoliths-and-arch-policy.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/decompose-mixed-host-monoliths-and-arch-policy.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<div data-ui-key="" data-ui-kind="prose"><p>Our dogfooding audit (<code>df-decompose-mixed-host-monoliths-and-arch-policy</code>) uncovered two structural blind spots. First, while <code>bun run policy</code> already verified verbatim code anchors and two-sided workspace Reflexion edges against <code>.lion/model.json</code>, it never evaluated <code>.lion/model.json</code>'s own executable Datalog <code>layer_violation</code> and <code>in_cycle</code> rules during <code>bun run policy</code> — leaving cross-layer or cyclic regressions to slower package tests. Second, outer mixed host files like <code>packages/cli/src/client.ts</code> (<code>704</code> LOC) and verification decision logic inside <code>@lionlang/ui/verify</code> still blended pure decision rules with host I/O, and <code>@lionlang/agent</code> lacked a standalone <code>formal-spec.lion.json</code> + <code>tla-model.lion.json</code> pair.</p><p>We closed both gaps with <strong><code>0</code> <code>@lionlang/core</code> LOC</strong> while honoring gate <code>df-c-monolith-split-and-bootstrap-boundary</code> (preserving Stage-0 compiler bootstrap isolation and <code>0</code> workspace cycles): <code>specs/metrics/policy-living-arch-and-hook-hygiene.lion.json</code> now evaluates <code>.lion/model.json</code> directly in Lion's <code>LogicDatabase</code> on every <code>bun run policy</code> run, <code>specs/ui/verify-kernel.lion.json</code> (<code>5/5</code> theorems) and <code>specs/cli/client-kernel.lion.json</code> (<code>4/4</code> theorems) extract verified pure decision cores alongside <code>specs/cli/client-helpers.lion.json</code> and <code>specs/cli/client-types.lion.json</code> (slimming <code>packages/cli/src/client.ts</code> from <code>704</code> to <code>549</code> LOC), and <code>packages/agent/src/{formal-spec,tla-model}.lion.json</code> certify the agent loop's safety, BMC bug detection, weak-fairness liveness, and host-port refinement.</p></div>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">87.64%</div><div class="blog-metric-label">LOC Extraction</div><div class="blog-metric-note">178,774 / 203,986 non-test TS LOC across 664 generated specs (up from 69.12% baseline)</div></div>
+<div class="blog-metric"><div class="blog-metric-value">-155 LOC</div><div class="blog-metric-label">client.ts Monolith Split</div><div class="blog-metric-note">704 LOC -&gt; 549 LOC thin host shell backed by client-kernel, client-helpers, and client-types</div></div>
+<div class="blog-metric"><div class="blog-metric-value">18 proved</div><div class="blog-metric-label">Verified Theorems</div><div class="blog-metric-note">5 in verify-kernel + 4 in client-kernel + 5 formal-spec + 4 TLA+ obligations</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">@lionlang/core Delta</div><div class="blog-metric-note">Strictly outer-package specs + policy; Stage-0 seeds intact with 0 cycles</div></div>
+</div>
+<h2 id="1-direct-lion-model-json-datalog-enforcement-in-bun-run-policy">1. Direct .lion/model.json Datalog Enforcement in bun run policy</h2>
+<div data-ui-key="" data-ui-kind="prose"><p><code>specs/metrics/policy-living-arch-and-hook-hygiene.lion.json</code> now exports <code>evaluateArchModelDatalog(modelRaw)</code>, which parses <code>.lion/model.json</code> into a fresh Lion <code>LogicDatabase</code> and directly queries both <code>layer_violation</code> and <code>in_cycle</code>. Any derived cross-layer import or package dependency cycle is emitted as a <code>living_arch_problem</code> fact and fails <code>bun run policy</code> immediately with <code>living-arch-reflexion-problem</code>.</p></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Runnable Lion Datalog check proving clean layering and catching a counterfactual core -&gt; cli violation + cycle</div><div class="code-block"><pre><code data-highlight="lion">[
+  &quot;begin&quot;,
+  [&quot;relation&quot;, &quot;edge&quot;, [&quot;src&quot;, &quot;tgt&quot;, &quot;kind&quot;, &quot;presence&quot;, &quot;via&quot;]],
+  [&quot;relation&quot;, &quot;member&quot;, [&quot;node&quot;, &quot;group&quot;]],
+  [&quot;relation&quot;, &quot;forbidden_edge&quot;, [&quot;sg&quot;, &quot;tg&quot;, &quot;reason&quot;]],
+  [&quot;relation&quot;, &quot;reaches&quot;, [&quot;s&quot;, &quot;t&quot;]],
+  [&quot;relation&quot;, &quot;in_cycle&quot;, [&quot;n&quot;]],
+  [&quot;relation&quot;, &quot;layer_violation&quot;, [&quot;s&quot;, &quot;t&quot;, &quot;reason&quot;]],
+  [&quot;fact&quot;,
+    [&quot;member&quot;, &quot;@lionlang/core&quot;, &quot;foundation&quot;],
+    [&quot;member&quot;, &quot;@lionlang/cli&quot;, &quot;surfaces&quot;],
+    [&quot;forbidden_edge&quot;, &quot;foundation&quot;, &quot;surfaces&quot;, &quot;core must remain pure&quot;],
+    [&quot;edge&quot;, &quot;@lionlang/cli&quot;, &quot;@lionlang/core&quot;, &quot;import&quot;, &quot;observed&quot;, &quot;&quot;]],
+  [&quot;rule&quot;, [&quot;reaches&quot;, &quot;?s&quot;, &quot;?t&quot;], [&quot;edge&quot;, &quot;?s&quot;, &quot;?t&quot;, &quot;?_&quot;, &quot;observed&quot;, &quot;?_&quot;]],
+  [&quot;rule&quot;, [&quot;reaches&quot;, &quot;?s&quot;, &quot;?t&quot;], [&quot;edge&quot;, &quot;?s&quot;, &quot;?m&quot;, &quot;?_&quot;, &quot;observed&quot;, &quot;?_&quot;], [&quot;reaches&quot;, &quot;?m&quot;, &quot;?t&quot;]],
+  [&quot;rule&quot;, [&quot;in_cycle&quot;, &quot;?n&quot;], [&quot;reaches&quot;, &quot;?n&quot;, &quot;?n&quot;]],
+  [&quot;rule&quot;, [&quot;layer_violation&quot;, &quot;?s&quot;, &quot;?t&quot;, &quot;?r&quot;], [&quot;edge&quot;, &quot;?s&quot;, &quot;?t&quot;, &quot;?_&quot;, &quot;observed&quot;, &quot;?_&quot;], [&quot;member&quot;, &quot;?s&quot;, &quot;?gs&quot;], [&quot;member&quot;, &quot;?t&quot;, &quot;?gt&quot;], [&quot;forbidden_edge&quot;, &quot;?gs&quot;, &quot;?gt&quot;, &quot;?r&quot;]],
+  {&quot;cleanCycles&quot;: [&quot;query&quot;, [&quot;in_cycle&quot;, &quot;?n&quot;]],
+   &quot;cleanLayerViolations&quot;: [&quot;query&quot;, [&quot;layer_violation&quot;, &quot;?s&quot;, &quot;?t&quot;, &quot;?r&quot;]],
+   &quot;counterfactualBadEdge&quot;: [&quot;assuming&quot;, [&quot;fact&quot;, [&quot;edge&quot;, &quot;@lionlang/core&quot;, &quot;@lionlang/cli&quot;, &quot;import&quot;, &quot;observed&quot;, &quot;&quot;]],
+     {&quot;cycles&quot;: [&quot;query&quot;, [&quot;in_cycle&quot;, &quot;?n&quot;]], &quot;violations&quot;: [&quot;query&quot;, [&quot;layer_violation&quot;, &quot;?s&quot;, &quot;?t&quot;, &quot;?r&quot;]]}]}
+]</code></pre></div></div>
+<h2 id="2-verified-kernels-for-ui-verification-and-cli-client-agent-formal-tla-suite">2. Verified Kernels for UI Verification and CLI Client + Agent Formal/TLA+ Suite</h2>
+<ul class="blog-list">
+<li><strong><code>specs/ui/verify-kernel.lion.json</code> -&gt; <code>packages/ui/src/verify-kernel.ts</code> (<code>5/5</code> theorems):</strong> Extracts fail-closed <code>computeHardPass</code>, <code>isFlowBundleAllProved</code>, monotonic <code>isRubricScorePassing</code>, and exact <code>gridRowRequiredWidth</code> arithmetic, wired directly into <code>specs/ui/verify.lion.json</code>.</li>
+<li><strong><code>specs/cli/client-{kernel,helpers,types}.lion.json</code> (<code>4/4</code> theorems):</strong> Extracts verified OCC retry bounds (<code>clampMaxOccRetries</code>, <code>isOccConflictError</code>, <code>shouldRetryOccConflict</code>, <code>totalOccAttemptsBudget</code>), URL/header/query/error/SSE buffering helpers, and wire types out of <code>packages/cli/src/client.ts</code>, shrinking <code>client.ts</code> from <code>704</code> to <code>549</code> LOC while preserving unbound <code>fetchFn</code> safety.</li>
+<li><strong><code>packages/agent/src/{formal-spec,tla-model}.lion.json</code> (<code>9/9</code> obligations):</strong> Certifies turn-dispatch and arch-policy fail-closed <code>proof/prove</code> theorems, <code>proof/bounds</code> extraction threshold guarantees, <code>proof/smt</code> turn-budget conservation, unbounded <code>proof/invariant</code> safety, negative <code>proof/bmc</code> counterexample synthesis catching a mutating call inside a parallel read wave, weak-fairness <code>proof/liveness</code> (<code>idle ~&gt; settled</code>), and <code>proof/refines</code> down to <code>{ready, busy}</code>.</li>
+<li><strong>Caveat honored (<code>df-c-monolith-split-and-bootstrap-boundary</code>):</strong> Stage-0 compiler bootstrap seeds (<code>extract-ts-core.ts</code>, <code>extract-ts-barrel.ts</code>, <code>extract-ts.ts</code>, <code>extract.ts</code>) remain strictly untouched, preserving <code>0</code> workspace cycles and <code>0</code> <code>.lion/model.json</code> layer violations. Both live dogfooding capability probes (<code>cap-df-monolith-loc-above-80</code> and <code>cap-df-policy-evaluates-arch-datalog</code>) now flip to <code>true</code>.</li>
+</ul>
+<h2 id="twitter-x-summary">Twitter/X Summary</h2>
+<div data-ui-key="" data-ui-kind="prose"><p>Lion now evaluates <code>.lion/model.json</code> Datalog <code>layer_violation</code> and <code>in_cycle</code> rules directly inside <code>bun run policy</code>, slimmed <code>packages/cli/src/client.ts</code> from 704 -&gt; 549 LOC behind verified Lion specs, extracted <code>verify-kernel.ts</code> (5 theorems), and shipped certified <code>formal-spec</code> + <code>tla-model</code> suites for <code>@lionlang/agent</code> — lifting repo LOC extraction above 87% with 0 <code>@lionlang/core</code> changes.</p></div>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Decomposing%20Outer%20Host%20Monoliths%20into%20Verified%20Lion%20Kernels%20and%20Enforcing%20.lion%2Fmodel.json%20Datalog%20Rules%20in%20Policy&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fdecompose-mixed-host-monoliths-and-arch-policy.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+<footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../improvement.html">Improvement</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

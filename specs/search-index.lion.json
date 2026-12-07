@@ -2,7 +2,7 @@
   "module": "search-index",
   "target": "packages/core/src/logic/search-index.ts",
   "tier": "compiled-module",
-  "description": "Opt-in inverted-index BM25 with block-max WAND pruning, Optimal String Alignment fuzzy search, versioned analyzers, and global-statistics Reciprocal Rank Fusion (RRF).",
+  "description": "Unified cached LexicalIndex supporting pluggable analyzers, exact integer TF-IDF with snippets, active Block-Max WAND BM25, bounded OSA fuzzy search, and Reciprocal Rank Fusion (RRF).",
   "imports": [
     {
       "from": "@/errors/evaluation",
@@ -11,15 +11,41 @@
       ]
     },
     {
+      "from": "@/evaluation/edit-distance-kernel",
+      "fromSpec": "specs/edit-distance-kernel.lion.json",
+      "names": [
+        "editDistance"
+      ]
+    },
+    {
       "from": "@/logic/database",
+      "names": [
+        "ensureSpinesHydrated"
+      ],
       "typeNames": [
         "LogicDatabase"
       ]
     },
     {
-      "from": "@/logic/fts",
+      "from": "@/logic/datomic",
       "names": [
-        "dbApiError"
+        "dbApiError",
+        "tupleToRow"
+      ]
+    },
+    {
+      "from": "@/logic/fts-kernel",
+      "fromSpec": "specs/fts-kernel.lion.json",
+      "names": [
+        "ftsTermScore",
+        "snippetWindowStart"
+      ]
+    },
+    {
+      "from": "@/logic/model",
+      "typeNames": [
+        "Tuple",
+        "TupleSet"
       ]
     },
     {
@@ -36,7 +62,9 @@
         "clampRrfK",
         "clampSearchLimit",
         "fuzzyEditTierScore",
-        "rrfContribution"
+        "rrfContribution",
+        "wandCanSkipBlock",
+        "wandEffectiveThreshold"
       ]
     },
     {
@@ -44,6 +72,9 @@
       "names": [
         "getOrSet",
         "valueKey"
+      ],
+      "typeNames": [
+        "RelationInfo"
       ]
     },
     {
@@ -54,11 +85,16 @@
     }
   ],
   "interfaces": {
-    "SearchAnalyzer": "{\n  readonly kind: \"lowercase\" | \"standard\" | \"whitespace\";\n  readonly stopwords?: readonly string[];\n  readonly version: number;\n}",
-    "SearchOptions": "{\n  readonly analyzer?: \"lowercase\" | \"standard\" | \"whitespace\";\n  readonly b?: number;\n  readonly fuzziness?: number;\n  readonly k1?: number;\n  readonly limit?: number;\n  readonly mode?: \"bm25\" | \"fuzzy\";\n  readonly rrf?: readonly (readonly { readonly id: unknown; readonly row?: Readonly<Record<string, unknown>>; readonly score?: number }[])[];\n  readonly rrfK?: number;\n  readonly rrfWeights?: readonly number[];\n  readonly stopwords?: readonly string[];\n}",
+    "SearchAnalyzer": "{\n  readonly kind: \"identifier\" | \"lowercase\" | \"standard\" | \"whitespace\";\n  readonly stopwords?: readonly string[];\n  readonly version: number;\n}",
+    "SearchOptions": "{\n  readonly allowSpilled?: boolean;\n  readonly analyzer?: \"identifier\" | \"lowercase\" | \"standard\" | \"whitespace\";\n  readonly b?: number;\n  readonly fuzziness?: number;\n  readonly k1?: number;\n  readonly limit?: number;\n  readonly mode?: \"bm25\" | \"exact-tfidf\" | \"fuzzy\";\n  readonly rrf?: readonly (readonly { readonly id: unknown; readonly row?: Readonly<Record<string, unknown>>; readonly score?: number }[])[];\n  readonly rrfK?: number;\n  readonly rrfWeights?: readonly number[];\n  readonly snippetRadius?: number;\n  readonly stopwords?: readonly string[];\n}",
     "SearchHit": "{\n  readonly id: unknown;\n  readonly matchedTerms?: readonly string[];\n  readonly row: Readonly<Record<string, unknown>>;\n  readonly score: number;\n}",
-    "PostingBlock": "{\n  readonly docs: readonly (readonly [number, number])[];\n  readonly maxTf: number;\n  readonly minLen: number;\n}",
-    "IndexedDoc": "{\n  readonly docIdx: number;\n  readonly id: unknown;\n  readonly idKey: string;\n  readonly length: number;\n  readonly row: Readonly<Record<string, unknown>>;\n}"
+    "FtsSearchHit": "{\n  readonly matches: readonly string[];\n  readonly row: Readonly<Record<string, unknown>>;\n  readonly score: number;\n  readonly snippet: string;\n}",
+    "SearchRelationOptions": "{\n  readonly allowSpilled?: boolean;\n  readonly columns?: readonly string[];\n  readonly limit?: number;\n  readonly snippetRadius?: number;\n}",
+    "PostingBlock": "{\n  readonly docs: readonly (readonly [number, number])[];\n  readonly maxDocId: number;\n  readonly maxTf: number;\n  readonly minDocId: number;\n  readonly minLen: number;\n}",
+    "IndexedDoc": "{\n  readonly docIdx: number;\n  readonly id: unknown;\n  readonly idKey: string;\n  readonly length: number;\n  readonly primaryText: string;\n  readonly row: Readonly<Record<string, unknown>>;\n  readonly tuple?: Tuple;\n}",
+    "private:CachedLexicalIndex": "{\n  readonly index: LexicalIndex;\n  readonly version: string;\n}",
+    "private:WandCursor": "{\n  readonly blockCeils: readonly number[];\n  blockIdx: number;\n  readonly blocks: readonly PostingBlock[];\n  docId: number;\n  docPos: number;\n  readonly idf: number;\n  readonly term: string;\n  readonly termMax: number;\n  tf: number;\n}",
+    "private:TopKEntry": "{\n  readonly docIdx: number;\n  readonly idKey: string;\n  readonly matched: readonly string[];\n  readonly score: number;\n}"
   },
   "constants": [
     {
@@ -92,6 +128,33 @@
       "value": 10
     },
     {
+      "name": "WAND_TIE_MARGIN",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 0.000001
+    },
+    {
+      "name": "TOKEN_RE",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "RegExp",
+      "value": [
+        "regex",
+        "[\\p{L}\\p{N}_]+",
+        "gu"
+      ]
+    },
+    {
+      "name": "IDENTIFIER_ANALYZER",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "SearchAnalyzer",
+      "value": {
+        "kind": "identifier",
+        "version": 1
+      }
+    },
+    {
       "name": "NON_WORD_RE",
       "export": false,
       "runtimeOnly": true,
@@ -110,6 +173,16 @@
         "\\s+",
         "g"
       ]
+    },
+    {
+      "name": "LEXICAL_INDEX_CACHE",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "WeakMap<LogicDatabase, Map<string, CachedLexicalIndex>>",
+      "value": [
+        "new",
+        "WeakMap<LogicDatabase, Map<string, CachedLexicalIndex>>"
+      ]
     }
   ],
   "functions": [
@@ -118,27 +191,12 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "s",
-          "number"
-        ]
+        ["s", "number"]
       ],
       "returns": "number",
       "body": [
         "number/divide",
-        [
-          ".call",
-          [
-            "global",
-            "Math"
-          ],
-          "round",
-          [
-            "number/multiply",
-            "s",
-            1000000
-          ]
-        ],
+        [".call", ["global", "Math"], "round", ["number/multiply", "s", 1000000]],
         1000000
       ]
     },
@@ -147,927 +205,256 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "a",
-          "SearchHit"
-        ],
-        [
-          "b",
-          "SearchHit"
-        ]
+        ["a", "SearchHit"],
+        ["b", "SearchHit"]
       ],
       "returns": "number",
       "body": [
         "cond",
+        [["not", ["=", [".", "b", "score"], [".", "a", "score"]]], ["number/subtract", [".", "b", "score"], [".", "a", "score"]]],
+        ["else", [".call", ["valueKey", [".", "a", "id"]], "localeCompare", ["valueKey", [".", "b", "id"]]]]
+      ]
+    },
+    {
+      "name": "tokenizeIdentifier",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["text", "string"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        ["define", "norm", [".call", "text", "normalize", "NFKC"]],
+        ["define", "out", ["array/make"], "string[]"],
         [
+          "for-of",
+          "m",
+          [".call", "norm", "matchAll", "TOKEN_RE"],
+          ["define", "tok", [".call", ["??", ["index", "m", 0], ""], "toLowerCase"]],
           [
-            "not",
+            "if",
+            ["number/greaterThan", [".", "tok", "length"], 0],
             [
-              "=",
+              "begin",
+              [".call", "out", "push", "tok"],
               [
-                ".",
-                "b",
-                "score"
-              ],
-              [
-                ".",
-                "a",
-                "score"
+                "if",
+                [".call", "tok", "includes", "_"],
+                [
+                  "for-of",
+                  "part",
+                  [".call", "tok", "split", "_"],
+                  ["if", ["number/greaterThan", [".", "part", "length"], 0], [".call", "out", "push", "part"]]
+                ]
               ]
-            ]
-          ],
-          [
-            "number/subtract",
-            [
-              ".",
-              "b",
-              "score"
-            ],
-            [
-              ".",
-              "a",
-              "score"
             ]
           ]
         ],
-        [
-          "else",
-          [
-            ".call",
-            [
-              "valueKey",
-              [
-                ".",
-                "a",
-                "id"
-              ]
-            ],
-            "localeCompare",
-            [
-              "valueKey",
-              [
-                ".",
-                "b",
-                "id"
-              ]
-            ]
-          ]
-        ]
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "applyStopwords",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["raw", "readonly string[]"],
+        ["sw", "readonly string[] | undefined"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        ["if", ["or", ["=", "sw", ["undefined"]], ["=", [".", "sw", "length"], 0]], ["return", "raw"]],
+        ["define", "stops", ["new", "Set<string>", "sw"]],
+        ["return", [".call", "raw", "filter", ["lambda", ["t"], ["not", [".call", "stops", "has", "t"]]]]]
       ]
     },
     {
       "name": "tokenizeText",
-      "doc": "Tokenizes `text` according to a versioned analyzer (`standard`, `lowercase`, or `whitespace`) with optional stopword filtering.",
+      "doc": "Tokenizes `text` according to a versioned analyzer (`standard`, `lowercase`, `whitespace`, or Unicode NFKC `identifier`) with optional stopword filtering.",
       "export": true,
       "runtimeOnly": true,
       "params": [
-        [
-          "text",
-          "string"
-        ],
-        [
-          "analyzer",
-          "SearchAnalyzer",
-          [
-            "object/spread",
-            [
-              "kv",
-              "kind",
-              [
-                "as",
-                "standard",
-                "const"
-              ]
-            ],
-            [
-              "kv",
-              "version",
-              1
-            ]
-          ]
-        ]
+        ["text", "string"],
+        ["analyzer", "SearchAnalyzer", { "kind": ["as", "standard", "const"], "version": 1 }]
       ],
       "returns": "readonly string[]",
       "body": [
         "begin",
         [
+          "if",
+          ["=", [".", "analyzer", "kind"], "identifier"],
+          ["return", ["applyStopwords", ["tokenizeIdentifier", "text"], [".", "analyzer", "stopwords"]]]
+        ],
+        [
           "define",
           "norm",
           [
             "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "analyzer",
-                  "kind"
-                ],
-                "whitespace"
-              ],
-              [
-                ".call",
-                "text",
-                "trim"
-              ]
-            ],
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "analyzer",
-                  "kind"
-                ],
-                "lowercase"
-              ],
-              [
-                ".call",
-                [
-                  ".call",
-                  "text",
-                  "toLowerCase"
-                ],
-                "trim"
-              ]
-            ],
-            [
-              "else",
-              [
-                ".call",
-                [
-                  ".call",
-                  [
-                    ".call",
-                    "text",
-                    "toLowerCase"
-                  ],
-                  "replaceAll",
-                  "NON_WORD_RE",
-                  " "
-                ],
-                "trim"
-              ]
-            ]
+            [["=", [".", "analyzer", "kind"], "whitespace"], [".call", "text", "trim"]],
+            [["=", [".", "analyzer", "kind"], "lowercase"], [".call", [".call", "text", "toLowerCase"], "trim"]],
+            ["else", [".call", [".call", [".call", "text", "toLowerCase"], "replaceAll", "NON_WORD_RE", " "], "trim"]]
           ]
         ],
-        [
-          "if",
-          [
-            "=",
-            "norm",
-            ""
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "array/make"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "raw",
-          [
-            ".call",
-            "norm",
-            "split",
-            "WS_RE"
-          ]
-        ],
-        [
-          "define",
-          "sw",
-          [
-            ".",
-            "analyzer",
-            "stopwords"
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "=",
-              "sw",
-              [
-                "undefined"
-              ]
-            ],
-            [
-              "=",
-              [
-                ".",
-                "sw",
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              "raw"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "stops",
-          [
-            "new",
-            "Set<string>",
-            "sw"
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            "raw",
-            "filter",
-            [
-              "lambda",
-              [
-                "t"
-              ],
-              [
-                "not",
-                [
-                  ".call",
-                  "stops",
-                  "has",
-                  "t"
-                ]
-              ]
-            ]
-          ]
-        ]
+        ["if", ["=", "norm", ""], ["return", ["array/make"]]],
+        ["return", ["applyStopwords", [".call", "norm", "split", "WS_RE"], [".", "analyzer", "stopwords"]]]
       ]
     },
     {
-      "name": "osaCell",
+      "name": "tokenMatchesQuery",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "a",
-          "string"
-        ],
-        [
-          "b",
-          "string"
-        ],
-        [
-          "i",
-          "number"
-        ],
-        [
-          "j",
-          "number"
-        ],
-        [
-          "prev2",
-          "readonly number[]"
-        ],
-        [
-          "prev1",
-          "readonly number[]"
-        ],
-        [
-          "curr",
-          "readonly number[]"
-        ]
+        ["rawTok", "string"],
+        ["queryTerms", "ReadonlySet<string>"]
       ],
-      "returns": "number",
+      "returns": "boolean",
       "body": [
         "begin",
+        ["define", "lower", [".call", [".call", "rawTok", "normalize", "NFKC"], "toLowerCase"]],
+        ["if", [".call", "queryTerms", "has", "lower"], ["return", true]],
         [
-          "define",
-          "cost",
+          "if",
+          [".call", "lower", "includes", "_"],
           [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".call",
-                  "a",
-                  "charCodeAt",
-                  [
-                    "number/subtract",
-                    "i",
-                    1
-                  ]
-                ],
-                [
-                  ".call",
-                  "b",
-                  "charCodeAt",
-                  [
-                    "number/subtract",
-                    "j",
-                    1
-                  ]
-                ]
-              ],
-              0
-            ],
-            [
-              "else",
-              1
-            ]
+            "for-of",
+            "part",
+            [".call", "lower", "split", "_"],
+            ["if", [".call", "queryTerms", "has", "part"], ["return", true]]
           ]
         ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "buildSnippet",
+      "doc": "Extracts a compact context window around the earliest matching token with `[[term]]` highlights.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["text", "string"],
+        ["queryTerms", "ReadonlySet<string>"],
+        ["radius", "number", 48]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["let", "firstStart", -1],
+        ["let", "firstEnd", -1],
+        ["define", "spans", ["array/make"], "{ readonly end: number; readonly start: number; readonly text: string }[]"],
         [
-          "let",
-          "best",
+          "for-of",
+          "m",
+          [".call", "text", "matchAll", "TOKEN_RE"],
+          ["define", "tok", ["??", ["index", "m", 0], ""]],
+          ["define", "idx", ["??", [".", "m", "index"], 0]],
           [
-            ".call",
+            "if",
+            ["tokenMatchesQuery", "tok", "queryTerms"],
             [
-              "global",
-              "Math"
-            ],
-            "min",
-            [
-              "number/add",
+              "begin",
+              [".call", "spans", "push", { "end": ["number/add", "idx", [".", "tok", "length"]], "start": "idx", "text": "tok" }],
               [
-                "as",
+                "if",
+                ["=", "firstStart", -1],
                 [
-                  "index",
-                  "prev1",
-                  "j"
-                ],
-                "number"
-              ],
-              1
-            ],
-            [
-              "number/add",
-              [
-                "as",
-                [
-                  "index",
-                  "curr",
-                  [
-                    "number/subtract",
-                    "j",
-                    1
-                  ]
-                ],
-                "number"
-              ],
-              1
-            ],
-            [
-              "number/add",
-              [
-                "as",
-                [
-                  "index",
-                  "prev1",
-                  [
-                    "number/subtract",
-                    "j",
-                    1
-                  ]
-                ],
-                "number"
-              ],
-              "cost"
+                  "begin",
+                  ["set!", "firstStart", "idx"],
+                  ["set!", "firstEnd", ["number/add", "idx", [".", "tok", "length"]]]
+                ]
+              ]
             ]
           ]
         ],
         [
           "if",
+          ["=", "firstStart", -1],
           [
-            "and",
+            "return",
             [
-              "and",
-              [
-                "number/greaterThan",
-                "i",
-                1
-              ],
-              [
-                "number/greaterThan",
-                "j",
-                1
-              ]
-            ],
-            [
-              "and",
-              [
-                "=",
-                [
-                  ".call",
-                  "a",
-                  "charCodeAt",
-                  [
-                    "number/subtract",
-                    "i",
-                    1
-                  ]
-                ],
-                [
-                  ".call",
-                  "b",
-                  "charCodeAt",
-                  [
-                    "number/subtract",
-                    "j",
-                    2
-                  ]
-                ]
-              ],
-              [
-                "=",
-                [
-                  ".call",
-                  "a",
-                  "charCodeAt",
-                  [
-                    "number/subtract",
-                    "i",
-                    2
-                  ]
-                ],
-                [
-                  ".call",
-                  "b",
-                  "charCodeAt",
-                  [
-                    "number/subtract",
-                    "j",
-                    1
-                  ]
-                ]
-              ]
-            ]
-          ],
-          [
-            "begin",
-            [
-              "set!",
-              "best",
-              [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "min",
-                "best",
-                [
-                  "number/add",
-                  [
-                    "as",
-                    [
-                      "index",
-                      "prev2",
-                      [
-                        "number/subtract",
-                        "j",
-                        2
-                      ]
-                    ],
-                    "number"
-                  ],
-                  1
-                ]
-              ]
+              "cond",
+              [["number/greaterThan", [".", "text", "length"], ["number/multiply", 2, "radius"]], ["template", [".call", "text", "slice", 0, ["number/multiply", 2, "radius"]], "..."]],
+              ["else", "text"]
             ]
           ]
         ],
+        ["define", "winStart", ["snippetWindowStart", "firstStart", "radius"]],
+        ["define", "winEnd", [".call", ["global", "Math"], "min", [".", "text", "length"], ["number/add", "firstEnd", "radius"]]],
+        ["let", "out", ["cond", [["number/greaterThan", "winStart", 0], "..."], ["else", ""]]],
+        ["let", "pos", "winStart"],
         [
-          "return",
-          "best"
-        ]
+          "for-of",
+          "sp",
+          "spans",
+          [
+            "if",
+            ["and", ["number/greaterThanOrEqualTo", [".", "sp", "start"], "winStart"], ["number/lessThanOrEqualTo", [".", "sp", "end"], "winEnd"]],
+            [
+              "begin",
+              ["set!", "out", ["template", "out", [".call", "text", "slice", "pos", [".", "sp", "start"]], "[[", [".", "sp", "text"], "]]"]],
+              ["set!", "pos", [".", "sp", "end"]]
+            ]
+          ]
+        ],
+        ["set!", "out", ["template", "out", [".call", "text", "slice", "pos", "winEnd"]]],
+        ["if", ["number/lessThan", "winEnd", [".", "text", "length"]], ["set!", "out", ["template", "out", "..."]]],
+        ["return", "out"]
       ]
     },
     {
       "name": "levenshteinOsa",
-      "doc": "Optimal String Alignment distance (insert, delete, substitute, adjacent transposition) with early cutoff past `maxEdits`.",
+      "doc": "Optimal String Alignment distance (insert, delete, substitute, adjacent transposition) with early cutoff past `maxEdits`, backed by verified `editDistance`.",
       "export": true,
       "runtimeOnly": true,
       "params": [
-        [
-          "a",
-          "string"
-        ],
-        [
-          "b",
-          "string"
-        ],
-        [
-          "maxEdits",
-          "number",
-          2
-        ]
+        ["a", "string"],
+        ["b", "string"],
+        ["maxEdits", "number", 2]
       ],
       "returns": "number",
       "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            "a",
-            "b"
-          ],
-          [
-            "begin",
-            [
-              "return",
-              0
-            ]
-          ]
-        ],
-        [
-          "define",
-          "la",
-          [
-            ".",
-            "a",
-            "length"
-          ]
-        ],
-        [
-          "define",
-          "lb",
-          [
-            ".",
-            "b",
-            "length"
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
-            [
-              ".call",
-              [
-                "global",
-                "Math"
-              ],
-              "abs",
-              [
-                "number/subtract",
-                "la",
-                "lb"
-              ]
-            ],
-            "maxEdits"
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "number/add",
-                "maxEdits",
-                1
-              ]
-            ]
-          ]
-        ],
-        [
-          "let",
-          "prev2",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "number[]"
-          ]
-        ],
-        [
-          "let",
-          "prev1",
-          [
-            ".call",
-            [
-              "global",
-              "Array"
-            ],
-            "from",
-            [
-              "object/spread",
-              [
-                "kv",
-                "length",
-                [
-                  "number/add",
-                  "lb",
-                  1
-                ]
-              ]
-            ],
-            [
-              "lambda",
-              [
-                "_",
-                "j"
-              ],
-              "j"
-            ]
-          ]
-        ],
-        [
-          "for",
-          [
-            "let",
-            "i",
-            1
-          ],
-          [
-            "number/lessThanOrEqualTo",
-            "i",
-            "la"
-          ],
-          [
-            "set!",
-            "i",
-            [
-              "number/add",
-              "i",
-              1
-            ]
-          ],
-          [
-            "define",
-            "curr",
-            [
-              "array/make",
-              "i"
-            ]
-          ],
-          [
-            "let",
-            "rowMin",
-            "i"
-          ],
-          [
-            "for",
-            [
-              "let",
-              "j",
-              1
-            ],
-            [
-              "number/lessThanOrEqualTo",
-              "j",
-              "lb"
-            ],
-            [
-              "set!",
-              "j",
-              [
-                "number/add",
-                "j",
-                1
-              ]
-            ],
-            [
-              "define",
-              "best",
-              [
-                "osaCell",
-                "a",
-                "b",
-                "i",
-                "j",
-                "prev2",
-                "prev1",
-                "curr"
-              ]
-            ],
-            [
-              ".call",
-              "curr",
-              "push",
-              "best"
-            ],
-            [
-              "if",
-              [
-                "number/lessThan",
-                "best",
-                "rowMin"
-              ],
-              [
-                "begin",
-                [
-                  "set!",
-                  "rowMin",
-                  "best"
-                ]
-              ]
-            ]
-          ],
-          [
-            "if",
-            [
-              "number/greaterThan",
-              "rowMin",
-              "maxEdits"
-            ],
-            [
-              "begin",
-              [
-                "return",
-                [
-                  "number/add",
-                  "maxEdits",
-                  1
-                ]
-              ]
-            ]
-          ],
-          [
-            "set!",
-            "prev2",
-            "prev1"
-          ],
-          [
-            "set!",
-            "prev1",
-            "curr"
-          ]
-        ],
-        [
-          "return",
-          [
-            "as",
-            [
-              "index",
-              "prev1",
-              "lb"
-            ],
-            "number"
-          ]
-        ]
+        "editDistance",
+        "a",
+        "b",
+        "maxEdits"
       ]
     },
     {
       "name": "bm25TfNorm",
-      "export": false,
+      "doc": "Computes Okapi BM25 length-normalized term frequency `(tf * (k1 + 1)) / (tf + k1 * (1 - b + b * docLen / avgdl))`.",
+      "export": true,
       "runtimeOnly": true,
       "params": [
-        [
-          "tf",
-          "number"
-        ],
-        [
-          "docLen",
-          "number"
-        ],
-        [
-          "avgdl",
-          "number"
-        ],
-        [
-          "k1",
-          "number"
-        ],
-        [
-          "b",
-          "number"
-        ]
+        ["tf", "number"],
+        ["docLen", "number"],
+        ["avgdl", "number"],
+        ["k1", "number", "DEFAULT_BM25_K1"],
+        ["b", "number", "DEFAULT_BM25_B"]
       ],
       "returns": "number",
       "body": [
         "begin",
-        [
-          "define",
-          "normLen",
-          [
-            "cond",
-            [
-              [
-                "number/greaterThan",
-                "avgdl",
-                0
-              ],
-              [
-                "number/divide",
-                "docLen",
-                "avgdl"
-              ]
-            ],
-            [
-              "else",
-              1
-            ]
-          ]
-        ],
-        [
-          "define",
-          "denom",
-          [
-            "number/add",
-            "tf",
-            [
-              "number/multiply",
-              "k1",
-              [
-                "number/add",
-                [
-                  "number/subtract",
-                  1,
-                  "b"
-                ],
-                [
-                  "number/multiply",
-                  "b",
-                  "normLen"
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "number/lessThanOrEqualTo",
-                "denom",
-                0
-              ],
-              0
-            ],
-            [
-              "else",
-              [
-                "number/divide",
-                [
-                  "number/multiply",
-                  "tf",
-                  [
-                    "number/add",
-                    "k1",
-                    1
-                  ]
-                ],
-                "denom"
-              ]
-            ]
-          ]
-        ]
+        ["define", "normLen", ["cond", [["number/greaterThan", "avgdl", 0], ["number/divide", "docLen", "avgdl"]], ["else", 1]]],
+        ["define", "denom", ["number/add", "tf", ["number/multiply", "k1", ["number/add", ["number/subtract", 1, "b"], ["number/multiply", "b", "normLen"]]]]],
+        ["return", ["cond", [["number/lessThanOrEqualTo", "denom", 0], 0], ["else", ["number/divide", ["number/multiply", "tf", ["number/add", "k1", 1]], "denom"]]]]
       ]
     },
     {
       "name": "bm25Idf",
-      "export": false,
+      "doc": "Computes Okapi BM25+ smoothed inverse document frequency `ln(1 + (nDocs - df + 0.5) / (df + 0.5))`.",
+      "export": true,
       "runtimeOnly": true,
       "params": [
-        [
-          "nDocs",
-          "number"
-        ],
-        [
-          "df",
-          "number"
-        ]
+        ["nDocs", "number"],
+        ["df", "number"]
       ],
       "returns": "number",
       "body": [
         ".call",
-        [
-          "global",
-          "Math"
-        ],
+        ["global", "Math"],
         "log",
-        [
-          "number/add",
-          1,
-          [
-            "number/divide",
-            [
-              "number/add",
-              [
-                "number/subtract",
-                "nDocs",
-                "df"
-              ],
-              0.5
-            ],
-            [
-              "number/add",
-              "df",
-              0.5
-            ]
-          ]
-        ]
+        ["number/add", 1, ["number/divide", ["number/add", ["number/subtract", "nDocs", "df"], 0.5], ["number/add", "df", 0.5]]]
       ]
     },
     {
@@ -1075,171 +462,345 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "postings",
-          "readonly (readonly [number, number])[]"
-        ],
-        [
-          "docs",
-          "readonly IndexedDoc[]"
-        ]
+        ["postings", "readonly (readonly [number, number])[]"],
+        ["docs", "readonly IndexedDoc[]"]
       ],
       "returns": "readonly PostingBlock[]",
       "body": [
         "begin",
+        ["define", "blocks", ["as", ["array/make"], "PostingBlock[]"]],
+        ["let", "i", 0],
         [
-          "define",
-          "blocks",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "PostingBlock[]"
-          ]
-        ],
-        [
-          "for",
-          [
-            "let",
-            "i",
-            0
-          ],
-          [
-            "number/lessThan",
-            "i",
-            [
-              ".",
-              "postings",
-              "length"
-            ]
-          ],
-          [
-            "set!",
-            "i",
-            [
-              "number/add",
-              "i",
-              "BLOCK_SIZE"
-            ]
-          ],
-          [
-            "define",
-            "slice",
-            [
-              ".call",
-              "postings",
-              "slice",
-              "i",
-              [
-                "number/add",
-                "i",
-                "BLOCK_SIZE"
-              ]
-            ]
-          ],
-          [
-            "let",
-            "maxTf",
-            0
-          ],
-          [
-            "let",
-            "minLen",
-            [
-              ".",
-              [
-                "global",
-                "Number"
-              ],
-              "POSITIVE_INFINITY"
-            ]
-          ],
+          "while",
+          ["number/lessThan", "i", [".", "postings", "length"]],
+          ["define", "slice", [".call", "postings", "slice", "i", ["number/add", "i", "BLOCK_SIZE"]]],
+          ["let", "maxTf", 0],
+          ["let", "minLen", [".", ["global", "Number"], "POSITIVE_INFINITY"]],
           [
             "for-of",
-            [
-              "docIdx",
-              "tf"
-            ],
+            ["docIdx", "tf"],
             "slice",
-            [
-              "if",
-              [
-                "number/greaterThan",
-                "tf",
-                "maxTf"
-              ],
-              [
-                "begin",
-                [
-                  "set!",
-                  "maxTf",
-                  "tf"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "dLen",
-              [
-                "??",
-                [
-                  "?.",
-                  [
-                    "index",
-                    "docs",
-                    "docIdx"
-                  ],
-                  "length"
-                ],
-                1
-              ]
-            ],
-            [
-              "if",
-              [
-                "number/lessThan",
-                "dLen",
-                "minLen"
-              ],
-              [
-                "begin",
-                [
-                  "set!",
-                  "minLen",
-                  "dLen"
-                ]
-              ]
-            ]
+            ["if", ["number/greaterThan", "tf", "maxTf"], ["set!", "maxTf", "tf"]],
+            ["define", "dLen", ["??", ["?.", ["index", "docs", "docIdx"], "length"], 1]],
+            ["if", ["number/lessThan", "dLen", "minLen"], ["set!", "minLen", "dLen"]]
           ],
+          ["define", "firstEntry", ["as", ["index", "slice", 0], "readonly [number, number]"]],
+          ["define", "lastEntry", ["as", ["index", "slice", ["number/subtract", [".", "slice", "length"], 1]], "readonly [number, number]"]],
+          [".call", "blocks", "push", { "docs": "slice", "maxDocId": ["index", "lastEntry", 0], "maxTf": "maxTf", "minDocId": ["index", "firstEntry", 0], "minLen": "minLen" }],
+          ["set!", "i", ["number/add", "i", "BLOCK_SIZE"]]
+        ],
+        ["return", "blocks"]
+      ]
+    },
+    {
+      "name": "makeWandCursor",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["term", "string"],
+        ["idf", "number"],
+        ["blocks", "readonly PostingBlock[]"],
+        ["avgdl", "number"],
+        ["k1", "number"],
+        ["b", "number"]
+      ],
+      "returns": "WandCursor | undefined",
+      "body": [
+        "begin",
+        ["if", ["=", [".", "blocks", "length"], 0], ["return", ["undefined"]]],
+        ["define", "blockCeils", ["as", ["array/make"], "number[]"]],
+        ["let", "termMax", 0],
+        [
+          "for-of",
+          "blk",
+          "blocks",
+          ["define", "ceil", ["number/multiply", "idf", ["bm25TfNorm", [".", "blk", "maxTf"], [".", "blk", "minLen"], "avgdl", "k1", "b"]]],
+          [".call", "blockCeils", "push", "ceil"],
+          ["if", ["number/greaterThan", "ceil", "termMax"], ["set!", "termMax", "ceil"]]
+        ],
+        ["define", "firstBlk", ["as", ["index", "blocks", 0], "PostingBlock"]],
+        ["define", "firstDoc", ["as", ["index", [".", "firstBlk", "docs"], 0], "readonly [number, number]"]],
+        ["return", { "blockCeils": "blockCeils", "blockIdx": 0, "blocks": "blocks", "docId": ["index", "firstDoc", 0], "docPos": 0, "idf": "idf", "term": "term", "termMax": "termMax", "tf": ["index", "firstDoc", 1] }]
+      ]
+    },
+    {
+      "name": "advanceWandCursorOne",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cursor", "WandCursor"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["set-prop!", "cursor", "docPos", ["number/add", [".", "cursor", "docPos"], 1]],
+        ["define", "blk", ["as", ["index", [".", "cursor", "blocks"], [".", "cursor", "blockIdx"]], "PostingBlock"]],
+        [
+          "if",
+          ["number/greaterThanOrEqualTo", [".", "cursor", "docPos"], [".", [".", "blk", "docs"], "length"]],
           [
-            ".call",
-            "blocks",
-            "push",
+            "begin",
+            ["set-prop!", "cursor", "blockIdx", ["number/add", [".", "cursor", "blockIdx"], 1]],
+            ["set-prop!", "cursor", "docPos", 0],
+            ["if", ["number/greaterThanOrEqualTo", [".", "cursor", "blockIdx"], [".", [".", "cursor", "blocks"], "length"]], ["return", false]]
+          ]
+        ],
+        ["define", "curBlk", ["as", ["index", [".", "cursor", "blocks"], [".", "cursor", "blockIdx"]], "PostingBlock"]],
+        ["define", "entry", ["as", ["index", [".", "curBlk", "docs"], [".", "cursor", "docPos"]], "readonly [number, number]"]],
+        ["set-prop!", "cursor", "docId", ["index", "entry", 0]],
+        ["set-prop!", "cursor", "tf", ["index", "entry", 1]],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "advanceWandCursorTo",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cursor", "WandCursor"],
+        ["targetDocId", "number"],
+        ["skipped", "{ count: number }"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["if", ["number/greaterThanOrEqualTo", [".", "cursor", "docId"], "targetDocId"], ["return", true]],
+        [
+          "while",
+          [
+            "and",
+            ["number/lessThan", [".", "cursor", "blockIdx"], [".", [".", "cursor", "blocks"], "length"]],
+            ["number/lessThan", [".", ["as", ["index", [".", "cursor", "blocks"], [".", "cursor", "blockIdx"]], "PostingBlock"], "maxDocId"], "targetDocId"]
+          ],
+          ["set-prop!", "cursor", "blockIdx", ["number/add", [".", "cursor", "blockIdx"], 1]],
+          ["set-prop!", "cursor", "docPos", 0],
+          ["set-prop!", "skipped", "count", ["number/add", [".", "skipped", "count"], 1]]
+        ],
+        ["if", ["number/greaterThanOrEqualTo", [".", "cursor", "blockIdx"], [".", [".", "cursor", "blocks"], "length"]], ["return", false]],
+        ["define", "blk", ["as", ["index", [".", "cursor", "blocks"], [".", "cursor", "blockIdx"]], "PostingBlock"]],
+        [
+          "while",
+          [
+            "and",
+            ["number/lessThan", [".", "cursor", "docPos"], [".", [".", "blk", "docs"], "length"]],
+            ["number/lessThan", ["index", ["as", ["index", [".", "blk", "docs"], [".", "cursor", "docPos"]], "readonly [number, number]"], 0], "targetDocId"]
+          ],
+          ["set-prop!", "cursor", "docPos", ["number/add", [".", "cursor", "docPos"], 1]]
+        ],
+        ["if", ["number/greaterThanOrEqualTo", [".", "cursor", "docPos"], [".", [".", "blk", "docs"], "length"]], ["return", false]],
+        ["define", "entry", ["as", ["index", [".", "blk", "docs"], [".", "cursor", "docPos"]], "readonly [number, number]"]],
+        ["set-prop!", "cursor", "docId", ["index", "entry", 0]],
+        ["set-prop!", "cursor", "tf", ["index", "entry", 1]],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "findWandPivot",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cursors", "readonly WandCursor[]"],
+        ["threshold", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["let", "upperSum", 0],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "cursors", "length"],
+          1,
+          ["define", "c", ["as", ["index", "cursors", "i"], "WandCursor"]],
+          ["set!", "upperSum", ["number/add", "upperSum", [".", "c", "termMax"]]],
+          [
+            "if",
+            ["not", ["wandCanSkipBlock", "upperSum", "threshold"]],
             [
-              "object/spread",
+              "begin",
+              ["let", "p", "i"],
+              ["define", "pDoc", [".", "c", "docId"]],
               [
-                "kv",
-                "docs",
-                "slice"
+                "while",
+                [
+                  "and",
+                  ["number/lessThan", ["number/add", "p", 1], [".", "cursors", "length"]],
+                  ["=", [".", ["as", ["index", "cursors", ["number/add", "p", 1]], "WandCursor"], "docId"], "pDoc"]
+                ],
+                ["set!", "p", ["number/add", "p", 1]]
               ],
-              [
-                "kv",
-                "maxTf",
-                "maxTf"
-              ],
-              [
-                "kv",
-                "minLen",
-                "minLen"
-              ]
+              ["return", "p"]
             ]
           ]
         ],
+        ["return", -1]
+      ]
+    },
+    {
+      "name": "blockUpperBoundAt",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cursors", "readonly WandCursor[]"],
+        ["pivotIdx", "number"],
+        ["pivotDoc", "number"]
+      ],
+      "returns": "{ readonly bmUpper: number; readonly minBlockEnd: number }",
+      "body": [
+        "begin",
+        ["let", "bmUpper", 0],
+        ["let", "minBlockEnd", [".", ["global", "Number"], "POSITIVE_INFINITY"]],
         [
-          "return",
-          "blocks"
-        ]
+          "for-range",
+          "i",
+          0,
+          ["number/add", "pivotIdx", 1],
+          1,
+          ["define", "c", ["as", ["index", "cursors", "i"], "WandCursor"]],
+          ["let", "bi", [".", "c", "blockIdx"]],
+          [
+            "while",
+            [
+              "and",
+              ["number/lessThan", "bi", [".", [".", "c", "blocks"], "length"]],
+              ["number/lessThan", [".", ["as", ["index", [".", "c", "blocks"], "bi"], "PostingBlock"], "maxDocId"], "pivotDoc"]
+            ],
+            ["set!", "bi", ["number/add", "bi", 1]]
+          ],
+          [
+            "if",
+            ["number/lessThan", "bi", [".", [".", "c", "blocks"], "length"]],
+            [
+              "begin",
+              ["set!", "bmUpper", ["number/add", "bmUpper", ["as", ["index", [".", "c", "blockCeils"], "bi"], "number"]]],
+              ["define", "endDoc", [".", ["as", ["index", [".", "c", "blocks"], "bi"], "PostingBlock"], "maxDocId"]],
+              ["if", ["number/lessThan", "endDoc", "minBlockEnd"], ["set!", "minBlockEnd", "endDoc"]]
+            ]
+          ]
+        ],
+        ["return", { "bmUpper": "bmUpper", "minBlockEnd": "minBlockEnd" }]
+      ]
+    },
+    {
+      "name": "compareTopKEntry",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["a", "TopKEntry"],
+        ["b", "TopKEntry"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "ra", ["roundScore", [".", "a", "score"]]],
+        ["define", "rb", ["roundScore", [".", "b", "score"]]],
+        ["if", ["not", ["=", "rb", "ra"]], ["return", ["number/subtract", "rb", "ra"]]],
+        ["return", [".call", [".", "a", "idKey"], "localeCompare", [".", "b", "idKey"]]]
+      ]
+    },
+    {
+      "name": "recordTopKEntry",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["topK", "TopKEntry[]"],
+        ["entry", "TopKEntry"],
+        ["limit", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [".call", "topK", "push", "entry"],
+        [".call", "topK", "sort", "compareTopKEntry"],
+        ["if", ["number/greaterThan", [".", "topK", "length"], "limit"], [".call", "topK", "pop"]],
+        ["if", ["number/lessThan", [".", "topK", "length"], "limit"], ["return", 0]],
+        ["define", "kth", ["as", ["index", "topK", ["number/subtract", "limit", 1]], "TopKEntry"]],
+        ["return", ["wandEffectiveThreshold", [".", "kth", "score"], "WAND_TIE_MARGIN"]]
+      ]
+    },
+    {
+      "name": "advanceCursorsPast",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cursors", "WandCursor[]"],
+        ["targetDocId", "number"],
+        ["skipped", "{ count: number }"]
+      ],
+      "returns": "WandCursor[]",
+      "body": [
+        "begin",
+        ["define", "alive", ["as", ["array/make"], "WandCursor[]"]],
+        [
+          "for-of",
+          "c",
+          "cursors",
+          ["if", ["advanceWandCursorTo", "c", "targetDocId", "skipped"], [".call", "alive", "push", "c"]]
+        ],
+        ["return", "alive"]
+      ]
+    },
+    {
+      "name": "computeWandSkipTarget",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cursors", "readonly WandCursor[]"],
+        ["pivotIdx", "number"],
+        ["minBlockEnd", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "nextDoc", ["number/add", "minBlockEnd", 1]],
+        [
+          "if",
+          ["number/lessThan", ["number/add", "pivotIdx", 1], [".", "cursors", "length"]],
+          [
+            "begin",
+            ["define", "afterPivot", [".", ["as", ["index", "cursors", ["number/add", "pivotIdx", 1]], "WandCursor"], "docId"]],
+            ["if", ["number/lessThan", "afterPivot", "nextDoc"], ["return", "afterPivot"]]
+          ]
+        ],
+        ["return", "nextDoc"]
+      ]
+    },
+    {
+      "name": "countRemainingBlocks",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["cursors", "readonly WandCursor[]"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["let", "total", 0],
+        ["for-of", "c", "cursors", ["set!", "total", ["number/add", "total", ["number/subtract", [".", [".", "c", "blocks"], "length"], [".", "c", "blockIdx"]]]]],
+        ["return", "total"]
+      ]
+    },
+    {
+      "name": "topKEntriesToHits",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["docs", "readonly IndexedDoc[]"],
+        ["topK", "readonly TopKEntry[]"]
+      ],
+      "returns": "readonly SearchHit[]",
+      "body": [
+        "begin",
+        ["define", "hits", ["as", ["array/make"], "SearchHit[]"]],
+        [
+          "for-of",
+          "entry",
+          "topK",
+          ["define", "doc", ["index", "docs", [".", "entry", "docIdx"]]],
+          ["if", ["not", ["=", "doc", ["undefined"]]], [".call", "hits", "push", { "id": [".", "doc", "id"], "matchedTerms": [".", "entry", "matched"], "row": [".", "doc", "row"], "score": ["roundScore", [".", "entry", "score"]] }]]
+        ],
+        ["return", "hits"]
       ]
     },
     {
@@ -1248,268 +809,39 @@
       "export": true,
       "runtimeOnly": true,
       "params": [
-        [
-          "lists",
-          "readonly (readonly { readonly id: unknown; readonly row?: Readonly<Record<string, unknown>> }[])[]"
-        ],
-        [
-          "options",
-          "{ readonly k?: number | undefined; readonly limit?: number | undefined; readonly weights?: readonly number[] | undefined }",
-          [
-            "object/spread"
-          ]
-        ]
+        ["lists", "readonly (readonly { readonly id: unknown; readonly row?: Readonly<Record<string, unknown>> }[])[]"],
+        ["options", "{ readonly k?: number | undefined; readonly limit?: number | undefined; readonly weights?: readonly number[] | undefined }", {}]
       ],
       "returns": "readonly SearchHit[]",
       "body": [
         "begin",
+        ["define", "k", ["clampRrfK", ["??", [".", "options", "k"], "DEFAULT_RRF_K"]]],
+        ["define", "limit", ["clampSearchLimit", ["??", [".", "options", "limit"], "DEFAULT_SEARCH_LIMIT"]]],
+        ["define", "scores", ["new", "Map<string, { id: unknown; row: Readonly<Record<string, unknown>>; score: number }>"]],
+        ["define", "weights", ["??", [".", "options", "weights"], ["array/make"]]],
         [
-          "define",
-          "k",
+          "for-range",
+          "li",
+          0,
+          [".", "lists", "length"],
+          1,
+          ["define", "list", ["as", ["index", "lists", "li"], "readonly { readonly id: unknown; readonly row?: Readonly<Record<string, unknown>> }[]"]],
+          ["define", "w", ["??", ["index", "weights", "li"], 1]],
           [
-            "clampRrfK",
-            [
-              "??",
-              [
-                ".",
-                "options",
-                "k"
-              ],
-              "DEFAULT_RRF_K"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "limit",
-          [
-            "clampSearchLimit",
-            [
-              "??",
-              [
-                ".",
-                "options",
-                "limit"
-              ],
-              "DEFAULT_SEARCH_LIMIT"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "scores",
-          [
-            "new",
-            "Map<string, { id: unknown; row: Readonly<Record<string, unknown>>; score: number }>"
-          ]
-        ],
-        [
-          "define",
-          "weights",
-          [
-            "??",
-            [
-              ".",
-              "options",
-              "weights"
-            ],
-            [
-              "array/make"
-            ]
-          ]
-        ],
-        [
-          "for",
-          [
-            "let",
-            "li",
-            0
-          ],
-          [
-            "number/lessThan",
-            "li",
-            [
-              ".",
-              "lists",
-              "length"
-            ]
-          ],
-          [
-            "set!",
-            "li",
-            [
-              "number/add",
-              "li",
-              1
-            ]
-          ],
-          [
-            "define",
-            "list",
-            [
-              "as",
-              [
-                "index",
-                "lists",
-                "li"
-              ],
-              "readonly { readonly id: unknown; readonly row?: Readonly<Record<string, unknown>> }[]"
-            ]
-          ],
-          [
-            "define",
-            "w",
-            [
-              "??",
-              [
-                "index",
-                "weights",
-                "li"
-              ],
-              1
-            ]
-          ],
-          [
-            "for",
-            [
-              "let",
-              "ri",
-              0
-            ],
-            [
-              "number/lessThan",
-              "ri",
-              [
-                ".",
-                "list",
-                "length"
-              ]
-            ],
-            [
-              "set!",
-              "ri",
-              [
-                "number/add",
-                "ri",
-                1
-              ]
-            ],
-            [
-              "define",
-              "item",
-              [
-                "as",
-                [
-                  "index",
-                  "list",
-                  "ri"
-                ],
-                "{ readonly id: unknown; readonly row?: Readonly<Record<string, unknown>> }"
-              ]
-            ],
-            [
-              "define",
-              "idKey",
-              [
-                "valueKey",
-                [
-                  ".",
-                  "item",
-                  "id"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "add",
-              [
-                "rrfContribution",
-                [
-                  "number/add",
-                  "ri",
-                  1
-                ],
-                "k",
-                "w"
-              ]
-            ],
-            [
-              "define",
-              "prev",
-              [
-                ".call",
-                "scores",
-                "get",
-                "idKey"
-              ]
-            ],
+            "for-range",
+            "ri",
+            0,
+            [".", "list", "length"],
+            1,
+            ["define", "item", ["as", ["index", "list", "ri"], "{ readonly id: unknown; readonly row?: Readonly<Record<string, unknown>> }"]],
+            ["define", "idKey", ["valueKey", [".", "item", "id"]]],
+            ["define", "add", ["rrfContribution", ["number/add", "ri", 1], "k", "w"]],
+            ["define", "prev", [".call", "scores", "get", "idKey"]],
             [
               "if",
-              [
-                "=",
-                "prev",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "begin",
-                [
-                  ".call",
-                  "scores",
-                  "set",
-                  "idKey",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "id",
-                      [
-                        ".",
-                        "item",
-                        "id"
-                      ]
-                    ],
-                    [
-                      "kv",
-                      "row",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "item",
-                          "row"
-                        ],
-                        [
-                          "object/spread"
-                        ]
-                      ]
-                    ],
-                    [
-                      "kv",
-                      "score",
-                      "add"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "set-prop!",
-                  "prev",
-                  "score",
-                  [
-                    "number/add",
-                    [
-                      ".",
-                      "prev",
-                      "score"
-                    ],
-                    "add"
-                  ]
-                ]
-              ]
+              ["=", "prev", ["undefined"]],
+              [".call", "scores", "set", "idKey", { "id": [".", "item", "id"], "row": ["??", [".", "item", "row"], {}], "score": "add" }],
+              ["set-prop!", "prev", "score", ["number/add", [".", "prev", "score"], "add"]]
             ]
           ]
         ],
@@ -1520,646 +852,258 @@
             ".call",
             [
               ".call",
-              [
-                "array/make",
-                [
-                  "spread",
-                  [
-                    ".call",
-                    "scores",
-                    "values"
-                  ]
-                ]
-              ],
+              ["array/make", ["spread", [".call", "scores", "values"]]],
               "map",
-              [
-                "lambda",
-                [
-                  "e"
-                ],
-                [
-                  "object/spread",
-                  [
-                    "kv",
-                    "id",
-                    [
-                      ".",
-                      "e",
-                      "id"
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "row",
-                    [
-                      ".",
-                      "e",
-                      "row"
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "score",
-                    [
-                      "roundScore",
-                      [
-                        ".",
-                        "e",
-                        "score"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
+              ["lambda", ["e"], { "id": [".", "e", "id"], "row": [".", "e", "row"], "score": ["roundScore", [".", "e", "score"]] }]
             ],
             "sort",
             "compareHits"
           ]
         ],
+        ["return", [".call", "sorted", "slice", 0, "limit"]]
+      ]
+    },
+    {
+      "name": "resolveColumnIndices",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["relation", "RelationInfo"],
+        ["requested", "readonly string[] | undefined"]
+      ],
+      "returns": "Effect.Effect<readonly number[], LogicError>",
+      "body": [
+        "begin",
+        ["define", "cols", ["??", "requested", [".", "relation", "fulltext"]]],
         [
-          "return",
+          "if",
+          ["=", "cols", ["undefined"]],
           [
-            ".call",
-            "sorted",
-            "slice",
-            0,
-            "limit"
+            "begin",
+            ["define", "all", ["array/make"], "number[]"],
+            ["for-range", "i", 0, [".", [".", "relation", "columns"], "length"], [".call", "all", "push", "i"]],
+            ["return", [".call", "Effect", "succeed", "all"]]
           ]
+        ],
+        ["define", "indices", ["array/make"], "number[]"],
+        [
+          "for-of",
+          "colName",
+          "cols",
+          ["define", "idx", [".call", [".", "relation", "columns"], "indexOf", "colName"]],
+          ["if", ["number/lessThan", "idx", 0], ["return", ["dbApiError", "db/search", "missing column", "colName"]]],
+          [".call", "indices", "push", "idx"]
+        ],
+        ["return", [".call", "Effect", "succeed", "indices"]]
+      ]
+    },
+    {
+      "name": "valueToIndexText",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["val", "unknown"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["if", ["=", ["typeof", "val"], "string"], ["return", "val"]],
+        ["if", ["or", ["=", "val", null], ["=", "val", ["undefined"]]], ["return", ""]],
+        ["if", ["or", ["=", ["typeof", "val"], "object"], [".call", ["global", "Array"], "isArray", "val"]], ["return", [".call", ["global", "JSON"], "stringify", "val"]]],
+        ["return", ""]
+      ]
+    },
+    {
+      "name": "analyzerCacheKey",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["analyzer", "SearchAnalyzer"]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [".", "analyzer", "kind"],
+        ":",
+        [".", "analyzer", "version"],
+        ":",
+        ["cond", [["=", [".", "analyzer", "stopwords"], ["undefined"]], ""], ["else", [".call", [".", "analyzer", "stopwords"], "join", ","]]]
+      ]
+    },
+    {
+      "name": "getOrBuildLexicalIndex",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relation", "RelationInfo"],
+        ["set", "TupleSet"],
+        ["colIndices", "readonly number[]"],
+        ["analyzer", "SearchAnalyzer"],
+        ["idIdx", "number | undefined"],
+        ["stringOnly", "boolean"]
+      ],
+      "returns": "LexicalIndex",
+      "body": [
+        "begin",
+        ["define", "cacheKey", ["template", [".", "relation", "name"], "\u0000", [".call", "colIndices", "join", ","], "\u0000", ["analyzerCacheKey", "analyzer"], "\u0000", ["cond", ["stringOnly", "1"], ["else", "0"]], "\u0000", ["??", "idIdx", -1]]],
+        ["define", "version", ["template", [".", "database", "nextTxId"], ":", [".", [".", "database", "excisions"], "length"], ":", [".", "set", "size"]]],
+        ["let", "dbMap", [".call", "LEXICAL_INDEX_CACHE", "get", "database"]],
+        [
+          "if",
+          ["=", "dbMap", ["undefined"]],
+          [
+            "begin",
+            ["set!", "dbMap", ["new", "Map<string, CachedLexicalIndex>"]],
+            [".call", "LEXICAL_INDEX_CACHE", "set", "database", "dbMap"]
+          ]
+        ],
+        ["define", "existing", [".call", "dbMap", "get", "cacheKey"]],
+        ["if", ["and", ["not", ["=", "existing", ["undefined"]]], ["=", [".", "existing", "version"], "version"]], ["return", [".", "existing", "index"]]],
+        ["define", "index", ["new", "LexicalIndex", "analyzer"]],
+        [
+          "for-of",
+          "tuple",
+          [".call", "set", "values"],
+          ["if", ["and", "stringOnly", ["not", ["=", ["typeof", ["index", "tuple", ["as", ["index", "colIndices", 0], "number"]]], "string"]]], ["continue"]],
+          ["define", "parts", ["array/make"], "string[]"],
+          [
+            "for-of",
+            "colIdx",
+            "colIndices",
+            ["define", "piece", ["valueToIndexText", ["index", "tuple", "colIdx"]]],
+            ["if", ["number/greaterThan", [".", "piece", "length"], 0], [".call", "parts", "push", "piece"]]
+          ],
+          ["define", "primaryText", [".call", "parts", "join", " "]],
+          ["define", "docId", ["cond", [["=", "idIdx", ["undefined"]], "tuple"], ["else", ["index", "tuple", "idIdx"]]]],
+          [".call", "index", "addDocument", "docId", "primaryText", ["tupleToRow", "relation", "tuple"], "tuple"]
+        ],
+        [".call", "dbMap", "set", "cacheKey", { "index": "index", "version": "version" }],
+        ["return", "index"]
+      ]
+    },
+    {
+      "name": "guardSpilledSearch",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        ["allowSpilled", "boolean | undefined"]
+      ],
+      "returns": "Effect.Effect<void, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["and", [".call", [".", "database", "spines"], "has", "relationName"], ["not", ["=", "allowSpilled", true]]],
+          ["return", ["yield*", ["dbApiError", "db/search", "spilled relation", "relationName"]]]
+        ],
+        ["if", ["=", "allowSpilled", true], ["yield*", ["ensureSpinesHydrated", "database"]]]
+      ]
+    },
+    {
+      "name": "searchFulltext",
+      "doc": "Runs exact-scored, view-aware, excise-clean inverted full-text search over a relation via the cached `LexicalIndex`, returning ranked hits with highlighted snippets.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        ["queryText", "string"],
+        ["options", "SearchRelationOptions", {}]
+      ],
+      "returns": "Effect.Effect<readonly FtsSearchHit[], LogicError>",
+      "body": [
+        "effect/gen",
+        ["define", "relation", [".call", [".", "database", "relations"], "get", "relationName"]],
+        ["if", ["=", "relation", ["undefined"]], ["return", ["yield*", ["dbApiError", "db/search", "unknown relation", "relationName"]]]],
+        ["yield*", ["guardSpilledSearch", "database", "relationName", [".", "options", "allowSpilled"]]],
+        ["define", "colIndices", ["yield*", ["resolveColumnIndices", "relation", [".", "options", "columns"]]]],
+        ["define", "set", [".call", [".", "database", "facts"], "get", "relationName"]],
+        ["if", ["or", ["=", "set", ["undefined"]], ["=", [".", "set", "size"], 0]], ["return", ["array/make"]]],
+        ["define", "idx", ["getOrBuildLexicalIndex", "database", "relation", "set", "colIndices", "IDENTIFIER_ANALYZER", ["undefined"], false]],
+        ["return", [".call", "idx", "searchExactTfIdf", "queryText", { "limit": ["??", [".", "options", "limit"], 20], "snippetRadius": ["??", [".", "options", "snippetRadius"], 48] }]]
+      ]
+    },
+    {
+      "name": "resolveSearchAnalyzer",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["options", "SearchOptions"]
+      ],
+      "returns": "SearchAnalyzer",
+      "body": [
+        "return",
+        [
+          "as",
+          [
+            "object/spread",
+            ["kv", "kind", ["??", [".", "options", "analyzer"], "standard"]],
+            ["...", ["cond", [["=", [".", "options", "stopwords"], ["undefined"]], {}], ["else", { "stopwords": [".", "options", "stopwords"] }]]],
+            ["kv", "version", 1]
+          ],
+          "SearchAnalyzer"
         ]
       ]
     },
     {
-      "name": "populateRelationIndex",
+      "name": "executeLexicalSearch",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "database",
-          "LogicDatabase"
-        ],
-        [
-          "relationName",
-          "string"
-        ],
-        [
-          "columns",
-          "readonly string[]"
-        ],
-        [
-          "fieldIdx",
-          "number"
-        ],
-        [
-          "idIdx",
-          "number"
-        ],
-        [
-          "idx",
-          "SearchIndex"
-        ]
+        ["idx", "LexicalIndex"],
+        ["queryText", "string"],
+        ["options", "SearchOptions"]
       ],
-      "returns": "void",
+      "returns": "readonly SearchHit[]",
       "body": [
         "begin",
-        [
-          "define",
-          "rows",
-          [
-            ".call",
-            [
-              ".",
-              "database",
-              "facts"
-            ],
-            "get",
-            "relationName"
-          ]
-        ],
+        ["define", "useFuzzy", ["or", ["=", [".", "options", "mode"], "fuzzy"], ["number/greaterThan", ["??", [".", "options", "fuzziness"], 0], 0]]],
+        ["define", "lexicalHits", ["cond", ["useFuzzy", [".call", "idx", "searchFuzzy", "queryText", "options"]], ["else", [".call", "idx", "searchBm25", "queryText", "options"]]]],
+        ["define", "rrfLists", [".", "options", "rrf"]],
         [
           "if",
-          [
-            "=",
-            "rows",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return"
-            ]
-          ]
+          ["and", ["not", ["=", "rrfLists", ["undefined"]]], ["number/greaterThan", [".", "rrfLists", "length"], 0]],
+          ["return", ["fuseRrfLists", ["array/make", "lexicalHits", ["spread", "rrfLists"]], { "k": [".", "options", "rrfK"], "limit": [".", "options", "limit"], "weights": [".", "options", "rrfWeights"] }]]
         ],
-        [
-          "for-of",
-          "tuple",
-          [
-            ".call",
-            "rows",
-            "values"
-          ],
-          [
-            "define",
-            "text",
-            [
-              "index",
-              "tuple",
-              "fieldIdx"
-            ]
-          ],
-          [
-            "if",
-            [
-              "not",
-              [
-                "=",
-                [
-                  "typeof",
-                  "text"
-                ],
-                "string"
-              ]
-            ],
-            [
-              "begin",
-              [
-                "continue"
-              ]
-            ]
-          ],
-          [
-            "define",
-            "row",
-            [
-              "as",
-              [
-                "object/spread"
-              ],
-              "Record<string, unknown>"
-            ]
-          ],
-          [
-            "for",
-            [
-              "let",
-              "ci",
-              0
-            ],
-            [
-              "number/lessThan",
-              "ci",
-              [
-                ".",
-                "columns",
-                "length"
-              ]
-            ],
-            [
-              "set!",
-              "ci",
-              [
-                "number/add",
-                "ci",
-                1
-              ]
-            ],
-            [
-              "set-index!",
-              "row",
-              [
-                "as",
-                [
-                  "index",
-                  "columns",
-                  "ci"
-                ],
-                "string"
-              ],
-              [
-                "index",
-                "tuple",
-                "ci"
-              ]
-            ]
-          ],
-          [
-            ".call",
-            "idx",
-            "addDocument",
-            [
-              "index",
-              "tuple",
-              "idIdx"
-            ],
-            "text",
-            "row"
-          ]
-        ]
+        ["return", "lexicalHits"]
       ]
     },
     {
       "name": "searchRelation",
-      "doc": "Evaluates BM25, Levenshtein fuzzy, or hybrid RRF search over `relationName` column `fieldName` inside `database`.",
+      "doc": "Evaluates cached BM25 (active Block-Max WAND), Levenshtein OSA fuzzy, or hybrid RRF search over `relationName` column `fieldName` inside `database`.",
       "export": true,
       "runtimeOnly": true,
       "params": [
-        [
-          "database",
-          "LogicDatabase"
-        ],
-        [
-          "relationName",
-          "string"
-        ],
-        [
-          "fieldName",
-          "string"
-        ],
-        [
-          "queryText",
-          "string"
-        ],
-        [
-          "options",
-          "SearchOptions",
-          [
-            "object/spread"
-          ]
-        ]
+        ["database", "LogicDatabase"],
+        ["relationName", "string"],
+        ["fieldName", "string"],
+        ["queryText", "string"],
+        ["options", "SearchOptions", {}]
       ],
       "returns": "Effect.Effect<readonly SearchHit[], LogicError>",
       "body": [
-        "begin",
-        [
-          "define",
-          "info",
-          [
-            ".call",
-            [
-              ".",
-              "database",
-              "relations"
-            ],
-            "get",
-            "relationName"
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "info",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                ".call",
-                "Effect",
-                "fail",
-                [
-                  "new",
-                  "LogicError",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "message",
-                      [
-                        "relationNotDeclaredMsg",
-                        "relationName"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "fieldIdx",
-          [
-            ".call",
-            [
-              ".",
-              "info",
-              "columns"
-            ],
-            "indexOf",
-            "fieldName"
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/lessThan",
-            "fieldIdx",
-            0
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "dbApiError",
-                [
-                  "quote",
-                  "db/search"
-                ],
-                [
-                  "quote",
-                  "missing column"
-                ],
-                "fieldName"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "idIdx",
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "info",
-                  "key"
-                ],
-                [
-                  "undefined"
-                ]
-              ],
-              0
-            ],
-            [
-              "else",
-              [
-                "??",
-                [
-                  "index",
-                  [
-                    ".",
-                    "info",
-                    "key"
-                  ],
-                  0
-                ],
-                0
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "analyzer",
-          [
-            "as",
-            [
-              "object/spread",
-              [
-                "kv",
-                "kind",
-                [
-                  "??",
-                  [
-                    ".",
-                    "options",
-                    "analyzer"
-                  ],
-                  "standard"
-                ]
-              ],
-              [
-                "...",
-                [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      [
-                        ".",
-                        "options",
-                        "stopwords"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    [
-                      "object/spread"
-                    ]
-                  ],
-                  [
-                    "else",
-                    [
-                      "object/spread",
-                      [
-                        "kv",
-                        "stopwords",
-                        [
-                          ".",
-                          "options",
-                          "stopwords"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "kv",
-                "version",
-                1
-              ]
-            ],
-            "SearchAnalyzer"
-          ]
-        ],
-        [
-          "define",
-          "idx",
-          [
-            "new",
-            "SearchIndex",
-            "analyzer"
-          ]
-        ],
-        [
-          "populateRelationIndex",
-          "database",
-          "relationName",
-          [
-            ".",
-            "info",
-            "columns"
-          ],
-          "fieldIdx",
-          "idIdx",
-          "idx"
-        ],
-        [
-          "define",
-          "useFuzzy",
-          [
-            "or",
-            [
-              "=",
-              [
-                ".",
-                "options",
-                "mode"
-              ],
-              "fuzzy"
-            ],
-            [
-              "number/greaterThan",
-              [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "fuzziness"
-                ],
-                0
-              ],
-              0
-            ]
-          ]
-        ],
-        [
-          "define",
-          "lexicalHits",
-          [
-            "cond",
-            [
-              "useFuzzy",
-              [
-                ".call",
-                "idx",
-                "searchFuzzy",
-                "queryText",
-                "options"
-              ]
-            ],
-            [
-              "else",
-              [
-                ".call",
-                "idx",
-                "searchBm25",
-                "queryText",
-                "options"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/greaterThan",
-            [
-              "??",
-              [
-                "?.",
-                [
-                  ".",
-                  "options",
-                  "rrf"
-                ],
-                "length"
-              ],
-              0
-            ],
-            0
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                ".call",
-                "Effect",
-                "succeed",
-                [
-                  "fuseRrfLists",
-                  [
-                    "array/make",
-                    "lexicalHits",
-                    [
-                      "spread",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "options",
-                          "rrf"
-                        ],
-                        [
-                          "array/make"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "k",
-                      [
-                        ".",
-                        "options",
-                        "rrfK"
-                      ]
-                    ],
-                    [
-                      "kv",
-                      "limit",
-                      [
-                        ".",
-                        "options",
-                        "limit"
-                      ]
-                    ],
-                    [
-                      "kv",
-                      "weights",
-                      [
-                        ".",
-                        "options",
-                        "rrfWeights"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            ".call",
-            "Effect",
-            "succeed",
-            "lexicalHits"
-          ]
-        ]
+        "effect/gen",
+        ["define", "info", [".call", [".", "database", "relations"], "get", "relationName"]],
+        ["if", ["=", "info", ["undefined"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "LogicError", { "message": ["relationNotDeclaredMsg", "relationName"] }]]]]],
+        ["yield*", ["guardSpilledSearch", "database", "relationName", [".", "options", "allowSpilled"]]],
+        ["define", "fieldIdx", [".call", [".", "info", "columns"], "indexOf", "fieldName"]],
+        ["if", ["number/lessThan", "fieldIdx", 0], ["return", ["yield*", ["dbApiError", "db/search", "missing column", "fieldName"]]]],
+        ["define", "idIdx", ["cond", [["=", [".", "info", "key"], ["undefined"]], 0], ["else", ["??", ["index", [".", "info", "key"], 0], 0]]]],
+        ["define", "analyzer", ["resolveSearchAnalyzer", "options"]],
+        ["define", "set", [".call", [".", "database", "facts"], "get", "relationName"]],
+        ["define", "idx", ["cond", [["or", ["=", "set", ["undefined"]], ["=", [".", "set", "size"], 0]], ["new", "LexicalIndex", "analyzer"]], ["else", ["getOrBuildLexicalIndex", "database", "info", "set", ["array/make", "fieldIdx"], "analyzer", "idIdx", true]]]],
+        ["return", ["executeLexicalSearch", "idx", "queryText", "options"]]
       ]
     }
   ],
   "classes": [
     {
-      "name": "SearchIndex",
-      "doc": "In-memory inverted index with versioned analyzers, block-max WAND BM25 scoring, and Levenshtein OSA fuzzy expansion.",
+      "name": "LexicalIndex",
+      "doc": "Unified in-memory inverted lexical index with pluggable analyzers, exact integer TF-IDF + snippets, active Block-Max WAND BM25 scoring, and bounded OSA fuzzy search.",
+      "export": true,
       "afterFunctions": true,
       "fields": [
         {
@@ -2171,28 +1115,25 @@
           "name": "docs",
           "modifiers": "private readonly",
           "type": "IndexedDoc[]",
-          "init": [
-            "array/make"
-          ]
+          "init": ["array/make"]
         },
         {
           "name": "postings",
           "modifiers": "private readonly",
-          "init": [
-            "new",
-            "Map<string, Map<number, number>>"
-          ]
+          "init": ["new", "Map<string, Map<number, number>>"]
         },
         {
           "name": "blocks",
           "modifiers": "private readonly",
-          "init": [
-            "new",
-            "Map<string, readonly PostingBlock[]>"
-          ]
+          "init": ["new", "Map<string, readonly PostingBlock[]>"]
         },
         {
           "name": "totalLength",
+          "modifiers": "private",
+          "init": 0
+        },
+        {
+          "name": "wandSkippedBlocks",
           "modifiers": "private",
           "init": 0
         }
@@ -2202,36 +1143,11 @@
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            [
-              "analyzer",
-              "SearchAnalyzer",
-              [
-                "object/spread",
-                [
-                  "kv",
-                  "kind",
-                  [
-                    "as",
-                    "standard",
-                    "const"
-                  ]
-                ],
-                [
-                  "kv",
-                  "version",
-                  1
-                ]
-              ]
-            ]
+            ["analyzer", "SearchAnalyzer", { "kind": ["as", "standard", "const"], "version": 1 }]
           ],
           "body": [
             "begin",
-            [
-              "set-prop!",
-              "this",
-              "analyzer",
-              "analyzer"
-            ]
+            ["set-prop!", "this", "analyzer", "analyzer"]
           ]
         },
         {
@@ -2240,19 +1156,8 @@
           "params": [],
           "returns": "number",
           "body": [
-            "begin",
-            [
-              "return",
-              [
-                ".",
-                [
-                  ".",
-                  "this",
-                  "docs"
-                ],
-                "length"
-              ]
-            ]
+            "return",
+            [".", [".", "this", "docs"], "length"]
           ]
         },
         {
@@ -2261,1262 +1166,373 @@
           "params": [],
           "returns": "number",
           "body": [
-            "begin",
+            "return",
             [
-              "return",
-              [
-                "cond",
-                [
-                  [
-                    "=",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "this",
-                        "docs"
-                      ],
-                      "length"
-                    ],
-                    0
-                  ],
-                  0
-                ],
-                [
-                  "else",
-                  [
-                    "number/divide",
-                    [
-                      ".",
-                      "this",
-                      "totalLength"
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "this",
-                        "docs"
-                      ],
-                      "length"
-                    ]
-                  ]
-                ]
-              ]
+              "cond",
+              [["=", [".", [".", "this", "docs"], "length"], 0], 0],
+              ["else", ["number/divide", [".", "this", "totalLength"], [".", [".", "this", "docs"], "length"]]]
             ]
+          ]
+        },
+        {
+          "kind": "get",
+          "name": "lastWandSkippedBlocks",
+          "doc": "Number of posting blocks skipped by active Block-Max WAND pruning during the most recent `searchBm25` call.",
+          "params": [],
+          "returns": "number",
+          "body": [
+            "return",
+            [".", "this", "wandSkippedBlocks"]
           ]
         },
         {
           "name": "addDocument",
           "params": [
-            [
-              "id",
-              "unknown"
-            ],
-            [
-              "text",
-              "string"
-            ],
-            [
-              "row",
-              "Readonly<Record<string, unknown>>",
-              [
-                "object/spread"
-              ]
-            ]
+            ["id", "unknown"],
+            ["text", "string"],
+            ["row", "Readonly<Record<string, unknown>>", {}],
+            ["tuple?", "Tuple"]
           ],
           "returns": "void",
           "body": [
             "begin",
-            [
-              "define",
-              "tokens",
-              [
-                "tokenizeText",
-                "text",
-                [
-                  ".",
-                  "this",
-                  "analyzer"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "docIdx",
-              [
-                ".",
-                [
-                  ".",
-                  "this",
-                  "docs"
-                ],
-                "length"
-              ]
-            ],
+            ["define", "tokens", ["tokenizeText", "text", [".", "this", "analyzer"]]],
+            ["define", "docIdx", [".", [".", "this", "docs"], "length"]],
             [
               ".call",
-              [
-                ".",
-                "this",
-                "docs"
-              ],
+              [".", "this", "docs"],
               "push",
               [
                 "object/spread",
-                [
-                  "kv",
-                  "docIdx",
-                  "docIdx"
-                ],
-                [
-                  "kv",
-                  "id",
-                  "id"
-                ],
-                [
-                  "kv",
-                  "idKey",
-                  [
-                    "valueKey",
-                    "id"
-                  ]
-                ],
-                [
-                  "kv",
-                  "length",
-                  [
-                    ".",
-                    "tokens",
-                    "length"
-                  ]
-                ],
-                [
-                  "kv",
-                  "row",
-                  "row"
-                ]
+                ["kv", "docIdx", "docIdx"],
+                ["kv", "id", "id"],
+                ["kv", "idKey", ["valueKey", "id"]],
+                ["kv", "length", [".", "tokens", "length"]],
+                ["kv", "primaryText", "text"],
+                ["kv", "row", "row"],
+                ["...", ["cond", [["=", "tuple", ["undefined"]], {}], ["else", { "tuple": "tuple" }]]]
               ]
             ],
-            [
-              "set-prop!",
-              "this",
-              "totalLength",
-              [
-                "number/add",
-                [
-                  ".",
-                  "this",
-                  "totalLength"
-                ],
-                [
-                  ".",
-                  "tokens",
-                  "length"
-                ]
-              ]
-            ],
+            ["set-prop!", "this", "totalLength", ["number/add", [".", "this", "totalLength"], [".", "tokens", "length"]]],
             [
               "for-of",
               "tok",
               "tokens",
-              [
-                "define",
-                "bucket",
-                [
-                  "getOrSet",
-                  [
-                    ".",
-                    "this",
-                    "postings"
-                  ],
-                  "tok",
-                  [
-                    "lambda",
-                    [],
-                    [
-                      "new",
-                      "Map<number, number>"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                ".call",
-                "bucket",
-                "set",
-                "docIdx",
-                [
-                  "number/add",
-                  [
-                    "??",
-                    [
-                      ".call",
-                      "bucket",
-                      "get",
-                      "docIdx"
-                    ],
-                    0
-                  ],
-                  1
-                ]
-              ]
+              ["define", "bucket", ["getOrSet", [".", "this", "postings"], "tok", ["lambda", [], ["new", "Map<number, number>"]]]],
+              [".call", "bucket", "set", "docIdx", ["number/add", ["??", [".call", "bucket", "get", "docIdx"], 0], 1]]
             ],
-            [
-              ".call",
-              [
-                ".",
-                "this",
-                "blocks"
-              ],
-              "clear"
-            ]
+            [".call", [".", "this", "blocks"], "clear"]
           ]
         },
         {
-          "name": "blocksFor",
           "modifiers": "private",
+          "name": "blocksFor",
           "params": [
-            [
-              "term",
-              "string"
-            ]
+            ["term", "string"]
           ],
           "returns": "readonly PostingBlock[]",
           "body": [
             "begin",
-            [
-              "define",
-              "cached",
-              [
-                ".call",
-                [
-                  ".",
-                  "this",
-                  "blocks"
-                ],
-                "get",
-                "term"
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  "cached",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "return",
-                  "cached"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "bucket",
-              [
-                ".call",
-                [
-                  ".",
-                  "this",
-                  "postings"
-                ],
-                "get",
-                "term"
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "bucket",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "return",
-                  [
-                    "array/make"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "built",
-              [
-                "buildBlocks",
-                [
-                  "array/make",
-                  [
-                    "spread",
-                    [
-                      ".call",
-                      "bucket",
-                      "entries"
-                    ]
-                  ]
-                ],
-                [
-                  ".",
-                  "this",
-                  "docs"
-                ]
-              ]
-            ],
-            [
-              ".call",
-              [
-                ".",
-                "this",
-                "blocks"
-              ],
-              "set",
-              "term",
-              "built"
-            ],
-            [
-              "return",
-              "built"
-            ]
+            ["define", "cached", [".call", [".", "this", "blocks"], "get", "term"]],
+            ["if", ["not", ["=", "cached", ["undefined"]]], ["return", "cached"]],
+            ["define", "bucket", [".call", [".", "this", "postings"], "get", "term"]],
+            ["if", ["=", "bucket", ["undefined"]], ["return", ["array/make"]]],
+            ["define", "built", ["buildBlocks", ["array/make", ["spread", [".call", "bucket", "entries"]]], [".", "this", "docs"]]],
+            [".call", [".", "this", "blocks"], "set", "term", "built"],
+            ["return", "built"]
           ]
         },
         {
-          "name": "scoreTermBlocks",
           "modifiers": "private",
-          "params": [
-            [
-              "term",
-              "string"
-            ],
-            [
-              "idf",
-              "number"
-            ],
-            [
-              "avgdl",
-              "number"
-            ],
-            [
-              "k1",
-              "number"
-            ],
-            [
-              "b",
-              "number"
-            ],
-            [
-              "floor",
-              "number"
-            ],
-            [
-              "singleTerm",
-              "boolean"
-            ],
-            [
-              "scores",
-              "Map<number, number>"
-            ],
-            [
-              "matched",
-              "Map<number, Set<string>>"
-            ]
-          ],
-          "returns": "void",
-          "body": [
-            "begin",
-            [
-              "define",
-              "termBlocks",
-              [
-                ".call",
-                "this",
-                "blocksFor",
-                "term"
-              ]
-            ],
-            [
-              "for-of",
-              "blk",
-              "termBlocks",
-              [
-                "define",
-                "ceil",
-                [
-                  "number/multiply",
-                  "idf",
-                  [
-                    "bm25TfNorm",
-                    [
-                      ".",
-                      "blk",
-                      "maxTf"
-                    ],
-                    [
-                      ".",
-                      "blk",
-                      "minLen"
-                    ],
-                    "avgdl",
-                    "k1",
-                    "b"
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "and",
-                  "singleTerm",
-                  [
-                    "number/lessThanOrEqualTo",
-                    "ceil",
-                    "floor"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "continue"
-                  ]
-                ]
-              ],
-              [
-                "for-of",
-                [
-                  "docIdx",
-                  "tf"
-                ],
-                [
-                  ".",
-                  "blk",
-                  "docs"
-                ],
-                [
-                  "define",
-                  "docLen",
-                  [
-                    "??",
-                    [
-                      "?.",
-                      [
-                        "index",
-                        [
-                          ".",
-                          "this",
-                          "docs"
-                        ],
-                        "docIdx"
-                      ],
-                      "length"
-                    ],
-                    1
-                  ]
-                ],
-                [
-                  "define",
-                  "s",
-                  [
-                    "number/multiply",
-                    "idf",
-                    [
-                      "bm25TfNorm",
-                      "tf",
-                      "docLen",
-                      "avgdl",
-                      "k1",
-                      "b"
-                    ]
-                  ]
-                ],
-                [
-                  ".call",
-                  "scores",
-                  "set",
-                  "docIdx",
-                  [
-                    "number/add",
-                    [
-                      "??",
-                      [
-                        ".call",
-                        "scores",
-                        "get",
-                        "docIdx"
-                      ],
-                      0
-                    ],
-                    "s"
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    "getOrSet",
-                    "matched",
-                    "docIdx",
-                    [
-                      "lambda",
-                      [],
-                      [
-                        "new",
-                        "Set<string>"
-                      ]
-                    ]
-                  ],
-                  "add",
-                  "term"
-                ]
-              ]
-            ]
-          ]
-        },
-        {
           "name": "collectHits",
-          "modifiers": "private",
           "params": [
-            [
-              "scores",
-              "ReadonlyMap<number, number>"
-            ],
-            [
-              "matched",
-              "ReadonlyMap<number, ReadonlySet<string>>"
-            ],
-            [
-              "limit",
-              "number"
-            ]
+            ["scores", "ReadonlyMap<number, number>"],
+            ["matched", "ReadonlyMap<number, ReadonlySet<string>>"],
+            ["limit", "number"]
           ],
           "returns": "readonly SearchHit[]",
           "body": [
             "begin",
-            [
-              "define",
-              "hits",
-              [
-                "as",
-                [
-                  "array/make"
-                ],
-                "SearchHit[]"
-              ]
-            ],
+            ["define", "hits", ["as", ["array/make"], "SearchHit[]"]],
             [
               "for-of",
-              [
-                "docIdx",
-                "score"
-              ],
+              ["docIdx", "score"],
               "scores",
-              [
-                "define",
-                "doc",
-                [
-                  "index",
-                  [
-                    ".",
-                    "this",
-                    "docs"
-                  ],
-                  "docIdx"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "=",
-                  "doc",
-                  [
-                    "undefined"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "continue"
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "terms",
-                [
-                  ".call",
-                  "matched",
-                  "get",
-                  "docIdx"
-                ]
-              ],
-              [
-                ".call",
-                "hits",
-                "push",
-                [
-                  "object/spread",
-                  [
-                    "kv",
-                    "id",
-                    [
-                      ".",
-                      "doc",
-                      "id"
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "matchedTerms",
-                    [
-                      "cond",
-                      [
-                        [
-                          "=",
-                          "terms",
-                          [
-                            "undefined"
-                          ]
-                        ],
-                        [
-                          "array/make"
-                        ]
-                      ],
-                      [
-                        "else",
-                        [
-                          ".call",
-                          [
-                            "array/make",
-                            [
-                              "spread",
-                              "terms"
-                            ]
-                          ],
-                          "sort"
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "row",
-                    [
-                      ".",
-                      "doc",
-                      "row"
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "score",
-                    [
-                      "roundScore",
-                      "score"
-                    ]
-                  ]
-                ]
-              ]
+              ["define", "doc", ["index", [".", "this", "docs"], "docIdx"]],
+              ["if", ["=", "doc", ["undefined"]], ["continue"]],
+              ["define", "terms", [".call", "matched", "get", "docIdx"]],
+              [".call", "hits", "push", { "id": [".", "doc", "id"], "matchedTerms": ["cond", [["=", "terms", ["undefined"]], ["array/make"]], ["else", [".call", ["array/make", ["spread", "terms"]], "sort"]]], "row": [".", "doc", "row"], "score": ["roundScore", "score"] }]
             ],
-            [
-              ".call",
-              "hits",
-              "sort",
-              "compareHits"
-            ],
-            [
-              "return",
-              [
-                ".call",
-                "hits",
-                "slice",
-                0,
-                "limit"
-              ]
-            ]
+            [".call", "hits", "sort", "compareHits"],
+            ["return", [".call", "hits", "slice", 0, "limit"]]
           ]
         },
         {
-          "doc": "BM25 lexical search with namespace-level IDF/avgdl and block-max WAND block pruning.",
+          "modifiers": "private",
+          "name": "scorePivotDoc",
+          "params": [
+            ["cursors", "WandCursor[]"],
+            ["pivotDoc", "number"],
+            ["avgdl", "number"],
+            ["k1", "number"],
+            ["b", "number"]
+          ],
+          "returns": "{ readonly alive: WandCursor[]; readonly matched: readonly string[]; readonly score: number }",
+          "body": [
+            "begin",
+            ["define", "docLen", ["??", ["?.", ["index", [".", "this", "docs"], "pivotDoc"], "length"], 1]],
+            ["let", "score", 0],
+            ["define", "matched", ["as", ["array/make"], "string[]"]],
+            ["define", "alive", ["as", ["array/make"], "WandCursor[]"]],
+            [
+              "for-of",
+              "c",
+              "cursors",
+              [
+                "if",
+                ["=", [".", "c", "docId"], "pivotDoc"],
+                [
+                  "begin",
+                  ["set!", "score", ["number/add", "score", ["number/multiply", [".", "c", "idf"], ["bm25TfNorm", [".", "c", "tf"], "docLen", "avgdl", "k1", "b"]]]],
+                  [".call", "matched", "push", [".", "c", "term"]],
+                  ["if", ["advanceWandCursorOne", "c"], [".call", "alive", "push", "c"]]
+                ],
+                [".call", "alive", "push", "c"]
+              ]
+            ],
+            [".call", "matched", "sort"],
+            ["return", { "alive": "alive", "matched": "matched", "score": "score" }]
+          ]
+        },
+        {
+          "doc": "Deterministic exact integer TF-IDF search with `[[term]]` snippets (zero floating-point logarithms).",
+          "name": "searchExactTfIdf",
+          "params": [
+            ["queryText", "string"],
+            ["options", "{ readonly limit?: number; readonly snippetRadius?: number }", {}]
+          ],
+          "returns": "readonly FtsSearchHit[]",
+          "body": [
+            "begin",
+            ["define", "queryTokens", ["tokenizeText", "queryText", [".", "this", "analyzer"]]],
+            ["if", ["or", ["=", [".", "queryTokens", "length"], 0], ["=", [".", [".", "this", "docs"], "length"], 0]], ["return", ["array/make"]]],
+            ["define", "uniqueTerms", ["new", "Set", "queryTokens"]],
+            ["define", "scores", ["new", "Map<number, number>"]],
+            ["define", "matchedTerms", ["new", "Map<number, Set<string>>"]],
+            ["define", "docCount", [".", [".", "this", "docs"], "length"]],
+            [
+              "for-of",
+              "term",
+              "uniqueTerms",
+              ["define", "pm", [".call", [".", "this", "postings"], "get", "term"]],
+              [
+                "if",
+                ["not", ["=", "pm", ["undefined"]]],
+                [
+                  "begin",
+                  ["define", "df", [".", "pm", "size"]],
+                  [
+                    "for-of",
+                    ["docId", "tf"],
+                    "pm",
+                    ["define", "contrib", ["ftsTermScore", "tf", "df", "docCount"]],
+                    [".call", "scores", "set", "docId", ["number/add", ["??", [".call", "scores", "get", "docId"], 0], "contrib"]],
+                    [".call", ["getOrSet", "matchedTerms", "docId", ["lambda", [], ["new", "Set<string>"]]], "add", "term"]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "candidates", ["as", ["array/make"], "{ readonly doc: IndexedDoc; readonly matches: readonly string[]; readonly score: number }[]"]],
+            [
+              "for-of",
+              ["docId", "score"],
+              "scores",
+              ["define", "doc", ["index", [".", "this", "docs"], "docId"]],
+              [
+                "if",
+                ["not", ["=", "doc", ["undefined"]]],
+                [
+                  "begin",
+                  ["define", "ms", [".call", "matchedTerms", "get", "docId"]],
+                  ["define", "matchList", ["cond", [["=", "ms", ["undefined"]], ["array/make"]], ["else", [".call", ["array/make", ["spread", "ms"]], "sort"]]]],
+                  [".call", "candidates", "push", { "doc": "doc", "matches": "matchList", "score": "score" }]
+                ]
+              ]
+            ],
+            [".call", "candidates", "sort", ["lambda", ["a", "b"], ["cond", [["not", ["=", [".", "b", "score"], [".", "a", "score"]]], ["number/subtract", [".", "b", "score"], [".", "a", "score"]]], ["else", [".call", [".", [".", "a", "doc"], "idKey"], "localeCompare", [".", [".", "b", "doc"], "idKey"]]]]]],
+            ["define", "limit", ["??", [".", "options", "limit"], 20]],
+            ["define", "radius", ["??", [".", "options", "snippetRadius"], 48]],
+            ["define", "sliced", ["cond", [["number/greaterThanOrEqualTo", "limit", 0], [".call", "candidates", "slice", 0, "limit"]], ["else", "candidates"]]],
+            ["define", "hits", ["as", ["array/make"], "FtsSearchHit[]"]],
+            [
+              "for-of",
+              "c",
+              "sliced",
+              [".call", "hits", "push", { "matches": [".", "c", "matches"], "row": [".", [".", "c", "doc"], "row"], "score": [".", "c", "score"], "snippet": ["buildSnippet", [".", [".", "c", "doc"], "primaryText"], "uniqueTerms", "radius"] }]
+            ],
+            ["return", "hits"]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "initWandCursors",
+          "params": [
+            ["terms", "readonly string[]"],
+            ["nDocs", "number"],
+            ["avgdl", "number"],
+            ["k1", "number"],
+            ["b", "number"]
+          ],
+          "returns": "WandCursor[]",
+          "body": [
+            "begin",
+            ["define", "cursors", ["as", ["array/make"], "WandCursor[]"]],
+            [
+              "for-of",
+              "term",
+              "terms",
+              ["define", "bucket", [".call", [".", "this", "postings"], "get", "term"]],
+              ["if", ["=", "bucket", ["undefined"]], ["continue"]],
+              ["define", "idf", ["bm25Idf", "nDocs", [".", "bucket", "size"]]],
+              ["define", "cur", ["makeWandCursor", "term", "idf", [".call", "this", "blocksFor", "term"], "avgdl", "k1", "b"]],
+              ["if", ["not", ["=", "cur", ["undefined"]]], [".call", "cursors", "push", "cur"]]
+            ],
+            ["return", "cursors"]
+          ]
+        },
+        {
+          "doc": "BM25 lexical search with namespace-level IDF/avgdl and active top-k Block-Max WAND block pruning.",
           "name": "searchBm25",
           "params": [
-            [
-              "queryText",
-              "string"
-            ],
-            [
-              "options",
-              "SearchOptions",
-              [
-                "object/spread"
-              ]
-            ]
+            ["queryText", "string"],
+            ["options", "SearchOptions", {}]
           ],
           "returns": "readonly SearchHit[]",
           "body": [
             "begin",
+            ["set-prop!", "this", "wandSkippedBlocks", 0],
+            ["define", "terms", ["array/make", ["spread", ["new", "Set<string>", ["tokenizeText", "queryText", [".", "this", "analyzer"]]]]]],
+            ["if", ["or", ["=", [".", "terms", "length"], 0], ["=", [".", [".", "this", "docs"], "length"], 0]], ["return", ["array/make"]]],
+            ["define", "limit", ["clampSearchLimit", ["??", [".", "options", "limit"], "DEFAULT_SEARCH_LIMIT"]]],
+            ["define", "k1", ["??", [".", "options", "k1"], "DEFAULT_BM25_K1"]],
+            ["define", "b", ["??", [".", "options", "b"], "DEFAULT_BM25_B"]],
+            ["define", "avgdl", [".", "this", "avgDocLength"]],
+            ["let", "cursors", [".call", "this", "initWandCursors", "terms", [".", [".", "this", "docs"], "length"], "avgdl", "k1", "b"]],
+            ["define", "topK", ["as", ["array/make"], "TopKEntry[]"]],
+            ["define", "skipped", { "count": 0 }],
+            ["let", "threshold", 0],
             [
-              "define",
-              "terms",
+              "while",
+              ["number/greaterThan", [".", "cursors", "length"], 0],
+              [".call", "cursors", "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "a", "docId"], [".", "b", "docId"]]]],
+              ["define", "pivotIdx", ["findWandPivot", "cursors", "threshold"]],
               [
-                "array/make",
+                "if",
+                ["number/lessThan", "pivotIdx", 0],
                 [
-                  "spread",
-                  [
-                    "new",
-                    "Set<string>",
-                    [
-                      "tokenizeText",
-                      "queryText",
-                      [
-                        ".",
-                        "this",
-                        "analyzer"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "or",
-                [
-                  "=",
-                  [
-                    ".",
-                    "terms",
-                    "length"
-                  ],
-                  0
-                ],
-                [
-                  "=",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "this",
-                      "docs"
-                    ],
-                    "length"
-                  ],
-                  0
+                  "begin",
+                  ["set-prop!", "skipped", "count", ["number/add", [".", "skipped", "count"], ["countRemainingBlocks", "cursors"]]],
+                  ["break"]
                 ]
               ],
+              ["define", "pivotDoc", [".", ["as", ["index", "cursors", "pivotIdx"], "WandCursor"], "docId"]],
+              ["define-destr", "{ bmUpper, minBlockEnd }", ["bmUpper", "minBlockEnd"], ["blockUpperBoundAt", "cursors", "pivotIdx", "pivotDoc"]],
               [
-                "begin",
+                "if",
+                ["wandCanSkipBlock", "bmUpper", "threshold"],
                 [
-                  "return",
-                  [
-                    "array/make"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "limit",
-              [
-                "clampSearchLimit",
-                [
-                  "??",
-                  [
-                    ".",
-                    "options",
-                    "limit"
-                  ],
-                  "DEFAULT_SEARCH_LIMIT"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "k1",
-              [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "k1"
-                ],
-                "DEFAULT_BM25_K1"
-              ]
-            ],
-            [
-              "define",
-              "b",
-              [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "b"
-                ],
-                "DEFAULT_BM25_B"
-              ]
-            ],
-            [
-              "define",
-              "avgdl",
-              [
-                ".",
-                "this",
-                "avgDocLength"
-              ]
-            ],
-            [
-              "define",
-              "nDocs",
-              [
-                ".",
-                [
-                  ".",
-                  "this",
-                  "docs"
-                ],
-                "length"
-              ]
-            ],
-            [
-              "define",
-              "scores",
-              [
-                "new",
-                "Map<number, number>"
-              ]
-            ],
-            [
-              "define",
-              "matched",
-              [
-                "new",
-                "Map<number, Set<string>>"
-              ]
-            ],
-            [
-              "define",
-              "singleTerm",
-              [
-                "=",
-                [
-                  ".",
-                  "terms",
-                  "length"
-                ],
-                1
-              ]
-            ],
-            [
-              "for-of",
-              "term",
-              "terms",
-              [
-                "define",
-                "bucket",
-                [
-                  ".call",
-                  [
-                    ".",
-                    "this",
-                    "postings"
-                  ],
-                  "get",
-                  "term"
+                  "begin",
+                  ["set!", "cursors", ["advanceCursorsPast", "cursors", ["computeWandSkipTarget", "cursors", "pivotIdx", "minBlockEnd"], "skipped"]],
+                  ["continue"]
                 ]
               ],
               [
                 "if",
-                [
-                  "=",
-                  "bucket",
-                  [
-                    "undefined"
-                  ]
-                ],
+                ["=", [".", ["as", ["index", "cursors", 0], "WandCursor"], "docId"], "pivotDoc"],
                 [
                   "begin",
-                  [
-                    "continue"
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "idf",
-                [
-                  "bm25Idf",
-                  "nDocs",
-                  [
-                    ".",
-                    "bucket",
-                    "size"
-                  ]
-                ]
-              ],
-              [
-                ".call",
-                "this",
-                "scoreTermBlocks",
-                "term",
-                "idf",
-                "avgdl",
-                "k1",
-                "b",
-                0,
-                "singleTerm",
-                "scores",
-                "matched"
+                  ["define", "scored", [".call", "this", "scorePivotDoc", "cursors", "pivotDoc", "avgdl", "k1", "b"]],
+                  ["define", "doc", ["index", [".", "this", "docs"], "pivotDoc"]],
+                  ["if", ["not", ["=", "doc", ["undefined"]]], ["set!", "threshold", ["recordTopKEntry", "topK", { "docIdx": "pivotDoc", "idKey": [".", "doc", "idKey"], "matched": [".", "scored", "matched"], "score": [".", "scored", "score"] }, "limit"]]],
+                  ["set!", "cursors", [".", "scored", "alive"]]
+                ],
+                ["set!", "cursors", ["advanceCursorsPast", "cursors", "pivotDoc", "skipped"]]
               ]
             ],
-            [
-              "return",
-              [
-                ".call",
-                "this",
-                "collectHits",
-                "scores",
-                "matched",
-                "limit"
-              ]
-            ]
+            ["set-prop!", "this", "wandSkippedBlocks", [".", "skipped", "count"]],
+            ["return", ["topKEntriesToHits", [".", "this", "docs"], "topK"]]
           ]
         },
         {
-          "doc": "Typo-tolerant fuzzy lexical search expanding each query token via Optimal String Alignment (0-2 edits) and scoring with tiered `fuzzyEditTierScore`.",
+          "doc": "Typo-tolerant fuzzy lexical search expanding each query token via bounded Optimal String Alignment (0-2 edits) and scoring with tiered `fuzzyEditTierScore`.",
           "name": "searchFuzzy",
           "params": [
-            [
-              "queryText",
-              "string"
-            ],
-            [
-              "options",
-              "SearchOptions",
-              [
-                "object/spread"
-              ]
-            ]
+            ["queryText", "string"],
+            ["options", "SearchOptions", {}]
           ],
           "returns": "readonly SearchHit[]",
           "body": [
             "begin",
-            [
-              "define",
-              "terms",
-              [
-                "array/make",
-                [
-                  "spread",
-                  [
-                    "new",
-                    "Set<string>",
-                    [
-                      "tokenizeText",
-                      "queryText",
-                      [
-                        ".",
-                        "this",
-                        "analyzer"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "or",
-                [
-                  "=",
-                  [
-                    ".",
-                    "terms",
-                    "length"
-                  ],
-                  0
-                ],
-                [
-                  "=",
-                  [
-                    ".",
-                    [
-                      ".",
-                      "this",
-                      "docs"
-                    ],
-                    "length"
-                  ],
-                  0
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "return",
-                  [
-                    "array/make"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "limit",
-              [
-                "clampSearchLimit",
-                [
-                  "??",
-                  [
-                    ".",
-                    "options",
-                    "limit"
-                  ],
-                  "DEFAULT_SEARCH_LIMIT"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "maxEdits",
-              [
-                "clampFuzziness",
-                [
-                  "??",
-                  [
-                    ".",
-                    "options",
-                    "fuzziness"
-                  ],
-                  1
-                ]
-              ]
-            ],
-            [
-              "define",
-              "k1",
-              [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "k1"
-                ],
-                "DEFAULT_BM25_K1"
-              ]
-            ],
-            [
-              "define",
-              "b",
-              [
-                "??",
-                [
-                  ".",
-                  "options",
-                  "b"
-                ],
-                "DEFAULT_BM25_B"
-              ]
-            ],
-            [
-              "define",
-              "avgdl",
-              [
-                ".",
-                "this",
-                "avgDocLength"
-              ]
-            ],
-            [
-              "define",
-              "scores",
-              [
-                "new",
-                "Map<number, number>"
-              ]
-            ],
-            [
-              "define",
-              "matched",
-              [
-                "new",
-                "Map<number, Set<string>>"
-              ]
-            ],
+            ["define", "terms", ["array/make", ["spread", ["new", "Set<string>", ["tokenizeText", "queryText", [".", "this", "analyzer"]]]]]],
+            ["if", ["or", ["=", [".", "terms", "length"], 0], ["=", [".", [".", "this", "docs"], "length"], 0]], ["return", ["array/make"]]],
+            ["define", "limit", ["clampSearchLimit", ["??", [".", "options", "limit"], "DEFAULT_SEARCH_LIMIT"]]],
+            ["define", "maxEdits", ["clampFuzziness", ["??", [".", "options", "fuzziness"], 1]]],
+            ["define", "k1", ["??", [".", "options", "k1"], "DEFAULT_BM25_K1"]],
+            ["define", "b", ["??", [".", "options", "b"], "DEFAULT_BM25_B"]],
+            ["define", "avgdl", [".", "this", "avgDocLength"]],
+            ["define", "scores", ["new", "Map<number, number>"]],
+            ["define", "matched", ["new", "Map<number, Set<string>>"]],
             [
               "for-of",
               "qTerm",
               "terms",
               [
                 "for-of",
-                [
-                  "vocabTerm",
-                  "bucket"
-                ],
-                [
-                  ".",
-                  "this",
-                  "postings"
-                ],
-                [
-                  "define",
-                  "edits",
-                  [
-                    "levenshteinOsa",
-                    "qTerm",
-                    "vocabTerm",
-                    "maxEdits"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "number/greaterThan",
-                    "edits",
-                    "maxEdits"
-                  ],
-                  [
-                    "begin",
-                    [
-                      "continue"
-                    ]
-                  ]
-                ],
+                ["vocabTerm", "bucket"],
+                [".", "this", "postings"],
+                ["define", "edits", ["editDistance", "qTerm", "vocabTerm", "maxEdits"]],
+                ["if", ["number/greaterThan", "edits", "maxEdits"], ["continue"]],
                 [
                   "for-of",
-                  [
-                    "docIdx",
-                    "tf"
-                  ],
+                  ["docIdx", "tf"],
                   "bucket",
-                  [
-                    "define",
-                    "docLen",
-                    [
-                      "??",
-                      [
-                        "?.",
-                        [
-                          "index",
-                          [
-                            ".",
-                            "this",
-                            "docs"
-                          ],
-                          "docIdx"
-                        ],
-                        "length"
-                      ],
-                      1
-                    ]
-                  ],
-                  [
-                    "define",
-                    "tfNorm",
-                    [
-                      "number/divide",
-                      [
-                        "bm25TfNorm",
-                        "tf",
-                        "docLen",
-                        "avgdl",
-                        "k1",
-                        "b"
-                      ],
-                      [
-                        "number/add",
-                        "k1",
-                        1.0001
-                      ]
-                    ]
-                  ],
-                  [
-                    "define",
-                    "s",
-                    [
-                      "fuzzyEditTierScore",
-                      "edits",
-                      "tfNorm"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "prev",
-                    [
-                      "??",
-                      [
-                        ".call",
-                        "scores",
-                        "get",
-                        "docIdx"
-                      ],
-                      0
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "number/greaterThan",
-                      "s",
-                      "prev"
-                    ],
-                    [
-                      "begin",
-                      [
-                        ".call",
-                        "scores",
-                        "set",
-                        "docIdx",
-                        "s"
-                      ]
-                    ]
-                  ],
-                  [
-                    ".call",
-                    [
-                      "getOrSet",
-                      "matched",
-                      "docIdx",
-                      [
-                        "lambda",
-                        [],
-                        [
-                          "new",
-                          "Set<string>"
-                        ]
-                      ]
-                    ],
-                    "add",
-                    "vocabTerm"
-                  ]
+                  ["define", "docLen", ["??", ["?.", ["index", [".", "this", "docs"], "docIdx"], "length"], 1]],
+                  ["define", "tfNorm", ["number/divide", ["bm25TfNorm", "tf", "docLen", "avgdl", "k1", "b"], ["number/add", "k1", 1.0001]]],
+                  ["define", "s", ["fuzzyEditTierScore", "edits", "tfNorm"]],
+                  ["define", "prev", ["??", [".call", "scores", "get", "docIdx"], 0]],
+                  ["if", ["number/greaterThan", "s", "prev"], [".call", "scores", "set", "docIdx", "s"]],
+                  [".call", ["getOrSet", "matched", "docIdx", ["lambda", [], ["new", "Set<string>"]]], "add", "vocabTerm"]
                 ]
               ]
             ],
-            [
-              "return",
-              [
-                ".call",
-                "this",
-                "collectHits",
-                "scores",
-                "matched",
-                "limit"
-              ]
-            ]
+            ["return", [".call", "this", "collectHits", "scores", "matched", "limit"]]
+          ]
+        },
+        {
+          "doc": "Unified search dispatch supporting `bm25` (default), `fuzzy`, and `exact-tfidf` modes.",
+          "name": "search",
+          "params": [
+            ["queryText", "string"],
+            ["options", "SearchOptions", {}]
+          ],
+          "returns": "readonly SearchHit[] | readonly FtsSearchHit[]",
+          "body": [
+            "begin",
+            ["if", ["=", [".", "options", "mode"], "exact-tfidf"], ["return", [".call", "this", "searchExactTfIdf", "queryText", { "limit": ["??", [".", "options", "limit"], 20], "snippetRadius": ["??", [".", "options", "snippetRadius"], 48] }]]],
+            ["if", ["or", ["=", [".", "options", "mode"], "fuzzy"], ["number/greaterThan", ["??", [".", "options", "fuzziness"], 0], 0]], ["return", [".call", "this", "searchFuzzy", "queryText", "options"]]],
+            ["return", [".call", "this", "searchBm25", "queryText", "options"]]
           ]
         }
       ]
+    },
+    {
+      "name": "SearchIndex",
+      "doc": "Compatibility subclass alias for `LexicalIndex`.",
+      "export": true,
+      "afterFunctions": true,
+      "extends": "LexicalIndex",
+      "fields": [],
+      "methods": []
     }
   ],
   "theorems": []

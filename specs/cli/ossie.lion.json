@@ -21,6 +21,13 @@
       "names": [
         "discoverForeignKeys"
       ]
+    },
+    {
+      "from": "./ossie-kernel.ts",
+      "names": [
+        "isYamlKeyword",
+        "isYamlScalar"
+      ]
     }
   ],
   "interfaces": {
@@ -67,50 +74,6 @@
         "regex",
         "^[A-Za-z_][A-Za-z0-9_./-]*$",
         ""
-      ]
-    },
-    {
-      "name": "YAML_KEYWORDS",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "new",
-        "Set",
-        [
-          "array/make",
-          [
-            "quote",
-            "false"
-          ],
-          [
-            "quote",
-            "no"
-          ],
-          [
-            "quote",
-            "null"
-          ],
-          [
-            "quote",
-            "off"
-          ],
-          [
-            "quote",
-            "on"
-          ],
-          [
-            "quote",
-            "true"
-          ],
-          [
-            "quote",
-            "yes"
-          ],
-          [
-            "quote",
-            "~"
-          ]
-        ]
       ]
     },
     {
@@ -243,14 +206,8 @@
               [
                 "not",
                 [
-                  ".call",
-                  "YAML_KEYWORDS",
-                  "has",
-                  [
-                    ".call",
-                    "text",
-                    "toLowerCase"
-                  ]
+                  "isYamlKeyword",
+                  "text"
                 ]
               ]
             ],
@@ -298,63 +255,8 @@
       "returns": "boolean",
       "runtimeOnly": true,
       "body": [
-        "or",
-        [
-          "or",
-          [
-            "or",
-            [
-              "or",
-              [
-                "=",
-                "value",
-                [
-                  "null"
-                ]
-              ],
-              [
-                "=",
-                "value",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                "value"
-              ],
-              [
-                "quote",
-                "string"
-              ]
-            ]
-          ],
-          [
-            "=",
-            [
-              "typeof",
-              "value"
-            ],
-            [
-              "quote",
-              "number"
-            ]
-          ]
-        ],
-        [
-          "=",
-          [
-            "typeof",
-            "value"
-          ],
-          [
-            "quote",
-            "boolean"
-          ]
-        ]
+        "isYamlScalar",
+        "value"
       ]
     },
     {

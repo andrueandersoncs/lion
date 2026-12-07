@@ -82,10 +82,24 @@
       ]
     },
     {
+      "from": "@/logic/spine-kernel",
+      "fromSpec": "specs/spine-kernel.lion.json",
+      "names": [
+        "zoneMayOverlap"
+      ]
+    },
+    {
       "from": "@/logic/terms",
       "names": [
         "valueKey",
         "write"
+      ]
+    },
+    {
+      "from": "@/numbers/exact",
+      "names": [
+        "isNumber",
+        "toNearest"
       ]
     },
     {
@@ -3033,6 +3047,151 @@
                         "seen",
                         "values"
                       ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "rangeLookup",
+          "doc": "Numeric range scan over column `position` in `[min, max]` backed directly by the lazy Prolly tree without hydrating the full relation.",
+          "params": [
+            [
+              "position",
+              "number"
+            ],
+            [
+              "min",
+              "number | undefined",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "max",
+              "number | undefined",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          "returns": "Effect.Effect<readonly Tuple[], LogicError>",
+          "body": [
+            "begin",
+            [
+              "define",
+              "qMin",
+              [
+                "??",
+                "min",
+                [
+                  ".",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "NEGATIVE_INFINITY"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "qMax",
+              [
+                "??",
+                "max",
+                [
+                  ".",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "POSITIVE_INFINITY"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "map",
+                [
+                  ".call",
+                  "this",
+                  "scan"
+                ],
+                [
+                  "lambda",
+                  [
+                    "rows"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "matched",
+                      [
+                        "array/make"
+                      ],
+                      "Tuple[]"
+                    ],
+                    [
+                      "for-of",
+                      "entry",
+                      "rows",
+                      [
+                        "define",
+                        "val",
+                        [
+                          "index",
+                          [
+                            ".",
+                            "entry",
+                            "tuple"
+                          ],
+                          "position"
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "and",
+                          [
+                            "isNumber",
+                            "val"
+                          ],
+                          [
+                            "zoneMayOverlap",
+                            [
+                              "toNearest",
+                              "val"
+                            ],
+                            [
+                              "toNearest",
+                              "val"
+                            ],
+                            "qMin",
+                            "qMax"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "matched",
+                          "push",
+                          [
+                            ".",
+                            "entry",
+                            "tuple"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      "matched"
                     ]
                   ]
                 ]

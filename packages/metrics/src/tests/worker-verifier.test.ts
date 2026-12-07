@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { LionRuntimeSession } from "@lionlang/cli/runtime";
 import { Arbitrary, Effect, Schema } from "effect";
-import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
 import { parseMergeQueueArgs } from "../../merge-queue.ts";
 import { parseWorkerArgs } from "../../worker.ts";
 import { REPOSITORY } from "../sources.ts";

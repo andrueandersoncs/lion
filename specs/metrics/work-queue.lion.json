@@ -11,7 +11,7 @@
       ]
     },
     {
-      "from": "../../cli/src/mcp.ts",
+      "from": "@lionlang/cli/runtime",
       "typeNames": [
         "LionRuntimeSession"
       ]
@@ -615,27 +615,89 @@
         [
           "define",
           "forms",
-          ["array/make"],
+          [
+            "array/make"
+          ],
           "unknown[]"
         ],
         [
           "if",
-          ["=", [".", "task", "expedited"], true],
+          [
+            "=",
+            [
+              ".",
+              "task",
+              "expedited"
+            ],
+            true
+          ],
           [
             "begin",
             [
               "if",
-              ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/task_expedite"]]],
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "session",
+                      "database"
+                    ],
+                    "relations"
+                  ],
+                  "has",
+                  [
+                    "quote",
+                    "work/task_expedite"
+                  ]
+                ]
+              ],
               [
                 ".call",
                 "forms",
                 "push",
                 [
                   "array/make",
-                  ["quote", "relation"],
-                  ["quote", "work/task_expedite"],
-                  ["array/make", ["quote", "task_id"], ["quote", "active"], ["quote", "reason"], ["quote", "updated_at"]],
-                  { "certified": true, "key": ["array/make", ["quote", "task_id"]] }
+                  [
+                    "quote",
+                    "relation"
+                  ],
+                  [
+                    "quote",
+                    "work/task_expedite"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "task_id"
+                    ],
+                    [
+                      "quote",
+                      "active"
+                    ],
+                    [
+                      "quote",
+                      "reason"
+                    ],
+                    [
+                      "quote",
+                      "updated_at"
+                    ]
+                  ],
+                  {
+                    "certified": true,
+                    "key": [
+                      "array/make",
+                      [
+                        "quote",
+                        "task_id"
+                      ]
+                    ]
+                  }
                 ]
               ]
             ],
@@ -645,11 +707,42 @@
               "push",
               [
                 "array/make",
-                ["quote", "work/task_expedite"],
-                ["qStr", [".", "task", "id"]],
+                [
+                  "quote",
+                  "work/task_expedite"
+                ],
+                [
+                  "qStr",
+                  [
+                    ".",
+                    "task",
+                    "id"
+                  ]
+                ],
                 1,
-                ["qStr", ["quote", "enqueue"]],
-                ["??", [".", "task", "createdAtMs"], [".call", ["global", "Date"], "now"]]
+                [
+                  "qStr",
+                  [
+                    "quote",
+                    "enqueue"
+                  ]
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "task",
+                    "createdAtMs"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Date"
+                    ],
+                    "now"
+                  ]
+                ]
               ]
             ]
           ]
@@ -658,7 +751,17 @@
           ".call",
           "forms",
           "push",
-          ["array/make", ["quote", "fact"], ["spread", "atoms"]]
+          [
+            "array/make",
+            [
+              "quote",
+              "fact"
+            ],
+            [
+              "spread",
+              "atoms"
+            ]
+          ]
         ],
         [
           "define",
@@ -675,8 +778,36 @@
                 "commit",
                 [
                   "cond",
-                  [["=", [".", "forms", "length"], 1], ["index", "forms", 0]],
-                  ["else", ["array/make", ["quote", "begin"], ["spread", "forms"]]]
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "forms",
+                        "length"
+                      ],
+                      1
+                    ],
+                    [
+                      "index",
+                      "forms",
+                      0
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "begin"
+                      ],
+                      [
+                        "spread",
+                        "forms"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -879,7 +1010,13 @@
         [
           "define",
           "expState",
-          ["ts/await", ["queryExpediteState", "session"]]
+          [
+            "ts/await",
+            [
+              "queryExpediteState",
+              "session"
+            ]
+          ]
         ],
         [
           "define",
@@ -901,21 +1038,156 @@
           "rows",
           [
             "begin",
-            ["define", "tid", ["ts/call", ["global", "String"], ["??", [".", "row", "id"], ["quote", ""]]]],
-            ["define", "expEntry", [".call", [".", "expState", "expeditedByTask"], "get", "tid"]],
-            ["define", "isExp", ["not", ["=", "expEntry", ["undefined"]]]],
-            ["if", ["not", "isExp"], ["set!", "hasNormal", true]],
+            [
+              "define",
+              "tid",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "row",
+                    "id"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "expEntry",
+              [
+                ".call",
+                [
+                  ".",
+                  "expState",
+                  "expeditedByTask"
+                ],
+                "get",
+                "tid"
+              ]
+            ],
+            [
+              "define",
+              "isExp",
+              [
+                "not",
+                [
+                  "=",
+                  "expEntry",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                "isExp"
+              ],
+              [
+                "set!",
+                "hasNormal",
+                true
+              ]
+            ],
             [
               ".call",
               "out",
               "push",
               {
-                "createdAt": ["ts/call", ["global", "Number"], ["??", [".", "row", "created"], 0]],
+                "createdAt": [
+                  "ts/call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "row",
+                      "created"
+                    ],
+                    0
+                  ]
+                ],
                 "expedited": "isExp",
-                "expeditedAt": ["cond", [["not", ["=", "expEntry", ["undefined"]]], [".", "expEntry", "updatedAt"]], ["else", ["undefined"]]],
-                "magnitude": ["ts/call", ["global", "String"], ["??", [".", "row", "mag"], ["quote", ""]]],
+                "expeditedAt": [
+                  "cond",
+                  [
+                    [
+                      "not",
+                      [
+                        "=",
+                        "expEntry",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".",
+                      "expEntry",
+                      "updatedAt"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                "magnitude": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "row",
+                      "mag"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
                 "taskId": "tid",
-                "title": ["ts/call", ["global", "String"], ["??", [".", "row", "title"], ["quote", ""]]]
+                "title": [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "row",
+                      "title"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ]
               }
             ]
           ]
@@ -925,7 +1197,11 @@
           "yieldExpedite",
           [
             "shouldYieldExpediteLane",
-            [".", "expState", "consecutiveExpedited"],
+            [
+              ".",
+              "expState",
+              "consecutiveExpedited"
+            ],
             "DEFAULT_MAX_CONSECUTIVE_EXPEDITED",
             "hasNormal"
           ]
@@ -936,17 +1212,68 @@
           "sort",
           [
             "lambda",
-            ["a", "b"],
+            [
+              "a",
+              "b"
+            ],
             [
               "compareClaimableTasksWithExpedite",
-              ["=", [".", "a", "expedited"], true],
-              ["??", [".", "a", "expeditedAt"], 0],
-              [".", "a", "createdAt"],
-              [".", "a", "taskId"],
-              ["=", [".", "b", "expedited"], true],
-              ["??", [".", "b", "expeditedAt"], 0],
-              [".", "b", "createdAt"],
-              [".", "b", "taskId"],
+              [
+                "=",
+                [
+                  ".",
+                  "a",
+                  "expedited"
+                ],
+                true
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "a",
+                  "expeditedAt"
+                ],
+                0
+              ],
+              [
+                ".",
+                "a",
+                "createdAt"
+              ],
+              [
+                ".",
+                "a",
+                "taskId"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "b",
+                  "expedited"
+                ],
+                true
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "b",
+                  "expeditedAt"
+                ],
+                0
+              ],
+              [
+                ".",
+                "b",
+                "createdAt"
+              ],
+              [
+                ".",
+                "b",
+                "taskId"
+              ],
               "yieldExpedite"
             ]
           ]
@@ -1777,30 +2104,104 @@
         [
           "define",
           "expState",
-          ["ts/await", ["queryExpediteState", "session"]]
+          [
+            "ts/await",
+            [
+              "queryExpediteState",
+              "session"
+            ]
+          ]
         ],
         [
           "if",
           [
             "or",
-            ["number/greaterThan", [".", [".", "expState", "expeditedByTask"], "size"], 0],
-            ["number/greaterThan", [".", "expState", "consecutiveExpedited"], 0]
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".",
+                  "expState",
+                  "expeditedByTask"
+                ],
+                "size"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "expState",
+                "consecutiveExpedited"
+              ],
+              0
+            ]
           ],
           [
             "begin",
             [
               "if",
-              ["not", [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/expedite_streak"]]],
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "session",
+                      "database"
+                    ],
+                    "relations"
+                  ],
+                  "has",
+                  [
+                    "quote",
+                    "work/expedite_streak"
+                  ]
+                ]
+              ],
               [
                 ".call",
                 "forms",
                 "push",
                 [
                   "array/make",
-                  ["quote", "relation"],
-                  ["quote", "work/expedite_streak"],
-                  ["array/make", ["quote", "slot"], ["quote", "consecutive"], ["quote", "updated_at"]],
-                  { "certified": true, "key": ["array/make", ["quote", "slot"]] }
+                  [
+                    "quote",
+                    "relation"
+                  ],
+                  [
+                    "quote",
+                    "work/expedite_streak"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "slot"
+                    ],
+                    [
+                      "quote",
+                      "consecutive"
+                    ],
+                    [
+                      "quote",
+                      "updated_at"
+                    ]
+                  ],
+                  {
+                    "certified": true,
+                    "key": [
+                      "array/make",
+                      [
+                        "quote",
+                        "slot"
+                      ]
+                    ]
+                  }
                 ]
               ]
             ],
@@ -1810,14 +2211,44 @@
               "push",
               [
                 "array/make",
-                ["quote", "work/expedite_streak"],
-                ["qStr", ["quote", "global"]],
+                [
+                  "quote",
+                  "work/expedite_streak"
+                ],
+                [
+                  "qStr",
+                  [
+                    "quote",
+                    "global"
+                  ]
+                ],
                 [
                   "nextExpediteStreak",
-                  [".", "expState", "consecutiveExpedited"],
-                  [".call", [".", "expState", "expeditedByTask"], "has", [".", "req", "taskId"]]
+                  [
+                    ".",
+                    "expState",
+                    "consecutiveExpedited"
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "expState",
+                      "expeditedByTask"
+                    ],
+                    "has",
+                    [
+                      ".",
+                      "req",
+                      "taskId"
+                    ]
+                  ]
                 ],
-                [".", "req", "nowMs"]
+                [
+                  ".",
+                  "req",
+                  "nowMs"
+                ]
               ]
             ]
           ]
@@ -8402,9 +8833,18 @@
       "doc": "Starvation-free bounded aging guard for the operator expedite lane: returns true iff at least one normal FIFO task is claimable and consecutiveExpedited has reached maxConsecutiveExpedited (or maxConsecutiveExpedited <= 0).",
       "export": true,
       "params": [
-        ["consecutiveExpedited", "number"],
-        ["maxConsecutiveExpedited", "number"],
-        ["hasNormalTask", "boolean"]
+        [
+          "consecutiveExpedited",
+          "number"
+        ],
+        [
+          "maxConsecutiveExpedited",
+          "number"
+        ],
+        [
+          "hasNormalTask",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
@@ -8412,8 +8852,16 @@
         "hasNormalTask",
         [
           "or",
-          ["number/lessThanOrEqualTo", "maxConsecutiveExpedited", 0],
-          ["number/greaterThanOrEqualTo", "consecutiveExpedited", "maxConsecutiveExpedited"]
+          [
+            "number/lessThanOrEqualTo",
+            "maxConsecutiveExpedited",
+            0
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "consecutiveExpedited",
+            "maxConsecutiveExpedited"
+          ]
         ]
       ]
     },
@@ -8422,15 +8870,41 @@
       "doc": "Advances the bounded consecutive expedite streak: resets strictly to 0 whenever a normal FIFO task is claimed, and increments by 1 (from max(0, prevStreak)) on each expedited claim.",
       "export": true,
       "params": [
-        ["prevStreak", "number"],
-        ["claimedExpedited", "boolean"]
+        [
+          "prevStreak",
+          "number"
+        ],
+        [
+          "claimedExpedited",
+          "boolean"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["not", "claimedExpedited"], 0],
-        [["number/lessThan", "prevStreak", 0], 1],
-        ["else", ["number/add", "prevStreak", 1]]
+        [
+          [
+            "not",
+            "claimedExpedited"
+          ],
+          0
+        ],
+        [
+          [
+            "number/lessThan",
+            "prevStreak",
+            0
+          ],
+          1
+        ],
+        [
+          "else",
+          [
+            "number/add",
+            "prevStreak",
+            1
+          ]
+        ]
       ]
     },
     {
@@ -8438,38 +8912,123 @@
       "doc": "Starvation-free expedite comparator built atop compareClaimableTasksFifo: expedited tasks precede normal tasks until yieldExpedite holds (forcing the oldest normal FIFO task to take the next slot), with oldest-expedited FIFO within expedited tasks and strict oldest-first FIFO within normal tasks.",
       "export": true,
       "params": [
-        ["aExpedited", "boolean"],
-        ["aExpeditedAt", "number"],
-        ["aCreatedAt", "number"],
-        ["aTaskId", "string"],
-        ["bExpedited", "boolean"],
-        ["bExpeditedAt", "number"],
-        ["bCreatedAt", "number"],
-        ["bTaskId", "string"],
-        ["yieldExpedite", "boolean"]
+        [
+          "aExpedited",
+          "boolean"
+        ],
+        [
+          "aExpeditedAt",
+          "number"
+        ],
+        [
+          "aCreatedAt",
+          "number"
+        ],
+        [
+          "aTaskId",
+          "string"
+        ],
+        [
+          "bExpedited",
+          "boolean"
+        ],
+        [
+          "bExpeditedAt",
+          "number"
+        ],
+        [
+          "bCreatedAt",
+          "number"
+        ],
+        [
+          "bTaskId",
+          "string"
+        ],
+        [
+          "yieldExpedite",
+          "boolean"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
         [
-          ["and", "aExpedited", ["not", "bExpedited"]],
-          ["cond", ["yieldExpedite", 1], ["else", -1]]
+          [
+            "and",
+            "aExpedited",
+            [
+              "not",
+              "bExpedited"
+            ]
+          ],
+          [
+            "cond",
+            [
+              "yieldExpedite",
+              1
+            ],
+            [
+              "else",
+              -1
+            ]
+          ]
         ],
         [
-          ["and", ["not", "aExpedited"], "bExpedited"],
-          ["cond", ["yieldExpedite", -1], ["else", 1]]
+          [
+            "and",
+            [
+              "not",
+              "aExpedited"
+            ],
+            "bExpedited"
+          ],
+          [
+            "cond",
+            [
+              "yieldExpedite",
+              -1
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
         ],
         [
-          ["and", "aExpedited", "bExpedited", ["number/lessThan", "aExpeditedAt", "bExpeditedAt"]],
+          [
+            "and",
+            "aExpedited",
+            "bExpedited",
+            [
+              "number/lessThan",
+              "aExpeditedAt",
+              "bExpeditedAt"
+            ]
+          ],
           -1
         ],
         [
-          ["and", "aExpedited", "bExpedited", ["number/greaterThan", "aExpeditedAt", "bExpeditedAt"]],
+          [
+            "and",
+            "aExpedited",
+            "bExpedited",
+            [
+              "number/greaterThan",
+              "aExpeditedAt",
+              "bExpeditedAt"
+            ]
+          ],
           1
         ],
         [
           "else",
-          ["compareClaimableTasksFifo", "aCreatedAt", "aTaskId", "bCreatedAt", "bTaskId"]
+          [
+            "compareClaimableTasksFifo",
+            "aCreatedAt",
+            "aTaskId",
+            "bCreatedAt",
+            "bTaskId"
+          ]
         ]
       ]
     },
@@ -9274,26 +9833,71 @@
         "not",
         [
           "exists",
-          ["?c", "?m"],
+          [
+            "?c",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
             [
               "or",
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?c", "?m"],
-                ["not", ["shouldYieldExpediteLane", "?c", "?m", true]]
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?c",
+                  "?m"
+                ],
+                [
+                  "not",
+                  [
+                    "shouldYieldExpediteLane",
+                    "?c",
+                    "?m",
+                    true
+                  ]
+                ]
               ],
               [
                 "and",
-                ["number/greaterThan", "?m", 0],
-                ["number/greaterThanOrEqualTo", "?c", 0],
-                ["number/lessThan", "?c", "?m"],
-                ["shouldYieldExpediteLane", "?c", "?m", true]
+                [
+                  "number/greaterThan",
+                  "?m",
+                  0
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?c",
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "?c",
+                  "?m"
+                ],
+                [
+                  "shouldYieldExpediteLane",
+                  "?c",
+                  "?m",
+                  true
+                ]
               ],
-              ["shouldYieldExpediteLane", "?c", "?m", false]
+              [
+                "shouldYieldExpediteLane",
+                "?c",
+                "?m",
+                false
+              ]
             ]
           ]
         ]
@@ -9305,18 +9909,62 @@
         "not",
         [
           "exists",
-          ["?s"],
+          [
+            "?s"
+          ],
           [
             "and",
-            ["schema/fits?", "?s", "value/integer?"],
+            [
+              "schema/fits?",
+              "?s",
+              "value/integer?"
+            ],
             [
               "or",
-              ["not", ["=", ["nextExpediteStreak", "?s", false], 0]],
-              ["number/lessThan", ["nextExpediteStreak", "?s", true], 1],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "nextExpediteStreak",
+                    "?s",
+                    false
+                  ],
+                  0
+                ]
+              ],
+              [
+                "number/lessThan",
+                [
+                  "nextExpediteStreak",
+                  "?s",
+                  true
+                ],
+                1
+              ],
               [
                 "and",
-                ["number/greaterThanOrEqualTo", "?s", 0],
-                ["not", ["=", ["nextExpediteStreak", "?s", true], ["number/add", "?s", 1]]]
+                [
+                  "number/greaterThanOrEqualTo",
+                  "?s",
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "nextExpediteStreak",
+                      "?s",
+                      true
+                    ],
+                    [
+                      "number/add",
+                      "?s",
+                      1
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -9327,11 +9975,116 @@
       "name": "compareClaimableTasksWithExpedite advances expedited ahead of normal until yieldExpedite holds, yields to normal FIFO on bound, and delegates same-tier normal tasks strictly to compareClaimableTasksFifo",
       "goal": [
         "and",
-        ["=", ["compareClaimableTasksWithExpedite", true, 500, 9000, ["quote", "fix-new"], false, 0, 100, ["quote", "res-old"], false], -1],
-        ["=", ["compareClaimableTasksWithExpedite", true, 500, 9000, ["quote", "fix-new"], false, 0, 100, ["quote", "res-old"], true], 1],
-        ["=", ["compareClaimableTasksWithExpedite", false, 0, 100, ["quote", "res-old"], true, 500, 9000, ["quote", "fix-new"], true], -1],
-        ["=", ["compareClaimableTasksWithExpedite", true, 200, 9000, ["quote", "fix-b"], true, 300, 100, ["quote", "fix-a"], false], -1],
-        ["=", ["compareClaimableTasksWithExpedite", false, 0, 100, ["quote", "res-z"], false, 0, 200, ["quote", "fix-a"], false], -1]
+        [
+          "=",
+          [
+            "compareClaimableTasksWithExpedite",
+            true,
+            500,
+            9000,
+            [
+              "quote",
+              "fix-new"
+            ],
+            false,
+            0,
+            100,
+            [
+              "quote",
+              "res-old"
+            ],
+            false
+          ],
+          -1
+        ],
+        [
+          "=",
+          [
+            "compareClaimableTasksWithExpedite",
+            true,
+            500,
+            9000,
+            [
+              "quote",
+              "fix-new"
+            ],
+            false,
+            0,
+            100,
+            [
+              "quote",
+              "res-old"
+            ],
+            true
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "compareClaimableTasksWithExpedite",
+            false,
+            0,
+            100,
+            [
+              "quote",
+              "res-old"
+            ],
+            true,
+            500,
+            9000,
+            [
+              "quote",
+              "fix-new"
+            ],
+            true
+          ],
+          -1
+        ],
+        [
+          "=",
+          [
+            "compareClaimableTasksWithExpedite",
+            true,
+            200,
+            9000,
+            [
+              "quote",
+              "fix-b"
+            ],
+            true,
+            300,
+            100,
+            [
+              "quote",
+              "fix-a"
+            ],
+            false
+          ],
+          -1
+        ],
+        [
+          "=",
+          [
+            "compareClaimableTasksWithExpedite",
+            false,
+            0,
+            100,
+            [
+              "quote",
+              "res-z"
+            ],
+            false,
+            0,
+            200,
+            [
+              "quote",
+              "fix-a"
+            ],
+            false
+          ],
+          -1
+        ]
       ]
     }
   ],

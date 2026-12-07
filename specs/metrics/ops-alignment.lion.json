@@ -5,12 +5,6 @@
   "description": "Selective live QA surface classification, awaiting_qa settlement and human approve/fail transitions, living user understanding/intention principles, and grounded Intent Alignment & Autonomy metrics for Lion Mission Control.",
   "imports": [
     {
-      "from": "../../cli/src/mcp.ts",
-      "typeNames": [
-        "LionRuntimeSession"
-      ]
-    },
-    {
       "from": "effect",
       "names": [
         "Effect"
@@ -52,6 +46,12 @@
         "WorkBriefRow",
         "WorkChildApprovalDecisionRow",
         "WorkMergeSettleRequest"
+      ]
+    },
+    {
+      "from": "@lionlang/cli/runtime",
+      "typeNames": [
+        "LionRuntimeSession"
       ]
     }
   ],
@@ -201,49 +201,261 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "out", ["as", ["array/make"], "string[]"]],
-        ["let", "cursor", 0, "number"],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "let",
+          "cursor",
+          0,
+          "number"
+        ],
         [
           "while",
-          ["number/lessThan", "cursor", [".", "title", "length"]],
+          [
+            "number/lessThan",
+            "cursor",
+            [
+              ".",
+              "title",
+              "length"
+            ]
+          ],
           [
             "block",
-            ["define", "start", [".call", "title", "indexOf", ["quote", "[scope:"], "cursor"]],
-            ["if", ["number/lessThan", "start", 0], ["break"]],
-            ["define", "end", [".call", "title", "indexOf", ["quote", "]"], "start"]],
-            ["if", ["number/lessThan", "end", 0], ["break"]],
-            ["define", "body", [".call", [".call", "title", "slice", ["number/add", "start", 7], "end"], "trim"]],
-            ["let", "mode", ["quote", "write"], "string"],
+            [
+              "define",
+              "start",
+              [
+                ".call",
+                "title",
+                "indexOf",
+                [
+                  "quote",
+                  "[scope:"
+                ],
+                "cursor"
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/lessThan",
+                "start",
+                0
+              ],
+              [
+                "break"
+              ]
+            ],
+            [
+              "define",
+              "end",
+              [
+                ".call",
+                "title",
+                "indexOf",
+                [
+                  "quote",
+                  "]"
+                ],
+                "start"
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/lessThan",
+                "end",
+                0
+              ],
+              [
+                "break"
+              ]
+            ],
+            [
+              "define",
+              "body",
+              [
+                ".call",
+                [
+                  ".call",
+                  "title",
+                  "slice",
+                  [
+                    "number/add",
+                    "start",
+                    7
+                  ],
+                  "end"
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "let",
+              "mode",
+              [
+                "quote",
+                "write"
+              ],
+              "string"
+            ],
             [
               "for-of",
               "rawTok",
-              [".call", "body", "split", ["quote", ","]],
+              [
+                ".call",
+                "body",
+                "split",
+                [
+                  "quote",
+                  ","
+                ]
+              ],
               [
                 "block",
-                ["define", "tok", [".call", "rawTok", "trim"]],
-                ["if", ["=", [".", "tok", "length"], 0], ["continue"]],
+                [
+                  "define",
+                  "tok",
+                  [
+                    ".call",
+                    "rawTok",
+                    "trim"
+                  ]
+                ],
                 [
                   "if",
-                  [".call", "tok", "startsWith", ["quote", "write:"]],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "tok",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "continue"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "tok",
+                    "startsWith",
+                    [
+                      "quote",
+                      "write:"
+                    ]
+                  ],
                   [
                     "block",
-                    ["set!", "mode", ["quote", "write"]],
-                    ["define", "wp", [".call", [".call", "tok", "slice", 6], "trim"]],
-                    ["if", ["number/greaterThan", [".", "wp", "length"], 0], [".call", "out", "push", "wp"]]
+                    [
+                      "set!",
+                      "mode",
+                      [
+                        "quote",
+                        "write"
+                      ]
+                    ],
+                    [
+                      "define",
+                      "wp",
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          "tok",
+                          "slice",
+                          6
+                        ],
+                        "trim"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "wp",
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        ".call",
+                        "out",
+                        "push",
+                        "wp"
+                      ]
+                    ]
                   ],
                   [
                     "if",
-                    [".call", "tok", "startsWith", ["quote", "read:"]],
-                    ["set!", "mode", ["quote", "read"]],
-                    ["if", ["=", "mode", ["quote", "write"]], [".call", "out", "push", "tok"]]
+                    [
+                      ".call",
+                      "tok",
+                      "startsWith",
+                      [
+                        "quote",
+                        "read:"
+                      ]
+                    ],
+                    [
+                      "set!",
+                      "mode",
+                      [
+                        "quote",
+                        "read"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        "mode",
+                        [
+                          "quote",
+                          "write"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "out",
+                        "push",
+                        "tok"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["set!", "cursor", ["number/add", "end", 1]]
+            [
+              "set!",
+              "cursor",
+              [
+                "number/add",
+                "end",
+                1
+              ]
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -260,12 +472,60 @@
       "runtimeOnly": true,
       "body": [
         "or",
-        [".call", "tok", "startsWith", ["quote", "packages/"]],
-        [".call", "tok", "startsWith", ["quote", "specs/"]],
-        [".call", "tok", "startsWith", ["quote", "policy/"]],
-        [".call", "tok", "startsWith", ["quote", "docs-model/"]],
-        [".call", "tok", "startsWith", ["quote", "research/"]],
-        [".call", "tok", "startsWith", ["quote", "skills/"]]
+        [
+          ".call",
+          "tok",
+          "startsWith",
+          [
+            "quote",
+            "packages/"
+          ]
+        ],
+        [
+          ".call",
+          "tok",
+          "startsWith",
+          [
+            "quote",
+            "specs/"
+          ]
+        ],
+        [
+          ".call",
+          "tok",
+          "startsWith",
+          [
+            "quote",
+            "policy/"
+          ]
+        ],
+        [
+          ".call",
+          "tok",
+          "startsWith",
+          [
+            "quote",
+            "docs-model/"
+          ]
+        ],
+        [
+          ".call",
+          "tok",
+          "startsWith",
+          [
+            "quote",
+            "research/"
+          ]
+        ],
+        [
+          ".call",
+          "tok",
+          "startsWith",
+          [
+            "quote",
+            "skills/"
+          ]
+        ]
       ]
     },
     {
@@ -282,20 +542,113 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "stripped", [".call", "title", "replace", ["new", "RegExp", ["quote", "\\[scope:[^\\]]*\\]"], ["quote", "gi"]], ["quote", " "]]],
-        ["define", "parts", [".call", "stripped", "split", ["new", "RegExp", ["quote", "[\\s,;()\\[\\]{}`'\"+]+"]]]],
-        ["define", "out", ["as", ["array/make"], "string[]"]],
+        [
+          "define",
+          "stripped",
+          [
+            ".call",
+            "title",
+            "replace",
+            [
+              "new",
+              "RegExp",
+              [
+                "quote",
+                "\\[scope:[^\\]]*\\]"
+              ],
+              [
+                "quote",
+                "gi"
+              ]
+            ],
+            [
+              "quote",
+              " "
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parts",
+          [
+            ".call",
+            "stripped",
+            "split",
+            [
+              "new",
+              "RegExp",
+              [
+                "quote",
+                "[\\s,;()\\[\\]{}`'\"+]+"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
         [
           "for-of",
           "raw",
           "parts",
           [
             "block",
-            ["define", "tok", [".call", [".call", "raw", "trim"], "replace", ["new", "RegExp", ["quote", "^\\./|[.:]+$"], ["quote", "g"]], ["quote", ""]]],
-            ["if", ["isKnownRepoPathToken", "tok"], [".call", "out", "push", "tok"]]
+            [
+              "define",
+              "tok",
+              [
+                ".call",
+                [
+                  ".call",
+                  "raw",
+                  "trim"
+                ],
+                "replace",
+                [
+                  "new",
+                  "RegExp",
+                  [
+                    "quote",
+                    "^\\./|[.:]+$"
+                  ],
+                  [
+                    "quote",
+                    "g"
+                  ]
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "isKnownRepoPathToken",
+                "tok"
+              ],
+              [
+                ".call",
+                "out",
+                "push",
+                "tok"
+              ]
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -632,16 +985,42 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "inlineScopes", ["extractWriteScopePathsFromTitle", "title"]],
-        ["define", "mentionedPaths", ["extractMentionedRepoPathsFromTitle", "title"]],
+        [
+          "define",
+          "inlineScopes",
+          [
+            "extractWriteScopePathsFromTitle",
+            "title"
+          ]
+        ],
+        [
+          "define",
+          "mentionedPaths",
+          [
+            "extractMentionedRepoPathsFromTitle",
+            "title"
+          ]
+        ],
         [
           "define",
           "source",
           [
             "selectQaPreviewPathSource",
-            [".", "scopePrefixes", "length"],
-            [".", "inlineScopes", "length"],
-            [".", "mentionedPaths", "length"]
+            [
+              ".",
+              "scopePrefixes",
+              "length"
+            ],
+            [
+              ".",
+              "inlineScopes",
+              "length"
+            ],
+            [
+              ".",
+              "mentionedPaths",
+              "length"
+            ]
           ]
         ],
         [
@@ -650,22 +1029,71 @@
           [
             "cond",
             [
-              ["=", "source", ["quote", "scope_paths"]],
-              ["array/make", ["spread", "scopePrefixes"], ["spread", "inlineScopes"]]
+              [
+                "=",
+                "source",
+                [
+                  "quote",
+                  "scope_paths"
+                ]
+              ],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "scopePrefixes"
+                ],
+                [
+                  "spread",
+                  "inlineScopes"
+                ]
+              ]
             ],
             [
-              ["=", "source", ["quote", "mentioned_paths"]],
+              [
+                "=",
+                "source",
+                [
+                  "quote",
+                  "mentioned_paths"
+                ]
+              ],
               "mentionedPaths"
             ],
-            ["else", ["as", ["array/make"], "readonly string[]"]]
+            [
+              "else",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "readonly string[]"
+              ]
+            ]
           ]
         ],
-        ["define", "cls", ["classifyPathsQaSurface", "effectivePaths", "title"]],
+        [
+          "define",
+          "cls",
+          [
+            "classifyPathsQaSurface",
+            "effectivePaths",
+            "title"
+          ]
+        ],
         [
           "return",
           {
-            "requiresManualQa": [".", "cls", "requiresManualQa"],
-            "surface": [".", "cls", "surface"]
+            "requiresManualQa": [
+              ".",
+              "cls",
+              "requiresManualQa"
+            ],
+            "surface": [
+              ".",
+              "cls",
+              "surface"
+            ]
           }
         ]
       ]
@@ -694,32 +1122,93 @@
         [
           "explicitPaths",
           "readonly string[]",
-          ["array/make"]
+          [
+            "array/make"
+          ]
         ]
       ],
       "returns": "OpsQaSurfaceClassification",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["let", "paths", ["array/make"], "string[]"],
+        [
+          "let",
+          "paths",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
         [
           "define",
           "mode",
           [
             "selectQaDiffMode",
-            ["number/greaterThan", [".", "explicitPaths", "length"], 0],
-            ["number/greaterThan", [".", "baseSha", "length"], 0],
-            ["number/greaterThan", [".", "headSha", "length"], 0],
-            ["=", "baseSha", "headSha"]
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "explicitPaths",
+                "length"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "baseSha",
+                "length"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "headSha",
+                "length"
+              ],
+              0
+            ],
+            [
+              "=",
+              "baseSha",
+              "headSha"
+            ]
           ]
         ],
         [
           "if",
-          ["=", "mode", ["quote", "explicit_paths"]],
-          ["set!", "paths", ["array/make", ["spread", "explicitPaths"]]],
+          [
+            "=",
+            "mode",
+            [
+              "quote",
+              "explicit_paths"
+            ]
+          ],
+          [
+            "set!",
+            "paths",
+            [
+              "array/make",
+              [
+                "spread",
+                "explicitPaths"
+              ]
+            ]
+          ],
           [
             "if",
-            ["=", "mode", ["quote", "three_dot_diff"]],
+            [
+              "=",
+              "mode",
+              [
+                "quote",
+                "three_dot_diff"
+              ]
+            ],
             [
               "block",
               [
@@ -728,20 +1217,90 @@
                 [
                   "gitExec",
                   "repoRoot",
-                  ["array/make", ["quote", "diff"], ["quote", "--name-only"], ["template", "baseSha", ["quote", "..."], "headSha"]]
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "diff"
+                    ],
+                    [
+                      "quote",
+                      "--name-only"
+                    ],
+                    [
+                      "template",
+                      "baseSha",
+                      [
+                        "quote",
+                        "..."
+                      ],
+                      "headSha"
+                    ]
+                  ]
                 ]
               ],
               [
                 "if",
-                [".", "dRes", "ok"],
+                [
+                  ".",
+                  "dRes",
+                  "ok"
+                ],
                 [
                   "set!",
                   "paths",
                   [
                     ".call",
-                    [".call", [".call", [".", "dRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]],
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "dRes",
+                          "stdout"
+                        ],
+                        "split",
+                        [
+                          "quote",
+                          "\n"
+                        ]
+                      ],
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "l",
+                            "string"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "l",
+                          "trim"
+                        ]
+                      ]
+                    ],
                     "filter",
-                    ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]
+                    [
+                      "lambda",
+                      [
+                        [
+                          "l",
+                          "string"
+                        ]
+                      ],
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          "l",
+                          "length"
+                        ],
+                        0
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -752,20 +1311,94 @@
                     [
                       "gitExec",
                       "repoRoot",
-                      ["array/make", ["quote", "show"], ["quote", "-m"], ["quote", "--first-parent"], ["quote", "--pretty=format:"], ["quote", "--name-only"], "headSha"]
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "show"
+                        ],
+                        [
+                          "quote",
+                          "-m"
+                        ],
+                        [
+                          "quote",
+                          "--first-parent"
+                        ],
+                        [
+                          "quote",
+                          "--pretty=format:"
+                        ],
+                        [
+                          "quote",
+                          "--name-only"
+                        ],
+                        "headSha"
+                      ]
                     ]
                   ],
                   [
                     "if",
-                    [".", "fbRes", "ok"],
+                    [
+                      ".",
+                      "fbRes",
+                      "ok"
+                    ],
                     [
                       "set!",
                       "paths",
                       [
                         ".call",
-                        [".call", [".call", [".", "fbRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]],
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "fbRes",
+                              "stdout"
+                            ],
+                            "split",
+                            [
+                              "quote",
+                              "\n"
+                            ]
+                          ],
+                          "map",
+                          [
+                            "lambda",
+                            [
+                              [
+                                "l",
+                                "string"
+                              ]
+                            ],
+                            [
+                              ".call",
+                              "l",
+                              "trim"
+                            ]
+                          ]
+                        ],
                         "filter",
-                        ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]
+                        [
+                          "lambda",
+                          [
+                            [
+                              "l",
+                              "string"
+                            ]
+                          ],
+                          [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "l",
+                              "length"
+                            ],
+                            0
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -774,7 +1407,14 @@
             ],
             [
               "if",
-              ["=", "mode", ["quote", "head_show"]],
+              [
+                "=",
+                "mode",
+                [
+                  "quote",
+                  "head_show"
+                ]
+              ],
               [
                 "block",
                 [
@@ -783,20 +1423,94 @@
                   [
                     "gitExec",
                     "repoRoot",
-                    ["array/make", ["quote", "show"], ["quote", "-m"], ["quote", "--first-parent"], ["quote", "--pretty=format:"], ["quote", "--name-only"], "headSha"]
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "show"
+                      ],
+                      [
+                        "quote",
+                        "-m"
+                      ],
+                      [
+                        "quote",
+                        "--first-parent"
+                      ],
+                      [
+                        "quote",
+                        "--pretty=format:"
+                      ],
+                      [
+                        "quote",
+                        "--name-only"
+                      ],
+                      "headSha"
+                    ]
                   ]
                 ],
                 [
                   "if",
-                  [".", "sRes", "ok"],
+                  [
+                    ".",
+                    "sRes",
+                    "ok"
+                  ],
                   [
                     "set!",
                     "paths",
                     [
                       ".call",
-                      [".call", [".call", [".", "sRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]],
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "sRes",
+                            "stdout"
+                          ],
+                          "split",
+                          [
+                            "quote",
+                            "\n"
+                          ]
+                        ],
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "l",
+                              "string"
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "l",
+                            "trim"
+                          ]
+                        ]
+                      ],
                       "filter",
-                      ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]
+                      [
+                        "lambda",
+                        [
+                          [
+                            "l",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "l",
+                            "length"
+                          ],
+                          0
+                        ]
+                      ]
                     ]
                   ]
                 ]

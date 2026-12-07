@@ -7,9 +7,10 @@
 
 import { choice, type ChoiceCriteria, type EntryType, noul, type Questions, type RequestOptions, score, type ScoreCriteria, type SystemOneRequest, TypeSafeClient, type TypeSafeClientConfig } from "@typesafe-ai/sdk";
 import { Effect } from "effect";
-import { qualifyTypesafeBinding } from "./binding-kernel.ts";
+import { isKnownTypesafeMember, isNetworkTypesafeMember, qualifyTypesafeBinding } from "./binding-kernel.ts";
 import { createShadowSystemOneProxy, exportGraduatedLionRules, predictStudent, type ShadowSystemOneOptions, type ShadowSystemOneProxy, wilsonLowerBound } from "./shadow-proxy.ts";
 
+export { isKnownTypesafeMember, isNetworkTypesafeMember } from "./binding-kernel.ts";
 export type { ExactRuleEntry, ShadowDecisionResult, ShadowProxyMode, ShadowProxyStatus, ShadowRouteKind, ShadowSnapshot, ShadowStudentPrediction, ShadowSystemOneOptions, ShadowSystemOneProxy } from "./shadow-proxy.ts";
 
 export const exportShadowLionRules = exportGraduatedLionRules;
@@ -40,4 +41,14 @@ export const makeTypeSafeBindings = (config: TypeSafeClientConfig = {  }, namesp
   const value = __p0[1];
   return [qualifyTypesafeBinding(namespace, name), value];
 })));
+};
+
+export const classifyTypesafeMember = (member: string): "network" | "pure" | "unknown" => {
+  if (isNetworkTypesafeMember(member)) {
+    return "network";
+  }
+  if (isKnownTypesafeMember(member)) {
+    return "pure";
+  }
+  return "unknown";
 };

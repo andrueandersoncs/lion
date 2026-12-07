@@ -169,10 +169,6 @@ export const selectLatestCheckpoint = <T extends { readonly revision: number }>(
   return best;
 };
 
-/** Shallow-clones a `LogicDatabase`'s base relations, schemas, persisted definitions, facts, rules, and invariants without snapshot serialization. */
-const cloneDatabase = (source: LogicDatabase): LogicDatabase =>
-  copyOf(source, [], true);
-
 const applyJournalEntries = (entries: readonly JournalEntry[], environment: Record<string, unknown>, database: LogicDatabase, idempotency?: Map<string, IdempotencyRecord>): Effect.Effect<number | undefined, EvaluationError> =>
   Effect.gen(function* () {
   let lastRevision: number | undefined;
@@ -336,7 +332,11 @@ class MerkleTracker {
   private cached: | { readonly dbRevision: number; readonly root: ProllyRoot }
     | undefined;
 
-  readonly blockStore: BlockStore = new MemoryBlockStore();
+  readonly blockStore: BlockStore;
+
+  constructor(blockStore?: BlockStore) {
+    this.blockStore = blockStore ?? new MemoryBlockStore();
+  }
 
   invalidate(): void {
     this.cached = undefined;
@@ -377,7 +377,7 @@ class JournalView {
 
   protected readonly _idempotency: Map<string, IdempotencyRecord>;
 
-  protected readonly _merkle = new MerkleTracker();
+  protected readonly _merkle: MerkleTracker;
 
   readonly store: JournalStore;
 
@@ -389,6 +389,7 @@ class JournalView {
     this._database = database;
     this._revision = revision;
     this._idempotency = idempotency;
+    this._merkle = new MerkleTracker(store.blockStore);
   }
 
   /** Looks up the recorded receipt for a previously committed `idempotencyKey`. */
@@ -526,7 +527,7 @@ export class JournaledDatabase extends JournalView {
     return Effect.map(this.runSerializedTx(((reports) => Effect.gen({ self: this }, function* () {
   yield* this.ensureClean();
   const pendingIdempotency = new Map<string, IdempotencyRecord>();
-  const rollbackSnapshot = this._database.spines.size === 0 ? cloneDatabase(this._database) : undefined;
+  const rollbackSnapshot = this._database.spines.size === 0 ? copyOf(this._database, [], "clone") : undefined;
   const { entry, exit, txReports } = yield* this.executeTx(program, options, this._revision, [], pendingIdempotency, rollbackSnapshot);
   if (Exit.isFailure(exit)) {
     return yield* Effect.failCause(exit.cause);
@@ -652,9 +653,9 @@ export class JournaledDatabase extends JournalView {
   const pendingEntries: JournalEntry[] = [];
   const pendingIdempotency = new Map<string, IdempotencyRecord>();
   let nextRev = this._revision;
-  const batchRollbackSnapshot = this._database.spines.size === 0 ? cloneDatabase(this._database) : undefined;
+  const batchRollbackSnapshot = this._database.spines.size === 0 ? copyOf(this._database, [], "clone") : undefined;
   for (const item of items) {
-    const itemRollbackSnapshot = this._database.spines.size === 0 ? cloneDatabase(this._database) : undefined;
+    const itemRollbackSnapshot = this._database.spines.size === 0 ? copyOf(this._database, [], "clone") : undefined;
     const res = yield* this.executeTx(item.program, (item.options ?? {  }), nextRev, pendingEntries, pendingIdempotency, itemRollbackSnapshot);
     outcomes.push(res.exit);
     if (res.entry !== undefined) {
@@ -680,19 +681,25 @@ export class JournaledDatabase extends JournalView {
     return this.commitMutex.withPermit(this.writeCheckpoint(options));
   }
 
-  private writeCheckpoint(options: CompactOptions = {  }): Effect.Effect<JournalCheckpoint, LogicError> {
+  private buildCheckpointSnapshot(options: { readonly idempotency?: Readonly<Record<string, IdempotencyRecord>>; readonly txHistory?: unknown } = {  }): Effect.Effect<JournalCheckpoint, LogicError> {
     return Effect.gen({ self: this }, function* () {
   const isBound = (name: string) => Object.hasOwn(this.environment, name);
-  const idempotency = (this._idempotency).size === 0 ? undefined : Object.fromEntries(this._idempotency);
-  const txHistory = options.retainHistory === true ? encodeWire(this._database.txLog) : undefined;
-  let checkpoint: JournalCheckpoint;
+  const idempotency = options.idempotency;
+  const txHistory = options.txHistory;
   if (this.store.blockStore === undefined) {
     const snapshot = yield* saveDatabase(this._database, { isBound });
-    checkpoint = { ...((idempotency === undefined ? {  } : { idempotency })), "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now(), ...((txHistory === undefined ? {  } : { txHistory })) };
-  } else {
-    const prollyRoot = yield* snapshotDatabaseToProlly(this._database, this.store.blockStore, { isBound });
-    checkpoint = { ...((idempotency === undefined ? {  } : { idempotency })), prollyRoot, "revision": this._revision, "timestampMs": Date.now(), ...((txHistory === undefined ? {  } : { txHistory })) };
+    return { ...((idempotency === undefined ? {  } : { idempotency })), "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now(), ...((txHistory === undefined ? {  } : { txHistory })) };
   }
+  const prollyRoot = yield* snapshotDatabaseToProlly(this._database, this.store.blockStore, { isBound });
+  return { ...((idempotency === undefined ? {  } : { idempotency })), prollyRoot, "revision": this._revision, "timestampMs": Date.now(), ...((txHistory === undefined ? {  } : { txHistory })) };
+});
+  }
+
+  private writeCheckpoint(options: CompactOptions = {  }): Effect.Effect<JournalCheckpoint, LogicError> {
+    return Effect.gen({ self: this }, function* () {
+  const idempotency = (this._idempotency).size === 0 ? undefined : Object.fromEntries(this._idempotency);
+  const txHistory = options.retainHistory === true ? encodeWire(this._database.txLog) : undefined;
+  const checkpoint = yield* this.buildCheckpointSnapshot({ ...((idempotency === undefined ? {  } : { idempotency })), ...((txHistory === undefined ? {  } : { txHistory })) });
   yield* this.store.saveCheckpoint(checkpoint);
   return checkpoint;
 });
@@ -714,7 +721,7 @@ export class JournaledDatabase extends JournalView {
     return this.commitMutex.withPermit(Effect.gen({ self: this }, function* () {
   yield* ensureSpinesHydrated(this._database);
   const baseRevision = this._revision;
-  const forkedDb = cloneDatabase(this._database);
+  const forkedDb = copyOf(this._database, [], "clone");
   const cowStore = new ForkedJournalStore(this.store, baseRevision, branchStore);
   return { baseRevision, "journal": new JournaledDatabase(cowStore, this.environment, forkedDb, baseRevision, new Map(this._idempotency)), name };
 }));
@@ -752,21 +759,9 @@ export class JournaledDatabase extends JournalView {
   const record = yield* exciseDatabase(this._database, predicate, reason);
   this._revision += 1;
   this._merkle.invalidate();
-  const isBound = (name: string) => Object.hasOwn(this.environment, name);
   const prevCheckpoint = yield* this.store.latestCheckpoint();
   const scrubbedTxHistory = (prevCheckpoint !== undefined) && (prevCheckpoint.txHistory !== undefined) ? encodeWire(this._database.txLog) : undefined;
-  let checkpoint: JournalCheckpoint;
-  if (this.store.blockStore === undefined) {
-    {
-      const snapshot = yield* saveDatabase(this._database, { isBound });
-      checkpoint = { "revision": this._revision, "snapshot": encodeWire(snapshot), "timestampMs": Date.now(), ...((scrubbedTxHistory === undefined ? {  } : { "txHistory": scrubbedTxHistory })) };
-    }
-  } else {
-    {
-      const prollyRoot = yield* snapshotDatabaseToProlly(this._database, this.store.blockStore, { isBound });
-      checkpoint = { prollyRoot, "revision": this._revision, "timestampMs": Date.now(), ...((scrubbedTxHistory === undefined ? {  } : { "txHistory": scrubbedTxHistory })) };
-    }
-  }
+  const checkpoint = yield* this.buildCheckpointSnapshot({ ...((scrubbedTxHistory === undefined ? {  } : { "txHistory": scrubbedTxHistory })) });
   if (this.store.replaceHistory !== undefined) {
     {
       yield* this.store.replaceHistory(checkpoint);

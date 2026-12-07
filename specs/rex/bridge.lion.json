@@ -3,284 +3,6 @@
   "functions": [
     {
       "body": [
-        "new",
-        "Promise<void>",
-        [
-          "lambda",
-          [
-            "resolve",
-            "reject"
-          ],
-          [
-            "begin",
-            [
-              ".call",
-              "server",
-              "once",
-              [
-                "quote",
-                "error"
-              ],
-              "reject"
-            ],
-            [
-              ".call",
-              "server",
-              "listen",
-              "port",
-              "host",
-              [
-                "lambda",
-                [],
-                [
-                  "resolve"
-                ]
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": true,
-      "name": "listenHttpServer",
-      "params": [
-        [
-          "server",
-          "Server"
-        ],
-        [
-          "port",
-          "number"
-        ],
-        [
-          "host",
-          "string"
-        ]
-      ],
-      "returns": "Promise<void>",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "or",
-        [
-          "or",
-          [
-            "=",
-            "host",
-            [
-              "quote",
-              "127.0.0.1"
-            ]
-          ],
-          [
-            "=",
-            "host",
-            [
-              "quote",
-              "::1"
-            ]
-          ]
-        ],
-        [
-          "=",
-          "host",
-          [
-            "quote",
-            "localhost"
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "isLocalBindHost",
-      "params": [
-        [
-          "host",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "new",
-        "Promise",
-        [
-          "lambda",
-          [
-            "resolve",
-            "reject"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "chunks",
-              [
-                "as",
-                [
-                  "array/make"
-                ],
-                "Buffer[]"
-              ]
-            ],
-            [
-              "let",
-              "total",
-              0
-            ],
-            [
-              ".call",
-              "req",
-              "on",
-              [
-                "quote",
-                "data"
-              ],
-              [
-                "lambda",
-                [
-                  [
-                    "chunk",
-                    "Buffer"
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "set!",
-                    "total",
-                    [
-                      "number/add",
-                      "total",
-                      [
-                        ".",
-                        "chunk",
-                        "byteLength"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "or",
-                      [
-                        "number/greaterThan",
-                        "total",
-                        "maxBytes"
-                      ],
-                      [
-                        "not",
-                        [
-                          "isControlFrameWithinCeiling",
-                          "total"
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "reject",
-                        [
-                          "new",
-                          "Error",
-                          [
-                            "template",
-                            [
-                              "quote",
-                              "Request body exceeded "
-                            ],
-                            "maxBytes",
-                            [
-                              "quote",
-                              " byte ceiling"
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "req",
-                        "destroy"
-                      ],
-                      [
-                        "return"
-                      ]
-                    ]
-                  ],
-                  [
-                    ".call",
-                    "chunks",
-                    "push",
-                    "chunk"
-                  ]
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "req",
-              "on",
-              [
-                "quote",
-                "end"
-              ],
-              [
-                "lambda",
-                [],
-                [
-                  "resolve",
-                  [
-                    ".call",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Buffer"
-                      ],
-                      "concat",
-                      "chunks"
-                    ],
-                    "toString",
-                    [
-                      "quote",
-                      "utf8"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "req",
-              "on",
-              [
-                "quote",
-                "error"
-              ],
-              "reject"
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "readBodyBounded",
-      "params": [
-        [
-          "req",
-          "IncomingMessage"
-        ],
-        [
-          "maxBytes",
-          "number"
-        ]
-      ],
-      "returns": "Promise<string>",
-      "runtimeOnly": true,
-      "async": true
-    },
-    {
-      "body": [
         "begin",
         [
           "define",
@@ -394,83 +116,6 @@
         ]
       ],
       "returns": "void",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "a",
-          [
-            ".call",
-            [
-              "global",
-              "Buffer"
-            ],
-            "from",
-            "expected",
-            [
-              "quote",
-              "utf8"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "b",
-          [
-            ".call",
-            [
-              "global",
-              "Buffer"
-            ],
-            "from",
-            "actual",
-            [
-              "quote",
-              "utf8"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "and",
-            [
-              "=",
-              [
-                ".",
-                "a",
-                "byteLength"
-              ],
-              [
-                ".",
-                "b",
-                "byteLength"
-              ]
-            ],
-            [
-              "timingSafeEqual",
-              "a",
-              "b"
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "tokensMatch",
-      "params": [
-        [
-          "expected",
-          "string"
-        ],
-        [
-          "actual",
-          "string"
-        ]
-      ],
-      "returns": "boolean",
       "runtimeOnly": true
     },
     {
@@ -1685,7 +1330,7 @@
           [
             "not",
             [
-              "isLocalBindHost",
+              "isLoopbackHost",
               "host"
             ]
           ],
@@ -5542,7 +5187,7 @@
                     [
                       "requireAuth",
                       [
-                        "tokensMatch",
+                        "timingSafeTokenEqual",
                         "authToken",
                         [
                           "extractToken",
@@ -6186,7 +5831,7 @@
                 "define",
                 "tokenOk",
                 [
-                  "tokensMatch",
+                  "timingSafeTokenEqual",
                   "authToken",
                   "presentedTok"
                 ]
@@ -8129,8 +7774,7 @@
     {
       "from": "node:crypto",
       "names": [
-        "randomBytes",
-        "timingSafeEqual"
+        "randomBytes"
       ]
     },
     {
@@ -8140,7 +7784,6 @@
       ],
       "typeNames": [
         "IncomingMessage",
-        "Server",
         "ServerResponse"
       ]
     },
@@ -8204,7 +7847,6 @@
       "from": "./protocol-kernel.ts",
       "names": [
         "chooseRexAttachmentTier",
-        "isControlFrameWithinCeiling",
         "isDataFrameWithinCeiling",
         "REX_CONTROL_MAX_BYTES",
         "REX_DATA_MAX_BYTES",
@@ -8270,6 +7912,15 @@
       ],
       "typeNames": [
         "RexHostSwitchResult"
+      ]
+    },
+    {
+      "from": "./host-http.ts",
+      "names": [
+        "isLoopbackHost",
+        "listenHttpServer",
+        "readBodyBounded",
+        "timingSafeTokenEqual"
       ]
     }
   ],
